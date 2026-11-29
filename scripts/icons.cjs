@@ -70,7 +70,7 @@ function ico(pngs) {
   fs.writeFileSync(path.join(SITE, "favicon-tab-light.png"), small[48]);
   fs.writeFileSync(path.join(SITE, "favicon-tab-dark.png"), await draw(48, true, undefined, NEON));
   fs.writeFileSync(path.join(SITE, "apple-touch-icon.png"), await draw(180, false));
-  // Search results show one icon to everyone, at a multiple of 48 px, on their own light chip: brand green, no ground
+  // Kept at its fixed URL for crawlers that ask for it; index.html no longer links it, since Chrome then used it for tabs
   fs.writeFileSync(path.join(SITE, "favicon-192.png"), await draw(192, false, undefined, GREEN));
   fs.writeFileSync(path.join(SITE, "media/neon1-logo-512.png"), await draw(512, false, 2.6));
   await browser.close();
