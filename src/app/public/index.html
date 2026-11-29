@@ -68,8 +68,7 @@
   <!-- frame:icons -->
   <!-- Square icons at stable URLs, drawn from the bar's mark by scripts/icons.cjs, so crawlers can fetch them -->
   <!-- Transparent, and green to match the browser: brand green when light, matrix green when dark -->
-  <!-- Tabs use the SVG, listed last; search engines take the 48 px brand-green PNG (a 192 px link here made Chrome pick it for tabs too) -->
-  <link rel="icon" href="/favicon-tab.ico" sizes="16x16 32x32 48x48" />
+  <!-- Chrome picks a linked ICO or larger PNG over these, so only the two 48 px PNGs (by media query) and the SVG are linked; /favicon.ico stays for browsers that ask for it -->
   <link rel="icon" href="/favicon-tab-light.png" type="image/png" sizes="48x48" media="(prefers-color-scheme: light)" />
   <link rel="icon" href="/favicon-tab-dark.png" type="image/png" sizes="48x48" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />

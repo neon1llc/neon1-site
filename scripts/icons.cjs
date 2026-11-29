@@ -3,7 +3,7 @@
 // Usage: node scripts/icons.cjs [SITE_DIR]   (make icons; needs Playwright and its Chromium)
 //
 // Writes favicon.ico (16, 32, and 48 px), favicon-48.png, favicon-192.png (for search results), and apple-touch-icon.png (180 px) at the site root,
-// plus the tab icons index.html links: favicon-tab.ico and favicon-tab-light/-dark.png (browsers keep an icon by its URL, so a redrawn tab icon takes a new name),
+// plus the tab icons index.html links: favicon-tab-light/-dark.png (browsers keep an icon by its URL, so a redrawn tab icon takes a new name),
 // where browsers and search crawlers look for them, and media/neon1-logo-512.png, the square logo the
 // structured data names. Media never changes in place (README, Deploy), so a redrawn logo needs a new
 // name here and in index.html; then run make rehash. Chromium's rasterizer can differ between versions,
@@ -60,12 +60,10 @@ function ico(pngs) {
     await page.setContent(`<!doctype html><style>html,body{margin:0;background:transparent}svg{display:block}</style>${svg(size, small, weight, color)}`);
     return page.screenshot({ type: "png", omitBackground: !!color, clip: { x: 0, y: 0, width: size, height: size } });
   };
-  // index.html picks favicon-tab-light or -dark by the browser's mode; the ICOs can't, so they carry brand green
+  // index.html picks favicon-tab-light or -dark by the browser's mode; favicon.ico can't, so it carries brand green
   const small = {};
   for (const s of [16, 32, 48]) small[s] = await draw(s, true, undefined, GREEN);
-  const icoFile = ico([[16, small[16]], [32, small[32]], [48, small[48]]]);
-  fs.writeFileSync(path.join(SITE, "favicon.ico"), icoFile);
-  fs.writeFileSync(path.join(SITE, "favicon-tab.ico"), icoFile);
+  fs.writeFileSync(path.join(SITE, "favicon.ico"), ico([[16, small[16]], [32, small[32]], [48, small[48]]]));
   fs.writeFileSync(path.join(SITE, "favicon-48.png"), small[48]);
   fs.writeFileSync(path.join(SITE, "favicon-tab-light.png"), small[48]);
   fs.writeFileSync(path.join(SITE, "favicon-tab-dark.png"), await draw(48, true, undefined, NEON));
@@ -74,5 +72,5 @@ function ico(pngs) {
   fs.writeFileSync(path.join(SITE, "favicon-192.png"), await draw(192, false, undefined, GREEN));
   fs.writeFileSync(path.join(SITE, "media/neon1-logo-512.png"), await draw(512, false, 2.6));
   await browser.close();
-  console.log("icons: favicon.ico, favicon-48.png, favicon-tab.ico, favicon-tab-light.png, favicon-tab-dark.png, favicon-192.png, apple-touch-icon.png, media/neon1-logo-512.png");
+  console.log("icons: favicon.ico, favicon-48.png, favicon-tab-light.png, favicon-tab-dark.png, favicon-192.png, apple-touch-icon.png, media/neon1-logo-512.png");
 })().catch((e) => { console.error(e); process.exit(1); });
