@@ -298,7 +298,7 @@
     "brand-icons": {
       "title": "Square brand icons: favicons, touch icon, and logo",
       "origin": "first-party",
-      "made": "The neon1 mark from the bar, drawn by scripts/icons.cjs in headless Chromium (make icons). Tab and search icons have no ground: brand green, and matrix green in favicon-48-dark.png for dark browsers. The touch icon and logo sit on the brand's dark ground. favicon.ico holds 16, 32, and 48 px PNGs.",
+      "made": "The neon1 mark from the bar, drawn by scripts/icons.cjs in headless Chromium (make icons). Tab and search icons have no ground: brand green, and matrix green in favicon-tab-dark.png for dark browsers; the favicon-tab files are what index.html links, so a redraw takes new names. The touch icon and logo sit on the brand's dark ground. The ICOs hold 16, 32, and 48 px PNGs.",
       "consumers": [
         "index.html"
       ]
@@ -328,12 +328,20 @@
       "sha256": "5665dcc7e94f8e8c62a5eb2214f513256521f1c4ae60748a8cabe5301294aa7f",
       "asset": "brand-icons"
     },
-    "favicon-48-dark.png": {
+    "favicon-48.png": {
+      "sha256": "b224dd9c7478566905c9a02457223987dba665b2066177b03ada0efe89b92edc",
+      "asset": "brand-icons"
+    },
+    "favicon-tab-dark.png": {
       "sha256": "16a06ce46bf996ec94f47d9336f7ca190c9343e0709275a05f8114af7701befb",
       "asset": "brand-icons"
     },
-    "favicon-48.png": {
+    "favicon-tab-light.png": {
       "sha256": "b224dd9c7478566905c9a02457223987dba665b2066177b03ada0efe89b92edc",
+      "asset": "brand-icons"
+    },
+    "favicon-tab.ico": {
+      "sha256": "55094dbeb74ced01cb7f6b23d50b2bc4e162b547acf03eccf1385d8b04116479",
       "asset": "brand-icons"
     },
     "favicon.ico": {
@@ -384,13 +392,13 @@
       "asset": "three-bundle",
       "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
     },
-    "media/1neon-project-dark.webp": {
+    "media/1neon-project-dark-2.webp": {
       "asset": "portal-screens",
-      "sha256": "58f2d47892cf2213d256760483810d0ff29353aa60fd6d38292ce26e8b12800d"
+      "sha256": "8242bfd7043fd88d5c685cd92cd9e34f841982b8560bfd58c9107fd125fc5637"
     },
-    "media/1neon-project-light.webp": {
+    "media/1neon-project-light-2.webp": {
       "asset": "portal-screens",
-      "sha256": "09e62f20629342de6b94cb787fcfc623fec68a84f8b3ac8b5c3757fd642994d3"
+      "sha256": "3d11e95c0fc743484306b2c74cdc46c4e619ba3e544217ac4cdff22d59caeb0e"
     },
     "media/neon1-logo-512.png": {
       "sha256": "ba9cd3a993ba720b5f66ce0356269ff8da026762b05d20299c02fbde80aac3db",
