@@ -32,7 +32,6 @@ SESSION_PARAM = "/neon1-site/dev/session_key"
 DEV_POOL = "1neon-dev"
 DEV_GROUP = "dev-access"
 DEV_CLIENT = "neon1-dev-gate"
-AUTH_HOST = "https://auth-dev.neon1.tech"
 
 
 def name(branch):
@@ -142,7 +141,7 @@ def check_email(email):
 def allow(email):
     """Let someone sign in to dev: a dev account if they have none (no invite email), then the group."""
     check_email(email)
-    pid, client = pool()
+    pid, _ = pool()
     found = aws("cognito-idp", "list-users", "--user-pool-id", pid, "--filter", f'email = "{email}"')["Users"]
     if found:
         user = found[0]["Username"]
@@ -153,8 +152,7 @@ def allow(email):
         print(f"created a dev account for {email}")
     aws("cognito-idp", "admin-add-user-to-group", "--user-pool-id", pid, "--username", user, "--group-name", DEV_GROUP)
     print(f"{email} may sign in to dev.neon1.tech (an email code works; a passkey is quicker).")
-    print("Sign in with the private link (make dev-link), then add a passkey here:")
-    print(f"{AUTH_HOST}/passkeys/add?client_id={client}&redirect_uri=https://dev.neon1.tech/__auth")
+    print("Sign in with the private link (make dev-link), then add a passkey in 1NEON dev.")
 
 
 def deny(email):
