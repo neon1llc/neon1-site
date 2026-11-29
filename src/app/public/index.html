@@ -68,11 +68,12 @@
   <!-- frame:icons -->
   <!-- Square icons at stable URLs, drawn from the bar's mark by scripts/icons.cjs, so crawlers can fetch them -->
   <!-- Transparent, and green to match the browser: brand green when light, matrix green when dark -->
-  <!-- Search engines show one icon to everyone: the 192 px PNG, listed first, is matrix green on the dark ground -->
+  <!-- Search engines show one icon to everyone: the 192 px PNG, listed first, brand green; the SVG, listed last, is what tabs use -->
   <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
-  <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+  <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" media="(prefers-color-scheme: light)" />
+  <link rel="icon" href="/favicon-48-dark.png" type="image/png" sizes="48x48" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <!-- /frame:icons -->
   <!-- frame:fonts -->

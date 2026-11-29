@@ -10,6 +10,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0.
 - Two services on the landing page and in the services section: custom software, and modernization (greenfield, migrate, retrofit, upgrade, and repair). Security covers readiness and awareness, and the contact topics match.
 
 ### Changed
+- Tab icons have no dark square behind them: brand green in a light browser, Matrix green in a dark one.
 - Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
 - The accounting and dermatology case cards give rounded results and say plainly that I led the work as a subcontractor to an AWS Select Partner.
 
