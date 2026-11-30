@@ -145,7 +145,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* Skip link: hidden above the bar until it gets keyboard focus */
-.skip { position: fixed; left: 12px; top: -64px; z-index: 30; padding: 10px 16px; border-radius: 4px;
+.skip { position: fixed; left: 12px; top: -64px; z-index: 30; padding: var(--sp-3) var(--sp-4); border-radius: 4px;
   font: 500 var(--fs-ui) var(--mono); color: var(--void); background: var(--neon); text-decoration: none; }
 .skip:focus { top: 12px; }
 
@@ -160,7 +160,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
   border-radius: 99px; padding: 6px 12px; cursor: pointer; }
 .chip:hover, .chip[aria-pressed="true"] { color: var(--glow); border-color: rgb(var(--glow-rgb) / .45); }
 /* A square arrow chip: the case-study rail's previous and next, and the tour's back-to-top */
-.chip.arrow { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: 6px 14px; font-size: var(--fs-md); text-decoration: none; }
+.chip.arrow { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: var(--sp-2) 0; font-size: var(--fs-md); text-decoration: none; }
 
 /* ---- Top bar: clear over the rain, frosted light once the page is light ---- */
 /* Position, height, and the logo's place come from .n1-bar, .n1-inner, and .n1-logo in /shared/neon1.css */
@@ -178,7 +178,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* 1NEON: quieter than book a call, with the portal's rings */
 .links .portal { color: var(--neon); border-color: var(--line); background: transparent; }
 .links .portal:hover { border-color: var(--neon); background: rgb(var(--glow-rgb) / .08); }
-.links .portal svg { width: 14px; height: 14px; }
+.links .portal svg { width: 14px; height: 14px; margin-left: -1px; } /* the rings' side bearing, so both insets match */
 /* Over the rain: clear glass, so the rain's lens shows through every item in the bar */
 .n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a, .n1-bar:not(.light) .menu-btn { border-radius: var(--glass-r); background: transparent; box-shadow: none; }
 .n1-bar:not(.light) .links .portal:hover { background: rgb(var(--glow-rgb) / .08); }

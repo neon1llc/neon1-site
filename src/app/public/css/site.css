@@ -56,7 +56,7 @@ a.card { text-decoration: none; }
   color: var(--neon); opacity: .78; margin: 18px auto 0; max-width: 560px; }
 
 /* Matrix's one quiet line under the slogan: what neon1 is, and the way in */
-.landing-line { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 14px auto 0; max-width: 640px; font: clamp(12px, 1.3vw, 13px)/1.6 var(--mono); color: var(--neon); }
+.landing-line { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); margin: var(--sp-4) auto 0; max-width: 640px; font: clamp(12px, 1.3vw, 13px)/1.6 var(--mono); color: var(--neon); }
 .landing-line span { opacity: .9; }
 .landing-line :is(span, a) { text-shadow: 0 0 3px #0D0208, 0 0 8px #0D0208, 0 0 14px rgb(13 2 8 / .9); } /* the rain runs behind it */
 /* The way in is always its own line after the description. It rests white and underlined, and turns matrix green when pointed at or focused */
@@ -86,7 +86,7 @@ a.card { text-decoration: none; }
 
 /* ---- Contact ---- */
 .contact { text-align: center; }
-.contact .lead { margin: 0 auto 28px; }
+.contact .lead { margin: 0 auto var(--sp-6); }
 
 .awake .card { box-shadow: 0 1px 2px rgba(16,36,26,.04); }
 .awake .card:hover { border-color: rgb(var(--brand-rgb) / .4); box-shadow: 0 8px 24px rgba(16,36,26,.08); }
@@ -157,12 +157,12 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 
 /* Previous and next buttons, kept on phones too, so the cards never need a swipe */
 /* The previous and next buttons sit centered on the page at every width, as on a phone, instead of at the rail's right end where nothing lines up */
-.rail-nav { display: flex; gap: 8px; justify-content: center; max-width: 1152px; margin: 6px auto 0; padding: 0 24px; }
+.rail-nav { display: flex; gap: 8px; justify-content: center; max-width: 1152px; margin: var(--sp-2) auto 0; padding: 0 24px; }
 @media (max-width: 640px) { .case { flex-basis: 82vw; } }
 
 /* Card face: label, title, NEON rows, and a stat pinned to the bottom */
 .case { background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: 6px; padding: var(--sp-5); display: flex; flex-direction: column; }
-.case .idx { margin: 0 0 14px; font: 500 var(--fs-xs) var(--mono); color: var(--glow); }
+.case .idx { margin: 0 0 var(--sp-3); font: 500 var(--fs-xs) var(--mono); color: var(--glow); }
 .case h3 { font: 600 var(--fs-xl)/1.25 var(--sans); letter-spacing: -.015em; margin: 0 0 12px; color: var(--ink); }
 .case p { margin: 0 0 14px; color: var(--muted); font-size: var(--fs-md); line-height: 1.55; }
 .case .stat { margin: auto 0 0; padding-top: 12px; border-top: 1px solid rgb(var(--ink-rgb) / .1); font: var(--fs-sm) var(--mono); color: var(--muted); }
@@ -171,11 +171,11 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 /* Questions: native disclosure, ruled rows */
 .faq { border-top: 1px solid rgb(var(--ink-rgb) / .12); }
 .faq details { border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
-.faq summary { cursor: pointer; list-style: none; padding: 20px 32px 20px 0; position: relative; font: 500 var(--fs-xl)/1.35 var(--sans); letter-spacing: -.01em; color: var(--ink); }
+.faq summary { cursor: pointer; list-style: none; padding: var(--sp-4) var(--sp-6) var(--sp-4) 0; position: relative; font: 500 var(--fs-xl)/1.35 var(--sans); letter-spacing: -.01em; color: var(--ink); }
 .faq summary::-webkit-details-marker { display: none; }
 .faq details { --fold-arrow: var(--brand); }
 .faq summary::after { position: absolute; right: 0; top: calc(20px + .675 * var(--fs-xl) - .4em); }
-.faq details p { margin: -4px 0 22px; max-width: 720px; color: var(--muted); }
+.faq details p { margin: calc(-1 * var(--sp-1)) 0 var(--sp-5); max-width: 720px; color: var(--muted); }
 
 .glance { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-2); margin: 0 0 var(--sp-3); font-size: var(--fs-ui); line-height: 1.4; }
 .glance dt { font: 700 var(--fs-sm)/1.5 var(--mono); color: var(--brand); }
@@ -202,8 +202,8 @@ html.case-lock { overflow: hidden; }
   border-radius: 8px; box-shadow: 0 24px 60px rgb(var(--ink-shadow-rgb) / .16); overflow: auto; overscroll-behavior: contain; transform-origin: 0 0; outline: none; }
 .case-close { position: sticky; top: 12px; float: right; margin: 12px 12px 0 0; z-index: 1; }
 /* The close button says what it does: the word, then the arrow turning in toward the panel */
-.case-close { display: inline-flex; gap: 6px; width: auto; padding: 0 6px 0 12px; font: 600 var(--fs-sm) var(--mono); letter-spacing: .02em; border: 1px solid var(--ctl-line); border-radius: var(--glass-r); background: var(--surface); }
-.case-close svg { width: 18px; height: 18px; }
+.case-close { display: inline-flex; gap: var(--sp-2); width: auto; padding: 0 var(--sp-2) 0 var(--sp-3); font: 600 var(--fs-sm) var(--mono); letter-spacing: .02em; border: 1px solid var(--ctl-line); border-radius: var(--glass-r); background: var(--surface); }
+.case-close svg { width: 18px; height: 18px; margin-right: -1px; } /* the cross's side bearing */
 .case-close:hover { border-color: var(--brand); }
 
 /* Full case study text, tables, and stat */
@@ -216,7 +216,7 @@ html.case-lock { overflow: hidden; }
 .case-body table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); margin: var(--sp-2) 0; }
 .case-body th, .case-body td { text-align: left; padding: var(--sp-2) var(--sp-2) var(--sp-2) 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .1); vertical-align: top; }
 .case-body th { font: 500 var(--fs-xs) var(--mono); color: var(--brand); }
-.case-body .stat { font: var(--fs-sm) var(--mono); color: var(--ink-soft); }
+.case-body .stat { margin: var(--sp-3) 0; font: var(--fs-sm) var(--mono); color: var(--ink-soft); }
 /* Links to other sites inside a case study: brand green, a fine underline, and a small arrow */
 .case-body .stat b { color: var(--brand); }
 
@@ -241,18 +241,18 @@ html.case-lock { overflow: hidden; }
 
 /* Views set their own spacing; the about story reads as one column */
 .story { display: block; max-width: 760px; }
-.story p { font-size: var(--fs-lg); line-height: 1.65; margin: 0 0 18px; }
+.story p { font-size: var(--fs-lg); line-height: 1.65; margin: 0 0 var(--sp-4); }
 
 /* About: the photo beside the story, above it on a phone. The photo is one fixed size everywhere (no scaling on a phone): 154px square,
    so on a desktop its top lines up with the top of the first line's letters and its bottom with the foot of the last line's, over the two
    paragraphs' five lines (18px type on a 1.65 line, with the 18px between paragraphs) */
 .about { --photo: 154px; display: grid; grid-template-columns: var(--photo) minmax(0, 760px); gap: clamp(24px, 4vw, 48px); align-items: start; }
-.portrait { margin: 7px 0 0; }
+.portrait { margin: var(--sp-2) 0 0; }
 .portrait img { display: block; width: var(--photo); height: var(--photo); aspect-ratio: 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
 .about .story p:last-child { margin-bottom: 0; }
 @media (max-width: 760px) { .about { grid-template-columns: 1fr; } .portrait { margin-top: 0; } }
 /* "More" links: a line of its own under a section, in the site's usual bold link style (.ext) */
-.more { margin: 18px 0 0; }
+.more { margin: var(--sp-4) 0 0; }
 .row p b { color: var(--ink); font-weight: 600; }
 
 /* Process view centers as a grid */
@@ -264,7 +264,7 @@ html.case-lock { overflow: hidden; }
 .glide { overflow-anchor: none; }
 
 /* Case studies intro line */
-.intro { margin: -6px 0 clamp(18px, 3vh, 30px); }
+.intro { margin: calc(-1 * var(--sp-2)) 0 clamp(18px, 3vh, 30px); }
 
 /* Notched phones in landscape: the page runs edge to edge, with content kept inside the safe area
    (the rain controls and Neo keep clear of it in shared/neon1.css and shared/chat.css) */
@@ -373,7 +373,7 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 /* ---- Contact form: topic chips, common situations, fields, and the engagement facts beside them ---- */
 /* Folds (.fold): a bold dark green label whose arrow sits right beside it, pointing left when closed
    and down when open. No underline, tap flash, or text selection, so a tap only turns the arrow */
-.fold > summary { display: flex; align-items: baseline; gap: 4px; width: fit-content; list-style: none; cursor: pointer; font: 700 var(--fs-lg) var(--sans); color: var(--brand); padding: 6px 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.fold > summary { display: flex; align-items: baseline; gap: 4px; width: fit-content; list-style: none; cursor: pointer; font: 700 var(--fs-lg) var(--sans); color: var(--brand); padding: var(--sp-2) 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .fold > summary::-webkit-details-marker { display: none; }
 .fold > summary:focus { outline: none; }
 .fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; border-radius: 4px; }
@@ -388,7 +388,7 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 .fold.group:last-of-type { border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
 /* A group's label spans the row and its arrow sits at the row's end, so the whole row reads as the
    control; the arrow still points left when closed and turns down when open, like every fold */
-.fold.group > summary { padding: 14px 0; width: auto; justify-content: space-between; }
+.fold.group > summary { padding: var(--sp-4) 0; width: auto; justify-content: space-between; }
 .fold.group > .rows { border-top: 0; margin-bottom: 8px; }
 .repos .row { padding: 12px 0; }
 .repos .row h3 { font-size: var(--fs-base); }
@@ -491,7 +491,7 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 /* Under the case studies: the next step after the proof */
 .start-line { margin: clamp(0px, 1vh, 8px) 0 0; max-width: none; }
 /* A case card's role and years, above its glance */
-.case .role { margin: -4px 0 10px; font: 500 var(--fs-sm)/1.4 var(--mono); color: var(--muted); }
+.case .role { margin: calc(-1 * var(--sp-1)) 0 var(--sp-3); font: 500 var(--fs-sm)/1.4 var(--mono); color: var(--muted); }
 
 
 /* Invitations to start a free 1NEON account stay hidden until js/signup.js hears sign-up is open */
@@ -534,7 +534,7 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 .case-body .svc-line { font-size: var(--fs-lg); color: var(--ink); margin-top: var(--sp-2); }
 .svc-next { margin: var(--sp-2) 0 var(--sp-1); font-size: var(--fs-ui); }
 .case-body .svc-next { margin-top: 24px; font-size: var(--fs-base); }
-.svc-foot { margin-top: 24px; max-width: 760px; }
+.svc-foot { margin-top: var(--sp-5); margin-bottom: var(--sp-4); max-width: 760px; }
 /* On a phone the services are one row you swipe, like the client work cards: each snaps to the start, the row fades into both screen edges, and a link to a
    service slides it into place (js/views.js). Where they sit 2 by 2 the row's buttons and full-bleed width are not needed */
 @media (max-width: 860px) {

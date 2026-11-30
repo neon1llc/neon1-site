@@ -282,7 +282,7 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
 /* 32px under it, the room between the copyright lines and the report line (the strip's bottom padding less half the launcher row), the strip's 8px gap included */
 /* What's new sits at the left of that line, the theme choice at the right */
 .legal .foot-meta { flex: 0 0 100%; display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); margin: 0 0 24px; font: var(--fs-xs) var(--mono); }
-.legal .look-pick { display: flex; align-items: baseline; gap: 6px; margin: 0 0 0 auto; }
+.legal .look-pick { display: flex; align-items: baseline; gap: var(--sp-2); margin: 0 0 0 auto; }
 @media (min-width: 1320px) { .legal .look-pick { margin-right: calc(-1 * ((100vw - var(--sbw, 0px) - 1200px) / 4 + 38px)); } }
 .legal .look-lead { margin-right: .4em; }
 /* The look words take a 24px tall hit area with no change to the line: padding out, margin back */

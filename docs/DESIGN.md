@@ -39,6 +39,18 @@ Two rules. Helper, caption, and meta text never exceed 13. A card or section tit
 
 `--sp-0` 2, `--sp-1` 4, `--sp-2` 8, `--sp-3` 12, `--sp-4` 16, `--sp-5` 24, `--sp-6` 32, `--sp-7` 48, on a 4px grid. The Knowledge Center, blog, feedback and report-a-bug pages, the chat window, and the not-found page use them. The landing's own spacing is still written in pixels, because its scroll-snapped views were tuned by eye; moving it onto the scale is open work.
 
+## Sizes off the scale on purpose
+
+Every size comes from the two scales except these. The UI audit knows the same list.
+
+- Fluid page-level type and rhythm (`clamp()`): page headings, the hero, section spacing, and the phone menu, which flexes to fit the window.
+- `auto` margins that pin a card's foot.
+- Invisible tap areas: padding with a matching negative margin.
+- Clearance for fixed controls and safe areas: the top bar, the Neo button, and full-bleed bands aligned to the page column.
+- The wordmark's letters, sized against each other.
+- The top bar's own spacing (bar, logo, and chip buttons), tuned so the bar sits in the same place on every page and surface. A browser check holds it there.
+- A 1 to 3px margin on an icon that takes back the blank space inside its own box.
+
 ## Looks and color
 
 Two independent choices, kept separately so changing one keeps the other: the family (Sentinel is the default, Matrix is optional) and the mode (light, dark, or the device's). Together they give four looks.

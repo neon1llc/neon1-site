@@ -59,7 +59,7 @@ body.kc { background: var(--page); }
  * names it and closes it). Its strip is page-colored so cards scrolling under the gaps around it don't show through */
 /* Rest: an inset rounded box. Stuck under the site's bar (js/knowledge-groups.js adds .is-stuck): it eases out to the screen's edges as a square bar,
  * as the document pages' index does, and its contents move to the content column's own edges (--bar-pad) */
-.kc-shelves { --kc-pad: 24px; --bar-pad: 14px; position: sticky; top: calc(64px + env(safe-area-inset-top)); z-index: 3; height: 46px; margin-top: var(--sp-7); background: var(--page); }
+.kc-shelves { --kc-pad: 24px; --bar-pad: var(--sp-4); position: sticky; top: calc(64px + env(safe-area-inset-top)); z-index: 3; height: 46px; margin-top: var(--sp-7); background: var(--page); }
 .kc-shelves-in { position: relative; max-width: 1040px; height: 100%; margin: 0 auto; padding: 0 var(--sp-5); box-sizing: border-box; }
 .kc-shelves-fold { --fold-arrow: var(--brand); position: absolute; top: 0; left: 24px; right: 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
   transition: left .34s cubic-bezier(.28,.11,.32,1), right .34s cubic-bezier(.28,.11,.32,1), top .34s cubic-bezier(.28,.11,.32,1), border-radius .34s cubic-bezier(.28,.11,.32,1), box-shadow .34s cubic-bezier(.28,.11,.32,1), background-color .34s, border-color .34s; }
@@ -79,20 +79,20 @@ body.kc { background: var(--page); }
 .kc-shelves ul::before { content: ""; display: block; height: 1.5px; margin-bottom: var(--sp-1); background: var(--brand); }
 @media (prefers-reduced-motion: reduce) { .kc-shelves-fold, .kc-shelves-fold > summary, .kc-shelves ul { transition: none; } }
 .kc-shelves li { display: flex; align-items: center; }
-.kc-shelves a { display: flex; flex: 1; align-items: baseline; justify-content: flex-start; gap: .4em; padding: var(--sp-1) 0; font: var(--fs-ui)/1.4 var(--sans); color: var(--muted); text-decoration: none; }
+.kc-shelves a { display: flex; flex: 1; align-items: baseline; justify-content: flex-start; gap: var(--sp-2); padding: var(--sp-1) 0; font: var(--fs-ui)/1.4 var(--sans); color: var(--muted); text-decoration: none; }
 .kc-shelves a:hover { color: var(--brand); }
 .kc-shelves a[aria-current] { color: var(--brand); font-weight: 600; }
 .kc-shelves a[aria-current] .kc-n { color: var(--brand); font-weight: 600; }
 
 /* ---- Featured row and the two groups ---- */
-.kc-body { --kc-gap: 42px; } /* the one gap: the line above the bar to the bar, and the bar, group bands, shelf titles and cards from each other */
+.kc-body { --kc-gap: var(--sp-7); } /* the one gap: the line above the bar to the bar, and the bar, group bands, shelf titles and cards from each other */
 #kc-browse { overflow-x: clip; }
 .kc-group { padding-top: var(--kc-gap); scroll-margin-top: 108px; }
 .kc-group[hidden] { display: none; }
 /* A group's heading is a band edge to edge, square, with a brand line above and below and nothing at the sides. Its text sits on the same
  * left edge as the shelf headings and cards, and is larger and heavier than they are. It scrolls with the page: the "On this page" bar names
  * the group and shelf being read (js/knowledge-groups.js) */
-.kc-group-head { margin: 0 calc(50% - 50vw); padding: 20px calc(50vw - 50%) 18px; border: solid var(--brand); border-width: 1.5px 0; color: var(--ink); }
+.kc-group-head { margin: 0 calc(50% - 50vw); padding: var(--sp-5) calc(50vw - 50%) var(--sp-4); border: solid var(--brand); border-width: 1.5px 0; color: var(--ink); }
 /* Spaced, uppercase monospace like the group names in the sticky bar's menu, at the same size as before: a quieter way to be a big heading (Pradeep, 2026-11-16) */
 .kc-group-head h2 { margin: 0 0 var(--sp-2); font: 700 var(--fs-2xl)/1.15 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--brand); }
 .kc-group-desc p { margin: 0; color: var(--muted-ink); font-size: var(--fs-md); }
@@ -101,6 +101,7 @@ body.kc { background: var(--page); }
 .kc-nav-group a .kc-n { letter-spacing: 0; }
 .kc-n, .kc-nav-group .kc-n, .kc-shelves a .kc-n { display: inline; padding: 0; font: 400 .85em var(--mono); letter-spacing: 0; opacity: 1; font-variant-numeric: tabular-nums;
   color: var(--muted-ink); } /* an article count, quieter than its title and still readable (4.5:1 in every look) */
+:is(h2, h3) .kc-n { font-size: var(--fs-lg); }
 .kc-shelf-head :is(h2, h3) .kc-n { margin-left: .35em; font-weight: 500; }
 
 /* ---- Shelves and cards ---- */
@@ -115,6 +116,8 @@ body.kc { background: var(--page); }
 .kc-fold > summary span { color: var(--muted); }
 .kc-fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .kc-fold > .kc-cards { margin-top: var(--sp-3); }
+/* The middle dot before "updated" needs more than a bare space beside a link */
+.kc-new-list li { word-spacing: var(--sp-0); }
 /* A shelf's heading is part of the page: the group's bar above names the shelf once this heading scrolls under it */
 .kc-shelf-head { margin-bottom: var(--sp-4); padding: 0 0 var(--sp-2); border-bottom: 1.5px solid var(--brand); }
 .kc-shelf-head :is(h2, h3) { margin: 0 0 var(--sp-3); font: 700 var(--fs-xl) var(--sans); color: var(--brand); }
@@ -299,6 +302,8 @@ body.kc { background: var(--page); }
   border-radius: 4px; background: var(--surface); color: var(--brand); font: 600 var(--fs-ui) var(--sans); text-decoration: none; cursor: pointer; }
 .kc-share a:hover, .kc-share button:hover { border-color: var(--brand); color: var(--brand); }
 .kc-share a:focus-visible, .kc-share button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.kc-share .kc-share-copy svg { margin-left: -2px; } /* side bearings */
+.kc-share .kc-share-native svg { margin-left: -3px; }
 .kc-share svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* The copy note is for screen readers; the button itself says "Copied". A failed copy shows the link to copy by hand */
 .kc-share-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
@@ -306,7 +311,7 @@ body.kc { background: var(--page); }
   font-size: var(--fs-sm); color: var(--muted); overflow-wrap: anywhere; }
 
 @media (max-width: 600px) {
-  .kc-band-inner { --band-y: 36px; padding-left: var(--sp-4); padding-right: var(--sp-4); }
+  .kc-band-inner { --band-y: var(--sp-6); padding-left: var(--sp-4); padding-right: var(--sp-4); }
   .kc-body, .kc-doc { padding-left: var(--sp-4); padding-right: var(--sp-4); }
   .kc-shelves { --kc-pad: 16px; } .kc-shelves-in { padding: 0 var(--sp-4); } .kc-shelves-fold { left: 16px; right: 16px; }
   .kc-text { font-size: var(--fs-base); }
