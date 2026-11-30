@@ -192,7 +192,9 @@
    summary is a small label ("History", "More about it"): the small size, right after the words. */
 .n1-fold > summary::after { content: ""; display: block; flex: none; font-size: var(--arr-fs); width: .95em; height: .8em; background: var(--fold-arrow, currentColor);
   clip-path: var(--arr-shape); transition: transform var(--t-open) var(--ease-open); }
-.n1-fold[open]:not(.closing) > summary::after { transform: rotate(-90deg); }
+/* The arrow is .95em wide and .74em tall, so turned a quarter it is .105em narrower about its middle. A summary that ends on the arrow
+   sets --turn-shift: .105em, which keeps the arrow's end edge on the same inset open and shut */
+.n1-fold[open]:not(.closing) > summary::after { transform: translateX(var(--turn-shift, 0)) rotate(-90deg); }
 .n1-fold.closing > summary::after { transition-duration: calc(var(--t-open) * .85); }
 /* In a baseline-aligned summary (the home page's lowercase labels) the arrow sits on the middle of the lowercase letters like .arr */
 .n1-fold.fold > summary::after { position: relative; top: calc(.375em - var(--arr-xc)); --arr-xc: .2575em; }

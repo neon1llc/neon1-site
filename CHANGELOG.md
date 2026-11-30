@@ -15,6 +15,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The accounting and dermatology case cards give rounded results and say plainly that I led the work as a subcontractor to an AWS Select Partner.
 
 ### Fixed
+- A turned fold arrow, as in "What's new", keeps the same space to the button's edge open and shut.
+- The cross on a phone's Close button no longer stays nudged after a tap.
 - On phones the footer keeps the backslashes between its links.
 - Booking links go to calendly.com/book-neon1/initial. The old link stopped working.
 

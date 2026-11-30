@@ -190,8 +190,8 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 .open, .case-close { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--brand); }
 .open svg, .case-close svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
 .open { position: absolute; top: 10px; right: 10px; }
-.case:hover .open svg { transform: translate(2px, -2px); }
-.case-close:hover svg { transform: translate(-2px, 2px); }
+/* The nudge is for a pointer. A touch leaves :hover on whatever was tapped last, which would hold the cross 2px off its middle */
+@media (hover: hover) { .case:hover .open svg { transform: translate(2px, -2px); } .case-close:hover svg { transform: translate(-2px, 2px); } }
 
 /* Case study layer below the header; the page behind it stops scrolling */
 .case-layer { position: fixed; inset: 64px 0 0; z-index: 9; }

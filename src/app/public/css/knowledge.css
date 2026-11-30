@@ -113,6 +113,7 @@ body.kc { background: var(--page); }
 .kc-fold[hidden] { display: none; }
 .kc-fold > summary { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font: 500 var(--fs-ui) var(--mono); color: var(--brand); list-style: none; }
 .kc-fold > summary::-webkit-details-marker { display: none; }
+.kc-fold > summary { --turn-shift: .105em; }
 .kc-fold > summary span { color: var(--muted); }
 .kc-fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .kc-fold > .kc-cards { margin-top: var(--sp-3); }
