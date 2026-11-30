@@ -505,6 +505,19 @@ check("browser", "case: Shift+Tab from the panel, full Tab cycle, Escape, and fo
   } finally { await context.close(); }
 });
 
+// Matrix's landing screen is the black rain in both modes, so its words keep one set of colors; paper shades vanish on it
+check("browser", "matrix: the landing words read the same in light and dark mode", async () => {
+  const colors = {};
+  for (const mode of ["light", "dark"]) {
+    const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, init: ([m]) => { try { localStorage.setItem("neon1.style", "matrix"); localStorage.setItem("neon1.mode", m); localStorage.setItem("neon1.theme.shared", "1"); } catch {} }, initArg: [mode] });
+    try {
+      await page.waitForTimeout(800);
+      colors[mode] = await page.evaluate(() => [".hero-pane .brand .ne", ".tagline", ".landing-line a"].map((q) => getComputedStyle(document.querySelector(q)).color));
+    } finally { await context.close(); }
+  }
+  expect(String(colors.light) === String(colors.dark), "light mode recolored the landing screen", colors);
+});
+
 // A link inside a service card goes where it points with the card closed, to this page's contact or to another page, and
 // Back from that page doesn't find the card still open
 for (const [label, options] of [["wide", {}], ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]]) {

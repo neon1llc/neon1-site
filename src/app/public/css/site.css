@@ -512,11 +512,6 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 :root[data-site-theme="matrix"] :is(.cform label, .ctopic legend) { color: var(--ink-soft); }
 :root[data-site-theme="matrix"] .cform :is(textarea, input)::placeholder { color: var(--m-faint); opacity: 1; }
 
-/* Awake's bright Matrix green is decorative on dark pages; use the contrast-tested paper shades on light pages. */
-:root[data-site-look="awake"] .hero-pane .brand .ne { color: var(--brand); }
-:root[data-site-look="awake"] .tagline { color: var(--ink-soft); opacity: 1; }
-:root[data-site-look="awake"] .landing-line a { color: var(--brand); text-decoration-color: currentColor; text-shadow: none; }
-
 
 /* ---- Services: four equal blocks, each opening to its deliverables, limits, and next step ---- */
 /* Services: four cards like the client work cards. The whole card opens a panel with what you get, limits, and the next step
