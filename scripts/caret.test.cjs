@@ -11,7 +11,8 @@ const block = css.slice(css.indexOf("The Matrix look's input caret"));
 
 // Every caret rule keeps out of Sentinel, in the site's attribute and 1NEON's
 test('caret rules exclude Sentinel', () => {
-  const rules = block.split('\n').filter((l) => /^:root:not\(/.test(l));
+  // The keyboard-only focus ring rule applies to every look
+  const rules = block.split('\n').filter((l) => /^:root:not\(/.test(l) && !l.startsWith(':root:not([data-keys])'));
   assert.ok(rules.length >= 3);
   for (const rule of rules) assert.match(rule, /^:root:not\(\[data-site-style="sentinel"\], \[data-style="sentinel"\]\)/);
   assert.match(js, /siteStyle !== "sentinel" && root\.dataset\.style !== "sentinel"/);
