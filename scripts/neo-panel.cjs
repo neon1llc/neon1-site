@@ -128,7 +128,7 @@ async function checkRichReplies(browser, base, results) {
       const req = await api.next(1);
       assert.deepEqual(req.body.messages, [{ role: "user", content: `Synthetic ${look} question` }]);
       await api.reply(req, { reply: RICH_REPLY });
-      await page.waitForFunction(() => document.querySelectorAll(".n1chat-bot").length > 1);
+      await page.waitForFunction(() => document.querySelector(".n1chat-log").textContent.includes("const answer = 42;"));
       const reply = page.locator(".n1chat-in").last();
       assert.equal(await reply.locator("ul li").count(), 2);
       assert.equal(await reply.locator("a[href]").count(), 2);
@@ -163,7 +163,7 @@ async function checkResponseStates(browser, base, results) {
     await ask(page, "Long synthetic reply");
     const req = await api.next(1);
     await api.reply(req, { reply: "A".repeat(1200) });
-    await page.waitForFunction(() => document.querySelectorAll(".n1chat-bot").length > 1);
+    await page.waitForFunction(() => document.querySelector(".n1chat-log").textContent.includes("A".repeat(200)));
     assert.ok((await page.locator(".n1chat-in").last().innerText()).length <= 1200);
     await context.close();
   });
