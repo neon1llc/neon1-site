@@ -66,16 +66,27 @@ if (form) {
   for (const sel of [form.elements.kind, form.elements.where]) sel.addEventListener("pointerdown", (e) => { if (document.activeElement !== e.currentTarget) e.currentTarget.focus({ preventScroll: true }); });
 
   // ---- Fields and their messages ----
-  // Each message sits under its field, linked by aria-describedby, and typing in the field clears it
+  // Each message follows its field label, is linked by aria-describedby, and typing clears only that message link
+  function describedBy(el) { return (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean); }
+  function linkDescription(el, id, add) {
+    const ids = describedBy(el).filter((value) => value !== id);
+    if (add) ids.push(id);
+    if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+    else el.removeAttribute("aria-describedby");
+  }
   function fieldError(el, text) {
     const id = `rb-err-${el.name}`;
     document.getElementById(id)?.remove();
-    if (!text) { el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); return; }
+    linkDescription(el, id, false);
+    if (!text) { el.removeAttribute("aria-invalid"); return; }
     const note = document.createElement("span");
     note.id = id; note.className = "rb-err"; note.textContent = text;
-    (el.closest("label") || el.closest(".rb-shots") || el).append(note);
+    const label = el.closest("label");
+    const group = label || el.closest(".rb-shots");
+    if (group) group.after(note);
+    else el.after(note);
     el.setAttribute("aria-invalid", "true");
-    el.setAttribute("aria-describedby", id);
+    linkDescription(el, id, true);
   }
   form.addEventListener("input", (e) => { if (e.target.getAttribute?.("aria-invalid") === "true") fieldError(e.target, ""); });
   form.addEventListener("change", (e) => { if (e.target.getAttribute?.("aria-invalid") === "true") fieldError(e.target, ""); });
