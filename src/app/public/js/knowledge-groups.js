@@ -117,8 +117,8 @@ if (alls.length) {
     b.hidden = false;
     b.addEventListener("click", () => {
       const shelf = b.closest(".kc-shelf");
-      const open = !shelf.classList.contains("open");
-      shelf.classList.toggle("open", open);
+      const open = !shelf.classList.contains("unfolded");
+      shelf.classList.toggle("unfolded", open);
       b.setAttribute("aria-expanded", String(open));
       b.textContent = open ? "Fewer" : b.dataset.label || b.textContent;
     });

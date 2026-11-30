@@ -505,6 +505,41 @@ check("browser", "case: Shift+Tab from the panel, full Tab cycle, Escape, and fo
   } finally { await context.close(); }
 });
 
+// A phone's "All" button opens a shelf and nothing may end up lying over the page: every link on screen still takes its own tap
+check("browser", "knowledge: after every All button, links still take taps (phone)", async () => {
+  const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, "/knowledge/");
+  try {
+    await page.waitForTimeout(600);
+    const buttons = await page.locator(".kc-all").count();
+    expect(buttons > 0, "no All buttons on the phone Knowledge Center", buttons);
+    // Opened one at a time and left open, as a reader would
+    for (let i = 0; i < buttons; i++) {
+      const button = page.locator(".kc-all").nth(i);
+      await button.evaluate((b) => b.scrollIntoView({ block: "center", behavior: "instant" }));
+      await button.click();
+      expect((await button.getAttribute("aria-expanded")) === "true", "an All button did not open its shelf", i);
+      const covered = await page.evaluate(async () => {
+        const bad = [];
+        for (const a of document.querySelectorAll("main a[href], main button")) {
+          if (!a.checkVisibility()) continue;
+          a.scrollIntoView({ block: "center", behavior: "instant" });
+          const r = a.getClientRects()[0];
+          if (!r || r.left >= innerWidth || r.right <= 0) continue;
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (hit && !a.contains(hit) && !hit.closest(".kc-shelves, .n1-bar, .n1chat-launch")) bad.push(`${a.textContent.trim().slice(0, 30)} under ${hit.tagName}.${hit.className}`);
+        }
+        return bad.slice(0, 5);
+      });
+      expect(!covered.length, `something covers the page after All button ${i + 1}`, covered);
+    }
+    const last = page.locator(".kc-shelf.unfolded a.kc-card, .kc-shelf.unfolded .kc-cards a").last();
+    await last.evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));
+    const href = await last.getAttribute("href");
+    await last.click({ timeout: 5000 });
+    await page.waitForURL((u) => u.pathname === href, { timeout: 5000 });
+  } finally { await context.close(); }
+});
+
 // Matrix's landing screen is the black rain in both modes, so its words keep one set of colors; paper shades vanish on it
 check("browser", "matrix: the landing words read the same in light and dark mode", async () => {
   const colors = {};

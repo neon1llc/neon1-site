@@ -411,7 +411,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
   /* A pseudo-element's box starts inside the 1px border, so each side reaches one pixel further than the number says */
   .theme-sw::after, .menu-btn::after { content: ""; position: absolute; inset: -9px 0; }
   .n1-logo::after { content: ""; position: absolute; inset: -2px 0; }
-  .open::after { content: ""; position: absolute; inset: -4px; }
+  button.open::after { content: ""; position: absolute; inset: -4px; }
   .case-close::after { content: ""; position: absolute; inset: -5px; }
   .n1chat-tool::after { content: ""; position: absolute; inset: -11px 0; }
   .menu a::after { content: ""; position: absolute; inset: -6px -8px; }
