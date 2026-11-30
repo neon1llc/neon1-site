@@ -24,7 +24,7 @@
 .rb-form select, .rb-form select option { cursor: pointer; }
 .rb-form textarea, .rb-form input, .rb-form select { transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
 .rb-form [aria-invalid="true"] { border-color: var(--warn); }
-.rb-err { display: block; margin-top: var(--sp-0); font-size: var(--fs-sm); color: var(--warn); animation: n1-appear var(--t-base) var(--ease) both; }
+.rb-err { display: block; margin-top: calc(var(--sp-0) - var(--sp-4)); font-size: var(--fs-sm); color: var(--warn); animation: n1-appear var(--t-base) var(--ease) both; }
 
 /* The dropdown: a native select (keyboard and screen readers unchanged). Safari and Firefox show the shared arrow on the closed box; Chrome
    and Edge (base-select) get the site's arrow, which turns as the list unrolls, as in the contact form */

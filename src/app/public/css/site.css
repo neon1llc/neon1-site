@@ -16,11 +16,11 @@ h2::before { content: "> "; color: var(--mid); }
 
 /* Lead paragraphs and the card grid */
 .lead { color: var(--muted); max-width: 620px; }
-.grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.grid { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 
 /* Rate sheet and project list: rows on a rule, not a card kit */
 .rows { border-top: 1px solid var(--line); }
-.row { display: grid; grid-template-columns: 1fr 180px 2fr; gap: 24px; align-items: baseline; padding: 22px 0;
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 180px minmax(0, 2fr); gap: 24px; align-items: baseline; padding: var(--sp-5) 0;
   border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
 .row h3 { margin: 0; font-size: var(--fs-lg); }
 .row .price, .row .state { margin: 0; font: 500 var(--fs-ui) var(--mono); color: var(--glow); }
@@ -73,7 +73,7 @@ a.card { text-decoration: none; }
 .hero { position: relative; }
 
 /* ---- Steps ---- */
-.steps { counter-reset: s; display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.steps { counter-reset: s; display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .steps div { counter-increment: s; border-left: 2px solid var(--mid); padding: 4px 0 4px 18px; }
 .steps div::before { content: "0" counter(s); font: 600 var(--fs-xs) var(--mono); color: var(--glow); }
 .steps h3 { margin: 4px 0; font-size: var(--fs-base); }
@@ -116,13 +116,13 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 
 /* Services: one two-tone sentence per row */
 .say-rows { border-top: 1px solid rgb(var(--ink-rgb) / .12); }
-.say { padding: 22px 0 24px; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
+.say { padding: var(--sp-5) 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
 .say .idx { margin: 0 0 10px; font: 500 var(--fs-xs) var(--mono); color: var(--glow); }
 .say .line { margin: 0; max-width: 900px; font: 500 clamp(17px, 1.8vw, 22px)/1.4 var(--sans); letter-spacing: -.015em; }
 .say .line strong { color: var(--ink); font-weight: 600; }
 .say .line span { color: var(--muted-ink); font-weight: 400; } /* only the service name is bold; its description reads as separate, in regular weight */
 .say .line span a { font-weight: 500; }
-.say { padding: 16px 0 18px; }
+.say { padding: var(--sp-4) 0; }
 .say .line strong { display: block; margin-bottom: 4px; font-size: 1.08em; letter-spacing: -.02em; }
 .say .line span { display: block; max-width: 88ch; font-size: clamp(15px, 1.3vw, 17px); line-height: 1.5; letter-spacing: -.005em; } /* 5.1:1 on the paper surface, enough at phone sizes */
 .quote { margin-top: 32px; max-width: 680px; }
@@ -147,7 +147,7 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 /* Case study cards: one row of equal cards that fades into both screen edges */
 /* 100vw counts a classic scrollbar, so --sbw (js/viewport.js) keeps the row from widening the page */
 .rail-wrap { position: relative; margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); }
-.cases { display: flex; gap: 20px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+.cases { display: flex; gap: var(--sp-5); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
   padding: 4px max(24px, calc(50vw - 576px)) 8px; scroll-padding-inline: max(24px, calc(50vw - 576px)); scrollbar-width: none;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent);
   mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent); }
@@ -161,7 +161,7 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 @media (max-width: 640px) { .case { flex-basis: 82vw; } }
 
 /* Card face: label, title, NEON rows, and a stat pinned to the bottom */
-.case { background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: 6px; padding: clamp(20px, 2.6vh, 26px); display: flex; flex-direction: column; }
+.case { background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: 6px; padding: var(--sp-5); display: flex; flex-direction: column; }
 .case .idx { margin: 0 0 14px; font: 500 var(--fs-xs) var(--mono); color: var(--glow); }
 .case h3 { font: 600 var(--fs-xl)/1.25 var(--sans); letter-spacing: -.015em; margin: 0 0 12px; color: var(--ink); }
 .case p { margin: 0 0 14px; color: var(--muted); font-size: var(--fs-md); line-height: 1.55; }
@@ -177,7 +177,7 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 .faq summary::after { position: absolute; right: 0; top: calc(20px + .675 * var(--fs-xl) - .4em); }
 .faq details p { margin: -4px 0 22px; max-width: 720px; color: var(--muted); }
 
-.glance { display: grid; grid-template-columns: max-content 1fr; gap: 6px 10px; margin: 0 0 14px; font-size: var(--fs-ui); line-height: 1.4; }
+.glance { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-2); margin: 0 0 var(--sp-3); font-size: var(--fs-ui); line-height: 1.4; }
 .glance dt { font: 700 var(--fs-sm)/1.5 var(--mono); color: var(--brand); }
 .glance dd { margin: 0; color: var(--muted); }
 
@@ -207,21 +207,22 @@ html.case-lock { overflow: hidden; }
 .case-close:hover { border-color: var(--brand); }
 
 /* Full case study text, tables, and stat */
-.case-body { padding: clamp(22px, 4vw, 44px); max-width: 760px; color: var(--ink); }
-.case-body .idx { font: 500 var(--fs-xs) var(--mono); color: var(--brand); margin: 0 0 10px; }
-.case-body h3 { font: 600 clamp(24px, 3vw, 32px)/1.15 var(--sans); letter-spacing: -.02em; margin: 0 0 6px; }
-.case-body h4 { font: 600 var(--fs-xl) var(--sans); margin: 30px 0 8px; } .case-body h4 span { font-family: var(--mono); color: var(--brand); }
+.case-body { padding: var(--sp-6); max-width: 760px; color: var(--ink); }
+.case-body .idx { font: 500 var(--fs-xs) var(--mono); color: var(--brand); margin: 0 0 var(--sp-2); }
+.case-body h3 { font: 600 var(--fs-3xl)/1.15 var(--sans); letter-spacing: -.02em; margin: 0 0 var(--sp-2); }
+.case-body h4 { font: 600 var(--fs-xl) var(--sans); margin: var(--sp-6) 0 var(--sp-2); } .case-body h4 span { font-family: var(--mono); color: var(--brand); }
 .case-body p, .case-body li { color: var(--ink-soft); font-size: var(--fs-base); line-height: 1.6; }
-.case-body ul { padding-left: 20px; } .case-body li { margin-bottom: 6px; }
-.case-body table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); margin: 6px 0 10px; }
-.case-body th, .case-body td { text-align: left; padding: 9px 10px 9px 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .1); vertical-align: top; }
+.case-body ul { padding-left: var(--sp-4); } .case-body li { margin-bottom: var(--sp-2); }
+.case-body table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); margin: var(--sp-2) 0; }
+.case-body th, .case-body td { text-align: left; padding: var(--sp-2) var(--sp-2) var(--sp-2) 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .1); vertical-align: top; }
 .case-body th { font: 500 var(--fs-xs) var(--mono); color: var(--brand); }
-.case-body .stat { font: var(--fs-sm) var(--mono); color: var(--muted); }
+.case-body .stat { font: var(--fs-sm) var(--mono); color: var(--ink-soft); }
 /* Links to other sites inside a case study: brand green, a fine underline, and a small arrow */
 .case-body .stat b { color: var(--brand); }
 
 /* Phones: the panel fills the screen below the header */
 @media (max-width: 640px) { .case-layer { inset: 64px 0 0; } .case-panel { inset: 0; border-radius: 0; border: 0; } }
+@media (max-width: 640px) { .case-body { padding: var(--sp-5); } .case-body h3 { font-size: var(--fs-2xl); } }
 
 /* Room around the wordmark and slogan comes from the shared .glass-pane */
 /* The 1.3x "neon" adds .3em of empty line space above the letters; pull it back so the pane looks balanced */
@@ -363,8 +364,8 @@ body.white-rabbit-scene > :not(.white-rabbit) { visibility: hidden; }
 body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 
 /* ---- Engagement fit: five short facts beside the booking button ---- */
-.fit { max-width: 760px; margin: 0 auto 26px; display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid rgb(var(--ink-rgb) / .12); text-align: left; align-content: start; }
-.fit div { display: grid; grid-template-columns: 108px 1fr; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
+.fit { max-width: 760px; margin: 0 auto var(--sp-5); display: grid; gap: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid rgb(var(--ink-rgb) / .12); text-align: left; align-content: start; }
+.fit div { display: grid; grid-template-columns: 108px 1fr; gap: var(--sp-3); padding-bottom: var(--sp-2); border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
 .fit dt { font: 500 var(--fs-xs)/1.9 var(--mono); color: var(--glow); }
 .fit dd { margin: 0; color: var(--ink); font-size: var(--fs-base); }
 @media (max-width: 480px) { .fit div { grid-template-columns: 1fr; gap: 2px; } }
@@ -393,7 +394,9 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 .repos .row h3 { font-size: var(--fs-base); }
 .repos .row:first-child { border-top: 0; }
 .repos .row:last-child { border-bottom: 0; }
-.repos .row { grid-template-columns: 1fr 220px 2fr; }
+.repos .row { grid-template-columns: minmax(0, 1fr) 220px minmax(0, 2fr); }
+.repos .row h3, .repos .row h3 > a { min-width: 0; }
+.repos .row .ext-end { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .repos .row { grid-template-columns: 1fr; gap: 4px; } }
 .cfold[open] > .cform, .cfold[open] > .cdone { margin-top: 18px; }
 .cform, .cdone { display: grid; gap: 14px; }
@@ -509,33 +512,38 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 :root[data-site-theme="matrix"] :is(.cform label, .ctopic legend) { color: var(--ink-soft); }
 :root[data-site-theme="matrix"] .cform :is(textarea, input)::placeholder { color: var(--m-faint); opacity: 1; }
 
+/* Awake's bright Matrix green is decorative on dark pages; use the contrast-tested paper shades on light pages. */
+:root[data-site-look="awake"] .hero-pane .brand .ne { color: var(--brand); }
+:root[data-site-look="awake"] .tagline { color: var(--ink-soft); opacity: 1; }
+:root[data-site-look="awake"] .landing-line a { color: var(--brand); text-decoration-color: currentColor; text-shadow: none; }
+
 
 /* ---- Services: four equal blocks, each opening to its deliverables, limits, and next step ---- */
 /* Services: four cards like the client work cards. The whole card opens a panel with what you get, limits, and the next step
    (js/cases.js); the card keeps the summary and when it fits */
-.svc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.svc { position: relative; display: flex; flex-direction: column; padding: clamp(20px, 2.6vh, 26px); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1);
+.svc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
+.svc { position: relative; display: flex; flex-direction: column; padding: var(--sp-5); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1);
   border-radius: 6px; cursor: pointer; transition: box-shadow .2s, border-color .2s; }
 .svc:hover { border-color: rgb(var(--brand-rgb) / .35); box-shadow: 0 8px 24px rgb(var(--ink-shadow-rgb) / .08); }
 .svc:hover .open svg { transform: translate(2px, -2px); }
-.svc h3 { font: 600 clamp(19px, 1.8vw, 22px)/1.25 var(--sans); letter-spacing: -.015em; margin: 0 0 8px; padding-right: 36px; color: var(--ink); }
-.svc-line { margin: 0 0 10px; color: var(--ink-soft); font-size: var(--fs-md); line-height: 1.5; }
-.svc-when { margin: 0 0 14px; padding-left: 18px; color: var(--muted-ink); font-size: var(--fs-ui); line-height: 1.5; }
+.svc h3 { font: 600 var(--fs-xl)/1.25 var(--sans); letter-spacing: -.015em; margin: 0 0 var(--sp-2); padding-right: var(--sp-6); color: var(--ink); }
+.svc-line { margin: 0 0 var(--sp-2); color: var(--ink-soft); font-size: var(--fs-md); line-height: 1.5; }
+.svc-when { margin: 0 0 var(--sp-3); padding-left: var(--sp-4); color: var(--muted-ink); font-size: var(--fs-ui); line-height: 1.5; }
 .svc-when li { margin: 0 0 4px; }
 .svc-cue { margin: auto 0 0; padding-top: 12px; border-top: 1px solid rgb(var(--ink-rgb) / .1); font: var(--fs-sm) var(--mono); color: var(--brand); }
 .svc-facts { margin: 4px 0 8px; }
 .svc-facts dt { font: 700 var(--fs-xs)/1.4 var(--mono); color: var(--brand); margin: 12px 0 2px; }
 .svc-facts dd { margin: 0; color: var(--ink-soft); font-size: var(--fs-ui); line-height: 1.55; }
-.case-body .svc-facts dt { font-size: var(--fs-sm); margin-top: 22px; }
+.case-body .svc-facts dt { font-size: var(--fs-sm); margin-top: var(--sp-5); }
 .case-body .svc-facts dd { font-size: var(--fs-base); line-height: 1.6; }
-.case-body .svc-line { font-size: var(--fs-lg); color: var(--ink); margin-top: 10px; }
-.svc-next { margin: 8px 0 4px; font-size: var(--fs-ui); }
+.case-body .svc-line { font-size: var(--fs-lg); color: var(--ink); margin-top: var(--sp-2); }
+.svc-next { margin: var(--sp-2) 0 var(--sp-1); font-size: var(--fs-ui); }
 .case-body .svc-next { margin-top: 24px; font-size: var(--fs-base); }
 .svc-foot { margin-top: 24px; max-width: 760px; }
 /* On a phone the services are one row you swipe, like the client work cards: each snaps to the start, the row fades into both screen edges, and a link to a
    service slides it into place (js/views.js). Where they sit 2 by 2 the row's buttons and full-bleed width are not needed */
 @media (max-width: 860px) {
-  .svc-grid { display: flex; gap: 20px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding: 4px 24px 8px; scroll-padding-inline: 24px; scrollbar-width: none;
+  .svc-grid { display: flex; gap: var(--sp-5); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding: var(--sp-1) var(--sp-5) var(--sp-2); scroll-padding-inline: var(--sp-5); scrollbar-width: none;
     -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
   .svc-grid::-webkit-scrollbar { display: none; }
   .svc { flex: 0 0 82vw; scroll-snap-align: start; }

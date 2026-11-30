@@ -150,7 +150,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .skip:focus { top: 12px; }
 
 /* ---- Buttons: one system, 44px tall with small corners (primary, ghost, and the round chip) ---- */
-.btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border: 1px solid var(--glow); border-radius: 4px;
+.btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-5); border: 1px solid var(--glow); border-radius: 4px;
   font: 500 var(--fs-ui) var(--mono); letter-spacing: .02em; text-decoration: none; cursor: pointer; transition: box-shadow .25s, background .25s, color .25s; }
 .btn-primary { background: var(--deep); border-color: var(--deep); color: #00FF41; }
 .btn-primary:hover { box-shadow: 0 0 30px rgb(var(--glow-rgb) / .5); }
@@ -172,9 +172,9 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* The middle and right of the bar: section links, then book a call and 1NEON at the far right */
 .links { list-style: none; display: flex; align-items: center; gap: 4px; margin: 0 0 0 auto; padding: 0; }
 .links a { white-space: nowrap; justify-content: center; text-align: center; }
-.links a:not(.btn), .links .note { padding: 7px 12px; color: var(--muted); font: var(--fs-sm) var(--mono); text-decoration: none; }
+.links a:not(.btn), .links .note { padding: var(--sp-2) var(--sp-3); color: var(--muted); font: var(--fs-sm) var(--mono); text-decoration: none; }
 .links a:not(.btn):hover { color: var(--neon); }
-.links .btn { min-height: 36px; padding: 7px 14px; margin-left: 6px; font-size: var(--fs-sm); border-radius: var(--glass-r); }
+.links .btn { min-height: 36px; padding: var(--sp-2) var(--sp-4); margin-left: var(--sp-2); font-size: var(--fs-sm); border-radius: var(--glass-r); }
 /* 1NEON: quieter than book a call, with the portal's rings */
 .links .portal { color: var(--neon); border-color: var(--line); background: transparent; }
 .links .portal:hover { border-color: var(--neon); background: rgb(var(--glow-rgb) / .08); }
@@ -357,16 +357,16 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* ---- Footer: the mark and slogan, contact, elsewhere, and the legal line ---- */
 footer { position: relative; z-index: 2; border-top: 1px solid var(--line); background: rgb(var(--void-rgb) / .92); }
 .awake footer { background: var(--surface-2); }
-.foot { max-width: 1200px; margin: 0 auto; display: grid; gap: 28px; grid-template-columns: 2fr 1fr 1fr; font-size: var(--fs-ui); color: var(--muted);
-  padding: 40px max(24px, env(safe-area-inset-right)) 28px max(24px, env(safe-area-inset-left)); }
+.foot { max-width: 1200px; margin: 0 auto; display: grid; gap: var(--sp-5); grid-template-columns: 2fr 1fr 1fr; font-size: var(--fs-ui); color: var(--muted);
+  padding: var(--sp-6) max(24px, env(safe-area-inset-right)) var(--sp-5) max(24px, env(safe-area-inset-left)); }
 /* Footer headings are h2: the page's own h1 and sections come before, so an h3 here skipped a level (the page-wide h2 rules lose to the extra element in this selector) */
-footer .foot h2 { font: 600 var(--fs-sm) var(--mono); letter-spacing: .01em; color: var(--text); margin: 0 0 10px; }
-.foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+footer .foot h2 { font: 600 var(--fs-sm) var(--mono); letter-spacing: .01em; color: var(--text); margin: 0 0 var(--sp-2); }
+.foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .foot a { color: var(--muted); text-decoration: none; } .foot a:hover { color: var(--glow); }
 .foot .slogan { margin: 0; }
 /* The footer's theme choice shows only once js/theme.js has set the family */
 :root:not([data-site-style]) .look-pick { display: none; }
-.mark-light { font: 700 var(--fs-lg) var(--mono); letter-spacing: .06em; color: var(--brand); margin: 0 0 10px; }
+.mark-light { font: 700 var(--fs-lg) var(--mono); letter-spacing: .06em; color: var(--brand); margin: 0 0 var(--sp-2); }
 @media (max-width: 700px) { .foot { grid-template-columns: 1fr 1fr; } .foot > div:first-child { grid-column: 1 / -1; } }
 /* Running-text links (about, contact, case studies, the legal line), after the footer's plain links so they win: brand green, bold, and a small
    arrow instead of an underline; the arrow nudges out on hover and focus */
