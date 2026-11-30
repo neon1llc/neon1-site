@@ -75,7 +75,7 @@ def store_state(store):
     """The store's ARN, its ETag (each write must name it), the live release, and recent releases."""
     arn = aws("cloudfront", "describe-key-value-store", "--name", store, "--output", "json")["KeyValueStore"]["ARN"]
     etag = aws("cloudfront-keyvaluestore", "describe-key-value-store", "--kvs-arn", arn, "--output", "json")["ETag"]
-    items = aws("cloudfront-keyvaluestore", "list-keys", "--kvs-arn", arn, "--output", "json").get("Items", [])
+    items = aws("cloudfront-keyvaluestore", "list-keys", "--kvs-arn", arn, "--page-size", "50", "--output", "json").get("Items", [])
     keys = {i["Key"]: i["Value"] for i in items}
     history = [h for h in keys.get("history", "").split(",") if h]
     return arn, etag, keys.get("release", ""), history
@@ -148,7 +148,7 @@ def dev_switch(arn, key, rid, tries=8):
     in between. Returns the keys as written."""
     for attempt in range(1, tries + 1):
         etag = aws("cloudfront-keyvaluestore", "describe-key-value-store", "--kvs-arn", arn, "--output", "json")["ETag"]
-        items = aws("cloudfront-keyvaluestore", "list-keys", "--kvs-arn", arn, "--output", "json").get("Items", [])
+        items = aws("cloudfront-keyvaluestore", "list-keys", "--kvs-arn", arn, "--page-size", "50", "--output", "json").get("Items", [])
         keys = {i["Key"]: i["Value"] for i in items}
         puts = [{"Key": key, "Value": rid}]
         if key == "release":
@@ -176,7 +176,7 @@ def dev(root, bucket, store, key):
         sys.exit(f"dev: bad key {key!r}")
     rid = release_id(root)
     arn = aws("cloudfront", "describe-key-value-store", "--name", store, "--output", "json")["KeyValueStore"]["ARN"]
-    items = aws("cloudfront-keyvaluestore", "list-keys", "--kvs-arn", arn, "--output", "json").get("Items", [])
+    items = aws("cloudfront-keyvaluestore", "list-keys", "--kvs-arn", arn, "--page-size", "50", "--output", "json").get("Items", [])
     keys = {i["Key"]: i["Value"] for i in items}
     if len(keys.get("session", "")) < 32:
         print("dev: no session key yet, so dev.neon1.tech stays closed to everyone (make dev-signout sets one)")
