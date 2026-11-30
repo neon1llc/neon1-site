@@ -106,11 +106,21 @@ export function classifyLinks(html) {
     .replace(/<a href="((?:mailto|tel):[^"]+)">/g, (whole, href) => `<a class="ext" href="${href}">`)
 }
 
+// Mark links that leave neon1.tech while keeping their absolute addresses for printed copies
+export function classifyPdfLinks(html) {
+  return html.replace(/<a\b([^>]*\bhref="([^"]+)"[^>]*)>/g, (whole, attrs, href) => {
+    if (!/^(?:https?:|mailto:|tel:)/i.test(href) || SAME_ORIGIN.test(href)) return whole
+    const classes = attrs.match(/\bclass="([^"]*)"/)
+    if (classes) return whole.replace(classes[0], `class="${classes[1].split(/\s+/).includes("ext") ? classes[1] : `${classes[1]} ext`}"`)
+    return `<a class="ext"${attrs}>`
+  })
+}
+
 // An outbound link's arrow is drawn after its last word, and that word and the arrow never part at a line
 // break: the last word goes in a nowrap span that carries the arrow (css/frame.css a.ext .ext-end). The rest
 // of a long link still wraps normally. Already-bound links are left as they are
 export function bindExtArrows(html) {
-  return html.replace(/(<a class="ext"[^>]*>)([\s\S]*?)(<\/a>)/g, (whole, open, inner, close) => {
+  return html.replace(/(<a\b(?=[^>]*\bclass="[^"]*\bext\b[^"]*")[^>]*>)([\s\S]*?)(<\/a>)/g, (whole, open, inner, close) => {
     if (inner.includes('class="ext-end"')) return whole
     // The last run of text outside any tag, split at its last space; a link ending in markup binds whole
     const m = /^([\s\S]*\s)?([^\s<>]+)$/.exec(inner)

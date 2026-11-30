@@ -7,7 +7,7 @@ import { join, dirname } from "node:path"
 import { tmpdir } from "node:os"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
-import { TASK_PATHS, singleH1, classifyLinks, catalogFacts, keepFields, fillNote, FILL_NOTE, load } from "./knowledge-lib.mjs"
+import { TASK_PATHS, singleH1, classifyLinks, classifyPdfLinks, catalogFacts, keepFields, fillNote, FILL_NOTE, load } from "./knowledge-lib.mjs"
 import { prepare, search, stem, SYNONYMS, normalize } from "../src/app/public/js/knowledge-search-core.js"
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -77,6 +77,13 @@ test("same-origin absolute links are internal; other origins open in a new tab",
   const html = read(f, "knowledge/faq/1neon-help/index.html")
   assert.match(html, /<a href="\/knowledge\/guides\/first-call\/">the call guide<\/a>/)
   for (const tag of html.match(/<a [^>]*>/g)) assert.ok(!(tag.includes("neon1.tech") && tag.includes("_blank")), tag)
+})
+
+test("PDF links retain absolute destinations and distinguish outbound links", () => {
+  assert.equal(classifyPdfLinks('<a href="https://neon1.tech/knowledge/x/">inside</a>'), '<a href="https://neon1.tech/knowledge/x/">inside</a>')
+  assert.equal(classifyPdfLinks('<a href="https://example.org/x">outside</a>'), '<a class="ext" href="https://example.org/x">outside</a>')
+  assert.equal(classifyPdfLinks('<a class="note" href="mailto:hello@example.org">email</a>'), '<a class="note ext" href="mailto:hello@example.org">email</a>')
+  assert.equal(classifyPdfLinks('<a href="tel:+14243263661">call</a>'), '<a class="ext" href="tel:+14243263661">call</a>')
 })
 
 test("counts and the PDF claim come from the manifest, in the head only", () => {

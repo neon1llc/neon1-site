@@ -15,7 +15,7 @@ import { join, dirname, resolve } from "node:path"
 import { createRequire } from "node:module"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { tmpdir } from "node:os"
-import { load, relink, singleH1, keepFields, fillNote, esc, longDate, TYPE_LABELS, SITE } from "./knowledge-lib.mjs"
+import { load, relink, singleH1, classifyPdfLinks, bindExtArrows, keepFields, fillNote, esc, longDate, TYPE_LABELS, SITE } from "./knowledge-lib.mjs"
 import { formFields } from "./forms-lib.mjs"
 
 
@@ -60,7 +60,15 @@ function facts(d) {
 }
 
 // The short version under the facts, when the document has one, with links that work from paper too
-const shortOf = (d) => (d.shortHtml?.length ? `<section class="short"><p class="short-label">The short version</p><ul>${d.shortHtml.map((h) => `<li>${relink(h, d, corpus, { absolute: true }).replace(/href="#/g, `href="${SITE}${d.url}#`)}</li>`).join("")}</ul></section>` : "")
+const shortOf = (d) => (d.shortHtml?.length ? `<section class="short"><p class="short-label">The short version</p><ul>${d.shortHtml.map((h) => `<li>${bindExtArrows(classifyPdfLinks(relink(h, d, corpus, { absolute: true }).replace(/href="#/g, `href="${SITE}${d.url}#`)))}</li>`).join("")}</ul></section>` : "")
+
+// Keep the colophon with the last paginated section and distinguish outbound links in the print layout
+function pdfBody(d) {
+  const body = bindExtArrows(classifyPdfLinks(relink(formFields(singleH1(d.html, d.title)), d, corpus, { absolute: true })))
+  const note = fillNote(d)
+  const colophon = `© neon1 LLC (neon1.tech). Shared under CC BY-ND 4.0: copy and share it word for word with credit.${note ? ` ${esc(note)}` : ""} The latest version is at <a href="${SITE}${d.url}">${esc(`neon1.tech${d.url}`)}</a>.`
+  return `${keepFields(body)}<p class="colophon">${colophon}</p>`
+}
 
 // The full page Chromium prints. Fonts and styles resolve from knowledge/
 function pageHtml(d) {
@@ -89,8 +97,7 @@ function pageHtml(d) {
   <p class="summary">${esc(d.summary)}</p>
   ${facts(d)}
   ${shortOf(d)}
-  <main>${keepFields(relink(formFields(singleH1(d.html, d.title)), d, corpus, { absolute: true }))}</main>
-  <p class="colophon">© neon1 LLC (neon1.tech). Shared under CC BY-ND 4.0: copy and share it word for word with credit.${fillNote(d) ? ` ${esc(fillNote(d))}` : ""} The latest version is at <a href="${SITE}${d.url}">${esc(`neon1.tech${d.url}`)}</a>.</p>
+  <main>${pdfBody(d)}</main>
 </body>
 </html>`
 }
@@ -147,7 +154,8 @@ function paginate({ H }) {
     return false
   }
   for (const sec of main.querySelectorAll(".sec")) {
-    if (place(sec, 1 / 3)) continue
+    const isFinalColophonSection = sec.contains(main.querySelector(".colophon"))
+    if (!isFinalColophonSection && place(sec, 1 / 3)) continue
     if (sec.getBoundingClientRect().height <= H) continue
     const subs = [...sec.querySelectorAll(":scope > .sub")]
     // A section's first group moving would strand its heading and a line or two at the foot of a page, so
@@ -158,7 +166,9 @@ function paginate({ H }) {
       sec.classList.add("fresh")
       shift += H - (y % H)
     }
-    for (const sub of subs) place(sub, 1 / 4)
+    for (const sub of subs) {
+      if (!sub.contains(main.querySelector(".colophon"))) place(sub, 1 / 4)
+    }
   }
 }
 
