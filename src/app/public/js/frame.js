@@ -55,8 +55,9 @@
   // destination once the jump is done, whether the page glides there (js/views.js) or the browser jumps
   // natively (reduced motion). Checked after the click settles, so it only fills in when focus went nowhere
   document.addEventListener("click", (e) => {
-    const a = e.target instanceof Element && e.target.closest('a[href^="#"]');
-    const id = a && a.getAttribute("href").slice(1);
+    // "/#contact" counts too on the home page, where it is this page (a service panel's contact link, RC-C1)
+    const a = e.target instanceof Element && e.target.closest(location.pathname === "/" ? 'a[href^="#"], a[href^="/#"]' : 'a[href^="#"]');
+    const id = a && a.getAttribute("href").split("#")[1].split("?")[0];
     if (!id || id.startsWith("case-") || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // case links focus their card
     setTimeout(() => {
       const el = document.getElementById(id);

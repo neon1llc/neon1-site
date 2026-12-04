@@ -183,8 +183,8 @@ async function main() {
     }
 
     // The buttons and the logo on the landing page
-    for (const [name, selector] of [["Discuss a project", ".hero a[href='#contact'], .hero a[data-view='contact']"], ["See the work", ".hero a[href='#projects']"], ["logo", ".n1-logo"]]) {
-      if (look === "matrix" && name === "See the work") continue; // Matrix's first screen has one quiet line, not the buttons
+    for (const [name, selector] of [["Discuss a project", ".hero a[href='#contact'], .hero a[data-view='contact']"], ["Open source", ".pitch-proof a[href='#work']"], ["logo", ".n1-logo"]]) {
+      if (look === "matrix" && name === "Open source") continue; // Matrix's first screen has one quiet line, not the proof row
       await check(`${tag}: ${name} from y=2600, Back, Forward`, async () => {
         const { context, page } = await session(engine, look);
         try {

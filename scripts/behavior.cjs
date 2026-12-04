@@ -1245,7 +1245,7 @@ check("browser", "RC-C1: a service panel's contact link closes the panel and lan
     expect(!(await page.locator('.case-panel a[href$=".md"]').count()), "the case still links a Markdown source");
     await link.first().focus();
     await page.keyboard.press("Enter");
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(2000); // the panel closes, then the page springs to contact
     const st = await page.evaluate(() => ({ hidden: document.getElementById("caseLayer").hidden, open: document.body.classList.contains("case-open"), inContact: !!document.activeElement.closest("#contact") }));
     expect(st.hidden && !st.open && st.inContact, "the case stayed open or focus missed contact", st);
   } finally { await context.close(); }

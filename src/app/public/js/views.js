@@ -421,8 +421,9 @@
     goTo(i, { link: true });
     // A link to one service slides the phone's row to it
     if (el.classList.contains("svc")) showService(el);
-    // Keyboard focus follows the view, so the next Tab continues inside it (AS-02); the logo keeps its own
-    if (!a.dataset.view) window.n1focus?.(id);
+    // Keyboard focus follows the view, so the next Tab continues inside it (AS-02), from a contact link in a service
+    // panel too (RC-C1); the logo keeps its own
+    if (a.dataset.view !== "top") window.n1focus?.(id);
   });
 
   // ---- Keyboard focus: Tab and Shift+Tab ----
