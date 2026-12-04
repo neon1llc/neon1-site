@@ -477,17 +477,16 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 
 /* The link from the process steps to the sample tour */
 /* It sits under the steps across both columns, so it reads on one line, with a gap about the size of the one under the case cards */
-.tour-link { margin: 22px 0 0; color: var(--muted); max-width: none; }
-.split > .tour-link { grid-column: 1 / -1; margin: -20px 0 0; }
-/* A real 1NEON project under the steps: framed like the portrait, one picture per mode */
-.portal-shot { grid-column: 2; margin: 0; }
+/* Built: 1NEON first, its words beside one real project screen (a made-up client), then the repositories in folds */
+.built-feature { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--sp-6); align-items: center; margin: 0 0 var(--sp-6); }
+.built-text h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-xl); }
+.built-text p { margin: 0; color: var(--muted); font-size: var(--fs-md); line-height: 1.55; }
+.portal-shot { margin: 0; }
 .portal-shot img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
 .portal-shot .ps-dark, :root[data-site-theme="matrix"] .portal-shot .ps-light { display: none; }
 :root[data-site-theme="matrix"] .portal-shot .ps-dark { display: block; }
 .portal-shot figcaption { margin-top: var(--sp-2); font-size: var(--fs-xs); color: var(--muted); }
-.split > .portal-shot + .tour-link { margin-top: 0; }
-@media (max-width: 760px) { .portal-shot { grid-column: 1; margin-top: var(--sp-4); } }
-@media (max-width: 760px) { .split > .tour-link { margin: 16px 0 0; } }
+@media (max-width: 760px) { .built-feature { grid-template-columns: 1fr; gap: var(--sp-4); } }
 /* Under the case studies: the next step after the proof */
 .start-line { margin: clamp(0px, 1vh, 8px) 0 0; max-width: none; }
 /* A case card's role and years, above its glance */
@@ -516,7 +515,10 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 /* ---- Services: four equal blocks, each opening to its deliverables, limits, and next step ---- */
 /* Services: four cards like the client work cards. The whole card opens a panel with what you get, limits, and the next step
    (js/cases.js); the card keeps the summary and when it fits */
-.svc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
+/* Six compact cards, three across: each says what the service is in one line; when it's worth calling (.svc-when) opens with its details (js/cases.js) */
+.svc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-5); }
+.svc-grid .svc > .svc-when { display: none; }
+@media (max-width: 1100px) { .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .svc { position: relative; display: flex; flex-direction: column; padding: var(--sp-5); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1);
   border-radius: 6px; cursor: pointer; transition: box-shadow .2s, border-color .2s; }
 .svc:hover { border-color: rgb(var(--brand-rgb) / .35); box-shadow: 0 8px 24px rgb(var(--ink-shadow-rgb) / .08); }

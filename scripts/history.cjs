@@ -155,7 +155,7 @@ async function main() {
   const post = fs.readdirSync(path.join(SITE, "blog")).find((d) => fs.existsSync(path.join(SITE, "blog", d, "index.html")));
   const postPath = `/blog/${post}/`;
 
-  const MENU = ["#services", "#projects", "#why", "#process", "#work", "#faq", "#contact"];
+  const MENU = ["#projects", "#work", "#services", "#why", "#contact"];
   for (const engine of ENGINES) for (const look of LOOKS) {
     const tag = `${engine} ${look}`;
 
@@ -290,7 +290,7 @@ async function main() {
       try {
         await takeOver(page);
         const stops = [await at(page)];
-        for (const link of ["#services", "#process", "#contact"]) { await viaMenu(page, `#menu a[href="${link}"]`); stops.push(await at(page)); }
+        for (const link of ["#projects", "#services", "#contact"]) { await viaMenu(page, `#menu a[href="${link}"]`); stops.push(await at(page)); }
         for (let i = stops.length - 2; i >= 0; i--) { await back(page); same(await at(page), stops[i], `Back to stop ${i}`); }
         for (let i = 1; i < stops.length; i++) { await forward(page); same(await at(page), stops[i], `Forward to stop ${i}`); }
       } finally { await context.close(); }

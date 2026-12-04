@@ -93,32 +93,16 @@ function caseCard(c) {
   ].join("\n")
 }
 
-// One question from the FAQ, as a details element
-const question = (s) => `        <details class="n1-fold reveal-on"><summary>${s.headingHtml}</summary>${forPage(s.html).replace(/\n/g, "")}</details>`
-
-
-// The home page keeps its questions short: the FAQ's `home` list (corpus v0.47 on) names which questions it
-// shows and in what order, and each shows only its answer's first paragraph. The Knowledge Center and Neo carry
-// every question in full, from the same text, so the short and long answers can't disagree
-const firstParagraph = (s) => ({ ...s, html: (s.html.match(/<p>[\s\S]*?<\/p>/) ?? [s.html])[0] })
-const homeQuestions = (faq) => {
-  const asked = faq.sections.filter((s) => s.heading)
-  if (Array.isArray(faq.data.home)) return faq.data.home.map((q) => asked.find((s) => s.heading === q)).filter(Boolean).map(firstParagraph)
-  // An older corpus without the list: every question but those the contact view's "where, when, size" list answers
-  const onContact = new Set(["Do you come on site?", "When do you work?", "How long does a project take?"])
-  return asked.filter((s) => !onContact.has(s.heading))
-}
+const CLIENT_KINDS = new Set(["neon1", "partner"])
 
 const BLOCKS = {
+  // The home page's work is client work only: neon1's own engagements and partner subcontracts. Community,
+  // founder, and demonstration studies stay in the Knowledge Center (2026-12-04)
   "case-studies": () =>
     ofType("case-study")
-      .filter((c) => c.data.consumers.includes("site"))
+      .filter((c) => c.data.consumers.includes("site") && CLIENT_KINDS.has(c.data.kind))
       .sort((a, b) => a.data.order - b.data.order)
       .map(caseCard)
-      .join("\n"),
-  questions: () =>
-    homeQuestions(doc(manifest.files.find((f) => f.id === "faq-working-with-neon1")))
-      .map(question)
       .join("\n"),
 }
 
@@ -145,4 +129,4 @@ if (mode === "sync") {
 } else if (stale.length) {
   console.error(`corpus: ${stale.join(", ")} in index.html differ from the corpus. Edit neon1-corpus, then run make corpus`)
   process.exit(1)
-} else console.log(`corpus: case studies and questions match ${manifest.digest.slice(0, 19)}`)
+} else console.log(`corpus: case studies match ${manifest.digest.slice(0, 19)}`)

@@ -151,7 +151,12 @@
 :root[data-site-style="sentinel"] .pitch-services b { display: block; margin-bottom: 4px; font: 600 var(--fs-base)/1.3 var(--sans); letter-spacing: -.01em; }
 :root[data-site-style="sentinel"] .pitch-services span { display: block; font-size: var(--fs-ui); line-height: 1.45; color: var(--muted-ink); }
 :root[data-site-style="sentinel"] .hero-pane .tagline { margin: var(--sp-5) 0 0; max-width: none; font-size: var(--fs-ui); text-align: left; }
-@media (max-width: 900px) { :root[data-site-style="sentinel"] .pitch-services { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* The slogan stays on the Matrix landing and in the footer; Sentinel's first screen gives the proof instead (2026-12-04) */
+:root[data-site-style="sentinel"] .hero-pane .tagline { display: none; }
+/* Proof row: each result's figure reads as the headline of its column, at the small-heading step */
+:root[data-site-style="sentinel"] .pitch-proof b { font-size: var(--fs-xl); font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { :root[data-site-style="sentinel"] .pitch-services:not(.pitch-proof) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { :root[data-site-style="sentinel"] .pitch-proof { grid-template-columns: 1fr; } }
 @media (max-width: 520px) {
   :root[data-site-style="sentinel"] .hero { align-items: flex-start; padding-top: 88px; }
   :root[data-site-style="sentinel"] .pitch-services { grid-template-columns: 1fr; }

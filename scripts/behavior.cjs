@@ -259,7 +259,8 @@ check("browser", "services: on a phone a first-screen link slides the row to its
   const phone = await open({ reducedMotion: "no-preference", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   try {
     await phone.page.waitForLoadState("load");
-    await phone.page.locator('.pitch-services a[href="#service-security"]').click();
+    // A link to one service, as the Knowledge Center and case panels write them
+    await phone.page.evaluate(() => { const a = Object.assign(document.createElement("a"), { href: "#service-security", textContent: "security" }); document.querySelector("#projects").append(a); a.click(); });
     await polled(phone.page, () => document.getElementById("svc-rail").scrollLeft > 100, undefined, 6000);
     const state = await phone.page.evaluate(() => ({ scrolls: document.getElementById("svc-rail").scrollWidth > document.getElementById("svc-rail").clientWidth, target: (document.querySelector(".svc.is-target") || {}).id }));
     expect(state.scrolls && state.target === "service-security", "the row did not slide to the service and mark it", state);
@@ -393,11 +394,11 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
     const p = sentinel.page;
     expect((await p.evaluate(() => document.documentElement.dataset.siteStyle)) === "sentinel", "a fresh visitor does not get Sentinel");
     const text = await p.locator(".pitch").innerText();
-    expect(/independent engineering and technology consulting/i.test(text), "the first screen doesn't say what neon1 is", text);
-    expect((await p.locator(".pitch-services a").count()) === 6, "the first screen doesn't name the six services");
+    expect(/independent engineering for cloud, AI, and business software/i.test(text), "the first screen doesn't say what neon1 is", text);
+    expect((await p.locator(".pitch-proof a").count()) === 3, "the first screen doesn't show its proof: two results and the open tools");
     expect((await p.locator('.pitch a[href^="mailto:hello@"]').count()) === 1, "the first screen has no email link");
     expect(/book a call/i.test(text) && !/no account/i.test(text), "the first screen offers a call, or still says no account is needed", text);
-    expect(/1 is glad to be of service/.test(await p.locator(".hero").innerText()), "the slogan is gone");
+    expect(!(await p.locator(".hero .tagline").isVisible()), "Sentinel's first screen still shows the slogan; it lives in the footer");
     expect(!(await p.locator("#rain").isVisible()), "Sentinel's first screen shows the rain");
     expect(!(await p.locator(".landing-line").isVisible()), "Sentinel's pitch is doubled by Matrix's quiet line");
     expect(!sentinel.errors.length, "page errors", sentinel.errors);
@@ -410,7 +411,7 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
     expect(!(await p.locator(".pitch").isVisible()), "Matrix's first screen shows the pitch");
     // One quiet line of offer and the way in, not the pitch
     const line = p.locator(".landing-line");
-    expect(await line.isVisible() && /independent engineering and technology consulting/i.test(await line.innerText()), "Matrix's first screen lost its one line of offer");
+    expect(await line.isVisible() && /independent engineering for cloud, AI, and business software/i.test(await line.innerText()), "Matrix's first screen lost its one line of offer");
     expect((await line.locator('a[data-view="contact"]').innerText()) === "Discuss a project", "Matrix's first screen has no way in");
     expect(await p.locator("#rain").isVisible(), "Matrix's first screen has no rain");
     expect(/1 is glad to be of service/.test(await p.locator(".hero").innerText()), "Matrix lost the slogan");
@@ -430,9 +431,9 @@ check("browser", "home: the page rests wherever a scroll leaves it, nothing wait
     expect((await page.evaluate(() => scrollY)) === 1080, "the page moved on its own after a scroll");
     const hidden = await page.evaluate(() => [...document.querySelectorAll(".view h2, .view .reveal-on")].filter((e) => getComputedStyle(e).opacity !== "1").length);
     expect(!hidden, "something waits hidden for an entrance", hidden);
-    await page.locator('.pi-rail a[href="#process"]').click();
-    await polled(page, () => Math.abs(document.getElementById("process").getBoundingClientRect().top - 64) < 3);
-    await polled(page, () => document.querySelector('.pi-rail a[href="#process"]').getAttribute("aria-current") === "location");
+    await page.locator('.pi-rail a[href="#services"]').click();
+    await polled(page, () => Math.abs(document.getElementById("services").getBoundingClientRect().top - 64) < 3);
+    await polled(page, () => document.querySelector('.pi-rail a[href="#services"]').getAttribute("aria-current") === "location");
     await page.goBack();
     await polled(page, () => Math.abs(scrollY - 1080) < 3);
     expect(!errors.length, "page errors", errors);
@@ -441,14 +442,15 @@ check("browser", "home: the page rests wherever a scroll leaves it, nothing wait
 
 // ---- CP-16: the code section lists neon1's repositories and the tools in folds; every row says whether it is
 // public or private and names its license, public rows open GitHub in a new tab, and private rows link nowhere ----
-check("browser", "code and resources: three folds open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, private rows link nowhere, any other row opens the Knowledge Center", async () => {
+check("browser", "built: three folds open with their arrows turned (tools starts open), every row names a license, public rows (education ones included) open GitHub in a new tab, private rows link nowhere, any other row opens the Knowledge Center", async () => {
   const { page, context, errors } = await open();
   try {
     await page.locator("#work").scrollIntoViewIfNeeded();
     const folds = page.locator("#work details.fold");
     expect((await folds.count()) === 3, "there aren't three groups");
     for (let i = 0; i < 3; i++) {
-      await folds.nth(i).locator("summary").click();
+      if (!(await folds.nth(i).evaluate((d) => d.open))) await folds.nth(i).locator("summary").click();
+      await page.waitForTimeout(400);
       expect(await folds.nth(i).evaluate((d) => d.open && getComputedStyle(d.querySelector(":scope > summary"), "::after").transform !== "none"), "a group did not open with its arrow turned");
     }
     const rows = await page.$$eval("#work .repo", (rs) => rs.map((r) => ({ state: r.querySelector(".state").textContent, links: [...r.querySelectorAll("a")].map((a) => [a.href, a.target, a.rel]) })));
@@ -671,7 +673,7 @@ const landed = (page, id) => polled(page, (id) => {
 }, id).then(() => true, () => false);
 
 // The cards a link is tried on, and a link to one placed in the contact view
-const CARDS = ["dermatology", "accounting", "migration", "security"];
+const CARDS = ["dermatology", "accounting", "migration", "business"];
 const caseLink = (page, id) => page.evaluate((id) => {
   const a = Object.assign(document.createElement("a"), { href: "#case-" + id, textContent: "case " + id, className: "test-case-link" });
   // In the middle of the view, clear of the fixed bar, so clicking it needs no scroll
@@ -923,13 +925,13 @@ for (const [label, options] of [["wide", {}], ["phone", PHONE]]) {
       const goView = async (id) => { await page.evaluate((id) => document.getElementById(id).scrollIntoView({ behavior: "instant" }), id); await page.mouse.wheel(0, 1); await page.waitForTimeout(1500); };
       const follow = async (url) => { await page.evaluate((url) => { const a = Object.assign(document.createElement("a"), { href: url }); document.body.append(a); a.click(); }, url); await page.waitForURL((u) => u.pathname + u.hash === url || u.pathname === url); await page.waitForLoadState("load"); await page.waitForTimeout(1800); };
       await page.waitForTimeout(1500);
-      await goView("process");
+      await goView("work");
       const first = await view();
       await follow("/knowledge/");
       await jump(page, 900);
       const kc = await spot(page);
       await follow("/");
-      await goView("faq");
+      await goView("why");
       const second = await view();
       await follow("/blog/why-neon1/");
       await page.goBack(); await page.waitForTimeout(2800);
@@ -1233,12 +1235,12 @@ check("browser", "AS-02: widening past the menu's breakpoint leaves focus on som
   } finally { await context.close(); }
 });
 
-check("browser", "RC-C1: the security case's contact link closes the case and lands on contact", async () => {
+check("browser", "RC-C1: a service panel's contact link closes the panel and lands on contact", async () => {
   const { page, context } = await open();
   try {
-    await page.locator('#case-security [data-case]').click();
+    await page.locator('#service-security [data-case]').click();
     await page.waitForSelector("#caseLayer:not([hidden])");
-    const link = page.locator('.case-panel a[href="#contact"]');
+    const link = page.locator('.case-panel a[href$="#contact"]');
     expect(await link.count(), "the case has no in-page contact link");
     expect(!(await page.locator('.case-panel a[href$=".md"]').count()), "the case still links a Markdown source");
     await link.first().focus();
@@ -1406,7 +1408,7 @@ check("browser", "folds: pressing a home fold while it opens or closes reverses 
   const { page, context, errors } = await open({ reducedMotion: "no-preference" });
   try {
     await page.waitForLoadState("load");
-    for (const sel of ["#faq details.n1-fold", "#work details.fold.group"]) {
+    for (const sel of ["#work details.fold.group:not([open])", "#work details.fold.group[open]"]) {
       await page.evaluate((s) => document.querySelector(s).closest(".view").scrollIntoView({ behavior: "instant" }), sel);
       await page.waitForTimeout(1200); // the view's entrance
       for (const gaps of [[0, 120], [0, 120, 120], [0, 300, 300, 300], [0, 80, 80, 80, 80]]) {
