@@ -13,9 +13,6 @@ neon1 is the independent engineering and technology consulting practice of neon1
 
 - [About neon1](https://neon1.tech/knowledge/company/about/): Who does the work, the experience behind it, and how the practice is set up.
 - [How neon1 is built](https://neon1.tech/knowledge/company/architecture/): Diagrams of the website, the Knowledge Center, the 1NEON portal, Neo, and the infrastructure: how each runs in production and on the private dev copy, what data each keeps and why, and how a change reaches them.
-- [Glossary](https://neon1.tech/knowledge/company/glossary/): The names and technical terms used across neon1's documents, each in a sentence or two.
-- [Mission and promise](https://neon1.tech/knowledge/company/mission/): What neon1 is for and the five things every client can count on.
-- [The names](https://neon1.tech/knowledge/company/names/): Where neon1, its slogan and its products get their names.
 - [State registration](https://neon1.tech/knowledge/company/registration/): neon1 LLC's public record with the New York Department of State: its ID, status, filings, registered agent, and assumed name, and how to check the live record yourself.
 - [Where I learn from](https://neon1.tech/knowledge/company/sources/): The standards bodies, government guides, and practitioners whose published work shapes how neon1 works, grouped by topic, with what each one is for.
 

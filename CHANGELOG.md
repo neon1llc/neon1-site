@@ -15,6 +15,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Service cards show their name and one line; when each is worth calling opens with its details.
 - Client work on the home page shows client engagements only. The security awareness sessions stay in the Knowledge Center and under Security.
 - The contact view says what follows the first call, with links to how a project runs and to questions.
+- Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Removed
 - The process section and the questions section from the home page, now linked from contact.

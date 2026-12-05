@@ -346,6 +346,10 @@ want.set("knowledge/corpus.json", JSON.stringify({ tag: process.env.CORPUS_TAG |
 // reader, or a saved link, to the document on GitHub, so nothing someone bookmarked turns into a 404
 const RETIRED = {
   "company/charter": "company/charter.md",
+  // Out of the Knowledge Center 2026-12-04 (corpus content/unlist-brand-pages): pages about neon1 itself rather than help for a reader
+  "company/names": "company/names.md",
+  "company/mission": "company/mission.md",
+  "company/glossary": "company/glossary.md",
   "company/how-it-works": "company/how-it-works.md",
   "neo/motifs": null,
   // Merged into another page: a value that starts with "/" is an address on this site

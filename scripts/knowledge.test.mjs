@@ -222,7 +222,7 @@ test("the listed queries return documents from the built corpus", { skip: !exist
   const byUrl = new Map(corpus.docs.map((d) => [d.url, d.id]))
   const prepared = prepare(JSON.parse(readFileSync(join(site, "knowledge", "search-index.json"), "utf8")))
   const expect = {
-    passkey: "faq-1neon-help", authenticator: "faq-1neon-help", mfa: "company-glossary", wifi: "guides-password-manager-for-family",
+    passkey: "faq-1neon-help", authenticator: "faq-1neon-help", mfa: "guides-use-case-security-awareness", wifi: "guides-password-manager-for-family",
     "wi-fi": "guides-password-manager-for-family", "two factor": "guides-use-case-security-awareness", "two-factor": "guides-use-case-security-awareness",
     phishing: "guides-use-case-security-awareness", ransomware: "guides-backups-you-can-trust",
   }
