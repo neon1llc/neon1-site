@@ -439,3 +439,14 @@ body.kc { background: var(--page); }
 .kc-text .sign .f { flex: none; }
 .kc-text .fields > .f-short:only-child { flex: 0 1 14em; }
 .kc-text li > .blank:only-child { display: block; width: 100%; min-height: 1.8em; }
+
+/* History: a vertical timeline, the line and dots of the home page's process steps. Each entry is a date, what
+   happened, and its record */
+.kc-text .kc-timeline { list-style: none; margin: var(--sp-3) 0 var(--sp-5); padding: 0; border-left: 1px solid rgb(var(--ink-rgb) / .16); margin-left: 6px; }
+.kc-text .kc-timeline li { position: relative; margin: 0; padding: 0 0 var(--sp-5) var(--sp-6); }
+.kc-text .kc-timeline li:last-child { padding-bottom: 0; }
+.kc-text .kc-timeline li::after { content: ""; position: absolute; left: -5px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px var(--paper); }
+.kc-text .kc-timeline p { margin: 0; }
+.kc-text .kc-tl-when { font: 600 var(--fs-xs)/20px var(--mono); color: var(--glow); letter-spacing: .02em; text-transform: uppercase; }
+.kc-text .kc-tl-what { margin-top: var(--sp-1); font-size: var(--fs-base); color: var(--ink); }
+.kc-text .kc-tl-rec { margin-top: var(--sp-1); font-size: var(--fs-md); color: var(--muted-ink); }

@@ -228,6 +228,15 @@ ${groups}
 // A fact on its own line starts with a capital, as "year not yet confirmed" does mid-sentence elsewhere
 const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1)
 
+// A dated log (neon1's History) reads as a vertical timeline, the line and dots the home page's process steps used:
+// each When / What happened / Record table row becomes one entry, with its record linked beneath it
+const TIMELINES = new Set(["company-history"])
+const cellsOf = (row) => [...row.matchAll(/<td>([\s\S]*?)<\/td>/g)].map((m) => m[1])
+const asTimeline = (html) => html.replace(/<table>[\s\S]*?<\/table>/g, (table) => {
+  const rows = [...table.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => cellsOf(m[1])).filter((c) => c.length >= 2)
+  return `<ol class="kc-timeline">${rows.map(([when, what, rec]) => `<li><p class="kc-tl-when">${when}</p><p class="kc-tl-what">${what}</p>${rec ? `<p class="kc-tl-rec">${rec}</p>` : ""}</li>`).join("")}</ol>`
+})
+
 // One document: where it sits, its title and facts, the PDF, the text, and where to go next
 function docPage(d) {
   const shelf = corpus.manifest.shelves[d.section]
@@ -253,7 +262,7 @@ function docPage(d) {
     ...pairs.map(([label, p]) => ({ cls: "kc-pair", url: p.url, kicker: label, title: p.title })),
     ...related.map((r) => ({ url: r.url, kicker: corpus.manifest.shelves[r.section].label, title: r.title })),
   ]
-  const body = pageBody(d, corpus)
+  const body = TIMELINES.has(d.id) ? asTimeline(pageBody(d, corpus)) : pageBody(d, corpus)
   // The short version, linked the same way as the text
   const short = (d.shortHtml ?? []).map((h) => bindExtArrows(classifyLinks(relink(h, d, corpus))))
   // The actions row also draws the line under the header, so it stays even when a document has no PDF
