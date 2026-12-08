@@ -8,14 +8,13 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The Knowledge Center on a phone shows the first three cards of a long shelf, with an "All" button for the rest.
 - A "built" section shows 1NEON beside a real project screen from a made-up client, then the tools and guides on GitHub.
 - The Sentinel first screen shows two measured results and the open tools in place of the service list.
-- History in the Knowledge Center, linked from About: every dated step since July 2025 on a vertical timeline, the line and dots of the old process steps, each with its record linked beneath.
+- A History page in the Knowledge Center, linked from About.
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
-- The operations case card reads "2 systems → 1 view".
 - The home page leads with the work: client work, then what I've built, then services, about, and contact. The menu has five entries; the Knowledge Center and blog stay in the footer.
 - Services follow the list neon1 books calls with: Custom software, Workflow automation, Cloud, DevOps, and AI, Modernization, Networks, connected devices, and IoT, Security readiness and awareness, and the new General tech support. Cards show their name and one line; when each is worth calling opens with its details.
-- The Knowledge Center's case studies show client work first and other work in its own group.
+- Case studies updated, with client work first and other work in its own group.
 - Client work on the home page shows client engagements only. The security awareness sessions stay in the Knowledge Center and under Security.
 - The contact view says what follows the first call, with links to how a project runs and to questions.
 - The accounting and dermatology case cards give rounded results and say plainly that I was the lead engineer, subcontracted to the firm that held the contract.

@@ -450,3 +450,5 @@ body.kc { background: var(--page); }
 .kc-text .kc-tl-when { font: 600 var(--fs-xs)/20px var(--mono); color: var(--glow); letter-spacing: .02em; text-transform: uppercase; }
 .kc-text .kc-tl-what { margin-top: var(--sp-1); font-size: var(--fs-base); color: var(--ink); }
 .kc-text .kc-tl-rec { margin-top: var(--sp-1); font-size: var(--fs-md); color: var(--muted-ink); }
+/* The day the company was formed is the one bold entry: a larger dot marks it on the line */
+.kc-text .kc-timeline li:has(.kc-tl-what strong)::after { left: -7px; top: 4px; width: 13px; height: 13px; }
