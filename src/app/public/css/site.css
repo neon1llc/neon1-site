@@ -488,7 +488,7 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 .portal-shot figcaption { margin-top: var(--sp-2); font-size: var(--fs-xs); color: var(--muted); }
 @media (max-width: 760px) { .built-feature { grid-template-columns: 1fr; gap: var(--sp-4); } }
 /* Under the case studies: the next step after the proof */
-.start-line { margin: clamp(0px, 1vh, 8px) 0 0; max-width: none; }
+.also-line, .start-line { margin: clamp(0px, 1vh, 8px) 0 0; max-width: none; }
 /* A case card's role and years, above its glance */
 .case .role { margin: calc(-1 * var(--sp-1)) 0 var(--sp-3); font: 500 var(--fs-sm)/1.4 var(--mono); color: var(--muted); }
 
@@ -515,10 +515,11 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 /* ---- Services: four equal blocks, each opening to its deliverables, limits, and next step ---- */
 /* Services: four cards like the client work cards. The whole card opens a panel with what you get, limits, and the next step
    (js/cases.js); the card keeps the summary and when it fits */
-/* Six compact cards, three across: each says what the service is in one line; when it's worth calling (.svc-when) opens with its details (js/cases.js) */
+/* Seven compact cards, three across (the last one alone in its row spans it): each says what the service is in one line; when it's worth calling (.svc-when) opens with its details (js/cases.js) */
 .svc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-5); }
 .svc-grid .svc > .svc-when { display: none; }
-@media (max-width: 1100px) { .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.svc-grid > .svc:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+@media (max-width: 1100px) { .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .svc-grid > .svc:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 .svc { position: relative; display: flex; flex-direction: column; padding: var(--sp-5); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1);
   border-radius: 6px; cursor: pointer; transition: box-shadow .2s, border-color .2s; }
 .svc:hover { border-color: rgb(var(--brand-rgb) / .35); box-shadow: 0 8px 24px rgb(var(--ink-shadow-rgb) / .08); }

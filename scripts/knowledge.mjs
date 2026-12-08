@@ -57,10 +57,11 @@ const page = (opts) => page_(frame, {
 // search-index.json, not the cards
 const card = (d) => cardOf({ url: d.url, kicker: d.data.kind_label ? esc(d.data.kind_label) : "", title: d.title, summary: d.summary, tags: d.pdf ? ["PDF"] : [] })
 
-// Case studies by kind: neon1's own engagements first, then partner work, founder experience, and last the
-// independent demonstrations, which live on other shelves (such as the fictional bakery proposal) and are
-// listed here too so all four kinds sit side by side
-const KIND_ORDER = ["neon1", "partner", "founder", "demonstration"]
+// Case studies by kind: client work (neon1's own engagements, then partner work) leads the shelf, and the other
+// work (founder experience, community education, and independent demonstrations, which live on other shelves
+// such as the fictional bakery proposal) follows in its own fold, so the two are never mistaken for each other
+const KIND_ORDER = ["neon1", "partner", "founder", "community", "demonstration"]
+const CLIENT_KINDS = new Set(["neon1", "partner"])
 const byKind = (a, b) => KIND_ORDER.indexOf(a.data.kind) - KIND_ORDER.indexOf(b.data.kind) || (a.data.order ?? 0) - (b.data.order ?? 0)
 
 
@@ -102,9 +103,14 @@ ${docs.map(card).join("\n")}
 function shelfDocs(s) {
   const lead = s.docs.filter((d) => d.data.featured)
   let rest = s.docs.filter((d) => !d.data.featured && d.data.audience !== DEVELOPERS)
-  if (s.key === "case-studies") rest = [...rest, ...corpus.docs.filter((d) => d.section !== s.key && d.data.kind === "demonstration")].sort(byKind)
+  let other = []
+  if (s.key === "case-studies") {
+    const all = [...rest, ...corpus.docs.filter((d) => d.section !== s.key && d.data.kind === "demonstration")].sort(byKind)
+    rest = all.filter((d) => CLIENT_KINDS.has(d.data.kind))
+    other = all.filter((d) => !CLIENT_KINDS.has(d.data.kind))
+  }
   const dev = s.docs.filter((d) => !d.data.featured && d.data.audience === DEVELOPERS)
-  return { lead, rest, dev }
+  return { lead, rest, other, dev }
 }
 const groupCount = (g) => new Set(g.shelves.flatMap((s) => Object.values(shelfDocs(s)).flat().map((d) => d.id))).size
 const countMark = (g) => `<span class="kc-n"> ${groupCount(g)}</span>`
@@ -117,7 +123,14 @@ const more = (s, n) => (n > 4 ? `
         <button type="button" class="kc-all" aria-expanded="false" hidden>All ${n} ${esc(s.label.toLowerCase())}</button>` : "")
 
 function shelfSection(s) {
-  const { lead, rest, dev } = shelfDocs(s)
+  const { lead, rest, other, dev } = shelfDocs(s)
+  const otherFold = other.length
+    ? `
+        <details class="n1-fold kc-fold" open>
+          <summary>Other work</summary>
+          ${cardList(other)}
+        </details>`
+    : ""
   const fold = dev.length
     ? `
         <details class="n1-fold kc-fold">
@@ -130,7 +143,7 @@ function shelfSection(s) {
           <h3 id="${s.key}-h">${esc(s.label)}${shelfMark(s)}</h3>
           <div class="kc-shelf-desc"><p>${esc(s.description)}</p></div>
         </div>
-        ${cardList([...lead, ...rest])}${more(s, lead.length + rest.length)}${fold}
+        ${cardList([...lead, ...rest])}${more(s, lead.length + rest.length)}${otherFold}${fold}
       </section>`
 }
 

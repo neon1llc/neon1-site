@@ -8,13 +8,16 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The Knowledge Center on a phone shows the first three cards of a long shelf, with an "All" button for the rest.
 - A "built" section shows 1NEON beside a real project screen from a made-up client, then the tools and guides on GitHub.
 - The Sentinel first screen shows two measured results and the open tools in place of the service list.
-- Two services on the landing page and in the services section: custom software, and modernization (greenfield, migrate, retrofit, upgrade, and repair). Security covers readiness and awareness, and the contact topics match.
+- A dated timeline in the Knowledge Center, linked from About.
+- Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
 - The home page leads with the work: client work, then what I've built, then services, about, and contact. The menu has five entries; the Knowledge Center and blog stay in the footer.
-- Service cards show their name and one line; when each is worth calling opens with its details.
+- Services follow the list neon1 books calls with: Custom software, Workflow automation, Cloud, DevOps, and AI, Modernization, Networks, connected devices, and IoT, Security readiness and awareness, and the new General tech support. Cards show their name and one line; when each is worth calling opens with its details.
+- The Knowledge Center's case studies show client work first and other work in its own group.
 - Client work on the home page shows client engagements only. The security awareness sessions stay in the Knowledge Center and under Security.
 - The contact view says what follows the first call, with links to how a project runs and to questions.
+- The accounting and dermatology case cards give rounded results and say plainly that I was the lead engineer, subcontracted to the firm that held the contract.
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Removed
@@ -22,7 +25,6 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The slogan from the Sentinel first screen (it stays on the Matrix landing and in the footer), and the state registration link and version number from the footer.
 - Tab icons have no dark square behind them: brand green in a light browser, Matrix green in a dark one.
 - Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
-- The accounting and dermatology case cards give rounded results and say plainly that I led the work as a subcontractor to an AWS Select Partner.
 
 ### Fixed
 - A turned fold arrow, as in "What's new", keeps the same space to the button's edge open and shut.
