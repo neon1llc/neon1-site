@@ -3,6 +3,7 @@
 # scripts/dev_build.py - Helpers for the dev.neon1.tech targets in the Makefile.
 # Usage: python3 scripts/dev_build.py name BRANCH                       (a branch's preview name)
 #        python3 scripts/dev_build.py prepare SITE_DIR DEV_DIR CORPUS_TAG (fresh copy to build into)
+#        python3 scripts/dev_build.py icons DEV_DIR                    (dev's own mark at every icon address)
 #        python3 scripts/dev_build.py link [site|admin]                 (copy a private sign-in link)
 #        python3 scripts/dev_build.py relink                            (replace dev's link, if it leaked)
 #        python3 scripts/dev_build.py signout STORE                     (sign every device out)
@@ -78,6 +79,52 @@ def show_drafts(export):
     with open(export, "w", encoding="utf-8") as f:
         f.write(code.replace(adopted, '["adopted", "draft"].includes(d.data.status)', 1))
     print("dev-build: corpus drafts included")
+
+
+# Dev's mark (src/dev-icons/, from the brand set's neon1-dev-icon/favicon) and every address it is served at.
+# A browser keeps an icon by its address, so pages link the favicon-dev names; the site's own names carry the
+# same mark for a browser or bookmark that asks for them unprompted. Each name starts with "favicon" because
+# those are the only icon addresses dev's gate serves without a sign-in, which is how a bookmark fetches one
+DEV_ICONS = {
+    "tab-48-light.png": ("favicon-dev-light.png", "favicon-tab-light.png", "favicon-48.png"),
+    "tab-48-dark.png": ("favicon-dev-dark.png", "favicon-tab-dark.png"),
+    "favicon.svg": ("favicon-dev.svg", "favicon.svg", "favicon-awake.svg", "favicon-matrix.svg"),
+    "touch.png": ("favicon-dev-touch.png", "apple-touch-icon.png"),
+    "icon-192.png": ("favicon-192.png",),
+    "tab.ico": ("favicon.ico",),
+}
+DEV_LINKS = {
+    'href="/favicon-tab-light.png"': 'href="/favicon-dev-light.png"',
+    'href="/favicon-tab-dark.png"': 'href="/favicon-dev-dark.png"',
+    'href="/favicon.svg"': 'href="/favicon-dev.svg"',
+    'href="/apple-touch-icon.png"': 'href="/favicon-dev-touch.png"',
+}
+
+
+def icons(dev_dir):
+    """Put dev's mark at every icon address in the build and point each page at it."""
+    source = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "src", "dev-icons")
+    for art, names in DEV_ICONS.items():
+        for n in names:
+            shutil.copyfile(os.path.join(source, art), os.path.join(dev_dir, n))
+    pages = 0
+    for folder, _, files in os.walk(dev_dir):
+        for f in files:
+            if not f.endswith(".html"):
+                continue
+            path = os.path.join(folder, f)
+            with open(path, encoding="utf-8") as fh:
+                was = fh.read()
+            now = was
+            for old, new in DEV_LINKS.items():
+                now = now.replace(old, new)
+            if now != was:
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(now)
+            pages += 'href="/favicon-dev-' in now
+    if not pages:
+        sys.exit("dev-build: no page links an icon; the head's icon links changed")
+    print(f"dev-build: dev's mark on {pages} pages")
 
 
 def aws(*args):
@@ -173,6 +220,8 @@ def main():
         print(name(a[1]))
     elif a[:1] == ["prepare"] and len(a) in (3, 4):
         prepare(a[1], a[2], a[3] if len(a) == 4 else "")
+    elif a[:1] == ["icons"] and len(a) == 2:
+        icons(a[1])
     elif a[:1] == ["link"] and len(a) in (1, 2):
         link(a[1] if len(a) == 2 else "site")
     elif a == ["relink"]:
@@ -184,7 +233,7 @@ def main():
     elif a[:1] == ["deny"] and len(a) == 2:
         deny(a[1])
     else:
-        sys.exit("usage: dev_build.py name BRANCH | prepare SITE_DIR DEV_DIR [CORPUS_TAG] | link [site|admin] | relink | signout STORE | allow EMAIL | deny EMAIL")
+        sys.exit("usage: dev_build.py name BRANCH | prepare SITE_DIR DEV_DIR [CORPUS_TAG] | icons DEV_DIR | link [site|admin] | relink | signout STORE | allow EMAIL | deny EMAIL")
 
 
 if __name__ == "__main__":

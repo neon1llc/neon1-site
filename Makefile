@@ -293,6 +293,7 @@ dev-build: ## Build the site into .dev-build/ (CORPUS_TAG may name a corpus bran
 	@python3 scripts/dev_build.py prepare $(SITE_DIR) $(DEV_DIR) $(CORPUS_TAG)
 	@$(MAKE) --no-print-directory content SITE_DIR=$(DEV_DIR)
 	@if [ -n "$(PDF)" ]; then $(MAKE) --no-print-directory knowledge-pdf SITE_DIR=$(DEV_DIR); else python3 scripts/dev_pdfs.py $(DEV_DIR); fi
+	@python3 scripts/dev_build.py icons $(DEV_DIR)
 
 # The checks that take seconds; the browser contracts and PDF printing stay on the way to main
 dev-check: ## Quick checks on the dev build: scripts, links, bar and footer, built text

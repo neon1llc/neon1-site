@@ -12,6 +12,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- dev.neon1.tech wears the dev mark at every icon address, bookmarks and home-screen icons included; the public site keeps its own.
 - History runs newest first on one line, with each year a larger mark on it that the page index still jumps to.
 - What's new keeps its newest seven days open and folds a long month's earlier days under one line; a link to a folded day opens it.
 - The contact form's topics follow the seven services, in their order, with Modernization and Tech support added.
