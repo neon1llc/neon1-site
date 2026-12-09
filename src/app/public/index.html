@@ -10,7 +10,6 @@
   <meta name="theme-color" content="#0D0208" />
   <!-- Light or dark for everything below the rain, set before the first paint so nothing flashes -->
   <script src="/js/theme.js"></script>
-  <script src="/shared/caret.js" defer></script>
   <link rel="canonical" href="https://neon1.tech/" />
   <link rel="alternate" type="application/rss+xml" title="neon1 blog" href="/blog/feed.xml" />
   <!-- Link previews: the same title and description, with the brand card -->
@@ -253,17 +252,45 @@
            site. Each row is a short description with its visibility, release, and license (from the repository's
            LICENSE files); each opens on GitHub in a new tab -->
       <p class="lead intro reveal-on">Tools and guides, built and maintained in the open on <a class="ext" href="https://github.com/neon1llc" target="_blank" rel="noopener"><span class="ext-end">GitHub</span></a>.</p>
-      <!-- 1NEON, the portal clients use, shown as something built: one real project screen (MATRIS, the made-up client on dev) -->
+      <!-- 1NEON, the portal clients use, shown as something built: five real screens (MATRIS, the made-up client on dev) in a row that
+           snaps to one and loops (js/shots.js) -->
       <div class="built-feature reveal-on">
         <div class="built-text">
           <h3><a href="/1NEON/" data-handoff>1NEON</a></h3>
           <p>The client portal every neon1 project runs in: proposals, signed decisions, files, and invoices in one place. Every project follows the path in its name: Needs, Execute, Observe, Normalize. <a href="/1NEON/live">See a walkthrough</a> with made-up data.</p>
         </div>
-        <figure class="portal-shot reveal-on">
-          <img class="ps-light" src="/media/1neon-project-light-2.webp" width="1200" height="720" loading="lazy" decoding="async" alt="A 1NEON project: a next step to pay an overdue invoice above a board of tasks in To do, In progress, Blocked, and Done" />
-          <img class="ps-dark" src="/media/1neon-project-dark-2.webp" width="1200" height="720" loading="lazy" decoding="async" alt="A 1NEON project: a next step to pay an overdue invoice above a board of tasks in To do, In progress, Blocked, and Done" />
-          <figcaption>A made-up client's project in 1NEON.</figcaption>
-        </figure>
+        <div class="shots" role="region" aria-roledescription="carousel" aria-label="1NEON screens, a made-up client">
+          <div class="rail-nav shots-nav"><button class="chip arrow" type="button" data-shots="-1" aria-label="Previous screen"><span class="arr" aria-hidden="true"></span></button><button class="chip arrow" type="button" data-shots="1" aria-label="Next screen"><span class="arr arr-next" aria-hidden="true"></span></button></div>
+          <div class="shots-track" tabindex="0" role="group" aria-label="Screens">
+          <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="1 of 5" data-name="Home">
+            <img class="ps-light" src="/media/1neon-home-light-3.webp" width="1040" height="624" loading="lazy" decoding="async" alt="1NEON Home for a made-up client: a list of what needs you, each with a button to open it, beside a month calendar of dated work" />
+            <img class="ps-dark" src="/media/1neon-home-dark-3.webp" width="1040" height="624" loading="lazy" decoding="async" alt="1NEON Home for a made-up client: a list of what needs you, each with a button to open it, beside a month calendar of dated work" />
+            <figcaption>Home</figcaption>
+          </figure>
+          <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="2 of 5" data-name="A project">
+            <img class="ps-light" src="/media/1neon-project-light-3.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A 1NEON project: four phases across the top with Execute current, a next step, and a timeline of dated tasks by month" />
+            <img class="ps-dark" src="/media/1neon-project-dark-3.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A 1NEON project: four phases across the top with Execute current, a next step, and a timeline of dated tasks by month" />
+            <figcaption>A project</figcaption>
+          </figure>
+          <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="3 of 5" data-name="Projects by phase">
+            <img class="ps-light" src="/media/1neon-phases-light-3.webp" width="1040" height="624" loading="lazy" decoding="async" alt="Projects on a board grouped by phase: Intake, Discover, Propose, and Decide under Needs, each card with its health and days in stage" />
+            <img class="ps-dark" src="/media/1neon-phases-dark-3.webp" width="1040" height="624" loading="lazy" decoding="async" alt="Projects on a board grouped by phase: Intake, Discover, Propose, and Decide under Needs, each card with its health and days in stage" />
+            <figcaption>Projects by phase</figcaption>
+          </figure>
+          <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="4 of 5" data-name="Updates">
+            <img class="ps-light" src="/media/1neon-updates-light-3.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A project's updates: a box to write to everyone on the project, a comment, and a status update" />
+            <img class="ps-dark" src="/media/1neon-updates-dark-3.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A project's updates: a box to write to everyone on the project, a comment, and a status update" />
+            <figcaption>Updates</figcaption>
+          </figure>
+          <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="5 of 5" data-name="Files">
+            <img class="ps-light" src="/media/1neon-files-light-3.webp" width="1040" height="624" loading="lazy" decoding="async" alt="An organization's files: an upload area, filters by level and phase, and proposals with their state" />
+            <img class="ps-dark" src="/media/1neon-files-dark-3.webp" width="1040" height="624" loading="lazy" decoding="async" alt="An organization's files: an upload area, filters by level and phase, and proposals with their state" />
+            <figcaption>Files</figcaption>
+          </figure>
+          </div>
+          <p class="shots-status" role="status" aria-live="polite"></p>
+          <nav class="shots-dots" aria-label="Choose a screen"></nav>
+        </div>
       </div>
       <details class="n1-fold fold group reveal-on">
         <summary>tools</summary>
@@ -621,6 +648,7 @@
   <script type="module" src="/js/pace.js"></script>
   <script type="module" src="/js/scroll-memory.js"></script>
   <script defer src="/js/cases.js"></script>
+  <script type="module" src="/js/shots.js"></script>
 
   <!-- The shared frame (menu, footer year, 1NEON fade), then rain, wordmark, chat, and the white rabbit -->
   <script type="module" src="/js/frame.js"></script>

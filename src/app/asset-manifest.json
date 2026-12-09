@@ -112,9 +112,9 @@
   },
   "assets": {
     "portal-screens": {
-      "title": "A 1NEON project page, light and dark",
+      "title": "Five 1NEON screens, light and dark",
       "origin": "first-party",
-      "made": "Screenshots of the made-up MATRIS client's project in 1NEON on dev, so all its data is fictional, saved as WebP.",
+      "made": "Screenshots of the made-up MATRIS client in 1NEON on dev (Home, a project, projects by phase, updates, files), so all the data is fictional, scaled to 1040 by 624 and saved as WebP.",
       "consumers": [
         "index.html"
       ]
@@ -361,13 +361,45 @@
       "asset": "three-bundle",
       "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
     },
-    "media/1neon-project-dark-2.webp": {
-      "asset": "portal-screens",
-      "sha256": "8242bfd7043fd88d5c685cd92cd9e34f841982b8560bfd58c9107fd125fc5637"
+    "media/1neon-files-dark-3.webp": {
+      "sha256": "2a03f94b550702f449347f6053e1851ab04d89cc3cf3e1a42ba3db16cbc71fa2",
+      "asset": "portal-screens"
     },
-    "media/1neon-project-light-2.webp": {
-      "asset": "portal-screens",
-      "sha256": "3d11e95c0fc743484306b2c74cdc46c4e619ba3e544217ac4cdff22d59caeb0e"
+    "media/1neon-files-light-3.webp": {
+      "sha256": "5be3e00f9d15eeda50275349242b5c62a9cdd4e3ac2e8b04d354ae82904510c1",
+      "asset": "portal-screens"
+    },
+    "media/1neon-home-dark-3.webp": {
+      "sha256": "da5854959d96cb963c9fd809a6a35aec90953890fa84301d441784f6085479c9",
+      "asset": "portal-screens"
+    },
+    "media/1neon-home-light-3.webp": {
+      "sha256": "864eeb93ec1de072494ef788cf9fcc2029014330660bbdca1d817276d8e25066",
+      "asset": "portal-screens"
+    },
+    "media/1neon-phases-dark-3.webp": {
+      "sha256": "1d9119f4f1376a67c73d35378ab6de40422525ed8ae4711c7c2f25ca17fc93ba",
+      "asset": "portal-screens"
+    },
+    "media/1neon-phases-light-3.webp": {
+      "sha256": "8ffa9fbbf9d3289265de514ba988d7fc73702ac8ec282b33f55347a4614a00c5",
+      "asset": "portal-screens"
+    },
+    "media/1neon-project-dark-3.webp": {
+      "sha256": "888a552aa6ac6ea84b2c6bd8ca949c519e3177d36a4ff457c30b21b0629e7fb5",
+      "asset": "portal-screens"
+    },
+    "media/1neon-project-light-3.webp": {
+      "sha256": "c05fa088e81f8837251d0635e52a5ae4db759e942090b13f9ab62bc61e27eceb",
+      "asset": "portal-screens"
+    },
+    "media/1neon-updates-dark-3.webp": {
+      "sha256": "527d96717caeaaeb37ac3614ec68b679cbdf787861c328be509248224cb98b7f",
+      "asset": "portal-screens"
+    },
+    "media/1neon-updates-light-3.webp": {
+      "sha256": "0214313da70a9588c0da0fb10df7fbe9913088ff2cc1a7207e73f8306cbbf6b3",
+      "asset": "portal-screens"
     },
     "media/neon1-logo-512.png": {
       "sha256": "ba9cd3a993ba720b5f66ce0356269ff8da026762b05d20299c02fbde80aac3db",

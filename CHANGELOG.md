@@ -12,6 +12,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- 1NEON on the landing shows five current screens in a row that loops both ways and settles on one, with its neighbors dimmed. Buttons, dots, a swipe, or the keyboard move it.
 - The landing, forms, and Knowledge Center chrome name neon1 or the work where they said "I": "neon1 designs, builds, and fixes", "Describe what you're working on", "The reply goes to". About stays in the first person.
 - The landing's three code groups all start closed.
 - The landing says what 1NEON's name stands for: the four phases every project follows.
@@ -30,6 +31,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Removed
+- The Matrix look's drawn cursors in text fields. Fields show the browser's own.
 - The Inter font and one carpet texture, which no page loaded (about 170 KB off the site's size).
 - The process section and the questions section from the home page, now linked from contact.
 - The slogan from the Sentinel first screen (it stays on the Matrix landing and in the footer), and the state registration link and version number from the footer.

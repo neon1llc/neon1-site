@@ -16,7 +16,6 @@ What already exists. Extend one of these before building another. Class names ar
 | Expandable | `.n1-fold` on a `<details>`, plus `.n1-more` for a small label | Arrow and panel move, reverse, and settle together on `--t-open`. Eased by `js/fold.js` or `js/views.js`. |
 | Motion | `--t-fast`, `--t-base`, `--t-slow`, `--t-open`, `--ease` | Zero under reduced motion and `data-motion="off"`. |
 | Appear | `.n1-appear` | Errors, results, and panels ease in from just above. |
-| Input caret | `shared/caret.js`, `--n1-caret` | Matrix only. Sentinel keeps the browser caret. |
 | Neo | `.n1chat`, `.n1chat-launch` in `shared/chat.css` | The assistant window and its launcher. The bar for in-context help (see patterns). |
 | Rain, glass | `#rain`, `.glass`, `.rainctl` | Decoration. Pauses on request and stops when hidden. |
 
