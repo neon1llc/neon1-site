@@ -258,6 +258,8 @@ function docPage(d) {
     d.data.kind_label ? ["Kind", d.data.kind_label] : null,
     d.data.role && d.data.role !== "TBD" ? ["Role", capital(d.data.role)] : null,
     d.data.when && d.data.when !== "TBD" ? ["When", capital(d.data.when)] : null,
+    d.data.engagement ? ["Engagement", d.data.engagement] : null,
+    Array.isArray(d.data.highlights) && d.data.highlights.length ? ["Highlights", d.data.highlights.join(" · ")] : null,
   ].filter(Boolean)
 
   const pairs = []

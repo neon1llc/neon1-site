@@ -74,7 +74,9 @@ const roleLine = (d) => {
 function caseCard(c) {
   const d = c.data
   if (!d.kind_label) console.warn(`corpus: case ${d.key} has no kind yet; its card shows only its role and years`)
-  const role = roleLine(d)
+  // How the engagement ran (a scoped project, a phased one), after the kind and year; the corpus names it from v0.55
+  const role = [roleLine(d), d.engagement].filter(Boolean).join(" · ")
+  const facts = Array.isArray(d.highlights) && d.highlights.length ? `<ul class="case-facts">${d.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""
   const glance = STAGES.map((s) => `<dt>${s.word}</dt><dd>${esc(d[s.short] ?? d[s.old])}</dd>`).join("")
   const deep = c.sections
     .filter((s) => STAGE_KEYS.includes(s.key))
@@ -88,7 +90,7 @@ function caseCard(c) {
     `          <dl class="glance">${glance}</dl>`,
     `          <p class="stat"><b>${esc(d.stat_key)}</b> ${esc(d.stat)}</p>`,
     `          <button class="open" type="button" data-case="${d.key}" aria-haspopup="dialog" aria-label="Open case study: ${esc(c.title)}">${ARROW}</button>`,
-    `          <template class="deep">${deep}</template>`,
+    `          <template class="deep">${facts}${deep}</template>`,
     `        </article>`,
   ].join("\n")
 }

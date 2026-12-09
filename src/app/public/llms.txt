@@ -26,6 +26,7 @@ neon1 is the independent engineering and technology consulting practice of neon1
 - [How a project runs](https://neon1.tech/knowledge/engagement/process/): Listen, propose, decide, build, and hand over.
 - [Publishing client work](https://neon1.tech/knowledge/engagement/publishing-client-work/): When and how a client's work appears as a case study: permission, anonymity, quotes, and figures.
 - [Service agreement](https://neon1.tech/knowledge/engagement/service-agreement/): neon1's service agreement, signed once in 1NEON: how work is agreed, paid for, reviewed, and accepted, who owns it, and how the agreement ends.
+- [Ways to engage](https://neon1.tech/knowledge/engagement/ways-to-engage/): Five ways to work with neon1, from a written assessment to ongoing care, with when each fits and where to start from wherever you are.
 
 ## How I work
 

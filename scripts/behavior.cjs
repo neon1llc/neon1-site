@@ -444,6 +444,27 @@ check("browser", "home: the page rests wherever a scroll leaves it, nothing wait
   } finally { await context.close(); }
 });
 
+// ---- Start wherever you are: four situations under services, and client cases that say how they ran ----
+check("browser", "start: four situations in one column on a phone, two mid, four wide, with links to Ways to engage, pricing and contact; each client case names its engagement and opens with its facts", async () => {
+  for (const [w, cols] of [[390, 1], [900, 2], [1366, 4]]) {
+    const { page, context, errors } = await open({ viewport: { width: w, height: 900 } });
+    try {
+      await page.locator(".start").scrollIntoViewIfNeeded();
+      const s = await page.evaluate(() => { const rows = [...document.querySelectorAll(".start-list > div")]; return { n: rows.length, cols: new Set(rows.map((r) => Math.round(r.getBoundingClientRect().left))).size,
+        links: [...document.querySelectorAll(".svc-foot a")].map((a) => a.getAttribute("href")), wide: document.documentElement.scrollWidth > innerWidth }; });
+      expect(s.n === 4 && s.cols === cols && !s.wide, `at ${w}px the four situations are not in ${cols} column(s)`, s);
+      expect(s.links.includes("/knowledge/engagement/ways-to-engage/") && s.links.includes("/knowledge/engagement/pricing/") && s.links.includes("/#contact"), "the links under the situations are missing", s);
+      if (w === 1366) {
+        const roles = await page.$$eval("#cases .case .role", (all) => all.map((r) => r.textContent));
+        expect(roles.length >= 4 && roles.every((r) => / · /.test(r)), "a client case does not name its engagement", roles);
+        await page.locator("#cases .case .open").first().click();
+        await polled(page, () => !document.querySelector("#caseLayer").hidden && document.querySelectorAll("#caseBody .case-facts li").length >= 2);
+      }
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
 // ---- The landing's 1NEON screens: one row that snaps to a screen, dims the rest, and never ends ----
 check("browser", "1NEON screens: five in a row, one at full strength, Next and Previous wrap past both ends, a dot goes straight to its screen, and each move is announced", async () => {
   const { page, context, errors } = await open();
