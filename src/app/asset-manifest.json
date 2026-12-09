@@ -361,13 +361,35 @@
       "asset": "three-bundle",
       "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
     },
-    "media/1neon-project-dark-2.webp": {
-      "asset": "portal-screens",
-      "sha256": "8242bfd7043fd88d5c685cd92cd9e34f841982b8560bfd58c9107fd125fc5637"
+    "media/1neon-files-dark-3.webp": {
+      "sha256": "89717f6257de74045264d09b2b3c91406e17a243559b1953ab0053bbca8166ff"
     },
-    "media/1neon-project-light-2.webp": {
-      "asset": "portal-screens",
-      "sha256": "3d11e95c0fc743484306b2c74cdc46c4e619ba3e544217ac4cdff22d59caeb0e"
+    "media/1neon-files-light-3.webp": {
+      "sha256": "63cdb9994653d0104937293b92d2ac6bdd5d2ed4cb2288de30068b105f41b126"
+    },
+    "media/1neon-phases-dark-3.webp": {
+      "sha256": "88c20860aceaa640774bc7cf909493330830a300fba4784f76a3f767b490e1f4"
+    },
+    "media/1neon-phases-light-3.webp": {
+      "sha256": "ace6149b7105c8f4362930d83f8d35520747ada10bb771b8447dc415f3b488a8"
+    },
+    "media/1neon-project-dark-3.webp": {
+      "sha256": "d45df53e5743fbd32f18aeebcde144c089517207d8cd0648255d0d004fdbe592"
+    },
+    "media/1neon-project-light-3.webp": {
+      "sha256": "139a4a5198bc2a3d8cbcaeebfda851e57eebd7ee90e0a2c92bf5d9e1d7f431aa"
+    },
+    "media/1neon-timeline-dark-3.webp": {
+      "sha256": "25ac755f3639282000ce085f6c93723fb4cb36ecd975552d14898d88563e8bd9"
+    },
+    "media/1neon-timeline-light-3.webp": {
+      "sha256": "f751f00fa9bc91ba9c6b5e67de5f8c63d1393eb8a4e3be94405df7be81b3f181"
+    },
+    "media/1neon-updates-dark-3.webp": {
+      "sha256": "63f8e87a75711017c21f73adb8ed3c51f4b17eb786b92c1d200adda43453f3ed"
+    },
+    "media/1neon-updates-light-3.webp": {
+      "sha256": "c99c5dc0474818fb716a72057ccabb0da614aa750e1f8c7f4604160c8429dbfe"
     },
     "media/neon1-logo-512.png": {
       "sha256": "ba9cd3a993ba720b5f66ce0356269ff8da026762b05d20299c02fbde80aac3db",
