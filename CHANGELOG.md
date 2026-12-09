@@ -26,7 +26,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
 
 ### Fixed
-- Switching light and dark quickly no longer logs a browser error.
+- A page change or look change that skips its fade no longer logs a browser error.
 - A turned fold arrow, as in "What's new", keeps the same space to the button's edge open and shut.
 - The cross on a phone's Close button no longer stays nudged after a tap.
 - On phones the footer keeps the backslashes between its links.

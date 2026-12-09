@@ -311,6 +311,11 @@
     sheet = null;
   };
   document.addEventListener("n1:theme", (e) => { if (e.detail.style === "sentinel") optOut(); else optIn(); });
+  // A move the next page doesn't join (back or forward to a page that hasn't opted in yet) skips the fade; that skip is
+  // expected, so its rejected promises are handled here rather than logged as errors
+  const quiet = (e) => { const vt = e.viewTransition; if (vt) for (const k of ["ready", "finished", "updateCallbackDone"]) vt[k]?.catch(() => {}); };
+  addEventListener("pageswap", quiet);
+  addEventListener("pagereveal", quiet);
   // The sentinel theme has no page effects at all, so pages simply change
   if (document.documentElement.dataset.siteStyle === "sentinel") return;
   let inside = false;
