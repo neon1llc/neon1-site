@@ -77,14 +77,6 @@
       "license": "CC0 1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
-    "inter": {
-      "title": "Inter",
-      "author": "The Inter Project Authors",
-      "source_url": "https://github.com/rsms/inter",
-      "exactness": "project home, from fonts/OFL-Inter.txt; the release used is not recorded",
-      "license": "SIL OFL 1.1",
-      "license_file": "fonts/OFL-Inter.txt"
-    },
     "jetbrains-mono": {
       "title": "JetBrains Mono",
       "author": "The JetBrains Mono Project Authors",
@@ -125,17 +117,6 @@
       "made": "Screenshots of the made-up MATRIS client's project in 1NEON on dev, so all its data is fictional, saved as WebP.",
       "consumers": [
         "index.html"
-      ]
-    },
-    "font-inter": {
-      "title": "Inter, Latin subset, variable weight",
-      "origin": "third-party",
-      "sources": [
-        "inter"
-      ],
-      "made": "Shipped as a Latin-subset variable-weight WOFF2; the build it was taken from is not recorded.",
-      "consumers": [
-        "shared/neon1.css"
       ]
     },
     "font-jetbrains-mono": {
@@ -191,7 +172,7 @@
       "sources": [
         "polyhaven-textures"
       ],
-      "made": "Prepared for the site and converted to WebP by blender/textures.py (the owner's private planning folder). carpet-detail.webp is shipped but no script loads it at present.",
+      "made": "Prepared for the site and converted to WebP by blender/textures.py (the owner's private planning folder).",
       "consumers": [
         "js/white-rabbit-room.js"
       ]
@@ -348,10 +329,6 @@
       "sha256": "ee23e6c84000126692e112ff067b456470493349f993ceaa8b4d3766dd6fad5d",
       "asset": "font-figtree"
     },
-    "fonts/OFL-Inter.txt": {
-      "sha256": "8c8fa881d9091ee315d2c80d207bb73afd4e90a66c9782ca445c5642f25db6dc",
-      "asset": "font-inter"
-    },
     "fonts/OFL-JetBrainsMono.txt": {
       "sha256": "bb1c26eb6fe1839e3759548777c8a35b9495ce4878a4b833b1b63d43ff313a4b",
       "asset": "font-jetbrains-mono"
@@ -363,10 +340,6 @@
     "fonts/figtree-latin-wght-normal.woff2": {
       "sha256": "4ba7d3d096695818fe0686be4f1e82c6b05134e18a22260336130335027462dd",
       "asset": "font-figtree"
-    },
-    "fonts/inter-latin-wght-normal.woff2": {
-      "sha256": "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af",
-      "asset": "font-inter"
     },
     "fonts/jetbrains-mono-latin-wght-normal.woff2": {
       "sha256": "d8188600846f4100acc72730c0576d8abca97ae837c2dbf188362df2fa785d82",
@@ -532,10 +505,6 @@
       "sha256": "aa2849a80b77c5b15e7363fe589bf4681f73ed4177fe744d9c530cb0b08d3a3f",
       "asset": "sky"
     },
-    "media/white-rabbit/tex/carpet-detail.webp": {
-      "sha256": "f777e921afd601f0784e923b444704262a0608d2d9acc9112a33a2f2c3e8a8e7",
-      "asset": "room-photo-maps"
-    },
     "media/white-rabbit/tex/carpet-normal.webp": {
       "sha256": "6d751759de1f02d50887b23e34d55f7866264e73d318e9b396f834de7201f071",
       "asset": "room-photo-maps"
@@ -598,10 +567,9 @@
     },
     {
       "refs": [
-        "inter",
         "jetbrains-mono"
       ],
-      "missing": "The exact font releases the WOFF2 subsets were taken from, and how they were subset."
+      "missing": "The exact font release the WOFF2 subset was taken from, and how it was subset."
     },
     {
       "refs": [

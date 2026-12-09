@@ -21,6 +21,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Removed
+- The Inter font and one carpet texture, which no page loaded (about 170 KB off the site's size).
 - The process section and the questions section from the home page, now linked from contact.
 - The slogan from the Sentinel first screen (it stays on the Matrix landing and in the footer), and the state registration link and version number from the footer.
 - Tab icons have no dark square behind them: brand green in a light browser, Matrix green in a dark one.
