@@ -110,12 +110,12 @@
 .n1-bar { position: fixed; left: 0; right: 0; top: 0; height: 64px; z-index: 8; }
 /* Home-screen apps draw under the status bar; keep the bar's content below it */
 .n1-bar { padding-top: env(safe-area-inset-top); box-sizing: content-box; }
-.n1-inner { max-width: 1200px; height: 64px; margin: 0 auto; display: flex; align-items: center; gap: 20px;
-  padding: 0 max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left)); }
-.n1-logo { display: inline-flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: var(--glass-r); color: var(--neon);
+.n1-inner { max-width: 1200px; height: 64px; margin: 0 auto; display: flex; align-items: center; gap: var(--sp-4);
+  padding: 0 max(var(--sp-5), env(safe-area-inset-right)) 0 max(var(--sp-5), env(safe-area-inset-left)); }
+.n1-logo { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--glass-r); color: var(--neon);
   text-decoration: none; font: 700 var(--fs-sm) var(--mono); letter-spacing: .06em; text-shadow: 0 0 8px rgb(var(--neon-rgb) / .45); }
 /* The logo's padding is its hover pill, so the pill hangs outside the page padding and the mark itself sits on the content's left line, as the menu button and 1NEON sit on the right one */
-.n1-logo { margin-left: -12px; }
+.n1-logo { margin-left: calc(-1 * var(--sp-3)); }
 .n1-logo svg { width: 26px; height: 26px; }
 
 /* Rain controls: three glass chips in the bottom-right corner. The row is as tall as Neo's 48px
@@ -283,7 +283,7 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
 /* The theme choice: the legal strip's first line, ending where the report line ends */
 /* 32px under it, the room between the copyright lines and the report line (the strip's bottom padding less half the launcher row), the strip's 8px gap included */
 /* What's new sits at the left of that line, the theme choice at the right */
-.legal .foot-meta { flex: 0 0 100%; display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); margin: 0 0 24px; font: var(--fs-xs) var(--mono); }
+.legal .foot-meta { flex: 0 0 100%; display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); margin: 0 0 var(--sp-5); font: var(--fs-xs) var(--mono); }
 .legal .look-pick { display: flex; align-items: baseline; gap: var(--sp-2); margin: 0 0 0 auto; }
 @media (min-width: 1320px) { .legal .look-pick { margin-right: calc(-1 * ((100vw - var(--sbw, 0px) - 1200px) / 4 + 38px)); } }
 .legal .look-lead { margin-right: .4em; }
@@ -295,9 +295,9 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
    launcher's own distance from the edge is also its distance above the line's last row, so at the end of any page it never covers text.
    "report bug \\ feedback" sits in the same strip at the right, centered on the launcher (see its rule below) */
 :root { --foot-gap: max(16px, env(safe-area-inset-bottom)); --foot-neo: 48px; }
-.legal { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; /* 8px between wrapped lines, whether the line wrapped inside a group or between groups */
+.legal { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; gap: var(--sp-2) var(--sp-3); flex-wrap: wrap; /* 8px between wrapped lines, whether the line wrapped inside a group or between groups */
   font: var(--fs-xs) var(--mono); color: var(--muted); border-top: 1px solid var(--line);
-  padding: 16px max(24px, env(safe-area-inset-right)) calc(var(--foot-gap) * 2 + var(--foot-neo)) max(24px, env(safe-area-inset-left)); }
+  padding: var(--sp-4) max(var(--sp-5), env(safe-area-inset-right)) calc(var(--foot-gap) * 2 + var(--foot-neo)) max(var(--sp-5), env(safe-area-inset-left)); }
 .legal a { color: inherit; text-decoration: none; } .legal a:hover { color: var(--glow); }
 .legal .policies { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
 .legal .sep { opacity: .6; }

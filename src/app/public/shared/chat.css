@@ -166,10 +166,11 @@ body.case-open .n1chat, body.case-open .n1chat-launch, body.white-rabbit-on .n1c
 .n1chat-tabs > .n1chat-mark { width: 18px; height: 18px; flex: none; color: var(--accent); }
 .n1chat-tablist { display: inline-flex; align-items: center; gap: var(--sp-3); }
 /* A tab's hit area reaches 24px and more (WCAG 2.2 target size) without moving anything: padding out, margin back */
-.n1chat-tab { background: none; border: 0; padding: 0; padding-block: var(--sp-1); margin-block: calc(-1 * var(--sp-1)); cursor: pointer; opacity: .6; }
+.n1chat-tab { background: none; border: 0; padding: 0; padding-block: var(--sp-1); margin-block: calc(-1 * var(--sp-1)); cursor: pointer; }
+/* The unselected name is muted by color, not opacity, so it keeps AA contrast in both themes */
+.n1chat-tab:not([aria-selected="true"]) { color: var(--muted); }
 .n1chat-tab-name { padding-bottom: 2px; border-bottom: 2px solid transparent; transition: border-color var(--t-hover, .2s) ease; }
 .n1chat-tab:hover .n1chat-tab-name { border-bottom-color: color-mix(in srgb, var(--accent) 45%, transparent); }
-.n1chat-tab[aria-selected="true"] { opacity: 1; }
 .n1chat-tab[aria-selected="true"] .n1chat-tab-name { border-bottom-color: var(--accent); }
 .n1chat-launch.n1chat-only-mark .n1chat-label { display: none; }
 .n1chat-badge { min-width: 18px; height: 18px; padding: 0 var(--sp-1); margin-left: var(--sp-1); border-radius: var(--r-pill, 99px); background: var(--accent); color: var(--accent-ink); font: 700 var(--fs-xs) var(--mono); display: inline-grid; place-items: center; }

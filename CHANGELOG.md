@@ -28,6 +28,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
 
 ### Fixed
+- The unselected tab in the shared chat panel is muted by color, not opacity, so it keeps its contrast; the shared header and footer take their spacing from the scale.
 - What's new marks a document new only in its first week, and a day with only folded documents no longer carries an empty list.
 - A page change or look change that skips its fade no longer logs a browser error.
 - A turned fold arrow, as in "What's new", keeps the same space to the button's edge open and shut.
