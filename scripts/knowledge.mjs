@@ -228,14 +228,21 @@ ${groups}
 // A fact on its own line starts with a capital, as "year not yet confirmed" does mid-sentence elsewhere
 const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1)
 
-// A dated log (neon1's History) reads as a vertical timeline, the line and dots the home page's process steps used:
-// each When / What happened / Record table row becomes one entry, with its record linked beneath it
+// A dated log (neon1's History) reads as one vertical timeline, the line and dots the home page's process steps used:
+// each When / What happened / Record table row becomes one entry, with its record linked beneath it. The year headings
+// sit on the same line as larger marks and keep their ids, so the page index still jumps to them
 const TIMELINES = new Set(["company-history"])
 const cellsOf = (row) => [...row.matchAll(/<td>([\s\S]*?)<\/td>/g)].map((m) => m[1])
-const asTimeline = (html) => html.replace(/<table>[\s\S]*?<\/table>/g, (table) => {
-  const rows = [...table.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => cellsOf(m[1])).filter((c) => c.length >= 2)
-  return `<ol class="kc-timeline">${rows.map(([when, what, rec]) => `<li><p class="kc-tl-when">${when}</p><p class="kc-tl-what">${what}</p>${rec ? `<p class="kc-tl-rec">${rec}</p>` : ""}</li>`).join("")}</ol>`
-})
+const asTimeline = (html) => {
+  const lists = html.replace(/<table>[\s\S]*?<\/table>/g, (table) => {
+    const rows = [...table.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => cellsOf(m[1])).filter((c) => c.length >= 2)
+    return `<ol class="kc-timeline">${rows.map(([when, what, rec]) => `<li><p class="kc-tl-when">${when}</p><p class="kc-tl-what">${what}</p>${rec ? `<p class="kc-tl-rec">${rec}</p>` : ""}</li>`).join("")}</ol>`
+  })
+  const marked = lists.replace(/<h2 (id="[^"]*")>([\s\S]*?)<\/h2>(\s*<ol class="kc-timeline">)/g, '<h2 class="kc-tl-year" $1>$2</h2>$3')
+  const start = marked.indexOf('<h2 class="kc-tl-year"'), end = marked.lastIndexOf("</ol>")
+  if (start < 0 || end < start) return marked
+  return `${marked.slice(0, start)}<div class="kc-tl-run">\n${marked.slice(start, end + 5)}\n</div>${marked.slice(end + 5)}`
+}
 
 // One document: where it sits, its title and facts, the PDF, the text, and where to go next
 function docPage(d) {
