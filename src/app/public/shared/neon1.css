@@ -61,11 +61,18 @@
    numbers). Reduced motion, or html[data-motion="off"] (1NEON's own switch), sets the lengths to nothing, so every
    transition and animation that uses them becomes a plain change. A browser without the features simply changes at once. */
 /* Depth, two steps, the same on every surface: --lift-1 under a card that rests on the page, --lift-2 under one that answers the pointer
-   or is the one thing to act on. Light casts a soft green-black shade; dark, where a shade can't be seen, lights the top edge.
+   or is the one thing to act on. Light casts a soft green-black shade; dark, where a shade can't be seen, lights the top edge over a deeper black. Three layers each (contact, near, far), after the
+   layered shadows measured on stripe.com and oxide.computer.
    No third step and no one-off card shadows. 1NEON reads the same names */
-:root { --lift-1: 0 1px 2px rgb(16 36 26 / .07), 0 6px 16px -8px rgb(16 36 26 / .14); --lift-2: 0 2px 4px rgb(16 36 26 / .07), 0 16px 32px -14px rgb(16 36 26 / .26); }
-:root:is([data-site-theme="matrix"], [data-theme="matrix"]) { --lift-1: inset 0 1px 0 rgb(255 255 255 / .05), 0 1px 2px rgb(0 0 0 / .5); --lift-2: inset 0 1px 0 rgb(255 255 255 / .07), 0 16px 32px -14px rgb(0 0 0 / .8); }
-@media (prefers-color-scheme: dark) { :root[data-theme="device"] { --lift-1: inset 0 1px 0 rgb(255 255 255 / .05), 0 1px 2px rgb(0 0 0 / .5); --lift-2: inset 0 1px 0 rgb(255 255 255 / .07), 0 16px 32px -14px rgb(0 0 0 / .8); } }
+:root { --lift-1: 0 1px 2px rgb(18 36 26 / .06), 0 6px 14px -6px rgb(18 36 26 / .14), 0 18px 36px -20px rgb(18 36 26 / .24);
+  --lift-2: 0 1px 2px rgb(18 36 26 / .07), 0 10px 20px -8px rgb(18 36 26 / .18), 0 28px 48px -22px rgb(18 36 26 / .3); }
+:root:is([data-site-theme="matrix"], [data-theme="matrix"]) { --lift-1: inset 0 1px 0 rgb(242 244 242 / .06), 0 8px 18px -8px rgb(0 0 0 / .8), 0 22px 40px -20px rgb(0 0 0 / .9);
+  --lift-2: inset 0 1px 0 rgb(242 244 242 / .09), 0 12px 24px -8px rgb(0 0 0 / .85), 0 30px 52px -22px rgb(0 0 0 / .95); }
+@media (prefers-color-scheme: dark) { :root[data-theme="device"] { --lift-1: inset 0 1px 0 rgb(242 244 242 / .06), 0 8px 18px -8px rgb(0 0 0 / .8), 0 22px 40px -20px rgb(0 0 0 / .9);
+  --lift-2: inset 0 1px 0 rgb(242 244 242 / .09), 0 12px 24px -8px rgb(0 0 0 / .85), 0 30px 52px -22px rgb(0 0 0 / .95); } }
+/* The Matrix look lights a dark card's edge in neon */
+:root:not([data-site-style="sentinel"], [data-style="sentinel"]):is([data-site-theme="matrix"], [data-theme="matrix"]) { --lift-1: inset 0 1px 0 rgb(108 255 168 / .1), 0 0 0 1px rgb(108 255 168 / .05), 0 12px 28px -14px rgb(108 255 168 / .22);
+  --lift-2: inset 0 1px 0 rgb(108 255 168 / .16), 0 0 0 1px rgb(108 255 168 / .1), 0 16px 34px -14px rgb(108 255 168 / .32); }
 
 :root { --ease: cubic-bezier(.28, .11, .32, 1); --t-fast: .16s; --t-base: .3s; --t-slow: .45s; --t-open: .6s; --ease-open: cubic-bezier(.25, .8, .25, 1); }
 @media (prefers-reduced-motion: reduce) { :root { --t-fast: 0s; --t-base: 0s; --t-slow: 0s; --t-open: 0s; } }

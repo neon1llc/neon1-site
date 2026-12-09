@@ -446,12 +446,13 @@ check("browser", "home: the page rests wherever a scroll leaves it, nothing wait
 
 // ---- CP-16: the code section lists neon1's repositories and the tools in folds; every row says whether it is
 // public or private and names its license, public rows open GitHub in a new tab, and private rows link nowhere ----
-check("browser", "built: three folds open with their arrows turned (tools starts open), every row names a license, public rows (education ones included) open GitHub in a new tab, private rows link nowhere, any other row opens the Knowledge Center", async () => {
+check("browser", "built: three folds start closed and open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, private rows link nowhere, any other row opens the Knowledge Center", async () => {
   const { page, context, errors } = await open();
   try {
     await page.locator("#work").scrollIntoViewIfNeeded();
     const folds = page.locator("#work details.fold");
     expect((await folds.count()) === 3, "there aren't three groups");
+    expect(!(await folds.evaluateAll((all) => all.some((d) => d.open))), "a group starts open");
     for (let i = 0; i < 3; i++) {
       if (!(await folds.nth(i).evaluate((d) => d.open))) await folds.nth(i).locator("summary").click();
       await page.waitForTimeout(400);

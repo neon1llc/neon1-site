@@ -12,6 +12,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- The landing's three code groups all start closed.
 - The landing says what 1NEON's name stands for: the four phases every project follows.
 - Cards stand off the page: service, client work, and Knowledge Center cards share two depth steps with 1NEON, on a surface a clear step lighter than the page.
 - Services on the landing are a grid at every width: one column on a phone, two in between, three wide. A link to one service brings its card into sight.
