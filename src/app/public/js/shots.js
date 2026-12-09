@@ -23,7 +23,7 @@ if (track) {
   const nearest = () => { const c = mid(track); return slides.reduce((best, s) => (Math.abs(mid(s) - c) < Math.abs(mid(best) - c) ? s : best)); };
   const to = (slide, behavior = how()) => track.scrollBy({ left: mid(slide) - mid(track), behavior });
 
-  let settled = -1, pending = null, held = 0, asked = null;
+  let settled = -1, pending = null, held = 0;
   const mark = (i) => {
     slides.forEach((s, k) => s.classList.toggle("is-current", k === i));
     [...dots.children].forEach((d, k) => { if (k === i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
@@ -43,11 +43,17 @@ if (track) {
     if (lock) requestAnimationFrame(() => requestAnimationFrame(() => { track.style.overflowX = ""; }));
   }
 
-  function settle() {
-    if (pending && Math.abs(mid(pending) - mid(track)) > 2) { if (asked === track.scrollLeft) return; }
+  // A scroll end that arrives while a requested move has yet to land belongs to an earlier scroll: acting on it would cancel the
+  // move. If the move then never lands (a finger took over), the wait below settles wherever the row came to rest
+  let wait = 0, touched = false;
+  function settle(force) {
+    clearTimeout(wait);
+    if (pending && !force && Math.abs(mid(pending) - mid(track)) > 2) { wait = setTimeout(() => settle(true), 700); return; }
+    // Until someone moves the row, a late layout (fonts, a phone's bars) must not leave it on another screen
+    if (!touched && !pending) { if (Math.abs(mid(slides[settled]) - mid(track)) > 1) to(slides[settled], "instant"); return; }
     const now = nearest(), i = slides.indexOf(now);
     const lock = !held;
-    pending = null; asked = null;
+    pending = null;
     if (track.style.getPropertyValue("--current") !== String(i)) park(i, now, lock);
     mark(i);
     if (settled !== -1 && settled !== i) status.textContent = `${names[i]}, ${i + 1} of ${n}`;
@@ -56,22 +62,24 @@ if (track) {
   }
 
   function move(step) {
+    touched = true;
     // A marker's trip runs with every screen in page order, where an end has no neighbor: the press waits for it to land
     if (track.style.getPropertyValue("--current") === "initial") { held = step; return; }
     const row = inSight(), from = pending || nearest();
     const next = row[row.indexOf(from) + step];
     if (!next) return;
-    pending = next; asked = track.scrollLeft;
+    pending = next;
     mark(slides.indexOf(next));
     to(next);
   }
 
   function jump(i) {
+    touched = true;
     const now = nearest();
     if (slides[i] === now) return;
     // Every screen back in page order for the trip, so a far dot scrolls the long way through the ones between
     park(null, now, false);
-    pending = slides[i]; asked = track.scrollLeft;
+    pending = slides[i];
     mark(i);
     to(slides[i]);
   }
@@ -89,15 +97,17 @@ if (track) {
   let frame = 0;
   track.addEventListener("scroll", () => {
     if (pending || frame) return;
-    frame = requestAnimationFrame(() => { frame = 0; if (!pending) mark(slides.indexOf(nearest())); });
+    frame = requestAnimationFrame(() => { frame = 0; if (!pending && touched) mark(slides.indexOf(nearest())); });
   }, { passive: true });
-  if ("onscrollend" in window) track.addEventListener("scrollend", settle);
-  else { let t = 0; track.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(settle, 140); }, { passive: true }); }
+  if ("onscrollend" in window) track.addEventListener("scrollend", () => settle());
+  else { let t = 0; track.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(() => settle(), 140); }, { passive: true }); }
 
   // The first screen, centered, with the last one parked before it
   track.dataset.live = "";
   park(0, slides[0], false);
   to(slides[0], "instant");
   mark(0); settled = 0;
-  addEventListener("resize", () => { if (!pending) to(slides[settled], "instant"); });
+  for (const kind of ["pointerdown", "touchstart", "wheel", "keydown"]) root.addEventListener(kind, () => { touched = true; }, { passive: true });
+  // The row is laid out again (a turned phone, a resized window): keep the settled screen in the middle
+  new ResizeObserver(() => { if (!pending && Math.abs(mid(slides[settled]) - mid(track)) > 1) to(slides[settled], "instant"); }).observe(track);
 }

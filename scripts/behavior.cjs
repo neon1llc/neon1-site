@@ -444,6 +444,37 @@ check("browser", "home: the page rests wherever a scroll leaves it, nothing wait
   } finally { await context.close(); }
 });
 
+// ---- The landing's 1NEON screens: one row that snaps to a screen, dims the rest, and never ends ----
+check("browser", "1NEON screens: five in a row, one at full strength, Next and Previous wrap past both ends, a dot goes straight to its screen, and each move is announced", async () => {
+  const { page, context, errors } = await open();
+  try {
+    await page.evaluate(() => document.querySelector(".shots").scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.waitForTimeout(900);
+    const state = () => page.evaluate(() => {
+      const t = document.querySelector(".shots-track"), c = t.getBoundingClientRect(), mid = c.left + c.width / 2, all = [...t.children];
+      const cur = all.findIndex((s) => s.classList.contains("is-current"));
+      const off = all.map((s) => { const r = s.getBoundingClientRect(); return Math.round(r.left + r.width / 2 - mid); });
+      return { n: all.length, cur, centered: Math.abs(off[cur]) < 3, left: off.filter((x) => x < -10).length, right: off.filter((x) => x > 10).length,
+        dim: all.filter((s, i) => i !== cur && +getComputedStyle(s).opacity < 0.7).length, dot: [...document.querySelectorAll(".shots-dot")].findIndex((d) => d.getAttribute("aria-current") === "true"),
+        said: document.querySelector(".shots-status").textContent, wide: document.documentElement.scrollWidth > innerWidth };
+    });
+    const at = async (i, what) => { await polled(page, (k) => document.querySelectorAll(".shots-track > *")[k].classList.contains("is-current"), i); await page.waitForTimeout(900);
+      const s = await state(); expect(s.cur === i && s.dot === i && s.centered && s.dim === 4 && s.left >= 1 && s.right >= 1 && !s.wide, what, s); return s; };
+    const first = await at(0, "it does not start on the first screen, centered, with a neighbor on both sides");
+    expect(first.n === 5 && first.said === "", "five screens, and nothing announced on load", first);
+    await page.locator('[data-shots="-1"]').click();
+    const last = await at(4, "Previous from the first screen did not reach the last");
+    expect(/Files, 5 of 5/.test(last.said), "the move was not announced", last);
+    await page.locator('[data-shots="1"]').click();
+    await at(0, "Next from the last screen did not reach the first");
+    await page.locator(".shots-dot").nth(2).click();
+    await at(2, "a dot did not go to its screen");
+    await page.locator('[data-shots="1"]').click(); await page.locator('[data-shots="1"]').click();
+    await at(4, "two quick presses did not move two screens");
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
 // ---- CP-16: the code section lists neon1's repositories and the tools in folds; every row says whether it is
 // public or private and names its license, public rows open GitHub in a new tab, and private rows link nowhere ----
 check("browser", "built: three folds start closed and open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, private rows link nowhere, any other row opens the Knowledge Center", async () => {

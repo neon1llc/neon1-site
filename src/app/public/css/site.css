@@ -490,9 +490,12 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 /* 1NEON's screens: one row across the page that snaps to the screen in the middle, with its neighbors dimmed at both sides. It has no end:
    the first or last screen is parked beside the current one with order (--current, set by js/shots.js), never copied. After Embla's
    loop, Swiper's centered slides, and the peeking, dimmed neighbors on Apple's and Linear's product pages */
-.shots { --shot-w: min(720px, 80vw); position: relative; margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); }
+.shots { --shot-w: min(720px, 76vw); position: relative; margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); }
 .shots-track { display: flex; gap: var(--sp-5); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; touch-action: pan-x pan-y;
-  padding: var(--sp-1) calc(50% - var(--shot-w) / 2) var(--sp-5); scrollbar-width: none; }
+  padding: var(--sp-1) calc(50% - var(--shot-w) / 2) var(--sp-5); scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent); }
+@media (max-width: 640px) { .shots-track { gap: var(--sp-3); -webkit-mask-image: none; mask-image: none; } }
 .shots-track::-webkit-scrollbar { display: none; }
 .shots-track:focus-visible { outline-offset: -2px; }
 @media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .shots-track { scroll-behavior: smooth; } }
