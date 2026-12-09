@@ -184,7 +184,7 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 /* Read-more link on each card */
 /* Whole card opens its case study; the corner arrow opens it, the panel arrow closes it */
 .case { position: relative; cursor: pointer; transition: box-shadow .2s, border-color .2s; }
-.case:hover { border-color: rgb(var(--brand-rgb) / .35); box-shadow: 0 8px 24px rgb(var(--ink-shadow-rgb) / .08); }
+.case:hover { border-color: rgb(var(--brand-rgb) / .35); box-shadow: var(--lift-2); }
 /* The card a case link (from the contact form or elsewhere) landed on, so the eye finds it too (js/views.js) */
 .case.is-target { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; }
 .open, .case-close { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--brand); }
@@ -524,7 +524,7 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 @media (max-width: 640px) { .svc-grid { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); } }
 .svc { position: relative; display: flex; flex-direction: column; padding: var(--sp-5); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1);
   border-radius: 6px; cursor: pointer; transition: box-shadow .2s, border-color .2s; }
-.svc:hover { border-color: rgb(var(--brand-rgb) / .35); box-shadow: 0 8px 24px rgb(var(--ink-shadow-rgb) / .08); }
+.svc:hover { border-color: rgb(var(--brand-rgb) / .35); box-shadow: var(--lift-2); }
 .svc:hover .open svg { transform: translate(2px, -2px); }
 .svc h3 { font: 600 var(--fs-xl)/1.25 var(--sans); letter-spacing: -.015em; margin: 0 0 var(--sp-2); padding-right: var(--sp-6); color: var(--ink); }
 .svc-line { margin: 0 0 var(--sp-2); color: var(--ink-soft); font-size: var(--fs-md); line-height: 1.5; }
