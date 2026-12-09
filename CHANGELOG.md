@@ -17,7 +17,6 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Case studies updated, with client work first and other work in its own group.
 - Client work on the home page shows client engagements only. The security awareness sessions stay in the Knowledge Center and under Security.
 - The contact view says what follows the first call, with links to how a project runs and to questions.
-- The accounting and dermatology case cards give rounded results and say plainly that I was the lead engineer, subcontracted to the firm that held the contract.
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Removed
@@ -31,6 +30,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The cross on a phone's Close button no longer stays nudged after a tap.
 - On phones the footer keeps the backslashes between its links.
 - Booking links go to calendly.com/book-neon1/initial. The old link stopped working.
+- The home page's search description fits in a search result, and on-site work reads "within 30 miles of Queens, NY" everywhere.
 
 ## v0.89.0
 
