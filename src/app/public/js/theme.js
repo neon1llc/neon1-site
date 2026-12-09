@@ -104,7 +104,7 @@
     const done = () => root.classList.remove("dawn-vt", "theme-dawn");
     if (typeof document.startViewTransition === "function") {
       root.classList.add("dawn-vt");
-      try { document.startViewTransition(change).finished.then(done, done); } catch { done(); change(); }
+      try { const vt = document.startViewTransition(change); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); change(); }
     } else {
       const ms = parseFloat(getComputedStyle(root).getPropertyValue("--dawn")) * 1000 || 2200;
       root.classList.add("theme-dawn");
@@ -127,7 +127,7 @@
     if (root.dataset.siteStyle === "sentinel" && (next === "awake" || next === "plugged") && !still.matches && root.dataset.motion !== "off" && typeof document.startViewTransition === "function") {
       root.classList.add("dusk-vt");
       const done = () => root.classList.remove("dusk-vt");
-      try { document.startViewTransition(() => { if (current === revision) apply(wantedLook()); }).finished.then(done, done); } catch { done(); apply(next); }
+      try { const vt = document.startViewTransition(() => { if (current === revision) apply(wantedLook()); }); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); apply(next); }
       return;
     }
     if (next === "providence" || next === "desert-of-the-real" || root.dataset.siteStyle === "sentinel") { apply(next); return; }
