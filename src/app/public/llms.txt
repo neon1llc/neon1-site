@@ -13,7 +13,7 @@ neon1 is the independent engineering and technology consulting practice of neon1
 
 - [About neon1](https://neon1.tech/knowledge/company/about/): Who does the work, the experience behind it, and how the practice is set up.
 - [How neon1 is built](https://neon1.tech/knowledge/company/architecture/): Diagrams of the website, the Knowledge Center, the 1NEON portal, Neo, and the infrastructure: how each runs in production and on the private dev copy, what data each keeps and why, and how a change reaches them.
-- [History](https://neon1.tech/knowledge/company/history/): Everything neon1 has done, from the first free projects in 2024 to today, dated and linked to its record: community work, filings, client work, products, releases, and decisions.
+- [History](https://neon1.tech/knowledge/company/history/): What neon1 has done, from the first free projects in 2024 to today, with links to the public records: community work, filings, client work, products, releases, and decisions.
 - [State registration](https://neon1.tech/knowledge/company/registration/): neon1 LLC's public record with the New York Department of State: its ID, status, filings, registered agent, and assumed name, and how to check the live record yourself.
 - [Where I learn from](https://neon1.tech/knowledge/company/sources/): The standards bodies, government guides, and practitioners whose published work shapes how neon1 works, grouped by topic, with what each one is for.
 
@@ -43,7 +43,7 @@ neon1 is the independent engineering and technology consulting practice of neon1
 - [Custom software](https://neon1.tech/knowledge/guides/use-case-custom-software/): Web applications, portals, internal tools, APIs, and services built for a need off-the-shelf software doesn't meet: when it's worth building, what I deliver, and what you keep.
 - [Modernization](https://neon1.tech/knowledge/guides/use-case-modernization/): Greenfield, migrate, retrofit, upgrade, or repair: from a full redesign to a targeted fix, one approach or several.
 - [Networks, connected devices, and IoT](https://neon1.tech/knowledge/guides/use-case-networks/): Designing and integrating networks, devices, and connected environments: when it's worth doing, what I deliver, and how I work with installers and licensed trades.
-- [Security awareness sessions](https://neon1.tech/knowledge/guides/use-case-security-awareness/): How an informational security awareness session for a team or group runs, and what people leave able to do.
+- [Security awareness](https://neon1.tech/knowledge/guides/use-case-security-awareness/): How an informational security awareness session for a team or group runs, and what people leave able to do.
 - [Security readiness](https://neon1.tech/knowledge/guides/use-case-security-readiness/): Assessing technical risk, strengthening controls, and preparing systems for a security review or audit: what I deliver, and how I work with auditors and specialists.
 - [General tech support](https://neon1.tech/knowledge/guides/use-case-tech-support/): Help with the computers, phones, accounts, Wi-Fi, and smart-home devices a person, family, or small office runs on: what I help with and what you keep.
 - [Workflow automation](https://neon1.tech/knowledge/guides/use-case-workflows/): Integrating business systems, automating processes, and building the software in between: when it's worth doing, what I deliver, and how I choose the right tool.
