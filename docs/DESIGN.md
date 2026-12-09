@@ -62,7 +62,7 @@ Two independent choices, kept separately so changing one keeps the other: the fa
 | Awake | Matrix, light | Ground `--paper`, brand `#035704` |
 | Plugged | Matrix, dark | Ground `--void`, accent `--neon` `#6CFFA8` |
 
-Sentinel is a plain sans with no rain. Matrix keeps the mono labels, rain, and caret. On the site the choice is `data-site-style` and `data-site-theme` on `<html>`; in 1NEON it is `data-style`, `data-theme`, and `data-look`. Components read semantic tokens (`--accent`, `--text`, `--muted`, `--panel`, `--line`, and for status `--err` and `--warn` on the site, `--red`, `--amber`, and `--ok` in 1NEON) and never a literal. Text contrast meets WCAG 2.2 AA on every ground. Colors outside token blocks are known debt (about 370 literals); new code adds none.
+Sentinel is a plain sans with no rain. Matrix keeps the mono labels and rain. On the site the choice is `data-site-style` and `data-site-theme` on `<html>`; in 1NEON it is `data-style`, `data-theme`, and `data-look`. Components read semantic tokens (`--accent`, `--text`, `--muted`, `--panel`, `--line`, and for status `--err` and `--warn` on the site, `--red`, `--amber`, and `--ok` in 1NEON) and never a literal. Text contrast meets WCAG 2.2 AA on every ground. Colors outside token blocks are known debt (about 370 literals); new code adds none.
 
 ## Shape and targets
 
