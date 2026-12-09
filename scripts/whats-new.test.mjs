@@ -18,8 +18,8 @@ test("releases collapse to one row per product per day", () => {
 // A document written inside the window is new; one first written earlier and edited since is updated
 test("documents split new from updated and skip anything before the relaunch", () => {
   const d = (title, created, updated) => ({ title, url: `/knowledge/x/${title}/`, data: { created, updated } })
-  const items = docItems([d("n", "2026-11-12", "2026-11-12"), d("u", "2025-09-07", "2026-11-12"), d("old", "2025-09-07", "2026-11-01")])
-  assert.deepEqual(items.map((i) => [i.title, i.fresh]), [["n", true], ["u", false]])
+  const items = docItems([d("n", "2026-11-12", "2026-11-12"), d("u", "2025-09-07", "2026-11-12"), d("old", "2025-09-07", "2026-11-01"), d("week", "2026-11-12", "2026-11-19"), d("later", "2026-11-12", "2026-12-09")])
+  assert.deepEqual(items.map((i) => [i.title, i.fresh]), [["n", true], ["u", false], ["week", true], ["later", false]])
 })
 
 // The hand-kept file fails the build when a row is incomplete or its link is not https

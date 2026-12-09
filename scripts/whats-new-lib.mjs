@@ -46,11 +46,14 @@ export function releaseItems(all, notes = {}) {
   })
 }
 
-// Corpus documents updated since SINCE. A document first written in the window is new, any other is updated
+// Corpus documents updated since SINCE. A document is new for its first week (NEW_DAYS from the day it was written), and
+// updated after that, so a page written weeks ago doesn't read as new each time it's edited
+const NEW_DAYS = 7
+const days = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000
 export function docItems(docs) {
   return docs
     .filter((d) => d.data.updated && d.data.updated >= SINCE)
-    .map((d) => ({ kind: "doc", date: d.data.updated, title: d.title, url: d.url, source: d.source, fresh: (d.data.created || "") >= SINCE }))
+    .map((d) => ({ kind: "doc", date: d.data.updated, title: d.title, url: d.url, source: d.source, fresh: (d.data.created || "") >= SINCE && days(d.data.created, d.data.updated) <= NEW_DAYS }))
 }
 
 // Entries of the hand-kept file: { date, source, title, url }. Anything malformed fails the build rather than showing half a row
@@ -97,9 +100,10 @@ function dayHtml({ date, list }) {
   const docHtml = folded
     ? `\n<details class="n1-fold kc-fold kc-new-docs"><summary>${docs.length} documents updated</summary><ul class="kc-new-list">${docs.map(itemHtml).join("")}</ul></details>`
     : ""
+  const shown = [...rest, ...(folded ? [] : docs)]
   return `<section class="kc-new-day" aria-labelledby="d-${date}">
 <h3 id="d-${date}">${longDate(date)}</h3>
-<ul class="kc-new-list">${[...rest, ...(folded ? [] : docs)].map(itemHtml).join("")}</ul>${docHtml}
+${shown.length ? `<ul class="kc-new-list">${shown.map(itemHtml).join("")}</ul>` : ""}${docHtml}
 </section>`
 }
 
