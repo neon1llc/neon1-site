@@ -13,6 +13,8 @@ export const SINCE = "2026-11-05"
 
 // More documents than this on one day fold into a single line, so a corpus-wide edit doesn't bury the releases
 const FOLD_AT = 6
+const OPEN_DAYS = 7
+const MONTH_FOLD_AT = 3
 
 export const WHATS_NEW_URL = `${BASE}company/whats-new/`
 
@@ -119,7 +121,17 @@ export function feedBody(items) {
     if (!months.length || months.at(-1).key !== key) months.push({ key, label: monthLabel(d.date), days: [] })
     months.at(-1).days.push(d)
   }
-  const html = months.map((m) => `<h2 id="m-${m.key}">${m.label}</h2>\n${m.days.map(dayHtml).join("\n")}`).join("\n\n")
+  // The newest OPEN_DAYS days stay open. In a month with more days than that leaves room for, the rest fold under one
+  // line, so a busy month doesn't push every older month a long scroll down. A few leftover days aren't worth a fold
+  let room = OPEN_DAYS
+  const html = months.map((m) => {
+    const open = m.days.slice(0, room), rest = m.days.slice(room)
+    room -= open.length
+    const body = rest.length > MONTH_FOLD_AT
+      ? `${open.map(dayHtml).join("\n")}\n<details class="n1-fold kc-fold kc-new-month"><summary>${rest.length} ${open.length ? "earlier days" : "days"}</summary>\n${rest.map(dayHtml).join("\n")}\n</details>`
+      : m.days.map(dayHtml).join("\n")
+    return `<h2 id="m-${m.key}">${m.label}</h2>\n${body}`
+  }).join("\n\n")
   return { html: bindExtArrows(classifyLinks(html)), sections: months.map((m) => ({ heading: m.label, key: `m-${m.key}` })), latest: days[0]?.date, first: days.at(-1)?.date }
 }
 

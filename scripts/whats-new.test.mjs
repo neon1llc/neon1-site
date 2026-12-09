@@ -57,3 +57,16 @@ test("rows link the right way and a long document day folds", () => {
   assert.deepEqual(sections, [{ heading: "November 2026", key: "m-2026-11" }])
   assert.ok(SINCE === "2026-11-05")
 })
+
+// A busy month keeps the page's newest seven days open and folds the rest; a few leftover days stay open
+test("a long month folds its earlier days", () => {
+  const day = (m, n) => ({ kind: "doc", date: `2026-${m}-${String(n).padStart(2, "0")}`, title: `D${m}${n}`, url: `/knowledge/d${m}${n}/`, fresh: false })
+  const items = [day("12", 2), day("12", 1), ...Array.from({ length: 12 }, (_, i) => day("11", 28 - i)), day("10", 3), day("10", 2)]
+  const { html } = feedBody(items)
+  assert.match(html, /<summary>7 earlier days<\/summary>/)
+  assert.equal(html.match(/<details class="n1-fold kc-fold kc-new-month">/g).length, 1)
+  const [before, inside] = html.split('<details class="n1-fold kc-fold kc-new-month">')
+  assert.equal(before.match(/kc-new-day/g).length, 7)
+  assert.ok(inside.indexOf("d-2026-11-17") < inside.indexOf("</details>"))
+  assert.ok(inside.indexOf("d-2026-10-03") > inside.indexOf("</details>"))
+})

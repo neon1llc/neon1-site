@@ -38,3 +38,15 @@ document.addEventListener("click", (e) => {
   e.preventDefault();
   ease(d, !d.open || d.classList.contains("closing"));
 });
+
+// A link to something inside a closed fold (a day on What's new, from a release note or the address bar) opens the folds
+// around it and brings it into view. Browsers that already do this find the folds open
+function reveal() {
+  let target = null;
+  try { target = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null; } catch { return; }
+  let opened = false;
+  for (let d = target?.closest("details:not([open])"); d; d = d.parentElement?.closest("details:not([open])")) { d.open = true; opened = true; }
+  if (opened) target.scrollIntoView();
+}
+addEventListener("hashchange", reveal);
+reveal();
