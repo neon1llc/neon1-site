@@ -254,25 +254,29 @@ for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matr
   });
 }
 
-// On a phone the four services are one swipeable row, and a first-screen link slides it to its card and marks it for a moment; where they sit 2 by 2 nothing slides
-check("browser", "services: on a phone a first-screen link slides the row to its service and marks it; wide, the services stay 2 by 2", async () => {
+// The services are a grid at every width: one column on a phone, two in between, three wide. A link to one service brings its card into sight and marks it for a moment
+check("browser", "services: one column on a phone, two mid, three wide; a link to a service shows and marks its card", async () => {
   const phone = await open({ reducedMotion: "no-preference", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   try {
     await phone.page.waitForLoadState("load");
+    const cols = await phone.page.evaluate(() => getComputedStyle(document.getElementById("svc-rail")).gridTemplateColumns.split(" ").length);
+    expect(cols === 1, "a phone's services are not one column", cols);
     // A link to one service, as the Knowledge Center and case panels write them
-    await phone.page.evaluate(() => { const a = Object.assign(document.createElement("a"), { href: "#service-security", textContent: "security" }); document.querySelector("#projects").append(a); a.click(); });
-    await polled(phone.page, () => document.getElementById("svc-rail").scrollLeft > 100, undefined, 6000);
-    const state = await phone.page.evaluate(() => ({ scrolls: document.getElementById("svc-rail").scrollWidth > document.getElementById("svc-rail").clientWidth, target: (document.querySelector(".svc.is-target") || {}).id }));
-    expect(state.scrolls && state.target === "service-security", "the row did not slide to the service and mark it", state);
+    await phone.page.evaluate(() => { const a = Object.assign(document.createElement("a"), { href: "#service-support", textContent: "support" }); document.querySelector("#projects").append(a); a.click(); });
+    await polled(phone.page, () => { const c = document.querySelector(".svc.is-target"); if (!c || c.id !== "service-support") return false; const r = c.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, undefined, 6000);
     await phone.page.waitForTimeout(3200);
     expect(!(await phone.page.locator(".svc.is-target").count()), "the mark stayed on the service");
+    const wide = await phone.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(wide <= 0, "the phone's services widen the page", wide);
   } finally { await phone.context.close(); }
-  const wide = await open({ reducedMotion: "no-preference" });
-  try {
-    await wide.page.waitForLoadState("load");
-    const grid = await wide.page.evaluate(() => ({ display: getComputedStyle(document.getElementById("svc-rail")).display, nav: getComputedStyle(document.querySelector(".svc-nav")).display }));
-    expect(grid.display === "grid" && grid.nav === "none", "the wide services are not a 2 by 2 grid", grid);
-  } finally { await wide.context.close(); }
+  for (const [width, want] of [[900, 2], [1366, 3]]) {
+    const at = await open({ reducedMotion: "no-preference", viewport: { width, height: 900 } });
+    try {
+      await at.page.waitForLoadState("load");
+      const cols = await at.page.evaluate(() => getComputedStyle(document.getElementById("svc-rail")).gridTemplateColumns.split(" ").length);
+      expect(cols === want, `the services are not ${want} across at ${width}px`, cols);
+    } finally { await at.context.close(); }
+  }
 });
 
 check("browser", "contact: missing fields are named and nothing is sent; a refusal says what to do", async () => {

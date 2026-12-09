@@ -26,27 +26,15 @@
       b.addEventListener("click", () => rail.scrollBy({ left: step() * +b.dataset.rail, behavior: reduce.matches ? "auto" : "smooth" })));
   }
 
-  // ---- Services: on a phone one swipeable row; its buttons step through it, and a link to a service slides it into place ----
-  const svcRail = document.getElementById("svc-rail");
-  const svcStep = () => { const c = svcRail.querySelector(".svc"); return c ? c.getBoundingClientRect().width + 20 : 0; };
-  const svcScrolls = () => svcRail && svcRail.scrollWidth > svcRail.clientWidth + 2;
+  // ---- Services: a link to one service marks its card for a moment (the link handler below brings it into sight) ----
   let svcMark = 0;
-  if (svcRail) {
-    document.querySelectorAll("[data-svc-rail]").forEach((b) =>
-      b.addEventListener("click", () => svcRail.scrollBy({ left: svcStep() * +b.dataset.svcRail, behavior: reduce.matches ? "auto" : "smooth" })));
-  }
-  // Slides the row so the service sits at its start and marks it for a moment (cleared on its own, or at once when the row is swiped)
   function showService(card) {
-    if (!svcRail || !svcScrolls()) return;
-    const pad = parseFloat(getComputedStyle(svcRail).scrollPaddingInlineStart) || 0;
-    svcRail.scrollTo({ left: svcRail.scrollLeft + card.getBoundingClientRect().left - svcRail.getBoundingClientRect().left - pad, behavior: reduce.matches ? "auto" : "smooth" });
-    svcRail.querySelectorAll(".svc.is-target").forEach((c) => c.classList.remove("is-target"));
+    document.querySelectorAll(".svc.is-target").forEach((c) => c.classList.remove("is-target"));
     card.classList.add("is-target");
     clearTimeout(svcMark);
     svcMark = setTimeout(() => card.classList.remove("is-target"), 2600);
   }
   window.n1ShowService = showService;
-  if (svcRail) svcRail.addEventListener("touchstart", () => svcRail.querySelectorAll(".svc.is-target").forEach((c) => c.classList.remove("is-target")), { passive: true });
 
   // ---- Folds open in place ----
   // Views start at their top (css/site.css), so a fold grows downward and nothing above it moves. The page stays where the
@@ -418,9 +406,14 @@
     if (sameAddress && window.n1AutoAddress !== location.hash && Math.abs(scrollY - range(i)[0]) <= 2) history.replaceState(history.state, "", url);
     else { keepSpot(); history.pushState(null, "", url); }
     forgetSaved(); // the entry just made has no record yet: save where it ends up, even if that is where the last save was
-    goTo(i, { link: true });
-    // A link to one service slides the phone's row to it
-    if (el.classList.contains("svc")) showService(el);
+    // A link to one service marks its card. A card too far down a phone's single column to show from the section's top is centered instead
+    let spot;
+    if (el.classList.contains("svc")) {
+      showService(el);
+      const r = el.getBoundingClientRect(), top = r.top + scrollY;
+      if (top + r.height > range(i)[0] + innerHeight) spot = top - (innerHeight - r.height) / 2;
+    }
+    goTo(i, spot === undefined ? { link: true } : { link: true, y: spot });
     // Keyboard focus follows the view, so the next Tab continues inside it (AS-02), from a contact link in a service
     // panel too (RC-C1); the logo keeps its own
     if (a.dataset.view !== "top") window.n1focus?.(id);

@@ -12,6 +12,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- Services on the landing are a grid at every width: one column on a phone, two in between, three wide. A link to one service brings its card into sight.
+- The landing's lead no longer opens with a name.
 - dev.neon1.tech wears the dev mark at every icon address, bookmarks and home-screen icons included; the public site keeps its own.
 - History runs newest first on one line, with each year a larger mark on it that the page index still jumps to.
 - What's new keeps its newest seven days open and folds a long month's earlier days under one line; a link to a folded day opens it.
