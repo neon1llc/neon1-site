@@ -119,7 +119,7 @@ export function linkEntry(html, index) {
     return url && !used.has(url) ? (used.add(url), `<a href="${esc(url)}"><code>${path}</code></a>`) : whole
   })
 
-  // Longest names first, so "How I work with AI" wins over a shorter name inside it
+  // Longest names first, so "How neon1 uses AI" wins over a shorter name inside it
   const names = [...index.names.keys()].sort((a, b) => b.length - a.length)
   const forms = (name) => [esc(name), name]
 

@@ -38,7 +38,7 @@ const main = `${band({
   id: "rb-h",
   eyebrow: "neon1",
   title: "Report a bug",
-  lead: "Something broken? Tell me where and what happened.",
+  lead: "Something broken? Say where and what happened.",
 })}
     <section class="rb" aria-label="Report a bug form">
       <div class="rb-inner">

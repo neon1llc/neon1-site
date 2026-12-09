@@ -225,7 +225,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   human.append(
     "Reach a person: ",
     // Chat is in 1NEON, with an account: this opens sign-up, where a free account is enough
-    el("a", "n1chat-plain n1chat-ext", "chat", { href: CHAT, target: "_blank", rel: "noopener", title: "Chat with me in 1NEON, with a free account" }),
+    el("a", "n1chat-plain n1chat-ext", "chat", { href: CHAT, target: "_blank", rel: "noopener", title: "Chat with Pradeep in 1NEON, with a free account" }),
     ", ",
     el("a", "n1chat-plain n1chat-ext", "book", { href: BOOKING, target: "_blank", rel: "noopener" }),
     ", ",

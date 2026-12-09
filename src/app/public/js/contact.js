@@ -17,7 +17,7 @@ if (fold && form) {
   // How long a send may stay pending before the page stops waiting. The server may still have accepted it,
   // so this is an uncertain outcome, not a failure: nothing is resent automatically
   const WAIT = 15000;
-  const UNSURE = "I couldn't confirm it sent. It may have arrived, so email hello@neon1.tech before sending again.";
+  const UNSURE = "Couldn't confirm it sent. It may have arrived, so email hello@neon1.tech before sending again.";
   let pending = false;
 
   // Opening the fold puts the cursor in the first field it asks for

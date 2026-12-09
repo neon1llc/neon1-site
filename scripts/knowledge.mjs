@@ -177,7 +177,7 @@ ${g.shelves.map((s) => `        <li><a href="#${s.key}">${esc(s.label)}${shelfMa
         <li><a href="${BASE}?q=proposal" data-term="proposal">proposal</a></li>
         <li><a href="${BASE}?q=privacy" data-term="privacy">privacy</a></li>
       </ul>
-      <p><a href="${BASE}faq/1neon-help/">1NEON help</a> covers portal questions. <a href="/#contact">Contact</a> reaches me.</p>
+      <p><a href="${BASE}faq/1neon-help/">1NEON help</a> covers portal questions. <a href="/#contact">Contact</a> reaches neon1.</p>
     </section>
 
     <section class="kc-found" id="kc-found" aria-label="Search results" hidden>
@@ -445,7 +445,7 @@ const llmsWant = `# neon1
 
 neon1 is the independent engineering and technology consulting practice of neon1 LLC, run by Pradeep Tathineni. Work is remote, on site within 30 miles of Queens, NY, or over a secure temporary connection. Contact: hello@neon1.tech, +1 424-326-3661, or the form at ${SITE}/#contact.
 
-- [Home page](${SITE}/): client work, what I've built, services, about, and contact
+- [Home page](${SITE}/): client work, open tools, services, about, and contact
 - [Knowledge center](${SITE}${BASE}): every public document below, most with a PDF to download
 ${blogPosts.length ? `- [Blog](${SITE}/blog/): posts on local businesses' questions, the whats and whys of neon1, and lessons from its public repositories ([RSS](${SITE}/blog/feed.xml))\n` : ""}- Source for these documents: https://github.com/neon1llc/neon1-corpus (CC BY-ND 4.0)
 ${llmsShelves}${llmsBlog}`
