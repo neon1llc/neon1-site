@@ -316,6 +316,9 @@
   const quiet = (e) => { const vt = e.viewTransition; if (vt) for (const k of ["ready", "finished", "updateCallbackDone"]) vt[k]?.catch(() => {}); };
   addEventListener("pageswap", quiet);
   addEventListener("pagereveal", quiet);
+  // Chromium also rejects the arriving page's own transition, which no event hands to a script, when that page comes
+  // back from history before it has opted in. Only that one skip is silenced
+  addEventListener("unhandledrejection", (e) => { if (e.reason?.name === "InvalidStateError" && /^Transition was aborted/.test(e.reason.message ?? "")) e.preventDefault(); });
   // The sentinel theme has no page effects at all, so pages simply change
   if (document.documentElement.dataset.siteStyle === "sentinel") return;
   let inside = false;
