@@ -39,7 +39,7 @@ try {
 
 const corpus = load(exportDir)
 // The site's stacked logo, the mark over the wordmark: the same file the browser's filled PDFs draw (js/fill-pdf.js)
-const logo = readFileSync(join(root, "src", "app", "public", "media", "neon1-logo-stacked.svg"), "utf8")
+const logo = readFileSync(join(root, "src", "app", "public", "media", "neon1-logo-v6-stacked.svg"), "utf8")
   .replace(/<title>[^<]*<\/title>/, "").replace("<svg ", '<svg role="img" aria-label="neon1" ')
 const docs = corpus.docs.filter((d) => d.pdf && (!only || d.id.includes(only)))
 
