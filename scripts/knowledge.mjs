@@ -482,7 +482,7 @@ const llmsWant = `# neon1
 
 > ${homeDesc}
 
-neon1 is the independent engineering and technology consulting practice of neon1 LLC, run by Pradeep Tathineni. Work is remote, on site within 30 miles of Queens, NY, or over a secure temporary connection. Contact: hello@neon1.tech, +1 424-326-3661, or the form at ${SITE}/#contact.
+neon1 is the independent engineering and technology consulting practice of neon1 LLC, run by Pradeep Tathineni. Work is remote, on site by arrangement, or over a secure temporary connection. Contact: hello@neon1.tech, +1 424-326-3661, or the form at ${SITE}/#contact.
 
 - [Home page](${SITE}/): client work, what I've built, services, about, and contact
 - [Knowledge center](${SITE}${BASE}): every public document below, most with a PDF to download
