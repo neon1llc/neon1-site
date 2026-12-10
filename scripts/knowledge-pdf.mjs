@@ -38,7 +38,9 @@ try {
 }
 
 const corpus = load(exportDir)
-const mark = readFileSync(join(root, "knowledge", "mark.svg"), "utf8")
+// The site's stacked logo, the mark over the wordmark: the same file the browser's filled PDFs draw (js/fill-pdf.js)
+const logo = readFileSync(join(root, "src", "app", "public", "media", "neon1-logo-stacked.svg"), "utf8")
+  .replace(/<title>[^<]*<\/title>/, "").replace("<svg ", '<svg role="img" aria-label="neon1" ')
 const docs = corpus.docs.filter((d) => d.pdf && (!only || d.id.includes(only)))
 
 
@@ -85,12 +87,13 @@ function pageHtml(d) {
 </head>
 <body class="${fillable ? "fillable" : ""}">
   <header class="letterhead">
-    <div class="brand">${mark}<span class="wordmark">neon1</span></div>
+    <div class="brand">${logo}</div>
     <div class="titles">
       ${d.data.fictional ? '<p class="flag">Fictional example</p>' : ""}
       <p class="kind">${esc(kind)}${d.data.edition ? ` · edition ${esc(d.data.edition)}` : ""}</p>
       <h1>${esc(d.title)}</h1>
       <p class="dates">${esc(dated)}</p>
+      ${fillable ? '<p class="filled">Filled in <span class="blank"></span></p>' : ""}
     </div>
   </header>
   <p class="summary">${esc(d.summary)}</p>

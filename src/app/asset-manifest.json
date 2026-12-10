@@ -343,6 +343,14 @@
       "consumers": [
         "js/fill-pdf.js"
       ]
+    },
+    "brand-logo": {
+      "title": "The stacked neon1 logo: the mark over the wordmark",
+      "origin": "first-party",
+      "made": "Copied unchanged from the v5 logo set, neon1-logo/site/svg/neon1-logo_site_tight_darkgreen_on-transparent.svg. The Knowledge Center PDFs draw it in their letterhead: scripts/knowledge-pdf.mjs for the PDFs built with the site, js/fill-pdf.js for those filled in the browser.",
+      "consumers": [
+        "js/fill-pdf.js"
+      ]
     }
   },
   "files": {
@@ -477,6 +485,10 @@
     "media/neon1-logo-512.png": {
       "sha256": "ba9cd3a993ba720b5f66ce0356269ff8da026762b05d20299c02fbde80aac3db",
       "asset": "brand-icons"
+    },
+    "media/neon1-logo-stacked.svg": {
+      "sha256": "5329d2574d011898fc201583698732612a7bf502152ae040a6d3c8c44f49174a",
+      "asset": "brand-logo"
     },
     "media/og-card-2.png": {
       "sha256": "380ac661c77b1413b6cdf6959dbc2b2e660482f3e99ea9c596ca3ef9cf12fb41",
