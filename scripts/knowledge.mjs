@@ -12,6 +12,8 @@
 // scripts/releases.sh, adds /knowledge/releases/: every product's releases from its changelog (scripts/releases-lib.mjs).
 
 import { readFileSync, readdirSync, existsSync } from "node:fs"
+import { sheetBody, stackedLogo, INITIALED } from "./doc-page.mjs"
+import { sheetCss } from "./sheet-css.mjs"
 import { join } from "node:path"
 import { load, pageBody, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, searchIndex, esc, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
 import { gather, releasesBody, releasesSections, releasesLd, pinOf, RELEASES_URL } from "./releases-lib.mjs"
@@ -303,6 +305,9 @@ function docPage(d) {
     flag: d.data.fictional ? '<p class="kc-flag">Fictional example</p>' : "",
     title: d.title, summary: d.summary, facts, short, actions, sections: d.sections, body, next,
     colophon: `${rights(d.source)} ${esc(fillNote(d))}`,
+    // Forms and templates show their printed pages (scripts/doc-page.mjs, styled by knowledge/sheet.css), which
+    // js/fill.js makes writable; Save as PDF prints those pages
+    sheet: FILLABLE.has(d.type) ? sheet(d) : "",
   })
   // An article for every document; a questions page also lists each question with its answer
   const url = SITE + d.url
@@ -327,12 +332,15 @@ function docPage(d) {
   if (d.type === "faq") article.mainEntity = d.sections.filter((x) => x.heading?.endsWith("?") && x.html)
     .map((x) => ({ "@type": "Question", name: x.heading, acceptedAnswer: { "@type": "Answer", text: plain(x.html) } }))
   const ld = [article, crumbs([["Knowledge center", `${SITE}${BASE}`], [shelf.label, `${SITE}${BASE}#${d.section}`], [d.title]])]
-  // Forms and templates fill in on the page (js/fill.js): the text becomes fields, and Download PDF prints what was written
   const fillable = FILLABLE.has(d.type)
-  const filled = fillable ? main.replace('<div class="kc-text doc">', `<div class="kc-text doc" data-fill="${esc(d.id)}">`) : main
-  return page({ title: `${d.title} · neon1 knowledge center`, description: d.summary, path: d.url, main: filled, kind: "doc", ld, ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/css/fill.css"] } : {}) })
+  return page({ title: `${d.title} · neon1 knowledge center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"] } : {}) })
 }
 const FILLABLE = new Set(["form", "template"])
+const LOGO = stackedLogo(readFileSync(new URL("../src/app/public/media/neon1-logo-v6-stacked.svg", import.meta.url), "utf8"))
+// The pages of a document, with what its running footer says: the title, edition, and whose initials it asks for
+const sheet = (d) => `<div class="kc-sheet${FILLABLE.has(d.type) ? " fillable" : ""}" data-fill="${esc(d.id)}" data-title="${esc(d.title)}"${d.data.edition ? ` data-edition="${esc(d.data.edition)}"` : ""}${INITIALED.has(d.id) ? ` data-initials="${esc(INITIALED.get(d.id))}"` : ""}>
+  ${sheetBody(d, corpus, LOGO, { absolute: false })}
+</div>`
 
 
 // Everything the folder should hold, by path under the site
@@ -436,6 +444,10 @@ for (const [path, source] of Object.entries(RETIRED)) {
 
 // The old example pages open the example's PDF
 for (const e of EXAMPLES) want.set(`${e.url.slice(1)}index.html`, moved(e.pdf))
+// Each example's pages, which its form's page shows in place of its own when Example is pressed
+for (const e of EXAMPLES) want.set(`${e.url.slice(1)}sheet.json`, JSON.stringify({ title: e.title, pdf: e.pdf, html: sheet(e) }) + "\n")
+// The printed page's styles for the screen, made from knowledge/print.css (scripts/sheet-css.mjs)
+want.set("knowledge/sheet.css", sheetCss(readFileSync(new URL("../knowledge/print.css", import.meta.url), "utf8")))
 
 // Diagrams the documents draw (neon1-corpus tools/diagrams.mjs), served beside them as image files
 const diagramsDir = join(exportDir, "diagrams")

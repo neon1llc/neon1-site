@@ -16,7 +16,8 @@ export { default as StarterKit } from "@tiptap/starter-kit";
 export { TableKit } from "@tiptap/extension-table";
 export { TaskList, TaskItem } from "@tiptap/extension-list";
 export { Placeholder } from "@tiptap/extensions";
-export { TextSelection } from "@tiptap/pm/state";
+export { TextSelection, Plugin, PluginKey } from "@tiptap/pm/state";
+export { Decoration, DecorationSet } from "@tiptap/pm/view";
 JS
 npx esbuild entry.js --bundle --format=esm --minify --legal-comments=none --metafile=meta.json --outfile="$root/src/app/public/js/vendor/tiptap-$v.min.js"
 # Every package in the bundle, with its license text

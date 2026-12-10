@@ -27,13 +27,6 @@
         "room-26"
       ],
       "why": "Per-vertex occlusion for the dense chair meshes, one byte per vertex in build order (js/white-rabbit-scene.js)"
-    },
-    {
-      "template": "/fonts/pdf/${n}.ttf",
-      "from_calls": [
-        "f"
-      ],
-      "why": "The static fonts a filled-in PDF embeds (js/fill-pdf.js f()), cut by scripts/pdf-fonts.py"
     }
   ]
 }

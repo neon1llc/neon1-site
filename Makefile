@@ -12,8 +12,7 @@ DISTRIBUTION ?= EKL1R4AOR1VRG
 VERIFY_URLS  ?= https://neon1.tech/ https://www.neon1.tech/
 AWS_REGION   ?= us-east-1
 PORT         ?= 8000
-# About 1,500 KB of it is the form and template editor (js/vendor/tiptap) and the filled-in PDF maker (js/vendor/pdfmake,
-# fonts/pdf), fetched only by form and template pages, never by any other page
+# About 430 KB of it is the form and template editor (js/vendor/tiptap), fetched only by form and template pages
 BUDGET_KB    ?= 9856
 # The key value store whose "release" key names the live release folder (neon1-aws-infrastructure site/)
 RELEASE_STORE ?= neon1-site-release

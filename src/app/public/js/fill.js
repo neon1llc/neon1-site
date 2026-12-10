@@ -1,18 +1,23 @@
-// src/app/public/js/fill.js - Forms and templates in the knowledge center are written on the page, like a document in
-// a word processor. The whole document becomes editable: answers go on the drawn lines, and any heading, sentence,
-// list, checklist, table, or field can be changed, added, or removed. Download PDF and Preview print what's on the
-// page (js/fill-pdf.js, loaded on the first press). The draft stays in this browser (localStorage
-// neon1.fill.<document id>) and never leaves it. Without scripts the page keeps its printed lines and the blank PDF.
+// src/app/public/js/fill.js - A form or template in the knowledge center is its printed pages, written on in place.
+// The page shows the document as the PDF prints it (scripts/doc-page.mjs, knowledge/sheet.css from print.css), cut into
+// Letter pages with their footers (js/sheet.js) and fitted to the screen. Everything on those pages can be written:
+// answers on the drawn lines, the title and dates, and any heading, sentence, list, checklist, table, or field, added
+// or removed. Preview shows the pages without the editing marks, Example shows a filled-in example in their place, and
+// Save as PDF prints the pages on screen, one per sheet, through the browser's own Save as PDF, so nothing leaves the
+// device. The draft stays in this browser (localStorage neon1.fill.<document id>). Without scripts the pages still
+// show, and the blank PDF is a link.
 //
 // The editor is TipTap on ProseMirror (js/vendor, MIT, made by scripts/vendor-editor.sh). Taken from: Google Docs and
-// Word (one document you type into under a toolbar; Tab past a table's last cell adds a row), Notion's checklists
-// (Enter adds the next item, Backspace on an empty one removes it), GOV.UK's forms (the label above its answer), and
-// Gmail's undo in place of a confirmation.
+// Word's print layout (one document on page sheets under a toolbar), Notion's checklists (Enter adds the next item,
+// Backspace on an empty one removes it), GOV.UK's forms (the label above its answer), and Gmail's undo in place of a
+// confirmation.
 
-import { Editor } from "./vendor/tiptap-3.35.2.min.js";
+import { Editor, Extension, Plugin, PluginKey, Decoration, DecorationSet } from "./vendor/tiptap-3.35.2.min.js";
 import { fromPage, extensions } from "./doc-model.js";
+import { paginate, fit } from "./sheet.js";
 
-const text = document.querySelector(".kc-text[data-fill]");
+const sheet = document.querySelector(".kc-sheet[data-fill]");
+const body = sheet?.querySelector(":scope > .doc");
 const actions = document.querySelector(".kc-actions");
 
 const make = (tag, props = {}, kids = []) => {
@@ -21,36 +26,103 @@ const make = (tag, props = {}, kids = []) => {
   return el;
 };
 const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const today = () => new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
-// ---- The editor ----
-if (text && actions) {
-  const docId = text.dataset.fill;
+if (sheet && body && actions) {
+  const docId = sheet.dataset.fill;
   const KEY = `neon1.fill.${docId}`;
-  const original = fromPage(text);
+  const original = fromPage(body);
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { return null; } };
   const saved = read();
-  const start = saved?.v === 2 && saved.doc ? saved.doc : original;
-  const title = document.querySelector("h1")?.textContent.trim() ?? "Document";
+  const draft = saved?.v === 3 || saved?.v === 2 ? saved : null;
 
-  text.replaceChildren();
-  const editor = new Editor({
-    element: { mount: text },
-    injectCSS: false,
-    content: start,
-    editorProps: { attributes: { class: "kc-text doc kc-editing", "data-fill": docId, "aria-label": title, spellcheck: "true" } },
-    extensions: extensions(),
+  // ---- The title block: the title, the edition's date, and the day it was filled in are written in place ----
+  const head = {
+    title: sheet.querySelector(".titles h1"),
+    date: sheet.querySelector(".titles .dates"),
+    filled: sheet.querySelector(".titles .filled .blank"),
+  };
+  const headOriginal = Object.fromEntries(Object.entries(head).map(([k, el]) => [k, el?.textContent ?? ""]));
+  const LABELS = { title: "Title", date: "Date", filled: "Filled in" };
+  for (const [k, el] of Object.entries(head)) {
+    if (!el) continue;
+    el.contentEditable = "plaintext-only";
+    if (el.contentEditable !== "plaintext-only") el.contentEditable = "true";
+    el.classList.add("kc-head-field");
+    el.setAttribute("role", "textbox");
+    el.setAttribute("aria-label", LABELS[k]);
+    if (draft?.head?.[k] != null) el.textContent = draft.head[k];
+    // One line each: Enter moves on into the document
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); editor.commands.focus("start"); } });
+    el.addEventListener("input", () => changed());
+  }
+
+  // ---- Pages: each block the editor draws is moved past a page's foot by a decoration, never by touching its DOM ----
+  const pages = new PluginKey("pages");
+  const Pages = Extension.create({
+    name: "pages",
+    addProseMirrorPlugins: () => [new Plugin({
+      key: pages,
+      state: { init: () => DecorationSet.empty, apply: (tr, set) => tr.getMeta(pages) ?? set.map(tr.mapping, tr.doc) },
+      props: { decorations: (state) => pages.getState(state) },
+    })],
   });
-  // "On this page" finds its headings again in the editor's copy of the document
-  document.dispatchEvent(new CustomEvent("kc:content"));
+  const nodeAt = (el) => {
+    try {
+      const $p = editor.state.doc.resolve(editor.view.posAtDOM(el, 0));
+      for (let d = $p.depth; d > 0; d--) if (editor.view.nodeDOM($p.before(d)) === el) return $p.before(d);
+    } catch { /* not the editor's */ }
+    return null;
+  };
+  const move = (pushes) => {
+    const decos = [];
+    for (const el of sheet.querySelectorAll(".kc-push")) if (!body.contains(el) && !pushes.has(el)) { el.classList.remove("kc-push"); el.style.removeProperty("--push"); }
+    for (const [el, px] of pushes) {
+      const pos = body.contains(el) ? nodeAt(el) : null;
+      if (pos === null) { el.classList.add("kc-push"); el.style.setProperty("--push", `${px}px`); continue; }
+      decos.push(Decoration.node(pos, pos + editor.state.doc.nodeAt(pos).nodeSize, { class: "kc-push", style: `--push: ${px}px` }));
+    }
+    editor.view.dispatch(editor.state.tr.setMeta(pages, DecorationSet.create(editor.state.doc, decos)).setMeta("addToHistory", false));
+  };
+
+  body.replaceChildren();
+  const editor = new Editor({
+    element: { mount: body },
+    injectCSS: false,
+    content: draft?.doc ?? original,
+    editorProps: { attributes: { class: "doc kc-editing", "aria-label": head.title?.textContent.trim() || "Document", spellcheck: "true" } },
+    extensions: [...extensions(), Pages],
+  });
+
+  // ---- Laying out: after each change, when fonts arrive, and when the screen changes size ----
+  let shown = sheet;
+  let queued = false;
+  // While printing, the pages laid out for paper stay as they are: the printer's own resizes don't redo them
+  const layout = () => {
+    if (queued || document.documentElement.classList.contains("kc-printing")) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      paginate(shown, shown === sheet ? { move } : {});
+      fit(shown);
+      // "On this page" finds its headings again in the redrawn pages
+      document.dispatchEvent(new CustomEvent("kc:content"));
+    });
+  };
+  layout();
+  document.fonts?.ready.then(layout);
+  addEventListener("resize", layout);
+  sheet.addEventListener("load", layout, true);
 
   // ---- Saving: the whole document, a moment after each change ----
   let timer = 0;
-  let dirty = saved?.v === 2;
+  let dirty = !!draft;
+  const headNow = () => Object.fromEntries(Object.entries(head).map(([k, el]) => [k, el?.textContent ?? ""]));
   const write = () => {
     clearTimeout(timer);
     try {
       if (!dirty) localStorage.removeItem(KEY);
-      else localStorage.setItem(KEY, JSON.stringify({ v: 2, doc: editor.getJSON() }));
+      else localStorage.setItem(KEY, JSON.stringify({ v: 3, doc: editor.getJSON(), head: headNow() }));
     } catch { /* storage blocked: the page still works, it just won't remember */ }
   };
   addEventListener("pagehide", write);
@@ -124,11 +196,12 @@ if (text && actions) {
     wasInTable = inTable;
   };
   editor.on("transaction", syncTools);
-  text.before(bar);
+  const wrap = sheet.parentElement;
+  wrap.before(bar);
   syncTools();
   // On narrower screens the toolbar waits at the foot of the screen while writing, above the keyboard if one is open
   const writing = () => {
-    const on = text.contains(document.activeElement) || bar.contains(document.activeElement);
+    const on = sheet.contains(document.activeElement) || bar.contains(document.activeElement);
     bar.classList.toggle("is-writing", on);
     document.documentElement.classList.toggle("kc-writing", on);
   };
@@ -139,24 +212,26 @@ if (text && actions) {
   vv?.addEventListener("resize", lift);
   vv?.addEventListener("scroll", lift);
 
-  // ---- The actions: the filled PDF first, then the example and the blank one, and a way to start over ----
+  // ---- The actions: save the pages, preview them, see an example, get the blank, start over ----
   const blankLink = actions.querySelector("a[download]");
-  const preview = actions.querySelector("a[target]:not(.kc-example)");
+  const previewLink = actions.querySelector("a[target]:not(.kc-example)");
   const examples = [...actions.querySelectorAll(".kc-example")];
   const blankHref = blankLink?.getAttribute("href");
   const DOWN = "M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14";
-  const OPEN = "M14 4h6v6M20 4l-9 9M18 14v5H5V6h5";
-  const dl = make("button", { type: "button", className: "btn btn-primary", innerHTML: `${icon(DOWN)}Download PDF` });
-  const pv = make("button", { type: "button", className: "btn btn-outline", innerHTML: `${icon(OPEN)}Preview` });
+  const EYE = "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z";
+  const save = make("button", { type: "button", className: "btn btn-primary", innerHTML: `${icon(DOWN)}Save as PDF` });
+  const pv = make("button", { type: "button", className: "btn btn-outline", innerHTML: `${icon(EYE)}<span>Preview</span>` });
+  pv.setAttribute("aria-pressed", "false");
   const blank = make("a", { className: "btn btn-ghost kc-blank", href: blankHref ?? "#", textContent: "Blank PDF" });
   blank.setAttribute("download", "");
   const clear = make("button", { type: "button", className: "btn btn-ghost kc-clear", textContent: "Start over" });
   const status = make("p", { className: "helper kc-fill-status", role: "status" });
   status.setAttribute("aria-live", "polite");
   blankLink?.remove();
-  preview?.remove();
+  previewLink?.remove();
+  for (const a of examples) a.querySelector(".kc-sr")?.remove();
   const quiet = make("div", { className: "kc-actions-quiet" }, [...examples, ...(blankHref ? [blank] : []), clear]);
-  actions.prepend(dl, pv, quiet);
+  actions.prepend(save, pv, quiet);
   actions.after(status);
   actions.classList.add("kc-actions-fill");
 
@@ -165,64 +240,119 @@ if (text && actions) {
   let undoTimer = 0;
   const refresh = () => { clear.hidden = !dirty && !undo; };
   const reset = () => { undo = null; clear.textContent = "Start over"; status.textContent = ""; refresh(); };
-  editor.on("update", () => {
+  const changed = () => {
     dirty = true;
+    // A filled-in document carries the day it was filled in, until someone writes another
+    if (head.filled && !head.filled.textContent.trim() && document.activeElement !== head.filled) head.filled.textContent = today();
     clearTimeout(timer);
-    timer = setTimeout(() => { write(); document.dispatchEvent(new CustomEvent("kc:content")); }, 300);
+    timer = setTimeout(write, 300);
     if (undo) { clearTimeout(undoTimer); reset(); }
     refresh();
-  });
+    layout();
+  };
+  editor.on("update", changed);
   refresh();
+  const setHead = (values) => { for (const [k, el] of Object.entries(head)) if (el) el.textContent = values[k] ?? ""; };
   clear.addEventListener("click", () => {
     clearTimeout(undoTimer);
     if (undo) {
-      editor.commands.setContent(undo, { emitUpdate: false });
+      editor.commands.setContent(undo.doc, { emitUpdate: false });
+      setHead(undo.head);
       dirty = true;
       write();
       reset();
+      layout();
       return;
     }
-    undo = editor.getJSON();
+    undo = { doc: editor.getJSON(), head: headNow() };
     editor.commands.setContent(original, { emitUpdate: false });
+    setHead(headOriginal);
     dirty = false;
     write();
     clear.textContent = "Undo";
     status.textContent = "Back to the printed version.";
     refresh();
+    layout();
     undoTimer = setTimeout(reset, 8000);
   });
 
-  // ---- The PDF of what's written, built in the browser ----
-  let lib = null;
-  const pdf = async (mode) => {
-    write();
-    lib ??= import("./fill-pdf.js");
-    const win = mode === "preview" ? window.open("", "_blank") : null;
-    dl.disabled = pv.disabled = true;
-    status.classList.remove("warn");
-    status.textContent = "Making the PDF…";
-    try {
-      const { build } = await lib;
-      const blob = await build(text, document.querySelector(".kc-doc-head"));
-      const url = URL.createObjectURL(blob);
-      if (win) win.location.href = url;
-      else {
-        const a = make("a", { href: url, download: `neon1-${docId.replace(/^(forms|templates)-/, "")}-filled.pdf` });
-        document.body.append(a);
-        a.click();
-        a.remove();
-      }
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      status.textContent = "";
-    } catch (err) {
-      win?.close();
-      status.textContent = "The PDF didn't build. Try again, or use the blank PDF.";
-      status.classList.add("warn");
-      console.error(err);
-    } finally {
-      dl.disabled = pv.disabled = false;
-    }
+  // ---- Preview: the pages as they print, without the editing marks ----
+  const setPreview = (on) => {
+    sheet.classList.toggle("is-preview", on);
+    editor.setEditable(!on);
+    for (const el of Object.values(head)) if (el) el.contentEditable = on ? "false" : "plaintext-only";
+    for (const input of body.querySelectorAll("input")) input.readOnly = on;
+    pv.setAttribute("aria-pressed", String(on));
+    pv.querySelector("span").textContent = on ? "Edit" : "Preview";
+    bar.hidden = on;
+    layout();
   };
-  dl.addEventListener("click", () => pdf("download"));
-  pv.addEventListener("click", () => pdf("preview"));
+  pv.addEventListener("click", () => { if (shown !== sheet) showOwn(); setPreview(sheet.classList.contains("is-preview") ? false : true); });
+
+  // ---- Examples: a filled-in example's pages, shown in place of these ----
+  let exWrap = null;
+  const banner = make("p", { className: "kc-viewing" });
+  const back = make("button", { type: "button", className: "btn btn-ghost", textContent: "Back to yours" });
+  const showOwn = () => {
+    exWrap?.remove();
+    exWrap = null;
+    banner.remove();
+    wrap.hidden = false;
+    bar.hidden = sheet.classList.contains("is-preview");
+    shown = sheet;
+    for (const a of examples) a.removeAttribute("aria-current");
+    layout();
+  };
+  back.addEventListener("click", showOwn);
+  for (const a of examples) {
+    a.removeAttribute("target");
+    a.addEventListener("click", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await fetch(a.getAttribute("href").replace(/[^/]+\.pdf$/, "sheet.json"));
+        if (!res.ok) throw new Error(String(res.status));
+        const { html, title } = await res.json();
+        exWrap?.remove();
+        exWrap = make("div", { className: "kc-sheet-wrap kc-example-wrap" });
+        exWrap.innerHTML = html;
+        wrap.after(exWrap);
+        wrap.hidden = true;
+        bar.hidden = true;
+        banner.replaceChildren(make("span", { textContent: title }), back);
+        exWrap.before(banner);
+        shown = exWrap.querySelector(".kc-sheet");
+        for (const x of examples) x.toggleAttribute("aria-current", x === a);
+        layout();
+        banner.scrollIntoView({ block: "nearest" });
+      } catch {
+        location.href = a.getAttribute("href");
+      }
+    });
+  }
+
+  // ---- Saving the pages: the browser prints them as they are, one page to a sheet, no gaps ----
+  const path = [];
+  // The pages are laid out for paper first, then kc-paper turns each moved block into a new sheet of paper; laying
+  // out again with that on would measure the paper's layout, not the page's (some browsers fire beforeprint twice)
+  const root = document.documentElement;
+  const before = () => {
+    write();
+    root.classList.remove("kc-paper");
+    root.classList.add("kc-printing");
+    for (const n of path.splice(0)) n.classList.remove("kc-print-path");
+    for (let n = shown; n && n !== document.body; n = n.parentElement) { n.classList.add("kc-print-path"); path.push(n); }
+    paginate(shown, shown === sheet ? { move, gap: 0 } : { gap: 0 });
+    root.classList.add("kc-paper");
+  };
+  const after = () => {
+    root.classList.remove("kc-printing", "kc-paper");
+    for (const n of path.splice(0)) n.classList.remove("kc-print-path");
+    layout();
+  };
+  addEventListener("beforeprint", before);
+  addEventListener("afterprint", after);
+  save.addEventListener("click", () => {
+    document.title = `neon1 ${head.title?.textContent.trim() || docId}${shown === sheet ? "" : " example"}`;
+    window.print();
+  });
 }

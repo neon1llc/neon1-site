@@ -5,8 +5,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 ### Added
-- Knowledge Center forms and templates are documents you write in on the page: change any text, format it, and add or remove headings, list and checklist items, fields, tables, rows, and columns. A draft stays in the browser. Download PDF prints what you wrote, in the look of the blank PDF, with the date it was filled in; Blank PDF stays a click away.
-- An Example button beside Download PDF and Preview opens a filled-in example. The separate example pages are gone, and their old addresses open the example PDF.
+- Knowledge Center forms and templates are their printed pages, on the page: the letterhead, footers, and page breaks of the PDF, scaled to the screen and zoomable. Write on any of it, the title and dates included, format it, and add or remove headings, list and checklist items, fields, tables, rows, and columns; the pages reflow as you write. A draft stays in the browser. Save as PDF saves exactly those pages, through the browser's own Save as PDF, so nothing leaves the device. Preview shows them without the editing marks; Blank PDF stays a click away.
+- Example buttons show a filled-in example's pages in place of yours, with a way back. The separate example pages are gone, and their old addresses open the example PDF.
 - On a phone the seven service cards are a wheel you spin with a finger. The arrow under it unrolls the wheel into the full list like a shade and winds it back up to the first service. Reduced motion and short or wide screens show the plain list.
 - On phones the page no longer jumps when the browser's toolbars hide or come back during a scroll.
 - A 1NEON screen opens across the whole page from a press, Enter, or the new button between the arrows: swipe or arrow between the five, double press or pinch to zoom, and Esc, Back, close, or a press to leave.
@@ -20,7 +20,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
-- "Preview PDF" reads "Preview". The filled PDF carries the site's stacked dark green logo.
+- "Preview PDF" reads "Preview". Printed documents carry the site's stacked dark green logo.
 - The service cards, products rows, about paragraphs, and contact facts are written from their Knowledge Center pages (fields in neon1-corpus), and `make check` fails if they drift, as it does for the case studies. A products row keeps the version already on the page.
 - The link-preview card carries the bolder mark (`og-card-3.jpg`); the oldest card is retired to stay inside the size limit.
 - The 1NEON screens fit between the bar and the bottom of the screen in every orientation, with the dots above the row and the arrows below it.
@@ -58,6 +58,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
 
 ### Fixed
+- In printed forms, a checklist item that is only a line to write on keeps the line level with its box and inside the margin.
 - On forms and templates, a second line to write on printed as a horizontal rule. It is a line under its field again, on the page and in the PDF.
 - The Sentinel landing's bar sat 4px right of every other page's, because the look switch's offset assumed a 20px gap.
 - The unselected tab in the shared chat panel is muted by color, not opacity, so it keeps its contrast; the shared header and footer take their spacing from the scale.

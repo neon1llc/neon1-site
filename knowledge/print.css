@@ -352,7 +352,7 @@ li.task, li.task-list-item {
   break-inside: avoid;
 }
 
-li.task input, li.task-list-item input {
+li.task input[type="checkbox"], li.task-list-item input[type="checkbox"] {
   display: none;
 }
 
@@ -366,7 +366,7 @@ li.task::before, li.task-list-item::before {
 }
 
 /* Checked boxes in filled-in examples */
-li.task:has(input[checked])::after {
+li.task:has(input[checked])::after, li.task[data-checked="true"]::after {
   content: "";
   position: absolute;
   left: 3pt;
@@ -559,6 +559,11 @@ body.fillable li.task {
   width: 100%;
   min-width: 0;
   height: 20pt;
+}
+
+/* A checklist item that is only a line to write on: the line sits level with its box, inside the margin */
+li.task > .blank-line, li.task > label > .blank-line, li.task > div > p > .blank-line {
+  height: 11.5pt;
 }
 
 /* Two or more blanks in one sentence share its width, so the sentence doesn't break around them */

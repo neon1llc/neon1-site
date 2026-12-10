@@ -1,0 +1,139 @@
+// src/app/public/js/sheet.js - A document's printed pages on the screen. The sheet (.kc-sheet, from
+// scripts/doc-page.mjs, styled by knowledge/sheet.css) is one column at the printed width; this cuts it into Letter
+// pages the way the PDF printer does (scripts/doc-page.mjs paginate, docs/design/documents.md "Pagination"), draws
+// each page with its running footer, and scales the whole to fit the screen. Printing the sheet prints exactly these
+// pages, one per sheet of paper, so what's saved as a PDF is what's on the screen.
+//
+// Pages fall between blocks, never through one: a block that would cross the foot of a page moves to the next, and a
+// heading or an introducing sentence moves with the block after it. How a block moves is the caller's: js/fill.js
+// moves the editor's blocks through its decorations, everything else gets a class and a CSS variable here.
+
+const IN = 96;
+export const PAGE = { w: 8.5 * IN, h: 11 * IN, top: 0.65 * IN, side: 0.75 * IN, bottom: 0.85 * IN };
+const BODY = PAGE.h - PAGE.top - PAGE.bottom;
+const GAP = 24;
+
+// What never splits when it fits on a page; anything taller is cut between its own parts
+const WHOLE = ".letterhead, .facts, .short, .signoff, .fields, .sign-blocks, aside.callout, figure, .steps > li, .bars, blockquote, pre, tr, li, h1, h2, h3, h4, p, dl, hr, img, svg, ul:has(> li.task)";
+// A heading, or a sentence that introduces a list, table, or fields, goes to the next page with what follows it
+const leads = (el) => /^H[1-4]$/.test(el.tagName) || el.matches("p.sign-party, p:has(+ ul, + ol, + table, + .fields), :is(p, .fields):has(+ .signoff, + .sign-blocks), .callout-title, .f-label");
+
+function units(root, out = []) {
+  for (const el of root.children) {
+    if (el.matches(".sheet-pages, .ProseMirror-gapcursor, .ProseMirror-trailingBreak, script, style, template") || !el.getClientRects().length) continue;
+    if (el.matches(WHOLE) && el.offsetHeight <= BODY * 0.85) out.push(el);
+    else if (el.children.length) units(el, out);
+    else out.push(el);
+  }
+  return out;
+}
+
+// Each block's top and height within the sheet, without the scaling
+const topIn = (el, sheet) => {
+  let y = 0;
+  for (let n = el; n && n !== sheet; n = n.offsetParent) y += n.offsetTop;
+  return y;
+};
+
+// The pushes that keep every block off a page boundary: [[element, px], ...]
+// The pushes in place now, read from the page itself, since the editor redraws its blocks
+const current = (sheet) => new Map([...sheet.querySelectorAll(".kc-push")].map((el) => [el, parseFloat(el.style.getPropertyValue("--push")) || 0]));
+
+function plan(sheet, gap, now) {
+  const pitch = PAGE.h + gap;
+  const list = units(sheet);
+  const pushes = new Map();
+  // Where each block would sit with no pushes at all: its place now, less the pushes at or before it
+  // (a push is a transparent top border, so it moves the block's content and everything after, not its own top)
+  let applied = 0;
+  const natural = list.map((el) => {
+    const own = now.get(el) ?? 0;
+    const u = { el, top: topIn(el, sheet) - applied, h: el.offsetHeight - own };
+    applied += own;
+    return u;
+  });
+  let shift = 0;
+  for (let i = 0; i < natural.length; i++) {
+    const u = natural[i];
+    const y = u.top + shift;
+    const page = Math.floor(y / pitch);
+    const end = page * pitch + PAGE.h - PAGE.bottom;
+    const atTop = y <= page * pitch + PAGE.top + 1;
+    // A section (a heading and what follows, to the next heading of its rank) that fits on a page starts a new one
+    // rather than split, when that leaves at most a third of a page empty: an acceptance stays with its signatures
+    if (/^H[23]$/.test(u.el.tagName) && !atTop) {
+      const next = natural.findIndex((n, k) => k > i && /^H[23]$/.test(n.el.tagName) && n.el.tagName <= u.el.tagName);
+      const last = natural[(next < 0 ? natural.length : next) - 1];
+      const size = last.top + last.h - u.top;
+      if (y + size > end + 0.5 && size <= BODY && end - y <= BODY / (u.el.tagName === "H2" ? 3 : 4)) {
+        const push = (page + 1) * pitch + PAGE.top - y;
+        pushes.set(u.el, push);
+        shift += push;
+        continue;
+      }
+    }
+    if (y + u.h <= end + 0.5 || u.h > BODY || atTop) continue;
+    // Move the leading heading or sentence too, when it sits on the same page just above
+    let first = i;
+    while (first > 0 && leads(natural[first - 1].el) && !pushes.has(natural[first - 1].el) && Math.floor((natural[first - 1].top + shift) / pitch) === page && natural[first - 1].top + shift > page * pitch + PAGE.top + 1) first--;
+    const from = natural[first].top + shift;
+    const push = (page + 1) * pitch + PAGE.top - from;
+    pushes.set(natural[first].el, push);
+    shift += push;
+  }
+  const bottom = natural.length ? natural.at(-1).top + natural.at(-1).h + shift : 0;
+  return { pushes, pages: Math.max(1, Math.ceil((bottom + PAGE.bottom) / pitch)) };
+}
+
+// The pages behind the text: a white Letter page each, with the running footer on its foot
+function drawPages(sheet, count, gap) {
+  let layer = sheet.querySelector(":scope > .sheet-pages");
+  if (!layer) {
+    layer = document.createElement("div");
+    layer.className = "sheet-pages";
+    layer.setAttribute("aria-hidden", "true");
+    sheet.prepend(layer);
+  }
+  const { title, edition, initials } = sheet.dataset;
+  while (layer.children.length > count) layer.lastChild.remove();
+  while (layer.children.length < count) {
+    const n = layer.children.length + 1;
+    const page = document.createElement("div");
+    page.className = "sheet-page";
+    page.innerHTML = `<div class="sheet-foot"><span class="sheet-foot-initials"></span><span class="sheet-foot-doc"><i></i><b>1 is glad to be of service.</b></span><span class="sheet-foot-n">${n}</span></div>`;
+    page.querySelector("i").textContent = `neon1 · ${title ?? ""}${edition ? ` · edition ${edition}` : ""} · neon1.tech/knowledge`;
+    if (initials) page.querySelector(".sheet-foot-initials").innerHTML = `<b>Initials</b> <span></span> <em></em> neon1 <em></em>`;
+    if (initials) page.querySelector(".sheet-foot-initials span").textContent = initials;
+    layer.append(page);
+  }
+  [...layer.children].forEach((p, k) => { p.style.top = `${k * (PAGE.h + gap)}px`; });
+  sheet.style.height = `${count * (PAGE.h + gap) - gap}px`;
+}
+
+// Lays a sheet out as pages. move(pushes) applies the pushes (a Map of element to px) and returns nothing; the
+// default sets a class and --push on the element, which knowledge/sheet.css turns into space above it
+const moveByClass = (sheet) => (pushes) => {
+  for (const el of sheet.querySelectorAll(".kc-push")) if (!pushes.has(el)) { el.classList.remove("kc-push"); el.style.removeProperty("--push"); }
+  for (const [el, px] of pushes) { el.classList.add("kc-push"); el.style.setProperty("--push", `${px}px`); }
+};
+
+export function paginate(sheet, { move, gap = sheet.closest(".kc-printing") ? 0 : GAP } = {}) {
+  const apply = move ?? moveByClass(sheet);
+  // A second pass checks the first: a moved block's margins can fold differently, so it measures what was done
+  for (let pass = 0; pass < 3; pass++) {
+    const now = current(sheet);
+    const { pushes, pages } = plan(sheet, gap, now);
+    const same = pushes.size === now.size && [...pushes].every(([el, px]) => Math.abs((now.get(el) ?? -1) - px) < 0.5);
+    drawPages(sheet, pages, gap);
+    if (same) return;
+    apply(pushes);
+  }
+}
+
+// Fits the sheet to its frame's width, never larger than print size; pinching zooms the page as usual
+export function fit(sheet) {
+  const wrap = sheet.parentElement;
+  const scale = Math.min(1, wrap.clientWidth / PAGE.w);
+  sheet.style.setProperty("--fit", String(scale));
+  wrap.style.height = `${sheet.offsetHeight * scale}px`;
+}

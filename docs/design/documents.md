@@ -59,7 +59,7 @@ Taken from GOV.UK's table and summary list guidance and Tufte's data-ink rule.
 
 Professional conventions first, then neon1 on top, in a few fixed places and nowhere else: the brand green as the one accent (heads, the after value, bars, figures), small uppercase labels for keys, the letterhead and footer, and diagrams drawn in the corpus palette (pale green fills on a green stroke, orange only for a warning step). Nothing else is colored, so the accent keeps meaning something.
 
-On paper the green is one token, `#246F38`: Sentinel's light accent and the logo's color. KC PDFs (`print.css`, `js/fill-pdf.js`), the 1NEON proposal and invoice (`--pp-green`), and the Word file use it for heads, rules, labels, and figures alike. The older `#035704` and the bright `#00A651` rule are retired from documents; one green keeps a page, its PDF, and the logo on it matching.
+On paper the green is one token, `#246F38`: Sentinel's light accent and the logo's color. KC PDFs and pages (`print.css`), the 1NEON proposal and invoice (`--pp-green`), and the Word file use it for heads, rules, labels, and figures alike. The older `#035704` and the bright `#00A651` rule are retired from documents; one green keeps a page, its PDF, and the logo on it matching.
 
 ## Print
 
@@ -73,17 +73,13 @@ On paper the green is one token, `#246F38`: Sentinel's light accent and the logo
 One path from the corpus to paper, with nothing written for any one document:
 
 1. **Corpus Markdown** (neon1-corpus) is the only source of words and structure. Fields, signature blocks, checklists, blanks, callouts, and tables are written in Markdown and its few extensions.
-2. **Page.** `scripts/knowledge.mjs` and `forms-lib.mjs` turn it into the Knowledge Center page's markup (`.doc` blocks, `.fields`, `.sign-blocks`, `li.task`, `span.blank`).
-3. **Document model.** `js/doc-model.js` reads that markup into one schema (TipTap on ProseMirror). Every page type in `FILLABLE` (forms and templates today) gets the editor by type, with no code per document. A new kind of block needs one node in the model and its markup in step 2.
-4. **Two PDF engines, one look.**
-   - Blank and published PDFs: `scripts/knowledge-pdf.mjs` prints the page in Chromium with `print.css`, giving tagged PDFs with an outline.
-   - Filled PDFs: `js/fill-pdf.js` (pdfmake, in the browser) prints the edited model, so what someone types never leaves their device. These PDFs are untagged.
-   - Both read one token table. `shared/doc-tokens.js` holds the colors and the `--fs-*`/`--sp-*` steps in points, and `print.css` carries the same values; `knowledge.test.mjs` fails when they drift. Neither engine writes its own size or color.
-5. **Pagination**, the same in both engines: a head never ends a page; fields, signature blocks, callouts, figures, bar lists, step items, and table rows never split; table heads repeat; the letterhead is on page 1 only; the running footer carries the italic title, the slogan, and the page number; the three initialed agreements carry initials boxes on every page; figures use tabular numerals.
+2. **Printed pages.** `scripts/doc-page.mjs` turns it into one HTML for the document on paper: the letterhead, summary, facts, short version, and body (`.doc` blocks, `.fields`, `.signoff`, `.sign-blocks`, `li.task`, `span.blank`, from `forms-lib.mjs`). `print.css` styles it, and only `print.css`.
+3. **Blank PDFs.** `scripts/knowledge-pdf.mjs` prints that HTML in Chromium, giving tagged PDFs with an outline and a running footer.
+4. **The page is the document.** A form's or template's Knowledge Center page shows the same HTML as its pages, styled by `knowledge/sheet.css`, which `scripts/sheet-css.mjs` makes from `print.css` (scoped to `.kc-sheet`, in points, with print rules on). `js/sheet.js` cuts it into Letter pages with their footers and scales them to the screen. `js/doc-model.js` reads the body into one schema (TipTap on ProseMirror) that writes the same markup back, so the page being written is styled exactly as it prints. Every page type in `FILLABLE` (forms and templates today) gets this by type, with no code per document. A new kind of block needs its markup in step 2 and one node in the model.
+5. **Filled PDFs.** Save as PDF is the browser's own print of those pages: one page to a sheet of paper, no margins of its own, no gaps. What someone types never leaves their device.
+6. **Pagination.** `js/sheet.js` moves a block that would cross the foot of a page to the next one, with its head or the sentence that introduces it; a section that fits on a page starts a new one rather than split when that leaves at most a third of a page (a quarter for an h3 group). Fields, sign-offs, signature blocks, callouts, figures, bar lists, step items, and table rows never split. The letterhead is on page 1 only; the footer carries the italic title, the slogan, and the page number, and the three initialed agreements carry initials boxes on every page. On paper a moved block starts a new sheet (`break-before: page`), so the printer never moves it a second time. `knowledge-pdf.mjs` still paginates blank PDFs with its own section rules (`doc-page.mjs` `paginate`); the two agree on what never splits.
 
-Before `knowledge-pdf.mjs` changes engine or model, it passes a parity gate: print a document both ways, then compare page counts, heads and footers per page, and contact sheets.
-
-Filled PDFs stay with pdfmake. A tagged filled PDF would need a server to run Chromium on what people typed, and that data stays in the browser.
+Before either paginator changes, print a document both ways and compare page counts, heads and footers per page, and contact sheets.
 
 ## 1NEON
 

@@ -207,25 +207,27 @@ ${items.map((h) => `            <li>${h}</li>`).join("\n")}
 // A document or post: breadcrumbs, title, summary, facts, the short version, optional actions, the text, then
 // whatever follows it (share links), Read next, and the colophon. crumbs is a list of [label, href]; the last
 // may have no link. A fact is [label, text], or [label, html, true] when it carries a link.
-// next items are { url, kicker, title, cls }
-export function docMain({ crumbs: trail, flag = "", title, summary, facts, short = [], actions = "", sections, body, after = "", next = [], colophon }) {
+// next items are { url, kicker, title, cls }. A document shown as its printed pages passes them as sheet: the
+// pages carry its title, summary, facts, and colophon, so the head keeps only the breadcrumbs and actions
+export function docMain({ crumbs: trail, flag = "", title, summary, facts, short = [], actions = "", sections, body, after = "", next = [], colophon, sheet = "" }) {
   const t = toc(sections, body)
   const trailHtml = trail.map(([label, href]) => (href ? `<a href="${href}">${esc(label)}</a>` : `<span>${esc(label)}</span>`)).join('<span aria-hidden="true">/</span>')
   const nextHtml = next.map((n) => `          <li${n.cls ? ` class="${n.cls}"` : ""}><a href="${n.url}"><span class="kc-kicker">${esc(n.kicker)}</span><span class="kc-card-title">${esc(n.title)}</span></a></li>`)
   return `    <div class="kc-doc-wrap${t.side ? " has-toc" : ""}">
     <article class="kc-doc">
       <header class="kc-doc-head">
-        <nav class="kc-crumbs" aria-label="Breadcrumb">${trailHtml}</nav>
+        <nav class="kc-crumbs" aria-label="Breadcrumb">${trailHtml}</nav>${sheet ? "" : `
         ${flag}<h1>${esc(title)}</h1>
         <p class="kc-summary">${esc(summary)}</p>
         <dl class="kc-facts">
 ${facts.map(([k, v, html]) => `          <div><dt>${esc(k)}</dt><dd>${html ? v : esc(v)}</dd></div>`).join("\n")}
-        </dl>${shortBox(short)}${actions}${t.fold}
+        </dl>${shortBox(short)}`}${actions}${t.fold}
       </header>
-
+${sheet ? `
+      <div class="kc-sheet-wrap">${sheet}</div>` : `
       <div class="kc-text doc">
 ${body}
-      </div>
+      </div>`}
 ${after}${nextHtml.length ? `
       <aside class="kc-next" aria-labelledby="kc-next-h">
         <h2 id="kc-next-h">Read next</h2>
@@ -234,7 +236,8 @@ ${nextHtml.join("\n")}
         </ul>
       </aside>` : ""}
 
-      <p class="kc-colophon">${colophon}</p>
+${sheet ? "" : `
+      <p class="kc-colophon">${colophon}</p>`}
     </article>${t.side}
     </div>`
 }

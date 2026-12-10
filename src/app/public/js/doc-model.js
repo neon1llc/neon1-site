@@ -1,8 +1,8 @@
-// src/app/public/js/doc-model.js - The document model every neon1 document is written in: what the Knowledge Center
-// page's markup means (scripts/knowledge.mjs and forms-lib.mjs draw it from the corpus Markdown), as the editor's
-// schema. js/fill.js edits a page in it; js/fill-pdf.js prints the result. Nothing here knows any one document: a new
-// form or template, or a new kind of block, is handled by the page markup it produces and the node that reads it.
-// Pipeline and rules: docs/design/documents.md.
+// src/app/public/js/doc-model.js - The document model every neon1 document is written in: what the printed page's
+// markup means (scripts/doc-page.mjs and forms-lib.mjs draw it from the corpus Markdown), as the editor's schema. It
+// reads that markup and writes the same markup back, so knowledge/print.css styles the page being written exactly as
+// it styles the PDF. Nothing here knows any one document: a new form or template, or a new kind of block, is handled by
+// the markup it produces and the node that reads it. Pipeline and rules: docs/design/documents.md.
 
 import { Node, Extension, mergeAttributes, StarterKit, TableKit, TaskList, TaskItem, Placeholder, TextSelection } from "./vendor/tiptap-3.35.2.min.js";
 
@@ -19,7 +19,7 @@ const make = (tag, props = {}, kids = []) => {
 export function fromPage(root) {
   const doc = root.cloneNode(true);
   for (const el of doc.querySelectorAll(".kc-sr")) el.remove();
-  for (const el of doc.querySelectorAll("span.ext-end, span.lc")) el.replaceWith(...el.childNodes);
+  for (const el of doc.querySelectorAll("span.ext-end, span.lc, span.field")) el.replaceWith(...el.childNodes);
   for (const f of doc.querySelectorAll(".f")) {
     const lines = Math.max(1, f.querySelectorAll(".f-line").length);
     const out = make("div", { className: "f", innerHTML: `<span class="f-label">${f.querySelector(".f-label")?.innerHTML ?? ""}</span><span class="f-answer">${f.querySelector(".f-filled")?.innerHTML ?? ""}</span>` });
@@ -32,10 +32,12 @@ export function fromPage(root) {
     ul.dataset.type = "taskList";
     for (const li of [...ul.querySelectorAll(":scope > li")]) {
       const label = li.querySelector("label") ?? li;
-      label.querySelector("input[type=checkbox]")?.remove();
+      const box = label.querySelector("input[type=checkbox]");
+      const checked = !!box?.hasAttribute("checked");
+      box?.remove();
       const item = make("li", { innerHTML: `<p>${label.innerHTML.trim()}</p>` });
       item.dataset.type = "taskItem";
-      item.dataset.checked = "false";
+      item.dataset.checked = String(checked);
       li.replaceWith(item);
     }
   }
@@ -57,7 +59,7 @@ const Callout = Node.create({
   content: "block+",
   defining: true,
   addAttributes: () => ({ class: { default: "callout note" } }),
-  parseHTML: () => [{ tag: "aside.callout" }],
+  parseHTML: () => [{ tag: "aside.callout", priority: 60 }],
   renderHTML: ({ HTMLAttributes }) => ["aside", HTMLAttributes, 0],
 });
 // A row of fields, each a label over its answer. An answer drawn over several lines takes line breaks
@@ -65,7 +67,7 @@ const Fields = Node.create({
   name: "fields",
   group: "block",
   content: "field+",
-  parseHTML: () => [{ tag: "div.fields" }],
+  parseHTML: () => [{ tag: "div.fields", priority: 60 }],
   renderHTML: () => ["div", { class: "fields" }, 0],
 });
 const Field = Node.create({
@@ -76,7 +78,7 @@ const Field = Node.create({
     lines: { default: 1, parseHTML: (el) => Number(el.dataset.lines) || 1, renderHTML: (a) => ({ "data-lines": Math.min(a.lines, 8) }) },
     kind: { default: "", parseHTML: (el) => el.dataset.kind ?? "", renderHTML: () => ({}) },
   }),
-  parseHTML: () => [{ tag: "div.f" }],
+  parseHTML: () => [{ tag: "div.f", priority: 60 }],
   renderHTML: ({ node, HTMLAttributes }) => ["div", mergeAttributes(HTMLAttributes, { class: `f ${node.attrs.kind}`.trim() }), 0],
 });
 const FieldLabel = Node.create({
@@ -84,35 +86,44 @@ const FieldLabel = Node.create({
   content: "text*",
   marks: "",
   isolating: true,
-  parseHTML: () => [{ tag: "span.f-label" }],
+  parseHTML: () => [{ tag: "span.f-label", priority: 60 }],
   renderHTML: () => ["span", { class: "f-label" }, 0],
 });
 const FieldAnswer = Node.create({
   name: "fieldAnswer",
   content: "inline*",
   isolating: true,
-  parseHTML: () => [{ tag: "span.f-answer" }],
-  renderHTML: () => ["div", { class: "f-answer" }, 0],
+  parseHTML: () => [{ tag: "span.f-answer", priority: 60 }, { tag: "div.f-answer", priority: 60 }],
+  // The answer is the printed line itself, so the page's line and the PDF's are one
+  renderHTML: () => ["div", { class: "f-line f-answer" }, 0],
+});
+// A signer's fields (name, title, signature, date), kept on one page together (scripts/forms-lib.mjs signoff)
+const Signoff = Node.create({
+  name: "signoff",
+  group: "block",
+  content: "block+",
+  parseHTML: () => [{ tag: "div.signoff", priority: 60 }],
+  renderHTML: () => ["div", { class: "signoff" }, 0],
 });
 // Signature blocks: one per party, side by side, each a name over its fields
 const SignBlocks = Node.create({
   name: "signBlocks",
   group: "block",
   content: "sign+",
-  parseHTML: () => [{ tag: "div.sign-blocks" }],
+  parseHTML: () => [{ tag: "div.sign-blocks", priority: 60 }],
   renderHTML: () => ["div", { class: "sign-blocks" }, 0],
 });
 const Sign = Node.create({
   name: "sign",
   content: "signParty field+",
   isolating: true,
-  parseHTML: () => [{ tag: "div.sign" }],
+  parseHTML: () => [{ tag: "div.sign", priority: 60 }],
   renderHTML: () => ["div", { class: "sign" }, 0],
 });
 const SignParty = Node.create({
   name: "signParty",
   content: "inline*",
-  parseHTML: () => [{ tag: "p.sign-party" }],
+  parseHTML: () => [{ tag: "p.sign-party", priority: 60 }],
   renderHTML: () => ["p", { class: "sign-party" }, 0],
 });
 // A blank in a sentence or a table cell: a small box in the line, as wide as what's typed
@@ -133,11 +144,15 @@ const Blank = Node.create({
   inline: true,
   atom: true,
   selectable: false,
-  addAttributes: () => ({ value: { default: "", parseHTML: (el) => el.dataset.value ?? "", renderHTML: (a) => ({ "data-value": a.value }) } }),
-  parseHTML: () => [{ tag: "span.blank" }],
-  renderHTML: ({ HTMLAttributes }) => ["span", mergeAttributes(HTMLAttributes, { class: "blank" })],
+  addAttributes: () => ({
+    value: { default: "", parseHTML: (el) => el.dataset.value ?? "", renderHTML: (a) => ({ "data-value": a.value }) },
+    // Alone in its paragraph, item, or cell, a blank is a whole line to write on (forms-lib marks it blank-line)
+    line: { default: false, parseHTML: (el) => el.classList.contains("blank-line"), renderHTML: () => ({}) },
+  }),
+  parseHTML: () => [{ tag: "span.blank", priority: 60 }],
+  renderHTML: ({ node, HTMLAttributes }) => ["span", mergeAttributes(HTMLAttributes, { class: node.attrs.line ? "blank blank-line" : "blank" })],
   addNodeView: () => ({ node, getPos, editor }) => {
-    const input = make("input", { type: "text", className: "f-inline", value: node.attrs.value, autocomplete: "off" });
+    const input = make("input", { type: "text", className: "blank f-inline", value: node.attrs.value, autocomplete: "off" });
     input.addEventListener("input", () => {
       const pos = getPos();
       if (typeof pos === "number") editor.view.dispatch(editor.view.state.tr.setNodeMarkup(pos, undefined, { value: input.value }));
@@ -154,12 +169,19 @@ const Blank = Node.create({
       const pos = getPos();
       if (typeof pos === "number") editor.chain().focus().setTextSelection(pos + 1).run();
     });
-    requestAnimationFrame(() => input.setAttribute("aria-label", blankName(input)));
+    // A blank alone in its paragraph, item, or cell is a full-width line, as it prints; words written around it
+    // put it back in the sentence
+    const solo = () => {
+      const pos = getPos();
+      if (typeof pos === "number") input.classList.toggle("blank-line", editor.state.doc.resolve(pos).parent.childCount === 1);
+    };
+    requestAnimationFrame(() => { input.setAttribute("aria-label", blankName(input)); solo(); });
     return {
       dom: input,
       update: (n) => {
         if (n.type.name !== "blank") return false;
         if (input.value !== n.attrs.value) input.value = n.attrs.value;
+        solo();
         return true;
       },
       stopEvent: () => true,
@@ -212,7 +234,7 @@ export const extensions = () => [
   StarterKit.configure({ heading: { levels: [2, 3, 4] }, codeBlock: false, link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: null } } }),
   TableKit.configure({ table: { resizable: false, renderWrapper: false, View: null } }),
   TaskList,
-  TaskItem.configure({ nested: true }),
+  TaskItem.configure({ nested: true, HTMLAttributes: { class: "task" } }),
   Placeholder.configure({ includeChildren: true, showOnlyCurrent: false, placeholder: ({ node }) => (node.type.name === "fieldLabel" ? "Label" : node.type.name === "signParty" ? "Party" : "") }),
-  Classes, Callout, Fields, Field, FieldLabel, FieldAnswer, SignBlocks, Sign, SignParty, Blank, FieldKeys,
+  Classes, Callout, Signoff, Fields, Field, FieldLabel, FieldAnswer, SignBlocks, Sign, SignParty, Blank, FieldKeys,
 ];

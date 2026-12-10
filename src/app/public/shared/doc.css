@@ -82,14 +82,15 @@
 
 /* ---- On a phone a comparison doesn't scroll sideways: each row's measure takes a line of its own, and its values
    and bars line up under the header's columns. Screen only, since a printed page is narrower than this too ---- */
+/* Phones reflow a comparison table, except on a document's printed pages (knowledge/sheet.css), which scale instead */
 @media screen and (max-width: 699px) {
-  .doc table.compare { display: block; overflow: visible; background: none; }
-  .doc table.compare :is(thead, tbody) { display: block; }
-  .doc table.compare tr { display: grid; grid-template-columns: 5.5em 5em 1fr; column-gap: var(--sp-4); align-items: center;
+  .doc:not(.kc-sheet .doc) table.compare { display: block; overflow: visible; background: none; }
+  .doc:not(.kc-sheet .doc) table.compare :is(thead, tbody) { display: block; }
+  .doc:not(.kc-sheet .doc) table.compare tr { display: grid; grid-template-columns: 5.5em 5em 1fr; column-gap: var(--sp-4); align-items: center;
     padding: var(--sp-2) 0; border-bottom: 1px solid var(--doc-rule); }
-  .doc table.compare tr:has(> th) { border-bottom: 1.5px solid var(--doc-accent); }
+  .doc:not(.kc-sheet .doc) table.compare tr:has(> th) { border-bottom: 1.5px solid var(--doc-accent); }
   /* The Before and After heads sit right above the bars here, so the bars' own legend would repeat them */
-  .doc table.compare th.bars::before, .doc table.compare th.bars::after { content: none; }
-  .doc table.compare tr:nth-child(n) > :is(th, td) { min-width: 0; width: auto; padding: 0; border: 0; background: none; }
-  .doc table.compare tr > :is(th, td):first-child { grid-column: 1 / -1; padding-bottom: var(--sp-1); }
+  .doc:not(.kc-sheet .doc) table.compare th.bars::before, .doc:not(.kc-sheet .doc) table.compare th.bars::after { content: none; }
+  .doc:not(.kc-sheet .doc) table.compare tr:nth-child(n) > :is(th, td) { min-width: 0; width: auto; padding: 0; border: 0; background: none; }
+  .doc:not(.kc-sheet .doc) table.compare tr > :is(th, td):first-child { grid-column: 1 / -1; padding-bottom: var(--sp-1); }
 }
