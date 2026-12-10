@@ -38,6 +38,8 @@ Write the block in Markdown; the renderer draws it. Use a block only where the c
 | A list where every item starts with **bold** | Numbered steps on a rail | A procedure someone follows in order |
 | `> [!note]`, `[!tip]`, `[!important]`, `[!warning]`, `[!caution]`, `[!example]` | A callout | One point the reader must not miss; at most one or two a document |
 | `> [!figures]` with items `- **value** label` | A row of large figures, value over label | Two to four headline results |
+| `> [!bars]` with the same items, one kind of value | A labeled bar for each, on one scale | A few values whose sizes matter more than their digits |
+| A `mermaid` fence with a `%% alt:` line | A drawn diagram with its description | A flow, a timeline, or how parts connect |
 | A table column of numbers | Right-aligned tabular figures | Money, counts, times, shares |
 | A table with Before and After columns | A bar pair on each comparable row, drawn to one scale | A measured change |
 
@@ -45,12 +47,17 @@ Write the block in Markdown; the renderer draws it. Use a block only where the c
 
 Taken from GOV.UK's table and summary list guidance and Tufte's data-ink rule.
 
-- Pick the lightest form that holds the data: a sentence for one number, figures for two to four, a key and value list for facts about one thing, a table for rows that share columns, steps for order.
+- Pick the lightest form that holds the data: a sentence for one number, figures for two to four, bars when the sizes are the point, a key and value list for facts about one thing, a table for rows that share columns, steps for order, a diagram for flow or time.
+- A visual earns its place when the reader would otherwise do arithmetic or build the picture in their head. Never add one for decoration.
 - Numbers align right in tabular figures. Words align left. Never center a column of numbers.
 - Tables are open: a heavier rule under the head, hairlines between rows, no vertical rules, no cell fills, no zebra in print.
 - Label data directly (the column head, the figure's label) instead of a legend.
 - Bars compare like with like: one scale per row, shares on 0 to 100, both bars from zero. A row whose values aren't comparable gets no bars, not a guess.
 - On a phone, a compare table becomes one card per row (label across the top, then before, after, bars), so nothing scrolls sideways.
+
+## neon1 flavor
+
+Professional conventions first, then neon1 on top, in a few fixed places and nowhere else: the brand green as the one accent (heads, the after value, bars, figures), small uppercase labels for keys, the letterhead and footer, and diagrams drawn in the corpus palette (pale green fills on a green stroke, orange only for a warning step). Nothing else is colored, so the accent keeps meaning something.
 
 ## Print
 

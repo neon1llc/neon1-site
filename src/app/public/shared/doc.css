@@ -18,7 +18,7 @@
 
 
 /* ---- Numbers: figures of equal width wherever they line up (tables, key figures, steps) ---- */
-.doc :is(table, .figures, ol.steps) { font-variant-numeric: tabular-nums lining-nums; }
+.doc :is(table, .figures, .barlist, ol.steps) { font-variant-numeric: tabular-nums lining-nums; }
 .doc :is(th, td).num { text-align: right; }
 .doc :is(th, td).center { text-align: center; }
 
@@ -48,6 +48,18 @@
 .doc .figures dl > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--sp-1); padding-top: var(--sp-2); border-top: 2px solid var(--doc-accent); }
 .doc .figures dd { margin: 0; font-size: var(--fs-2xl); font-weight: 700; line-height: 1.1; letter-spacing: -.01em; color: var(--doc-accent); }
 .doc .figures dt { font-size: var(--fs-sm); line-height: 1.35; color: var(--doc-muted); }
+
+/* ---- Bar list: a few values of one kind, each a row of label, value, and a bar on one shared scale, so the sizes
+   read before the numbers do. After Tufte's word-sized graphics and the labeled bar rows of GOV.UK's performance
+   pages: direct labels, no axis, no legend ---- */
+.doc .barlist { margin: var(--sp-4) 0 var(--sp-5); break-inside: avoid; }
+.doc .barlist dl { display: grid; grid-template-columns: max-content max-content 1fr; gap: var(--sp-2) var(--sp-4); align-items: center; margin: 0; }
+.doc .barlist dl > div { display: contents; }
+.doc .barlist dt { font-size: var(--fs-sm); color: var(--doc-muted); }
+.doc .barlist dd { margin: 0; font-weight: 700; text-align: right; color: var(--doc-ink); }
+.doc .barlist dd.bar-cell { text-align: left; }
+.doc svg.bar { display: block; width: 100%; height: .7em; }
+.doc svg.bar rect { fill: var(--doc-accent); }
 
 
 /* ---- Before and after: each row's two values drawn to one scale beside the words, before muted above, after in the
