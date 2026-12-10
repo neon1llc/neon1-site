@@ -168,7 +168,9 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 @media (max-width: 520px) {
   .kc-actions.kc-actions-fill { display: grid; grid-template-columns: 1fr 1fr; }
   .kc-actions.kc-actions-fill > .btn { justify-content: center; }
-  .kc-actions-quiet { grid-column: 1 / -1; margin: 0 calc(-1 * var(--sp-3)); }
+  /* The quieter links take the same two columns as the buttons above them */
+  .kc-actions-quiet { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--sp-3); margin: 0 calc(-1 * var(--sp-3)); }
+  .kc-actions-quiet .btn { justify-content: flex-start; }
 }
 
 @media print {

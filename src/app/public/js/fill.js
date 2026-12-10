@@ -110,6 +110,7 @@ if (text && actions) {
     buttons.push([b, t]);
     bar.append(b);
   }
+  let wasInTable = false;
   const syncTools = () => {
     const inTable = editor.isActive("table");
     for (const [b, t] of buttons) {
@@ -118,6 +119,9 @@ if (text && actions) {
       if (t.on) b.setAttribute("aria-pressed", String(editor.isActive(...t.on)));
       if (t.can) b.disabled = !t.can();
     }
+    // Stepping into a table brings its row and column tools into view on a toolbar that scrolls sideways
+    if (inTable && !wasInTable) buttons.find(([, t]) => t.inside)?.[0].scrollIntoView({ block: "nearest", inline: "center" });
+    wasInTable = inTable;
   };
   editor.on("transaction", syncTools);
   text.before(bar);
