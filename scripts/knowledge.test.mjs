@@ -323,3 +323,15 @@ test("form fields: a short printed value sits on its line beside blank ones", as
   const prose = `<p><strong>Note:</strong> ${"word ".repeat(20)}and then ${b}</p>`
   assert.equal(formFields(prose), prose)
 })
+
+test("a \"____\" line under a field or a lead-in is one more line to write on, not a rule", async () => {
+  const { formFields } = await import("./forms-lib.mjs")
+  const field = formFields('<p><strong>In your words:</strong> <span class="blank"></span></p>\n<hr>\n<h2 id="x">Next</h2>')
+  assert.ok(!field.includes("<hr>"))
+  assert.equal((field.match(/class="f-line"/g) ?? []).length, 2)
+  assert.ok(field.includes("f-wide"))
+  const lead = formFields("<p>In your words, from our call:</p>\n<hr>\n<hr>")
+  assert.ok(!lead.includes("<hr>") && lead.includes("f-area"))
+  // A rule after ordinary prose stays a rule
+  assert.ok(formFields("<p>The end.</p>\n<hr>").includes("<hr>"))
+})

@@ -8,7 +8,10 @@
   "dynamic": [
     {
       "template": "/media/white-rabbit/tex/${name}.webp",
-      "from_calls": ["photo", "tile"],
+      "from_calls": [
+        "photo",
+        "tile"
+      ],
       "why": "The room's and the lawn's photographed maps (js/white-rabbit-room.js photo(), js/white-rabbit-world.js tile())"
     },
     {
@@ -18,8 +21,19 @@
     },
     {
       "template": "/media/white-rabbit/lm/${m.name}.ao?v=${VER}",
-      "names": ["room-24", "room-25", "room-26"],
+      "names": [
+        "room-24",
+        "room-25",
+        "room-26"
+      ],
       "why": "Per-vertex occlusion for the dense chair meshes, one byte per vertex in build order (js/white-rabbit-scene.js)"
+    },
+    {
+      "template": "/fonts/pdf/${n}.ttf",
+      "from_calls": [
+        "f"
+      ],
+      "why": "The static fonts a filled-in PDF embeds (js/fill-pdf.js f()), cut by scripts/pdf-fonts.py"
     }
   ]
 }

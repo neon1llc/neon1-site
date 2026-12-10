@@ -5,6 +5,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 ### Added
+- Knowledge Center forms and templates fill in on the page: text boxes on every line, boxes that tick, your own checklist items, and added table rows. A draft stays in the browser. Download PDF prints what was filled in, in the same look as the blank PDF, which stays a click away.
 - On a phone the seven service cards are a wheel you spin with a finger. The arrow under it unrolls the wheel into the full list like a shade and winds it back up to the first service. Reduced motion and short or wide screens show the plain list.
 - On phones the page no longer jumps when the browser's toolbars hide or come back during a scroll.
 - A 1NEON screen opens across the whole page from a press, Enter, or the new button between the arrows: swipe or arrow between the five, double press or pinch to zoom, and Esc, Back, close, or a press to leave.
@@ -55,6 +56,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
 
 ### Fixed
+- On forms and templates, a second line to write on printed as a horizontal rule. It is a line under its field again, on the page and in the PDF.
 - The Sentinel landing's bar sat 4px right of every other page's, because the look switch's offset assumed a 20px gap.
 - The unselected tab in the shared chat panel is muted by color, not opacity, so it keeps its contrast; the shared header and footer take their spacing from the scale.
 - What's new marks a document new only in its first week, and a day with only folded documents no longer carries an empty list.

@@ -108,6 +108,14 @@
       "exactness": "@fontsource-variable/figtree 5.3.0 from npm (latin, wght, normal and italic)",
       "license": "SIL OFL 1.1",
       "license_file": "fonts/OFL-Figtree.txt"
+    },
+    "pdfmake": {
+      "title": "pdfmake 0.3.16",
+      "author": "pdfmake authors (Bartek Pampuch and contributors)",
+      "source_url": "https://www.npmjs.com/package/pdfmake/v/0.3.16",
+      "exactness": "exact package version",
+      "license": "MIT",
+      "license_file": "js/vendor/pdfmake-LICENSE.md"
     }
   },
   "assets": {
@@ -302,6 +310,39 @@
       "consumers": [
         "index.html"
       ]
+    },
+    "pdfmake-bundle": {
+      "title": "pdfmake browser build",
+      "origin": "third-party",
+      "sources": [
+        "pdfmake"
+      ],
+      "made": "build/pdfmake.min.js from the npm package pdfmake 0.3.16, unchanged except the trailing source-map comment removed; the license file is the package's LICENSE.",
+      "consumers": [
+        "js/fill-pdf.js"
+      ]
+    },
+    "font-figtree-pdf": {
+      "title": "Figtree static instances for filled-in PDFs (400, 600, 700, italic 400 and 700)",
+      "origin": "third-party",
+      "sources": [
+        "figtree"
+      ],
+      "made": "Static instances cut from the site's own Figtree WOFF2 files by scripts/pdf-fonts.py (fontTools varLib.instancer, composite glyphs drawn out for the PDF library's subsetter, hinting dropped), saved as TrueType.",
+      "consumers": [
+        "js/fill-pdf.js"
+      ]
+    },
+    "font-jetbrains-mono-pdf": {
+      "title": "JetBrains Mono 600 static instance for filled-in PDFs",
+      "origin": "third-party",
+      "sources": [
+        "jetbrains-mono"
+      ],
+      "made": "A static weight-600 instance of the site's JetBrains Mono WOFF2, cut by scripts/pdf-fonts.py and kept to the letters of the wordmark (n, e, o, 1), saved as TrueType.",
+      "consumers": [
+        "js/fill-pdf.js"
+      ]
     }
   },
   "files": {
@@ -345,6 +386,30 @@
       "sha256": "d8188600846f4100acc72730c0576d8abca97ae837c2dbf188362df2fa785d82",
       "asset": "font-jetbrains-mono"
     },
+    "fonts/pdf/figtree-400.ttf": {
+      "asset": "font-figtree-pdf",
+      "sha256": "87cd6f7006ca0e17bcbbf87cd92e84cea27ede8c09859a203ffd3fd5ea9e73a3"
+    },
+    "fonts/pdf/figtree-400i.ttf": {
+      "asset": "font-figtree-pdf",
+      "sha256": "bd2bc571d47b4019e11327454c8029f9aba4a8db36c483796efa405bd2108566"
+    },
+    "fonts/pdf/figtree-600.ttf": {
+      "asset": "font-figtree-pdf",
+      "sha256": "83aa42b32be01353b0a32330da8e3714b6f44eb721c01c6d12c81800d69c4c16"
+    },
+    "fonts/pdf/figtree-700.ttf": {
+      "asset": "font-figtree-pdf",
+      "sha256": "15304f0962b0b2c91d6f01c105fa862da613054b9a527a18fad54dac8b05cbb3"
+    },
+    "fonts/pdf/figtree-700i.ttf": {
+      "asset": "font-figtree-pdf",
+      "sha256": "22258ffbf0a888e533ccebfce936d1ab83912a3eea6d5ae2a34fbe66d12f6602"
+    },
+    "fonts/pdf/jetbrains-mono-600.ttf": {
+      "asset": "font-jetbrains-mono-pdf",
+      "sha256": "88851ebd41650294f7a542a2a60c6d932b66e9dfcb68793bf06ce9382ee1a376"
+    },
     "js/motion-11.18.2.min.js": {
       "asset": "motion",
       "sha256": "88f37284fd54d7162af1a7c02b1548430f0e4b8a4fe578f39b90220138d91e14"
@@ -352,6 +417,14 @@
     "js/motion-LICENSE.md": {
       "asset": "motion",
       "sha256": "1bf0dc3f7727723e5a032ed12164a47cf92c05204cb1a3485f123c24e2833ed1"
+    },
+    "js/vendor/pdfmake-0.3.16.min.js": {
+      "asset": "pdfmake-bundle",
+      "sha256": "0c2bbac68e03c0ac6e3dd175eb3f269b72e6c52abd0423c76176f9d6e3191f1a"
+    },
+    "js/vendor/pdfmake-LICENSE.md": {
+      "asset": "pdfmake-bundle",
+      "sha256": "ab919430421c2e244dbb8694d70916eae16235b75c0ea07e9a6c67cd4265c954"
     },
     "js/vendor/three-0.187.0.rabbit.min.js": {
       "asset": "three-bundle",

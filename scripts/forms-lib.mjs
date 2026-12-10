@@ -90,9 +90,18 @@ export function signTable(table) {
 }
 
 
+/** "____" alone on the line under a field or a lead-in is one more line to write on, but Markdown reads it as a
+ * rule. Each such rule joins the paragraph above as a blank, so the field above gets its extra lines */
+export function moreLines(html) {
+  return html.replace(/<p>((?:(?!<\/p>)[\s\S])*)<\/p>((?:\s*<hr\s*\/?>)+)/g, (whole, inner, rules) => {
+    if (!BLANK.test(inner) && !/:\s*$/.test(plain(inner))) return whole
+    return `<p>${inner}${'\n<span class="blank"></span>'.repeat(rules.match(/<hr/g).length)}</p>`
+  })
+}
+
 /** Every field paragraph and signature table in a document's HTML, rebuilt as write-in fields */
 export function formFields(html) {
-  return html
+  return moreLines(html)
     .replace(/<table>[\s\S]*?<\/table>/g, (t) => signTable(t) ?? t)
     .replace(/<p>([\s\S]*?)<\/p>/g, (p, inner) => (BLANK.test(inner) ? paragraphFields(inner) ?? p : p))
 }

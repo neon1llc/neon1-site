@@ -12,7 +12,9 @@ DISTRIBUTION ?= EKL1R4AOR1VRG
 VERIFY_URLS  ?= https://neon1.tech/ https://www.neon1.tech/
 AWS_REGION   ?= us-east-1
 PORT         ?= 8000
-BUDGET_KB    ?= 8256
+# About 1,060 KB of it is the filled-in PDF maker (js/vendor/pdfmake, fonts/pdf), fetched only when someone presses Download
+# or Preview on a form or template page, never by any other page
+BUDGET_KB    ?= 9344
 # The key value store whose "release" key names the live release folder (neon1-aws-infrastructure site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes

@@ -42,12 +42,12 @@ const plain = (html) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").rep
 
 
 // Every Knowledge Center page is the shared page (scripts/page-shell.mjs) with its own styles and scripts
-const page = (opts) => page_(frame, {
+const page = ({ extraScripts = [], extraStyles = [], ...opts }) => page_(frame, {
   ...opts,
   current: "knowledge",
   generator: "scripts/knowledge.mjs from neon1-corpus. Edit the corpus, then run make knowledge",
-  styles: ["/css/knowledge.css"],
-  scripts: ["/js/fold.js", "/js/knowledge.js", "/js/knowledge-toc.js", "/js/knowledge-groups.js"],
+  styles: ["/css/knowledge.css", ...extraStyles],
+  scripts: ["/js/fold.js", "/js/knowledge.js", "/js/knowledge-toc.js", "/js/knowledge-groups.js", ...extraScripts],
 })
 
 
@@ -309,8 +309,12 @@ function docPage(d) {
   if (d.type === "faq") article.mainEntity = d.sections.filter((x) => x.heading?.endsWith("?") && x.html)
     .map((x) => ({ "@type": "Question", name: x.heading, acceptedAnswer: { "@type": "Answer", text: plain(x.html) } }))
   const ld = [article, crumbs([["Knowledge center", `${SITE}${BASE}`], [shelf.label, `${SITE}${BASE}#${d.section}`], [d.title]])]
-  return page({ title: `${d.title} · neon1 knowledge center`, description: d.summary, path: d.url, main, kind: "doc", ld })
+  // Forms and templates fill in on the page (js/fill.js): the text becomes fields, and Download PDF prints what was written
+  const fillable = FILLABLE.has(d.type)
+  const filled = fillable ? main.replace('<div class="kc-text">', `<div class="kc-text" data-fill="${esc(d.id)}">`) : main
+  return page({ title: `${d.title} · neon1 knowledge center`, description: d.summary, path: d.url, main: filled, kind: "doc", ld, ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/css/fill.css"] } : {}) })
 }
+const FILLABLE = new Set(["form", "template"])
 
 
 // Everything the folder should hold, by path under the site
