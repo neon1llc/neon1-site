@@ -155,7 +155,7 @@ async function main() {
   const post = fs.readdirSync(path.join(SITE, "blog")).find((d) => fs.existsSync(path.join(SITE, "blog", d, "index.html")));
   const postPath = `/blog/${post}/`;
 
-  const MENU = ["#projects", "#work", "#services", "#why", "#contact"];
+  const MENU = ["#services", "#work", "#products", "#why", "#contact"];
   for (const engine of ENGINES) for (const look of LOOKS) {
     const tag = `${engine} ${look}`;
 
@@ -183,8 +183,7 @@ async function main() {
     }
 
     // The buttons and the logo on the landing page
-    for (const [name, selector] of [["Discuss a project", ".hero a[href='#contact'], .hero a[data-view='contact']"], ["Open source", ".pitch-proof a[href='#work']"], ["logo", ".n1-logo"]]) {
-      if (look === "matrix" && name === "Open source") continue; // Matrix's first screen has one quiet line, not the proof row
+    for (const [name, selector] of [["Discuss a project", ".hero a[href='#contact'], .hero a[data-view='contact']"], ["logo", ".n1-logo"]]) {
       await check(`${tag}: ${name} from y=2600, Back, Forward`, async () => {
         const { context, page } = await session(engine, look);
         try {
@@ -290,7 +289,7 @@ async function main() {
       try {
         await takeOver(page);
         const stops = [await at(page)];
-        for (const link of ["#projects", "#services", "#contact"]) { await viaMenu(page, `#menu a[href="${link}"]`); stops.push(await at(page)); }
+        for (const link of ["#work", "#services", "#contact"]) { await viaMenu(page, `#menu a[href="${link}"]`); stops.push(await at(page)); }
         for (let i = stops.length - 2; i >= 0; i--) { await back(page); same(await at(page), stops[i], `Back to stop ${i}`); }
         for (let i = 1; i < stops.length; i++) { await forward(page); same(await at(page), stops[i], `Forward to stop ${i}`); }
       } finally { await context.close(); }

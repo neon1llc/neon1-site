@@ -40,7 +40,7 @@
   // A remembered position (Back, Forward, reload) holds the page the same way
   // (the entry's record from js/theme.js, which runs first)
   const memo = window.n1Entry && n1Entry.get(n1Entry.id());
-  if (/^#(services|projects|process|why|work|faq|contact|case-[\w-]+)$/.test(location.hash) || (memo && (memo.v || memo.dy > 2 || memo.y > 2))) {
+  if (/^#(services|projects|products|process|why|work|faq|contact|case-[\w-]+)$/.test(location.hash) || (memo && (memo.v || memo.dy > 2 || memo.y > 2))) {
     root.classList.add("arriving");
     setTimeout(() => root.classList.remove("arriving"), 2500);
     addEventListener("pageshow", (e) => { if (e.persisted) root.classList.remove("arriving"); });

@@ -11,9 +11,9 @@ neon1 is the independent engineering and technology consulting practice of neon1
 
 ## The practice
 
-- [About neon1](https://neon1.tech/knowledge/company/about/): Who does the work, the experience behind it, and how the practice is set up.
+- [About neon1](https://neon1.tech/knowledge/company/about/): neon1 is Pradeep's independent engineering and technology consulting practice: the experience behind it, the work so far, and how to start.
 - [How neon1 is built](https://neon1.tech/knowledge/company/architecture/): Diagrams of the website, Knowledge Center, 1NEON, Neo, and the infrastructure: how each runs, what data it keeps, and how a change reaches it.
-- [History](https://neon1.tech/knowledge/company/history/): What neon1 has done, from the first free projects in 2024 to today, with links to the public records: community work, filings, client work, products, releases, and decisions.
+- [Saga](https://neon1.tech/knowledge/company/history/): What neon1 has done, from the first free projects in 2024 to today, with links to the public records: community work, filings, client work, products, releases, and decisions.
 - [State registration](https://neon1.tech/knowledge/company/registration/): neon1 LLC's public record with the New York Department of State: its ID, status, filings, registered agent, and assumed name, and how to check the live record yourself.
 - [Where I learn from](https://neon1.tech/knowledge/company/sources/): The standards bodies, government guides, and practitioners whose published work shapes how neon1 works, grouped by topic, with what each one is for.
 

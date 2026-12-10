@@ -14,6 +14,13 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- The landing runs services, work, then products ("built" is now "products", captioned "Built and maintained publicly on GitHub."), in the bar, the phone menu, and the page. The work section's address is `#work` and the products section's is `#products`.
+- The Sentinel first screen carries no figures: the offer, the next step, and ways to reach neon1. "Portal trial" reads "portal".
+- General tech support sits alone and centered under the six specific services.
+- Work cards label their four lines Needs, Execute, Observe, and Normalize.
+- "This site" lists infrastructure, site, corpus, chat, then portal, and every license reads code first.
+- About says "Pradeep", drops the formation date and the history link, and says a better-suited third party is named and can be sourced and vetted. The footer reads "what's new \ saga".
+- The bar logo's lines match the weight of the mark on the Neo button, as does the PDF mark.
 - 1NEON on the landing shows five current screens in a row that loops both ways and settles on one, with its neighbors dimmed. Buttons, dots, a swipe, or the keyboard move it.
 - The landing's three code groups all start closed.
 - The landing says what 1NEON's name stands for: the four phases every project follows.
@@ -40,6 +47,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
 
 ### Fixed
+- The Sentinel landing's bar sat 4px right of every other page's, because the look switch's offset assumed a 20px gap.
 - The unselected tab in the shared chat panel is muted by color, not opacity, so it keeps its contrast; the shared header and footer take their spacing from the scale.
 - What's new marks a document new only in its first week, and a day with only folded documents no longer carries an empty list.
 - A page change or look change that skips its fade no longer logs a browser error.

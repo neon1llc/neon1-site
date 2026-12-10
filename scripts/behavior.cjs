@@ -231,7 +231,7 @@ check("browser", "links: no flex or grid box swallows the space between a link's
 // page, so a case's related-work and next-step links once showed in it instead of the dark brand green
 for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matrix", "light"], ["matrix", "dark"]]) {
   check("browser", `links: case study links are the brand green (${style}, ${mode})`, async () => {
-    const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, init: ([s, m]) => { try { localStorage.setItem("neon1.style", s); localStorage.setItem("neon1.mode", m); localStorage.setItem("neon1.theme.shared", "1"); } catch {} }, initArg: [style, mode] }, "/#projects");
+    const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, init: ([s, m]) => { try { localStorage.setItem("neon1.style", s); localStorage.setItem("neon1.mode", m); localStorage.setItem("neon1.theme.shared", "1"); } catch {} }, initArg: [style, mode] }, "/#work");
     try {
       await page.waitForLoadState("load");
       const buttons = page.locator("#cases button.open");
@@ -262,7 +262,7 @@ check("browser", "services: one column on a phone, two mid, three wide; a link t
     const cols = await phone.page.evaluate(() => getComputedStyle(document.getElementById("svc-rail")).gridTemplateColumns.split(" ").length);
     expect(cols === 1, "a phone's services are not one column", cols);
     // A link to one service, as the Knowledge Center and case panels write them
-    await phone.page.evaluate(() => { const a = Object.assign(document.createElement("a"), { href: "#service-support", textContent: "support" }); document.querySelector("#projects").append(a); a.click(); });
+    await phone.page.evaluate(() => { const a = Object.assign(document.createElement("a"), { href: "#service-support", textContent: "support" }); document.querySelector("#work").append(a); a.click(); });
     await polled(phone.page, () => { const c = document.querySelector(".svc.is-target"); if (!c || c.id !== "service-support") return false; const r = c.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, undefined, 6000);
     await phone.page.waitForTimeout(3200);
     expect(!(await phone.page.locator(".svc.is-target").count()), "the mark stayed on the service");
@@ -399,7 +399,7 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
     expect((await p.evaluate(() => document.documentElement.dataset.siteStyle)) === "sentinel", "a fresh visitor does not get Sentinel");
     const text = await p.locator(".pitch").innerText();
     expect(/independent engineering for cloud, AI, and business software/i.test(text), "the first screen doesn't say what neon1 is", text);
-    expect((await p.locator(".pitch-proof a").count()) === 3, "the first screen doesn't show its proof: two results and the open tools");
+    expect((await p.locator(".pitch-proof").count()) === 0 && !/→|\d+ (min|hours|days)/.test(text), "the first screen shows figures; it carries none", text);
     expect((await p.locator('.pitch a[href^="mailto:hello@"]').count()) === 1, "the first screen has no email link");
     expect(/book a call/i.test(text) && !/no account/i.test(text), "the first screen offers a call, or still says no account is needed", text);
     expect(!(await p.locator(".hero .tagline").isVisible()), "Sentinel's first screen still shows the slogan; it lives in the footer");
@@ -498,11 +498,11 @@ check("browser", "1NEON screens: five in a row, one at full strength, Next and P
 
 // ---- CP-16: the code section lists neon1's repositories and the tools in folds; every row says whether it is
 // public or private and names its license, public rows open GitHub in a new tab, and private rows link nowhere ----
-check("browser", "built: three folds start closed and open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, private rows link nowhere, any other row opens the Knowledge Center", async () => {
+check("browser", "products: three folds start closed and open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, private rows link nowhere, any other row opens the Knowledge Center", async () => {
   const { page, context, errors } = await open();
   try {
-    await page.locator("#work").scrollIntoViewIfNeeded();
-    const folds = page.locator("#work details.fold");
+    await page.locator("#products").scrollIntoViewIfNeeded();
+    const folds = page.locator("#products details.fold");
     expect((await folds.count()) === 3, "there aren't three groups");
     expect(!(await folds.evaluateAll((all) => all.some((d) => d.open))), "a group starts open");
     for (let i = 0; i < 3; i++) {
@@ -510,7 +510,7 @@ check("browser", "built: three folds start closed and open with their arrows tur
       await page.waitForTimeout(400);
       expect(await folds.nth(i).evaluate((d) => d.open && getComputedStyle(d.querySelector(":scope > summary"), "::after").transform !== "none"), "a group did not open with its arrow turned");
     }
-    const rows = await page.$$eval("#work .repo", (rs) => rs.map((r) => ({ state: r.querySelector(".state").textContent, links: [...r.querySelectorAll("a")].map((a) => [a.href, a.target, a.rel]) })));
+    const rows = await page.$$eval("#products .repo", (rs) => rs.map((r) => ({ state: r.querySelector(".state").textContent, links: [...r.querySelectorAll("a")].map((a) => [a.href, a.target, a.rel]) })));
     expect(rows.length >= 8, "rows are missing", rows);
     for (const r of rows) {
       // A license placeholder (TBD) or a missing one fails here, so no row ships without its real license
@@ -1465,7 +1465,7 @@ check("browser", "folds: pressing a home fold while it opens or closes reverses 
   const { page, context, errors } = await open({ reducedMotion: "no-preference" });
   try {
     await page.waitForLoadState("load");
-    for (const sel of ["#work details.fold.group:not([open])", "#work details.fold.group[open]"]) {
+    for (const sel of ["#products details.fold.group:not([open])", "#products details.fold.group[open]"]) {
       await page.evaluate((s) => document.querySelector(s).closest(".view").scrollIntoView({ behavior: "instant" }), sel);
       await page.waitForTimeout(1200); // the view's entrance
       for (const gaps of [[0, 120], [0, 120, 120], [0, 300, 300, 300], [0, 80, 80, 80, 80]]) {
@@ -1552,7 +1552,7 @@ check("browser", "touch: the bar's switches and menu button, the case open and c
     await page.evaluate(() => window.scrollTo(0, innerHeight * 1.5)); await page.waitForTimeout(700);
     expect((await reach("header .theme-sw:not(.style-sw)")) >= 43, "the light/dark switch is under 44px to hit", await reach("header .theme-sw:not(.style-sw)"));
     await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(500);
-    await page.locator("#work").scrollIntoViewIfNeeded();
+    await page.locator("#products").scrollIntoViewIfNeeded();
     await page.locator('[data-case="dermatology"]').evaluate((b) => b.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }));
     expect((await reach('[data-case="dermatology"]')) >= 43, "a case's open button is under 44px to hit");
     await page.locator('[data-case="dermatology"]').click(); await page.waitForTimeout(700);

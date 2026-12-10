@@ -230,7 +230,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
    the theme switch takes once the page scrolls: it overlays the theme switch's box (a negative margin of its width plus the bar's gap; the same
    absolute spot in the wide margin), shows while the bar carries [data-top] (js/page.js), and the theme switch steps aside meanwhile.
    Over the rain it is clear glass in the neon, like the bar's other items there. Its pick wins on every page (css/sentinel.css) */
-.theme-sw.style-sw { margin-left: -72px; } /* its own width plus the bar's 20px gap */
+.theme-sw.style-sw { margin-left: calc(-52px - var(--sp-4)); } /* its own width plus the bar gap */
 @media (min-width: 1320px) { .theme-sw.style-sw { margin: 0; } }
 .n1-bar:not([data-top]) .style-sw { display: none; }
 .n1-bar[data-top] .theme-sw:not(.style-sw) { opacity: 0; visibility: hidden; pointer-events: none; }
@@ -243,12 +243,12 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
    or shown. It hides in place once the page moves on to the next section (js/page.js sets [data-top]). Below 370px, where the row
    has no room for it, it leaves the bar; the footer has the same choice */
 :root[data-site-style="sentinel"] .n1-bar :is(.theme-sw:not(.style-sw), .menu-btn) { order: 1; }
-:root[data-site-style="sentinel"] .n1-bar .theme-sw.style-sw { order: 0; margin: 0 -72px 0 0; transform: translateX(12px); }
+:root[data-site-style="sentinel"] .n1-bar .theme-sw.style-sw { order: 0; margin: 0 calc(-52px - var(--sp-4)) 0 0; transform: translateX(12px); }
 /* Desktop, 1041px up: the style switch sits in the slot the light/dark switch has on every page (in the row after 1NEON, or in the wide
    margin from 1320px); when it leaves, the light/dark switch fades in there */
 @media (min-width: 1041px) {
   :root[data-site-style="sentinel"] .n1-bar .theme-sw:not(.style-sw) { transition: opacity var(--t-base) var(--ease), visibility var(--t-base), border-color var(--t-fast) var(--ease), transform var(--t-base) var(--ease); }
-  :root[data-site-style="sentinel"] .n1-bar .theme-sw.style-sw { margin: 0 -72px 0 0; transform: translate(12px, 0); }
+  :root[data-site-style="sentinel"] .n1-bar .theme-sw.style-sw { margin: 0 calc(-52px - var(--sp-4)) 0 0; transform: translate(12px, 0); }
 }
 @media (min-width: 1320px) {
   :root[data-site-style="sentinel"] .n1-bar .theme-sw.style-sw { position: absolute; margin: 0; top: calc(env(safe-area-inset-top) + 32px);

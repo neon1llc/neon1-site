@@ -552,9 +552,10 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
    service is in one line and opens its details (js/cases.js), where .svc-when shows */
 .svc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-5); }
 .svc-grid .svc > .svc-when { display: none; }
-.svc-grid > .svc:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
-@media (max-width: 1100px) { .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .svc-grid > .svc:last-child:nth-child(odd) { grid-column: 1 / -1; } }
-@media (max-width: 640px) { .svc-grid { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); } }
+/* The catch-all (general tech support) sits alone and centered under the six specific services */
+.svc-grid > .svc:last-child:nth-child(3n + 1) { grid-column: 2; }
+@media (max-width: 1100px) { .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .svc-grid > .svc:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - var(--sp-5) / 2); } }
+@media (max-width: 640px) { .svc-grid { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); } .svc-grid > .svc:last-child:nth-child(odd) { width: auto; justify-self: stretch; } }
 .svc { position: relative; display: flex; flex-direction: column; padding: var(--sp-5); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1);
   border-radius: 6px; cursor: pointer; transition: box-shadow .2s, border-color .2s; }
 .svc:hover { border-color: rgb(var(--brand-rgb) / .35); box-shadow: var(--lift-2); }

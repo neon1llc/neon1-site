@@ -46,10 +46,10 @@ const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9
 // and the word the card's glance shows beside it. old names the field before neon1-corpus renamed it, so a build
 // from an older corpus release still fills the card
 const STAGES = [
-  { key: "the-problem", short: "short_problem", old: "short_needs", word: "problem" },
-  { key: "the-work", short: "short_work", old: "short_execute", word: "work" },
-  { key: "the-results", short: "short_results", old: "short_observe", word: "results" },
-  { key: "after-handover", short: "short_after", old: "short_normalize", word: "after" },
+  { key: "the-problem", short: "short_problem", old: "short_needs", word: "needs" },
+  { key: "the-work", short: "short_work", old: "short_execute", word: "execute" },
+  { key: "the-results", short: "short_results", old: "short_observe", word: "observe" },
+  { key: "after-handover", short: "short_after", old: "short_normalize", word: "normalize" },
 ]
 const STAGE_KEYS = STAGES.map((s) => s.key)
 
