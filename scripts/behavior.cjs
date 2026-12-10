@@ -402,7 +402,8 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
     expect(/independent engineering for cloud, AI, and business software/i.test(text), "the first screen doesn't say what neon1 is", text);
     expect((await p.locator(".pitch-proof").count()) === 0 && !/→|\d+ (min|hours|days)/.test(text), "the first screen shows figures; it carries none", text);
     expect((await p.locator('.pitch a[href^="mailto:hello@"]').count()) === 1, "the first screen has no email link");
-    expect(/book a call/i.test(text) && !/no account/i.test(text), "the first screen offers a call, or still says no account is needed", text);
+    // One button and email as text (the 12-05 plan); the call link lives in the bar, the contact section, and the footer
+    expect(!/book a call/i.test(text) && !/no account/i.test(text), "the first screen repeats the call link, or still says no account is needed", text);
     expect(!(await p.locator(".hero .tagline").isVisible()), "Sentinel's first screen still shows the slogan; it lives in the footer");
     expect(!(await p.locator("#rain").isVisible()), "Sentinel's first screen shows the rain");
     expect(!(await p.locator(".landing-line").isVisible()), "Sentinel's pitch is doubled by Matrix's quiet line");
