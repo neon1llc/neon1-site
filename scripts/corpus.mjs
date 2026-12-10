@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// scripts/corpus.mjs - Writes the case studies and questions in index.html from neon1-corpus, or checks they match.
+// scripts/corpus.mjs - Writes the case studies and service cards in index.html from neon1-corpus, or checks they match.
 // Usage: node scripts/corpus.mjs sync|check SITE_DIR CORPUS_EXPORT   (make corpus, and make corpus-check in make check)
 //
 // neon1-corpus holds the words, and this page shows them. CORPUS_EXPORT is a corpus bundle written by its
@@ -95,6 +95,32 @@ function caseCard(c) {
   ].join("\n")
 }
 
+// A service card, from the card_ fields of its Knowledge Center page. Links in the related-work line are Markdown with
+// site addresses; one to a section or card of this page (/#case-...) becomes a link within it
+const inline = (text) => esc(text).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, words, to) => `<a href="${to.startsWith("/#") ? to.slice(1) : to}">${words}</a>`)
+function serviceCard(s) {
+  const d = s.data, id = `service-${d.card_key}`, title = esc(d.card_title || d.title)
+  const facts = d.card_facts.map((f) => { const at = f.indexOf(": "); return `              <dt>${esc(f.slice(0, at))}</dt><dd>${esc(f.slice(at + 2))}</dd>` })
+  return [
+    `        <article class="svc reveal-on" id="${id}" aria-labelledby="${id}-h">`,
+    `          <h3 id="${id}-h">${title}</h3>`,
+    `          <p class="svc-line">${esc(d.card_line)}</p>`,
+    `          <ul class="svc-when">`,
+    ...d.card_when.map((w) => `            <li>${esc(w)}</li>`),
+    `          </ul>`,
+    `          <p class="svc-cue">details</p>`,
+    `          <button class="open" type="button" data-case="${id}" aria-haspopup="dialog" aria-label="Open service: ${title}">${ARROW}</button>`,
+    `          <template class="deep">`,
+    `            <dl class="svc-facts">`,
+    ...facts,
+    `              <dt>Related work</dt><dd>${inline(d.card_related)}</dd>`,
+    `            </dl>`,
+    `            <p class="svc-next"><a href="/knowledge/guides/${d.id.replace(/^guides-/, "")}/">Full description</a><span class="sep" aria-hidden="true">\\</span><a href="/#contact" data-view="contact">${esc(d.card_cta)}</a></p>`,
+    `          </template>`,
+    `        </article>`,
+  ].join("\n")
+}
+
 const CLIENT_KINDS = new Set(["neon1", "partner"])
 
 const BLOCKS = {
@@ -106,6 +132,12 @@ const BLOCKS = {
       .sort((a, b) => a.data.order - b.data.order)
       .map(caseCard)
       .join("\n"),
+  // The service cards, one per Knowledge Center service page that carries card fields. A corpus release from before
+  // those fields leaves the committed cards as they are
+  services: () => {
+    const cards = ofType("guide").filter((g) => g.data.card_key && g.data.consumers.includes("site")).sort((a, b) => a.data.card_order - b.data.card_order)
+    return cards.length ? cards.map(serviceCard).join("\n") : null
+  },
 }
 
 
@@ -120,7 +152,9 @@ for (const [name, build] of Object.entries(BLOCKS)) {
     console.error(`corpus: ${file} has no <!-- corpus:${name} --> block`)
     process.exit(1)
   }
-  const updated = next.replace(re, (_, open, close) => open + build() + close)
+  const built = build()
+  if (built === null) continue
+  const updated = next.replace(re, (_, open, close) => open + built + close)
   if (updated !== next) stale.push(name)
   next = updated
 }
@@ -131,4 +165,4 @@ if (mode === "sync") {
 } else if (stale.length) {
   console.error(`corpus: ${stale.join(", ")} in index.html differ from the corpus. Edit neon1-corpus, then run make corpus`)
   process.exit(1)
-} else console.log(`corpus: case studies match ${manifest.digest.slice(0, 19)}`)
+} else console.log(`corpus: case studies and service cards match ${manifest.digest.slice(0, 19)}`)

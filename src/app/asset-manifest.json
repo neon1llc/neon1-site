@@ -134,7 +134,7 @@
     "og-card": {
       "title": "Link-preview card",
       "origin": "first-party",
-      "made": "The neon1 mark, name, and the landing's first line on a dark card, drawn for neon1 LLC by scripts/og-card.cjs. og-card-1.png is the earlier card, kept for link previews already shared.",
+      "made": "The neon1 mark, name, and the landing's first line on a dark card, drawn for neon1 LLC by scripts/og-card.cjs. og-card-2.png is the earlier card, kept for link previews already shared.",
       "consumers": [
         "index.html"
       ]
@@ -405,12 +405,12 @@
       "sha256": "ba9cd3a993ba720b5f66ce0356269ff8da026762b05d20299c02fbde80aac3db",
       "asset": "brand-icons"
     },
-    "media/og-card-1.png": {
-      "sha256": "7a06a3a04aecf5533a9fe7ecf72b76fda7f37e5f0b8423230db9a60dfbddd06f",
-      "asset": "og-card"
-    },
     "media/og-card-2.png": {
       "sha256": "380ac661c77b1413b6cdf6959dbc2b2e660482f3e99ea9c596ca3ef9cf12fb41",
+      "asset": "og-card"
+    },
+    "media/og-card-3.jpg": {
+      "sha256": "caee60e5d1effb3606a3b7ce82de535f6adc9d1de497aba70d2005444d3f2ab7",
       "asset": "og-card"
     },
     "media/pradeep-380.jpg": {

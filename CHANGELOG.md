@@ -17,6 +17,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- The seven service cards are written from the Knowledge Center's service pages (`card_` fields in neon1-corpus), and `make check` fails if they drift, as it does for the case studies.
+- The link-preview card carries the bolder mark (`og-card-3.jpg`); the oldest card is retired to stay inside the size limit.
 - The 1NEON screens fit between the bar and the bottom of the screen in every orientation, with the dots above the row and the arrows below it.
 - Guides list their licenses code first, like every other row.
 - The landing runs services, work, then products ("built" is now "products", captioned "Built and maintained publicly on GitHub."), in the bar, the phone menu, and the page. The work section's address is `#work` and the products section's is `#products`.

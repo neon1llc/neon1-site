@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // scripts/og-card.cjs - Draws the 1200 by 630 link-preview card from the mark, the name, and the landing's first line.
-// Usage: node scripts/og-card.cjs [SITE_DIR] [NAME]   (needs Playwright and its Chromium; NAME defaults to og-card-2.png)
+// Usage: node scripts/og-card.cjs [SITE_DIR] [NAME]   (needs Playwright and its Chromium; NAME defaults to og-card-3.jpg; a .jpg name is written as JPEG)
 //
 // Media never changes in place (README, Deploy), so a new card gets a new name here, in scripts/page-shell.mjs, and in
 // index.html; then run make rehash.
@@ -11,7 +11,7 @@ const path = require("path");
 const { chromium } = require("playwright");
 
 const SITE = path.resolve(process.argv[2] || "src/app/public");
-const NAME = process.argv[3] || "og-card-2.png";
+const NAME = process.argv[3] || "og-card-3.jpg";
 
 // The mark as drawn in the bar (see scripts/icons.cjs), and the brand colors from shared/neon1.css
 const MARK = "M6 6a24 24 0 0 1 24 24v30M6 12a18 18 0 0 1 18 18v30M6 18a12 12 0 0 1 12 12v30M6 24a6 6 0 0 1 6 6v30" +
@@ -30,7 +30,7 @@ html, body { margin: 0; width: 1200px; height: 630px; background: ${VOID}; font-
 svg { width: 96px; height: 96px; filter: drop-shadow(0 0 8px rgba(108,255,168,.7)); }
 .line { font-size: 31px; font-weight: 500; line-height: 1.35; text-align: center; }
 .sub { font-size: 21px; color: ${SOFT}; }
-</style><div class="card"><div class="name"><svg viewBox="0 0 64 64" fill="none" stroke="${NEON}" stroke-width="2.6" stroke-linecap="round"><path d="${MARK}"/></svg><span>neon1</span></div>
+</style><div class="card"><div class="name"><svg viewBox="0 0 64 64" fill="none" stroke="${NEON}" stroke-width="3.6" stroke-linecap="round"><path d="${MARK}"/></svg><span>neon1</span></div>
 <div class="line">Independent engineering and<br>technology consulting.</div><div class="sub">1 is glad to be of service.</div></div>`;
 
 (async () => {
@@ -40,7 +40,7 @@ svg { width: 96px; height: 96px; filter: drop-shadow(0 0 8px rgba(108,255,168,.7
   fs.writeFileSync(file, html);
   await page.goto("file://" + file);
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: path.join(SITE, "media", NAME) });
+  await page.screenshot({ path: path.join(SITE, "media", NAME), ...(/\.jpe?g$/.test(NAME) ? { type: "jpeg", quality: 90 } : {}) });
   fs.unlinkSync(file);
   await browser.close();
   console.log(`og-card: wrote media/${NAME}`);
