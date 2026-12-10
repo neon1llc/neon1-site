@@ -444,14 +444,14 @@ body.kc { background: var(--page); }
 /* History: one vertical timeline, the line and dots of the home page's process steps. The line runs the whole log, through
    the year headings, which sit on it as larger marks. Each entry is a date, what happened, and its record */
 /* The line is a 1px background that starts at the first year's mark, not above it */
-.kc-text .kc-tl-run { margin: var(--sp-5) 0 var(--sp-5) 6px; padding-left: 1px; background: linear-gradient(rgb(var(--ink-rgb) / .16) 0 0) 0 var(--sp-3) / 1px calc(100% - var(--sp-3)) no-repeat; }
+.kc-text .kc-tl-run { margin: var(--sp-5) 0 var(--sp-5) 6px; background: linear-gradient(rgb(var(--ink-rgb) / .16) 0 0) 0 var(--sp-3) / 1px calc(100% - var(--sp-3)) no-repeat; }
 .kc-text .kc-timeline { list-style: none; margin: 0; padding: 0 0 var(--sp-5); }
 .kc-text .kc-tl-run > .kc-timeline:last-child { padding-bottom: 0; }
 .kc-text .kc-timeline li { position: relative; margin: 0; padding: 0 0 var(--sp-5) var(--sp-6); }
 .kc-text .kc-timeline li:last-child { padding-bottom: 0; }
-.kc-text .kc-timeline li::after, .kc-text h2.kc-tl-year::after { content: ""; position: absolute; left: -5px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px var(--paper); }
+.kc-text .kc-timeline li::after, .kc-text h2.kc-tl-year::after { content: ""; position: absolute; left: -4px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px var(--paper); }
 .kc-text h2.kc-tl-year { position: relative; margin: 0 0 var(--sp-4); padding: 0 0 0 var(--sp-6); border-bottom: 0; font: 700 var(--fs-2xl)/1.2 var(--sans); }
-.kc-text h2.kc-tl-year::after { left: -9px; top: calc(.6em - 8px); width: 17px; height: 17px; }
+.kc-text h2.kc-tl-year::after { left: -8px; top: calc(.6em - 8px); width: 17px; height: 17px; }
 .kc-text .kc-timeline p { margin: 0; }
 .kc-text .kc-tl-when { font: 600 var(--fs-xs)/20px var(--mono); color: var(--glow); letter-spacing: .02em; text-transform: uppercase; }
 .kc-text .kc-tl-what { margin-top: var(--sp-1); font-size: var(--fs-base); color: var(--ink); }
