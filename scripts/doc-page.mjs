@@ -90,7 +90,7 @@ export function footerHtml(d) {
 // each h3 group gets the same test with a quarter page. Anything else flows, so space isn't wasted.
 // Measures match @page in print.css: Letter, 7in wide, 9.5in tall inside the margins, at 96 px an inch
 export const PAGE_W = 7 * 96, PAGE_H = 9.5 * 96
-export function paginate({ H }) {
+export function paginate({ H, snug = false }) {
   const main = document.querySelector("main")
   const group = (parent, tag, cls) => {
     const kids = [...parent.children]
@@ -107,33 +107,63 @@ export function paginate({ H }) {
   group(main, "H2", "sec")
   for (const sec of main.querySelectorAll(".sec")) group(sec, "H3", "sub")
   const top = (el) => el.getBoundingClientRect().top + scrollY
-  let shift = 0
   const SLOP = 14
-  const place = (el, waste) => {
-    const y = top(el) + shift, h = el.getBoundingClientRect().height
-    const used = y % H, left = H - used
-    if (h + SLOP > left && h <= H - SLOP && left <= H * waste && used > H * 0.05) {
-      el.classList.add("fresh")
-      shift += left
-      return true
+  // One full layout pass: section and group moves, then the last-page guard. Returns the page count and how
+  // full the last page is
+  const layout = () => {
+    for (const el of main.querySelectorAll(".fresh")) el.classList.remove("fresh")
+    let shift = 0
+    const place = (el, waste) => {
+      const y = top(el) + shift, h = el.getBoundingClientRect().height
+      const used = y % H, left = H - used
+      if (h + SLOP > left && h <= H - SLOP && left <= H * waste && used > H * 0.05) {
+        el.classList.add("fresh")
+        el.dataset.push = left
+        shift += left
+        return true
+      }
+      return false
     }
-    return false
+    for (const sec of main.querySelectorAll(".sec")) {
+      const isFinalColophonSection = sec.contains(main.querySelector(".colophon"))
+      if (!isFinalColophonSection && place(sec, 1 / 3)) continue
+      if (sec.getBoundingClientRect().height <= H) continue
+      const subs = [...sec.querySelectorAll(":scope > .sub")]
+      // A section's first group moving would strand its heading and a line or two at the foot of a page, so
+      // when the intro before it is short, the whole section starts on the new page instead
+      const intro = subs[0] ? top(subs[0]) - top(sec) : Infinity
+      const y = top(sec) + shift
+      if (subs[0] && intro < H * 0.2 && (y % H) + intro + subs[0].getBoundingClientRect().height + SLOP > H && (H - (y % H)) <= H / 3) {
+        sec.classList.add("fresh")
+        sec.dataset.push = H - (y % H)
+        shift += H - (y % H)
+      }
+      for (const sub of subs) {
+        if (!sub.contains(main.querySelector(".colophon"))) place(sub, 1 / 4)
+      }
+    }
+    // A last page under a quarter full undoes the latest moves, newest first, while undoing one saves a whole
+    // page: a section split across pages wastes less than a page with a few lines on it. Signature blocks and
+    // signers' fields still never split (break-inside in print.css)
+    const end = () => main.getBoundingClientRect().bottom + scrollY + shift
+    for (const el of [...main.querySelectorAll(".fresh")].reverse()) {
+      if ((end() % H) / H >= 0.25) break
+      const push = Number(el.dataset.push)
+      if (Math.ceil((end() - push) / H) >= Math.ceil(end() / H)) break
+      el.classList.remove("fresh")
+      shift -= push
+    }
+    return { pages: Math.ceil(end() / H), last: (end() % H) / H }
   }
-  for (const sec of main.querySelectorAll(".sec")) {
-    const isFinalColophonSection = sec.contains(main.querySelector(".colophon"))
-    if (!isFinalColophonSection && place(sec, 1 / 3)) continue
-    if (sec.getBoundingClientRect().height <= H) continue
-    const subs = [...sec.querySelectorAll(":scope > .sub")]
-    // A section's first group moving would strand its heading and a line or two at the foot of a page, so
-    // when the intro before it is short, the whole section starts on the new page instead
-    const intro = subs[0] ? top(subs[0]) - top(sec) : Infinity
-    const y = top(sec) + shift
-    if (subs[0] && intro < H * 0.2 && (y % H) + intro + subs[0].getBoundingClientRect().height + SLOP > H && (H - (y % H)) <= H / 3) {
-      sec.classList.add("fresh")
-      shift += H - (y % H)
-    }
-    for (const sub of subs) {
-      if (!sub.contains(main.querySelector(".colophon"))) place(sub, 1 / 4)
-    }
-  }
+  document.body.classList.toggle("snug", snug)
+  const first = layout()
+  if (snug || first.last >= 0.25 || first.pages < 2) return { ...first, snug }
+  // Still a few lines over: set the document a little snugger (print.css body.snug), and keep that only when it
+  // saves the page. The printer checks the real page count too (knowledge-pdf.mjs), since a block that can't
+  // split can push a page over where this estimate doesn't see it
+  document.body.classList.add("snug")
+  const tight = layout()
+  if (tight.pages < first.pages) return { ...tight, snug: true }
+  document.body.classList.remove("snug")
+  return { ...layout(), snug: false }
 }

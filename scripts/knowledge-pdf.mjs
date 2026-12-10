@@ -61,6 +61,9 @@ function pageHtml(d) {
 
 
 
+// Pages in a printed PDF: Chromium writes each page's dictionary uncompressed
+const pageCount = (buf) => (buf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length
+
 const browser = await chromium.launch()
 // Laid out at the printed width with print styles, so the pagination measures what will print
 const page = await browser.newPage({ viewport: { width: PAGE_W, height: PAGE_H } })
@@ -73,11 +76,10 @@ for (const d of docs) {
   writeFileSync(html, pageHtml(d))
   await page.goto(pathToFileURL(html).href, { waitUntil: "load" })
   await page.evaluate(() => document.fonts.ready)
-  await page.evaluate(paginate, { H: PAGE_H })
+  const plan = await page.evaluate(paginate, { H: PAGE_H })
   const out = join(resolve(siteDir), d.pdf.slice(1))
   mkdirSync(dirname(out), { recursive: true })
-  await page.pdf({
-    path: out,
+  const print = () => page.pdf({
     format: "Letter",
     printBackground: true,
     preferCSSPageSize: true,
@@ -87,6 +89,16 @@ for (const d of docs) {
     tagged: true,
     outline: true,
   })
+  let pdf = await print()
+  // The estimate can miss a page that spills over; a spilled page is nearly empty, so try the snug setting and
+  // keep it when it prints on fewer pages
+  const n = pageCount(pdf)
+  if (!plan.snug && n > 1 && (n > plan.pages || plan.last < 0.25)) {
+    await page.evaluate(paginate, { H: PAGE_H, snug: true })
+    const tight = await print()
+    if (pageCount(tight) < n) pdf = tight
+  }
+  writeFileSync(out, pdf)
 }
 
 await browser.close()
