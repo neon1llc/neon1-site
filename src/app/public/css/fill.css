@@ -119,7 +119,13 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 @media (hover: hover) {
   .kc-sheet:not(.is-preview) .kc-editing .f-answer:hover, .kc-sheet:not(.is-preview) input.blank:hover, .kc-sheet:not(.is-preview) .kc-head-field:hover { background-color: rgb(36 111 56 / .05); }
 }
-.kc-sheet .kc-editing .f-answer.has-focus, .kc-sheet .kc-editing .f-answer:focus-within, .kc-sheet input.blank:focus, .kc-sheet .kc-head-field:focus { background-color: rgb(36 111 56 / .08); outline: none; }
+.kc-sheet .kc-editing.ProseMirror-focused .f-answer.has-focus, .kc-sheet input.blank:focus, .kc-sheet .kc-head-field:focus { background-color: rgb(36 111 56 / .08); outline: none; }
+/* And a 2px underline in the paper's ink on the line being written, so it stands out at a glance (WCAG 2.4.7). An
+   outline would cross the label above the line. Divided by --fit so it stays 2 screen pixels however far the page is
+   scaled down; screen only, so nothing of it prints */
+@media screen {
+  .kc-sheet:not(.is-preview) .kc-editing.ProseMirror-focused .f-answer.has-focus, .kc-sheet:not(.is-preview) input.blank:focus, .kc-sheet:not(.is-preview) .kc-head-field:focus { box-shadow: inset 0 calc(-2px / var(--fit)) 0 var(--brand); }
+}
 .kc-sheet .kc-head-field { cursor: text; border-radius: 2pt; }
 .kc-sheet .titles .filled .kc-head-field { min-height: 1.3em; padding: 0 2pt; text-align: center; }
 

@@ -4,7 +4,7 @@
 // it styles the PDF. Nothing here knows any one document: a new form or template, or a new kind of block, is handled by
 // the markup it produces and the node that reads it. Pipeline and rules: docs/design/documents.md.
 
-import { Node, Extension, mergeAttributes, StarterKit, TableKit, TaskList, TaskItem, Placeholder, TextSelection } from "./vendor/tiptap-3.35.2.min.js";
+import { Node, Extension, mergeAttributes, StarterKit, TableKit, TaskList, TaskItem, Placeholder, TextSelection, Plugin, PluginKey, Decoration, DecorationSet } from "./vendor/tiptap-3.35.2.min.js";
 
 const make = (tag, props = {}, kids = []) => {
   const el = Object.assign(document.createElement(tag), props);
@@ -230,11 +230,29 @@ const FieldKeys = Extension.create({
 });
 
 // Everything the editor knows: ordinary text from TipTap's kit, then neon1's blocks
+// The answer the caret is in carries has-focus, so css/fill.css can outline the field being written. Focus lands on the
+// editor as a whole, so :focus-within can't tell one answer from another (TipTap's Focus extension, in a few lines)
+const FocusedAnswer = Extension.create({
+  name: "focusedAnswer",
+  addProseMirrorPlugins: () => [new Plugin({
+    key: new PluginKey("focusedAnswer"),
+    props: {
+      decorations(state) {
+        const { $from } = state.selection;
+        for (let d = $from.depth; d > 0; d--) {
+          if ($from.node(d).type.name === "fieldAnswer") return DecorationSet.create(state.doc, [Decoration.node($from.before(d), $from.after(d), { class: "has-focus" })]);
+        }
+        return DecorationSet.empty;
+      },
+    },
+  })],
+});
+
 export const extensions = () => [
   StarterKit.configure({ heading: { levels: [2, 3, 4] }, codeBlock: false, link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: null } } }),
   TableKit.configure({ table: { resizable: false, renderWrapper: false, View: null } }),
   TaskList,
   TaskItem.configure({ nested: true, HTMLAttributes: { class: "task" } }),
   Placeholder.configure({ includeChildren: true, showOnlyCurrent: false, placeholder: ({ node }) => (node.type.name === "fieldLabel" ? "Label" : node.type.name === "signParty" ? "Party" : "") }),
-  Classes, Callout, Signoff, Fields, Field, FieldLabel, FieldAnswer, SignBlocks, Sign, SignParty, Blank, FieldKeys,
+  Classes, Callout, Signoff, Fields, Field, FieldLabel, FieldAnswer, SignBlocks, Sign, SignParty, Blank, FieldKeys, FocusedAnswer,
 ];
