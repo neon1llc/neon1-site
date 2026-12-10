@@ -115,7 +115,7 @@ function serviceCard(s) {
     ...facts,
     `              <dt>Related work</dt><dd>${inline(d.card_related)}</dd>`,
     `            </dl>`,
-    `            <p class="svc-next"><a href="/knowledge/guides/${d.id.replace(/^guides-/, "")}/">Full description</a><span class="sep" aria-hidden="true">\\</span><a href="/#contact" data-view="contact">${esc(d.card_cta)}</a></p>`,
+    `            <p class="svc-next"><a href="/knowledge/services/${d.id.replace(/^(guides-use-case-|services-)/, "")}/">Full description</a><span class="sep" aria-hidden="true">\\</span><a href="/#contact" data-view="contact">${esc(d.card_cta)}</a></p>`,
     `          </template>`,
     `        </article>`,
   ].join("\n")

@@ -415,6 +415,9 @@ const RETIRED = {
   "neo/motifs": null,
   // Merged into another page: a value that starts with "/" is an address on this site
   "guides/outline-a-project": "/knowledge/guides/free-accounts/#what-to-write",
+  // The service pages moved to their own shelf
+  ...Object.fromEntries(["cloud", "custom-software", "modernization", "networks", "security-awareness", "security-readiness",
+    "tech-support", "workflows"].map((n) => [`guides/use-case-${n}`, `/knowledge/services/${n}/`])),
   ...Object.fromEntries(["code-style", "customers", "design-and-accessibility", "development",
     "discovery-and-delivery", "documentation", "measurement", "operating-principles", "outreach", "partners",
     "reliability-and-recovery", "security-and-data", "technology-decisions", "testing-and-review", "version-control",
