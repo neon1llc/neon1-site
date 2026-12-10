@@ -25,7 +25,8 @@ const make = (tag, props = {}, kids = []) => {
   for (const k of kids) el.append(k);
   return el;
 };
-const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+// vb crops a button icon to its ink (stroke included), so the button's padding is the space you see on both sides
+const icon = (d, vb = "0 0 24 24") => `<svg viewBox="${vb}" aria-hidden="true"><path d="${d}"/></svg>`;
 const today = () => new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
 if (sheet && body && actions) {
@@ -151,7 +152,7 @@ if (sheet && body && actions) {
     "|",
     { id: "bold", label: "Bold", run: (c) => c.toggleBold(), on: ["bold"] },
     { id: "italic", label: "Italic", run: (c) => c.toggleItalic(), on: ["italic"] },
-    { id: "link", label: "Link", on: ["link"], run: (c) => {
+    { id: "link", label: "Add link", on: ["link"], run: (c) => {
       const href = prompt("Link address", editor.getAttributes("link").href ?? "");
       if (href === null) return c;
       return href.trim() ? c.extendMarkRange("link").setLink({ href: href.trim() }) : c.extendMarkRange("link").unsetLink();
@@ -219,8 +220,8 @@ if (sheet && body && actions) {
   const blankHref = blankLink?.getAttribute("href");
   const DOWN = "M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14";
   const EYE = "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z";
-  const save = make("button", { type: "button", className: "btn btn-primary", innerHTML: `${icon(DOWN)}Save as PDF` });
-  const pv = make("button", { type: "button", className: "btn btn-outline", innerHTML: `${icon(EYE)}<span>Preview</span>` });
+  const save = make("button", { type: "button", className: "btn btn-primary", innerHTML: `${icon(DOWN, "4 0 16 24")}Save as PDF` });
+  const pv = make("button", { type: "button", className: "btn btn-outline", innerHTML: `${icon(EYE, "1 0 22 24")}<span>Preview</span>` });
   pv.setAttribute("aria-pressed", "false");
   const blank = make("a", { className: "btn btn-ghost kc-blank", href: blankHref ?? "#", textContent: "Blank PDF" });
   blank.setAttribute("download", "");

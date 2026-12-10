@@ -98,6 +98,8 @@ A link that stays in the product is underlined thinly at 55% of its color and ta
 2. If the scale really lacks a step, add it here, in `shared/neon1.css`, and say why in the commit.
 3. A one-off size gets a comment on that line naming the reason. A reviewer should be able to find every exception by searching for the comment.
 
+One standing exception: a Knowledge Center form or template page draws its printed pages (`.kc-sheet`, `knowledge/sheet.css` and `css/fill.css`), set in points and inches so the page you write on is the PDF you save. Its sizes are print measures (8pt reads as 10.7px), not screen steps, so a measured audit's off-token findings inside `.kc-sheet` are expected.
+
 ## Depth
 
 "Start wherever you are" under services (`.start`) is four ruled rows, not cards: a situation and the usual first engagement from it. From Softeq (softeq.com) the site takes three content ideas and none of its look: taking work on at any stage, named engagement models each with when to choose it (the Knowledge Center's Ways to engage page, from neon1's own five), and case studies that state the engagement and open with highlight facts (`.case-facts`, the Knowledge Center's Engagement and Highlights facts). Its industry pages, logo walls, review carousels, and office lists were left out.

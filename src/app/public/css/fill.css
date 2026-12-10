@@ -171,6 +171,8 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 
 /* ---- Actions: the filled PDF and its preview lead; the example, the blank PDF, and starting over stay quiet ---- */
 .kc-actions.kc-actions-fill { align-items: center; }
+/* Its icons are cropped to their ink (fill.js), so they take the width their viewBox gives at the 18px height */
+.kc-actions.kc-actions-fill .btn svg { width: auto; }
 .kc-actions-quiet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); margin-left: auto; }
 .kc-actions.kc-actions-fill .btn.btn-ghost { padding: 0 var(--sp-3); background: transparent; border-color: transparent; color: var(--brand); }
 .kc-actions.kc-actions-fill .btn.btn-ghost:hover { background: rgb(var(--brand-rgb) / .06); border-color: transparent; }
