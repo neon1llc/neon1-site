@@ -613,6 +613,7 @@ li:has(.blank ~ .blank) .blank:not(.blank-line) {
 .sign-blocks { display: grid; grid-template-columns: 1fr 1fr; gap: 28pt; margin: 10pt 0 14pt; break-inside: avoid; }
 .sign { display: flex; flex-direction: column; gap: 12pt; }
 .sign-party { margin: 0; font-weight: 700; padding-bottom: 3pt; border-bottom: 1.25pt solid var(--brand); color: var(--brand); }
-td .blank-line { min-width: 0.9in; height: 18pt; }
+/* A blank alone in a cell sits on the row's text line, as one in a sentence does, so a column of them lines up */
+td .blank-line { display: inline-block; min-width: 0.9in; height: 1.05em; vertical-align: -0.25em; }
 .sign .f { flex: none; }
 .fields > .f-short:only-child { flex: 0 1 2.4in; }

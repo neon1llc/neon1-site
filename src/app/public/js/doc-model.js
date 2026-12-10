@@ -23,7 +23,8 @@ export function fromPage(root) {
   for (const f of doc.querySelectorAll(".f")) {
     const lines = Math.max(1, f.querySelectorAll(".f-line").length);
     const out = make("div", { className: "f", innerHTML: `<span class="f-label">${f.querySelector(".f-label")?.innerHTML ?? ""}</span><span class="f-answer">${f.querySelector(".f-filled")?.innerHTML ?? ""}</span>` });
-    out.dataset.lines = String(f.classList.contains("f-area") ? Math.max(lines, 3) : lines);
+    // As many lines as print, so the page breaks where the PDF's do; an answer that runs longer adds lines
+    out.dataset.lines = String(lines);
     out.dataset.kind = [...f.classList].filter((c) => c !== "f").join(" ");
     f.replaceWith(out);
   }

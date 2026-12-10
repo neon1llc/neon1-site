@@ -67,11 +67,13 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 .kc-sheet .f[data-lines="5"] { --lines: 5; }
 .kc-sheet .f[data-lines="6"], .kc-sheet .f[data-lines="7"], .kc-sheet .f[data-lines="8"] { --lines: 6; }
 .kc-sheet .f-sig { --row: 34pt; }
-/* Each row of writing is a line box 4pt taller than the printed line, with the 4pt above it: the answer starts 4pt up,
+/* Each row of writing is a line box 4pt taller than the printed line, with the 4pt above it: the answer starts 4pt up
+   (and its line's thickness, which the last row's line box leaves no room for),
    into the label's gap, so it takes exactly the printed lines' height and the page breaks where the PDF's do */
 .kc-sheet .kc-editing .f-answer {
-  min-height: calc(var(--lines) * (var(--row) + 4pt));
-  margin-top: -4pt;
+  box-sizing: border-box;
+  min-height: calc(var(--lines) * (var(--row) + 4pt) + var(--hair));
+  margin-top: calc(-4pt - var(--hair));
   padding: 0 0 0 1pt;
   line-height: calc(var(--row) + 4pt);
   /* At least a screen pixel thick once scaled, so a line never vanishes on a small screen */
@@ -99,9 +101,24 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
   field-sizing: content;
 }
 .kc-sheet input.blank.blank-line { field-sizing: fixed; }
+/* Sized as print sizes it: the border inside the height (print.css sets border-box), the box's bottom on the text's
+   bottom, as an empty printed blank's is, not the input's own text baseline */
+.kc-sheet input.blank { box-sizing: border-box; vertical-align: text-bottom; }
+/* A blank in a sentence takes presses a little above its line too: padding reaches up into the gap to the line above
+   and the margin takes it back, so nothing moves and only the line's own box shows. The narrowest gap between two
+   blanks in any form is 3pt, so one never covers another. A whole-line blank is already a line tall */
+.kc-sheet input.blank:not(.blank-line) {
+  --reach: 2.5pt;
+  height: calc(1.05em + var(--reach));
+  padding-top: var(--reach);
+  margin-top: calc(-1 * var(--reach));
+  background-clip: content-box;
+}
+html.kc-printing .kc-sheet input.blank:not(.blank-line) { --reach: 0px; }
 /* The editor's markers around a whole-line blank would add empty lines beside it */
 .kc-sheet :has(> input.blank-line) > :is(br.ProseMirror-trailingBreak, img.ProseMirror-separator) { display: none !important; }
-.kc-sheet td input.blank { min-width: 0; }
+/* A blank in a table cell is the printed 0.9in line, never wider than its cell */
+.kc-sheet td input.blank { min-width: 0.9in; max-width: 100%; }
 .kc-sheet input.blank:focus { outline: none; border-bottom-color: #246F38; }
 
 /* Checklists: the printed box is the checkbox */

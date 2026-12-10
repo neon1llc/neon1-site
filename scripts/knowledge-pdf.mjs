@@ -90,10 +90,10 @@ for (const d of docs) {
     outline: true,
   })
   let pdf = await print()
-  // The estimate can miss a page that spills over; a spilled page is nearly empty, so try the snug setting and
-  // keep it when it prints on fewer pages
+  // The estimate can miss a page that spills over or comes up short, so try the snug setting on any document past
+  // one page and keep it when it prints on fewer pages. The site's pages (js/sheet.js) make the same try
   const n = pageCount(pdf)
-  if (!plan.snug && n > 1 && (n > plan.pages || plan.last < 0.25)) {
+  if (!plan.snug && n > 1) {
     await page.evaluate(paginate, { H: PAGE_H, snug: true })
     const tight = await print()
     if (pageCount(tight) < n) pdf = tight

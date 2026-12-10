@@ -136,11 +136,12 @@ const moveByClass = (sheet) => (pushes) => {
 
 export function paginate(sheet, { move, gap = sheet.closest(".kc-printing") ? 0 : GAP } = {}) {
   const apply = move ?? moveByClass(sheet);
-  // Still a few lines over: set the document a little snugger (print.css body.snug, here .kc-sheet.snug) and keep
-  // that only when it saves a page, as the printer does
+  // Set the document a little snugger (print.css body.snug, here .kc-sheet.snug) and keep that only when it saves a
+  // page, as the printer does. The printer also tries it when its real page count beats its estimate, which happens
+  // here whenever pages break between blocks rather than through them, so this tries it on any document of 2 pages up
   sheet.classList.remove("snug");
   const loose = guarded(sheet, gap, current(sheet));
-  if (loose.pages >= 2 && loose.last < 0.25) {
+  if (loose.pages >= 2) {
     sheet.classList.add("snug");
     if (guarded(sheet, gap, current(sheet)).pages >= loose.pages) sheet.classList.remove("snug");
   }

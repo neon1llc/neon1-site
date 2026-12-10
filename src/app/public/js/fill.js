@@ -25,8 +25,12 @@ const make = (tag, props = {}, kids = []) => {
   for (const k of kids) el.append(k);
   return el;
 };
-// vb crops a button icon to its ink (stroke included), so the button's padding is the space you see on both sides
-const icon = (d, vb = "0 0 24 24") => `<svg viewBox="${vb}" aria-hidden="true"><path d="${d}"/></svg>`;
+// vb crops a button icon to its ink (stroke included), so the button's padding is the space you see on both sides. An
+// unpainted box fills the crop, so the icon's geometry is its ink too, as a layout or a measure reads it
+const icon = (d, vb = "0 0 24 24") => {
+  const [x, y, w, h] = vb.split(" ");
+  return `<svg viewBox="${vb}" aria-hidden="true"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="none"/><path d="${d}"/></svg>`;
+};
 const today = () => new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
 if (sheet && body && actions) {
