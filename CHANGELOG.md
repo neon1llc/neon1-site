@@ -5,7 +5,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 ### Added
-- On a phone the seven service cards collect into a deck: each pins under the bar one title below the last, so every title stays in view while the newest card is whole. Four other treatments (rail, spotlight, fold, chips) are built for comparison and documented with the catalog in `docs/design/motion.md`.
+- On a phone the seven service cards are a wheel you spin with a finger. The arrow under it unrolls the wheel into the full list, the cards swinging into place, and rolls it back up to the first service. Reduced motion and short or wide screens show the plain list.
 - A 1NEON screen opens across the whole page from a press, Enter, or the new button between the arrows: swipe or arrow between the five, double press or pinch to zoom, and Esc, Back, close, or a press to leave.
 - `docs/design/motion.md`: 22 group-motion patterns with sources, browser support, and five phone studies.
 - Under services, "Start wherever you are": four situations and the usual first engagement from each, with a link to the new Ways to engage page in the Knowledge Center. Contact links it too.

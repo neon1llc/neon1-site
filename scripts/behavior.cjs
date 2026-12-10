@@ -259,7 +259,8 @@ check("browser", "services: one column on a phone, two mid, three wide; a link t
   const phone = await open({ reducedMotion: "no-preference", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   try {
     await phone.page.waitForLoadState("load");
-    const cols = await phone.page.evaluate(() => getComputedStyle(document.getElementById("svc-rail")).gridTemplateColumns.split(" ").length);
+    // With motion a phone's services are the wheel (checked below); its list underneath is one column
+    const cols = await phone.page.evaluate(() => { const g = document.getElementById("svc-rail"); return g.dataset.svcLive === "wheel" ? 1 : getComputedStyle(g).gridTemplateColumns.split(" ").length; });
     expect(cols === 1, "a phone's services are not one column", cols);
     // A link to one service, as the Knowledge Center and case panels write them
     await phone.page.evaluate(() => { const a = Object.assign(document.createElement("a"), { href: "#service-support", textContent: "support" }); document.querySelector("#work").append(a); a.click(); });
@@ -571,34 +572,55 @@ check("browser", "1NEON screens: a press on the current screen opens it across t
   } finally { await context.close(); }
 });
 
-// ---- Services on a phone: the cards collect into a deck of titles (css/svc-motion.css, "stack") ----
-check("browser", "services: on a phone the cards pin under the bar one title below the last, every title stays readable, a card still opens its details, and a short screen or a wide one keeps the plain layout", async () => {
-  const { page, context, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+// ---- Services on a phone: a wheel the finger spins, and an arrow that unrolls it into the list and rolls it back (css/svc-motion.css) ----
+check("browser", "services: on a phone the cards are a wheel with the first service in front, a side card comes to the front before it opens, the arrow unrolls the list and rolls it back to the first service, and reduced motion, a short screen or a wide one keep the plain list", async () => {
+  const { page, context, errors } = await open({ reducedMotion: "no-preference", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   try {
-    const read = () => page.evaluate(() => {
-      const bar = document.querySelector(".n1-bar").getBoundingClientRect().bottom;
-      return { live: document.querySelector("#svc-rail").hasAttribute("data-svc-live"), bar, cards: [...document.querySelectorAll("#svc-rail > .svc")].map((c) => { const r = c.getBoundingClientRect(), h = c.querySelector("h3").getBoundingClientRect(); return { top: r.top, bottom: r.bottom, title: [h.top, h.bottom] }; }) };
+    const state = () => page.evaluate(() => {
+      const g = document.querySelector("#svc-rail"), t = document.querySelector(".svc-turn"), bar = document.querySelector(".n1-bar").getBoundingClientRect().bottom;
+      const cards = [...g.querySelectorAll(":scope > .svc")].map((c) => { const r = c.getBoundingClientRect(); return { id: c.id, top: r.top, bottom: r.bottom, mid: (r.top + r.bottom) / 2, o: +getComputedStyle(c).opacity }; });
+      const gr = g.getBoundingClientRect();
+      return { live: g.dataset.svcLive, open: t?.getAttribute("aria-expanded"), bar, mid: (gr.top + gr.bottom) / 2, cards, section: document.querySelector("#services").getBoundingClientRect().top };
     });
-    await page.evaluate(() => { const last = document.querySelector("#svc-rail > .svc:last-child"); scrollTo({ top: last.offsetTop + last.offsetParent.getBoundingClientRect().top + scrollY - 200, behavior: "instant" }); });
-    await page.evaluate(() => { const g = document.querySelector("#svc-rail"); scrollTo({ top: g.getBoundingClientRect().bottom + scrollY - innerHeight + 40, behavior: "instant" }); });
+    const front = (s) => s.cards.reduce((a, c) => (c.o > a.o ? c : a)).id;
+    await page.evaluate(() => { const g = document.querySelector("#svc-rail"); scrollTo({ top: g.getBoundingClientRect().top + scrollY - 160, behavior: "instant" }); });
     await page.waitForTimeout(400);
-    const s = await read();
-    expect(s.live, "the deck is not on at 390x844");
-    const tops = s.cards.map((c) => c.top);
-    expect(tops.every((t, i) => t > s.bar && (i === 0 || t > tops[i - 1] + 20)), "the pinned cards do not step down under the bar", tops);
-    expect(s.cards.every((c, i) => i === s.cards.length - 1 || c.title[1] <= s.cards[i + 1].top + 1), "a title is covered by the next card", s.cards);
-    expect(s.cards.at(-1).bottom <= 844, "the last card does not end inside the screen", s.cards.at(-1));
-    await page.locator("#svc-rail > .svc").nth(2).locator(".open").tap();
+    let s = await state();
+    expect(s.live === "wheel" && s.open === "false", "the wheel is not on at 390x844", s.live);
+    expect(front(s) === "service-software", "the first service is not in front", front(s));
+    // A side card comes to the front first; only the front one opens
+    await page.locator("#service-workflow").tap({ position: { x: 40, y: 20 }, force: true });
+    await page.waitForTimeout(600);
+    s = await state();
+    expect(front(s) === "service-workflow" && (await page.evaluate(() => document.querySelector("#caseLayer").hidden)), "a side card opened or did not come to the front", front(s));
+    await page.locator("#service-workflow .open").tap();
     await page.waitForTimeout(900);
-    expect(await page.evaluate(() => !document.querySelector("#caseLayer").hidden && document.querySelector("#casePanelTitle").textContent === "Cloud, DevOps, and AI"), "a pinned card's button did not open its details");
+    expect(await page.evaluate(() => !document.querySelector("#caseLayer").hidden && document.querySelector("#casePanelTitle").textContent === "Workflow automation"), "the front card's button did not open its details");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(600);
+    // Unroll: the list, in order, the first card under the bar
+    await page.locator(".svc-turn").tap();
+    await page.waitForTimeout(3200);
+    s = await state();
+    expect(s.live === "list" && s.open === "true", "the arrow did not unroll the list", s.live);
+    expect(s.cards.every((c, i) => i === 0 || c.top >= s.cards[i - 1].bottom - 1), "the unrolled cards overlap or are out of order", s.cards.map((c) => [c.top, c.bottom]));
+    expect(s.cards[0].top >= s.bar - 1 && s.cards[0].top < 400, "the first service is not in sight under the bar", s.cards[0].top);
+    // Roll back: the page returns to the section and the wheel stops on the first service
+    await page.locator(".svc-turn").scrollIntoViewIfNeeded();
+    await page.locator(".svc-turn").tap();
+    await page.waitForTimeout(5200);
+    s = await state();
+    expect(s.live === "wheel" && s.open === "false", "the arrow did not roll the wheel back", s.live);
+    expect(Math.abs(s.section - s.bar) < 24, "the page did not return to the services heading", [s.section, s.bar]);
+    expect(front(s) === "service-software", "the wheel did not stop on the first service", front(s));
     expect(!errors.length, "the page logged errors", errors);
   } finally { await context.close(); }
-  for (const viewport of [{ width: 844, height: 390 }, { width: 1366, height: 900 }]) {
-    const { page, context } = await open({ viewport });
+  for (const options of [{ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, { reducedMotion: "no-preference", viewport: { width: 844, height: 390 } }, { reducedMotion: "no-preference", viewport: { width: 1366, height: 900 } }]) {
+    const { page, context } = await open(options);
     try {
-      await page.waitForTimeout(300);
-      const pinned = await page.evaluate(() => [...document.querySelectorAll("#svc-rail > .svc")].some((c) => getComputedStyle(c).position === "sticky"));
-      expect(!pinned, `the cards pin at ${viewport.width}x${viewport.height}`);
+      await page.waitForLoadState("load");
+      const on = await page.evaluate(() => [document.querySelector("#svc-rail").hasAttribute("data-svc-live"), !!document.querySelector(".svc-turn")]);
+      expect(!on[0] && !on[1], `the wheel or its arrow is on at ${options.viewport.width}x${options.viewport.height}${options.reducedMotion ? "" : " with reduced motion"}`, on);
     } finally { await context.close(); }
   }
 });
@@ -726,8 +748,9 @@ for (const [label, options] of [["wide", {}], ["phone", { viewport: { width: 390
     const { page, context, errors } = await open({ reducedMotion: "no-preference", ...options }, "/#services");
     try {
       await page.waitForTimeout(1500);
-      await page.locator("[data-case=service-workflow]").click();
-      await page.waitForTimeout(700);
+      // On a phone's wheel a card off to the side comes to the front on the first tap and opens on the next
+      const tapOpen = async () => { await page.locator("[data-case=service-workflow]").click(); await page.waitForTimeout(700); if (!(await caseState(page)).open) { await page.locator("[data-case=service-workflow]").click(); await page.waitForTimeout(700); } };
+      await tapOpen();
       expect((await caseState(page)).open, "the service card did not open");
       await page.locator('.case-panel a[href="/#contact"]').click();
       await page.waitForTimeout(2200);
@@ -735,8 +758,7 @@ for (const [label, options] of [["wide", {}], ["phone", { viewport: { width: 390
       expect(!s.open && !s.locked && inContact, "the card stayed over the page, or the page didn't reach contact", { s, inContact });
       await page.locator("[data-case=service-workflow]").evaluate((b) => b.scrollIntoView({ block: "center", behavior: "instant" }));
       await page.waitForTimeout(800);
-      await page.locator("[data-case=service-workflow]").click();
-      await page.waitForTimeout(700);
+      await tapOpen();
       await page.locator('.case-panel a[href^="/knowledge/"]').first().click();
       await page.waitForURL(/\/knowledge\//);
       await page.waitForTimeout(800);

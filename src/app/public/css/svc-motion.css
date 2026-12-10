@@ -1,56 +1,23 @@
-/* src/app/public/css/svc-motion.css - How the seven service cards behave as a group on a phone (docs/design/motion.md).
-   .svc-grid[data-svc-motion] names the treatment; wider screens keep the grid in css/site.css. Without this file, or
-   without js/svc-motion.js, the cards are the plain one-column list. The landing uses "stack". */
-
-/* ---- stack: each card pins under the bar just below the title of the one before, so the seven collect into a deck of
-   titles with the newest card whole (after sticky stacking cards, catalog 2). js/svc-motion.js measures each title for
-   --at and turns the deck on only where the whole of it fits the screen ---- */
-@media (max-width: 640px) {
-  .svc-grid[data-svc-motion="stack"][data-svc-live] { gap: var(--sp-6); padding-bottom: var(--sp-7); }
-  .svc-grid[data-svc-motion="stack"][data-svc-live] > .svc { position: sticky; top: calc(env(safe-area-inset-top) + 64px + var(--sp-3) + var(--at, 0px)); padding-block: var(--sp-3) var(--sp-4); box-shadow: var(--lift-1); }
-  .svc-grid[data-svc-motion="stack"][data-svc-live] > .svc .open { top: var(--sp-2); }
-}
+/* src/app/public/css/svc-motion.css - The service cards on a phone: a wheel that unrolls into the list (docs/design/motion.md).
+   js/svc-motion.js sets data-svc-live on .svc-grid to "wheel" or "list" and places the cards; wider screens keep the grid
+   in css/site.css. Without the script, with reduced motion, or on a screen too short for the wheel, the cards are the
+   plain one-column list and the arrow is absent. */
 
 @media (max-width: 640px) {
-  /* ---- rail: one card centered with the next one peeking, native sideways scroll that snaps (catalog 3). The dots
-     come from js/svc-motion.js and reuse the screenshots' dots ---- */
-  .svc-grid[data-svc-motion="rail"] { display: flex; gap: var(--sp-3); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
-    margin-inline: calc(50% - 50vw); padding: var(--sp-2) 9vw var(--sp-5); }
-  .svc-grid[data-svc-motion="rail"]::-webkit-scrollbar { display: none; }
-  .svc-grid[data-svc-motion="rail"] > .svc { flex: 0 0 82vw; scroll-snap-align: center; }
-  .svc-dots { display: flex; justify-content: center; gap: var(--sp-1); margin-top: calc(-1 * var(--sp-3)); }
+  /* The wheel: the cards sit on a drum the script turns, the middle one whole and its neighbours leaning away. The
+     finger turns the drum, so the page scrolls from the heading above it and the arrow below it */
+  .svc-grid[data-svc-live="wheel"] { display: block; position: relative; height: var(--wheel-h); touch-action: none; user-select: none; -webkit-user-select: none;
+    -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
+  .svc-grid[data-svc-live="wheel"] > .svc { position: absolute; inset: 50% 0 auto; margin: 0; will-change: transform, opacity; }
+  /* While the script moves the cards, nothing else animates them */
+  .svc-grid:is([data-svc-live="wheel"], [data-svc-busy]) > .svc { transition: none !important; animation: none !important; }
+  .svc-grid[data-svc-busy] { touch-action: none; }
+  /* The tilted cards stay under the fixed bar: WebKit otherwise paints 3D-turned layers over it */
+  .svc-grid:is([data-svc-live="wheel"], [data-svc-busy]) { isolation: isolate; transform: translateZ(0); }
+  .svc-grid[data-svc-busy] > .svc { will-change: transform, opacity; }
 
-  /* ---- spot: the plain list, with the cards near the middle of the screen whole and the rest drawn back (catalog 18).
-     Scroll-driven, so it only exists where the browser links an animation to scroll ---- */
-  .svc-grid[data-svc-motion="spot"] { gap: var(--sp-3); }
-
-  /* ---- fold: seven titles; one opens in place to its line and when it fits (catalog 4) ---- */
-  .svc-grid[data-svc-motion="fold"] { gap: 0; border-top: 1px solid var(--line); }
-  .svc-grid[data-svc-motion="fold"] > .svc { padding: var(--sp-4) 0; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; }
-  .svc-grid[data-svc-motion="fold"] > .svc h3 { margin: 0; }
-  .svc-grid[data-svc-motion="fold"] > .svc .open { top: var(--sp-3); right: 0; }
-  .svc-grid[data-svc-motion="fold"] > .svc .open svg { transition: rotate var(--t-base) var(--ease); }
-  .svc-grid[data-svc-motion="fold"] > .svc:not(.is-open) .open svg { rotate: 135deg; }
-  .svc-grid[data-svc-motion="fold"] > .svc:not(.is-open) > :is(.svc-line, .svc-cue) { display: none; }
-  .svc-grid[data-svc-motion="fold"] > .svc.is-open > .svc-line { margin-top: var(--sp-2); }
-  .svc-grid[data-svc-motion="fold"] > .svc.is-open > .svc-when { display: block; }
-  .svc-grid[data-svc-motion="fold"] > .svc.is-open > :is(.svc-line, .svc-when, .svc-cue) { transition: opacity var(--t-base) var(--ease), translate var(--t-base) var(--ease); }
-  @starting-style { .svc-grid[data-svc-motion="fold"] > .svc.is-open > :is(.svc-line, .svc-when, .svc-cue) { opacity: 0; translate: 0 calc(-1 * var(--sp-2)); } }
-
-  /* ---- chips: seven names to pick from and one card that changes (catalog 6 and 21) ---- */
-  .svc-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-4); }
-  .svc-chips .chip { min-height: 44px; padding-inline: var(--sp-3); font-size: var(--fs-sm); }
-  .svc-grid[data-svc-motion="chips"] > .svc { view-transition-name: svc-card; }
-  .svc-grid[data-svc-motion="chips"] > .svc.is-off { display: none; }
+  /* The arrow under the cards: up while they are a wheel, down while they are the list */
+  .svc-turn-row { display: flex; justify-content: center; margin-top: var(--sp-4); }
+  .svc-turn .arr { rotate: var(--turn, 90deg); top: 0; }
 }
-@media (min-width: 640.02px) { .svc-dots, .svc-chips { display: none; } }
-
-@supports (animation-timeline: view()) {
-  @media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
-    :root:not([data-motion="off"]) .svc-grid[data-svc-motion="spot"] > .svc { animation: svc-spot linear both; animation-timeline: view(block); }
-    :root:not([data-motion="off"]) .svc-grid[data-svc-motion="rail"] > .svc { animation: svc-near linear both; animation-timeline: view(inline); }
-  }
-}
-@keyframes svc-spot { 0%, 100% { opacity: .35; scale: .94; } 30%, 70% { opacity: 1; scale: 1; } }
-@keyframes svc-near { 0%, 100% { opacity: .4; scale: .96; } 40%, 60% { opacity: 1; scale: 1; } }
-@media print { .svc-grid[data-svc-motion] { display: grid; overflow: visible; margin-inline: 0; padding: 0; } .svc-grid[data-svc-motion] > .svc { position: static; animation: none; display: flex; } .svc-dots, .svc-chips { display: none; } }
+@media (min-width: 641px) { .svc-turn-row { display: none; } }
