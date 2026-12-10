@@ -311,7 +311,7 @@ function docPage(d) {
   const ld = [article, crumbs([["Knowledge center", `${SITE}${BASE}`], [shelf.label, `${SITE}${BASE}#${d.section}`], [d.title]])]
   // Forms and templates fill in on the page (js/fill.js): the text becomes fields, and Download PDF prints what was written
   const fillable = FILLABLE.has(d.type)
-  const filled = fillable ? main.replace('<div class="kc-text">', `<div class="kc-text" data-fill="${esc(d.id)}">`) : main
+  const filled = fillable ? main.replace('<div class="kc-text doc">', `<div class="kc-text doc" data-fill="${esc(d.id)}">`) : main
   return page({ title: `${d.title} · neon1 knowledge center`, description: d.summary, path: d.url, main: filled, kind: "doc", ld, ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/css/fill.css"] } : {}) })
 }
 const FILLABLE = new Set(["form", "template"])
