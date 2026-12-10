@@ -27,6 +27,10 @@ node neon1-brand.mjs one --art logo-horizontal --look sentinel --color sentinelg
 
 Each comes in every color in `brand.json` on transparent, and on each ground it reaches 3:1 contrast against, plus outlines and the Matrix glow. Formats are SVG, PNG at 2048, 1024, and 512, JPG on opaque grounds, and vector PDF on transparent. Each mark also gets a favicon folder: SVG that follows the browser's mode, ICO, tab PNGs with no ground, touch and app icons, and maskable icons.
 
+## Email
+
+Email can't use these files: mail apps strip SVG, and an image can't follow dark mode. 1NEON's `factmail.ts` draws the mark from HTML boxes instead, with `neon1-notify` carrying a copy, and `brand.json` records its numbers under `mail`. Each line is a 1px green core between 1/3px half-tone edges, which reads as the letters' weight on a 3x phone, with round ends like these files. Gmail drops negative margins and zero heights, so the mark is placed with table cells, padding and right-to-left overflow only. Check a change against a render that drops both before sending it.
+
 ## Prior art
 
 It follows [pwa-asset-generator](https://github.com/elegantapp/pwa-asset-generator) in rendering through Chromium, so files match what browsers draw; [favicons](https://github.com/itgalaxy/favicons) for the set of favicon and app icon files; [Style Dictionary](https://github.com/amzn/style-dictionary) in keeping one spec as the source that every output is built from; and Inkscape's object-to-path for outlining text, done here with [fontkit](https://github.com/foliojs/fontkit) (MIT) and [wawoff2](https://github.com/fontello/wawoff2) (MIT) reading the site's own WOFF2 files.

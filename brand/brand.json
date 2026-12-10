@@ -29,6 +29,11 @@
   },
   "looks": { "sentinel": { "style": "sentinel", "theme": "awake" }, "matrix": { "style": "matrix", "theme": "awake" } },
   "stacked": { "markShareOfWordmark": 0.51, "gapShareOfWordmarkHeight": 0.41 },
+  "mail": {
+    "about": "The neon1 mark in email is HTML boxes, not this file's paths, so dark mode recolors it with the text. Drawn by 1NEON's apps/api/src/lib/factmail.ts and copied in neon1-notify's lambda/email.mjs; Outlook for Windows gets mark.png. Sizes are CSS px.",
+    "pitch": 3, "height": 28, "core": 1, "edge": 0.333, "caps": "round",
+    "colors": { "light": "#035704", "lightEdge": "#81AB81", "dark": "#6FE36F", "darkEdge": "#428345" }
+  },
   "marks": {
     "neon1": {
       "dir": "neon1-icon", "name": "neon1", "outline": 0.78,
