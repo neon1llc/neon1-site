@@ -572,6 +572,25 @@ check("browser", "1NEON screens: a press on the current screen opens it across t
   } finally { await context.close(); }
 });
 
+// A phone's toolbar hides on the first scroll one way and comes back on the first scroll the other, changing only the window's height:
+// the page must not jump under the reader when it does (js/viewport.js holds --vh on touch screens until the width changes)
+check("browser", "phone: the toolbar hiding or showing (a height-only resize) does not move the page", async () => {
+  const { page, context, errors } = await open({ reducedMotion: "no-preference", viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+  try {
+    await page.waitForLoadState("load");
+    await page.waitForTimeout(4200); // past the landing's own first-seconds settling
+    await page.evaluate(() => scrollTo(0, document.querySelector("#services-h").getBoundingClientRect().top + scrollY - 200));
+    await page.waitForTimeout(300);
+    const at = () => page.evaluate(() => document.querySelector("#services-h").getBoundingClientRect().top);
+    const before = await at(), y0 = await page.evaluate(() => scrollY);
+    await page.setViewportSize({ width: 390, height: 744 });
+    await page.waitForTimeout(300);
+    const moved = Math.abs((await at()) - before);
+    expect(moved < 24, "the page moved when only the height changed", { moved, y0, y1: await page.evaluate(() => scrollY) });
+    expect(!errors.length, "the page logged errors", errors);
+  } finally { await context.close(); }
+});
+
 // ---- Services on a phone: a wheel the finger spins, and an arrow that unrolls it into the list and rolls it back (css/svc-motion.css) ----
 check("browser", "services: on a phone the cards are a wheel with the first service in front, a side card comes to the front before it opens, the arrow unrolls the list and rolls it back to the first service, and reduced motion, a short screen or a wide one keep the plain list", async () => {
   const { page, context, errors } = await open({ reducedMotion: "no-preference", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

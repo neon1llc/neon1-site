@@ -9,6 +9,7 @@
   // A phone's keyboard shrinks the visible height, which would shrink every view and shift the page under the field being typed in;
   // while a text field has focus the height holds, and it updates once focus leaves (a turned phone, which changes the width, still does)
   let width = innerWidth, timer = 0;
+  const coarse = matchMedia("(pointer: coarse)");
   const typing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|button|submit|reset|file|range|color|image)$/.test(a.type || ""); };
   const set = () => {
     // Pinch zoom shrinks the visible height only because the page is magnified
@@ -16,6 +17,10 @@
     const turned = innerWidth !== width;
     width = innerWidth;
     if (typing() && !turned && root.style.getPropertyValue("--vh")) return;
+    // A phone's toolbar hides on the first scroll one way and shows on the first scroll back, changing only the height. Following it
+    // grew the first screen and every view under it mid-scroll, and the page jumped by the toolbar's height each time, so on a touch
+    // screen the height holds until the width changes (a turned phone, or a resized split screen)
+    if (coarse.matches && !turned && root.style.getPropertyValue("--vh")) return;
     root.style.setProperty("--vh", (window.visualViewport ? visualViewport.height : innerHeight) + "px");
     root.style.setProperty("--sbw", Math.max(0, innerWidth - root.clientWidth) + "px");
   };

@@ -7,9 +7,7 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches || doc
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const lerp = (a, b, p) => a + (b - a) * p;
 const RAD = Math.PI / 180;
-// A drop that overshoots and settles, and the swing that dies away with it
-const spring = (u) => 1 - Math.exp(-5.2 * u) * Math.cos(9.5 * u);
-const sway = (u) => Math.exp(-4.2 * u) * Math.sin(11 * u);
+const smooth = (p) => p * p * (3 - 2 * p);
 
 function wheel(grid, cards) {
   const n = cards.length, step = 360 / n, section = grid.closest("section");
@@ -39,10 +37,11 @@ function wheel(grid, cards) {
     card.style.visibility = p.o < 0.01 ? "hidden" : "";
     card.style.zIndex = String(Math.round(100 * Math.cos(d * RAD)));
   });
-  const clear = () => cards.forEach((c) => { for (const k of ["transform", "opacity", "visibility", "zIndex", "transformOrigin"]) c.style[k] = ""; });
+  const clear = () => cards.forEach((c) => { for (const k of ["transform", "opacity", "visibility", "zIndex"]) c.style[k] = ""; });
 
   // Free spin: the speed the finger left it with, bleeding away, and no stop to settle on
-  const coast = (now) => {
+  const coast = () => {
+    const now = performance.now();
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     angle += speed * dt; speed *= Math.exp(-dt / tau);
     const done = Math.abs(speed) <= 3;
@@ -56,7 +55,7 @@ function wheel(grid, cards) {
   const run = (ms, frame) => new Promise((done) => {
     const t0 = performance.now();
     frame(0, 0); // the first pose now, so no frame shows the cards between two layouts
-    const go = (now) => { const p = clamp((now - t0) / ms); frame(p, now - t0); if (p < 1) requestAnimationFrame(go); else done(); };
+    const go = () => { const now = performance.now(), p = clamp((now - t0) / ms); frame(p, now - t0); if (p < 1) requestAnimationFrame(go); else done(); };
     requestAnimationFrame(go);
   });
   // Bring one card to the front, the short way round
@@ -71,88 +70,59 @@ function wheel(grid, cards) {
   const barH = () => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 64;
   // The list's own layout, read while the cards are in the flow
   const flow = () => ({ h: grid.offsetHeight, w: grid.offsetWidth, cards: cards.map((c) => ({ mid: c.offsetTop + c.offsetHeight / 2, h: c.offsetHeight })) });
-  // A card part-way between the drum (p 0) and its place in the list (p 1), hung by a corner so it can swing
-  const hang = (card, i, from, spot, p, swing, w) => {
-    const s = lerp(from.s, 1, p), left = i % 2 === 0;
-    card.style.transformOrigin = `${left ? 0 : 100}% 0`;
-    card.style.transform = `translate(${((left ? 1 : -1) * (1 - s) * w / 2).toFixed(1)}px, ${((H / 2 + from.y - spot.mid) * (1 - p) + (1 - s) * spot.h / 2).toFixed(1)}px) perspective(760px) rotateX(${(from.rx * (1 - p) + swing * 16).toFixed(2)}deg) rotate(${((left ? 1 : -1) * swing * 3.4).toFixed(2)}deg) scale(${s.toFixed(4)})`;
-    card.style.opacity = clamp(lerp(from.o, 1, p * 2.2)).toFixed(3);
-    card.style.visibility = "";
-    card.style.zIndex = String(n - i);
-    return spot.mid + spot.h / 2 + (H / 2 + from.y - spot.mid) * (1 - p);
-  };
   // A card in the list's flow, moved to y (its middle, in the grid) and turned like a card on the drum
   const place = (card, y, spot, p, z) => {
-    card.style.transformOrigin = "";
     card.style.transform = `translateY(${(y - spot.mid).toFixed(1)}px) perspective(760px) rotateX(${p.rx.toFixed(2)}deg) scale(${p.s.toFixed(4)})`;
     card.style.opacity = p.o.toFixed(3);
     card.style.visibility = p.o < 0.01 ? "hidden" : "";
     card.style.zIndex = String(z);
   };
-  // Where the belt leaves the drum: a card in view starts where it is, one round the back starts under the wheel
-  const start = (i) => { const d = i * step; return d <= 90 ? pose(d) : { ...pose(96), o: 0 }; };
+  // The belt is rigid and has one spool, the drum, which always turns into the page over its top as it winds. Cards still wound
+  // (k < 0, counted in cards from the spool) sit on the drum; the rest hang flat and straight below the spool line, the first service
+  // nearest it, so the list reads in order. The arrow under it rides below the lowest card
+  const T = 1250, K = 2.2, V = step * (n - 1) * K / (T / 1000); // the belt's run, its ease, and the drum's speed at its fast end
+  function belt(list, wound, spool) {
+    const m0 = list.cards[0].mid, w = Math.min(n - 1, Math.floor(wound)), next = Math.min(n - 1, w + 1);
+    const out = lerp(list.cards[w].mid, list.cards[next].mid, wound - w) - m0; // how much of the belt the drum holds
+    let low = H;
+    cards.forEach((card, i) => {
+      const k = i - wound, spot = list.cards[i];
+      if (k >= 0) { const y = spool + spot.mid - m0 - out; place(card, y, spot, { s: 1, rx: 0, o: 1 }, 100 + n - i); low = Math.max(low, y + spot.h / 2); }
+      else { const d = ((k * step - 180) % 360 + 360) % 360 - 180, q = pose(d); place(card, spool + q.y, spot, q, Math.round(100 * Math.cos(d * RAD))); }
+    });
+    grid.style.height = low.toFixed(1) + "px";
+  }
+  // The list as it lies in the page, read with the cards in its flow
+  const lay = () => { clear(); grid.setAttribute("data-svc-live", "list"); grid.setAttribute("data-svc-busy", ""); return flow(); };
 
-  // The arrow turns for exactly as long as the cards take
+  // Unrolling: the drum turns on downward, only as far as brings the last service to the front, gathering the belt's speed, then pays
+  // the belt out over its top, last service first, until the first service hangs at the top under the bar
   async function unroll() {
     mode = "busy"; halt(); dragged = false; hands = false;
     grid.setAttribute("data-svc-busy", "");
-    // Turn on downward, the way the belt will fall, only as far as brings the first service to the front: none at all when it is there
-    const from = angle, to = Math.floor(from / 360 + 1e-6) * 360, by = from - to, t1 = by < 0.5 ? 0 : clamp(by / 600, 0.12, 0.7) * 1000, t2 = 1350, T = t1 + t2;
-    const arrow = run(T, (p) => point(90 + 180 * (p * p * (3 - 2 * p))));
-    if (t1) await run(t1, (p) => { angle = lerp(from, to, p ** 1.7); draw(); });
-    angle = 0;
-    clear(); grid.setAttribute("data-svc-live", "list");
-    const list = flow();
-    grid.style.height = H + "px";
-    const above = cards.map((_, i) => (at(i) < 0 ? pose(at(i)) : null));
-    // The cut is above the first card: the page settles with it under the bar and the belt falls below it
-    const y0 = scrollY, top = barH();
-    const y1 = Math.max(0, y0 + grid.getBoundingClientRect().top + list.cards[0].mid - list.cards[0].h / 2 - top - 16);
-    await run(t2, (p, ms) => {
-      follow(lerp(y0, y1, 1 - (1 - clamp(p * 1.6)) ** 3));
-      // The arrow rides under the lowest card of the belt
-      let low = H;
-      cards.forEach((card, i) => {
-        const u = clamp((ms - i * 85) / (t2 - (n - 1) * 85));
-        // Not yet let go: a card still on the upper face fades where it sits, then comes off the bottom with the rest
-        if (u === 0 && above[i]) { hang(card, i, { ...above[i], o: above[i].o * clamp(1 - ms / 220) }, list.cards[i], 0, 0, list.w); return; }
-        low = Math.max(low, hang(card, i, start(i), list.cards[i], u === 1 ? 1 : spring(u), u === 1 ? 0 : sway(u), list.w));
-      });
-      grid.style.height = low.toFixed(1) + "px";
-    });
+    const end = (n - 1) * step, from = angle, to = end + Math.floor((from - end) / 360 + 1e-6) * 360, by = from - to;
+    const t1 = by < 0.5 ? 0 : (2 * by / V) * 1000; // even speed-up, so the drum reaches the belt's speed as the belt starts
+    const arrow = run(t1 + T, (p) => point(90 + 180 * smooth(p)));
+    if (t1) await run(t1, (p) => { angle = lerp(from, to, p * p); draw(); });
+    const list = lay(), m0 = list.cards[0].mid;
+    const y0 = scrollY, y1 = Math.max(0, y0 + grid.getBoundingClientRect().top + m0 - list.cards[0].h / 2 - barH() - 16);
+    await run(T, (p) => { const e = smooth(p); follow(lerp(y0, y1, e)); belt(list, (n - 1) * (1 - p) ** K, lerp(H / 2, m0, e)); });
     await arrow;
     clear(); grid.style.height = ""; grid.removeAttribute("data-svc-busy");
     mode = "list"; point(270); label();
   }
 
-  // Rolling up: the top of the list is a spool. The belt is pulled up onto it, card after card turning into the page over the top
-  // like a window shade, faster as it winds, and the drum's speed when the last card is on carries it round to the first service
+  // Rolling up: the same belt in reverse, first service first, faster as it winds, while the page returns to the heading; the drum's
+  // speed when the last card is on carries it once round to a stop on the first service
   async function rollUp() {
     mode = "busy"; hands = false;
-    const list = flow(), T = 1250, K = 2.2, y0 = scrollY, y1 = Math.max(0, y0 + section.getBoundingClientRect().top - barH());
-    grid.setAttribute("data-svc-busy", ""); grid.style.height = list.h + "px";
-    const m0 = list.cards[0].mid;
-    // How far down the belt the spool has wound, at w cards (w may fall between two cards)
-    const down = (w) => { const a = Math.min(n - 1, Math.floor(w)), b = Math.min(n - 1, a + 1); return lerp(list.cards[a].mid, list.cards[b].mid, w - a) - m0; };
-    await run(T, (p) => {
-      const e = p * p * (3 - 2 * p), wound = (n - 1) * p ** K, spool = lerp(m0, H / 2, e);
-      point(270 + 180 * e);
-      follow(lerp(y0, y1, e));
-      let low = H;
-      cards.forEach((card, i) => {
-        const k = i - wound, spot = list.cards[i];
-        if (k >= 0) { const y = spool + spot.mid - m0 - down(wound); place(card, y, spot, { s: 1, rx: 0, o: 1 }, 100 + n - i); low = Math.max(low, y + spot.h / 2); }
-        else { const d = ((k * step - 180) % 360 + 360) % 360 - 180, q = pose(d); place(card, spool + q.y, spot, q, Math.round(100 * Math.cos(d * RAD))); }
-      });
-      grid.style.height = low.toFixed(1) + "px";
-    });
+    const list = lay(), m0 = list.cards[0].mid, y0 = scrollY, y1 = Math.max(0, y0 + section.getBoundingClientRect().top - barH());
+    await run(T, (p) => { const e = smooth(p); point(270 + 180 * e); follow(lerp(y0, y1, e)); belt(list, (n - 1) * p ** K, lerp(m0, H / 2, e)); });
     clear(); grid.style.height = ""; grid.removeAttribute("data-svc-busy");
     grid.setAttribute("data-svc-live", "wheel");
     mode = "wheel"; point(90); label();
-    // The last card is on the drum at the front, turning at the belt's final speed; that speed coasts it on to the first service
     angle = (n - 1) * step; draw();
-    const v = step * (n - 1) * K / (T / 1000), aim = 720;
-    spin(v, aim, (aim - angle) / v);
+    spin(V, 720, (720 - angle) / V);
   }
 
   turn.addEventListener("click", () => { if (mode === "wheel") unroll(); else if (mode === "list") rollUp(); });
