@@ -11,7 +11,7 @@
   .svc-grid[data-svc-live="wheel"] > .svc { position: absolute; inset: 50% 0 auto; margin: 0; will-change: transform, opacity; }
   /* While the script moves the cards, nothing else animates them */
   .svc-grid:is([data-svc-live="wheel"], [data-svc-busy]) > .svc { transition: none !important; animation: none !important; }
-  .svc-grid[data-svc-busy] { touch-action: none; }
+  .svc-grid[data-svc-busy] { touch-action: none; align-content: start; } /* rows keep their height while the grid is taller than them */
   /* The tilted cards stay under the fixed bar: WebKit otherwise paints 3D-turned layers over it */
   .svc-grid:is([data-svc-live="wheel"], [data-svc-busy]) { isolation: isolate; transform: translateZ(0); }
   .svc-grid[data-svc-busy] > .svc { will-change: transform, opacity; }

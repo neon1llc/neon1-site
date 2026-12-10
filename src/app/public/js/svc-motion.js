@@ -51,6 +51,7 @@ function wheel(grid, cards) {
   const spin = (v) => { speed = v; cancelAnimationFrame(tick); last = performance.now(); tick = requestAnimationFrame(coast); };
   const run = (ms, frame) => new Promise((done) => {
     const t0 = performance.now();
+    frame(0, 0); // the first pose now, so no frame shows the cards between two layouts
     const go = (now) => { const p = clamp((now - t0) / ms); frame(p, now - t0); if (p < 1) requestAnimationFrame(go); else done(); };
     requestAnimationFrame(go);
   });
@@ -96,10 +97,10 @@ function wheel(grid, cards) {
       cards.forEach((card, i) => {
         const u = clamp((ms - i * 85) / (t2 - (n - 1) * 85));
         // Not yet let go: a card still on the upper face fades where it sits, then comes off the bottom with the rest
-        if (u === 0 && above[i]) { put(card, { ...above[i], o: above[i].o * clamp(1 - ms / 220) }); return; }
+        if (u === 0 && above[i]) { hang(card, i, { ...above[i], o: above[i].o * clamp(1 - ms / 220) }, list.cards[i], 0, 0, list.w); return; }
         low = Math.max(low, hang(card, i, start(i), list.cards[i], u === 1 ? 1 : spring(u), u === 1 ? 0 : sway(u), list.w));
       });
-      grid.style.height = Math.min(low, list.h + 24).toFixed(1) + "px";
+      grid.style.height = low.toFixed(1) + "px";
     });
     await arrow;
     clear(); grid.style.height = ""; grid.removeAttribute("data-svc-busy");
