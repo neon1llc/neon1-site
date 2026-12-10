@@ -360,4 +360,11 @@ test("the PDF engines share one token table: print.css :root matches shared/doc-
   for (const [k, v] of Object.entries(COLOR)) assert.equal(val(kebab(k)), v, `--${kebab(k)}`)
   for (const [k, v] of Object.entries(FS)) assert.equal(val(`fs-${k}`), `${v}pt`, `--fs-${k}`)
   for (const [k, v] of Object.entries(SP)) assert.equal(val(`sp-${k}`), `${v}pt`, `--sp-${k}`)
+  const pdf = readFileSync(new URL("../src/app/public/js/fill-pdf.js", import.meta.url), "utf8")
+  for (const [, group, name] of pdf.matchAll(/\b(COLOR|FS)\.([A-Za-z_]\w*)/g)) {
+    assert.ok(name in (group === "COLOR" ? COLOR : FS), `fill-pdf.js reads an unknown token: ${group}.${name}`)
+  }
 })
+
+// Keep browser coverage in the check target through the existing knowledge test entry point.
+await import("./kc-editor.test.mjs")
