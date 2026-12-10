@@ -6,6 +6,7 @@
 //   node neon1-brand.mjs one --art logo-horizontal --look sentinel --color sentinelgreen [--bg transparent]
 //        [--layout trim] [--format svg|png|jpg|pdf] [--size 1024] --out FILE
 //   node neon1-brand.mjs check            compares the drawn lockups with the live bar, pixel for pixel
+//   node neon1-brand.mjs sheet <dir>      redraws a set's contact sheet
 //
 // The wordmark is the site's: the bar is laid out by Chromium from the site's own CSS and fonts, each letter's
 // place is read from that layout, and the letters are drawn as outlines from the same font files. So a logo
@@ -294,7 +295,6 @@ async function cmdSet(out) {
   server.close();
   const put = (f, data) => { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, data, { flag: "wx" }); };
   let files = 0;
-  const sheet = [];
   for (const [key, a] of Object.entries(art)) {
     const dir = join(out, FOLDERS(key)), stem = STEM(key);
     let n = 0;
@@ -305,24 +305,37 @@ async function cmdSet(out) {
       if (opaque) put(join(dir, "jpg-1024", `${name}.jpg`), await r.png(svg, 1024, "jpeg"));
       else put(join(dir, "pdf", `${name}.pdf`), await r.pdf(svg));
       files += opaque ? 5 : 5; n++;
-      if (layout === (key.startsWith("icon-") ? "padded" : "trim")) sheet.push({ key, label: `${look.tag} on ${look.bg}`, file: join(dir, "png-512", `${name}.png`), dark: !opaque && (/matrixgreen|sentinelleaf|white|glow|dark/.test(look.tag)) });
     }
     if (key.startsWith("icon-")) await favicons(r, a.m, (f, d) => { put(join(dir, "favicon", f), d); files++; });
     console.log(`${FOLDERS(key)}: ${n} variants`);
   }
-  // Contact sheet: one layout of each artwork, every color and ground
-  const uri = (f) => "data:image/png;base64," + readFileSync(f).toString("base64");
-  let html = `<!doctype html><style>body{margin:0;padding:24px;width:1400px;background:#8a8f8a;font:11px system-ui}h2{margin:16px 0 8px;font-size:16px}section{display:flex;flex-wrap:wrap;gap:10px}figure{margin:0;width:160px}figure div{height:110px;display:grid;place-items:center}img{max-width:160px;max-height:110px}figcaption{margin-top:3px;word-break:break-word}</style>`;
-  for (const key of Object.keys(art)) {
-    html += `<h2>${art[key].title} · ${FOLDERS(key)}/</h2><section>`;
-    for (const t of sheet.filter((s) => s.key === key)) html += `<figure><div style="background:${t.dark ? "#333" : "#ddd"}"><img src="${uri(t.file)}"></div><figcaption>${t.label}</figcaption></figure>`;
-    html += "</section>";
-  }
-  await r.page.setViewportSize({ width: 1448, height: 800 });
-  await r.page.setContent(html);
-  put(join(out, "contact-sheet.png"), await r.page.screenshot({ fullPage: true }));
+  await contactSheet(r.page, out, put);
   await browser.close();
   console.log(`${files} files in ${out}`);
+}
+
+// Contact sheet: one layout of each artwork (padded icons, trimmed logos), every color and ground, read back from the set
+async function contactSheet(page, out, put) {
+  const { readdirSync } = await import("node:fs");
+  const uri = (f) => "data:image/png;base64," + readFileSync(f).toString("base64");
+  const light = new Set(["matrixgreen", "sentinelleaf", "white"]);
+  let html = `<!doctype html><style>body{margin:0;padding:24px;width:1400px;background:#8a8f8a;font:11px system-ui}h2{margin:16px 0 8px;font-size:16px}section{display:flex;flex-wrap:wrap;gap:10px}figure{margin:0;width:160px}figure div{height:110px;display:grid;place-items:center}img{max-width:160px;max-height:110px}figcaption{margin-top:3px;word-break:break-word}</style>`;
+  const dirs = [...Object.values(SPEC.marks).map((m) => m.dir), ...["wordmark", "logo-horizontal", "logo-stacked"].flatMap((k) => LOOKS.map((l) => FOLDERS(`${k}-${l}`)))];
+  for (const d of dirs) {
+    const png = join(out, d, "png-512");
+    if (!existsSync(png)) continue;
+    const layout = d.startsWith("neon1-logo/") || d.startsWith("neon1-wordmark/") ? "_trim_" : "_padded_";
+    html += `<h2>${d}/</h2><section>`;
+    for (const f of readdirSync(png).filter((f) => f.includes(layout)).sort()) {
+      const [tag, bg] = f.replace(/\.png$/, "").split(layout)[1].split("_on-");
+      const color = tag.split("-")[0], under = bg !== "transparent" ? "none" : light.has(color) || tag.includes("outlinewhite") || /glow|dark$/.test(tag) ? "#333" : "#ddd";
+      html += `<figure><div style="background:${under}"><img src="${uri(join(png, f))}"></div><figcaption>${tag} on ${bg}</figcaption></figure>`;
+    }
+    html += "</section>";
+  }
+  await page.setViewportSize({ width: 1448, height: 800 });
+  await page.setContent(html);
+  put(join(out, "contact-sheet.png"), await page.screenshot({ fullPage: true }));
 }
 
 // The site's own copies: tab and touch icons, the square logo for search and structured data, and the lockups PDFs and pages use.
@@ -454,6 +467,9 @@ async function cmdCheck() {
 }
 
 const [cmd, ...args] = process.argv.slice(2);
-const run = { set: () => cmdSet(args[0] || "out"), site: () => cmdSite(args[0]), one: () => cmdOne(args), check: cmdCheck }[cmd];
+const run = {
+  set: () => cmdSet(args[0] || "out"),
+  // Redraw only the contact sheet of a set already made
+  sheet: async () => { const b = await chromium.launch(), p = await b.newPage(); await contactSheet(p, resolve(args[0]), (f, d) => writeFileSync(f, d)); await b.close(); }, site: () => cmdSite(args[0]), one: () => cmdOne(args), check: cmdCheck }[cmd];
 if (!run) { console.error(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 9).join("\n").replace(/^\/\/ ?/gm, "")); process.exit(2); }
 run().catch((e) => { console.error(e); process.exit(1); });
