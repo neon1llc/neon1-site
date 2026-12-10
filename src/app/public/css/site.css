@@ -492,11 +492,16 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
    loop, Swiper's centered slides, and the peeking, dimmed neighbors on Apple's and Linear's product pages */
 /* A whole screen and its controls fit between the bar and the bottom of the small viewport, so a phone on its side shows all of one */
 .shots { --shot-w: min(720px, 76vw, max(13rem, (var(--vh, 100svh) - 64px - var(--sp-7) * 3 - var(--sp-6)) * 5 / 3)); position: relative; margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); }
-.shots-track { display: flex; gap: var(--sp-5); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; touch-action: pan-x pan-y;
-  padding: var(--sp-1) calc(50% - var(--shot-w) / 2) var(--sp-5); scrollbar-width: none;
+.shots-track { --shots-gap: var(--sp-5); display: flex; gap: var(--shots-gap); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; touch-action: pan-x pan-y;
+  padding: var(--sp-1) 0 var(--sp-5); scrollbar-width: none;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent);
   mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent); }
-@media (max-width: 640px) { .shots-track { gap: var(--sp-3); -webkit-mask-image: none; mask-image: none; } }
+/* Flex spacers center the end screens without computed, viewport-sized padding. Their fixed order keeps the infinite loop's parked
+   neighbor between a screen and the edge spacer. The gap is subtracted because flex gaps also sit between a spacer and its screen. */
+.shots-track::before, .shots-track::after { content: ""; flex: 0 0 max(0px, calc(50% - var(--shot-w) / 2 - var(--shots-gap))); }
+.shots-track::before { order: -2; }
+.shots-track::after { order: 2; }
+@media (max-width: 640px) { .shots-track { --shots-gap: var(--sp-3); -webkit-mask-image: none; mask-image: none; } }
 .shots-track::-webkit-scrollbar { display: none; }
 .shots-track:focus-visible { outline-offset: -2px; }
 @media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .shots-track { scroll-behavior: smooth; } }
@@ -522,7 +527,7 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 .shots-dot { box-sizing: content-box; width: 8px; height: 8px; padding: 0; border: 8px solid transparent; border-radius: 50%; background: rgb(var(--ink-rgb) / .45); background-clip: padding-box; cursor: pointer; touch-action: manipulation;
   transition: width var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
 .shots-dot[aria-current="true"] { width: 24px; border-radius: 12px; background-color: var(--brand); }
-.shots-status { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.shots-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The large view: the same five screens across the whole page over the case studies' scrim. One screen per page of a snapping row;
    each screen is its own scroll box, so a zoomed one pans by scrolling and only an unzoomed one hands a swipe to the row.
    After PhotoSwipe (tap to close, double tap to zoom at the point, swipe only when fit), GitHub's image viewer, and the case layer here */

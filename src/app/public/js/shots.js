@@ -102,7 +102,7 @@ if (track) {
   // press on the screen or the space around it close it too. Two presses close together zoom to that point and back
   const view = document.createElement("dialog");
   view.className = "shots-view"; view.setAttribute("aria-label", "1NEON screens, larger");
-  view.innerHTML = `<div class="sv-track"></div><button class="chip arrow sv-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  view.innerHTML = `<div class="sv-track" tabindex="0" role="region" aria-label="Enlarged screens"></div><button class="chip arrow sv-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <div class="sv-bar"><button class="chip arrow" type="button" data-sv="-1" aria-label="Previous screen"><span class="arr" aria-hidden="true"></span></button><p class="sv-name" aria-live="polite"></p><button class="chip arrow" type="button" data-sv="1" aria-label="Next screen"><span class="arr arr-next" aria-hidden="true"></span></button></div>`;
   const row = view.firstElementChild, label = view.querySelector(".sv-name");
   let at = 0, pushed = false, opener = null, big = [];
