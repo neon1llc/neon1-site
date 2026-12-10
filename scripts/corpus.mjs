@@ -159,6 +159,19 @@ const BLOCKS = {
       .sort((a, b) => a.data.order - b.data.order)
       .map(caseCard)
       .join("\n"),
+  // Work outside client engagements, folded under the cases: community education and what came before neon1. Each
+  // row is a case study's other_ fields and opens its Knowledge Center page. An older corpus leaves the rows as they are
+  "other-work": () => {
+    const rows = ofType("case-study")
+      .filter((c) => c.data.consumers.includes("site") && !CLIENT_KINDS.has(c.data.kind) && c.data.other_line)
+      .sort((a, b) => a.data.other_order - b.data.other_order)
+    return rows.length
+      ? rows.map((c) => {
+          const slug = c.source.replace(/^corpus\//, "").replace(/\.md$/, "")
+          return `          <div class="row repo"><h3><a href="/knowledge/${slug}/">${esc(c.title)}</a></h3><p class="state">${esc(c.data.other_when)} · <span class="lic">${esc(c.data.role || c.data.kind_label)}</span></p><p>${esc(c.data.other_line)}</p></div>`
+        }).join("\n")
+      : null
+  },
   // The products list, a block per group, from the product pages' row_ fields and the rows of repositories with no page
   "repos-tools": () => repoRows("tools"),
   "repos-guides": () => repoRows("guides"),

@@ -5,6 +5,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 ### Added
+- Under the four client cases, an other work list (folded) names community education and the work before neon1, each with its dates and a line, and opens its Knowledge Center case study. The rows come from the corpus (`corpus:other-work`).
 - Knowledge Center forms and templates are their printed pages, on the page: the letterhead, footers, and page breaks of the PDF, scaled to the screen and zoomable. Write on any of it, the title and dates included, format it, and add or remove headings, list and checklist items, fields, tables, rows, and columns; the pages reflow as you write. A draft stays in the browser. Save as PDF saves exactly those pages, through the browser's own Save as PDF, so nothing leaves the device. Preview shows them without the editing marks; Blank PDF stays a click away.
 - Example buttons show a filled-in example's pages in place of yours, with a way back. The separate example pages are gone, and their old addresses open the example PDF.
 - On a phone the seven service cards are a wheel you spin with a finger. The arrow under it unrolls the wheel into the full list like a shade and winds it back up to the first service. Reduced motion and short or wide screens show the plain list.
