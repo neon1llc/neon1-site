@@ -21,6 +21,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- The Sentinel landing's contact row under Discuss a project is email only; the call link and the portal sign-up stay in the bar, the contact section, and the footer.
 - The contact form's topics are the seven services by their full names, in the Services order. AI joins Cloud and DevOps, and Devices joins Networks.
 - "Preview PDF" reads "Preview". Printed documents carry the site's stacked dark green logo.
 - The service cards, products rows, about paragraphs, and contact facts are written from their Knowledge Center pages (fields in neon1-corpus), and `make check` fails if they drift, as it does for the case studies. A products row keeps the version already on the page.
@@ -70,7 +71,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The cross on a phone's Close button no longer stays nudged after a tap.
 - On phones the footer keeps the backslashes between its links.
 - Booking links go to calendly.com/book-neon1/initial. The old link stopped working.
-- The home page's search description fits in a search result, and on-site work reads "within 30 miles of Queens, NY" everywhere.
+- The home page's search description fits in a search result, and on-site work reads the same everywhere.
 
 ## v0.89.0
 
@@ -410,7 +411,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## v0.76.0
 
 - The free-account invitations now also show on the private dev site (its sign-up check was refused without the dev cookie). Nothing changes on neon1.tech.
-- Contact: the service area reads "remote across the US, or on site within about 30 miles of Queens, NY. Outside the US, ask", the same as the Knowledge Center.
+- Contact: the service area reads "remote across the US, or on site by arrangement. Outside the US, ask", the same as the Knowledge Center.
 - Knowledge Center search no longer shows a percent match, which read like a chance the page answers the question. Results come in groups: best matches (your words in a title or heading), pages that mention them, and, when no page has every word, pages with only some of them, shown under the suggestions.
 - Switching themes flickers like a neon sign. The logo, wordmark, and Neo's launcher go dark in one flick, and light up with two quick flickers, a longer one, then a slow on. Below the rain they glow like a tube. Dark-green links, arrows, and headings take a softer version, and the mark glows in matrix. The wordmark glows green with the logo, and the slow on finishes without a jump.
 - Knowledge Center: the shelf bar is now one line, like "On this page" on a document: it names the shelf you are in and opens a list of every shelf by group, with counts. No more sideways scrolling.
@@ -814,7 +815,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## v0.49.0
 
 ### Changed
-- On-site work is within about 30 miles of Queens, NY, on the home page and in the Knowledge Center (neon1-corpus v0.24.3).
+- On-site work reads the same on the home page and in the Knowledge Center (neon1-corpus v0.24.3).
 - The Knowledge Center's search jumps in with Ctrl+K (Cmd+K on a Mac) instead of a bare "/", which caught speech input and other single keys.
 - Checkboxes on forms, templates, and examples are printed marks: they show their state but no longer take focus or clicks, since the page saves nothing.
 - On a phone-width screen, Neo's window keeps Tab and Shift+Tab inside it, since it covers the page there.

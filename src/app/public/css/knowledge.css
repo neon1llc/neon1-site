@@ -5,9 +5,9 @@
 
 /* The colors a document's flag, warning, example, and diagram card use, named once so a look changes them in one place. Warnings stay amber
    and examples violet, lifted in Matrix to read on the dark ground. Diagrams keep a light card in both, since their drawings are made for a light ground */
-:root { --kc-warn-line: #c98a00; --kc-warn-bg: #fff8e6; --kc-warn-ink: #7a5200; --kc-ex-line: #b9a3e3; --kc-ex-bg: #f6f2fd; --kc-ex-ink: #4b2f8a;
+:root { --kc-warn-line: #c98a00; --kc-warn-bg: #fff8e6; --kc-warn-ink: #7a5200;
   --kc-flag-bg: #fff4d6; --kc-flag-ink: #6b4e00; --kc-diagram-bg: #fff; }
-:root[data-site-theme="matrix"] { --kc-warn-bg: rgb(255 181 71 / .08); --kc-warn-ink: #FFB547; --kc-ex-bg: rgb(185 163 227 / .1); --kc-ex-ink: #CDB8F5;
+:root[data-site-theme="matrix"] { --kc-warn-bg: rgb(255 181 71 / .08); --kc-warn-ink: #FFB547;
   --kc-flag-bg: rgb(255 181 71 / .14); --kc-flag-ink: #FFB547; --kc-diagram-bg: #E8ECE8 }
 
 body.kc { background: var(--page); }
@@ -283,8 +283,6 @@ body.kc { background: var(--page); }
 .kc-text .callout-title { margin: 0 0 var(--sp-1); font: 600 var(--fs-xs) var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
 .kc-text .callout.warning { border-color: var(--kc-warn-line); background: var(--kc-warn-bg); }
 .kc-text .callout.warning .callout-title { color: var(--kc-warn-ink); }
-.kc-text .callout.example { border-color: var(--kc-ex-line); background: var(--kc-ex-bg); }
-.kc-text .callout.example .callout-title { color: var(--kc-ex-ink); }
 
 /* Where to go next */
 .kc-next { margin-top: var(--sp-7); padding-top: var(--sp-5); border-top: 1px solid var(--line); }
