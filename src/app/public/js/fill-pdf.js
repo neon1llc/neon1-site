@@ -2,11 +2,11 @@
 // stands, so what was typed never leaves it. Loaded by js/fill.js on the first press of Download or Preview.
 //
 // The look is knowledge/print.css's, the one the blank PDFs print in (scripts/knowledge-pdf.mjs): letterhead with the
-// mark and wordmark, the title set right in brand green, a facts table, solid green section bars, answers on ruled
-// lines, ticked boxes, green-headed tables, and the running footer with the slogan and the page number. The layout
+// mark and wordmark, the title set right in brand green, the facts strip, green section heads over a hairline, answers
+// on ruled lines, ticked boxes, open tables, and the running footer with the slogan and the page number. The layout
 // engine is pdfmake (js/vendor, MIT), with static cuts of the site's own Figtree and JetBrains Mono (fonts/pdf).
 
-const C = { brand: "#035704", brand2: "#327641", ink: "#1b1f1c", muted: "#59625c", rule: "#cfd7d1", ruleStrong: "#9fb0a4", wash: "#eef4ef", wash2: "#f7faf7", line: "#4f5a53" };
+const C = { brand: "#035704", brand2: "#327641", ink: "#1b1f1c", muted: "#59625c", rule: "#cfd7d1", ruleStrong: "#9fb0a4", glow: "#00a651", wash: "#eef4ef", wash2: "#f7faf7", line: "#4f5a53" };
 const MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#035704" stroke-width="3.6" stroke-linecap="round"><path d="M6 6a24 24 0 0 1 24 24v30M6 12a18 18 0 0 1 18 18v30M6 18a12 12 0 0 1 12 12v30M6 24a6 6 0 0 1 6 6v30"/><path d="M34 6a24 24 0 0 1 24 24v30M34 12a18 18 0 0 1 18 18v30M34 18a12 12 0 0 1 12 12v30M34 24a6 6 0 0 1 6 6v30"/></svg>';
 const SITE = "https://neon1.tech";
 const W = 612 - 2 * 54; // Letter, less 0.75in each side
@@ -140,26 +140,29 @@ function list(ul) {
     const nested = [...li.children].filter((c) => c.tagName === "UL" || c.tagName === "OL");
     const own = li.cloneNode(true);
     for (const c of own.querySelectorAll("ul, ol")) c.remove();
+    // An item that is only an empty blank is a line to write on, drawn across the column
+    const only = own.querySelector("input:not([type=checkbox])");
+    if (only && !only.value && !clean(own.textContent).trim()) return { stack: [{ text: " " }, { ...rule(W - 16), margin: [0, -1, 0, 6] }] };
     return nested.length ? { stack: [{ text: inlines(own) }, ...nested.map(list)] } : { text: inlines(own), margin: [0, 0, 0, 3] };
   });
   return ul.tagName === "OL" ? { ol: content, markerColor: C.brand, margin: [0, 0, 0, 8] } : { ul: content, markerColor: C.brand, margin: [0, 0, 0, 8] };
 }
 
-// ---- Tables: a green header row, thin rules, every other row washed ----
+// ---- Tables: open, as the page's: small green column names over a green rule, hairlines between rows, no fills ----
 function table(t) {
-  const head = [...t.querySelectorAll("thead tr")].map((tr) => [...tr.children].map((th) => ({ text: th.textContent.trim(), bold: true, fontSize: 8, color: "#fff", fillColor: C.brand })));
+  const head = [...t.querySelectorAll("thead tr")].map((tr) => [...tr.children].map((th) => ({ text: caps(th.textContent.trim()), bold: true, fontSize: 7.5, characterSpacing: 0.45, color: C.brand, margin: [0, 0, 0, -1] })));
   const body = [...t.querySelectorAll("tbody tr")].map((tr, r) => [...tr.children].map((td) => {
     const input = td.querySelector("input.f-cell");
     const cell = input ? { text: valueOf(input) || " " } : { text: inlines(td) };
-    return { ...cell, fillColor: r % 2 ? C.wash2 : null, margin: [0, input && !input.value ? 6 : 0, 0, 0] };
+    return { ...cell, margin: [0, input && !input.value ? 6 : 0, 0, 0] };
   }));
   const cols = Math.max(...[...head, ...body].map((r) => r.length));
   const pad = (r) => [...r, ...Array(cols - r.length).fill({ text: "" })];
   return {
     table: { headerRows: head.length, dontBreakRows: true, widths: Array(cols).fill("*"), body: [...head, ...body].map(pad) },
     layout: {
-      hLineWidth: () => 0.75, vLineWidth: () => 0.75,
-      hLineColor: (i) => (i <= head.length ? C.brand : C.rule), vLineColor: () => C.rule,
+      hLineWidth: (i) => (i === 0 ? 0 : i === head.length ? 1 : 0.5), vLineWidth: () => 0,
+      hLineColor: (i) => (i === head.length ? C.brand : C.rule),
       paddingLeft: () => 6, paddingRight: () => 6, paddingTop: () => 4, paddingBottom: () => 4,
     },
     fontSize: 9.25,
@@ -169,11 +172,10 @@ function table(t) {
   };
 }
 
-// A solid green bar for each section, as on neon1's proposals
-const sectionBar = (text) => ({
-  table: { widths: ["*"], body: [[{ text: caps(text), color: "#fff", bold: true, fontSize: 9.5, characterSpacing: 0.9, fillColor: C.brand }]] },
-  layout: { hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => 8, paddingRight: () => 8, paddingTop: () => 3.5, paddingBottom: () => 3.5 },
-  margin: [0, 14, 0, 8],
+// Each section head is green over a green hairline, as on the page
+const sectionHead = (text) => ({
+  stack: [{ text, color: C.brand, bold: true, fontSize: 13, lineHeight: 1.15 }, { canvas: [{ type: "line", x1: 0, y1: 0, x2: W, y2: 0, lineWidth: 1, lineColor: C.glow }], margin: [0, 2.5, 0, 0] }],
+  margin: [0, 18, 0, 7],
   headlineLevel: 1,
 });
 const callout = (el) => ({
@@ -191,8 +193,8 @@ function blocks(root) {
     if (el.matches(".fields")) out.push(fieldsRow(el));
     else if (el.matches(".sign-blocks")) out.push(signBlocks(el));
     else if (el.matches(".f-add, .kc-sr, button")) continue;
-    else if (tag === "H2") out.push(sectionBar(el.textContent.trim()));
-    else if (tag === "H3") out.push({ text: el.textContent.trim(), bold: true, fontSize: 11, color: C.brand, margin: [0, 10, 0, 4] });
+    else if (tag === "H2") out.push(sectionHead(el.textContent.trim()));
+    else if (tag === "H3") out.push({ text: el.textContent.trim(), bold: true, fontSize: 11, margin: [0, 10, 0, 4] });
     else if (tag === "H4") out.push({ text: el.textContent.trim(), bold: true, fontSize: 10, margin: [0, 8, 0, 3] });
     else if (el.matches(".callout-title")) out.push({ text: caps(el.textContent.trim()), bold: true, fontSize: 8, characterSpacing: 0.8, color: C.brand, margin: [0, 0, 0, 3] });
     else if (tag === "P") { if (el.textContent.trim() || el.querySelector("input")) out.push(para(el)); }
@@ -215,12 +217,14 @@ export async function build(text, head) {
   const kind = facts.find(([k]) => k === "Type")?.[1] ?? "";
   const edition = facts.find(([k]) => k === "Edition")?.[1];
   const today = longDate(new Date());
-  const factRows = [];
-  for (let i = 0; i < facts.length; i += 2) {
-    const [a, b] = [facts[i], facts[i + 1]];
-    const th = (t) => ({ text: t, font: "FigtreeSemi", fontSize: 8, color: C.muted, fillColor: C.wash2 });
-    factRows.push(b ? [th(a[0]), { text: a[1] }, th(b[0]), { text: b[1] }] : [th(a[0]), { text: a[1], colSpan: 3 }, {}, {}]);
-  }
+  // The facts strip: each fact a small green label over its value, four to a line, "For" across a line of its own
+  const fact = ([k, v]) => ({ width: "auto", stack: [{ text: caps(k), bold: true, fontSize: 7, characterSpacing: 0.7, color: C.brand }, { text: v, fontSize: 9 }] });
+  const wide = ([k]) => k === "For";
+  const short = facts.filter((f) => !wide(f));
+  const factLines = [];
+  for (let i = 0; i < short.length; i += 4) factLines.push({ columns: short.slice(i, i + 4).map(fact), columnGap: 18 });
+  for (const f of facts.filter(wide)) factLines.push({ ...fact(f), width: undefined });
+  factLines.forEach((l, i) => { if (i) l.margin = [0, 5, 0, 0]; });
   const path = location.pathname;
   const def = {
     pageSize: "LETTER",
@@ -246,14 +250,14 @@ export async function build(text, head) {
         columnGap: 18,
       },
       { canvas: [{ type: "line", x1: 0, y1: 0, x2: W, y2: 0, lineWidth: 2, lineColor: C.brand }], margin: [0, 10, 0, 0] },
-      ...(summary ? [{ text: summary, fontSize: 11.5, color: C.muted, margin: [0, 12, 0, 10] }] : []),
-      {
-        table: { widths: [76, "*", 76, "*"], body: [[{ text: "ABOUT THIS DOCUMENT", colSpan: 4, color: "#fff", bold: true, fontSize: 7.5, characterSpacing: 1, fillColor: C.brand }, {}, {}, {}], ...factRows] },
-        layout: { hLineWidth: () => 0.75, vLineWidth: () => 0.75, hLineColor: () => C.rule, vLineColor: () => C.rule, paddingLeft: () => 7, paddingRight: () => 7, paddingTop: () => 3.5, paddingBottom: () => 3.5 },
-        fontSize: 9,
-        margin: [0, 0, 0, 14],
+      ...(factLines.length ? [{
+        table: { widths: ["*"], body: [[{ stack: factLines, fillColor: C.wash }]] },
+        layout: { hLineWidth: () => 0, vLineWidth: (i) => (i === 0 ? 2.25 : 0), vLineColor: () => C.glow, paddingLeft: () => 11, paddingRight: () => 11, paddingTop: () => 7, paddingBottom: () => 7 },
+        margin: [0, 12, 0, 0],
         unbreakable: true,
-      },
+      }] : []),
+      ...(summary ? [{ text: summary, fontSize: 11.5, color: C.muted, margin: [0, 12, 0, 0] }] : []),
+      { text: "", margin: [0, 0, 0, 6] },
       ...blocks(text),
       { ...rule(W, C.rule), margin: [0, 14, 0, 6] },
       { text: [`© neon1 LLC (neon1.tech). Shared under CC BY-ND 4.0. You may fill in, adapt, and share completed copies for your own work. The latest version is at `, { text: `neon1.tech${path}`, link: `${SITE}${path}`, color: C.brand }, "."], fontSize: 8, color: C.muted },
