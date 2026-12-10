@@ -1305,7 +1305,8 @@ check("browser", "rabbit: at the end of the card, \"go back\" is the one control
 check("gpu", "rabbit: \"go back\" shows only at the end and plays the walk back calmly to the landing", async () => {
   const { page, context, errors } = await open(SMALL, "/?rabbit=p1");
   try {
-    expect(await isState(page, "done"), "the scene never reached the end", await rabbit(page));
+    // The scene loads and renders in software here, as the context-loss checks below allow for
+    expect(await until(page, () => document.getElementById("whiteRabbit").dataset.state === "done", null, 90000), "the scene never reached the end", await rabbit(page));
     let r = await rabbit(page);
     expect(r.controls === 1, "\"go back\" is not the one control at the end", r);
     await page.click(".white-rabbit-back");
