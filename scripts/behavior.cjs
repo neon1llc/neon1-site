@@ -496,6 +496,113 @@ check("browser", "1NEON screens: five in a row, one at full strength, Next and P
   } finally { await context.close(); }
 });
 
+// A whole screen with its dots and arrows fits under the bar at every size, a phone on its side included
+check("browser", "1NEON screens: the row and its controls fit between the bar and the bottom of the screen at 844x390, 390x844, 915x412, 1024x768, and 1366x900, dots above and arrows below", async () => {
+  for (const [width, height] of [[844, 390], [390, 844], [915, 412], [1024, 768], [1366, 900]]) {
+    const { page, context } = await open({ viewport: { width, height }, hasTouch: width < 1000, isMobile: width < 1000 });
+    try {
+      await page.evaluate(() => document.querySelector(".shots-dots").scrollIntoView({ block: "start", behavior: "instant" }));
+      await page.waitForTimeout(500);
+      const m = await page.evaluate(() => {
+        const R = (s) => document.querySelector(s).getBoundingClientRect();
+        return { block: R(".shots-nav").bottom - R(".shots-dots").top, room: innerHeight - R(".n1-bar").bottom, dots: R(".shots-dots").bottom, row: R(".shots-track").top, arrows: R(".shots-nav").top, shot: R(".shot.is-current").bottom };
+      });
+      expect(m.block <= m.room, `the row is taller than the room under the bar at ${width}x${height}`, m);
+      expect(m.dots <= m.row + 1 && m.arrows >= m.shot - 1, `the dots are not above the row with the arrows below it at ${width}x${height}`, m);
+    } finally { await context.close(); }
+  }
+});
+
+// The large view: opens from the current screen, switches, zooms on a double press, and every way out puts things back
+check("browser", "1NEON screens: a press on the current screen opens it across the page, arrows switch, a double press zooms and returns, and Esc, Back, the close button, and a single press all close it with focus returned", async () => {
+  const { page, context, errors } = await open({ viewport: { width: 1366, height: 900 } });
+  try {
+    await page.evaluate(() => document.querySelector(".shots").scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.waitForTimeout(900);
+    const state = () => page.evaluate(() => {
+      const v = document.querySelector(".shots-view");
+      if (!v || !v.open) return { open: false, current: document.querySelector(".shot.is-current").dataset.name, focus: document.activeElement.matches("[data-shots-open], .shots-track"), y: scrollY };
+      const row = v.firstElementChild, slide = row.children[Math.round(row.scrollLeft / row.clientWidth)], r = slide.firstElementChild.getBoundingClientRect();
+      return { open: true, name: v.querySelector(".sv-name").textContent, width: Math.round(r.width), inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, zoom: slide.dataset.z || "1" };
+    });
+    const y = await page.evaluate(() => scrollY);
+    await page.locator(".shot.is-current img:visible").click();
+    await page.waitForTimeout(500);
+    let s = await state();
+    expect(s.open && s.name === "Home, 1 of 5" && s.inside && s.width > 720, "the large view did not open on Home, whole and larger than the row's screen", s);
+    await page.mouse.wheel(0, 600);
+    expect(Math.abs(await page.evaluate(() => scrollY) - y) < 2, "the page behind scrolled under the large view");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(700);
+    s = await state();
+    expect(s.name === "A project, 2 of 5", "Right did not switch to the next screen", s);
+    await page.mouse.click(683, 420); await page.mouse.click(683, 420);
+    await page.waitForTimeout(400);
+    const zoomed = await state();
+    expect(zoomed.zoom === "2" && zoomed.width > s.width * 1.9, "a double press did not zoom to twice the size", zoomed);
+    await page.mouse.click(683, 420);
+    await page.waitForTimeout(500);
+    expect((await state()).open, "a single press closed a zoomed screen");
+    await page.mouse.click(683, 420); await page.mouse.click(683, 420);
+    await page.waitForTimeout(400);
+    expect((await state()).zoom === "1", "a second double press did not return to fit");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(700);
+    s = await state();
+    expect(!s.open && s.current === "A project" && s.focus, "Esc did not close with the row on the screen last seen and focus returned", s);
+    await page.locator("[data-shots-open]").click();
+    await page.waitForTimeout(400);
+    await page.goBack();
+    await page.waitForTimeout(500);
+    expect(!(await state()).open && new URL(page.url()).pathname === "/", "Back did not close the large view and stay on the page");
+    await page.locator(".shots-track").focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(400);
+    expect((await state()).open, "Enter on the row did not open the large view");
+    await page.locator(".sv-close").click();
+    await page.waitForTimeout(400);
+    expect(!(await state()).open, "the close button did not close it");
+    await page.locator("[data-shots-open]").click();
+    await page.waitForTimeout(400);
+    await page.mouse.click(683, 450);
+    await page.waitForTimeout(700);
+    expect(!(await state()).open, "a single press on the screen did not close it");
+    expect(!errors.length, "the page logged errors", errors);
+  } finally { await context.close(); }
+});
+
+// ---- Services on a phone: the cards collect into a deck of titles (css/svc-motion.css, "stack") ----
+check("browser", "services: on a phone the cards pin under the bar one title below the last, every title stays readable, a card still opens its details, and a short screen or a wide one keeps the plain layout", async () => {
+  const { page, context, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  try {
+    const read = () => page.evaluate(() => {
+      const bar = document.querySelector(".n1-bar").getBoundingClientRect().bottom;
+      return { live: document.querySelector("#svc-rail").hasAttribute("data-svc-live"), bar, cards: [...document.querySelectorAll("#svc-rail > .svc")].map((c) => { const r = c.getBoundingClientRect(), h = c.querySelector("h3").getBoundingClientRect(); return { top: r.top, bottom: r.bottom, title: [h.top, h.bottom] }; }) };
+    });
+    await page.evaluate(() => { const last = document.querySelector("#svc-rail > .svc:last-child"); scrollTo({ top: last.offsetTop + last.offsetParent.getBoundingClientRect().top + scrollY - 200, behavior: "instant" }); });
+    await page.evaluate(() => { const g = document.querySelector("#svc-rail"); scrollTo({ top: g.getBoundingClientRect().bottom + scrollY - innerHeight + 40, behavior: "instant" }); });
+    await page.waitForTimeout(400);
+    const s = await read();
+    expect(s.live, "the deck is not on at 390x844");
+    const tops = s.cards.map((c) => c.top);
+    expect(tops.every((t, i) => t > s.bar && (i === 0 || t > tops[i - 1] + 20)), "the pinned cards do not step down under the bar", tops);
+    expect(s.cards.every((c, i) => i === s.cards.length - 1 || c.title[1] <= s.cards[i + 1].top + 1), "a title is covered by the next card", s.cards);
+    expect(s.cards.at(-1).bottom <= 844, "the last card does not end inside the screen", s.cards.at(-1));
+    await page.locator("#svc-rail > .svc").nth(2).locator(".open").tap();
+    await page.waitForTimeout(900);
+    expect(await page.evaluate(() => !document.querySelector("#caseLayer").hidden && document.querySelector("#casePanelTitle").textContent === "Cloud, DevOps, and AI"), "a pinned card's button did not open its details");
+    expect(!errors.length, "the page logged errors", errors);
+  } finally { await context.close(); }
+  for (const viewport of [{ width: 844, height: 390 }, { width: 1366, height: 900 }]) {
+    const { page, context } = await open({ viewport });
+    try {
+      await page.waitForTimeout(300);
+      const pinned = await page.evaluate(() => [...document.querySelectorAll("#svc-rail > .svc")].some((c) => getComputedStyle(c).position === "sticky"));
+      expect(!pinned, `the cards pin at ${viewport.width}x${viewport.height}`);
+    } finally { await context.close(); }
+  }
+});
+
 // ---- CP-16: the code section lists neon1's repositories and the tools in folds; every row says whether it is
 // public or private and names its license, public rows open GitHub in a new tab, and private rows link nowhere ----
 check("browser", "products: three folds start closed and open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, private rows link nowhere, any other row opens the Knowledge Center", async () => {

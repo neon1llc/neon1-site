@@ -168,6 +168,10 @@ The limit is two actions to reach any service: one selection and, where the deta
 
 The demos are small behavior studies, not production-ready replacements for the existing service dialog. They use the seven current service names and descriptions, with the existing “when it fits” bullets as the revealed detail.
 
+## What the landing uses
+
+The landing ships the sticky stack (pattern 2) as `data-svc-motion="stack"` on the service grid: it is the one treatment here that needs no gesture, no control, and no state, keeps all seven titles on screen once collected, and falls back to the plain list without its script or on a short screen. The disclosure stack ranked first above for reach; it stays built as `fold`, with `rail` (pattern 3), `spot` (pattern 18), and `chips` (patterns 6 and 21), all in `css/svc-motion.css` and `js/svc-motion.js` and all working on the real cards. Change the attribute to compare them.
+
 ## Live observations
 
 On December 9, 2026, Apple MacBook Air, the Linear homepage, Stripe Payments, Vercel Design, Rauno Freiberg, Motion Examples, Swiper Demos, Material motion, MDN disclosures, and the Unyson+ sticky stack gallery loaded in Chromium at 390px. The Motion and Swiper galleries list distinct carousel, coverflow, cards, grid, and scroll examples. The Unyson+ gallery exposes 11 live sticky-stack variants. Those observations support pattern discovery only. They do not establish accessibility conformance or suitability for neon1 without the demo checks.

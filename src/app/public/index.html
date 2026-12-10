@@ -89,6 +89,7 @@
   <link rel="stylesheet" href="/css/sentinel.css" />
   <link rel="stylesheet" href="/css/pace.css" />
   <link rel="stylesheet" href="/css/depth.css" />
+  <link rel="stylesheet" href="/css/svc-motion.css" />
 </head>
 <body>
   <a class="skip" href="#main">skip to content</a>
@@ -192,7 +193,7 @@
     <section id="services" class="view" aria-labelledby="services-h">
       <h2 id="services-h"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>services</h2>
       <p class="lead intro reveal-on">Start with <span data-signup hidden>a <a href="/1NEON/?signup=1">1NEON account</a> or </span>a <a href="/#contact" data-view="contact">first call</a>.</p>
-      <div class="svc-grid" id="svc-rail" role="group" aria-label="Services">
+      <div class="svc-grid" id="svc-rail" data-svc-motion="stack" role="group" aria-label="Services">
         <article class="svc reveal-on" id="service-software" aria-labelledby="service-software-h">
           <h3 id="service-software-h">Custom software</h3>
           <p class="svc-line">Build the application, portal, tool, or API your work needs when no product fits.</p>
@@ -413,7 +414,7 @@
           <p>The client portal every neon1 project runs in: proposals, signed decisions, files, and invoices in one place. <a href="/1NEON/live">See a walkthrough</a> with made-up data.</p>
         </div>
         <div class="shots" role="region" aria-roledescription="carousel" aria-label="1NEON screens, a made-up client">
-          <div class="rail-nav shots-nav"><button class="chip arrow" type="button" data-shots="-1" aria-label="Previous screen"><span class="arr" aria-hidden="true"></span></button><button class="chip arrow" type="button" data-shots="1" aria-label="Next screen"><span class="arr arr-next" aria-hidden="true"></span></button></div>
+          <nav class="shots-dots" aria-label="Choose a screen"></nav>
           <div class="shots-track" tabindex="0" role="group" aria-label="Screens">
           <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="1 of 5" data-name="Home">
             <img class="ps-light" src="/media/1neon-home-light-3.webp" width="1040" height="624" loading="lazy" decoding="async" alt="1NEON Home for a made-up client: a list of what needs you, each with a button to open it, beside a month calendar of dated work" />
@@ -442,7 +443,7 @@
           </figure>
           </div>
           <p class="shots-status" role="status" aria-live="polite"></p>
-          <nav class="shots-dots" aria-label="Choose a screen"></nav>
+          <div class="rail-nav shots-nav"><button class="chip arrow" type="button" data-shots="-1" aria-label="Previous screen"><span class="arr" aria-hidden="true"></span></button><button class="chip arrow" type="button" data-shots-open aria-haspopup="dialog" aria-label="View larger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button><button class="chip arrow" type="button" data-shots="1" aria-label="Next screen"><span class="arr arr-next" aria-hidden="true"></span></button></div>
         </div>
       </div>
       <details class="n1-fold fold group reveal-on">
@@ -456,12 +457,12 @@
       <details class="n1-fold fold group reveal-on">
         <summary>security guides</summary>
         <div class="rows repos">
-          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/ready-secure-go" target="_blank" rel="noopener">Ready, Secure, <span class="ext-end">Go</span></a></h3><p class="state">v0.1.8 · <span class="lic">CC BY-SA 4.0 text, MIT code</span></p><p>Security steps for each kind of space, from a home network to an office preparing for SOC 2.</p></div>
-          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/soc-2-readiness" target="_blank" rel="noopener">SOC 2 readiness, step by <span class="ext-end">step</span></a></h3><p class="state">v0.1.7 · <span class="lic">CC BY-SA 4.0 text, MIT code</span></p><p>A control map, evidence checklists, and what to fix before an audit.</p></div>
-          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/incident-response-for-small-teams" target="_blank" rel="noopener">Incident response for small <span class="ext-end">teams</span></a></h3><p class="state">v0.1.5 · <span class="lic">CC BY-SA 4.0 text, MIT code</span></p><p>A runbook, playbooks, tabletop exercises, and templates.</p></div>
-          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/compliance-basics" target="_blank" rel="noopener">Compliance <span class="ext-end">basics</span></a></h3><p class="state">v0.1.6 · <span class="lic">CC BY-SA 4.0 text, MIT code</span></p><p>Short explanations of HIPAA, PCI DSS, privacy, accessibility, and more.</p></div>
-          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/phishing-awareness-kit" target="_blank" rel="noopener">Phishing awareness session <span class="ext-end">kit</span></a></h3><p class="state">v0.1.8 · <span class="lic">CC BY-SA 4.0 text, MIT code</span></p><p>Slides, exercises, and a one-page takeaway for an hour on scams and safer accounts.</p></div>
-          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/household-tech-handbook" target="_blank" rel="noopener">Household tech <span class="ext-end">handbook</span></a></h3><p class="state">v0.1.7 · <span class="lic">CC BY-SA 4.0 text, MIT code</span></p><p>Passwords, backups, the router, kids' devices, and helping aging parents.</p></div>
+          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/ready-secure-go" target="_blank" rel="noopener">Ready, Secure, <span class="ext-end">Go</span></a></h3><p class="state">v0.1.8 · <span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>Security steps for each kind of space, from a home network to an office preparing for SOC 2.</p></div>
+          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/soc-2-readiness" target="_blank" rel="noopener">SOC 2 readiness, step by <span class="ext-end">step</span></a></h3><p class="state">v0.1.7 · <span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>A control map, evidence checklists, and what to fix before an audit.</p></div>
+          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/incident-response-for-small-teams" target="_blank" rel="noopener">Incident response for small <span class="ext-end">teams</span></a></h3><p class="state">v0.1.5 · <span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>A runbook, playbooks, tabletop exercises, and templates.</p></div>
+          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/compliance-basics" target="_blank" rel="noopener">Compliance <span class="ext-end">basics</span></a></h3><p class="state">v0.1.6 · <span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>Short explanations of HIPAA, PCI DSS, privacy, accessibility, and more.</p></div>
+          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/phishing-awareness-kit" target="_blank" rel="noopener">Phishing awareness session <span class="ext-end">kit</span></a></h3><p class="state">v0.1.8 · <span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>Slides, exercises, and a one-page takeaway for an hour on scams and safer accounts.</p></div>
+          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/household-tech-handbook" target="_blank" rel="noopener">Household tech <span class="ext-end">handbook</span></a></h3><p class="state">v0.1.7 · <span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>Passwords, backups, the router, kids' devices, and helping aging parents.</p></div>
         </div>
       </details>
       <details class="n1-fold fold group reveal-on">
@@ -653,6 +654,7 @@
   <script type="module" src="/js/scroll-memory.js"></script>
   <script defer src="/js/cases.js"></script>
   <script type="module" src="/js/shots.js"></script>
+  <script type="module" src="/js/svc-motion.js"></script>
 
   <!-- The shared frame (menu, footer year, 1NEON fade), then rain, wordmark, chat, and the white rabbit -->
   <script type="module" src="/js/frame.js"></script>

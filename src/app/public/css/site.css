@@ -490,7 +490,8 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 /* 1NEON's screens: one row across the page that snaps to the screen in the middle, with its neighbors dimmed at both sides. It has no end:
    the first or last screen is parked beside the current one with order (--current, set by js/shots.js), never copied. After Embla's
    loop, Swiper's centered slides, and the peeking, dimmed neighbors on Apple's and Linear's product pages */
-.shots { --shot-w: min(720px, 76vw); position: relative; margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); }
+/* A whole screen and its controls fit between the bar and the bottom of the small viewport, so a phone on its side shows all of one */
+.shots { --shot-w: min(720px, 76vw, max(13rem, (var(--vh, 100svh) - 64px - var(--sp-7) * 3 - var(--sp-6)) * 5 / 3)); position: relative; margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); }
 .shots-track { display: flex; gap: var(--sp-5); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; touch-action: pan-x pan-y;
   padding: var(--sp-1) calc(50% - var(--shot-w) / 2) var(--sp-5); scrollbar-width: none;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent);
@@ -512,13 +513,37 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
     :root:not([data-motion="off"]) .shots-track[data-live] .shot, :root:not([data-motion="off"]) .shots-track[data-live] .shot.is-current { opacity: 1; transition: none; animation: shot-near auto linear both; animation-timeline: view(inline); }
   }
 }
-.shots-nav { margin: 0 auto var(--sp-2); }
-.shots-dots { position: relative; z-index: 1; display: flex; justify-content: center; gap: var(--sp-1); margin-top: calc(-1 * var(--sp-3)); }
+/* Dots above the row and arrows under it: the work cards' row has its arrows under it too, and dots here tell the two rows apart */
+.shots-dots { position: relative; z-index: 1; display: flex; justify-content: center; gap: var(--sp-1); margin: 0 auto var(--sp-1); }
+.shots-nav { position: relative; z-index: 1; margin: calc(-1 * var(--sp-3)) auto 0; }
+.shots-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.shots-track[data-live] .shot.is-current { cursor: zoom-in; }
 /* A 24px target around an 8px dot; the current one is a longer bar, so it isn't told by color alone */
 .shots-dot { box-sizing: content-box; width: 8px; height: 8px; padding: 0; border: 8px solid transparent; border-radius: 50%; background: rgb(var(--ink-rgb) / .45); background-clip: padding-box; cursor: pointer; touch-action: manipulation;
   transition: width var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
 .shots-dot[aria-current="true"] { width: 24px; border-radius: 12px; background-color: var(--brand); }
 .shots-status { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The large view: the same five screens across the whole page over the case studies' scrim. One screen per page of a snapping row;
+   each screen is its own scroll box, so a zoomed one pans by scrolling and only an unzoomed one hands a swipe to the row.
+   After PhotoSwipe (tap to close, double tap to zoom at the point, swipe only when fit), GitHub's image viewer, and the case layer here */
+.shots-view { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); overflow: hidden; overscroll-behavior: contain;
+  opacity: 0; transition-property: opacity, display, overlay; transition-duration: var(--t-base); transition-timing-function: var(--ease); transition-behavior: allow-discrete; }
+.shots-view[open] { opacity: 1; }
+@starting-style { .shots-view[open] { opacity: 0; } }
+.shots-view::backdrop { background: rgb(var(--page-rgb) / .94); overflow: hidden; overscroll-behavior: contain; }
+.sv-track { display: flex; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.sv-track::-webkit-scrollbar { display: none; }
+.sv-slide { --fit: min(100vw - var(--sp-4) * 2, (100dvh - var(--sp-7) * 3) * 5 / 3); flex: 0 0 100%; display: flex; height: 100%; overflow: hidden; scroll-snap-align: center; scroll-snap-stop: always; cursor: zoom-out; }
+.sv-slide img { flex: none; display: block; margin: auto; width: calc(var(--fit) * var(--z, 1)); height: auto; max-width: none; border-radius: 6px; border: 1px solid var(--line); box-shadow: var(--lift-2); -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+.sv-slide.is-zoomed { overflow: auto; overscroll-behavior: contain; cursor: grab; }
+.sv-slide.is-zoomed img { border-radius: 0; box-shadow: none; }
+.sv-close { position: absolute; top: calc(env(safe-area-inset-top) + var(--sp-2)); right: calc(env(safe-area-inset-right) + var(--sp-2)); }
+.sv-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.sv-bar { position: absolute; inset: auto 0 calc(env(safe-area-inset-bottom) + var(--sp-2)); display: flex; justify-content: center; align-items: center; gap: var(--sp-3); pointer-events: none; }
+.sv-bar > * { pointer-events: auto; }
+/* A phone on its side: the screen takes the height, and the controls sit over its lower edge */
+@media (max-height: 480px) { .sv-slide { --fit: min(100vw - var(--sp-7) * 2, (100dvh - var(--sp-4) * 2) * 5 / 3); } .sv-name { display: none; } .sv-bar { justify-content: space-between; inset: auto var(--sp-2) calc(50% - 22px); } }
+.sv-name { min-width: 14ch; margin: 0; font: var(--fs-sm) var(--mono); color: var(--ink-soft); text-align: center; }
 @media print { .shots-track { flex-wrap: wrap; overflow: visible; padding-inline: 0; } .shots-nav, .shots-dots { display: none; } .shots-track[data-live] .shot { opacity: 1; animation: none; } }
 /* Under the case studies: the next step after the proof */
 .also-line, .start-line { margin: clamp(0px, 1vh, 8px) 0 0; max-width: none; }

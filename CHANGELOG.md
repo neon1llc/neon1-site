@@ -5,6 +5,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 ### Added
+- On a phone the seven service cards collect into a deck: each pins under the bar one title below the last, so every title stays in view while the newest card is whole. Four other treatments (rail, spotlight, fold, chips) are built for comparison and documented with the catalog in `docs/design/motion.md`.
+- A 1NEON screen opens across the whole page from a press, Enter, or the new button between the arrows: swipe or arrow between the five, double press or pinch to zoom, and Esc, Back, close, or a press to leave.
+- `docs/design/motion.md`: 22 group-motion patterns with sources, browser support, and five phone studies.
 - Under services, "Start wherever you are": four situations and the usual first engagement from each, with a link to the new Ways to engage page in the Knowledge Center. Contact links it too.
 - Each client case study names how the engagement ran and opens with its highlight facts.
 - The Knowledge Center on a phone shows the first three cards of a long shelf, with an "All" button for the rest.
@@ -14,6 +17,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- The 1NEON screens fit between the bar and the bottom of the screen in every orientation, with the dots above the row and the arrows below it.
+- Guides list their licenses code first, like every other row.
 - The landing runs services, work, then products ("built" is now "products", captioned "Built and maintained publicly on GitHub."), in the bar, the phone menu, and the page. The work section's address is `#work` and the products section's is `#products`.
 - The Sentinel first screen carries no figures: the offer, the next step, and ways to reach neon1. "Portal trial" reads "portal".
 - General tech support sits alone and centered under the six specific services.
