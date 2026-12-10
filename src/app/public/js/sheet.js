@@ -39,10 +39,11 @@ const topIn = (el, sheet) => {
 // The pushes in place now, read from the page itself, since the editor redraws its blocks
 const current = (sheet) => new Map([...sheet.querySelectorAll(".kc-push")].map((el) => [el, parseFloat(el.style.getPropertyValue("--push")) || 0]));
 
-function plan(sheet, gap, now) {
+function plan(sheet, gap, now, skip = new Set()) {
   const pitch = PAGE.h + gap;
   const list = units(sheet);
   const pushes = new Map();
+  const sections = [];
   // Where each block would sit with no pushes at all: its place now, less the pushes at or before it
   // (a push is a transparent top border, so it moves the block's content and everything after, not its own top)
   let applied = 0;
@@ -65,9 +66,10 @@ function plan(sheet, gap, now) {
       const next = natural.findIndex((n, k) => k > i && /^H[23]$/.test(n.el.tagName) && n.el.tagName <= u.el.tagName);
       const last = natural[(next < 0 ? natural.length : next) - 1];
       const size = last.top + last.h - u.top;
-      if (y + size > end + 0.5 && size <= BODY && end - y <= BODY / (u.el.tagName === "H2" ? 3 : 4)) {
+      if (!skip.has(u.el) && y + size > end + 0.5 && size <= BODY && end - y <= BODY / (u.el.tagName === "H2" ? 3 : 4)) {
         const push = (page + 1) * pitch + PAGE.top - y;
         pushes.set(u.el, push);
+        sections.push(u.el);
         shift += push;
         continue;
       }
@@ -82,7 +84,22 @@ function plan(sheet, gap, now) {
     shift += push;
   }
   const bottom = natural.length ? natural.at(-1).top + natural.at(-1).h + shift : 0;
-  return { pushes, pages: Math.max(1, Math.ceil((bottom + PAGE.bottom) / pitch)) };
+  const pages = Math.max(1, Math.ceil((bottom + PAGE.bottom) / pitch));
+  return { pushes, pages, sections, last: (bottom - (pages - 1) * pitch - PAGE.top) / BODY };
+}
+
+// The same last-page guard as the printer (scripts/doc-page.mjs paginate): a last page under a quarter full undoes
+// the newest section moves while undoing one saves a page
+function guarded(sheet, gap, now) {
+  const skip = new Set();
+  let best = plan(sheet, gap, now, skip);
+  while (best.last < 0.25 && best.sections.length) {
+    skip.add(best.sections.at(-1));
+    const next = plan(sheet, gap, now, skip);
+    if (next.pages >= best.pages) break;
+    best = next;
+  }
+  return best;
 }
 
 // The pages behind the text: a white Letter page each, with the running footer on its foot
@@ -119,10 +136,18 @@ const moveByClass = (sheet) => (pushes) => {
 
 export function paginate(sheet, { move, gap = sheet.closest(".kc-printing") ? 0 : GAP } = {}) {
   const apply = move ?? moveByClass(sheet);
+  // Still a few lines over: set the document a little snugger (print.css body.snug, here .kc-sheet.snug) and keep
+  // that only when it saves a page, as the printer does
+  sheet.classList.remove("snug");
+  const loose = guarded(sheet, gap, current(sheet));
+  if (loose.pages >= 2 && loose.last < 0.25) {
+    sheet.classList.add("snug");
+    if (guarded(sheet, gap, current(sheet)).pages >= loose.pages) sheet.classList.remove("snug");
+  }
   // A second pass checks the first: a moved block's margins can fold differently, so it measures what was done
   for (let pass = 0; pass < 3; pass++) {
     const now = current(sheet);
-    const { pushes, pages } = plan(sheet, gap, now);
+    const { pushes, pages } = guarded(sheet, gap, now);
     const same = pushes.size === now.size && [...pushes].every(([el, px]) => Math.abs((now.get(el) ?? -1) - px) < 0.5);
     drawPages(sheet, pages, gap);
     if (same) return;

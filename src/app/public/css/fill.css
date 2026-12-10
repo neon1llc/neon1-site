@@ -67,15 +67,18 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 .kc-sheet .f[data-lines="5"] { --lines: 5; }
 .kc-sheet .f[data-lines="6"], .kc-sheet .f[data-lines="7"], .kc-sheet .f[data-lines="8"] { --lines: 6; }
 .kc-sheet .f-sig { --row: 34pt; }
+/* Each row of writing is a line box 4pt taller than the printed line, with the 4pt above it: the answer starts 4pt up,
+   into the label's gap, so it takes exactly the printed lines' height and the page breaks where the PDF's do */
 .kc-sheet .kc-editing .f-answer {
-  min-height: calc(var(--lines) * (var(--row) + 4pt) - 4pt);
+  min-height: calc(var(--lines) * (var(--row) + 4pt));
+  margin-top: -4pt;
   padding: 0 0 0 1pt;
   line-height: calc(var(--row) + 4pt);
   /* At least a screen pixel thick once scaled, so a line never vanishes on a small screen */
   --hair: max(0.75pt, 1px / var(--fit));
   /* The last line is the answer's own border; any above it are drawn, so every line prints crisp */
   border-bottom: var(--hair) solid #4f5a53;
-  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--row) - var(--hair)), #4f5a53 calc(var(--row) - var(--hair)) var(--row), transparent var(--row) calc(var(--row) + 4pt)) top / 100% calc(100% - var(--row)) no-repeat;
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--row) + 4pt - var(--hair)), #4f5a53 calc(var(--row) + 4pt - var(--hair)) calc(var(--row) + 4pt)) top / 100% calc(100% - var(--row) - 4pt) no-repeat;
   cursor: text;
 }
 .kc-sheet .kc-editing .f-sig > .f-answer { font: italic 500 13pt/calc(var(--row) + 4pt) var(--body); }
