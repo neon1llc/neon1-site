@@ -474,10 +474,6 @@
       "sha256": "0214313da70a9588c0da0fb10df7fbe9913088ff2cc1a7207e73f8306cbbf6b3",
       "asset": "portal-screens"
     },
-    "media/neon1-logo-512.png": {
-      "sha256": "ba9cd3a993ba720b5f66ce0356269ff8da026762b05d20299c02fbde80aac3db",
-      "asset": "brand-icons"
-    },
     "media/neon1-logo-v6-512.png": {
       "sha256": "46bf425aca36b69bfbc3323730004f80d5480062bbe6b6644b3443a7d4fbf1e8",
       "asset": "brand-icons"
