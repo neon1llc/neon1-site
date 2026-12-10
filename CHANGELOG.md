@@ -20,7 +20,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
-- The contact form's topics are the seven services by their full names, in the Services order; AI joins Cloud and DevOps, and Devices joins Networks.
+- The contact form's topics are the seven services by their full names, in the Services order. AI joins Cloud and DevOps, and Devices joins Networks.
 - "Preview PDF" reads "Preview". Printed documents carry the site's stacked dark green logo.
 - The service cards, products rows, about paragraphs, and contact facts are written from their Knowledge Center pages (fields in neon1-corpus), and `make check` fails if they drift, as it does for the case studies. A products row keeps the version already on the page.
 - The link-preview card carries the bolder mark (`og-card-3.jpg`); the oldest card is retired to stay inside the size limit.
