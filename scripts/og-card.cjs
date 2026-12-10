@@ -13,7 +13,7 @@ const { chromium } = require("playwright");
 const SITE = path.resolve(process.argv[2] || "src/app/public");
 const NAME = process.argv[3] || "og-card-3.jpg";
 
-// The mark as drawn in the bar (see scripts/icons.cjs), and the brand colors from shared/neon1.css
+// The mark as drawn in the bar (see brand/brand.json), and the brand colors from shared/neon1.css
 const MARK = "M6 6a24 24 0 0 1 24 24v30M6 12a18 18 0 0 1 18 18v30M6 18a12 12 0 0 1 12 12v30M6 24a6 6 0 0 1 6 6v30" +
   "M34 6a24 24 0 0 1 24 24v30M34 12a18 18 0 0 1 18 18v30M34 18a12 12 0 0 1 12 12v30M34 24a6 6 0 0 1 6 6v30";
 const VOID = "#0D0208", NEON = "#6CFFA8", SOFT = "#4FB880";

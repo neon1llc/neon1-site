@@ -285,9 +285,9 @@
       ]
     },
     "brand-icons": {
-      "title": "Square brand icons: favicons, touch icon, and logo",
+      "title": "Brand icons and logos: favicons, touch icon, square logo, and lockups",
       "origin": "first-party",
-      "made": "The neon1 mark from the bar, drawn by scripts/icons.cjs in headless Chromium (make icons). Tab and search icons have no ground: brand green, and matrix green in favicon-tab-dark.png for dark browsers; the favicon-tab files are what index.html links, so a redraw takes new names. The touch icon and logo sit on the brand's dark ground. favicon.ico holds 16, 32, and 48 px PNGs.",
+      "made": "The neon1 mark and wordmark from the bar, drawn by brand/neon1-brand.mjs from brand/brand.json in headless Chromium (make icons); the lockups' letters are outlines of the site's own fonts, placed where the bar lays them out. Tab and search icons have no ground: brand green, and matrix green in favicon-tab-dark.png for dark browsers; the favicon-tab files are what index.html links, so a redraw takes new names. The touch icon and logo sit on the brand's dark ground. favicon.ico holds 16, 32, and 48 px PNGs.",
       "consumers": [
         "index.html"
       ]
@@ -347,7 +347,7 @@
   },
   "files": {
     "apple-touch-icon.png": {
-      "sha256": "5665dcc7e94f8e8c62a5eb2214f513256521f1c4ae60748a8cabe5301294aa7f",
+      "sha256": "6ab6e0d7c6b69669e2ba97361c09296ddbf521e94ef1caf7833c61eaea13c903",
       "asset": "brand-icons"
     },
     "favicon-48.png": {
@@ -476,6 +476,18 @@
     },
     "media/neon1-logo-512.png": {
       "sha256": "ba9cd3a993ba720b5f66ce0356269ff8da026762b05d20299c02fbde80aac3db",
+      "asset": "brand-icons"
+    },
+    "media/neon1-logo-v6-512.png": {
+      "sha256": "46bf425aca36b69bfbc3323730004f80d5480062bbe6b6644b3443a7d4fbf1e8",
+      "asset": "brand-icons"
+    },
+    "media/neon1-logo-v6-horizontal.svg": {
+      "sha256": "9a7e63f333e016267c55750dfe9426f1eebe423e3072ef8ae320376e077bd120",
+      "asset": "brand-icons"
+    },
+    "media/neon1-logo-v6-stacked.svg": {
+      "sha256": "06b8209888914c98ee35cd02f2e20ac02d1362b0d457686d66a37e043306da3b",
       "asset": "brand-icons"
     },
     "media/og-card-2.png": {
