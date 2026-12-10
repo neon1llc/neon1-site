@@ -11,9 +11,11 @@ neon1 is the independent engineering and technology consulting practice of neon1
 
 ## The practice
 
-- [About neon1](https://neon1.tech/knowledge/company/about/): neon1 is Pradeep's independent engineering and technology consulting practice: the experience behind it, the work so far, and how to start.
-- [How neon1 is built](https://neon1.tech/knowledge/company/architecture/): Diagrams of the website, Knowledge Center, 1NEON, Neo, and the infrastructure: how each runs, what data it keeps, and how a change reaches it.
-- [Saga](https://neon1.tech/knowledge/company/history/): What neon1 has done, from the first free projects in 2024 to today, with links to the public records: community work, filings, client work, products, releases, and decisions.
+- [About neon1](https://neon1.tech/knowledge/company/about/): Who does the work, the experience behind it, and how the practice is set up.
+- [How neon1 is built](https://neon1.tech/knowledge/company/architecture/): Diagrams of the website, the Knowledge Center, the 1NEON portal, Neo, and the infrastructure: how each runs in production and on the private dev copy, what data each keeps and why, and how a change reaches them.
+- [Glossary](https://neon1.tech/knowledge/company/glossary/): The names and technical terms used across neon1's documents, each in a sentence or two.
+- [Mission and promise](https://neon1.tech/knowledge/company/mission/): What neon1 is for and the five things every client can count on.
+- [The names](https://neon1.tech/knowledge/company/names/): Where neon1, its slogan and its products get their names.
 - [State registration](https://neon1.tech/knowledge/company/registration/): neon1 LLC's public record with the New York Department of State: its ID, status, filings, registered agent, and assumed name, and how to check the live record yourself.
 - [Where I learn from](https://neon1.tech/knowledge/company/sources/): The standards bodies, government guides, and practitioners whose published work shapes how neon1 works, grouped by topic, with what each one is for.
 
@@ -21,12 +23,11 @@ neon1 is the independent engineering and technology consulting practice of neon1
 
 - [Capability statement](https://neon1.tech/knowledge/engagement/capabilities/): neon1 on one page for a buyer, partner, or procurement office: what it does, how it differs, work it has delivered, and the company's details.
 - [Contact](https://neon1.tech/knowledge/engagement/contact/): How to reach neon1, when, and what the first call covers.
-- [Services](https://neon1.tech/knowledge/engagement/services/): Seven services, from custom software and automation to networks, security, and tech support, each from a focused assessment to a complete implementation.
+- [Services](https://neon1.tech/knowledge/engagement/services/): Workflow automation, cloud and AI engineering, networks, devices, and connected systems, and security readiness, from a focused assessment to a complete implementation.
 - [How I price my work](https://neon1.tech/knowledge/engagement/pricing/): How a neon1 project is priced: a first call, a written estimate for each piece of work, changes agreed before they are added, approval before work starts, and how paying works.
 - [How a project runs](https://neon1.tech/knowledge/engagement/process/): Listen, propose, decide, build, and hand over.
 - [Publishing client work](https://neon1.tech/knowledge/engagement/publishing-client-work/): When and how a client's work appears as a case study: permission, anonymity, quotes, and figures.
-- [Service agreement](https://neon1.tech/knowledge/engagement/service-agreement/): neon1's service agreement, signed once in 1NEON: how work is agreed, paid for, reviewed, and accepted, who owns it, and how the agreement ends.
-- [Ways to engage](https://neon1.tech/knowledge/engagement/ways-to-engage/): Five ways to work with neon1, from a written assessment to ongoing care, with when each fits and where to start from wherever you are.
+- [Service agreement](https://neon1.tech/knowledge/engagement/service-agreement/): neon1's service agreement, as a client organization signs it once in 1NEON: how work is agreed, purchases, paying, ownership, confidentiality, case studies, records, quality, limits, and ending.
 
 ## How I work
 
@@ -40,13 +41,10 @@ neon1 is the independent engineering and technology consulting practice of neon1
 - [Getting ready for a first call](https://neon1.tech/knowledge/guides/first-call/): What to bring to a 30-minute call with neon1.
 - [How 1NEON accounts work](https://neon1.tech/knowledge/guides/free-accounts/): Start before we talk: make a 1NEON account, outline up to three projects, then ask for an assessment. The 30-minute call is the other way in.
 - [A password manager for your family](https://neon1.tech/knowledge/guides/password-manager-for-family/): How to move a household onto a password manager, step by step, without locking anyone out.
-- [Cloud, DevOps, and AI](https://neon1.tech/knowledge/guides/use-case-cloud/): Cloud architecture, infrastructure as code, delivery, migrations, and AI applications: when it's worth doing, what I deliver, and what your team keeps.
-- [Custom software](https://neon1.tech/knowledge/guides/use-case-custom-software/): Web applications, portals, internal tools, APIs, and services built for a need off-the-shelf software doesn't meet: when it's worth building, what I deliver, and what you keep.
-- [Modernization](https://neon1.tech/knowledge/guides/use-case-modernization/): Greenfield, migrate, retrofit, upgrade, or repair: from a full redesign to a targeted fix, one approach or several.
-- [Networks, connected devices, and IoT](https://neon1.tech/knowledge/guides/use-case-networks/): Designing and integrating networks, devices, and connected environments: when it's worth doing, what I deliver, and how I work with installers and licensed trades.
-- [Security awareness](https://neon1.tech/knowledge/guides/use-case-security-awareness/): How an informational security awareness session for a team or group runs, and what people leave able to do.
+- [Cloud and AI engineering](https://neon1.tech/knowledge/guides/use-case-cloud/): Cloud architecture, infrastructure as code, delivery, migrations, and AI applications: when an independent engineer is worth bringing in, what I deliver, and how ownership stays with your team.
+- [Networks, devices, and connected systems](https://neon1.tech/knowledge/guides/use-case-networks/): Designing and integrating networks, devices, and connected environments: when it's worth doing, what I deliver, and how I work with installers and licensed trades.
+- [Security awareness sessions](https://neon1.tech/knowledge/guides/use-case-security-awareness/): How an informational security awareness session for a team or group runs, and what people leave able to do.
 - [Security readiness](https://neon1.tech/knowledge/guides/use-case-security-readiness/): Assessing technical risk, strengthening controls, and preparing systems for a security review or audit: what I deliver, and how I work with auditors and specialists.
-- [General tech support](https://neon1.tech/knowledge/guides/use-case-tech-support/): Help with the computers, phones, accounts, Wi-Fi, and smart-home devices a person, family, or small office runs on: what I help with and what you keep.
 - [Workflow automation](https://neon1.tech/knowledge/guides/use-case-workflows/): Integrating business systems, automating processes, and building the software in between: when it's worth doing, what I deliver, and how I choose the right tool.
 
 ## Questions
@@ -58,12 +56,11 @@ neon1 is the independent engineering and technology consulting practice of neon1
 
 - [Permission-aware document assistant](https://neon1.tech/knowledge/case-studies/answers-in-seconds/): Staff spent minutes searching Microsoft 365, or asked a senior colleague.
 - [Patient intake portal](https://neon1.tech/knowledge/case-studies/intake-out-of-the-inbox/): Patient intake ran through a shared inbox and a slow EHR, with staff chasing documents by email.
-- [Operations integration and monitoring](https://neon1.tech/knowledge/case-studies/one-view-of-the-shop/): A small business's systems each had their own screen, and none showed the business as a whole.
+- [Operations integration and monitoring](https://neon1.tech/knowledge/case-studies/one-view-of-the-shop/): A small business's point-of-sale, order tracking, and cameras each had their own screen, and none showed the business as a whole.
 - [Two-site server migration](https://neon1.tech/knowledge/case-studies/two-offices-off-local-servers/): The app, database, and files lived on two local servers both offices used.
 - [Security awareness sessions](https://neon1.tech/knowledge/case-studies/security-for-non-security-people/): People knew they were exposed online, but not where to start.
-- [Home technology and account security](https://neon1.tech/knowledge/case-studies/cameras-to-grandmas-email/): A personal project: home technology and account security for my family.
-- [Where neon1 started](https://neon1.tech/knowledge/case-studies/where-neon1-started/): My work with a school community in Queens before I formed neon1.
-- [Free work for neighbors, schools, and small businesses](https://neon1.tech/knowledge/case-studies/free-work-before-neon1/): Free technology work for neighbors, schools, nonprofits, clinics, and small businesses, before neon1 was formed.
+- [Home cameras and family accounts](https://neon1.tech/knowledge/case-studies/cameras-to-grandmas-email/): A house with no cameras, and passwords reused everywhere.
+- [Where neon1 started](https://neon1.tech/knowledge/case-studies/where-neon1-started/): A grade school wanted real STEM tools on a small budget.
 
 ## Products
 
@@ -85,7 +82,7 @@ neon1 is the independent engineering and technology consulting practice of neon1
 - [Decision review](https://neon1.tech/knowledge/templates/decision-review/): A two-page written review of one technology decision: the situation, the options with their costs, a recommendation, and the next step.
 - [Partner responsibilities](https://neon1.tech/knowledge/templates/partner-responsibilities/): Who does what when neon1 works alongside another firm: selling, building, support, billing, data, insurance, and exit.
 - [Proposal](https://neon1.tech/knowledge/templates/proposal/): The proposal neon1 sends after discovery: your problem, the result, the options with what's in and out and honest hours, what each of us will do, price, and acceptance.
-- [Services agreement](https://neon1.tech/knowledge/templates/services-agreement/): The short agreement a client and neon1 sign once, before any paid work: how work is agreed, paid for, accepted, owned, and ended.
+- [Services agreement](https://neon1.tech/knowledge/templates/services-agreement/): The short agreement a client and neon1 sign once, before any paid work: how proposals become agreed work, payment, changes, ownership, confidentiality, limits, and ending.
 
 ## Forms
 
@@ -94,7 +91,7 @@ neon1 is the independent engineering and technology consulting practice of neon1
 - [Incident and restore record](https://neon1.tech/knowledge/forms/incident-and-restore/): A timestamped record of an interruption or restore test, what was affected, what was done, and what changes next.
 - [Intake](https://neon1.tech/knowledge/forms/intake/): The first record of a possible project: the problem, who's involved, and whether it's a fit.
 - [Metric record](https://neon1.tech/knowledge/forms/metric-record/): The exact definition of one measure: what counts, the formula, the source, the baseline, and the target.
-- [Publication permission](https://neon1.tech/knowledge/forms/publication-permission/): Your permission for exactly what neon1 may publish about your work.
+- [Publication permission record](https://neon1.tech/knowledge/forms/publication-permission/): Your specific permission before anything about your project is published.
 - [Release and handover record](https://neon1.tech/knowledge/forms/release-and-handover/): The checklist that closes a project: acceptance, ownership, recovery, training, access removal, and follow-up.
 - [Service and recovery profile](https://neon1.tech/knowledge/forms/service-and-recovery-profile/): What a running service must do, how it's measured, who supports it, and how it comes back after a failure.
 - [Tool and architecture decision](https://neon1.tech/knowledge/forms/tool-decision/): A short record of a technology choice: the problem, the options, the evidence, the cost, and the way out.
@@ -103,7 +100,7 @@ neon1 is the independent engineering and technology consulting practice of neon1
 
 - [Business associate agreement request, filled in](https://neon1.tech/knowledge/examples/baa-request/): The BAA questionnaire completed for a fictional physical therapy practice, showing how the decision gets made. (fictional example)
 - [Intake, filled in](https://neon1.tech/knowledge/examples/intake/): The intake form completed for a fictional physical therapy practice after a first call. (fictional example)
-- [Proposal with options, filled in](https://neon1.tech/knowledge/examples/proposal-options/): A complete neon1 proposal with three options for a fictional retailer whose stock counts disagree, from discovery to the agreement. (fictional example)
+- [Proposal with options, filled in](https://neon1.tech/knowledge/examples/proposal-options/): A complete neon1 proposal with three options for a fictional retailer whose stock counts disagree: discovery, goals, what's in and out, the hours behind each price, when the client pays, what each side will do, and the agreement. (fictional example)
 - [Proposal, filled in](https://neon1.tech/knowledge/examples/proposal/): A complete neon1 proposal for a fictional analytics company's architecture review of its AWS account. (fictional example)
 - [Release and handover record, filled in](https://neon1.tech/knowledge/examples/release-and-handover/): The handover record that closed a fictional physical therapy practice's intake project. (fictional example)
 

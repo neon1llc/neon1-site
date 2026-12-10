@@ -220,9 +220,9 @@ three: ## Rebuild the vendored three.js bundle for the white rabbit
 
 
 # The favicons, touch icon, and square logo are drawn from the bar's mark; a redrawn logo needs a new media name
-icons: ## Redraw the square brand icons from the mark (needs Playwright), then run make rehash
+icons: ## Redraw the brand icons and logos from brand/brand.json and the bar, then run make rehash
 	@command -v node >/dev/null 2>&1 || { echo "icons: install Node.js"; exit 1; }
-	node scripts/icons.cjs $(SITE_DIR)
+	cd brand && npm ci --silent && node neon1-brand.mjs site $(abspath $(SITE_DIR)) && node neon1-brand.mjs check
 
 
 ##@ Deploy
