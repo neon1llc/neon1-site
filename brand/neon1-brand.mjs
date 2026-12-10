@@ -366,7 +366,6 @@ async function cmdSite(siteDir) {
   // Outlook for Windows can't draw 1NEON's bordered-box mail logo, so it gets this image, in a mid green that reads on white and dark cards
   put("shared/mail/neon1-mark-v6-mid.png", await shot(appSvg(N, null, SITE_FILES.mailGreen, 0.96, 96, false), 96));
   for (const [file, key, color] of SITE_FILES.lockups) put(file, svgOf(art[key], "trim", 512, { tag: color, color, bg: "transparent" }) + "\n");
-  put(join(REPO, "knowledge/mark.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${full("currentColor")}</svg>\n`);
   await browser.close();
 }
 
