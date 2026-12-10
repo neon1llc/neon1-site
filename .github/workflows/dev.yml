@@ -2,7 +2,7 @@
 # The dev branch is the dev release at dev.neon1.tech/; any other branch (main aside) is a preview that
 # dev.neon1.tech/__preview?b=<name> switches to. A manual run can show a neon1-corpus branch instead of
 # the newest corpus release (corpus_ref: draft/<post>), drafts included, as its own preview. Quick checks
-# and sharded browser contracts run here; PDF printing stays on the way to main (deploy.yml).
+# and sharded browser contracts run here, and the PDFs are printed fresh, as deploy.yml prints them for main.
 # Dev deploys are never tagged, announced, or verified against neon1.tech.
 # dev-sync.yml calls this on every production deploy to rebuild the dev release (ref dev) from the new main.
 # A dev release pinned to a neon1-corpus branch first takes in the corpus release production uses, so dev's
@@ -125,15 +125,18 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "key=$key" >> "$GITHUB_OUTPUT"
 
-      # Same build as make dev-build: a copy of the site, the corpus words, and the live site's PDFs. Without a
-      # corpus branch it takes the release production uses, when a call names one, and otherwise the newest
+      # Same build as make dev-build: a copy of the site, the corpus words, and its PDFs printed fresh, so a change
+      # to the document style shows on dev before it ships. Without a corpus branch it takes the release production
+      # uses, when a call names one, and otherwise the newest
       - name: make dev-build
         env:
           CORPUS_REF: ${{ steps.corpus.outputs.ref }}
           PROD_TAG: ${{ inputs.corpus_tag }}
         run: |
+          npm ci --prefix knowledge
+          npx --prefix knowledge playwright install --with-deps chromium
           want="${CORPUS_REF:-$PROD_TAG}"
-          if [ -n "$want" ]; then make dev-build CORPUS_TAG="$want"; else make dev-build; fi
+          if [ -n "$want" ]; then make dev-build PDF=1 CORPUS_TAG="$want"; else make dev-build PDF=1; fi
 
       - run: make dev-check
 
