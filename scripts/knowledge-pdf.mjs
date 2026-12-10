@@ -115,8 +115,8 @@ function footerHtml(d) {
   const edition = d.data.edition ? ` · edition ${esc(d.data.edition)}` : ""
   return `<div style="width:100%;margin:0 0.75in;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;font-family:Figtree,Helvetica,sans-serif;font-size:7.5pt;color:#59625c;">
     <span>${INITIALED.has(d.id) ? `<span style="display:inline-grid;grid-template-columns:auto auto 0.5in auto 0.5in;gap:4pt;align-items:end;font-size:7pt;"><b>Initials</b> ${esc(INITIALED.get(d.id))} <span style="border-bottom:0.6pt solid #59625c;height:12pt;"></span> neon1 <span style="border-bottom:0.6pt solid #59625c;height:12pt;"></span></span>` : ""}</span>
-    <span style="text-align:center;line-height:1.45;"><i>neon1 · ${esc(d.title)}${edition} · neon1.tech/knowledge</i><br><b style="color:#035704;font-style:italic;">1 is glad to be of service.</b></span>
-    <span style="text-align:right;font-weight:700;color:#035704;font-size:9pt;"><span class="pageNumber"></span></span>
+    <span style="text-align:center;line-height:1.45;"><i>neon1 · ${esc(d.title)}${edition} · neon1.tech/knowledge</i><br><b style="color:#246F38;font-style:italic;">1 is glad to be of service.</b></span>
+    <span style="text-align:right;font-weight:700;color:#246F38;font-size:9pt;"><span class="pageNumber"></span></span>
   </div>`
 }
 

@@ -30,11 +30,12 @@
 }
 
 
-/* ---- Tokens: brand green from neon1's letterhead, ink and rules from the Awake theme ---- */
+/* ---- Tokens. One green on paper: #246F38, Sentinel's light accent and the logo's color, so a PDF, the page it
+   came from, and the logo on it agree. Heads, rules, labels, and figures all take it; nothing else is green ---- */
 :root {
-  --brand: #035704;
-  --brand-2: #327641;
-  --glow: #00a651;
+  --brand: #246F38;
+  --brand-2: var(--brand);
+  --glow: var(--brand);
   --ink: #1b1f1c;
   --muted: #59625c;
   --rule: #cfd7d1;
@@ -585,7 +586,7 @@ p > .blank:only-child {
 .f-area { margin-top: -6pt; }
 .sign-blocks { display: grid; grid-template-columns: 1fr 1fr; gap: 28pt; margin: 10pt 0 14pt; break-inside: avoid; }
 .sign { display: flex; flex-direction: column; gap: 12pt; }
-.sign-party { margin: 0; font-weight: 700; padding-bottom: 3pt; border-bottom: 1.25pt solid #035704; color: #035704; }
+.sign-party { margin: 0; font-weight: 700; padding-bottom: 3pt; border-bottom: 1.25pt solid var(--brand); color: var(--brand); }
 td .blank { display: block; min-width: 0.9in; min-height: 18pt; }
 .sign .f { flex: none; }
 .fields > .f-short:only-child { flex: 0 1 2.4in; }

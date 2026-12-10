@@ -59,6 +59,8 @@ Taken from GOV.UK's table and summary list guidance and Tufte's data-ink rule.
 
 Professional conventions first, then neon1 on top, in a few fixed places and nowhere else: the brand green as the one accent (heads, the after value, bars, figures), small uppercase labels for keys, the letterhead and footer, and diagrams drawn in the corpus palette (pale green fills on a green stroke, orange only for a warning step). Nothing else is colored, so the accent keeps meaning something.
 
+On paper the green is one token, `#246F38`: Sentinel's light accent and the logo's color. KC PDFs (`print.css`, `js/fill-pdf.js`), the 1NEON proposal and invoice (`--pp-green`), and the Word file use it for heads, rules, labels, and figures alike. The older `#035704` and the bright `#00A651` rule are retired from documents; one green keeps a page, its PDF, and the logo on it matching.
+
 ## Print
 
 - Sizes come from the same `--fs-*` and `--sp-*` names, redefined in points in `print.css`. Never write a size in a component.
