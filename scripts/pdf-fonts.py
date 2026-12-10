@@ -20,8 +20,6 @@ CUTS = [
     ("figtree-latin-wght-normal.woff2", 700, "figtree-700.ttf", None),
     ("figtree-latin-wght-italic.woff2", 400, "figtree-400i.ttf", None),
     ("figtree-latin-wght-italic.woff2", 700, "figtree-700i.ttf", None),
-    # The mono face sets only the wordmark, so it keeps only those letters
-    ("jetbrains-mono-latin-wght-normal.woff2", 600, "jetbrains-mono-600.ttf", "neon1"),
 ]
 
 for src, weight, out, keep in CUTS:

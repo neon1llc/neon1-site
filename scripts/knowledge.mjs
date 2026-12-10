@@ -28,6 +28,15 @@ if (!["sync", "check"].includes(mode) || !siteDir || !exportDir) {
 }
 
 const corpus = load(exportDir)
+// Filled-in examples aren't pages of their own: each is an Example button on its blank form or template that opens the
+// example's PDF, and a link to an example anywhere opens that PDF too. The old addresses open the PDF (moved(), below)
+const EXAMPLES = corpus.docs.filter((d) => d.type === "example" && d.pdf && corpus.byId.has(d.data.example_of))
+const exampleIds = new Set(EXAMPLES.map((d) => d.id))
+corpus.docs = corpus.docs.filter((d) => !exampleIds.has(d.id))
+for (const s of corpus.shelves) s.docs = s.docs.filter((d) => !exampleIds.has(d.id))
+for (const g of corpus.groups) g.shelves = g.shelves.filter((s) => s.docs.length)
+corpus.groups = corpus.groups.filter((g) => g.shelves.length)
+const toExamplePdfs = (html) => EXAMPLES.reduce((h, e) => h.replaceAll(`href="${e.url}"`, `href="${e.pdf}"`).replaceAll(`href="${SITE}${e.url}"`, `href="${SITE}${e.pdf}"`), html)
 const home = readFileSync(join(siteDir, "index.html"), "utf8")
 const frame = homeFrame(home)
 
@@ -245,6 +254,15 @@ const asTimeline = (html) => {
 }
 
 // One document: where it sits, its title and facts, the PDF, the text, and where to go next
+// A form's or template's examples, and what each button says: "Example", or "Example with options" beside another
+// The plain example first, then any named one
+const examplesOf = (d) => EXAMPLES.filter((e) => e.data.example_of === d.id).sort((a, b) => a.title.length - b.title.length)
+const exampleLabel = (d, e) => {
+  if (examplesOf(d).length < 2) return "Example"
+  const rest = e.title.replace(/, filled in$/, "").replace(d.title, "").trim()
+  return rest ? `Example ${rest}` : "Example"
+}
+
 function docPage(d) {
   const shelf = corpus.manifest.shelves[d.section]
   const facts = [
@@ -264,8 +282,7 @@ function docPage(d) {
 
   const pairs = []
   if (d.data.example_of && corpus.byId.has(d.data.example_of)) pairs.push(["The blank version", corpus.byId.get(d.data.example_of)])
-  for (const ex of corpus.docs.filter((x) => x.data.example_of === d.id)) pairs.push(["See it filled in", ex])
-  const related = (d.data.related ?? []).map((id) => corpus.byId.get(id)).filter((r) => r && !pairs.some(([, p]) => p.id === r.id))
+  const related = (d.data.related ?? []).map((id) => corpus.byId.get(id)).filter((r) => r && !exampleIds.has(r.id) && !pairs.some(([, p]) => p.id === r.id))
 
   const next = [
     ...pairs.map(([label, p]) => ({ cls: "kc-pair", url: p.url, kicker: label, title: p.title })),
@@ -278,7 +295,8 @@ function docPage(d) {
   const actions = `
         <div class="kc-actions">${d.pdf ? `
           <a class="btn btn-primary" href="${d.pdf}" download>${ICON_PDF}Download PDF</a>
-          <a class="btn btn-outline" href="${d.pdf}" target="_blank" rel="noopener">${ICON_VIEW}Preview PDF<span class="kc-sr"> (opens in a new tab)</span></a>` : ""}
+          <a class="btn btn-outline" href="${d.pdf}" target="_blank" rel="noopener">${ICON_VIEW}Preview<span class="kc-sr"> (opens in a new tab)</span></a>` : ""}${examplesOf(d).map((e) => `
+          <a class="btn btn-ghost kc-example" href="${e.pdf}" target="_blank" rel="noopener">${esc(exampleLabel(d, e))}<span class="kc-sr"> (fictional, opens in a new tab)</span></a>`).join("")}
         </div>`
   const main = docMain({
     crumbs: [["Knowledge center", BASE], [shelf.label, `${BASE}#${d.section}`]],
@@ -319,7 +337,7 @@ const FILLABLE = new Set(["form", "template"])
 
 // Everything the folder should hold, by path under the site
 const want = new Map([["knowledge/index.html", indexPage()]])
-for (const d of corpus.docs) want.set(`${d.url.slice(1)}index.html`, docPage(d))
+for (const d of corpus.docs) want.set(`${d.url.slice(1)}index.html`, toExamplePdfs(docPage(d)))
 // The search index sits beside the shelves and is fetched only when someone searches
 want.set("knowledge/search-index.json", JSON.stringify(searchIndex(corpus)) + "\n")
 // The releases page: current versions, then the newest releases across every product, from each repository's
@@ -415,6 +433,9 @@ for (const [path, source] of Object.entries(RETIRED)) {
   const onSite = source?.startsWith("/")
   want.set(key, moved(onSite ? source : source ? `https://github.com/neon1llc/neon1-corpus/blob/main/corpus/${source}` : "/knowledge/"))
 }
+
+// The old example pages open the example's PDF
+for (const e of EXAMPLES) want.set(`${e.url.slice(1)}index.html`, moved(e.pdf))
 
 // Diagrams the documents draw (neon1-corpus tools/diagrams.mjs), served beside them as image files
 const diagramsDir = join(exportDir, "diagrams")

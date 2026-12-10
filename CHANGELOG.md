@@ -5,7 +5,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 ### Added
-- Knowledge Center forms and templates fill in on the page: text boxes on every line, boxes that tick, your own checklist items, and added table rows. A draft stays in the browser. Download PDF prints what was filled in, in the same look as the blank PDF, which stays a click away.
+- Knowledge Center forms and templates are documents you write in on the page: change any text, format it, and add or remove headings, list and checklist items, fields, tables, rows, and columns. A draft stays in the browser. Download PDF prints what you wrote, in the look of the blank PDF, with the date it was filled in; Blank PDF stays a click away.
+- An Example button beside Download PDF and Preview opens a filled-in example. The separate example pages are gone, and their old addresses open the example PDF.
 - On a phone the seven service cards are a wheel you spin with a finger. The arrow under it unrolls the wheel into the full list like a shade and winds it back up to the first service. Reduced motion and short or wide screens show the plain list.
 - On phones the page no longer jumps when the browser's toolbars hide or come back during a scroll.
 - A 1NEON screen opens across the whole page from a press, Enter, or the new button between the arrows: swipe or arrow between the five, double press or pinch to zoom, and Esc, Back, close, or a press to leave.
@@ -19,6 +20,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- "Preview PDF" reads "Preview". The filled PDF carries the site's stacked dark green logo.
 - The service cards, products rows, about paragraphs, and contact facts are written from their Knowledge Center pages (fields in neon1-corpus), and `make check` fails if they drift, as it does for the case studies. A products row keeps the version already on the page.
 - The link-preview card carries the bolder mark (`og-card-3.jpg`); the oldest card is retired to stay inside the size limit.
 - The 1NEON screens fit between the bar and the bottom of the screen in every orientation, with the dots above the row and the arrows below it.

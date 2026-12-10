@@ -1,84 +1,178 @@
-/* src/app/public/css/fill.css - Forms and templates filled in on the page (js/fill.js). The printed write-in lines
-   become quiet boxes on the same labels, checklists tick, and a list or table takes items of its own. Loaded only on
-   form and template pages. Fields are 16px on a touch screen so a phone never zooms on the first tap */
+/* src/app/public/css/fill.css - Forms and templates written on the page (js/fill.js). The document stays the printed
+   document, now editable: answers sit on its drawn lines, checklists tick, and a toolbar holds what a word processor
+   would. Loaded only on form and template pages. Text is 16px on a touch screen, so a phone never zooms on the first tap */
 
-.kc-text[data-fill] {
-  --fill-line: rgb(var(--ink-rgb) / .22);
-  --fill-bg: rgb(var(--surface-rgb) / .9);
+.kc-text.kc-editing {
+  --fill-line: rgb(var(--ink-rgb) / .45);
+  --fill-lh: 2.2em;
+  position: relative;
+  outline: none;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  caret-color: var(--brand);
 }
+.kc-text.kc-editing [contenteditable="false"] { white-space: normal; }
+.kc-text.kc-editing ::selection { background: rgb(var(--brand-rgb) / .2); }
+.ProseMirror-gapcursor { display: none; position: absolute; pointer-events: none; }
+.ProseMirror-gapcursor::after { content: ""; position: absolute; top: -2px; display: block; width: 20px; border-top: 1px solid var(--ink); }
+.ProseMirror-focused .ProseMirror-gapcursor { display: block; }
+img.ProseMirror-separator { display: inline !important; width: 0 !important; height: 0 !important; margin: 0 !important; border: 0 !important; }
+.ProseMirror-hideselection *::selection { background: transparent; }
 
-/* ---- Text boxes: label above, one line or a growing area, typing marked by the accent border ---- */
-.kc-text .f-in, .kc-text .f-cell, .kc-text .f-inline, .kc-text .f-item {
-  width: 100%;
-  min-width: 0;
+/* ---- Fields: the label over its line, the answer written on the line. An answer of several lines draws them ---- */
+.kc-text.kc-editing .f-label { min-height: 1.4em; cursor: text; }
+.kc-text.kc-editing .f-label.is-empty::before { content: attr(data-placeholder); color: var(--muted); pointer-events: none; }
+.kc-text.kc-editing .f-answer {
+  min-height: var(--fill-lh);
+  border-radius: 4px 4px 0 0;
+  line-height: var(--fill-lh);
+  background: linear-gradient(to top, var(--fill-line) 1px, transparent 1px) top / 100% var(--fill-lh) repeat-y;
+  cursor: text;
+  transition: background-color var(--t-fast) var(--ease);
+}
+.kc-text.kc-editing .f[data-lines="2"] > .f-answer { min-height: calc(var(--fill-lh) * 2); }
+.kc-text.kc-editing .f[data-lines="3"] > .f-answer { min-height: calc(var(--fill-lh) * 3); }
+.kc-text.kc-editing .f[data-lines="4"] > .f-answer { min-height: calc(var(--fill-lh) * 4); }
+.kc-text.kc-editing .f[data-lines="5"] > .f-answer { min-height: calc(var(--fill-lh) * 5); }
+.kc-text.kc-editing .f[data-lines="6"] > .f-answer,
+.kc-text.kc-editing .f[data-lines="7"] > .f-answer,
+.kc-text.kc-editing .f[data-lines="8"] > .f-answer { min-height: calc(var(--fill-lh) * 6); }
+.kc-text.kc-editing .f-answer:hover { background-color: rgb(var(--brand-rgb) / .04); }
+.kc-text.kc-editing .f-answer.has-focus, .kc-text.kc-editing .f-answer:focus-within { background-color: rgb(var(--brand-rgb) / .07); }
+.kc-text.kc-editing .f-sig > .f-answer { --fill-lh: 3em; font: italic 500 var(--fs-lg) var(--sans); line-height: var(--fill-lh); }
+.kc-text.kc-editing .f-area { margin-top: calc(-1 * var(--sp-3)); }
+.kc-text.kc-editing .f-area > .f-label:not(:focus-within).is-empty { display: none; }
+.kc-text.kc-editing .sign-party.is-empty::before { content: attr(data-placeholder); color: var(--muted); }
+
+/* A blank inside a sentence or a table cell: a box on the line, as wide as what's typed */
+.kc-text .f-inline {
+  display: inline-block;
+  width: 12em;
+  min-width: 8em;
+  max-width: 100%;
   margin: 0;
-  padding: var(--sp-2) var(--sp-3);
-  border: 1px solid var(--fill-line);
-  border-radius: var(--glass-r);
-  background: var(--fill-bg);
+  padding: 0 var(--sp-1);
+  border: 0;
+  border-bottom: 1px solid var(--fill-line);
+  border-radius: 4px 4px 0 0;
+  background: transparent;
   color: var(--ink);
-  font: var(--fs-md)/1.45 var(--sans);
-  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+  font: inherit;
+  line-height: 1.6;
+  vertical-align: baseline;
+  field-sizing: content;
+  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
 }
-.kc-text :is(.f-in, .f-cell, .f-inline, .f-item):hover { border-color: rgb(var(--ink-rgb) / .38); }
-.kc-text :is(.f-in, .f-cell, .f-inline, .f-item):focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgb(var(--brand-rgb) / .14); }
-.kc-text textarea.f-in { min-height: 5.5em; resize: vertical; field-sizing: content; }
-.kc-text .f-in[type="date"] { min-height: 2.6em; }
-.kc-text .f-in-sig { font: italic 500 var(--fs-lg)/1.3 var(--sans); padding-block: var(--sp-3); }
-.kc-text[data-fill] .f-label { margin-bottom: var(--sp-1); cursor: text; }
-.kc-text[data-fill] .fields { gap: var(--sp-4); }
+.kc-text .f-inline:hover { background: rgb(var(--brand-rgb) / .04); }
+.kc-text .f-inline:focus { outline: none; border-bottom-color: var(--brand); background: rgb(var(--brand-rgb) / .07); }
+.kc-text td .f-inline { width: 100%; min-width: 4em; }
 
-/* A blank inside a sentence: a short box on the line, as wide as what's typed */
-.kc-text .f-inline { display: inline-block; width: 12em; max-width: 100%; padding: var(--sp-0) var(--sp-2); vertical-align: baseline; field-sizing: content; min-width: 10em; }
+/* ---- Checklists: real boxes, a little larger, on the printed list's place ---- */
+.kc-text ul[data-type="taskList"] { list-style: none; padding-left: 0; }
+.kc-text ul[data-type="taskList"] > li { display: flex; align-items: flex-start; gap: var(--sp-2); margin: var(--sp-1) 0; }
+.kc-text ul[data-type="taskList"] > li > label { flex: none; display: inline-flex; padding-top: .2em; user-select: none; }
+.kc-text ul[data-type="taskList"] > li > label input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand); cursor: pointer; }
+.kc-text ul[data-type="taskList"] > li > label span { display: none; }
+.kc-text ul[data-type="taskList"] > li > div { flex: 1; min-width: 0; }
+.kc-text ul[data-type="taskList"] > li > div > p { margin: 0; }
+.kc-text ul[data-type="taskList"] > li[data-checked="true"] > div { color: var(--muted); }
 
-/* Table cells: the box fills the cell, flat until touched, so the table still reads as a table */
-.kc-text .f-cell { padding: var(--sp-1) var(--sp-2); border-color: transparent; background: rgb(var(--brand-rgb) / .04); }
-.kc-text td:has(> .f-cell) { padding: var(--sp-1); }
-.kc-text tr.row-own td:last-child { position: relative; padding-right: var(--sp-7); }
+/* Tables keep their open look; the cell being written in is lightly marked */
+.kc-text.kc-editing td, .kc-text.kc-editing th { position: relative; }
+.kc-text.kc-editing td > p, .kc-text.kc-editing th > p { margin: 0; }
+.kc-text.kc-editing .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgb(var(--brand-rgb) / .1); pointer-events: none; }
 
-/* ---- Checklists: real boxes, a little larger, with a full-row target ---- */
-.kc-text[data-fill] li.task { margin: var(--sp-1) 0 var(--sp-1) calc(-1 * var(--sp-5)); }
-.kc-text[data-fill] li.task > label { padding: var(--sp-1) 0; }
-.kc-text[data-fill] li.task input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
-.kc-text li.task-own { display: flex; align-items: center; gap: var(--sp-2); }
-.kc-text li.task-own .f-tick { display: inline-flex; padding: var(--sp-2) 0; }
-/* Your own item reads like the printed ones: no box until it's touched */
-.kc-text li.task-own .f-item { flex: 1; padding: var(--sp-1) var(--sp-2); margin-left: calc(-1 * var(--sp-2)); border-color: transparent; background: transparent; font-size: var(--fs-base); }
-.kc-text li.task-own .f-item:hover { border-color: var(--fill-line); }
-.kc-text li.task-own .f-item:placeholder-shown { border-bottom-color: var(--fill-line); }
+/* An empty paragraph the cursor is in says nothing; links don't open while writing */
+.kc-text.kc-editing a { cursor: text; }
 
-/* Remove: a small cross beside an item or at the end of a row */
-.kc-text .f-del { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--glass-r); background: transparent; color: var(--muted); cursor: pointer; }
-.kc-text .f-del::before { content: ""; display: block; width: 12px; height: 12px; margin: auto; background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2 2l8 8M10 2l-8 8'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2 2l8 8M10 2l-8 8'/%3E%3C/svg%3E") center / contain no-repeat; }
-.kc-text .f-del:hover { color: var(--err, var(--brand)); background: rgb(var(--ink-rgb) / .06); }
-.kc-text tr.row-own .f-del { position: absolute; top: 50%; right: var(--sp-1); translate: 0 -50%; }
+/* ---- The toolbar: over the document, staying in reach while it scrolls ---- */
+.kc-tools {
+  position: sticky;
+  top: 64px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-0);
+  margin: 0 0 var(--sp-4);
+  padding: var(--sp-1);
+  border: 1px solid var(--line);
+  border-radius: var(--glass-r);
+  background: var(--paper);
+}
+.kc-tool {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.kc-tool svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.kc-tool:hover { background: rgb(var(--ink-rgb) / .06); }
+.kc-tool[aria-pressed="true"] { background: rgb(var(--brand-rgb) / .12); color: var(--brand); }
+.kc-tool:disabled { color: rgb(var(--ink-rgb) / .3); cursor: default; background: transparent; }
+.kc-tool:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.kc-tool[hidden] { display: none; }
+.kc-tools-sep { width: 1px; height: 20px; margin: 0 var(--sp-1); background: var(--line); }
 
-/* Add item, Add row: a quiet text button with a plus, under its list or table */
-.kc-text .f-add { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; margin: calc(-1 * var(--sp-2)) 0 var(--sp-4); padding: 0 var(--sp-2) 0 0;
-  border: 0; background: none; color: var(--brand); font: 600 var(--fs-sm) var(--sans); cursor: pointer; }
-.kc-text .f-add::before { content: ""; width: 18px; height: 18px; border: 1px solid rgb(var(--brand-rgb) / .45); border-radius: 50%;
-  background: linear-gradient(currentColor, currentColor) center / 8px 1.5px no-repeat, linear-gradient(currentColor, currentColor) center / 1.5px 8px no-repeat; }
-.kc-text .f-add:hover::before { border-color: var(--brand); background-color: rgb(var(--brand-rgb) / .08); }
-.kc-text table + .f-add { margin-top: calc(-1 * var(--sp-3)); }
-
-/* ---- Actions: the filled PDF leads; the blank PDF and Clear stay quiet ---- */
+/* ---- Actions: the filled PDF and its preview lead; the example, the blank PDF, and starting over stay quiet ---- */
+.kc-actions.kc-actions-fill { align-items: center; }
+.kc-actions-quiet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); margin-left: auto; }
 .kc-actions.kc-actions-fill .btn.btn-ghost { padding: 0 var(--sp-3); background: transparent; border-color: transparent; color: var(--brand); }
 .kc-actions.kc-actions-fill .btn.btn-ghost:hover { background: rgb(var(--brand-rgb) / .06); border-color: transparent; }
-.kc-actions.kc-actions-fill .btn.kc-clear { margin-left: auto; color: var(--muted); }
+.kc-actions.kc-actions-fill .btn.kc-clear { color: var(--muted); }
 .kc-actions-fill .btn:disabled { opacity: 1; color: var(--muted); cursor: progress; }
 .kc-fill-status:empty { display: none; }
 .kc-fill-status { margin: var(--sp-2) 0 0; }
 
 @media (pointer: coarse) {
-  .kc-text :is(.f-in, .f-cell, .f-inline, .f-item) { font-size: var(--fs-base); }
-  .kc-text .f-del { width: 44px; height: 44px; }
+  .kc-text.kc-editing, .kc-text .f-inline { font-size: var(--fs-base); }
+  .kc-tool { width: 44px; height: 44px; }
 }
+
+/* Under the side index's width the index docks under the top bar, so the toolbar sits at the foot of the screen
+   instead, shown while writing and lifted above a phone's keyboard (js/fill.js sets the lift) */
+@media (max-width: 1139px) {
+  .kc-tools {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: var(--sp-1) max(var(--sp-2), env(safe-area-inset-right)) max(var(--sp-1), env(safe-area-inset-bottom)) max(var(--sp-2), env(safe-area-inset-left));
+    overflow-x: auto;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    scrollbar-width: none;
+    transition: translate var(--t-fast) var(--ease);
+  }
+  .kc-tools:not(.is-writing) { visibility: hidden; translate: 0 100%; }
+  /* Neo's launcher steps aside while the toolbar holds the foot of the screen */
+  :root.kc-writing .n1chat-launch { visibility: hidden; }
+  .kc-tools-sep { flex: none; }
+  .kc-tool { flex: none; }
+}
+
+/* Phones: the two PDF buttons share the row evenly, and the quiet ones line up under them */
 @media (max-width: 520px) {
-  .kc-actions.kc-actions-fill .btn.kc-clear { margin-left: 0; }
+  .kc-actions.kc-actions-fill { display: grid; grid-template-columns: 1fr 1fr; }
+  .kc-actions.kc-actions-fill > .btn { justify-content: center; }
+  .kc-actions-quiet { grid-column: 1 / -1; margin: 0 calc(-1 * var(--sp-3)); }
 }
+
 @media print {
-  .kc-text .f-add, .kc-text .f-del, .kc-fill-status { display: none !important; }
-  .kc-text :is(.f-in, .f-cell, .f-inline, .f-item) { border: 0; border-bottom: 1px solid #555; border-radius: 0; background: none; }
+  .kc-tools, .kc-fill-status { display: none !important; }
+  .kc-text.kc-editing .f-answer { background: none; border-bottom: 1px solid #555; }
+  .kc-text .f-inline { border-bottom-color: #555; }
 }

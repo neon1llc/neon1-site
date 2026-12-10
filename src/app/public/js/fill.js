@@ -1,268 +1,201 @@
-// src/app/public/js/fill.js - Forms and templates in the knowledge center fill in on the page. The write-in lines
-// that scripts/forms-lib.mjs draws become fields, checklists tick, a checklist takes items of your own, a table with
-// blanks takes rows, and Download PDF prints what was written (js/fill-pdf.js, loaded on the first press). The
-// draft stays in this browser (localStorage neon1.fill.<document id>) and never leaves it. Without scripts the page
-// keeps its printed lines and the blank PDF.
+// src/app/public/js/fill.js - Forms and templates in the knowledge center are written on the page, like a document in
+// a word processor. The whole document becomes editable: answers go on the drawn lines, and any heading, sentence,
+// list, checklist, table, or field can be changed, added, or removed. Download PDF and Preview print what's on the
+// page (js/fill-pdf.js, loaded on the first press). The draft stays in this browser (localStorage
+// neon1.fill.<document id>) and never leaves it. Without scripts the page keeps its printed lines and the blank PDF.
 //
-// After the way GOV.UK's design system labels a field (label above, one question each), Notion's checklists (Enter adds
-// the next item, Backspace on an empty one removes it), and Gmail's undo in place of a confirmation.
+// The editor is TipTap on ProseMirror (js/vendor, MIT, made by scripts/vendor-editor.sh). Taken from: Google Docs and
+// Word (one document you type into under a toolbar; Tab past a table's last cell adds a row), Notion's checklists
+// (Enter adds the next item, Backspace on an empty one removes it), GOV.UK's forms (the label above its answer), and
+// Gmail's undo in place of a confirmation.
+
+import { Editor } from "./vendor/tiptap-3.35.2.min.js";
+import { fromPage, extensions } from "./doc-model.js";
 
 const text = document.querySelector(".kc-text[data-fill]");
 const actions = document.querySelector(".kc-actions");
 
+const make = (tag, props = {}, kids = []) => {
+  const el = Object.assign(document.createElement(tag), props);
+  for (const k of kids) el.append(k);
+  return el;
+};
+const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+
+// ---- The editor ----
 if (text && actions) {
   const docId = text.dataset.fill;
   const KEY = `neon1.fill.${docId}`;
-  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
-  const make = (tag, props = {}, kids = []) => {
-    const el = Object.assign(document.createElement(tag), props);
-    for (const k of kids) el.append(k);
-    return el;
-  };
-  let uid = 0;
-  const nextId = () => `fill-${++uid}`;
+  const original = fromPage(text);
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { return null; } };
+  const saved = read();
+  const start = saved?.v === 2 && saved.doc ? saved.doc : original;
+  const title = document.querySelector("h1")?.textContent.trim() ?? "Document";
 
-  // ---- Saved state: one object per document, written a moment after each change ----
-  const read = () => {
-    try { return JSON.parse(localStorage.getItem(KEY) ?? "null") ?? {}; } catch { return {}; }
-  };
-  let saved = read();
-  const values = saved.values ?? {};
-  const lists = saved.lists ?? {};
-  const rows = saved.rows ?? {};
+  text.replaceChildren();
+  const editor = new Editor({
+    element: { mount: text },
+    injectCSS: false,
+    content: start,
+    editorProps: { attributes: { class: "kc-text doc kc-editing", "data-fill": docId, "aria-label": title, spellcheck: "true" } },
+    extensions: extensions(),
+  });
+  // "On this page" finds its headings again in the editor's copy of the document
+  document.dispatchEvent(new CustomEvent("kc:content"));
+
+  // ---- Saving: the whole document, a moment after each change ----
   let timer = 0;
+  let dirty = saved?.v === 2;
   const write = () => {
     clearTimeout(timer);
-    const empty = !Object.values(values).some((v) => v !== "" && v !== false) && !Object.values(lists).some((l) => l.length) && !Object.values(rows).some((r) => r.length);
     try {
-      if (empty) localStorage.removeItem(KEY);
-      else localStorage.setItem(KEY, JSON.stringify({ v: 1, values, lists, rows }));
+      if (!dirty) localStorage.removeItem(KEY);
+      else localStorage.setItem(KEY, JSON.stringify({ v: 2, doc: editor.getJSON() }));
     } catch { /* storage blocked: the page still works, it just won't remember */ }
-    refresh();
   };
-  const save = () => { clearTimeout(timer); timer = setTimeout(write, 250); refresh(); };
   addEventListener("pagehide", write);
 
-  // A key that survives small edits to the document: what the field is called and which of that name it is
-  const seen = new Map();
-  const keyOf = (kind, name) => {
-    const base = `${kind}:${slug(name) || "x"}`;
-    const n = (seen.get(base) ?? 0) + 1;
-    seen.set(base, n);
-    return n > 1 ? `${base}:${n}` : base;
+  // ---- The toolbar: what a word processor offers that a form needs ----
+  const P = {
+    undo: "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
+    redo: "m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3",
+    bold: "M7 5h6a3.5 3.5 0 0 1 0 7H7zm0 7h7a3.5 3.5 0 0 1 0 7H7z",
+    italic: "M10 5h8M6 19h8M14 5l-4 14",
+    link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+    h: "M6 5v14M18 5v14M6 12h12",
+    ul: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
+    ol: "M10 6h10M10 12h10M10 18h10M4 4h1v4M4 10.5a1 1 0 0 1 2 .5L4 14h2M4 16h2l-1 1.5a1 1 0 1 1-1 1.5",
+    task: "M4 5h5v5H4zM13 7.5h7M4 14l2 2 3.5-3.5M13 16.5h7",
+    field: "M4 6h6M4 11h16v5H4z",
+    table: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14M15 5v14",
+    rowAdd: "M3 4h18v9H3zM3 8.5h18M12 16v5M9.5 18.5h5",
+    colAdd: "M3 3h9v18H3zM7.5 3v18M16 12h5M18.5 9.5v5",
+    rowDel: "M3 4h18v9H3zM3 8.5h18M9.5 18.5h5",
+    colDel: "M3 3h9v18H3zM7.5 3v18M16 12h5",
   };
-
-  // A text area that grows with what's typed (field-sizing does this where it's supported)
-  const grow = (el) => { el.style.height = "auto"; el.style.height = `${el.scrollHeight + 2}px`; };
-  const sizes = CSS.supports?.("field-sizing", "content");
-
-  // Binds one control to its saved value
-  const bind = (el, key) => {
-    el.dataset.key = key;
-    if (el.type === "checkbox") {
-      if (key in values) el.checked = values[key];
-      el.addEventListener("change", () => { values[key] = el.checked; save(); });
-    } else {
-      if (key in values) el.value = values[key];
-      el.addEventListener("input", () => { values[key] = el.value; if (el.tagName === "TEXTAREA" && !sizes) grow(el); save(); });
+  const tools = [
+    { id: "undo", label: "Undo", run: (c) => c.undo(), can: () => editor.can().undo() },
+    { id: "redo", label: "Redo", run: (c) => c.redo(), can: () => editor.can().redo() },
+    "|",
+    { id: "bold", label: "Bold", run: (c) => c.toggleBold(), on: ["bold"] },
+    { id: "italic", label: "Italic", run: (c) => c.toggleItalic(), on: ["italic"] },
+    { id: "link", label: "Link", on: ["link"], run: (c) => {
+      const href = prompt("Link address", editor.getAttributes("link").href ?? "");
+      if (href === null) return c;
+      return href.trim() ? c.extendMarkRange("link").setLink({ href: href.trim() }) : c.extendMarkRange("link").unsetLink();
+    } },
+    "|",
+    { id: "h", label: "Heading", run: (c) => c.toggleHeading({ level: 2 }), on: ["heading", { level: 2 }] },
+    { id: "ul", label: "Bulleted list", run: (c) => c.toggleBulletList(), on: ["bulletList"] },
+    { id: "ol", label: "Numbered list", run: (c) => c.toggleOrderedList(), on: ["orderedList"] },
+    { id: "task", label: "Checklist", run: (c) => c.toggleTaskList(), on: ["taskList"] },
+    { id: "field", label: "Add a field", run: (c) => c.insertContent({ type: "fields", content: [{ type: "field", content: [{ type: "fieldLabel" }, { type: "fieldAnswer" }] }] }) },
+    { id: "table", label: "Add a table", run: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }), outside: true },
+    { id: "rowAdd", label: "Add a row", run: (c) => c.addRowAfter(), inside: true },
+    { id: "colAdd", label: "Add a column", run: (c) => c.addColumnAfter(), inside: true },
+    { id: "rowDel", label: "Remove the row", run: (c) => c.deleteRow(), inside: true },
+    { id: "colDel", label: "Remove the column", run: (c) => c.deleteColumn(), inside: true },
+  ];
+  const bar = make("div", { className: "kc-tools", role: "toolbar" });
+  bar.setAttribute("aria-label", "Formatting");
+  const buttons = [];
+  for (const t of tools) {
+    if (t === "|") { bar.append(make("span", { className: "kc-tools-sep" })); continue; }
+    const b = make("button", { type: "button", className: "kc-tool", title: t.label, innerHTML: icon(P[t.id]) });
+    b.setAttribute("aria-label", t.label);
+    if (t.on) b.setAttribute("aria-pressed", "false");
+    // A press never takes the cursor out of the document
+    b.addEventListener("pointerdown", (e) => e.preventDefault());
+    b.addEventListener("click", () => t.run(editor.chain().focus()).run());
+    buttons.push([b, t]);
+    bar.append(b);
+  }
+  const syncTools = () => {
+    const inTable = editor.isActive("table");
+    for (const [b, t] of buttons) {
+      if (t.inside) b.hidden = !inTable;
+      if (t.outside) b.hidden = inTable;
+      if (t.on) b.setAttribute("aria-pressed", String(editor.isActive(...t.on)));
+      if (t.can) b.disabled = !t.can();
     }
-    return el;
   };
-
-  const isDate = (label) => /^(?:[a-z]+ )?date$/i.test(label.trim());
-
-  // ---- Fields: a label over its line becomes a label over a text box ----
-  for (const f of text.querySelectorAll(".f")) {
-    if (f.querySelector(".f-filled")) continue;
-    const lines = f.querySelectorAll(".f-line").length;
-    const labelEl = f.querySelector(".f-label");
-    const id = nextId();
-    let name = labelEl?.textContent ?? "";
-    if (!labelEl) {
-      // Lines under a lead-in sentence: the sentence names them
-      const lead = f.closest(".fields")?.previousElementSibling;
-      if (lead) { lead.id ||= `${id}-lead`; name = lead.textContent.trim(); }
-    }
-    const multi = lines > 1 || f.classList.contains("f-area");
-    const box = multi
-      ? make("textarea", { id, rows: Math.max(2, lines), className: "f-in" })
-      : make("input", { id, type: isDate(name) ? "date" : "text", className: "f-in", autocomplete: "off" });
-    if (labelEl) f.replaceChild(make("label", { className: "f-label", htmlFor: id, textContent: name }), labelEl);
-    else box.setAttribute("aria-labelledby", f.closest(".fields").previousElementSibling.id);
-    if (f.classList.contains("f-sig")) box.classList.add("f-in-sig");
-    for (const line of f.querySelectorAll(".f-line")) line.remove();
-    f.removeAttribute("role");
-    f.removeAttribute("aria-label");
-    f.append(bind(box, keyOf("f", name)));
-    if (multi && !sizes) requestAnimationFrame(() => grow(box));
-  }
-
-  // ---- Blanks in a sentence or a table cell become small boxes in place ----
-  const cellName = (cell) => {
-    const row = cell.parentElement;
-    const table = cell.closest("table");
-    const col = [...row.children].indexOf(cell);
-    const head = table.querySelectorAll("thead th")[col]?.textContent.trim() ?? "";
-    const first = col > 0 ? row.children[0].textContent.trim() : "";
-    return [first, head].filter(Boolean).join(", ") || `Row ${[...row.parentElement.children].indexOf(row) + 1}`;
+  editor.on("transaction", syncTools);
+  text.before(bar);
+  syncTools();
+  // On narrower screens the toolbar waits at the foot of the screen while writing, above the keyboard if one is open
+  const writing = () => {
+    const on = text.contains(document.activeElement) || bar.contains(document.activeElement);
+    bar.classList.toggle("is-writing", on);
+    document.documentElement.classList.toggle("kc-writing", on);
   };
-  for (const blank of text.querySelectorAll(".blank")) {
-    const cell = blank.closest("td");
-    const host = blank.closest("p, li");
-    const label = cell ? cellName(cell) : (host?.textContent.trim().slice(0, 60) || "Blank");
-    const box = make("input", { type: "text", className: cell ? "f-cell" : "f-inline", autocomplete: "off" });
-    box.setAttribute("aria-label", label);
-    blank.replaceWith(bind(box, keyOf(cell ? "t" : "b", label)));
-  }
+  document.addEventListener("focusin", writing);
+  document.addEventListener("focusout", () => setTimeout(writing, 0));
+  const vv = window.visualViewport;
+  const lift = () => { bar.style.bottom = vv ? `${Math.max(0, innerHeight - vv.height - vv.offsetTop)}px` : ""; };
+  vv?.addEventListener("resize", lift);
+  vv?.addEventListener("scroll", lift);
 
-  // ---- Checklists tick, and take items of your own ----
-  // Each list and table can redraw its own items from the state, for clearing and undoing
-  const redraws = [];
-  for (const ul of text.querySelectorAll("ul")) {
-    const tasks = [...ul.children].filter((li) => li.classList.contains("task"));
-    if (!tasks.length) continue;
-    for (const li of tasks) {
-      const box = li.querySelector("input[type=checkbox]");
-      if (!box) continue;
-      box.disabled = false;
-      bind(box, keyOf("c", li.textContent));
-    }
-    const lead = ul.previousElementSibling?.textContent ?? "";
-    const key = keyOf("l", lead || tasks[0].textContent);
-    lists[key] ??= [];
-    const items = lists[key];
-    const addItem = (item, focus) => {
-      const li = make("li", { className: "task task-own" });
-      const box = make("input", { type: "checkbox", checked: item.on });
-      const input = make("input", { type: "text", className: "f-item", value: item.t, placeholder: "New item", autocomplete: "off" });
-      input.setAttribute("aria-label", "Your item");
-      box.setAttribute("aria-label", "Done");
-      const del = make("button", { type: "button", className: "f-del", title: "Remove" });
-      del.setAttribute("aria-label", "Remove item");
-      const remove = (back) => {
-        const i = items.indexOf(item);
-        items.splice(i, 1);
-        const prev = li.previousElementSibling?.querySelector(".f-item") ?? add;
-        li.remove();
-        save();
-        (back ? prev : add).focus();
-      };
-      box.addEventListener("change", () => { item.on = box.checked; save(); });
-      input.addEventListener("input", () => { item.t = input.value; save(); });
-      input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); add.click(); }
-        else if (e.key === "Backspace" && !input.value) { e.preventDefault(); remove(true); }
-      });
-      del.addEventListener("click", () => remove(false));
-      li.append(make("label", { className: "f-tick" }, [box]), input, del);
-      ul.append(li);
-      if (focus) input.focus();
-    };
-    const add = make("button", { type: "button", className: "f-add", textContent: "Add item" });
-    add.addEventListener("click", () => { const item = { t: "", on: false }; items.push(item); addItem(item, true); save(); });
-    ul.after(add);
-    const draw = () => { for (const li of ul.querySelectorAll(".task-own")) li.remove(); for (const item of items) addItem(item, false); };
-    redraws.push(draw);
-    draw();
-  }
-
-  // ---- Tables with blanks take rows ----
-  for (const table of text.querySelectorAll("table")) {
-    if (!table.querySelector(".f-cell")) continue;
-    const body = table.tBodies[0];
-    const cols = table.querySelectorAll("thead th").length || body.rows[0].cells.length;
-    const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
-    const key = keyOf("r", heads.join(" ") || "table");
-    rows[key] ??= [];
-    const extra = rows[key];
-    const addRow = (cells, focus) => {
-      const tr = make("tr", { className: "row-own" });
-      for (let c = 0; c < cols; c++) {
-        const input = make("input", { type: "text", className: "f-cell", value: cells[c] ?? "", autocomplete: "off" });
-        input.setAttribute("aria-label", heads[c] || `Column ${c + 1}`);
-        input.addEventListener("input", () => { cells[c] = input.value; save(); });
-        const td = make("td", {}, [input]);
-        if (c === cols - 1) {
-          const del = make("button", { type: "button", className: "f-del", title: "Remove row" });
-          del.setAttribute("aria-label", "Remove row");
-          del.addEventListener("click", () => { extra.splice(extra.indexOf(cells), 1); tr.remove(); save(); add.focus(); });
-          td.append(del);
-        }
-        tr.append(td);
-      }
-      body.append(tr);
-      if (focus) tr.querySelector("input").focus();
-    };
-    const add = make("button", { type: "button", className: "f-add", textContent: "Add row" });
-    add.addEventListener("click", () => { const cells = []; extra.push(cells); addRow(cells, true); save(); });
-    (table.closest(".kc-table") ?? table).after(add);
-    const draw = () => { for (const tr of body.querySelectorAll(".row-own")) tr.remove(); for (const cells of extra) addRow(cells, false); };
-    redraws.push(draw);
-    draw();
-  }
-
-  // ---- The actions: the filled PDF first, the blank one after it, and a way to start over ----
+  // ---- The actions: the filled PDF first, then the example and the blank one, and a way to start over ----
   const blankLink = actions.querySelector("a[download]");
-  const preview = actions.querySelector("a[target]");
+  const preview = actions.querySelector("a[target]:not(.kc-example)");
+  const examples = [...actions.querySelectorAll(".kc-example")];
   const blankHref = blankLink?.getAttribute("href");
-  const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const DOWN = "M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14";
   const OPEN = "M14 4h6v6M20 4l-9 9M18 14v5H5V6h5";
   const dl = make("button", { type: "button", className: "btn btn-primary", innerHTML: `${icon(DOWN)}Download PDF` });
-  const pv = make("button", { type: "button", className: "btn btn-outline", innerHTML: `${icon(OPEN)}Preview PDF` });
-  const blank = make("a", { className: "btn btn-ghost kc-blank", href: blankHref ?? "#", innerHTML: `${icon(DOWN)}Blank PDF` });
+  const pv = make("button", { type: "button", className: "btn btn-outline", innerHTML: `${icon(OPEN)}Preview` });
+  const blank = make("a", { className: "btn btn-ghost kc-blank", href: blankHref ?? "#", textContent: "Blank PDF" });
   blank.setAttribute("download", "");
-  const clear = make("button", { type: "button", className: "btn btn-ghost kc-clear", textContent: "Clear" });
+  const clear = make("button", { type: "button", className: "btn btn-ghost kc-clear", textContent: "Start over" });
   const status = make("p", { className: "helper kc-fill-status", role: "status" });
   status.setAttribute("aria-live", "polite");
   blankLink?.remove();
   preview?.remove();
-  actions.prepend(dl, pv, ...(blankHref ? [blank] : []), clear);
+  const quiet = make("div", { className: "kc-actions-quiet" }, [...examples, ...(blankHref ? [blank] : []), clear]);
+  actions.prepend(dl, pv, quiet);
   actions.after(status);
   actions.classList.add("kc-actions-fill");
 
-  const hasAny = () => Object.values(values).some((v) => v !== "" && v !== false) || Object.values(lists).some((l) => l.some((i) => i.t || i.on)) || Object.values(rows).some((r) => r.some((c) => c.some(Boolean)));
+  // Starting over puts the printed document back and offers the draft again for a few seconds, instead of asking first
   let undo = null;
   let undoTimer = 0;
-  function refresh() {
-    clear.hidden = !hasAny() && !undo;
-  }
+  const refresh = () => { clear.hidden = !dirty && !undo; };
+  const reset = () => { undo = null; clear.textContent = "Start over"; status.textContent = ""; refresh(); };
+  editor.on("update", () => {
+    dirty = true;
+    clearTimeout(timer);
+    timer = setTimeout(() => { write(); document.dispatchEvent(new CustomEvent("kc:content")); }, 300);
+    if (undo) { clearTimeout(undoTimer); reset(); }
+    refresh();
+  });
   refresh();
-
-  // Clearing empties every field at once and offers the old answers back for a few seconds, instead of asking first
-  const put = (snap) => {
-    for (const k of Object.keys(values)) delete values[k];
-    Object.assign(values, snap.values);
-    for (const k of Object.keys(lists)) lists[k].splice(0, Infinity, ...(snap.lists[k] ?? []));
-    for (const k of Object.keys(rows)) rows[k].splice(0, Infinity, ...(snap.rows[k] ?? []));
-    for (const el of text.querySelectorAll("[data-key]")) {
-      const v = values[el.dataset.key];
-      if (el.type === "checkbox") el.checked = !!v;
-      else { el.value = v ?? ""; if (el.tagName === "TEXTAREA" && !sizes) grow(el); }
-    }
-    for (const draw of redraws) draw();
-    write();
-  };
-  const reset = () => { undo = null; clear.textContent = "Clear"; status.textContent = ""; refresh(); };
   clear.addEventListener("click", () => {
     clearTimeout(undoTimer);
-    if (undo) { put(undo); reset(); return; }
-    const snap = structuredClone({ values, lists, rows });
-    put({ values: {}, lists: {}, rows: {} });
-    undo = snap;
+    if (undo) {
+      editor.commands.setContent(undo, { emitUpdate: false });
+      dirty = true;
+      write();
+      reset();
+      return;
+    }
+    undo = editor.getJSON();
+    editor.commands.setContent(original, { emitUpdate: false });
+    dirty = false;
+    write();
     clear.textContent = "Undo";
-    status.textContent = "Cleared.";
+    status.textContent = "Back to the printed version.";
     refresh();
     undoTimer = setTimeout(reset, 8000);
   });
 
-  // ---- The PDF of what was written, built in the browser ----
+  // ---- The PDF of what's written, built in the browser ----
   let lib = null;
   const pdf = async (mode) => {
     write();
     lib ??= import("./fill-pdf.js");
     const win = mode === "preview" ? window.open("", "_blank") : null;
     dl.disabled = pv.disabled = true;
+    status.classList.remove("warn");
     status.textContent = "Making the PDF…";
     try {
       const { build } = await lib;
@@ -288,5 +221,4 @@ if (text && actions) {
   };
   dl.addEventListener("click", () => pdf("download"));
   pv.addEventListener("click", () => pdf("preview"));
-  saved = null;
 }

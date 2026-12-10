@@ -96,14 +96,6 @@ neon1 is the independent engineering and technology consulting practice of neon1
 - [Service and recovery profile](https://neon1.tech/knowledge/forms/service-and-recovery-profile/): What a running service must do, how it's measured, who supports it, and how it comes back after a failure.
 - [Tool and architecture decision](https://neon1.tech/knowledge/forms/tool-decision/): A short record of a technology choice: the problem, the options, the evidence, the cost, and the way out.
 
-## Filled-out examples
-
-- [Business associate agreement request, filled in](https://neon1.tech/knowledge/examples/baa-request/): The BAA questionnaire completed for a fictional physical therapy practice, showing how the decision gets made. (fictional example)
-- [Intake, filled in](https://neon1.tech/knowledge/examples/intake/): The intake form completed for a fictional physical therapy practice after a first call. (fictional example)
-- [Proposal with options, filled in](https://neon1.tech/knowledge/examples/proposal-options/): A complete neon1 proposal with three options for a fictional retailer whose stock counts disagree: discovery, goals, what's in and out, the hours behind each price, when the client pays, what each side will do, and the agreement. (fictional example)
-- [Proposal, filled in](https://neon1.tech/knowledge/examples/proposal/): A complete neon1 proposal for a fictional analytics company's architecture review of its AWS account. (fictional example)
-- [Release and handover record, filled in](https://neon1.tech/knowledge/examples/release-and-handover/): The handover record that closed a fictional physical therapy practice's intake project. (fictional example)
-
 ## Policies
 
 - [Accessibility statement](https://neon1.tech/knowledge/policies/accessibility/): neon1.tech aims for WCAG 2.2 AA. What's in place, what isn't yet, and how to report a barrier.

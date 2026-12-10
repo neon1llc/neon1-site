@@ -68,6 +68,23 @@ On paper the green is one token, `#246F38`: Sentinel's light accent and the logo
 - Color carries no meaning on its own: a head is also bold and ruled, an after value is also bold.
 - No solid color bars. Section heads are green text over a hairline, the same in PDF, proposal, invoice, and Word.
 
+## Pipeline
+
+One path from the corpus to paper, with nothing written for any one document:
+
+1. **Corpus Markdown** (neon1-corpus) is the only source of words and structure. Fields, signature blocks, checklists, blanks, callouts, and tables are written in Markdown and its few extensions.
+2. **Page.** `scripts/knowledge.mjs` and `forms-lib.mjs` turn it into the Knowledge Center page's markup (`.doc` blocks, `.fields`, `.sign-blocks`, `li.task`, `span.blank`).
+3. **Document model.** `js/doc-model.js` reads that markup into one schema (TipTap on ProseMirror). Every page type in `FILLABLE` (forms and templates today) gets the editor by type, with no code per document. A new kind of block needs one node in the model and its markup in step 2.
+4. **Two PDF engines, one look.**
+   - Blank and published PDFs: `scripts/knowledge-pdf.mjs` prints the page in Chromium with `print.css`, giving tagged PDFs with an outline.
+   - Filled PDFs: `js/fill-pdf.js` (pdfmake, in the browser) prints the edited model, so what someone types never leaves their device. These PDFs are untagged.
+   - Both read one token table. `shared/doc-tokens.js` holds the colors and the `--fs-*`/`--sp-*` steps in points, and `print.css` carries the same values; `knowledge.test.mjs` fails when they drift. Neither engine writes its own size or color.
+5. **Pagination**, the same in both engines: a head never ends a page; fields, signature blocks, callouts, figures, bar lists, step items, and table rows never split; table heads repeat; the letterhead is on page 1 only; the running footer carries the italic title, the slogan, and the page number; the three initialed agreements carry initials boxes on every page; figures use tabular numerals.
+
+Before `knowledge-pdf.mjs` changes engine or model, it passes a parity gate: print a document both ways, then compare page counts, heads and footers per page, and contact sheets.
+
+Filled PDFs stay with pdfmake. A tagged filled PDF would need a server to run Chromium on what people typed, and that data stays in the browser.
+
 ## 1NEON
 
 The proposal (`Proposal.tsx`, `.pp-*` in `app.css`), the invoice, and the Word file (`lib/docx.ts`) follow this page: `.pp-bar` is a section head, not a band, and their tables are open with a green head rule. The Word file keeps each head's text exactly as the screen shows it, because `docx.ts` matches heads by that text.

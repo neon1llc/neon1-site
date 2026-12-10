@@ -116,6 +116,14 @@
       "exactness": "exact package version",
       "license": "MIT",
       "license_file": "js/vendor/pdfmake-LICENSE.md"
+    },
+    "tiptap": {
+      "title": "TipTap 3.35.2 and ProseMirror",
+      "author": "Tiptap GmbH and the ProseMirror contributors",
+      "source_url": "https://www.npmjs.com/package/@tiptap/core/v/3.35.2",
+      "exactness": "exact package versions, each listed in the license file",
+      "license": "MIT",
+      "license_file": "js/vendor/tiptap-LICENSE.md"
     }
   },
   "assets": {
@@ -333,15 +341,15 @@
         "js/fill-pdf.js"
       ]
     },
-    "font-jetbrains-mono-pdf": {
-      "title": "JetBrains Mono 600 static instance for filled-in PDFs",
+    "tiptap-bundle": {
+      "title": "TipTap editor bundle for forms and templates",
       "origin": "third-party",
       "sources": [
-        "jetbrains-mono"
+        "tiptap"
       ],
-      "made": "A static weight-600 instance of the site's JetBrains Mono WOFF2, cut by scripts/pdf-fonts.py and kept to the letters of the wordmark (n, e, o, 1), saved as TrueType.",
+      "made": "One minified ES module of @tiptap/core, starter-kit, extension-table, extension-list, extensions and the ProseMirror libraries, built by scripts/vendor-editor.sh with esbuild, unchanged otherwise; the license file lists every package bundled.",
       "consumers": [
-        "js/fill-pdf.js"
+        "js/fill.js"
       ]
     }
   },
@@ -406,10 +414,6 @@
       "asset": "font-figtree-pdf",
       "sha256": "22258ffbf0a888e533ccebfce936d1ab83912a3eea6d5ae2a34fbe66d12f6602"
     },
-    "fonts/pdf/jetbrains-mono-600.ttf": {
-      "asset": "font-jetbrains-mono-pdf",
-      "sha256": "88851ebd41650294f7a542a2a60c6d932b66e9dfcb68793bf06ce9382ee1a376"
-    },
     "js/motion-11.18.2.min.js": {
       "asset": "motion",
       "sha256": "88f37284fd54d7162af1a7c02b1548430f0e4b8a4fe578f39b90220138d91e14"
@@ -433,6 +437,14 @@
     "js/vendor/three-LICENSE.md": {
       "asset": "three-bundle",
       "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+    },
+    "js/vendor/tiptap-3.35.2.min.js": {
+      "sha256": "65de58faa420e8f5ea17029569142f5a2eb7cd59435769f9c24e7e8fbb64fe0d",
+      "asset": "tiptap-bundle"
+    },
+    "js/vendor/tiptap-LICENSE.md": {
+      "sha256": "50ecb1d5f133b03f76009c22d57ecf5f5b50b4778841e1ed09ce3504d0984380",
+      "asset": "tiptap-bundle"
     },
     "media/1neon-files-dark-3.webp": {
       "sha256": "2a03f94b550702f449347f6053e1851ab04d89cc3cf3e1a42ba3db16cbc71fa2",

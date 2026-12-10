@@ -335,3 +335,17 @@ test("a \"____\" line under a field or a lead-in is one more line to write on, n
   // A rule after ordinary prose stays a rule
   assert.ok(formFields("<p>The end.</p>\n<hr>").includes("<hr>"))
 })
+
+test("the PDF engines share one token table: print.css :root matches shared/doc-tokens.js", async () => {
+  const { COLOR, FS, SP } = await import(new URL("../src/app/public/shared/doc-tokens.js", import.meta.url))
+  const css = readFileSync(new URL("../knowledge/print.css", import.meta.url), "utf8")
+  const root = css.match(/:root\s*{([\s\S]*?)}/)[1]
+  const val = (name) => {
+    const v = root.match(new RegExp(`--${name}:\\s*([^;]+);`))?.[1].trim()
+    return v?.startsWith("var(--") ? val(v.slice(6, -1)) : v
+  }
+  const kebab = (k) => k.replace(/([a-z])(\d|[A-Z])/g, "$1-$2").toLowerCase()
+  for (const [k, v] of Object.entries(COLOR)) assert.equal(val(kebab(k)), v, `--${kebab(k)}`)
+  for (const [k, v] of Object.entries(FS)) assert.equal(val(`fs-${k}`), `${v}pt`, `--fs-${k}`)
+  for (const [k, v] of Object.entries(SP)) assert.equal(val(`sp-${k}`), `${v}pt`, `--sp-${k}`)
+})

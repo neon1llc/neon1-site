@@ -13,6 +13,8 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const links = [...document.querySelectorAll(".kc-toc a[href^='#']")];
 const ids = [...new Set(links.map((a) => decodeURIComponent(a.hash.slice(1))))];
 const heads = ids.map((id) => document.getElementById(id)).filter(Boolean);
+// A form or template written on the page (js/fill.js) redraws its text, headings included, so the same list finds them again
+document.addEventListener("kc:content", () => heads.splice(0, Infinity, ...ids.map((id) => document.getElementById(id)).filter(Boolean)));
 const label = fold?.querySelector("summary span");
 const count = label?.textContent ?? "";
 
