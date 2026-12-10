@@ -545,7 +545,7 @@ body.fillable p {
   margin-bottom: 8pt;
 }
 
-.fillable .sec:last-child p {
+.fillable .sec:last-child p:has(.blank) {
   margin-bottom: 2pt;
 }
 
@@ -553,11 +553,28 @@ body.fillable li.task {
   margin: 4pt 0;
 }
 
-/* A blank on its own line is a full-width line to write on */
-p > .blank:only-child {
+/* A blank on its own line is a full-width line to write on (forms-lib marks it; one inside a sentence stays inline) */
+.blank-line {
   display: block;
   width: 100%;
+  min-width: 0;
   height: 20pt;
+}
+
+/* Two or more blanks in one sentence share its width, so the sentence doesn't break around them */
+p:has(.blank ~ .blank) .blank:not(.blank-line),
+li:has(.blank ~ .blank) .blank:not(.blank-line) {
+  min-width: 1.3in;
+}
+
+/* A signer's lines (name, title, signature, date) never split across pages */
+.signoff {
+  break-inside: avoid;
+}
+
+/* ...and never start a page alone: the field or sentence just before them goes along */
+:is(p, .fields):has(+ .signoff, + .sign-blocks) {
+  break-after: avoid;
 }
 
 /* Fictional flag above the title of an example */
@@ -587,7 +604,6 @@ p > .blank:only-child {
 .sign-blocks { display: grid; grid-template-columns: 1fr 1fr; gap: 28pt; margin: 10pt 0 14pt; break-inside: avoid; }
 .sign { display: flex; flex-direction: column; gap: 12pt; }
 .sign-party { margin: 0; font-weight: 700; padding-bottom: 3pt; border-bottom: 1.25pt solid var(--brand); color: var(--brand); }
-td .blank { display: block; min-width: 0.9in; min-height: 18pt; }
+td .blank-line { min-width: 0.9in; height: 18pt; }
 .sign .f { flex: none; }
 .fields > .f-short:only-child { flex: 0 1 2.4in; }
-li > .blank:only-child { display: block; width: 100%; min-height: 20pt; }

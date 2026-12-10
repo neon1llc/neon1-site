@@ -309,9 +309,21 @@ test("form fields: a row of labels with lines, a longer answer, prose with lines
   assert.match(sign, /^<div class="sign-blocks"><div class="sign"><p class="sign-party">Client<\/p>/)
   assert.match(sign, /<span class="f-line f-filled">Pradeep Tathineni<\/span>/)
   assert.match(sign, /<div class="f f-sig"><span class="f-label">Signature<\/span>/)
-  // An ordinary table is left alone
+  // An ordinary table keeps its cells; a cell that holds only a blank is a line to write on
   const other = `<table><thead><tr><th></th><th>Before</th></tr></thead><tbody><tr><td>Scope</td><td>${b}</td></tr></tbody></table>`
-  assert.equal(formFields(other), other)
+  assert.equal(formFields(other), other.replace('class="blank"', 'class="blank blank-line"'))
+})
+
+test("form fields: a lone blank is a whole line, one in a sentence stays inline, and a signer's lines stay together", async () => {
+  const { formFields } = await import("./forms-lib.mjs")
+  const b = '<span class="blank" role="img" aria-label="blank to fill in"></span>'
+  assert.equal(formFields(`<li>within ${b} days</li>`), `<li>within ${b} days</li>`)
+  assert.match(formFields(`<li>${b}</li>`), /class="blank blank-line"/)
+  assert.match(formFields(`<td>Within ${b}</td>`), /^<td>Within <span class="blank" /)
+  const signer = formFields(`<p><strong>Name:</strong> ${b}</p>\n<p><strong>Signature:</strong> ${b}</p>\n<p><strong>Date:</strong> ${b}</p>\n<p>Next</p>`)
+  assert.match(signer, /^<div class="signoff"><div class="fields">[\s\S]*f-short[\s\S]*<\/div><\/div><\/div>\n<p>Next<\/p>$/)
+  // Fields with no signature among them are left as they are
+  assert.doesNotMatch(formFields(`<p><strong>Name:</strong> ${b}</p>\n<p><strong>Team:</strong> ${b}</p>`), /signoff/)
 })
 
 test("form fields: a short printed value sits on its line beside blank ones", async () => {

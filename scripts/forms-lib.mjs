@@ -99,9 +99,29 @@ export function moreLines(html) {
   })
 }
 
+/** A blank alone in its paragraph, list item, or cell is a whole line to write on. A blank with words around it
+ * ("within ____ days") stays in the sentence, which CSS can't tell apart, since :only-child ignores text */
+export function lineBlanks(html) {
+  return html.replace(/<(p|li|td)([^>]*)>(\s*)<span class="blank"([^>]*)><\/span>(\s*)<\/\1>/g,
+    (m, tag, attrs, a, rest, b) => `<${tag}${attrs}>${a}<span class="blank blank-line"${rest}></span>${b}</${tag}>`)
+}
+
+// One block of fields: its write-in fields hold spans only, so the first </div></div> closes it
+const FIELDS = '<div class="fields">(?:<div class="f[^"]*"[^>]*>(?:(?!</div>)[\\s\\S])*</div>)+</div>'
+
+/** Fields that end in a signature (name, title, signature, date) stay on one page, so no one signs a page apart
+ * from the lines that say who signed */
+export function signoff(html) {
+  return html.replace(new RegExp(`(?:${FIELDS}\\s*){2,}`, "g"), (run) => {
+    if (!run.includes("f-sig")) return run
+    const tail = run.match(/\s*$/)[0]
+    return `<div class="signoff">${run.trimEnd()}</div>${tail}`
+  })
+}
+
 /** Every field paragraph and signature table in a document's HTML, rebuilt as write-in fields */
 export function formFields(html) {
-  return moreLines(html)
+  return signoff(lineBlanks(moreLines(html)
     .replace(/<table>[\s\S]*?<\/table>/g, (t) => signTable(t) ?? t)
-    .replace(/<p>([\s\S]*?)<\/p>/g, (p, inner) => (BLANK.test(inner) ? paragraphFields(inner) ?? p : p))
+    .replace(/<p>([\s\S]*?)<\/p>/g, (p, inner) => (BLANK.test(inner) ? paragraphFields(inner) ?? p : p))))
 }

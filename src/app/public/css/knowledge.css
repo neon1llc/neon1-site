@@ -271,7 +271,8 @@ body.kc { background: var(--page); }
 /* Forms and templates: lines to write on, and boxes to tick */
 .kc-text .blank { display: inline-block; min-width: 12em; height: 1.1em; vertical-align: -.2em; border-bottom: 1px solid rgb(var(--ink-rgb) / .45); }
 .kc-text td .blank { min-width: 5em; }
-.kc-text p > .blank:only-child { display: block; width: 100%; height: 1.6em; }
+.kc-text .blank-line { display: block; width: 100%; min-width: 0; height: 1.6em; }
+.kc-text p:has(.blank ~ .blank) .blank:not(.blank-line), .kc-text li:has(.blank ~ .blank) .blank:not(.blank-line) { min-width: 7em; }
 .kc-text li.task { list-style: none; margin-left: calc(-1 * var(--sp-5)); }
 .kc-text li.task label { display: inline-flex; gap: var(--sp-2); align-items: baseline; cursor: pointer; }
 .kc-text li.task input { width: 16px; height: 16px; margin: 0; accent-color: var(--brand); transform: translateY(2px); }
@@ -436,10 +437,10 @@ body.kc { background: var(--page); }
 .kc-text .sign-blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr)); gap: var(--sp-6); margin: var(--sp-4) 0 var(--sp-5); }
 .kc-text .sign { display: flex; flex-direction: column; gap: var(--sp-4); }
 .kc-text .sign-party { margin: 0; font-weight: 600; padding-bottom: var(--sp-1); border-bottom: 1.5px solid var(--brand); color: var(--brand); }
-.kc-text td .blank { display: block; min-width: 5em; min-height: 1.8em; }
+.kc-text td .blank-line { min-width: 5em; height: 1.8em; }
 .kc-text .sign .f { flex: none; }
 .kc-text .fields > .f-short:only-child { flex: 0 1 14em; }
-.kc-text li > .blank:only-child { display: block; width: 100%; min-height: 1.8em; }
+.kc-text li > .blank-line { height: 1.8em; }
 
 /* History: one vertical timeline, the line and dots of the home page's process steps. The line runs the whole log, through
    the year headings, which sit on it as larger marks. Each entry is a date, what happened, and its record */
