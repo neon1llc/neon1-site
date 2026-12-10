@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// scripts/corpus.mjs - Writes the case studies and service cards in index.html from neon1-corpus, or checks they match.
+// scripts/corpus.mjs - Writes the case studies, service cards, products rows, about paragraphs and contact facts in index.html from neon1-corpus, or checks they match.
 // Usage: node scripts/corpus.mjs sync|check SITE_DIR CORPUS_EXPORT   (make corpus, and make corpus-check in make check)
 //
 // neon1-corpus holds the words, and this page shows them. CORPUS_EXPORT is a corpus bundle written by its
@@ -121,6 +121,33 @@ function serviceCard(s) {
   ].join("\n")
 }
 
+// Every exported document, for the blocks that read fields from more than one type
+const docs = manifest.files.map(doc)
+// Markdown links in a landing field. A link out is marked and opens in a new tab, with its last word bound to the arrow
+const extLink = (words, to) => { const at = words.lastIndexOf(" ") + 1; return `<a class="ext" href="${to}" target="_blank" rel="noopener">${words.slice(0, at)}<span class="ext-end">${words.slice(at)}</span></a>` }
+const prose = (text) => esc(text).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, words, to) => (/^https?:/.test(to) ? extLink(words, to) : `<a href="${to}">${words}</a>`))
+const SEP = ' <span class="sep" aria-hidden="true">\\</span> '
+
+// A products row. The version stays with each repository's release, so the one already on the page is kept
+const page0 = readFileSync(join(siteDir, "index.html"), "utf8")
+const versionOf = (repo) => (page0.match(new RegExp(`github\\.com/neon1llc/${repo}"[^\\n]*?<p class="state">(v\\d+\\.\\d+\\.\\d+)`)) || [])[1]
+function repoRows(group) {
+  const rows = []
+  for (const { data: d } of docs) {
+    if (d.row_repo && d.row_group === group) rows.push({ order: d.row_order, repo: d.row_repo, name: d.row_name, license: d.row_license, line: d.row_line })
+    for (const r of d.repo_rows || []) {
+      const [g, order, repo, name, license, ...line] = r.split(" | ")
+      if (g === group) rows.push({ order: Number(order), repo, name, license, line: line.join(" | ") })
+    }
+  }
+  if (!rows.length) return null
+  return rows.sort((a, b) => a.order - b.order).map((r) => {
+    const version = versionOf(r.repo)
+    if (!version) { console.error(`corpus: index.html has no version for ${r.repo}; add its row by hand once, with the version`); process.exit(1) }
+    return `          <div class="row repo"><h3>${extLink(esc(r.name), `https://github.com/neon1llc/${r.repo}`)}</h3><p class="state">${version} · <span class="lic">${esc(r.license)}</span></p><p>${esc(r.line)}</p></div>`
+  }).join("\n")
+}
+
 const CLIENT_KINDS = new Set(["neon1", "partner"])
 
 const BLOCKS = {
@@ -132,6 +159,19 @@ const BLOCKS = {
       .sort((a, b) => a.data.order - b.data.order)
       .map(caseCard)
       .join("\n"),
+  // The products list, a block per group, from the product pages' row_ fields and the rows of repositories with no page
+  "repos-tools": () => repoRows("tools"),
+  "repos-guides": () => repoRows("guides"),
+  "repos-site": () => repoRows("site"),
+  // The about paragraphs and the contact facts, from the About and Contact pages
+  about: () => {
+    const d = docs.find((x) => x.data.landing_about)
+    return d ? d.data.landing_about.map((p) => `        <p class="reveal-on">${prose(p)}</p>`).join("\n") : null
+  },
+  fit: () => {
+    const d = docs.find((x) => x.data.landing_fit)
+    return d ? d.data.landing_fit.map((f) => { const at = f.indexOf(": "); return `        <div><dt>${esc(f.slice(0, at))}</dt><dd>${f.slice(at + 2).split(" \\ ").map(prose).join(SEP)}</dd></div>` }).join("\n") : null
+  },
   // The service cards, one per Knowledge Center service page that carries card fields. A corpus release from before
   // those fields leaves the committed cards as they are
   services: () => {
@@ -165,4 +205,4 @@ if (mode === "sync") {
 } else if (stale.length) {
   console.error(`corpus: ${stale.join(", ")} in index.html differ from the corpus. Edit neon1-corpus, then run make corpus`)
   process.exit(1)
-} else console.log(`corpus: case studies and service cards match ${manifest.digest.slice(0, 19)}`)
+} else console.log(`corpus: generated blocks match ${manifest.digest.slice(0, 19)}`)

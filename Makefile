@@ -94,10 +94,10 @@ corpus-export:
 	@test -d $(CORPUS_DIR)/tools || { git init -q $(CORPUS_DIR) && git -C $(CORPUS_DIR) fetch -q --depth 1 $(CORPUS_REPO) $(CORPUS_TAG) && git -C $(CORPUS_DIR) checkout -q FETCH_HEAD; }
 	@node $(CORPUS_DIR)/tools/export.mjs --target site --out "$(abspath .corpus/export)" >/dev/null
 
-corpus: corpus-export ## Rewrite the case studies and service cards in index.html from CORPUS_TAG
+corpus: corpus-export ## Rewrite the blocks index.html takes from CORPUS_TAG (cases, services, products, about, contact facts)
 	@node scripts/corpus.mjs sync $(SITE_DIR) .corpus/export/site
 
-corpus-check: corpus-export ## Fail if the case studies or service cards differ from CORPUS_TAG
+corpus-check: corpus-export ## Fail if a block index.html takes from CORPUS_TAG differs from it
 	@node scripts/corpus.mjs check $(SITE_DIR) .corpus/export/site
 
 # The knowledge center: every corpus document the knowledge bundle holds, as a page under /knowledge/
