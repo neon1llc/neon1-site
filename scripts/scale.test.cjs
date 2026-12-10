@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const PUBLIC = path.join(__dirname, "..", "src", "app", "public");
-const FILES = ["css/frame.css", "css/site.css", "css/sentinel.css", "css/knowledge.css", "css/report-bug.css", "shared/chat.css", "shared/not-found.css", "shared/neon1.css"];
+const FILES = ["css/frame.css", "css/site.css", "css/sentinel.css", "css/knowledge.css", "css/report-bug.css", "shared/chat.css", "shared/not-found.css", "shared/neon1.css", "shared/doc.css"];
 // Declarations of text size: font or font-size
 const SIZE = /(?<![\w-])font(?:-size)?\s*:([^;{}]*)/g;
 

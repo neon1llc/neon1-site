@@ -46,7 +46,7 @@ const page = ({ extraScripts = [], extraStyles = [], ...opts }) => page_(frame, 
   ...opts,
   current: "knowledge",
   generator: "scripts/knowledge.mjs from neon1-corpus. Edit the corpus, then run make knowledge",
-  styles: ["/css/knowledge.css", ...extraStyles],
+  styles: ["/css/knowledge.css", "/shared/doc.css", ...extraStyles],
   scripts: ["/js/fold.js", "/js/knowledge.js", "/js/knowledge-toc.js", "/js/knowledge-groups.js", ...extraScripts],
 })
 

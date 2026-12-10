@@ -102,7 +102,7 @@ const page = (opts) => page_(frame, {
   ...opts,
   current: "blog",
   generator: "scripts/blog.mjs from neon1-corpus. Edit the corpus, then run make blog",
-  styles: ["/css/knowledge.css"],
+  styles: ["/css/knowledge.css", "/shared/doc.css"],
   scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/blog-share.js"],
   head: feedLink,
 })

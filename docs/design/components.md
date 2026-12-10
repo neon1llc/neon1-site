@@ -42,7 +42,7 @@ What already exists. Extend one of these before building another. Class names ar
 ## neon1.tech
 
 - Landing: scroll-snapped views, fluid `clamp()` headline sizes (the only sizes outside the scale), spacing still in px.
-- Knowledge Center: `.kc-toc` ("On this page"), `.kc-crumbs`, `.kc-card`, `.kc-shelves`. Its index and bar are the model for any long-document navigation.
+- Knowledge Center: `.kc-toc` ("On this page"), `.kc-crumbs`, `.kc-card`, `.kc-shelves`. Its index and bar are the model for any long-document navigation. Document bodies (`.doc`: steps, callouts, figures, number columns, before and after bars) are `shared/doc.css`; see [documents](documents.md).
 - Blog, feedback, report a bug, not found: use `--sp-*`.
 - Case panel, phone menu, footer: share the bar's tokens.
 

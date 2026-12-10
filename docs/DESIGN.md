@@ -8,6 +8,7 @@ How neon1.tech is designed, and the base that 1NEON and every other neon1 surfac
 | [components](design/components.md) | The parts that exist, by surface, and their known gaps |
 | [patterns](design/patterns.md) | Placement, navigation, forms, states, mobile, themes, motion |
 | [copy](design/copy.md) | The words on screen |
+| [documents](design/documents.md) | Knowledge Center pages and PDFs, blog posts, 1NEON proposal, invoice, and Word file |
 | [review](design/review.md) | The checklist before reporting a change |
 | [testing](design/testing.md) | The browser, device, look, and interaction matrix |
 

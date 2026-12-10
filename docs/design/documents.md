@@ -1,0 +1,79 @@
+# Documents
+
+How neon1 draws a document: Knowledge Center pages and their PDFs, blog posts, and 1NEON's proposal, invoice, and Word file. A new kind of document starts from this page. The page styles live in `src/app/public/shared/doc.css`, the PDF styles in `knowledge/print.css`, and the Markdown that produces the blocks in neon1-corpus `tools/markdown.mjs`. How to write the words is the corpus's `standards/documentation.md`.
+
+## Anatomy
+
+Every document has the same parts, in this order. Leave out a part that has nothing to say.
+
+| Part | Web | PDF and Word |
+|---|---|---|
+| Title | The page's `h1` | Letterhead, then the title |
+| Facts | Meta line under the title | One strip: a key and value list (`dl.facts`), "For" across the full row |
+| Short version | The document's summary paragraph | Same |
+| Sections | `h2` heads with "On this page" | Green head over a hairline, never a filled bar |
+| Body | Prose and the blocks below | Same blocks, sized in points |
+| Colophon | Edition and date | Footer line on every page |
+
+## Types
+
+Each type keeps the shape that polished documents of its kind share, so a reader finds things where they expect them. A new document starts from its type's row. Today's proposals, invoices, case studies, policies, guides, and forms already follow theirs. The agreements open on their clauses, not a key terms page; adding one restates legal terms, so it waits on the lawyer list.
+
+| Type | Shape | Taken from |
+|---|---|---|
+| Proposal | Problem, result, included and not included, options, who does what, schedule, price by phase, acceptance, terms | Consulting proposal practice: summary first, scope tied to the client's success, milestones that carry payments, a proposal that confirms a decision already talked through |
+| Agreement | Key terms first (parties, dates, price, caps, governing law), then numbered standard clauses, then signatures; a deal's departures from the standard terms are listed up front | Common Paper's cover page and standard terms; Butterick's Typography for Lawyers for the clause layout |
+| Invoice | Who it's from and to, number, issue date, and the amount due with its date by the title; then lines (description, qty, unit, amount right-aligned), total, payments, balance due in bold | Stripe's invoice layout and the common invoice requirements |
+| Case study | Facts strip, problem, the work, results as a before and after table, after handover; numbers measured and their method stated under the table | Challenge, solution, results, the arc most B2B case studies use, with the metrics box as before and after columns |
+| Policy | Plain sections under fixed headings (what is collected, why, who else handles it, how long it is kept); a table where categories repeat the same attributes | CNIL's summarising tables and the layered privacy notice research |
+| Guide | Short version, then steps for anything done in order, callouts only for what must not be missed | GOV.UK guidance and step by step navigation |
+| Form | Numbered parts, one question a line, the answers' space drawn, no instructions a label can carry | GOV.UK forms (one thing per page, labels over hints) |
+
+## Blocks
+
+Write the block in Markdown; the renderer draws it. Use a block only where the content already has that shape: a numbered procedure is steps, a set of three headline results is figures. Never turn prose into a block to decorate it.
+
+| Write | Drawn as | Use for |
+|---|---|---|
+| A list where every item starts with **bold** | Numbered steps on a rail | A procedure someone follows in order |
+| `> [!note]`, `[!tip]`, `[!important]`, `[!warning]`, `[!caution]`, `[!example]` | A callout | One point the reader must not miss; at most one or two a document |
+| `> [!figures]` with items `- **value** label` | A row of large figures, value over label | Two to four headline results |
+| A table column of numbers | Right-aligned tabular figures | Money, counts, times, shares |
+| A table with Before and After columns | A bar pair on each comparable row, drawn to one scale | A measured change |
+
+## Data
+
+Taken from GOV.UK's table and summary list guidance and Tufte's data-ink rule.
+
+- Pick the lightest form that holds the data: a sentence for one number, figures for two to four, a key and value list for facts about one thing, a table for rows that share columns, steps for order.
+- Numbers align right in tabular figures. Words align left. Never center a column of numbers.
+- Tables are open: a heavier rule under the head, hairlines between rows, no vertical rules, no cell fills, no zebra in print.
+- Label data directly (the column head, the figure's label) instead of a legend.
+- Bars compare like with like: one scale per row, shares on 0 to 100, both bars from zero. A row whose values aren't comparable gets no bars, not a guess.
+- On a phone, a compare table becomes one card per row (label across the top, then before, after, bars), so nothing scrolls sideways.
+
+## Print
+
+- Sizes come from the same `--fs-*` and `--sp-*` names, redefined in points in `print.css`. Never write a size in a component.
+- Chromium prints at 672px wide, so a phone-only rule must be `@media screen and (...)`, or it also hits the PDF.
+- Color carries no meaning on its own: a head is also bold and ruled, an after value is also bold.
+- No solid color bars. Section heads are green text over a hairline, the same in PDF, proposal, invoice, and Word.
+
+## 1NEON
+
+The proposal (`Proposal.tsx`, `.pp-*` in `app.css`), the invoice, and the Word file (`lib/docx.ts`) follow this page: `.pp-bar` is a section head, not a band, and their tables are open with a green head rule. The Word file keeps each head's text exactly as the screen shows it, because `docx.ts` matches heads by that text.
+
+## Legal text
+
+Layout only. A signed or filed document keeps its words; a wording change goes on the lawyer list, not into a style pass.
+
+## References
+
+- GOV.UK Design System: [table](https://design-system.service.gov.uk/components/table/) (right-aligned numbers), [summary list](https://design-system.service.gov.uk/components/summary-list/) (the facts strip), [step by step navigation](https://design-system.service.gov.uk/patterns/step-by-step-navigation/) (steps).
+- [GitHub alerts](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts): the callout syntax and its five kinds.
+- Edward Tufte, The Visual Display of Quantitative Information: data-ink, word-sized graphics (the bar pairs).
+- Diátaxis, already the corpus's shape for document types.
+- [Common Paper](https://commonpaper.com/blog/the-anatomy-of-a-common-paper-standard/): cover page of key terms over fixed standard terms.
+- [Stripe on invoices](https://stripe.com/resources/more/invoice-requirements): what an invoice holds and in what order.
+- [CNIL summarising tables](https://design.cnil.fr/en/design-patterns/summarising-tables/): one row per data category at the top of a policy.
+- [Typography for Lawyers](https://typographyforlawyers.com/): legal documents held to the standard of published work.

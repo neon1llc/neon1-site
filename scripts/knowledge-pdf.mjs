@@ -42,7 +42,7 @@ const mark = readFileSync(join(root, "knowledge", "mark.svg"), "utf8")
 const docs = corpus.docs.filter((d) => d.pdf && (!only || d.id.includes(only)))
 
 
-// The facts under the title, as a small bordered table: two facts to a row, and "For" on a row of its own
+// The facts under the title, as the page shows them: a strip of small labels over values, "For" on a line of its own
 function facts(d) {
   const pairs = [
     ["Type", TYPE_LABELS[d.type] ?? d.type],
@@ -52,11 +52,10 @@ function facts(d) {
     !d.data.created || d.data.created !== d.data.updated ? ["Updated", longDate(d.data.updated)] : null,
     d.data.reviewed ? ["Facts checked", longDate(d.data.reviewed)] : null,
   ].filter(Boolean)
-  const cell = ([k, v]) => `<th scope="row">${esc(k)}</th><td>${esc(v)}</td>`
-  const rows = []
-  for (let i = 0; i < pairs.length; i += 2) rows.push(`<tr>${cell(pairs[i])}${pairs[i + 1] ? cell(pairs[i + 1]) : ""}</tr>`.replace(/<td>([^<]*)<\/td><\/tr>$/, (m, v) => (pairs[i + 1] ? m : `<td colspan="3">${v}</td></tr>`)))
-  if (d.data.audience) rows.push(`<tr><th scope="row">For</th><td colspan="3">${esc(d.data.audience)}</td></tr>`)
-  return `<table class="facts"><caption>About this document</caption><tbody>${rows.join("")}</tbody></table>`
+  const item = ([k, v], wide = false) => `<div${wide ? ' class="wide"' : ""}><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`
+  const all = pairs.map((p) => item(p))
+  if (d.data.audience) all.push(item(["For", d.data.audience], true))
+  return `<dl class="facts" aria-label="About this document">${all.join("")}</dl>`
 }
 
 // The short version under the facts, when the document has one, with links that work from paper too
@@ -97,7 +96,7 @@ function pageHtml(d) {
   <p class="summary">${esc(d.summary)}</p>
   ${facts(d)}
   ${shortOf(d)}
-  <main>${pdfBody(d)}</main>
+  <main class="doc">${pdfBody(d)}</main>
 </body>
 </html>`
 }

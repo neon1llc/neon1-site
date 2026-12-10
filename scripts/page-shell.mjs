@@ -223,7 +223,7 @@ ${facts.map(([k, v, html]) => `          <div><dt>${esc(k)}</dt><dd>${html ? v :
         </dl>${shortBox(short)}${actions}${t.fold}
       </header>
 
-      <div class="kc-text">
+      <div class="kc-text doc">
 ${body}
       </div>
 ${after}${nextHtml.length ? `
