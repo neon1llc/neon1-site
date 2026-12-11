@@ -50,8 +50,16 @@ export function pdfBody(d, corpus, absolute = true) {
 // (no permission or credit needed; credits kept in media/docs/CREDITS.md). It sets the scene the way a proposal
 // deck's cover does, then fades into the page so the words start on white
 export const COVERS = {
-  id: { "templates-proposal": "proposal", "examples-proposal": "proposal", "examples-proposal-options": "proposal", "forms-intake": "intake", "examples-intake": "intake", "forms-publication-permission": "permission" },
-  type: { form: "conversation", template: "proposal" },
+  id: {
+    "templates-proposal": "proposal", "forms-intake": "intake", "forms-publication-permission": "permission",
+    "templates-services-agreement": "agreement", "templates-business-associate-agreement": "agreement", "templates-care-plan": "agreement", "policy-service-agreement": "agreement", "templates-partner-responsibilities": "agreement",
+    "guides-use-case-networks": "networks", "guides-use-case-security-awareness": "security", "guides-use-case-security-readiness": "security", "policy-security": "security",
+    "guides-use-case-custom-software": "software", "guides-use-case-workflows": "workflows", "guides-use-case-tech-support": "support",
+    "guides-use-case-cloud": "cloud", "guides-use-case-modernization": "cloud", "guides-password-manager-for-family": "family",
+    "case-answers-in-seconds": "software", "case-intake-out-of-the-inbox": "workflows", "case-one-view-of-the-shop": "casestudy", "case-two-offices-off-local-servers": "networks",
+    "case-security-for-non-security-people": "security", "case-cameras-to-grandmas-email": "family", "case-where-neon1-started": "desk", "case-free-work-before-neon1": "conversation",
+  },
+  type: { form: "conversation", example: "conversation", template: "proposal", "case-study": "casestudy", guide: "guide", policy: "policy", standard: "policy", page: "desk", faq: "desk", comparison: "desk" },
 }
 export const coverOf = (d) => process.env.KC_NOPHOTO ? null : COVERS.id[d.id] ?? COVERS.id[d.data.example_of] ?? COVERS.type[d.type] ?? null
 
@@ -105,7 +113,8 @@ export function footerHtml(d) {
 export const PAGE_W = 8.5 * 96, PAGE_H = 9.5 * 96
 // Page 1 has no top margin (@page :first in print.css), so it holds this much more than the pages after it
 export const COVER_LEAD = 0.65 * 96
-export function paginate({ H, lead = 0, snug = false }) {
+export function paginate({ H, lead = 0, snug = false, compact = false }) {
+  document.body.classList.toggle("compact", compact)
   const main = document.querySelector("main")
   const group = (parent, tag, cls) => {
     const kids = [...parent.children]

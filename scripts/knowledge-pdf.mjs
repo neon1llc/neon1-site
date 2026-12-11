@@ -98,6 +98,14 @@ for (const d of docs) {
     const tight = await print()
     if (pageCount(tight) < n) pdf = tight
   }
+  // Still a few lines onto a last page: a shorter cover photograph (print.css body.compact), kept only when it
+  // saves the page
+  const m = pageCount(pdf)
+  if (m > 1) {
+    await page.evaluate(paginate, { H: PAGE_H, lead: COVER_LEAD, snug: true, compact: true })
+    const short = await print()
+    if (pageCount(short) < m) pdf = short
+  }
   writeFileSync(out, pdf)
 }
 

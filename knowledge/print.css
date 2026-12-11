@@ -89,6 +89,11 @@ body {
 }
 
 
+/* On the site the page's top margin is the sheet's padding, so the cover reaches up into it there */
+@media screen {
+  .cover { margin-top: -0.65in; }
+}
+
 /* A document a few lines over its last page is set a little snugger, when that saves the page (doc-page.mjs) */
 body.snug {
   line-height: 1.4;
@@ -119,24 +124,34 @@ body.snug h2 {
 }
 
 .cover.has-photo {
-  min-height: 3.75in;
+  min-height: 3.45in;
 }
 
 .cover-photo {
   position: absolute;
   inset: 0 0 auto 0;
   width: 100%;
-  height: 3.05in;
+  height: 2.8in;
   object-fit: cover;
   z-index: 0;
 }
+
+/* On the site the page's top margin is the sheet's padding, so the cover reaches up into it there */
+@media screen {
+  .cover { margin-top: -0.65in; }
+}
+
+/* A document a few lines over its last page takes a shorter photograph when that saves the page (knowledge-pdf.mjs) */
+body.compact .cover.has-photo { min-height: 2.75in; }
+body.compact .cover-photo { height: 2.1in; }
+body.compact .cover.has-photo::before { height: 2.11in; }
 
 /* The fade: clear at the top, white by the title; a light veil at the top keeps the logo legible on any photo */
 .cover.has-photo::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: 3.06in;
+  height: 2.81in;
   background: linear-gradient(180deg, rgb(10 30 18 / .42) 0%, rgb(10 30 18 / 0) 30%, rgb(255 255 255 / 0) 40%, rgb(255 255 255 / .9) 76%, #fff 92%);
   z-index: 1;
 }
