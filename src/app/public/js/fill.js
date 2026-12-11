@@ -115,7 +115,9 @@ if (sheet && body && actions) {
   };
   layout();
   document.fonts?.ready.then(layout);
-  addEventListener("resize", layout);
+  // Only a new width moves the page breaks: a phone's bars showing and hiding as it scrolls change just the height
+  let width = innerWidth;
+  addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; layout(); } });
   sheet.addEventListener("load", layout, true);
 
   // ---- Saving: the whole document, a moment after each change ----
@@ -207,14 +209,26 @@ if (sheet && body && actions) {
   const writing = () => {
     const on = sheet.contains(document.activeElement) || bar.contains(document.activeElement);
     bar.classList.toggle("is-writing", on);
+    if (on) lift();
     document.documentElement.classList.toggle("kc-writing", on);
   };
   document.addEventListener("focusin", writing);
   document.addEventListener("focusout", () => setTimeout(writing, 0));
+  // It holds the foot of what's on screen, not of the page: above the keyboard, and when the reader pinches in it
+  // stays at its own size along the zoomed view's foot, as Google Docs' mobile toolbar does (visualViewport gives the
+  // view's place and zoom inside the page; the bar is drawn 1/zoom smaller across zoom times the width)
   const vv = window.visualViewport;
-  const lift = () => { bar.style.bottom = vv ? `${Math.max(0, innerHeight - vv.height - vv.offsetTop)}px` : ""; };
+  const docked = matchMedia("(max-width: 1139px)");
+  const lift = () => {
+    if (!vv || !docked.matches) { bar.style.removeProperty("width"); bar.style.removeProperty("transform"); return; }
+    const k = vv.scale;
+    bar.style.width = `${vv.width * k}px`;
+    bar.style.transform = `translate(${vv.offsetLeft}px, ${vv.offsetTop + vv.height - bar.offsetHeight / k}px) scale(${1 / k})`;
+  };
   vv?.addEventListener("resize", lift);
   vv?.addEventListener("scroll", lift);
+  docked.addEventListener("change", lift);
+  lift();
   // Neo's launcher slides away while the page scrolls down over the form and comes back on any scroll up, as a
   // floating button does in Material's hide-on-scroll pattern, so it never sits on the fields being read
   let lastY = scrollY;
@@ -229,22 +243,18 @@ if (sheet && body && actions) {
 
   // ---- The actions: download the pages, see an example, start over. The page is the document and always takes
   // writing, so there's no preview to switch to; untouched, it downloads as the blank ----
-  const blankLink = actions.querySelector("a[download]");
-  const previewLink = actions.querySelector("a[target]:not(.kc-example)");
-  const examples = [...actions.querySelectorAll(".kc-example")];
-  const DOWN = "M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14";
-  const save = make("button", { type: "button", className: "btn btn-primary", innerHTML: `${icon(DOWN, "4 0 16 24")}Download PDF` });
+  // The page arrives with them laid out (scripts/knowledge.mjs): the download link saves the blank until it's taken
+  // over here, and Start over joins the examples once there's writing to clear
+  const save = actions.querySelector("a[download]");
+  const quiet = actions.querySelector(".kc-actions-quiet");
+  const examples = [...quiet.querySelectorAll(".kc-example")];
   const clear = make("button", { type: "button", className: "btn btn-ghost kc-clear", textContent: "Start over" });
   // Read out, not shown: the button's own label already says what starting over did
   const status = make("p", { className: "kc-sr", role: "status" });
   status.setAttribute("aria-live", "polite");
-  blankLink?.remove();
-  previewLink?.remove();
   for (const a of examples) a.querySelector(".kc-sr")?.remove();
-  const quiet = make("div", { className: "kc-actions-quiet" }, [...examples, clear]);
-  actions.prepend(save, quiet);
+  quiet.append(clear);
   actions.after(status);
-  actions.classList.add("kc-actions-fill");
 
   // Starting over puts the printed document back and offers the draft again for a few seconds, instead of asking first
   let undo = null;
@@ -349,7 +359,8 @@ if (sheet && body && actions) {
   };
   addEventListener("beforeprint", before);
   addEventListener("afterprint", after);
-  save.addEventListener("click", () => {
+  save.addEventListener("click", (e) => {
+    e.preventDefault();
     document.title = `neon1 ${head.title?.textContent.trim() || docId}${shown === sheet ? "" : " example"}`;
     window.print();
   });

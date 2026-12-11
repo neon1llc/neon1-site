@@ -44,6 +44,8 @@ const frame = homeFrame(home)
 
 // An open page: the PDF opens in the browser's own viewer, which can save or print it from there
 const ICON_VIEW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></svg>'
+// The download arrow cropped to its ink, as js/fill.js draws it
+const ICON_DOWN = '<svg viewBox="4 0 16 24" aria-hidden="true"><rect x="4" y="0" width="16" height="24" fill="none" stroke="none"/><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>'
 const ICON_PDF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>'
 
 
@@ -294,7 +296,15 @@ function docPage(d) {
   // The short version, linked the same way as the text
   const short = (d.shortHtml ?? []).map((h) => bindExtArrows(classifyLinks(relink(h, d, corpus))))
   // The actions row also draws the line under the header, so it stays even when a document has no PDF
-  const actions = `
+  // A form or template arrives with the actions its editor keeps (js/fill.js): Download PDF, which saves the blank
+  // until the editor takes it over, and its examples set quiet beside it
+  const actions = FILLABLE.has(d.type) && d.pdf ? `
+        <div class="kc-actions kc-actions-fill">
+          <a class="btn btn-primary" href="${d.pdf}" download>${ICON_DOWN}Download PDF</a>
+          <div class="kc-actions-quiet">${examplesOf(d).map((e) => `
+            <a class="btn btn-ghost kc-example" href="${e.pdf}" target="_blank" rel="noopener">${esc(exampleLabel(d, e))}<span class="kc-sr"> (fictional, opens in a new tab)</span></a>`).join("")}
+          </div>
+        </div>` : `
         <div class="kc-actions">${d.pdf ? `
           <a class="btn btn-primary" href="${d.pdf}" download>${ICON_PDF}Download PDF</a>
           <a class="btn btn-outline" href="${d.pdf}" target="_blank" rel="noopener">${ICON_VIEW}Preview<span class="kc-sr"> (opens in a new tab)</span></a>` : ""}${examplesOf(d).map((e) => `

@@ -231,12 +231,14 @@ html.kc-printing .kc-sheet input.blank:not(.blank-line) { --reach: 0px; }
 /* Under the side index's width the index docks under the top bar, so the toolbar sits at the foot of the screen
    instead, shown while writing and lifted above a phone's keyboard (js/fill.js sets the lift) */
 @media (max-width: 1139px) {
+  /* Placed from the top left by js/fill.js, at the foot of the visible part of the page and at its own size however
+     far the reader has zoomed */
   .kc-tools {
     position: fixed;
-    top: auto;
+    top: 0;
     left: 0;
-    right: 0;
-    bottom: 0;
+    width: 100%;
+    transform-origin: 0 0;
     z-index: 30;
     flex-wrap: nowrap;
     margin: 0;
@@ -254,6 +256,7 @@ html.kc-printing .kc-sheet input.blank:not(.blank-line) { --reach: 0px; }
   /* and slides away while the page scrolls down over the form, back on any scroll up (js/fill.js) */
   :root:has(.kc-actions-fill) .n1chat-launch { transition: translate var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
   :root.kc-tuck .n1chat-launch { translate: 0 calc(100% + 24px); opacity: 0; pointer-events: none; }
+  .kc-tools::-webkit-scrollbar { display: none; }
   .kc-tools-sep { flex: none; }
   .kc-tool { flex: none; }
 }

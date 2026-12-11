@@ -76,6 +76,8 @@ export function page(frame, { title, description, path, main, kind, ld, current,
   <script type="application/ld+json">${jsonLd(ld)}</script>` : ""}${head}
   ${frame.block("icons")}
   ${frame.block("fonts")}
+  <!-- The bar's crumbs and labels are in the mono: fetched with the page, so they never paint in a stand-in first -->
+  <link rel="preload" href="/fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/shared/neon1.css" />
   <link rel="stylesheet" href="/shared/chat.css" />
   <link rel="stylesheet" href="/css/frame.css" />
@@ -224,7 +226,8 @@ ${facts.map(([k, v, html]) => `          <div><dt>${esc(k)}</dt><dd>${html ? v :
         </dl>${shortBox(short)}`}${actions}${t.fold}
       </header>
 ${sheet ? `
-      <div class="kc-sheet-wrap">${sheet}</div>` : `
+      <div class="kc-sheet-wrap">${sheet}</div>
+      <script src="/js/sheet-fit.js"></script>` : `
       <div class="kc-text doc">
 ${body}
       </div>`}
