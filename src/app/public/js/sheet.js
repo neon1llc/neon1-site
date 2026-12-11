@@ -18,9 +18,10 @@ const WHOLE = ".letterhead, .facts, .short, .signoff, .fields, .sign-blocks, asi
 // A heading, or a sentence that introduces a list, table, or fields, goes to the next page with what follows it
 const leads = (el) => /^H[1-4]$/.test(el.tagName) || el.matches("p.sign-party, p:has(+ ul, + ol, + table, + .fields), :is(p, .fields):has(+ .signoff, + .sign-blocks), .callout-title, .f-label");
 
+// (An editor table's column widths, colgroup, measure as tall as the table, so they are no block of their own)
 function units(root, out = []) {
   for (const el of root.children) {
-    if (el.matches(".sheet-pages, .ProseMirror-gapcursor, .ProseMirror-trailingBreak, script, style, template") || !el.getClientRects().length) continue;
+    if (el.matches(".sheet-pages, .ProseMirror-gapcursor, .ProseMirror-trailingBreak, colgroup, script, style, template") || !el.getClientRects().length) continue;
     if (el.matches(WHOLE) && el.offsetHeight <= BODY * 0.85) out.push(el);
     else if (el.children.length) units(el, out);
     else out.push(el);
@@ -99,6 +100,17 @@ function guarded(sheet, gap, now) {
     if (next.pages >= best.pages) break;
     best = next;
   }
+  // Undoing one move at a time can miss a page that only undoing every section move saves, as when two sections each
+  // moved a third of a page; a page saved beats a section kept whole, so the printer makes the same try
+  if (best.sections.length) {
+    const all = new Set(skip);
+    let flat = best;
+    for (let k = 0; k < 12 && flat.sections.length; k++) {
+      flat.sections.forEach((el) => all.add(el));
+      flat = plan(sheet, gap, now, all);
+    }
+    if (flat.pages < best.pages) best = flat;
+  }
   return best;
 }
 
@@ -111,18 +123,24 @@ function drawPages(sheet, count, gap) {
     layer.setAttribute("aria-hidden", "true");
     sheet.prepend(layer);
   }
-  const { title, edition, initials } = sheet.dataset;
+  const { footKind, footDoc, footEdition, initials } = sheet.dataset;
   while (layer.children.length > count) layer.lastChild.remove();
   while (layer.children.length < count) {
-    const n = layer.children.length + 1;
     const page = document.createElement("div");
     page.className = "sheet-page";
-    page.innerHTML = `<div class="sheet-foot"><span class="sheet-foot-initials"></span><span class="sheet-foot-doc"><i></i><b>1 is glad to be of service.</b></span><span class="sheet-foot-n">${n}</span></div>`;
-    page.querySelector("i").textContent = `neon1 · ${title ?? ""}${edition ? ` · edition ${edition}` : ""} · neon1.tech/knowledge`;
-    if (initials) page.querySelector(".sheet-foot-initials").innerHTML = `<b>Initials</b> <span></span> <em></em> neon1 <em></em>`;
-    if (initials) page.querySelector(".sheet-foot-initials span").textContent = initials;
+    page.innerHTML = `<div class="sheet-foot"><span class="sheet-foot-doc"><span></span><span></span></span><b class="sheet-foot-slogan">1 is glad to be of service.</b><span class="sheet-foot-n"><span></span><span></span></span></div>`;
+    const [what, doc] = page.querySelectorAll(".sheet-foot-doc > span");
+    if (footKind) what.textContent = footKind; else what.remove();
+    doc.textContent = footDoc ?? "";
+    page.querySelector(".sheet-foot-n > span").textContent = footEdition ?? "";
+    if (initials) {
+      page.querySelector(".sheet-foot-doc").insertAdjacentHTML("beforeend", `<span class="sheet-foot-initials"><b>Initials</b> <span></span> <em></em> neon1 <em></em></span>`);
+      page.querySelector(".sheet-foot-initials span").textContent = initials;
+    }
     layer.append(page);
   }
+  // Every page says which of how many it is, so each page's number is rewritten whenever the count changes
+  [...layer.children].forEach((p, k) => { p.querySelector(".sheet-foot-n > span:last-child").textContent = `${k + 1} / ${count}`; });
   [...layer.children].forEach((p, k) => { p.style.top = `${k * (PAGE.h + gap)}px`; });
   sheet.style.height = `${count * (PAGE.h + gap) - gap}px`;
 }

@@ -41,14 +41,13 @@ if (sheet && body && actions) {
   const saved = read();
   const draft = saved?.v === 3 || saved?.v === 2 ? saved : null;
 
-  // ---- The title block: the title, the edition's date, and the day it was filled in are written in place ----
+  // ---- The title block: the title and the day it was filled in are written in place ----
   const head = {
     title: sheet.querySelector(".titles h1"),
-    date: sheet.querySelector(".titles .dates"),
     filled: sheet.querySelector(".titles .filled .blank"),
   };
   const headOriginal = Object.fromEntries(Object.entries(head).map(([k, el]) => [k, el?.textContent ?? ""]));
-  const LABELS = { title: "Title", date: "Date", filled: "Filled in" };
+  const LABELS = { title: "Title", filled: "Filled in" };
   for (const [k, el] of Object.entries(head)) {
     if (!el) continue;
     el.contentEditable = "plaintext-only";

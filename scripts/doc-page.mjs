@@ -9,24 +9,49 @@ import { formFields } from "./forms-lib.mjs"
 
 export const FILLABLE = ["form", "template"]
 
-// The site's stacked logo, the mark over the wordmark, as the letterhead draws it
-export const stackedLogo = (svg) => svg.replace(/<title>[^<]*<\/title>/, "").replace("<svg ", '<svg role="img" aria-label="neon1" ')
+// The site's horizontal logo, the mark beside the wordmark, as the letterhead draws it: its green becomes the
+// letterhead's color, so a case study's green panel can set it in white
+export const letterLogo = (svg) => svg.replace(/<title>[^<]*<\/title>/, "").replace(/#246F38/gi, "currentColor").replace("<svg ", '<svg role="img" aria-label="neon1" ')
 
-// The facts under the title, as the page shows them: a strip of small labels over values, "For" on a line of its own
-export function facts(d) {
-  const pairs = [
-    ["Type", TYPE_LABELS[d.type] ?? d.type],
-    d.data.edition ? ["Edition", d.data.edition] : null,
-    // Published is when the content first appeared; Updated shows only once it has changed since
-    d.data.created ? ["Published", longDate(d.data.created)] : null,
-    !d.data.created || d.data.created !== d.data.updated ? ["Updated", longDate(d.data.updated)] : null,
-    d.data.reviewed ? ["Facts checked", longDate(d.data.reviewed)] : null,
-  ].filter(Boolean)
-  const item = ([k, v], wide = false) => `<div${wide ? ' class="wide"' : ""}><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`
-  const all = pairs.map((p) => item(p))
-  if (d.data.audience) all.push(item(["For", d.data.audience], true))
-  return `<dl class="facts" aria-label="About this document">${all.join("")}</dl>`
+// The month and year an edition dates from, for the running footer ("November 2026")
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+export const monthYear = (iso) => {
+  const [y, m] = String(iso ?? "").split("-").map(Number)
+  return y && m ? `${MONTHS[m - 1]} ${y}` : ""
 }
+
+// The edition line the footer carries in place of a facts strip on the face, as IRS, USCIS, and Common Paper put a
+// form's revision at its foot: "Edition 1.2 · November 2026"
+export const editionLine = (d) => [d.data.edition ? `Edition ${d.data.edition}` : "", monthYear(d.data.updated)].filter(Boolean).join(" · ")
+
+// How much a document's type expresses itself on its first page (docs/design/documents.md, Expression). Forms map
+// their parts; case studies open on a green panel; reading documents carry the corner sweep; agreements, policies,
+// and other templates stay quiet, with nothing on the page but the words and their structure
+export const FAMILY = { form: "form", "case-study": "case", guide: "read", page: "read", faq: "read", comparison: "read", standard: "read", example: "read" }
+const familyOf = (d) => FAMILY[d.type] ?? "quiet"
+
+// The corner sweep: one group of the mark's strokes, quarter circles that straighten into lines, enlarged. Drawn
+// from the logo's own geometry (radii in equal steps, one shared centre), never a picture
+export function sweep(n = 6, step = 9, h = 110) {
+  const R = n * step
+  let d = ""
+  for (let k = 1; k <= n; k++) d += `M1 ${R - k * step + 1}a${k * step} ${k * step} 0 0 1 ${k * step} ${k * step}V${h}`
+  return `<svg class="sweep" viewBox="0 0 ${R + 2} ${h}" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>`
+}
+
+// A form's parts as a map under its title, numbered as its heads are (GOV.UK's task list, on paper)
+export function parts(html) {
+  const heads = [...String(html).matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => m[1].replace(/<[^>]+>/g, "").trim())
+  if (heads.length < 2 || heads.length > 6) return ""
+  return `<ol class="parts" aria-label="Parts">${heads.map((h) => `<li>${esc(h)}</li>`).join("")}</ol>`
+}
+
+// What kind of document it is, as its letterhead and footer name it: a page takes its shelf's name
+export const kindOf = (d, corpus) => (d.type === "page" ? corpus.manifest.shelves[d.section].label : TYPE_LABELS[d.type] ?? d.type)
+
+// The running footer's words: on the left what the document is over its title (an initialed agreement's title sits
+// over its initials boxes instead), on the right its edition over the page number
+export const footText = (d, kind) => ({ kind: INITIALED.has(d.id) ? "" : `neon1 ${kind}`, doc: d.title, edition: editionLine(d) })
 
 // Outbound links are marked for the arrow; on the site (not absolute) they also open in a new tab, as every
 // outbound link there does
@@ -49,21 +74,23 @@ export function pdfBody(d, corpus, absolute = true) {
 // The letterhead, summary, facts, short version, and body: everything on the pages but the running footer. On the
 // site (absolute: false, links relative) the body is a div, since the page around it has its own main
 export function sheetBody(d, corpus, logo, { absolute = true } = {}) {
-  const shelf = corpus.manifest.shelves[d.section].label
   const fillable = FILLABLE.includes(d.type)
-  const kind = d.type === "page" ? shelf : TYPE_LABELS[d.type] ?? d.type
-  return `<header class="letterhead">
-    <div class="brand">${logo}</div>
+  const kind = kindOf(d, corpus)
+  const family = familyOf(d)
+  const summary = `<p class="summary">${esc(d.summary)}</p>`
+  return `<header class="letterhead fam-${family}">
+    <div class="lh-top"><div class="brand">${logo}</div><p class="kind">${esc(kind)}</p></div>
     <div class="titles">
       ${d.data.fictional ? '<p class="flag">Fictional example</p>' : ""}
-      <p class="kind">${esc(kind)}${d.data.edition ? ` · edition ${esc(d.data.edition)}` : ""}</p>
+      ${d.data.audience ? `<p class="for">For ${esc(d.data.audience.charAt(0).toLowerCase() + d.data.audience.slice(1))}</p>` : ""}
       <h1>${esc(d.title)}</h1>
-      <p class="dates">${esc(longDate(d.data.updated))}</p>
+      ${family === "case" ? summary : ""}
       ${fillable ? '<p class="filled">Filled in <span class="blank"></span></p>' : ""}
     </div>
+    ${family === "case" || family === "read" ? sweep(family === "case" ? 7 : 6, family === "case" ? 11 : 9, family === "case" ? 150 : 96) : ""}
   </header>
-  <p class="summary">${esc(d.summary)}</p>
-  ${facts(d)}
+  ${family === "case" ? "" : summary}
+  ${family === "form" ? parts(d.html) : ""}
   ${shortOf(d, corpus, absolute)}
   ${absolute ? `<main class="doc">${pdfBody(d, corpus, absolute)}</main>` : `<div class="doc">${pdfBody(d, corpus, absolute)}</div>`}`
 }
@@ -75,12 +102,15 @@ export function sheetBody(d, corpus, logo, { absolute = true } = {}) {
 // after signing. Signed electronically in 1NEON, the signature's fingerprint of the exact text does that instead
 export const INITIALED = new Map([["templates-services-agreement", "Client"], ["templates-business-associate-agreement", "Covered entity"], ["templates-care-plan", "Client"]])
 
-export function footerHtml(d) {
-  const edition = d.data.edition ? ` · edition ${esc(d.data.edition)}` : ""
-  return `<div style="width:100%;margin:0 0.75in;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;font-family:Figtree,Helvetica,sans-serif;font-size:7.5pt;color:#59625c;">
-    <span>${INITIALED.has(d.id) ? `<span style="display:inline-grid;grid-template-columns:auto auto 0.5in auto 0.5in;gap:4pt;align-items:end;font-size:7pt;white-space:nowrap;"><b>Initials</b> ${esc(INITIALED.get(d.id))} <span style="border-bottom:0.6pt solid #59625c;height:12pt;"></span> neon1 <span style="border-bottom:0.6pt solid #59625c;height:12pt;"></span></span>` : ""}</span>
-    <span style="text-align:center;line-height:1.45;"><i>neon1 · ${esc(d.title)}${edition} · neon1.tech/knowledge</i><br><b style="color:#246F38;font-style:italic;">1 is glad to be of service.</b></span>
-    <span style="text-align:right;font-weight:700;color:#246F38;font-size:9pt;"><span class="pageNumber"></span></span>
+// fonts: an @font-face block for the footer, since Chromium's footer template can't load the page's fonts by URL
+export function footerHtml(d, kind, fonts = "") {
+  const { kind: what, doc, edition } = footText(d, kind)
+  const mono = "font-family:'Foot Mono','JetBrains Mono',Menlo,monospace;"
+  const initials = INITIALED.has(d.id) ? `<span style="display:inline-grid;grid-template-columns:auto auto 0.5in auto 0.5in;gap:4pt;align-items:end;white-space:nowrap;font-family:'Foot Sans',Figtree,Helvetica,sans-serif;"><b>Initials</b> ${esc(INITIALED.get(d.id))} <span style="border-bottom:0.6pt solid #59625c;height:11pt;"></span> neon1 <span style="border-bottom:0.6pt solid #59625c;height:11pt;"></span></span>` : ""
+  return `${fonts ? `<style>${fonts}</style>` : ""}<div style="width:100%;margin:0 0.75in;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;font-family:'Foot Sans',Figtree,Helvetica,sans-serif;font-size:7pt;color:#59625c;line-height:1.5;">
+    <span style="${mono}">${what ? `${esc(what)}<br>` : ""}${esc(doc)}${initials ? `<br>${initials}` : ""}</span>
+    <span style="text-align:center;"><b style="color:#246F38;font-style:italic;font-weight:600;font-size:8.5pt;">1 is glad to be of service.</b></span>
+    <span style="text-align:right;${mono}">${esc(edition)}<br><span class="pageNumber"></span> / <span class="totalPages"></span></span>
   </div>`
 }
 
@@ -152,6 +182,16 @@ export function paginate({ H, snug = false }) {
       if (Math.ceil((end() - push) / H) >= Math.ceil(end() / H)) break
       el.classList.remove("fresh")
       shift -= push
+    }
+    // Undoing one move at a time can miss a page that only undoing every move saves; a page saved beats a section
+    // kept whole (js/sheet.js makes the same try)
+    const moved = [...main.querySelectorAll(".fresh")]
+    if (moved.length) {
+      const all = moved.reduce((sum, el) => sum + Number(el.dataset.push), 0)
+      if (Math.ceil((end() - all) / H) < Math.ceil(end() / H)) {
+        for (const el of moved) el.classList.remove("fresh")
+        shift -= all
+      }
     }
     return { pages: Math.ceil(end() / H), last: (end() % H) / H }
   }

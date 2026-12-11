@@ -16,7 +16,7 @@ import { createRequire } from "node:module"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { tmpdir } from "node:os"
 import { load, esc } from "./knowledge-lib.mjs"
-import { sheetBody, footerHtml, paginate, stackedLogo, PAGE_W, PAGE_H, FILLABLE } from "./doc-page.mjs"
+import { sheetBody, footerHtml, paginate, letterLogo, kindOf, PAGE_W, PAGE_H, FILLABLE } from "./doc-page.mjs"
 
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
@@ -38,8 +38,9 @@ try {
 }
 
 const corpus = load(exportDir)
-// The site's stacked logo, the mark over the wordmark: the same file the page's letterhead draws
-const logo = stackedLogo(readFileSync(join(root, "src", "app", "public", "media", "neon1-logo-v6-stacked.svg"), "utf8"))
+// The site's horizontal logo: the same file the page's letterhead draws
+const FONTS = join(root, "src", "app", "public", "fonts")
+const logo = letterLogo(readFileSync(join(root, "src", "app", "public", "media", "neon1-logo-v6-horizontal.svg"), "utf8"))
 const docs = corpus.docs.filter((d) => d.pdf && (!only || d.id.includes(only)))
 
 
@@ -65,6 +66,12 @@ function pageHtml(d) {
 const pageCount = (buf) => (buf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length
 
 const browser = await chromium.launch()
+// The footer's fonts travel as data under their own names: Chromium's footer template loads nothing by URL, and
+// uses a data font only once the page itself has loaded the same face (document.fonts.load below)
+const font = (file, face) => `@font-face{font-family:"${face.family}";font-weight:${face.weight};font-style:${face.style ?? "normal"};src:url(data:font/woff2;base64,${readFileSync(join(FONTS, file)).toString("base64")}) format("woff2")}`
+const FOOT_FONTS = font("jetbrains-mono-latin-wght-normal.woff2", { family: "Foot Mono", weight: "100 800" })
+  + font("figtree-latin-wght-normal.woff2", { family: "Foot Sans", weight: "300 900" })
+  + font("figtree-latin-wght-italic.woff2", { family: "Foot Sans", weight: "300 900", style: "italic" })
 // Laid out at the printed width with print styles, so the pagination measures what will print
 const page = await browser.newPage({ viewport: { width: PAGE_W, height: PAGE_H } })
 await page.emulateMedia({ media: "print" })
@@ -76,6 +83,8 @@ for (const d of docs) {
   writeFileSync(html, pageHtml(d))
   await page.goto(pathToFileURL(html).href, { waitUntil: "load" })
   await page.evaluate(() => document.fonts.ready)
+  await page.addStyleTag({ content: FOOT_FONTS })
+  await page.evaluate(() => Promise.all(["7pt 'Foot Mono'", "7pt 'Foot Sans'", "bold 7pt 'Foot Sans'", "italic 600 8.5pt 'Foot Sans'"].map((f) => document.fonts.load(f))))
   const plan = await page.evaluate(paginate, { H: PAGE_H })
   const out = join(resolve(siteDir), d.pdf.slice(1))
   mkdirSync(dirname(out), { recursive: true })
@@ -85,7 +94,7 @@ for (const d of docs) {
     preferCSSPageSize: true,
     displayHeaderFooter: true,
     headerTemplate: "<span></span>",
-    footerTemplate: footerHtml(d),
+    footerTemplate: footerHtml(d, kindOf(d, corpus), FOOT_FONTS),
     tagged: true,
     outline: true,
   })

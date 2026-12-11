@@ -12,7 +12,7 @@
 // scripts/releases.sh, adds /knowledge/releases/: every product's releases from its changelog (scripts/releases-lib.mjs).
 
 import { readFileSync, readdirSync, existsSync } from "node:fs"
-import { sheetBody, stackedLogo, INITIALED } from "./doc-page.mjs"
+import { sheetBody, letterLogo, kindOf, footText, INITIALED } from "./doc-page.mjs"
 import { sheetCss } from "./sheet-css.mjs"
 import { join } from "node:path"
 import { load, pageBody, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, searchIndex, esc, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
@@ -336,11 +336,14 @@ function docPage(d) {
   return page({ title: `${d.title} · neon1 knowledge center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"] } : {}) })
 }
 const FILLABLE = new Set(["form", "template"])
-const LOGO = stackedLogo(readFileSync(new URL("../src/app/public/media/neon1-logo-v6-stacked.svg", import.meta.url), "utf8"))
-// The pages of a document, with what its running footer says: the title, edition, and whose initials it asks for
-const sheet = (d) => `<div class="kc-sheet${FILLABLE.has(d.type) ? " fillable" : ""}" data-fill="${esc(d.id)}" data-title="${esc(d.title)}"${d.data.edition ? ` data-edition="${esc(d.data.edition)}"` : ""}${INITIALED.has(d.id) ? ` data-initials="${esc(INITIALED.get(d.id))}"` : ""}>
+const LOGO = letterLogo(readFileSync(new URL("../src/app/public/media/neon1-logo-v6-horizontal.svg", import.meta.url), "utf8"))
+// The pages of a document, with what its running footer says (doc-page.mjs footText) and whose initials it asks for
+const sheet = (d) => {
+  const foot = footText(d, kindOf(d, corpus))
+  return `<div class="kc-sheet${FILLABLE.has(d.type) ? " fillable" : ""}" data-fill="${esc(d.id)}" data-foot-kind="${esc(foot.kind)}" data-foot-doc="${esc(foot.doc)}" data-foot-edition="${esc(foot.edition)}"${INITIALED.has(d.id) ? ` data-initials="${esc(INITIALED.get(d.id))}"` : ""}>
   ${sheetBody(d, corpus, LOGO, { absolute: false })}
 </div>`
+}
 
 
 // Everything the folder should hold, by path under the site
