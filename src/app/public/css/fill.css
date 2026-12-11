@@ -78,7 +78,8 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
   line-height: calc(var(--row) + 4pt);
   /* At least a screen pixel thick once scaled, so a line never vanishes on a small screen */
   --hair: max(0.75pt, 1px / var(--fit));
-  /* The last line is the answer's own border; any above it are drawn, so every line prints crisp */
+  /* The last line is the answer's own border; any above it are drawn, so every line prints crisp. (Drawing the last
+     one too leaves a faint rule along the top of the field in Chromium's print) */
   border-bottom: var(--hair) solid #4f5a53;
   background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--row) + 4pt - var(--hair)), #4f5a53 calc(var(--row) + 4pt - var(--hair)) calc(var(--row) + 4pt)) top / 100% calc(100% - var(--row) - 4pt) no-repeat;
   cursor: text;
@@ -132,23 +133,26 @@ html.kc-printing .kc-sheet input.blank:not(.blank-line) { --reach: 0px; }
 .kc-sheet .kc-editing .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgb(36 111 56 / .1); pointer-events: none; }
 .kc-sheet .kc-editing a { cursor: text; }
 
-/* Hover and focus wash, for everything that takes writing */
-@media (hover: hover) {
-  .kc-sheet:not(.is-preview) .kc-editing .f-answer:hover, .kc-sheet:not(.is-preview) input.blank:hover, .kc-sheet:not(.is-preview) .kc-head-field:hover { background-color: rgb(36 111 56 / .05); }
+/* Everything that takes writing carries a light wash, as a PDF form's fields do in Acrobat, so what can be filled in
+   shows at a glance on any screen, touch included; deeper under a mouse and deepest while written in. The title and
+   dates take writing too, but only the day it's filled in is asked for, so only it carries the wash. None prints */
+@media screen {
+  .kc-sheet .kc-editing .f-answer, .kc-sheet input.blank, .kc-sheet .titles .filled .kc-head-field { background-color: rgb(36 111 56 / .05); }
 }
-.kc-sheet .kc-editing.ProseMirror-focused .f-answer.has-focus, .kc-sheet input.blank:focus, .kc-sheet .kc-head-field:focus { background-color: rgb(36 111 56 / .08); outline: none; }
+@media (hover: hover) {
+  .kc-sheet .kc-editing .f-answer:hover, .kc-sheet input.blank:hover, .kc-sheet .kc-head-field:hover { background-color: rgb(36 111 56 / .08); }
+}
+.kc-sheet .kc-editing.ProseMirror-focused .f-answer.has-focus, .kc-sheet input.blank:focus, .kc-sheet .kc-head-field:focus { background-color: rgb(36 111 56 / .1); outline: none; }
 /* And a 2px underline in the paper's ink on the line being written, so it stands out at a glance (WCAG 2.4.7). An
    outline would cross the label above the line. Divided by --fit so it stays 2 screen pixels however far the page is
    scaled down; screen only, so nothing of it prints */
 @media screen {
-  .kc-sheet:not(.is-preview) .kc-editing.ProseMirror-focused .f-answer.has-focus, .kc-sheet:not(.is-preview) input.blank:focus, .kc-sheet:not(.is-preview) .kc-head-field:focus { box-shadow: inset 0 calc(-2px / var(--fit)) 0 var(--brand); }
+  .kc-sheet .kc-editing.ProseMirror-focused .f-answer.has-focus, .kc-sheet input.blank:focus, .kc-sheet .kc-head-field:focus { box-shadow: inset 0 calc(-2px / var(--fit)) 0 var(--brand); }
 }
 .kc-sheet .kc-head-field { cursor: text; border-radius: 2pt; }
-.kc-sheet .titles .filled .kc-head-field { min-height: 1.3em; padding: 0 2pt; text-align: center; }
+/* The day it was filled in reads as writing: in ink, clear of its line */
+.kc-sheet .titles .filled .kc-head-field { min-height: 1.3em; padding: 0 2pt 1pt; color: var(--ink); text-align: center; }
 
-/* Preview: the pages exactly as they print */
-.kc-sheet.is-preview .kc-editing, .kc-sheet.is-preview .kc-head-field { cursor: default; }
-.kc-sheet.is-preview .is-empty[data-placeholder]::before { content: none; }
 
 /* ---- The toolbar: over the document, staying in reach while it scrolls ---- */
 .kc-tools {
@@ -186,18 +190,21 @@ html.kc-printing .kc-sheet input.blank:not(.blank-line) { --reach: 0px; }
 .kc-tool[hidden] { display: none; }
 .kc-tools-sep { width: 1px; height: 20px; margin: 0 var(--sp-1); background: var(--line); }
 
-/* ---- Actions: the filled PDF and its preview lead; the example, the blank PDF, and starting over stay quiet ---- */
+/* ---- Actions: the PDF leads; the example and starting over stay quiet ---- */
 .kc-actions.kc-actions-fill { align-items: center; }
 /* Its icons are cropped to their ink (fill.js), so they take the width their viewBox gives at the 18px height */
 .kc-actions.kc-actions-fill .btn svg { width: auto; }
 .kc-actions-quiet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); margin-left: auto; }
-.kc-actions.kc-actions-fill .btn.btn-ghost { padding: 0 var(--sp-3); background: transparent; border-color: transparent; color: var(--brand); }
-.kc-actions.kc-actions-fill .btn.btn-ghost:hover { background: rgb(var(--brand-rgb) / .06); border-color: transparent; }
+/* The quiet ones are borderless (Primer's invisible button): a wash under a mouse, the keyboard's ring inside their
+   own box, and nothing left behind by a tap. The class is doubled to stay ahead of the looks' own ghost buttons */
+.kc-actions.kc-actions-fill .btn.btn-ghost.btn-ghost { padding: 0 var(--sp-3); background: transparent; border-color: transparent; color: var(--brand); }
+@media (hover: hover) {
+  .kc-actions.kc-actions-fill .btn.btn-ghost.btn-ghost:hover { background: rgb(var(--brand-rgb) / .06); border-color: transparent; }
+}
+.kc-actions.kc-actions-fill .btn.btn-ghost.btn-ghost:focus-visible { outline-offset: -2px; }
 .kc-actions.kc-actions-fill .btn.kc-clear { color: var(--muted); }
 .kc-actions-fill .btn:disabled { opacity: 1; color: var(--muted); cursor: progress; }
-.kc-fill-status:empty { display: none; }
 .kc-actions-fill .btn[hidden] { display: none; }
-.kc-fill-status { margin: var(--sp-2) 0 0; }
 
 @media (pointer: coarse) {
   .kc-tool { width: 44px; height: 44px; }
@@ -226,17 +233,20 @@ html.kc-printing .kc-sheet input.blank:not(.blank-line) { --reach: 0px; }
   .kc-tools:not(.is-writing) { visibility: hidden; translate: 0 100%; }
   /* Neo's launcher steps aside while the toolbar holds the foot of the screen */
   :root.kc-writing .n1chat-launch { visibility: hidden; }
+  /* and slides away while the page scrolls down over the form, back on any scroll up (js/fill.js) */
+  :root:has(.kc-actions-fill) .n1chat-launch { transition: translate var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
+  :root.kc-tuck .n1chat-launch { translate: 0 calc(100% + 24px); opacity: 0; pointer-events: none; }
   .kc-tools-sep { flex: none; }
   .kc-tool { flex: none; }
 }
 
-/* Phones: the two PDF buttons share the row evenly, and the quiet ones line up under them */
+/* Phones: the PDF button takes the row, and the quiet ones share the row under it evenly */
 @media (max-width: 520px) {
   .kc-actions.kc-actions-fill { display: grid; grid-template-columns: 1fr 1fr; }
-  .kc-actions.kc-actions-fill > .btn { justify-content: center; }
-  /* The quieter links take the same two columns as the buttons above them */
-  .kc-actions-quiet { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--sp-3); margin: 0 calc(-1 * var(--sp-3)); }
-  .kc-actions-quiet .btn { justify-content: flex-start; }
+  .kc-actions.kc-actions-fill > .btn { grid-column: 1 / -1; justify-content: center; }
+  /* The quiet ones take the same two columns as the buttons above them, centered under them */
+  .kc-actions-quiet { grid-column: 1 / -1; gap: var(--sp-2); margin: 0; }
+  .kc-actions-quiet .btn { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
 }
 
 /* ---- Printing: only the pages, one to a sheet of paper, at full size and without the gaps between them ---- */

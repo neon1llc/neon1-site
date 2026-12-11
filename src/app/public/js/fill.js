@@ -2,9 +2,9 @@
 // The page shows the document as the PDF prints it (scripts/doc-page.mjs, knowledge/sheet.css from print.css), cut into
 // Letter pages with their footers (js/sheet.js) and fitted to the screen. Everything on those pages can be written:
 // answers on the drawn lines, the title and dates, and any heading, sentence, list, checklist, table, or field, added
-// or removed. Preview shows the pages without the editing marks, Example shows a filled-in example in their place, and
-// Save as PDF prints the pages on screen, one per sheet, through the browser's own Save as PDF, so nothing leaves the
-// device. The draft stays in this browser (localStorage neon1.fill.<document id>). Without scripts the pages still
+// or removed, and every field that takes writing carries a light wash on screen, as a PDF form's fields do in Acrobat.
+// Example shows a filled-in example in their place, and Download PDF prints the pages on screen, one per sheet,
+// through the browser's own Save as PDF, so nothing leaves the device; the washes and marks never print. The draft stays in this browser (localStorage neon1.fill.<document id>). Without scripts the pages still
 // show, and the blank PDF is a link.
 //
 // The editor is TipTap on ProseMirror (js/vendor, MIT, made by scripts/vendor-editor.sh). Taken from: Google Docs and
@@ -216,27 +216,34 @@ if (sheet && body && actions) {
   const lift = () => { bar.style.bottom = vv ? `${Math.max(0, innerHeight - vv.height - vv.offsetTop)}px` : ""; };
   vv?.addEventListener("resize", lift);
   vv?.addEventListener("scroll", lift);
+  // Neo's launcher slides away while the page scrolls down over the form and comes back on any scroll up, as a
+  // floating button does in Material's hide-on-scroll pattern, so it never sits on the fields being read
+  let lastY = scrollY;
+  addEventListener("scroll", () => {
+    const y = scrollY;
+    if (Math.abs(y - lastY) < 8) return;
+    const r = (shown === sheet ? wrap : shown.closest(".kc-sheet-wrap") ?? wrap).getBoundingClientRect();
+    const end = y + innerHeight >= document.documentElement.scrollHeight - 8;
+    document.documentElement.classList.toggle("kc-tuck", y > lastY && !end && r.top < innerHeight - 96 && r.bottom > innerHeight - 96);
+    lastY = y;
+  }, { passive: true });
 
-  // ---- The actions: save the pages, preview them, see an example, get the blank, start over ----
+  // ---- The actions: download the pages, see an example, start over. The page is the document and always takes
+  // writing, so there's no preview to switch to; untouched, it downloads as the blank ----
   const blankLink = actions.querySelector("a[download]");
   const previewLink = actions.querySelector("a[target]:not(.kc-example)");
   const examples = [...actions.querySelectorAll(".kc-example")];
-  const blankHref = blankLink?.getAttribute("href");
   const DOWN = "M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14";
-  const EYE = "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z";
-  const save = make("button", { type: "button", className: "btn btn-primary", innerHTML: `${icon(DOWN, "4 0 16 24")}Save as PDF` });
-  const pv = make("button", { type: "button", className: "btn btn-outline", innerHTML: `${icon(EYE, "1 0 22 24")}<span>Preview</span>` });
-  pv.setAttribute("aria-pressed", "false");
-  const blank = make("a", { className: "btn btn-ghost kc-blank", href: blankHref ?? "#", textContent: "Blank PDF" });
-  blank.setAttribute("download", "");
+  const save = make("button", { type: "button", className: "btn btn-primary", innerHTML: `${icon(DOWN, "4 0 16 24")}Download PDF` });
   const clear = make("button", { type: "button", className: "btn btn-ghost kc-clear", textContent: "Start over" });
-  const status = make("p", { className: "helper kc-fill-status", role: "status" });
+  // Read out, not shown: the button's own label already says what starting over did
+  const status = make("p", { className: "kc-sr", role: "status" });
   status.setAttribute("aria-live", "polite");
   blankLink?.remove();
   previewLink?.remove();
   for (const a of examples) a.querySelector(".kc-sr")?.remove();
-  const quiet = make("div", { className: "kc-actions-quiet" }, [...examples, ...(blankHref ? [blank] : []), clear]);
-  actions.prepend(save, pv, quiet);
+  const quiet = make("div", { className: "kc-actions-quiet" }, [...examples, clear]);
+  actions.prepend(save, quiet);
   actions.after(status);
   actions.classList.add("kc-actions-fill");
 
@@ -275,24 +282,11 @@ if (sheet && body && actions) {
     dirty = false;
     write();
     clear.textContent = "Undo";
-    status.textContent = "Back to the printed version.";
+    status.textContent = "Started over. Undo brings your writing back.";
     refresh();
     layout();
     undoTimer = setTimeout(reset, 8000);
   });
-
-  // ---- Preview: the pages as they print, without the editing marks ----
-  const setPreview = (on) => {
-    sheet.classList.toggle("is-preview", on);
-    editor.setEditable(!on);
-    for (const el of Object.values(head)) if (el) el.contentEditable = on ? "false" : "plaintext-only";
-    for (const input of body.querySelectorAll("input")) input.readOnly = on;
-    pv.setAttribute("aria-pressed", String(on));
-    pv.querySelector("span").textContent = on ? "Edit" : "Preview";
-    bar.hidden = on;
-    layout();
-  };
-  pv.addEventListener("click", () => { if (shown !== sheet) showOwn(); setPreview(sheet.classList.contains("is-preview") ? false : true); });
 
   // ---- Examples: a filled-in example's pages, shown in place of these ----
   let exWrap = null;
@@ -303,7 +297,7 @@ if (sheet && body && actions) {
     exWrap = null;
     banner.remove();
     wrap.hidden = false;
-    bar.hidden = sheet.classList.contains("is-preview");
+    bar.hidden = false;
     shown = sheet;
     for (const a of examples) a.removeAttribute("aria-current");
     layout();

@@ -69,7 +69,10 @@ function stopSettling() {
 function dock() {
   stopSettling();
   const r = fold.getBoundingClientRect();
+  // Its margins too: docked, the fold drops them, and the text below would rise by that much
+  const { marginTop, marginBottom } = getComputedStyle(fold);
   spacer.style.height = `${fold.offsetHeight}px`;
+  spacer.style.margin = `${marginTop} 0 ${marginBottom}`;
   fold.before(spacer);
   fold.classList.add("docked");
   fold.style.setProperty("--dock-top", `${bar?.getBoundingClientRect().bottom ?? 0}px`);

@@ -306,7 +306,7 @@ function docPage(d) {
     title: d.title, summary: d.summary, facts, short, actions, sections: d.sections, body, next,
     colophon: `${rights(d.source)} ${esc(fillNote(d))}`,
     // Forms and templates show their printed pages (scripts/doc-page.mjs, styled by knowledge/sheet.css), which
-    // js/fill.js makes writable; Save as PDF prints those pages
+    // js/fill.js makes writable; Download PDF prints those pages
     sheet: FILLABLE.has(d.type) ? sheet(d) : "",
   })
   // An article for every document; a questions page also lists each question with its answer
