@@ -231,9 +231,9 @@ h2 {
 }
 
 /* Forms and templates number their parts, as forms and statements of work do */
-.fillable .doc { counter-reset: part; }
-.fillable .doc h2 { counter-increment: part; }
-.fillable .doc h2::before {
+body.fillable .doc { counter-reset: part; }
+body.fillable .doc h2 { counter-increment: part; }
+body.fillable .doc h2::before {
   content: counter(part);
   display: inline-block;
   min-width: 15pt;

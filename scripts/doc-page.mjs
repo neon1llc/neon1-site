@@ -75,7 +75,7 @@ export function sheetBody(d, corpus, logo, { absolute = true } = {}) {
   const kind = d.type === "page" ? shelf : TYPE_LABELS[d.type] ?? d.type
   const cover = coverOf(d)
   const src = cover ? `${absolute ? "../src/app/public" : ""}/media/docs/${cover}.jpg`.replace("public//", "public/") : ""
-  return `<header class="cover${cover ? " has-photo" : ""}">
+  return `<header class="letterhead cover${cover ? " has-photo" : ""}">
     ${cover ? `<img class="cover-photo" src="${src}" alt="">` : ""}
     <div class="brand">${logo}</div>
     <div class="titles">
