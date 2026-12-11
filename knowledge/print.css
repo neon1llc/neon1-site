@@ -50,16 +50,21 @@
   --line: var(--rule);
   --paper: #fff;
   /* The shared type and spacing steps on paper: 10.5pt reading text, the rest in the same ratios as the screen's */
-  --fs-xs: 7.5pt; --fs-sm: 8pt; --fs-ui: 9pt; --fs-md: 9.5pt; --fs-base: 10.5pt; --fs-lg: 11.5pt; --fs-xl: 13pt; --fs-2xl: 17pt; --fs-3xl: 21pt;
+  --fs-xs: 7.5pt; --fs-sm: 8pt; --fs-ui: 9pt; --fs-md: 9.5pt; --fs-base: 10.5pt; --fs-lg: 11.5pt; --fs-xl: 13pt; --fs-2xl: 17pt; --fs-3xl: 21pt; --fs-4xl: 34pt;
   --sp-0: 1.5pt; --sp-1: 3pt; --sp-2: 6pt; --sp-3: 9pt; --sp-4: 12pt; --sp-5: 18pt; --sp-6: 24pt; --sp-7: 36pt;
 }
 
 
-/* ---- Page box: margins leave room for the footer Chromium draws. The pagination script in
-   knowledge-pdf.mjs measures with the same width (7in) and height (9.5in) ---- */
+/* ---- Page box. The side margins are the body's padding, so page 1's cover photograph can run to the paper's edges;
+   page 1 also has no top margin, so it bleeds off the top. The pagination script in knowledge-pdf.mjs measures
+   with the same width (7in) and height (9.5in), and gives page 1 the extra 0.65in (COVER_LEAD) ---- */
 @page {
   size: Letter;
-  margin: 0.65in 0.75in 0.85in;
+  margin: 0.65in 0 0.85in;
+}
+
+@page :first {
+  margin-top: 0;
 }
 
 * {
@@ -73,6 +78,7 @@ html {
 
 body {
   margin: 0;
+  padding: 0 0.75in;
   color: var(--ink);
   background: #fff;
   font: var(--fs-base)/1.5 var(--body);
@@ -97,74 +103,88 @@ body.snug h2 {
 }
 
 
-/* ---- Letterhead: the mark and wordmark on the left, the title block set right ---- */
-.letterhead {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: end;
-  gap: 18pt;
-  padding-bottom: 10pt;
-  border-bottom: 2pt solid var(--brand);
+/* ---- Cover: page 1 opens like a proposal deck's cover. A photograph that sets the scene runs to the paper's
+   edges and fades into white, the logo sits on it, and the kind of document, its title, and its summary are set
+   large on the fade. No facts strip or edition on the face: the version and date are in the footer, where forms
+   and agreements keep them (IRS, USCIS, Common Paper). A document without a photograph gets the same head on white */
+.cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 2.6in;
+  margin: 0 -0.75in 16pt;
+  padding: 0.55in 0.75in 0;
+  break-inside: avoid;
+}
+
+.cover.has-photo {
+  min-height: 3.75in;
+}
+
+.cover-photo {
+  position: absolute;
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: 3.05in;
+  object-fit: cover;
+  z-index: 0;
+}
+
+/* The fade: clear at the top, white by the title; a light veil at the top keeps the logo legible on any photo */
+.cover.has-photo::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3.06in;
+  background: linear-gradient(180deg, rgb(10 30 18 / .42) 0%, rgb(10 30 18 / 0) 30%, rgb(255 255 255 / 0) 40%, rgb(255 255 255 / .9) 76%, #fff 92%);
+  z-index: 1;
+}
+
+.cover > :not(.cover-photo) {
+  position: relative;
+  z-index: 2;
 }
 
 .brand {
-  display: grid;
-  justify-items: center;
-  gap: 3pt;
   color: var(--brand);
+}
+
+.cover.has-photo .brand {
+  color: #fff;
 }
 
 .brand svg {
   display: block;
-  width: 70pt;
-  height: 70pt;
+  width: 96pt;
+  height: auto;
 }
 
 .titles {
-  text-align: right;
+  max-width: 5.6in;
 }
 
 .titles .kind {
-  margin: 0 0 3pt;
+  margin: 0 0 5pt;
   font: 700 var(--fs-sm) var(--body);
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--brand-2);
+  color: var(--brand);
 }
 
 h1 {
   margin: 0;
-  font: 700 var(--fs-3xl)/1.15 var(--body);
-  color: var(--brand);
-}
-
-.titles .dates {
-  margin: 5pt 0 0;
-  font: 700 var(--fs-ui) var(--body);
+  font: 800 var(--fs-4xl)/1.05 var(--body);
+  letter-spacing: -0.015em;
   color: var(--ink);
 }
 
-/* A blank form or template carries a line for the day it's filled in; a filled PDF prints the date there */
-.titles .filled {
-  margin: 4pt 0 0;
-  font: 400 var(--fs-ui) var(--body);
-  color: var(--muted);
-}
-
-.titles .filled .blank {
-  display: inline-block;
-  width: 84pt;
-  border-bottom: 0.75pt solid var(--ink);
-  vertical-align: baseline;
-}
-
 .summary {
-  margin: 12pt 0 10pt;
+  margin: 9pt 0 0;
   font-size: var(--fs-lg);
   line-height: 1.45;
   color: var(--muted);
 }
-
 
 /* ---- The short version: a thin green box under the facts, its label in the facts' small capitals ---- */
 .short {
@@ -184,30 +204,6 @@ h1 {
 .short ul { margin: 0; padding-left: 14pt; font-size: var(--fs-base); line-height: 1.45; }
 .short li + li { margin-top: 3pt; }
 
-/* ---- Document facts: the page's strip, a green rule on the left over a light wash, each fact a small
-   label over its value (a description list, as GOV.UK's summary list) ---- */
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5pt 18pt;
-  margin: 0 0 14pt;
-  padding: 7pt 11pt;
-  border-left: 2.25pt solid var(--glow);
-  border-radius: 0 3pt 3pt 0;
-  background: var(--wash);
-  break-inside: avoid;
-}
-.facts div { display: flex; flex-direction: column; }
-.facts dt {
-  font: 700 var(--fs-xs) var(--body);
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--brand);
-}
-.facts dd { margin: 0; font-size: var(--fs-ui); color: var(--ink); }
-.facts .wide { flex-basis: 100%; }
-
-
 /* ---- Sections: the page's heads, green over a green hairline. They replace the solid bars neon1's first
    proposals used: a bar on every section shouted, and on a page of four sections the bars outweighed the words ---- */
 h2 {
@@ -217,6 +213,20 @@ h2 {
   color: var(--brand);
   font: 700 var(--fs-xl)/1.25 var(--body);
   break-after: avoid;
+}
+
+/* Forms and templates number their parts, as forms and statements of work do */
+.fillable .doc { counter-reset: part; }
+.fillable .doc h2 { counter-increment: part; }
+.fillable .doc h2::before {
+  content: counter(part);
+  display: inline-block;
+  min-width: 15pt;
+  margin-right: 6pt;
+  padding: 0 0 0 0;
+  color: var(--brand);
+  opacity: .55;
+  font-variant-numeric: tabular-nums;
 }
 
 h3 {
@@ -600,12 +610,13 @@ li:has(.blank ~ .blank) .blank:not(.blank-line) {
 }
 
 /* ---- Fill-in fields (scripts/forms-lib.mjs): label above a generous line, rows share the width ---- */
-.fields { display: flex; flex-wrap: wrap; gap: 10pt 18pt; margin: 6pt 0 12pt; break-inside: avoid; }
+.fields { display: flex; flex-wrap: wrap; gap: 10pt 14pt; margin: 6pt 0 12pt; break-inside: avoid; }
 .f { flex: 2 1 2.2in; min-width: 0; display: flex; flex-direction: column; }
 .f-short { flex: 1 1 1.2in; }
 .f-wide { flex-basis: 100%; }
-.f-label { font-size: var(--fs-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #59625c; margin-bottom: 2pt; }
-.f-line { display: block; min-height: 22pt; border-bottom: 0.75pt solid #4f5a53; }
+.f-label { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); margin-bottom: 3pt; }
+/* The space to write in: a pale box on a firmer base line, as modern forms draw an input, not a bare rule */
+.f-line { display: block; min-height: 22pt; border-bottom: 0.75pt solid var(--rule-strong); border-radius: 3pt 3pt 0 0; background: var(--wash-2); }
 .f-line + .f-line { margin-top: 4pt; }
 .f-sig .f-line { min-height: 34pt; }
 .f-filled { display: flex; align-items: flex-end; padding-bottom: 2pt; }

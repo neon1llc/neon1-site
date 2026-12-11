@@ -336,7 +336,7 @@ function docPage(d) {
   return page({ title: `${d.title} · neon1 knowledge center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"] } : {}) })
 }
 const FILLABLE = new Set(["form", "template"])
-const LOGO = stackedLogo(readFileSync(new URL("../src/app/public/media/neon1-logo-v6-stacked.svg", import.meta.url), "utf8"))
+const LOGO = stackedLogo(readFileSync(new URL("../src/app/public/media/neon1-logo-v6-horizontal.svg", import.meta.url), "utf8"))
 // The pages of a document, with what its running footer says: the title, edition, and whose initials it asks for
 const sheet = (d) => `<div class="kc-sheet${FILLABLE.has(d.type) ? " fillable" : ""}" data-fill="${esc(d.id)}" data-title="${esc(d.title)}"${d.data.edition ? ` data-edition="${esc(d.data.edition)}"` : ""}${INITIALED.has(d.id) ? ` data-initials="${esc(INITIALED.get(d.id))}"` : ""}>
   ${sheetBody(d, corpus, LOGO, { absolute: false })}

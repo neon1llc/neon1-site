@@ -10,7 +10,7 @@ import { formFields } from "./forms-lib.mjs"
 export const FILLABLE = ["form", "template"]
 
 // The site's stacked logo, the mark over the wordmark, as the letterhead draws it
-export const stackedLogo = (svg) => svg.replace(/<title>[^<]*<\/title>/, "").replace("<svg ", '<svg role="img" aria-label="neon1" ')
+export const stackedLogo = (svg) => svg.replace(/<title>[^<]*<\/title>/, "").replace(/#246F38/gi, "currentColor").replace("<svg ", '<svg role="img" aria-label="neon1" ')
 
 // The facts under the title, as the page shows them: a strip of small labels over values, "For" on a line of its own
 export function facts(d) {
@@ -46,24 +46,37 @@ export function pdfBody(d, corpus, absolute = true) {
   return `${keepFields(body)}<p class="colophon">${colophon}</p>`
 }
 
-// The letterhead, summary, facts, short version, and body: everything on the pages but the running footer. On the
-// site (absolute: false, links relative) the body is a div, since the page around it has its own main
+// The photograph at the head of page 1, by document, then by type. Each is a free photo under the Unsplash License
+// (no permission or credit needed; credits kept in media/docs/CREDITS.md). It sets the scene the way a proposal
+// deck's cover does, then fades into the page so the words start on white
+export const COVERS = {
+  id: { "templates-proposal": "proposal", "examples-proposal": "proposal", "examples-proposal-options": "proposal", "forms-intake": "intake", "examples-intake": "intake", "forms-publication-permission": "permission" },
+  type: { form: "conversation", template: "proposal" },
+}
+export const coverOf = (d) => process.env.KC_NOPHOTO ? null : COVERS.id[d.id] ?? COVERS.id[d.data.example_of] ?? COVERS.type[d.type] ?? null
+
+// The month and year a version was issued, as a form's revision line has it: "November 2026"
+const issued = (iso) => (iso ? new Date(`${String(iso).slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : "")
+export const versionLine = (d) => [d.data.edition ? `Version ${d.data.edition}` : "", issued(d.data.updated)].filter(Boolean).join(", ")
+
+// Page 1's head: the cover photograph fading to white, the logo over it, then the kind of document, its title, and
+// its one-line summary. The version and date go in the footer, where forms and agreements keep them. On the site
+// (absolute: false, links relative) the body is a div, since the page around it has its own main
 export function sheetBody(d, corpus, logo, { absolute = true } = {}) {
   const shelf = corpus.manifest.shelves[d.section].label
-  const fillable = FILLABLE.includes(d.type)
   const kind = d.type === "page" ? shelf : TYPE_LABELS[d.type] ?? d.type
-  return `<header class="letterhead">
+  const cover = coverOf(d)
+  const src = cover ? `${absolute ? "../src/app/public" : ""}/media/docs/${cover}.jpg`.replace("public//", "public/") : ""
+  return `<header class="cover${cover ? " has-photo" : ""}">
+    ${cover ? `<img class="cover-photo" src="${src}" alt="">` : ""}
     <div class="brand">${logo}</div>
     <div class="titles">
       ${d.data.fictional ? '<p class="flag">Fictional example</p>' : ""}
-      <p class="kind">${esc(kind)}${d.data.edition ? ` · edition ${esc(d.data.edition)}` : ""}</p>
+      <p class="kind">${esc(kind)}</p>
       <h1>${esc(d.title)}</h1>
-      <p class="dates">${esc(longDate(d.data.updated))}</p>
-      ${fillable ? '<p class="filled">Filled in <span class="blank"></span></p>' : ""}
+      <p class="summary">${esc(d.summary)}</p>
     </div>
   </header>
-  <p class="summary">${esc(d.summary)}</p>
-  ${facts(d)}
   ${shortOf(d, corpus, absolute)}
   ${absolute ? `<main class="doc">${pdfBody(d, corpus, absolute)}</main>` : `<div class="doc">${pdfBody(d, corpus, absolute)}</div>`}`
 }
@@ -76,11 +89,11 @@ export function sheetBody(d, corpus, logo, { absolute = true } = {}) {
 export const INITIALED = new Map([["templates-services-agreement", "Client"], ["templates-business-associate-agreement", "Covered entity"], ["templates-care-plan", "Client"]])
 
 export function footerHtml(d) {
-  const edition = d.data.edition ? ` · edition ${esc(d.data.edition)}` : ""
+  const version = versionLine(d)
   return `<div style="width:100%;margin:0 0.75in;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;font-family:Figtree,Helvetica,sans-serif;font-size:7.5pt;color:#59625c;">
-    <span>${INITIALED.has(d.id) ? `<span style="display:inline-grid;grid-template-columns:auto auto 0.5in auto 0.5in;gap:4pt;align-items:end;font-size:7pt;white-space:nowrap;"><b>Initials</b> ${esc(INITIALED.get(d.id))} <span style="border-bottom:0.6pt solid #59625c;height:12pt;"></span> neon1 <span style="border-bottom:0.6pt solid #59625c;height:12pt;"></span></span>` : ""}</span>
-    <span style="text-align:center;line-height:1.45;"><i>neon1 · ${esc(d.title)}${edition} · neon1.tech/knowledge</i><br><b style="color:#246F38;font-style:italic;">1 is glad to be of service.</b></span>
-    <span style="text-align:right;font-weight:700;color:#246F38;font-size:9pt;"><span class="pageNumber"></span></span>
+    <span>${INITIALED.has(d.id) ? `<span style="display:inline-grid;grid-template-columns:auto auto 0.5in auto 0.5in;gap:4pt;align-items:end;font-size:7pt;white-space:nowrap;"><b>Initials</b> ${esc(INITIALED.get(d.id))} <span style="border-bottom:0.6pt solid #59625c;height:12pt;"></span> neon1 <span style="border-bottom:0.6pt solid #59625c;height:12pt;"></span></span>` : `<span style="white-space:nowrap;">neon1 ${esc(TYPE_LABELS[d.type] ?? "")} · ${esc(d.title)}<br>${esc(version)}</span>`}</span>
+    <span style="text-align:center;line-height:1.45;"><b style="color:#246F38;font-style:italic;">1 is glad to be of service.</b></span>
+    <span style="text-align:right;white-space:nowrap;">Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>
   </div>`
 }
 
@@ -89,8 +102,10 @@ export function footerHtml(d) {
 // moves to a new page when that leaves at most a third of a page empty. Inside a section longer than a page,
 // each h3 group gets the same test with a quarter page. Anything else flows, so space isn't wasted.
 // Measures match @page in print.css: Letter, 7in wide, 9.5in tall inside the margins, at 96 px an inch
-export const PAGE_W = 7 * 96, PAGE_H = 9.5 * 96
-export function paginate({ H, snug = false }) {
+export const PAGE_W = 8.5 * 96, PAGE_H = 9.5 * 96
+// Page 1 has no top margin (@page :first in print.css), so it holds this much more than the pages after it
+export const COVER_LEAD = 0.65 * 96
+export function paginate({ H, lead = 0, snug = false }) {
   const main = document.querySelector("main")
   const group = (parent, tag, cls) => {
     const kids = [...parent.children]
@@ -106,7 +121,7 @@ export function paginate({ H, snug = false }) {
   }
   group(main, "H2", "sec")
   for (const sec of main.querySelectorAll(".sec")) group(sec, "H3", "sub")
-  const top = (el) => el.getBoundingClientRect().top + scrollY
+  const top = (el) => el.getBoundingClientRect().top + scrollY - lead
   const SLOP = 14
   // One full layout pass: section and group moves, then the last-page guard. Returns the page count and how
   // full the last page is
@@ -145,7 +160,7 @@ export function paginate({ H, snug = false }) {
     // A last page under a quarter full undoes the latest moves, newest first, while undoing one saves a whole
     // page: a section split across pages wastes less than a page with a few lines on it. Signature blocks and
     // signers' fields still never split (break-inside in print.css)
-    const end = () => main.getBoundingClientRect().bottom + scrollY + shift
+    const end = () => main.getBoundingClientRect().bottom + scrollY - lead + shift
     for (const el of [...main.querySelectorAll(".fresh")].reverse()) {
       if ((end() % H) / H >= 0.25) break
       const push = Number(el.dataset.push)

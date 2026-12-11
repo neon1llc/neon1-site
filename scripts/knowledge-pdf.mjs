@@ -16,7 +16,7 @@ import { createRequire } from "node:module"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { tmpdir } from "node:os"
 import { load, esc } from "./knowledge-lib.mjs"
-import { sheetBody, footerHtml, paginate, stackedLogo, PAGE_W, PAGE_H, FILLABLE } from "./doc-page.mjs"
+import { sheetBody, footerHtml, paginate, stackedLogo, PAGE_W, PAGE_H, COVER_LEAD, FILLABLE } from "./doc-page.mjs"
 
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
@@ -39,7 +39,7 @@ try {
 
 const corpus = load(exportDir)
 // The site's stacked logo, the mark over the wordmark: the same file the page's letterhead draws
-const logo = stackedLogo(readFileSync(join(root, "src", "app", "public", "media", "neon1-logo-v6-stacked.svg"), "utf8"))
+const logo = stackedLogo(readFileSync(join(root, "src", "app", "public", "media", "neon1-logo-v6-horizontal.svg"), "utf8"))
 const docs = corpus.docs.filter((d) => d.pdf && (!only || d.id.includes(only)))
 
 
@@ -51,7 +51,7 @@ function pageHtml(d) {
   <meta charset="utf-8">
   <title>${esc(d.title)} · neon1</title>
   <base href="${pathToFileURL(join(root, "knowledge")).href}/">
-  <link rel="stylesheet" href="print.css">
+  <link rel="stylesheet" href="print.css">${process.env.KC_LOOK ? `<link rel="stylesheet" href="${process.env.KC_LOOK}">` : ""}
 </head>
 <body class="${FILLABLE.includes(d.type) ? "fillable" : ""}">
   ${sheetBody(d, corpus, logo)}
@@ -76,7 +76,7 @@ for (const d of docs) {
   writeFileSync(html, pageHtml(d))
   await page.goto(pathToFileURL(html).href, { waitUntil: "load" })
   await page.evaluate(() => document.fonts.ready)
-  const plan = await page.evaluate(paginate, { H: PAGE_H })
+  const plan = await page.evaluate(paginate, { H: PAGE_H, lead: COVER_LEAD })
   const out = join(resolve(siteDir), d.pdf.slice(1))
   mkdirSync(dirname(out), { recursive: true })
   const print = () => page.pdf({
@@ -94,7 +94,7 @@ for (const d of docs) {
   // one page and keep it when it prints on fewer pages. The site's pages (js/sheet.js) make the same try
   const n = pageCount(pdf)
   if (!plan.snug && n > 1) {
-    await page.evaluate(paginate, { H: PAGE_H, snug: true })
+    await page.evaluate(paginate, { H: PAGE_H, lead: COVER_LEAD, snug: true })
     const tight = await print()
     if (pageCount(tight) < n) pdf = tight
   }
