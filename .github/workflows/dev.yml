@@ -60,8 +60,9 @@ jobs:
         with:
           node-version: 22
 
-      # On the dev branch, a .dev-corpus-ref file (dev only, never on main) names a neon1-corpus branch for the
-      # dev release itself, so a site change and the corpus change it needs can be seen together at dev.neon1.tech/
+      # A .dev-corpus-ref file (dev only, never on main) names a neon1-corpus branch for the dev release, so a
+      # site change and the corpus change it needs can be seen together at dev.neon1.tech/. A branch cut from dev
+      # carries the file and builds from the same corpus, so its pages and links match dev's
       - name: Pick the corpus
         id: corpus
         env:
@@ -70,7 +71,7 @@ jobs:
         run: |
           ref="$CORPUS_REF"
           pinned=
-          if [ -z "$ref" ] && [ "$BRANCH" = dev ] && [ -s .dev-corpus-ref ]; then ref=$(tr -d '[:space:]' < .dev-corpus-ref); pinned=yes; fi
+          if [ -z "$ref" ] && [ "$BRANCH" != main ] && [ -s .dev-corpus-ref ]; then ref=$(tr -d '[:space:]' < .dev-corpus-ref); pinned=yes; fi
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "pinned=$pinned" >> "$GITHUB_OUTPUT"
 
@@ -119,7 +120,7 @@ jobs:
           CORPUS_REF: ${{ steps.corpus.outputs.ref }}
           ASKED: ${{ inputs.corpus_ref }}
         run: |
-          if [ -n "$CORPUS_REF" ] && { [ "$BRANCH" != dev ] || [ -n "$ASKED" ]; }; then name=$(python3 scripts/dev_build.py name "corpus-$CORPUS_REF"); key="branch:$name"
+          if [ -n "$ASKED" ]; then name=$(python3 scripts/dev_build.py name "corpus-$ASKED"); key="branch:$name"
           elif [ "$BRANCH" = dev ]; then name=dev; key=release
           else name=$(python3 scripts/dev_build.py name "$BRANCH"); key="branch:$name"; fi
           echo "name=$name" >> "$GITHUB_OUTPUT"
