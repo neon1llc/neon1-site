@@ -12,7 +12,8 @@ DISTRIBUTION ?= EKL1R4AOR1VRG
 VERIFY_URLS  ?= https://neon1.tech/ https://www.neon1.tech/
 AWS_REGION   ?= us-east-1
 PORT         ?= 8000
-BUDGET_KB    ?= 8192
+# About 430 KB of it is the form and template editor (js/vendor/tiptap), fetched only by form and template pages
+BUDGET_KB    ?= 9856
 # The key value store whose "release" key names the live release folder (neon1-aws-infrastructure site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes
@@ -50,7 +51,7 @@ KNOWLEDGE_PAGES = $(shell find $(SITE_DIR)/knowledge -name index.html 2>/dev/nul
 # The blog's generated pages, checked the same way
 BLOG_PAGES = $(shell find $(SITE_DIR)/blog -name index.html 2>/dev/null | sort)
 # The report-a-bug page, checked the same way
-REPORT_PAGES = $(wildcard $(SITE_DIR)/report-bug/index.html $(SITE_DIR)/feedback/index.html)
+REPORT_PAGES = $(wildcard $(SITE_DIR)/report-bug/index.html $(SITE_DIR)/feedback/index.html $(SITE_DIR)/standby/index.html)
 
 html: ## Validate every page against the HTML standard
 	@command -v npx >/dev/null 2>&1 || { echo "html: install Node.js to get npx"; exit 1; }

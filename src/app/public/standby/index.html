@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>neon1</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0F0A0D">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="help" type="image/png" href="/standby/_">
+<link rel="stylesheet" href="/standby/standby.css">
+</head>
+<body>
+<!-- The hall, drawn by the script: walls, floor, and ceiling of falling code, seen from its near end, the sign in the room at its far end -->
+<canvas id="hall" aria-hidden="true"></canvas>
+<!-- The sign's light on the hall's surfaces, its own layer so it follows the flicker -->
+<canvas id="light" aria-hidden="true"></canvas>
+<!-- Seven steady tubes: light spilled around them, bloom, glass, gas, and a soft hot core -->
+<svg id="steady" class="layer" viewBox="4.2 4.2 55.6 57.6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><filter id="spill" filterUnits="userSpaceOnUse" x="-30" y="-30" width="124" height="124" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"/></filter><filter id="bloom" filterUnits="userSpaceOnUse" x="-30" y="-30" width="124" height="124" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1.9"/></filter><filter id="soft" filterUnits="userSpaceOnUse" x="-30" y="-30" width="124" height="124" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="0.28"/></filter><path id="t7" d="M6 6a24 24 0 0 1 24 24v30M6 12a18 18 0 0 1 18 18v30M6 18a12 12 0 0 1 12 12v30M6 24a6 6 0 0 1 6 6v30M34 12a18 18 0 0 1 18 18v30M34 18a12 12 0 0 1 12 12v30M34 24a6 6 0 0 1 6 6v30"/></defs><use href="#t7" class="spill" filter="url(#spill)"/><use href="#t7" class="bloom" filter="url(#bloom)"/><use href="#t7" class="glass"/><use href="#t7" class="gas"/><use href="#t7" class="mid" filter="url(#soft)"/><use href="#t7" class="core" filter="url(#soft)"/></svg>
+<!-- The eighth tube, the rightmost, in layers so only its light is redrawn when it flickers -->
+<svg id="flick-off" class="layer" viewBox="4.2 4.2 55.6 57.6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><path id="t8" d="M34 6a24 24 0 0 1 24 24v30"/><filter id="dim" filterUnits="userSpaceOnUse" x="-30" y="-30" width="124" height="124" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="0.4"/></filter></defs><g filter="url(#dim)"><use href="#t8" class="bore"/><use href="#t8" class="glass"/></g></svg>
+<svg id="flick-on" class="layer" viewBox="4.2 4.2 55.6 57.6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><filter id="spill8" filterUnits="userSpaceOnUse" x="-30" y="-30" width="124" height="124" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"/></filter><filter id="bloom8" filterUnits="userSpaceOnUse" x="-30" y="-30" width="124" height="124" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1.9"/></filter><filter id="soft8" filterUnits="userSpaceOnUse" x="-30" y="-30" width="124" height="124" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="0.28"/></filter></defs><use href="#t8" class="spill" filter="url(#spill8)"/><use href="#t8" class="bloom" filter="url(#bloom8)"/><use href="#t8" class="gas"/><use href="#t8" class="mid" filter="url(#soft8)"/><use href="#t8" class="core" filter="url(#soft8)"/></svg>
+<!-- What the lit tubes beside it show in its glass: the nearest, on its inner edge, sharp and strong, the next ones wider and softer; the room on its outer edge, faint -->
+<svg id="flick-top" class="layer" viewBox="4.2 4.2 55.6 57.6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><filter id="r2" filterUnits="userSpaceOnUse" x="-30" y="-30" width="124" height="124" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="0.25"/></filter><filter id="r3" filterUnits="userSpaceOnUse" x="-30" y="-30" width="124" height="124" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="0.6"/></filter><filter id="r4" filterUnits="userSpaceOnUse" x="-30" y="-30" width="124" height="124" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1"/></filter></defs><path class="refl r1" d="M34 7.5a22.5 22.5 0 0 1 22.5 22.5v30" filter="url(#r2)"/><path class="refl r2" d="M34 7.1a22.9 22.9 0 0 1 22.9 22.9v30" filter="url(#r2)"/><path class="refl r3" d="M34 6.6a23.4 23.4 0 0 1 23.4 23.4v30" filter="url(#r3)"/><path class="refl r4" d="M34 6a24 24 0 0 1 24 24v30" filter="url(#r4)"/><path class="refl rim" d="M34 4.5a25.5 25.5 0 0 1 25.5 25.5v30" filter="url(#r2)"/><path class="refl rim2" d="M34 4.9a25.1 25.1 0 0 1 25.1 25.1v30" filter="url(#r2)"/></svg>
+<script src="/standby/standby.js"></script>
+</body>
+</html>
