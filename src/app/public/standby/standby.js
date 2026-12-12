@@ -39,9 +39,8 @@
   //   HF, HC     floor and ceiling distance from eye level
   //   AL, AR     the hall's left and right walls from the center line
   //   ZL, ZR     depth where each wall ends at the near room, whose facing walls stand there
-  //   LINT       how far the doorway's lintel hangs below the ceiling line
   //   ZS         the sign's depth, on the wall just past the doorway
-  var HF = 0.22, HC = 0.26, AL = 0.168, AR = 0.184, ZF = 1, ZL = 0.44, ZR = 0.387, LINT = 0.216;
+  var HF = 0.22, HC = 0.26, AL = 0.168, AR = 0.184, ZF = 1, ZL = 0.44, ZR = 0.387;
   var ZS = 1.12, ZMIN = 0.14, XW = 0.8;
   // The right wall's dark door recess
   var DOOR0 = 0.4, DOOR1 = 0.548, DOORTOP = 0.2;
@@ -270,13 +269,14 @@
     reach.width = tint.width = Math.ceil(W); reach.height = tint.height = Math.ceil(H);
     mx = reach.getContext("2d");
     mx.fillStyle = "#fff";
-    var dl = cx - P(AL), dr = cx + P(AR), dt = cy - P(LINT), db = cy + P(HF);
+    var dl = cx - P(AL), dr = cx + P(AR), dt = cy - P(HC), db = cy + P(HF);
     plane(HF, 1);
     plane(HC, -1);
     wall(-1, AL, ZL);
     wall(1, AR, ZR);
     // What shows through the doorway is the wall the sign hangs on, a little behind it: brightest around
-    // the sign, falling off toward the doorway's corners
+    // the sign, falling off toward the doorway's corners. It runs up to the ceiling line, lintel included,
+    // so no unlit strip is left between the ceiling's light and the doorway's
     var wallGlow = function (c, color) {
       var gr = c.createRadialGradient(cx, cy, 0, cx, cy, P(0.34)), dz = 0.12;
       for (var i = 0; i <= 12; i++) {
