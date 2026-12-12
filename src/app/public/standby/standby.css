@@ -10,10 +10,11 @@ html, body {
 }
 
 /* Fixed and centered on the visible area; nothing here scrolls, selects, or zooms by touch.
-   --s is the mark's height: a third of the viewport's shorter side. The script pins it in pixels to a third
-   of the screen's shorter side on phones and tablets, so turning the device never resizes the mark */
+   --s is the mark's height: about an eighth of the viewport's shorter side, the size of a sign hung at the hall's far end.
+   The script pins it in pixels to the screen's shorter side on phones and tablets, so turning the device
+   never resizes the mark */
 body {
-  --s: calc(100vmin / 3);
+  --s: 12.75vmin;
   position: fixed;
   inset: 0;
   overscroll-behavior: none;
@@ -23,13 +24,23 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The hall fills the viewport; its scale follows the mark, so a wider or taller viewport shows more of it */
-#hall {
+/* The hall and the sign's light on it fill the viewport; their scale follows the screen, so a wider or taller viewport shows more of the hall */
+#hall, #light {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+}
+
+/* The light layer adds to the hall under it; it dims a little as the eighth tube drops out */
+#light {
+  mix-blend-mode: screen;
+  mix-blend-mode: plus-lighter;
+  opacity: .9;
+  transition: opacity 20ms linear;
+  will-change: opacity;
+  pointer-events: none;
 }
 
 /* The mark's box is 55.6 by 57.6 units; every layer sits on it. Glow spills past it */
@@ -44,33 +55,6 @@ body {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-/* Light in the air around the mark: a pool from all the tubes, and a smaller one by the eighth that follows its flicker */
-#wall-steady, #wall-flick {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  border-radius: 50%;
-  pointer-events: none;
-  transition: opacity 20ms linear;
-}
-
-#wall-steady {
-  width: calc(var(--s) * 2.2);
-  height: calc(var(--s) * 2.2);
-  transform: translate(-50%, -50%);
-  background: radial-gradient(closest-side, rgb(0 230 118 / .16), rgb(0 230 118 / .06) 50%, transparent);
-}
-
-#wall-flick {
-  width: calc(var(--s) * 1.3);
-  height: calc(var(--s) * 1.3);
-  /* centered on the eighth tube: 97% across the mark's box and 59% down it */
-  transform: translate(calc(-50% + var(--s) * .4514), calc(-50% + var(--s) * .087));
-  background: radial-gradient(closest-side, rgb(108 255 168 / .26), rgb(0 230 118 / .09) 50%, transparent);
-  opacity: .36;
-  will-change: opacity;
 }
 
 /* Tubes. Widths are in mark units; the gas keeps the logo's own 3.6 stroke, so every tube reads the same width,
