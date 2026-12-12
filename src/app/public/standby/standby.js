@@ -44,6 +44,8 @@
   var ZS = 1.12, ZMIN = 0.14, XW = 0.8;
   // The right wall's dark door recess
   var DOOR0 = 0.4, DOOR1 = 0.548, DOORTOP = 0.2;
+  // How far below the ceiling line the ceiling's light and shade take to die away over the doorway's beam
+  var BEAM = 0.09;
   // How strongly the sign lights a surface: 1 - exp(-KL * irradiance)
   var KL = 0.22;
   var reach = null, tint = null, mx = null, rained = false;
@@ -224,6 +226,10 @@
     g.globalCompositeOperation = "color-dodge"; g.globalAlpha = RAIN; g.drawImage(rainCv, 0, 0, W, H);
     g.restore();
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+    // The holding back ends over the doorway's beam by degrees, not at a line
+    var ease = g.createLinearGradient(0, cy - P(HC), 0, cy - P(HC) + P(BEAM));
+    for (var j = 0; j <= 6; j++) { var t = j / 6; ease.addColorStop(t, "rgba(0,0,0," + (SHADE * (1 - t) * (1 - t)).toFixed(3) + ")"); }
+    g.fillStyle = ease; g.fillRect(cx - P(AL), cy - P(HC), P(AL + AR), P(BEAM));
   }
 
   // One frame of the hall. The picture is drawn at its own place, and first drawn larger about its vanishing
@@ -286,7 +292,15 @@
       c.fillStyle = gr; c.fillRect(dl, dt, dr - dl, db - dt);
     };
     mx.globalAlpha = 1; wallGlow(mx, "255,255,255");
-    mx.globalAlpha = 1;
+    // The ceiling's light meets the doorway's along the beam over the door. It carries on down the beam and
+    // dies away there, so the two meet without a line
+    for (var i = 0, n = 24; i < n; i++) {
+      var xm = -AL + (AL + AR) * (i + 0.5) / n, dz = ZS - ZF, top = lightAlpha(HC, xm * xm + HC * HC + dz * dz);
+      var fade = mx.createLinearGradient(0, dt, 0, dt + P(BEAM));
+      for (var j = 0; j <= 6; j++) { var t = j / 6; fade.addColorStop(t, "rgba(255,255,255," + (top * (1 - t) * (1 - t)).toFixed(3) + ")"); }
+      mx.fillStyle = fade; mx.fillRect(dl + (dr - dl) * i / n, dt, (dr - dl) / n + 0.5, P(BEAM));
+    }
+    mx.fillStyle = "#fff"; mx.globalAlpha = 1;
 
     var tx = tint.getContext("2d");
     tx.globalAlpha = 0.3; tx.drawImage(reach, 0, 0);
