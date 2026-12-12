@@ -1,4 +1,4 @@
-/* standby/standby.css - The standby page: off-black, no scroll, the neon1 mark in Matrix green at a third of the short side */
+/* standby/standby.css - The standby screen: off-black wall, the neon1 mark as seven steady glass tubes and one failing one */
 
 html, body {
   margin: 0;
@@ -8,12 +8,13 @@ html, body {
   color-scheme: dark;
 }
 
-/* Fixed and centered on the visible area; nothing here scrolls, selects, or zooms by touch */
+/* Fixed and centered on the visible area; nothing here scrolls, selects, or zooms by touch.
+   --s is the mark's height: a third of the viewport height in landscape, a third of the width in portrait */
 body {
+  --s: calc(100vh / 3);
+  --s: calc(100dvh / 3);
   position: fixed;
   inset: 0;
-  display: grid;
-  place-items: center;
   overscroll-behavior: none;
   touch-action: none;
   user-select: none;
@@ -21,26 +22,70 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The mark's box is 55.6 by 57.6 units. Landscape: a third of the height. Portrait: a third of the width */
-#mark {
-  display: block;
-  overflow: visible;
-  aspect-ratio: 556 / 576;
-  height: calc(100vh / 3);
-  height: calc(100dvh / 3);
-  width: auto;
-}
-
 @media (orientation: portrait) {
-  #mark {
-    height: auto;
-    width: calc(100vw / 3);
-    width: calc(100dvw / 3);
+  body {
+    --s: calc(100vw / 3 * 576 / 556);
+    --s: calc(100dvw / 3 * 576 / 556);
   }
 }
 
-/* The innermost arches: dim and still until the script runs, and for anyone who asks for less motion */
-#last {
-  opacity: .42;
+/* The mark's box is 55.6 by 57.6 units; every layer sits on it. Glow spills past it */
+.layer {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: var(--s);
+  aspect-ratio: 556 / 576;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Light on the wall: a wide pool from all the tubes, and a smaller one around the eighth that follows its flicker */
+#wall-steady, #wall-flick {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  pointer-events: none;
   transition: opacity 35ms linear;
+}
+
+#wall-steady {
+  width: calc(var(--s) * 3.2);
+  height: calc(var(--s) * 3.2);
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgb(0 230 118 / .2), rgb(0 230 118 / .07) 45%, transparent);
+}
+
+#wall-flick {
+  width: calc(var(--s) * 1.5);
+  height: calc(var(--s) * 1.5);
+  /* centered on the eighth tube: 59% across the mark's box and 62% down it */
+  transform: translate(calc(-50% + var(--s) * .0868), calc(-50% + var(--s) * .1215));
+  background: radial-gradient(closest-side, rgb(108 255 168 / .22), rgb(0 230 118 / .08) 50%, transparent);
+  opacity: .36;
+  will-change: opacity;
+}
+
+/* Tubes. Widths are in mark units; the logo's own stroke is 3.6 */
+.shadow { stroke: #000; stroke-width: 4.4; opacity: .55; }
+.spill  { stroke: #00E676; stroke-width: 13; opacity: .42; }
+.bloom  { stroke: #6CFFA8; stroke-width: 6.5; opacity: .8; }
+.bore   { stroke: #07110B; stroke-width: 3.1; }
+.glass  { stroke: #A9D9BC; stroke-width: 3.9; opacity: .2; }
+.gas    { stroke: #4DF29A; stroke-width: 3.1; }
+.mid    { stroke: #A8FFD0; stroke-width: 2; }
+.core   { stroke: #F2FFF7; stroke-width: 1.1; opacity: .95; }
+.glint  { stroke: #fff; stroke-width: .5; opacity: .5; }
+/* The metal boots where each tube meets the wall */
+.cap    { stroke: #2A2B31; stroke-width: 4.3; stroke-linecap: butt; }
+
+/* The failing tube's light: dim until the script runs, and for anyone who asks for less motion */
+#flick-on {
+  opacity: .36;
+  transition: opacity 35ms linear;
+  will-change: opacity;
 }

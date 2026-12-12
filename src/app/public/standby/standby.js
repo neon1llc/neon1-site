@@ -1,14 +1,23 @@
-// standby/standby.js - Flickers the mark's last line like a failing neon tube: long steady stretches,
-// then a burst of fast on/off flutters, sometimes a dark spell and a stumbling restrike.
-// Reduced motion keeps the dim, steady line from standby.css.
+// standby/standby.js - Flickers the eighth tube like a failing neon tube: long steady stretches,
+// then a burst of fast on/off flutters, sometimes a dark spell and a stumbling restrike. Its light
+// on the wall follows it, and the wall around the steady tubes shifts a little with it.
+// Reduced motion keeps the dim, steady tube from standby.css.
 
 (function () {
-  var last = document.getElementById("last");
-  if (!last || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+  var tube = document.getElementById("flick-on");
+  var spot = document.getElementById("wall-flick");
+  var pool = document.getElementById("wall-steady");
+  if (!tube || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
 
   var timer = 0;
   var rand = function (a, b) { return a + Math.random() * (b - a); };
-  var level = function (v) { last.style.opacity = v; };
+
+  // One brightness for the tube, its pool of light, and the glow it lends the rest
+  function level(v) {
+    tube.style.opacity = v;
+    spot.style.opacity = v * 0.9;
+    pool.style.opacity = 0.9 + 0.1 * v;
+  }
 
   // A quick flutter between dark and partly lit, ending lit
   function burst(done) {
@@ -35,7 +44,7 @@
 
   // Holds lit, with a faint hum, then picks the next fault
   function run() {
-    level(rand(0.9, 1));
+    level(rand(0.92, 1));
     timer = setTimeout(function () {
       (Math.random() < 0.22 ? outage : burst)(run);
     }, rand(700, 4200));
