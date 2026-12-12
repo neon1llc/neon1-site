@@ -32,7 +32,7 @@
   // The hall is a strip of FRAMES pictures, each FW by FH, played in a loop a tenth of a second apart. (VX, VY)
   // is the picture's vanishing point, where the sign hangs: it sits at the center of the viewport, and the
   // picture's height is U on screen
-  var FRAMES = 6, FW = 1191, FH = 500, VX = 603, VY = 248, PERIOD = 100;
+  var FRAMES = 6, FW = 2382, FH = 1000, VX = 1206, VY = 496, PERIOD = 100;
   var strip = new Image(), ready = false, cell = null, cellX = null;
   // The same hall as a box, measured from the picture, for working out where the sign's light falls. Units are
   // U; the origin is the vanishing point; depth 1 is the far doorway.
