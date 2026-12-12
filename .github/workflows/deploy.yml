@@ -62,7 +62,13 @@ jobs:
           done
           releases=$(IFS=,; echo "${pin[*]}")
           go=true
-          if [ "$EVENT" = "schedule" ]; then
+          # Standby (neon1-aws-infrastructure, scripts/standby.sh) sends every address to the standby screen: the watch
+          # can't read what is live then, and has nothing to publish to
+          standby=$(curl -sS -o /dev/null --max-time 15 -w '%{redirect_url}' https://neon1.tech/knowledge/corpus.json || true)
+          case "$standby" in https://standby.neon1.tech/*) standby=on;; *) standby=off;; esac
+          if [ "$EVENT" = "schedule" ] && [ "$standby" = "on" ]; then
+            go=false; echo "neon1.tech is on standby; the watch waits"
+          elif [ "$EVENT" = "schedule" ]; then
             live=$(curl -fsS --max-time 15 https://neon1.tech/knowledge/corpus.json | sed -n 's/.*"tag":"\([^"]*\)".*/\1/p' || true)
             live_pin=$(curl -fsS --max-time 15 https://neon1.tech/knowledge/releases.json | sed -n 's/.*"pin":"\([^"]*\)".*/\1/p' || true)
             if [ "$live" = "$tag" ] && [ "$live_pin" = "$releases" ]; then go=false; echo "neon1.tech already shows neon1-corpus $tag and every newest release"

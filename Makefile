@@ -37,7 +37,7 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: help content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior history perf serve three icons deploy invalidate verify indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny
+.PHONY: help content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior history perf serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny
 
 
 ##@ Checks
@@ -251,7 +251,12 @@ invalidate: ## Invalidate the whole CloudFront cache
 
 # Retries for about a minute while the CDN picks up the new version. curl's own exit status is
 # checked before the version (a cut-off transfer fails), and the page must arrive whole
-verify: ## Check that each live URL returns 200 and serves the local version
+verify: ## Check that each live URL returns 200 and serves the local version (nothing to check while standby is on)
+	@to=$$(curl -sS -o /dev/null --max-time 15 -w '%{redirect_url}' https://neon1.tech/ || true); \
+	case "$$to" in https://standby.neon1.tech/*) echo "verify: neon1.tech is on standby; the release is in place and unchecked"; exit 0;; esac; \
+	$(MAKE) --no-print-directory verify-live
+
+verify-live:
 	@version=$$(sed -n 's/.*<meta name="version" content="\([^"]*\)".*/\1/p' $(SITE_DIR)/index.html); \
 	test -n "$$version" || { echo "verify: no version meta in index.html"; exit 1; }; \
 	for url in $(VERIFY_URLS); do \
