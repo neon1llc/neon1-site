@@ -47,7 +47,7 @@
   var DOOR0 = 0.4, DOOR1 = 0.548, DOORTOP = 0.2;
   // How strongly the sign lights a surface: 1 - exp(-KL * irradiance)
   var KL = 0.22;
-  var reach = null, tint = null, mx = null;
+  var reach = null, tint = null, mx = null, rained = false;
 
   // Irradiance at a point from the sign, for a surface whose normal faces the hall: h is the point's distance
   // from the sign along that normal, dd the squared distance
@@ -92,6 +92,141 @@
     }
   }
 
+  // Code glyphs: half-width katakana, digits, and marks, mirrored, in green and in the near-white of a stream's head
+  var CHARS = [], atlases = {};
+  (function () {
+    for (var i = 0; i < 45; i++) CHARS.push(String.fromCharCode(0xFF71 + i));
+    "0123456789Z:.=*+-<>|".split("").forEach(function (c) { CHARS.push(c); });
+  })();
+  var NG = CHARS.length;
+
+  function atlas(px) {
+    if (atlases[px]) return atlases[px];
+    var make = function (color) {
+      var c = document.createElement("canvas");
+      c.width = NG * px; c.height = px;
+      var x = c.getContext("2d");
+      x.fillStyle = color; x.textAlign = "center"; x.textBaseline = "middle";
+      x.font = "700 " + Math.round(px * 0.98) + "px ui-monospace, Menlo, Consolas, monospace";
+      for (var i = 0; i < NG; i++) {
+        x.save(); x.translate(i * px + px / 2, px / 2); x.scale(-1, 1); x.fillText(CHARS[i], 0, px * 0.04, px); x.restore();
+      }
+      return c;
+    };
+    return (atlases[px] = { green: make("#38FF88"), head: make("#E8FFF0") });
+  }
+
+  // One surface of falling code: a grid of glyphs that fade, streams whose bright heads move down the rows, and
+  // glyphs that light at random so the surface stays covered. Streams run close together, so they read as streaks
+  function Rain(cols, rows, px, o) {
+    this.cols = cols; this.rows = rows; this.px = px; this.o = o;
+    this.c = document.createElement("canvas");
+    this.w = this.c.width = cols * px; this.h = this.c.height = rows * px;
+    this.x = this.c.getContext("2d");
+    this.x.fillStyle = BG; this.x.fillRect(0, 0, this.w, this.h);
+    this.a = atlas(px);
+    this.drops = [];
+    for (var c = 0; c < cols; c++) for (var k = 0; k < o.drops; k++) this.drops.push({ c: c, y: rand(-rows, rows), v: rand(0.5, 1.6) });
+    this.twinkle = Math.round(cols * rows * o.twinkle);
+    // Some columns run bright and some nearly dark, as the code does
+    this.lit = [];
+    for (var i = 0; i < cols; i++) { var r = Math.random(); this.lit.push(r < 0.22 ? rand(0.08, 0.3) : r < 0.5 ? rand(0.4, 0.7) : rand(0.75, 1)); }
+  }
+
+  Rain.prototype.put = function (img, col, row, alpha) {
+    if (row < 0 || row >= this.rows) return;
+    var x = this.x, px = this.px;
+    x.globalAlpha = 1; x.fillStyle = BG; x.fillRect(col * px, row * px, px, px);
+    x.globalAlpha = alpha * this.lit[col];
+    x.drawImage(img, Math.floor(Math.random() * NG) * px, 0, px, px, col * px, row * px, px, px);
+  };
+
+  Rain.prototype.tick = function () {
+    var x = this.x, o = this.o;
+    x.globalAlpha = o.fade; x.fillStyle = BG; x.fillRect(0, 0, this.w, this.h);
+    for (var i = 0; i < this.drops.length; i++) {
+      var d = this.drops[i], p = Math.floor(d.y);
+      d.y += d.v;
+      var q = Math.floor(d.y);
+      if (q !== p) { this.put(this.a.green, d.c, p, 1); this.put(this.a.head, d.c, q, 1); }
+      if (d.y > this.rows + 1) { d.y = rand(-this.rows * 0.7, 0); d.v = rand(0.5, 1.6); }
+    }
+    for (var n = 0; n < this.twinkle; n++) this.put(this.a.green, Math.floor(Math.random() * this.cols), Math.floor(Math.random() * this.rows), rand(0.35, 0.9));
+    x.globalAlpha = 1;
+  };
+
+
+  // The code itself. The picture is too small to hold readable glyphs, so they fall here, on the picture's
+  // own surfaces: the near room's facing walls, and the hall's floor, ceiling, and side walls, each in its
+  // perspective. The layer dodges the picture: a glyph lifts the picture's own light where it falls, more where
+  // the picture is bright and not at all where it is black, so the code takes the picture's shading
+  var rainCv = null, rx = null, front, floor, ceil, wallL, wallR, frontCell = 0, RAIN = 0.9, SHADE = 0.4;
+
+  function build() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    frontCell = U / 70;
+    var px = Math.max(6, Math.min(14, Math.round(frontCell * dpr)));
+    var side = Math.ceil(Math.max(W, H, coarse && window.screen ? Math.max(screen.width, screen.height) : 0) / frontCell) + 2;
+    front = new Rain(side, side, px, { drops: 3, fade: 0.035, twinkle: 0.014 });
+    floor = new Rain(Math.round(2 * XW / 0.009), Math.round((ZF - ZMIN) / 0.009), Math.max(5, Math.round(px * 0.7)), { drops: 3, fade: 0.04, twinkle: 0.014 });
+    ceil = new Rain(Math.round(2 * XW / 0.011), Math.round((ZF - ZMIN) / 0.011), Math.max(5, Math.round(px * 0.6)), { drops: 3, fade: 0.04, twinkle: 0.012 });
+    var wc = Math.round((ZF - ZR) / 0.006), wr = Math.round((HC + HF) / 0.006);
+    wallL = new Rain(wc, wr, px, { drops: 3, fade: 0.035, twinkle: 0.014 });
+    wallR = new Rain(wc, wr, px, { drops: 3, fade: 0.035, twinkle: 0.014 });
+    for (var i = 0; i < 40; i++) step();
+  }
+
+  function step() { front.tick(); floor.tick(); ceil.tick(); wallL.tick(); wallR.tick(); }
+
+  // The floor's (dir 1) or ceiling's (dir -1) code, a row of pixels at a time
+  function rainPlane(t, h, dir) {
+    var stepPx = 2, sc = t.w / (2 * XW);
+    for (var y = cy + dir * h / ZF * U; dir > 0 ? y < H : y > -stepPx; y += dir * stepPx) {
+      var z0 = h * U / Math.max(1, Math.abs(y - cy)), z1 = h * U / (Math.abs(y - cy) + stepPx);
+      if (z1 < ZMIN) break;
+      var xl = z0 > ZL ? cx - AL / z0 * U : 0, xr = z0 > ZR ? cx + AR / z0 * U : W;
+      var X0 = Math.max(-XW, (xl - cx) / U * z0), X1 = Math.min(XW, (xr - cx) / U * z0);
+      var v0 = (ZF - z0) / (ZF - ZMIN) * t.h, sh = Math.min(Math.max(1, (z0 - z1) / (ZF - ZMIN) * t.h), t.h - v0);
+      rx.drawImage(t.c, (X0 + XW) * sc, v0, (X1 - X0) * sc, sh, cx + X0 / z0 * U, dir > 0 ? y : y - stepPx, (X1 - X0) / z0 * U, stepPx + 0.6);
+    }
+  }
+
+  // A side wall's code, a column of pixels at a time
+  function rainWall(t, side, a, zn) {
+    var stepPx = 2;
+    for (var xn = a / zn * U; xn > a * U; xn -= stepPx) {
+      var z0 = a * U / xn, z1 = a * U / Math.max(a * U, xn - stepPx);
+      var u0 = (z0 - ZR) / (ZF - ZR) * t.w, uw = Math.min(Math.max(1, (z1 - z0) / (ZF - ZR) * t.w), t.w - u0);
+      rx.drawImage(t.c, u0, 0, uw, t.h, side < 0 ? cx - xn : cx + xn - stepPx, cy - HC / z0 * U, stepPx + 0.6, (HC + HF) / z0 * U);
+    }
+  }
+
+  function rain() {
+    var P = function (v) { return v * U; }, k = front.px / frontCell;
+    var xL = cx - P(AL / ZL), xR = cx + P(AR / ZR);
+    step();
+    rx.globalCompositeOperation = "source-over"; rx.globalAlpha = 1;
+    rx.fillStyle = "#000"; rx.fillRect(0, 0, W, H);
+    // The facing walls either side of the hall's mouth
+    rx.save();
+    rx.beginPath(); rx.rect(0, 0, xL, H); rx.rect(xR, 0, W - xR, H); rx.clip();
+    rx.drawImage(front.c, (front.w - W * k) / 2, (front.h - H * k) / 2, W * k, H * k, 0, 0, W, H);
+    rx.restore();
+    rainPlane(ceil, HC, -1);
+    rainPlane(floor, HF, 1);
+    rainWall(wallL, -1, AL, ZL);
+    rainWall(wallR, 1, AR, ZR);
+    // Nothing falls across the doorway: the sign's wall stays the picture's
+    rx.fillRect(cx - P(AL), cy - P(HC), P(AL + AR), P(HC + HF));
+    // Between glyphs the picture is held back a little, so its light gathers into the code
+    g.save();
+    g.beginPath(); g.rect(0, 0, W, H); g.rect(cx - P(AL), cy - P(HC), P(AL + AR), P(HC + HF)); g.clip("evenodd");
+    g.globalCompositeOperation = "multiply"; g.globalAlpha = SHADE; g.drawImage(rainCv, 0, 0, W, H);
+    g.globalCompositeOperation = "color-dodge"; g.globalAlpha = RAIN; g.drawImage(rainCv, 0, 0, W, H);
+    g.restore();
+    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+  }
+
   // One frame of the hall. The picture is drawn at its own place, and first drawn larger about its vanishing
   // point: lines that run to that point stay on themselves and upright code stays upright, so the larger
   // copies carry the floor, the ceiling, and the near walls on past the picture's edges, nearer and coarser,
@@ -111,6 +246,7 @@
     if (cy - VY * k > 0 || cy + (FH - VY) * k < H) { put(strip, f * FH, 5.4, 0.7); put(cell, 0, 3.1, 0.8); put(cell, 0, 1.75, 0.9); }
     put(cell, 0, 1, 1);
     g.globalAlpha = 1;
+    if (!reduce || !rained) { rain(); rained = true; }
     if (gl) light();
   }
 
@@ -174,9 +310,14 @@
     document.body.style.setProperty("--s", s + "px");
     if (!g) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth; H = window.innerHeight; cx = W / 2; cy = H / 2; U = s / SIGN;
+    W = window.innerWidth; H = window.innerHeight; cx = W / 2; cy = H / 2;
+    var u = s / SIGN;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    rainCv = rainCv || document.createElement("canvas"); rainCv.width = cv.width; rainCv.height = cv.height;
+    rx = rainCv.getContext("2d"); rx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (u !== U || !front || front.w / (front.px / frontCell) < Math.max(W, H)) { U = u; build(); }
+    rained = false;
     if (gl) { lightCv.width = cv.width; lightCv.height = cv.height; gl.setTransform(dpr, 0, 0, dpr, 0, 0); reachMap(); }
     draw(performance.now());
   }
