@@ -252,30 +252,27 @@
     put(cell, 0, 1, 1);
     g.globalAlpha = 1;
     if (!reduce || !rained) { rain(); rained = true; }
-    wires(k);
+    vineShade(k);
     if (gl) light();
   }
 
-  // The bunch of wires hanging at the hall's left corner is as bright in the picture as the vine over the
-  // doorway. The code's shade falls on the wires and not on the vine, and the sign lights the vine, so the
-  // wires get their own brightness back: the picture's bright parts there, added over the hall, soft-edged
-  var WX = 776, WY = 0, WW = 176, WH = 700, WIRES = 0.65, wb = null, wbX = null, wbMask = null;
-  function wires(k) {
-    if (!wb) {
-      wb = document.createElement("canvas"); wb.width = WW; wb.height = WH; wbX = wb.getContext("2d");
-      wbMask = document.createElement("canvas"); wbMask.width = WW; wbMask.height = WH;
-      var m = wbMask.getContext("2d"), across = m.createLinearGradient(0, 0, WW, 0), down = m.createLinearGradient(0, 0, 0, WH);
-      across.addColorStop(0, "rgba(0,0,0,0)"); across.addColorStop(0.14, "#000"); across.addColorStop(0.86, "#000"); across.addColorStop(1, "rgba(0,0,0,0)");
-      down.addColorStop(0, "#000"); down.addColorStop(0.9, "#000"); down.addColorStop(1, "rgba(0,0,0,0)");
-      m.fillStyle = across; m.fillRect(0, 0, WW, WH);
-      m.globalCompositeOperation = "destination-in"; m.fillStyle = down; m.fillRect(0, 0, WW, WH);
+  // The vine that hangs across the doorway sits out of the code's shade and in the sign's light, so it would
+  // outshine the wires hanging at the hall's left corner, which the picture has no brighter. It is held back
+  // to their level: a soft shade along its curve, in the picture's own coordinates
+  var VINE = [[1188, 268], [1160, 296], [1128, 324], [1094, 342], [1060, 352], [1030, 356]], VDIM = 0.72, vine = null;
+  var VX0 = 990, VY0 = 240, VW = 240, VH = 150;
+  function vineShade(k) {
+    if (!vine) {
+      vine = document.createElement("canvas"); vine.width = VW; vine.height = VH;
+      var v = vine.getContext("2d");
+      v.lineCap = v.lineJoin = "round"; v.strokeStyle = "rgba(0,0,0,0.22)";
+      for (var w = 64; w >= 24; w -= 8) {
+        v.lineWidth = w; v.beginPath();
+        VINE.forEach(function (pt, i) { v[i ? "lineTo" : "moveTo"](pt[0] - VX0, pt[1] - VY0); });
+        v.stroke();
+      }
     }
-    wbX.globalCompositeOperation = "copy"; wbX.drawImage(cell, WX, WY, WW, WH, 0, 0, WW, WH);
-    wbX.globalCompositeOperation = "multiply"; wbX.drawImage(cell, WX, WY, WW, WH, 0, 0, WW, WH);
-    wbX.globalCompositeOperation = "destination-in"; wbX.drawImage(wbMask, 0, 0);
-    g.globalCompositeOperation = "lighter"; g.globalAlpha = WIRES;
-    g.drawImage(wb, cx + (WX - VX) * k, cy + (WY - VY) * k, WW * k, WH * k);
-    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+    g.globalAlpha = VDIM; g.drawImage(vine, cx + (VX0 - VX) * k, cy + (VY0 - VY) * k, VW * k, VH * k); g.globalAlpha = 1;
   }
 
   // The sign's light, on its own layer over the hall so it can follow the flicker between frames: the hall's
