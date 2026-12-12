@@ -32,10 +32,13 @@
   var BG = "#020503";
   // The hall is the film's own corridor: one frame of it, FW by FH, sharp and with true blacks, the figures
   // taken out. (VX, VY) is its vanishing point, where the sign hangs: it sits at the center of the viewport,
-  // and the picture's height on screen is U. It is laid out twice for the viewport, lit and dark, and the code
-  // is the one showing through the other
+  // and the picture's height on screen is U. Two more frames of the same shot, taken at other moments, carry
+  // other symbols in the same places: SRC lists all three, the hall first. Each is laid out for the viewport
+  // (LAID says where), with one more layout for the hall gone dark, and the code is these showing through
+  // each other
   var FW = 2382, FH = 990, VX = 1219, VY = 423.5;
-  var still = new Image(), ready = false, laid = [], have = [], edge = null, edgeX = null, spare = null;
+  var SRC = ["/standby/hall.webp", "/standby/hall-1.webp", "/standby/hall-2.webp"], LAID = [0, 2, 3];
+  var still = new Image(), pics = [still], ready = false, laid = [], have = [], edge = null, edgeX = null, spare = null;
   // No canvas holds more than PIXELS, so a large screen stays quick
   var PIXELS = 4e6;
   function density() { return Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXELS / Math.max(1, W * H))); }
@@ -149,7 +152,8 @@
     }
   }
 
-  // The picture laid out for the viewport, with the sign's light on it: lit (0), and dark (1), made from it.
+  // A picture laid out for the viewport, with the sign's light on it: the hall (0), the hall dark (1), made
+  // from it, and the other frames (2 on).
   // It is drawn at its own place, and first drawn larger about its vanishing point: lines that run to that
   // point stay on themselves and upright code stays upright, so the larger copies carry the floor, the
   // ceiling, and the walls on past the picture's edges, nearer and coarser, as they would be. The picture's
@@ -158,8 +162,8 @@
   function lay(k) {
     var c = laid[k] || (laid[k] = document.createElement("canvas"));
     c.width = cv.width; c.height = cv.height;
-    var x = c.getContext("2d"), s = U / FH, src = still;
-    if (k) {
+    var x = c.getContext("2d"), s = U / FH, src = pics[k < 2 ? 0 : k - 1];
+    if (k === 1) {
       // Dark: what each place looks like with its symbol gone. That is the lit picture's own haze, the picture
       // averaged over a few symbols and held down to DIM, and never brighter than the picture itself
       var a = document.createElement("canvas"), b = document.createElement("canvas");
@@ -214,26 +218,29 @@
   // --- The code ---
 
   // The film's code moves in steps, a symbol at a time, so slowing the film cannot make it smooth, and drawing
-  // other symbols over the picture hides the film's own. Here the picture's own symbols are what move, by the
+  // other symbols over the picture hides the film's own. Here the film's own symbols are what move, by the
   // film's rules, at SLOW of its speed:
-  //   - The picture is read for its symbols: every lit shape in it, gathered into cells about a symbol
-  //     across. A cell is lit or it is dark. It does not fade: it holds, then goes dark or lights at once, in
-  //     its own time, so a place can stand black for a moment. Some cells never change, more of them on the
+  //   - Each picture is read for its symbols: every lit shape in it, gathered into cells about a symbol
+  //     across. A cell shows one picture's symbols or it is dark. It does not fade: it holds, then at once
+  //     goes dark or shows another picture's symbols, in its own time, so a place can stand black for a
+  //     moment and a new symbol comes where an old one was. Some cells never change, more of them on the
   //     ceiling than on the walls, as in the film; the wires, the duct, and the door frames never do.
-  //   - Streaks run a column up or down the walls, or along the floor, a glow at the head, and light every
-  //     cell they cross. Some are twice the size. Their heads glide by the frame, not by the row.
-  //   - Along the duct over the far room the code runs right to left, and down the hanging wires.
+  //   - Streaks run a column up or down the walls, or along the floor, a glow at the head, and put a new
+  //     symbol in every cell they cross. Some are twice the size. Their heads glide by the frame, not by
+  //     the row.
+  //   - Along the duct over the far room a column of code runs right to left, and one runs down each hanging
+  //     wire, turning with it. Their symbols are the picture's own.
   // Nothing steps together and nothing repeats
   var SLOW = 0.37;
   // The film's pace: how often a cell is set again (a second), the share of cells lit, how fast a streak runs
-  // (symbols a second), and how fast the duct's and the wires' dashes run (U a second)
+  // (symbols a second), and how fast the duct's and the wires' columns run (U a second)
   var CHANGE = 3.2 * SLOW, FILL = 0.58, RUN = 24 * SLOW, FLOW = 0.19 * SLOW;
   // How bright a dark cell's place stays, and the share of cells that never change on each surface
   var DIM = 0.75, HOLD = { wall: 0.33, floor: 0.5, ceiling: 0.9, room: 0.45 };
   // A cell is RING of its distance from the vanishing point across, and never under MINPX
   var RING = 0.03, MINPX = 4, CORE = 0.1;
   var N = 0, rings = [], inner = null, owed = 0;
-  var blobs = null, NC = 0, CX = null, CY = null, CW = null, CH = null, AT = null, RX = null, RY = null, RW = null, RH = null, flare = null, lit = null, moving = null, buckets = null, BW = 0, BH = 0, BS = 32;
+  var blobsOf = [], shown = [1], R = [], cellOf = null, glyphs = [], NC = 0, CX = null, CY = null, CW = null, CH = null, flare = null, lit = null, free = null, stamped = null, moving = null, buckets = null, BW = 0, BH = 0, BS = 32, clock = 0;
   var heads = [], paths = [], hx = null, glow = null;
 
   // The glow at a streak's head
@@ -244,13 +251,14 @@
     y.fillStyle = gr; y.fillRect(0, 0, 64, 64);
   }
 
-  // The picture's lit shapes, found once: each run of touching bright pixels, at half the picture's size, as
-  // the box around it. A long one, such as a wire, is cut into lengths and marked as part of the hall's fabric
-  function shapes() {
+  // A picture's lit shapes, found once: each run of touching bright pixels, at half the picture's size, as
+  // the box around it. A long one, such as a wire, is cut into lengths and marked as part of the hall's fabric.
+  // The hall's own bright, symbol-sized shapes are also kept as the symbols the duct and the wires carry
+  function shapes(img, keep) {
     var w = FW >> 1, h = FH >> 1, c = document.createElement("canvas"), i, x, y;
     c.width = w; c.height = h;
     var cx2 = c.getContext("2d", { willReadFrequently: true });
-    cx2.drawImage(still, 0, 0, w, h);
+    cx2.drawImage(img, 0, 0, w, h);
     var d = cx2.getImageData(0, 0, w, h).data, lab = new Int32Array(w * h), par = new Int32Array((w * h >> 1) + 2), n = 0;
     var find = function (a) { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
@@ -272,11 +280,15 @@
     for (i = 1; i <= n; i++) {
       if (!area[i]) continue;
       var bw = x1[i] - x0[i], bh = y1[i] - y0[i], fabric = area[i] > 260 || (bw * bh > 120 && area[i] > 0.55 * bw * bh) ? 1 : 0;
-      if (bw <= MAX && bh <= MAX) { out.push(x0[i] * 2, y0[i] * 2, x1[i] * 2, y1[i] * 2, fabric); continue; }
+      if (bw <= MAX && bh <= MAX) {
+        out.push(x0[i] * 2, y0[i] * 2, x1[i] * 2, y1[i] * 2, fabric);
+        if (keep && !fabric && glyphs.length < 320 && bw >= 5 && bw <= 13 && bh >= 7 && bh <= 15 && area[i] > 18 && d[(((y0[i] + y1[i]) >> 1) * w + ((x0[i] + x1[i]) >> 1)) * 4 + 1] + d[(y0[i] * w + ((x0[i] + x1[i]) >> 1)) * 4 + 1] > 150) glyphs.push([x0[i] * 2 - 1, y0[i] * 2 - 1, bw * 2 + 2, bh * 2 + 2]);
+        continue;
+      }
       for (var yy = y0[i]; yy < y1[i]; yy += MAX) for (var xx = x0[i]; xx < x1[i]; xx += MAX)
         out.push(xx * 2, yy * 2, Math.min(x1[i], xx + MAX) * 2, Math.min(y1[i], yy + MAX) * 2, 1);
     }
-    blobs = new Int32Array(out);
+    return new Int32Array(out);
   }
 
   // The tiles that gather the shapes into cells: a grid at the center, then square rings about it, each
@@ -314,30 +326,36 @@
     return d > a * U ? "wall" : "room";
   }
 
-  // The cells: the shapes of each tile, as the box around them on the screen, in the canvas's own pixels.
-  // Past the picture's edges they are the larger copies' shapes. Where two copies meet, the smaller has them
-  function gather() {
-    var x0 = new Float32Array(N).fill(1e9), y0 = new Float32Array(N).fill(1e9), x1 = new Float32Array(N).fill(-1e9), y1 = new Float32Array(N).fill(-1e9), fabric = new Uint8Array(N);
-    var i, t, s = U / FH, inL = 0, inT = 0, inR = 0, inB = 0, of = [], box = [], count = new Int32Array(N + 1);
+  // Every shape of picture f that shows, given to fn with its tile and its box on the screen. Past the
+  // picture's edges they are the larger copies' shapes. Where two copies meet, the smaller has them
+  function each(f, fn) {
+    var b = blobsOf[f], s = U / FH, inL = 0, inT = 0, inR = 0, inB = 0;
     for (var l = 0; l < ZOOMS.length; l++) {
       var k = s * ZOOMS[l], left = cx - VX * k, top = cy - VY * k;
       if (l && inL <= 0 && inT <= 0 && inR >= W && inB >= H) break;
-      for (i = 0; i < blobs.length; i += 5) {
-        var bx0 = left + blobs[i] * k, by0 = top + blobs[i + 1] * k, bx1 = left + blobs[i + 2] * k, by1 = top + blobs[i + 3] * k;
+      for (var i = 0; i < b.length; i += 5) {
+        var bx0 = left + b[i] * k, by0 = top + b[i + 1] * k, bx1 = left + b[i + 2] * k, by1 = top + b[i + 3] * k;
         if (bx1 < 0 || by1 < 0 || bx0 > W || by0 > H) continue;
         var mx2 = (bx0 + bx1) / 2, my2 = (by0 + by1) / 2;
         if (l && mx2 > inL && mx2 < inR && my2 > inT && my2 < inB) continue;
-        t = tileAt(mx2, my2);
-        if (t < 0) continue;
-        if (bx0 < x0[t]) x0[t] = bx0; if (by0 < y0[t]) y0[t] = by0; if (bx1 > x1[t]) x1[t] = bx1; if (by1 > y1[t]) y1[t] = by1;
-        if (blobs[i + 4]) fabric[t] = 1;
-        of.push(t); count[t]++;
-        box.push(Math.max(0, Math.floor(bx0 * dens) - 1), Math.max(0, Math.floor(by0 * dens) - 1), Math.min(cv.width, Math.ceil(bx1 * dens) + 1), Math.min(cv.height, Math.ceil(by1 * dens) + 1));
+        var t = tileAt(mx2, my2);
+        if (t >= 0) fn(t, bx0, by0, bx1, by1, b[i + 4]);
       }
       // The part of this copy that shows whole: inside where its edges fade
       inL = left + 0.03 * FW * k; inR = left + 0.97 * FW * k; inT = top + 0.06 * FH * k; inB = top + 0.94 * FH * k;
     }
-    var X = [], Y = [], Wd = [], Hg = [], mv = [], at = [0], cell = new Int32Array(N).fill(-1);
+  }
+
+  // The cells: each tile that holds shapes of the hall, as the box around them on the screen, in the canvas's
+  // own pixels. A cell with a piece of the hall's fabric in it never changes, nor does a share of the others
+  function gather() {
+    var x0 = new Float32Array(N).fill(1e9), y0 = new Float32Array(N).fill(1e9), x1 = new Float32Array(N).fill(-1e9), y1 = new Float32Array(N).fill(-1e9), fabric = new Uint8Array(N), i, t;
+    each(0, function (t, bx0, by0, bx1, by1, fab) {
+      if (bx0 < x0[t]) x0[t] = bx0; if (by0 < y0[t]) y0[t] = by0; if (bx1 > x1[t]) x1[t] = bx1; if (by1 > y1[t]) y1[t] = by1;
+      if (fab) fabric[t] = 1;
+    });
+    var X = [], Y = [], Wd = [], Hg = [], mv = [];
+    cellOf = new Int32Array(N).fill(-1);
     BW = Math.ceil(W / BS); BH = Math.ceil(H / BS); buckets = [];
     for (i = 0; i < BW * BH; i++) buckets.push([]);
     for (t = 0; t < N; t++) {
@@ -346,44 +364,69 @@
       if (a1 <= a0 || b1 <= b0) continue;
       var id = X.length;
       X.push(a0); Y.push(b0); Wd.push(a1 - a0); Hg.push(b1 - b0);
-      cell[t] = id; at.push(at[id] + count[t]);
+      cellOf[t] = id;
       mv.push(!fabric[t] && Math.random() > HOLD[surface((x0[t] + x1[t]) / 2, (y0[t] + y1[t]) / 2)] ? 1 : 0);
       for (var by = Math.max(0, Math.floor(y0[t] / BS)); by <= Math.min(BH - 1, Math.floor(y1[t] / BS)); by++)
         for (var bx = Math.max(0, Math.floor(x0[t] / BS)); bx <= Math.min(BW - 1, Math.floor(x1[t] / BS)); bx++) buckets[by * BW + bx].push(id);
     }
     NC = X.length;
-    // Each cell's shapes, side by side, so a cell is drawn shape by shape and never as one box across its neighbors
-    AT = new Int32Array(at);
-    var total = at[NC], fill = new Int32Array(NC);
-    RX = new Int32Array(total); RY = new Int32Array(total); RW = new Int32Array(total); RH = new Int32Array(total);
-    for (i = 0; i < of.length; i++) {
-      var c = cell[of[i]];
-      if (c < 0) continue;
-      var j = AT[c] + fill[c]++, w2 = box[i * 4 + 2] - box[i * 4], h2 = box[i * 4 + 3] - box[i * 4 + 1];
-      RX[j] = box[i * 4]; RY[j] = box[i * 4 + 1]; RW[j] = Math.max(0, w2); RH[j] = Math.max(0, h2);
-    }
     CX = new Int32Array(X); CY = new Int32Array(Y); CW = new Int32Array(Wd); CH = new Int32Array(Hg);
-    lit = new Uint8Array(NC);
+    lit = new Uint8Array(NC); free = new Uint8Array(mv); stamped = new Float32Array(NC).fill(-9);
     moving = [];
     for (i = 0; i < NC; i++) if (mv[i]) moving.push(i);
+    R = [];
+    for (i = 0; i < pics.length; i++) if (blobsOf[i]) rects(i);
     owed = 0;
   }
 
-  // A cell lights or goes dark, at once: its place is drawn again from the lit picture or the dark one
-  function set(i, on) {
-    if (lit[i] === on) return;
-    lit[i] = on;
-    for (var j = AT[i], src = laid[on ? 0 : 1]; j < AT[i + 1]; j++) if (RW[j] && RH[j]) g.drawImage(src, RX[j], RY[j], RW[j], RH[j], RX[j], RY[j], RW[j], RH[j]);
+  // Picture f's shapes, cell by cell, in the canvas's own pixels, so a cell is drawn shape by shape and never
+  // as one box across its neighbors. The other pictures' pieces of fabric are left out: the hall has its own
+  function rects(f) {
+    var count = new Int32Array(NC), of = [], box = [], i;
+    each(f, function (t, bx0, by0, bx1, by1, fab) {
+      var c = cellOf[t];
+      if (c < 0 || (f && fab)) return;
+      of.push(c); count[c]++;
+      box.push(Math.max(0, Math.floor(bx0 * dens) - 1), Math.max(0, Math.floor(by0 * dens) - 1), Math.min(cv.width, Math.ceil(bx1 * dens) + 1), Math.min(cv.height, Math.ceil(by1 * dens) + 1));
+    });
+    var at = new Int32Array(NC + 1);
+    for (i = 0; i < NC; i++) at[i + 1] = at[i] + count[i];
+    var n = at[NC], fill = new Int32Array(NC), r = { at: at, x: new Int32Array(n), y: new Int32Array(n), w: new Int32Array(n), h: new Int32Array(n) };
+    for (i = 0; i < of.length; i++) {
+      var j = at[of[i]] + fill[of[i]]++;
+      r.x[j] = box[i * 4]; r.y[j] = box[i * 4 + 1]; r.w[j] = Math.max(0, box[i * 4 + 2] - box[i * 4]); r.h[j] = Math.max(0, box[i * 4 + 3] - box[i * 4 + 1]);
+    }
+    R[f] = r;
   }
 
-  // Light every cell that a box of the screen touches
+  // A cell's state is 0, dark, or the picture it shows, counted from 1. It changes at once: the shapes it
+  // showed are drawn dark, and the new picture's shapes there are drawn
+  function paint(i, f, src) {
+    var r = R[f];
+    for (var j = r.at[i]; j < r.at[i + 1]; j++) if (r.w[j] && r.h[j]) g.drawImage(src, r.x[j], r.y[j], r.w[j], r.h[j], r.x[j], r.y[j], r.w[j], r.h[j]);
+  }
+  function set(i, st) {
+    var was = lit[i];
+    if (was === st) return;
+    if (was) paint(i, was - 1, laid[1]);
+    if (st) paint(i, st - 1, laid[LAID[st - 1]]);
+    lit[i] = st;
+  }
+  // A picture to show next, not the one showing if there is another
+  function pick(not) {
+    if (shown.length < 2) return shown[0];
+    for (var st = not; st === not;) st = shown[Math.floor(Math.random() * shown.length)];
+    return st;
+  }
+
+  // Put a new symbol in every cell that a box of the screen touches, once as a streak passes
   function touch(ax, ay, bx, by) {
     for (var v = Math.max(0, Math.floor(ay / BS)); v <= Math.min(BH - 1, Math.floor(by / BS)); v++)
       for (var u = Math.max(0, Math.floor(ax / BS)); u <= Math.min(BW - 1, Math.floor(bx / BS)); u++) {
         var list = buckets[v * BW + u];
         for (var n = 0; n < list.length; n++) {
           var i = list[n];
-          if (!lit[i] && CX[i] < bx * dens && CX[i] + CW[i] > ax * dens && CY[i] < by * dens && CY[i] + CH[i] > ay * dens) set(i, 1);
+          if (free[i] && clock - stamped[i] > 1.5 && CX[i] < bx * dens && CX[i] + CW[i] > ax * dens && CY[i] < by * dens && CY[i] + CH[i] > ay * dens) { stamped[i] = clock; set(i, pick(lit[i])); }
         }
       }
   }
@@ -411,10 +454,11 @@
   function advance(dt) {
     var i, j;
     if (!have[1] || !NC) return;
+    clock += dt;
     // Cells are set again, each in its own time
     owed += moving.length * CHANGE * dt;
-    for (; owed >= 1; owed--) set(moving[Math.floor(Math.random() * moving.length)], Math.random() < FILL ? 1 : 0);
-    // Streaks run, lighting every cell they cross
+    for (; owed >= 1; owed--) { var c = moving[Math.floor(Math.random() * moving.length)]; set(c, Math.random() < FILL ? pick(lit[c]) : 0); }
+    // Streaks run, and put a new symbol in every cell they cross
     for (i = 0; i < heads.length; i++) {
       var h = heads[i], step, half = h.size / 2;
       if (h.plane) {
@@ -429,23 +473,31 @@
       }
       if (h.left <= 0 || h.x < -20 || h.x > W + 20 || h.y < -20 || h.y > H + 20) heads[i] = streak();
     }
+    // The duct's and the wires' columns run: each head gives the places it passes a symbol and a time to live
     for (i = 0; i < paths.length; i++) {
       var p = paths[i];
-      for (j = 0; j < p.at.length; j++) { p.at[j] += p.v * dt; if (p.at[j] > p.total * 1.05) p.at[j] = -rand(0.1, 1.2) * p.total; }
+      for (j = 0; j < p.at.length; j++) {
+        p.at[j] += p.v * dt;
+        for (var k = Math.min(p.slots.length - 1, Math.floor(p.at[j] / p.gs)); p.was[j] < k;) {
+          var q = p.slots[++p.was[j]];
+          if (q && glyphs.length) { q.g = glyphs[Math.floor(Math.random() * glyphs.length)]; q.until = clock + rand(4, 13) * p.gs / p.v; }
+        }
+        if (p.at[j] > p.total * 1.05) { p.at[j] = -rand(0.1, 1.2) * p.total; p.was[j] = -1; }
+      }
     }
   }
 
-  // The streaks' heads and the dashes, redrawn every frame so they glide
+  // The streaks' heads and the duct's and the wires' columns, redrawn every frame so they glide
   function glide() {
     hx.setTransform(dens, 0, 0, dens, 0, 0); hx.clearRect(0, 0, W, H);
     var i, j;
-    // A head is the picture's own symbols there, flaring, and a small glow
+    // A head is the symbols showing there, flaring, and a small glow
     var fx = flare.getContext("2d");
     for (i = 0; i < heads.length; i++) {
       var h = heads[i], halo = h.size * 2.6, p = Math.min(flare.width, Math.ceil(h.size * 2.4 * dens)), px = Math.round(h.x * dens - p / 2), py = Math.round(h.y * dens - p / 2);
       hx.globalAlpha = 0.42; hx.drawImage(glow, h.x - halo / 2, h.y - halo / 2, halo, halo);
       if (!have[0] || p < 2) continue;
-      fx.globalCompositeOperation = "copy"; fx.drawImage(laid[0], px, py, p, p, 0, 0, p, p);
+      fx.globalCompositeOperation = "copy"; fx.drawImage(cv, px, py, p, p, 0, 0, p, p);
       fx.globalCompositeOperation = "destination-in"; fx.drawImage(glow, 0, 0, p, p);
       hx.setTransform(1, 0, 0, 1, 0, 0);
       hx.globalAlpha = 1; hx.globalCompositeOperation = "lighter";
@@ -453,28 +505,37 @@
       hx.globalCompositeOperation = "source-over";
       hx.setTransform(dens, 0, 0, dens, 0, 0);
     }
-    hx.lineCap = "round";
-    var S = U / 774, point = function (p, s) {
-      for (var n = 1; n < p.len.length - 1 && p.len[n] < s; n++);
-      var t = (s - p.len[n - 1]) / (p.len[n] - p.len[n - 1]);
-      return [p.pts[n - 1][0] + (p.pts[n][0] - p.pts[n - 1][0]) * t, p.pts[n - 1][1] + (p.pts[n][1] - p.pts[n - 1][1]) * t];
-    };
-    hx.globalAlpha = 1;
+    // The duct's and the wires' columns: each place's symbol, turned to the path, and a glow at each head
+    hx.globalCompositeOperation = "lighter";
     for (i = 0; i < paths.length; i++) {
-      var p = paths[i];
-      for (j = 0; j < p.at.length; j++) {
-        var s0 = p.at[j], s1 = s0 + 9 * S;
-        if (s1 <= 0 || s0 >= p.total) continue;
-        var p0 = point(p, Math.max(0, s0)), p1 = point(p, Math.min(p.total, s1)), mid = point(p, Math.min(p.total, Math.max(0, (s0 + s1) / 2)));
-        hx.beginPath(); hx.moveTo(p0[0], p0[1]); hx.lineTo(mid[0], mid[1]); hx.lineTo(p1[0], p1[1]);
-        hx.strokeStyle = "rgba(80,240,200,0.3)"; hx.lineWidth = 4 * S; hx.stroke();
-        hx.strokeStyle = "rgba(215,255,240,0.75)"; hx.lineWidth = 1.5 * S; hx.stroke();
+      var w = paths[i];
+      for (j = 0; j < w.slots.length; j++) {
+        var q = w.slots[j];
+        if (q.until <= clock) continue;
+        var dh = w.gs * 0.92, dw = Math.min(w.gs, dh * q.g[2] / q.g[3]), co = Math.cos(q.a) * dens, si = Math.sin(q.a) * dens;
+        hx.setTransform(co, si, -si, co, q.x * dens, q.y * dens);
+        hx.globalAlpha = 1; hx.drawImage(still, q.g[0], q.g[1], q.g[2], q.g[3], -dw / 2, -dh / 2, dw, dh);
+      }
+      hx.setTransform(dens, 0, 0, dens, 0, 0);
+      for (j = 0; j < w.at.length; j++) {
+        if (w.at[j] <= 0 || w.at[j] >= w.total) continue;
+        var at = along(w, w.at[j]), size = w.gs * 2.6;
+        hx.globalAlpha = 0.34; hx.drawImage(glow, at[0] - size / 2, at[1] - size / 2, size, size);
       }
     }
+    hx.globalCompositeOperation = "source-over"; hx.globalAlpha = 1;
+  }
+
+  // The point a distance s along a path
+  function along(p, s) {
+    for (var n = 1; n < p.len.length - 1 && p.len[n] < s; n++);
+    var t = (s - p.len[n - 1]) / (p.len[n] - p.len[n - 1]);
+    return [p.pts[n - 1][0] + (p.pts[n][0] - p.pts[n - 1][0]) * t, p.pts[n - 1][1] + (p.pts[n][1] - p.pts[n - 1][1]) * t];
   }
 
   // The streaks, and the duct over the far room and the wires hanging at the corridor's left, traced from the
-  // film at its own size about its vanishing point
+  // film at its own size about its vanishing point. A path is a row of places a symbol across, each turned
+  // to the path there, so a column of code follows it
   function cast() {
     heads = [];
     for (var i = 0, n = Math.max(8, Math.min(30, Math.round(W * H / (U * U) * 7))); i < n; i++) heads.push(streak());
@@ -488,9 +549,13 @@
     ].map(function (p) {
       var pts = p.pts.map(at), len = [0];
       for (var i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-      var total = len[len.length - 1], at0 = [];
-      for (var j = 0; j < p.n; j++) at0.push(rand(-0.6, 1) * total);
-      return { pts: pts, len: len, total: total, v: p.flow * U, at: at0 };
+      var total = len[len.length - 1], at0 = [], was = [], gs = 9.5 * S, slots = [], path = { pts: pts, len: len };
+      for (var j = 0; j < p.n; j++) { at0.push(rand(-0.6, 1) * total); was.push(Math.floor(at0[j] / gs)); }
+      for (var k = 0; (k + 1) * gs <= total; k++) {
+        var a = along(path, k * gs), b = along(path, (k + 1) * gs);
+        slots.push({ x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, a: Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.PI / 2, g: null, until: -1 });
+      }
+      return { pts: pts, len: len, total: total, v: p.flow * U, at: at0, was: was, gs: gs, slots: slots };
     });
   }
 
@@ -503,7 +568,7 @@
     else {
       g.drawImage(laid[0], 0, 0);
       lit.fill(1);
-      for (var j = 0; j < moving.length; j++) if (Math.random() > FILL) set(moving[j], 0);
+      for (var j = 0; j < moving.length; j++) set(moving[j], Math.random() > FILL ? 0 : pick(0));
     }
     if (gl) light();
   }
@@ -521,7 +586,10 @@
     if (lightCv) lightCv.style.opacity = (1 - BAKED) * lvl;
     reachMap(); cast();
     have = [];
-    if (ready) { lay(0); if (!reduce) { lay(1); tile(); gather(); } }
+    if (ready) {
+      lay(0);
+      if (!reduce) { lay(1); for (var f = 1; f < pics.length; f++) if (pics[f]) lay(LAID[f]); tile(); gather(); }
+    }
     draw();
   }
 
@@ -546,13 +614,34 @@
     spare = document.createElement("canvas");
     flare = document.createElement("canvas"); flare.width = flare.height = 192;
     sprites();
+    // The hall shows as soon as its own picture is in. The other two follow one at a time, and their symbols
+    // join the code as each arrives
+    var more = function (f) {
+      if (f >= SRC.length) return;
+      var img = new Image();
+      // Its work is spread over three turns, so no frame waits long on it. A resize in between does the rest
+      img.onload = function () {
+        pics[f] = img;
+        var b = shapes(img, false);
+        setTimeout(function () {
+          lay(LAID[f]);
+          setTimeout(function () {
+            blobsOf[f] = b;
+            if (NC) rects(f);
+            shown.push(f + 1);
+            setTimeout(function () { more(f + 1); }, 400);
+          }, 60);
+        }, 60);
+      };
+      img.src = SRC[f];
+    };
     still.onload = function () {
       ready = true;
-      if (!reduce) shapes();
+      if (!reduce) blobsOf[0] = shapes(still, true);
       fit();
-      if (!reduce) { seen = performance.now(); frame = requestAnimationFrame(loop); }
+      if (!reduce) { seen = performance.now(); frame = requestAnimationFrame(loop); setTimeout(function () { more(1); }, 600); }
     };
-    still.src = "/standby/hall.webp";
+    still.src = SRC[0];
   }
   fit();
   window.addEventListener("resize", fit);
