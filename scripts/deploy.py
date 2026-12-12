@@ -33,6 +33,8 @@ LONG_CACHE = "public, max-age=31536000, immutable"
 SHORT_CACHE = "no-cache"
 # The sync skips dotfiles everywhere except the top-level .well-known folder
 DOTFILES = ["--exclude", ".*", "--exclude", "*/.*"]
+# Files with no extension, which the sync would type as binary: the path inside a release, and its type
+TYPED = {"standby/_": "image/png"}
 
 
 # --- The release's content ---
@@ -108,6 +110,14 @@ def fresh(bucket, rid, minutes=15):
 # --- Commands ---
 
 
+def put_typed(root, bucket, rid):
+    """Upload the extension-less files with the type they need; the sync leaves them out."""
+    for rel, ctype in TYPED.items():
+        if os.path.exists(os.path.join(root, rel)):
+            aws("s3", "cp", os.path.join(root, rel), f"s3://{bucket}/releases/{rid}/{rel}", "--no-progress",
+                "--content-type", ctype, "--cache-control", SHORT_CACHE, capture=False)
+
+
 def deploy(root, bucket, store):
     rid = release_id(root)
     arn, etag, live, history = store_state(store)
@@ -125,7 +135,9 @@ def deploy(root, bucket, store):
 
     # The whole release, into its own folder; nobody is served from it yet
     aws("s3", "sync", root, f"s3://{bucket}/releases/{rid}", "--delete", "--no-progress",
-        "--exclude", "fonts/*", "--exclude", "media/*", *DOTFILES, "--cache-control", SHORT_CACHE, capture=False)
+        "--exclude", "fonts/*", "--exclude", "media/*", "--exclude", "standby/_", *DOTFILES,
+        "--cache-control", SHORT_CACHE, capture=False)
+    put_typed(root, bucket, rid)
 
     # One write moves every visitor to it
     history = [rid] + [h for h in history if h != rid]
@@ -190,7 +202,9 @@ def dev(root, bucket, store, key):
         "--cache-control", SHORT_CACHE, capture=False)
     if keys.get(key) != rid:
         aws("s3", "sync", root, f"s3://{bucket}/releases/{rid}", "--delete", "--no-progress",
-            "--exclude", "fonts/*", "--exclude", "media/*", *DOTFILES, "--cache-control", SHORT_CACHE, capture=False)
+            "--exclude", "fonts/*", "--exclude", "media/*", "--exclude", "standby/_", *DOTFILES,
+            "--cache-control", SHORT_CACHE, capture=False)
+        put_typed(root, bucket, rid)
         keys = dev_switch(arn, key, rid)
     print(f"{key} is release {rid}")
 
