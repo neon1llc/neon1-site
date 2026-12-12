@@ -34,7 +34,7 @@
   // and about a third of its code. (VX, VY) is the picture's vanishing point, where the sign hangs: it sits at
   // the center of the viewport. The picture's height on screen is U, which is PIC times the height the sign's
   // size implies, so the sign keeps its size against the far wall
-  var FW = 2382, FH = 990, VX = 1219, VY = 423.5, PIC = 1.16;
+  var FW = 2382, FH = 990, VX = 1219, VY = 423.5, PIC = 1;
   var still = new Image(), ready = false, cell = null, cellX = null;
   // The picture laid out for the viewport, once per size. No canvas holds more than PIXELS, so a large screen
   // stays quick
@@ -136,9 +136,9 @@
 
   // How bright the picture is around a point of the screen, 0 to 1, from a small copy of it. Past the
   // picture's edges it is read from the larger copies drawn there
-  var lumW = 120, lumH = 50, lum = null, ZOOMS = [1, 1.75, 3.1, 5.4];
+  var lumW = 397, lumH = 165, lum = null, ZOOMS = [1, 1.75, 3.1, 5.4];
   function lumMap() {
-    var a = document.createElement("canvas"); a.width = lumW * 4; a.height = lumH * 4;
+    var a = document.createElement("canvas"); a.width = lumW * 2; a.height = lumH * 2;
     a.getContext("2d").drawImage(still, 0, 0, a.width, a.height);
     var b = document.createElement("canvas"); b.width = lumW; b.height = lumH;
     var x = b.getContext("2d"); x.drawImage(a, 0, 0, lumW, lumH);
@@ -154,13 +154,19 @@
     }
     return 0.08;
   }
+  // How bright a symbol is at a point: nothing where the picture is dark, so the corridor keeps its shadows,
+  // and less the farther the point is from the sign, whose end of the corridor is the lit one
+  function shine(sx, sy, lift) {
+    var v = Math.min(1, Math.max(0, (lumAt(sx, sy) - DARK) * GAIN)), r = Math.hypot(sx - cx, sy - cy) / U;
+    return Math.max(lift || 0, Math.pow(v, 1.3)) * (FAR + (1 - FAR) / (1 + r * r / 0.16));
+  }
 
   // Every place a symbol can stand is a cell: where it is drawn (a unit square carried to the screen by
   // a, c, d, e, f, so the floor's cells can lean), how bright, and whether it is lit. Cells are kept by column,
   // and a column by its surface. A large column lies over two small ones
   var rx = null, hx = null, dens = 1;
   var N = 0, T = null, bright = null, lit = null, over = null, cols = [], heads = [], lasting = [], paths = [];
-  var surfaces = [], until = {}, SHADE = 0.3, GAIN = 3.4;
+  var surfaces = [], until = {}, SHADE = 0.3, GAIN = 2.8, DARK = 0.07, FAR = 0.4, FILL = 0.5, VIGNETTE = 0.42, RECESS = 0.5;
   // The film's pace: how often a symbol changes, how fast a streak runs (rows a second), how long what a
   // large streak leaves lasts (seconds), and how fast the duct's and the wires' dashes run (U a second)
   var CHANGE = 2.2 * SLOW, RUN = 29 * SLOW, LAST = 0.9 / SLOW, FLOW = 0.19 * SLOW;
@@ -168,17 +174,17 @@
   function build() {
     var cellsT = [], cellsB = [], k = U / FH;
     cols = []; heads = []; lasting = []; surfaces = []; until = {};
-    var column = function (surface, big, x, y, w, h, n, cb, lean) {
+    var column = function (surface, big, x, y, w, h, n, cb, lean, lift) {
       var col = { start: cellsB.length, n: n, big: big, surface: surface, x: x, y: y, w: w, h: h, under: null, on: null };
       for (var r = 0; r < n; r++) {
-        if (lean) { var t = lean(r); cellsT.push(t[0], t[1], t[2], t[3], t[4]); cellsB.push(Math.min(1, Math.max(0.1, lumAt(t[3] + t[0] / 2, t[4] + t[2] / 2) * GAIN)) * cb); }
-        else { cellsT.push(w, 0, h, x, y + r * h); cellsB.push(Math.min(1, Math.max(0.1, lumAt(x + w / 2, y + (r + 0.5) * h) * GAIN)) * cb); }
+        if (lean) { var t = lean(r); cellsT.push(t[0], t[1], t[2], t[3], t[4]); cellsB.push(shine(t[3] + t[0] / 2, t[4] + t[2] / 2, lift) * cb); }
+        else { cellsT.push(w, 0, h, x, y + r * h); cellsB.push(shine(x + w / 2, y + (r + 0.5) * h) * cb); }
       }
       cols.push(col);
       return col;
     };
     // Some columns run bright and some nearly dark, as the code does, and some carry none
-    var shade = function () { var r = Math.random(); return r < 0.12 ? 0 : r < 0.3 ? rand(0.25, 0.45) : r < 0.55 ? rand(0.5, 0.75) : rand(0.8, 1); };
+    var shade = function () { var r = Math.random(); return r < 0.22 ? 0 : r < 0.42 ? rand(0.25, 0.45) : r < 0.66 ? rand(0.5, 0.75) : rand(0.8, 1); };
 
     // The walls: columns that widen with their distance from the vanishing point, each as tall as the wall
     // is there. Every pair of columns shares a large column of twice the size
@@ -201,7 +207,7 @@
 
     // The floor (dir 1) and the ceiling (dir -1): columns that run to the vanishing point, their rows nearer
     // and larger by degrees, each cell leaning as the surface does
-    var planeCols = function (surface, hgt, dir, cw, q, dim) {
+    var planeCols = function (surface, hgt, dir, cw, q, dim, lift) {
       var first = cols.length, nc = Math.round((AL + AR) / cw), rows = Math.ceil(Math.log(ZMIN / ZF) / Math.log(1 - q));
       cw = (AL + AR) / nc;
       for (var c = 0; c < nc; c++) {
@@ -212,11 +218,11 @@
           var z0 = ZF * Math.pow(1 - q, r), z1 = z0 * (1 - q);
           var x0 = cx + X / z0 * U, y0 = cy + dir * hgt / z0 * U, x1 = cx + X / z1 * U, y1 = cy + dir * hgt / z1 * U;
           return [cw / ((z0 + z1) / 2) * U, x1 - x0, y1 - y0, x0, y0];
-        });
+        }, lift);
       }
       return [first, cols.length];
     };
-    var fl = planeCols(2, HF, 1, 0.0105, 0.0204, 1), ce = planeCols(3, HC, -1, 0.0085, 0.027, 0.8);
+    var fl = planeCols(2, HF, 1, 0.0105, 0.0204, 1, 0.14), ce = planeCols(3, HC, -1, 0.0085, 0.027, 0.9, 0.3);
 
     N = cellsB.length;
     T = new Float32Array(cellsT); bright = new Float32Array(cellsB); lit = new Uint8Array(N); over = new Int32Array(N);
@@ -258,7 +264,7 @@
 
     // The code as it stands at the start
     rx.setTransform(1, 0, 0, 1, 0, 0); rx.clearRect(0, 0, codeCv.width, codeCv.height);
-    surfaces.forEach(function (s) { s.cols.forEach(function (c) { for (var r = 0; r < c.n; r++) if (Math.random() < 0.62) show(c.start + r, false); }); });
+    surfaces.forEach(function (s) { s.cols.forEach(function (c) { for (var r = 0; r < c.n; r++) if (Math.random() < FILL) show(c.start + r, false); }); });
   }
 
   // A streak: a column, where its head is (in rows), which way and how fast it runs, and how far it has to go
@@ -277,7 +283,7 @@
     rx.globalAlpha = head ? Math.min(1, bright[i] * 1.5) : bright[i];
     rx.drawImage(atl.green[px], Math.floor(Math.random() * NG) * APX[px], 0, APX[px], APX[px], 0.06, 0.04, 0.88, 0.92);
   }
-  function show(i, head) { lit[i] = 1; paint(i, head); }
+  function show(i, head) { if (bright[i] < 0.04) return; lit[i] = 1; paint(i, head); }
   function hide(i) { if (lit[i]) { lit[i] = 0; paint(i, false); } }
 
   // What a large streak leaves: a large symbol over the two columns under it, whose own symbols go
@@ -290,7 +296,7 @@
       for (var r = Math.max(0, Math.floor((y0 - u.y) / u.h)); r < u.n && u.y + r * u.h < y1; r++) lit[u.start + r] = 0;
     });
     if (!lit[i]) lasting.push(i);
-    bright[i] = Math.min(1, Math.max(0.16, lumAt(col.x + col.w / 2, y0 + col.h / 2) * GAIN * 1.15));
+    bright[i] = Math.max(0.1, shine(col.x + col.w / 2, y0 + col.h / 2) * 1.15);
     show(i, true);
     until[i] = now + LAST * rand(0.4, 1.9);
   }
@@ -306,7 +312,7 @@
       for (; s.owed >= 1; s.owed--) {
         var c = s.cols[Math.floor(Math.random() * s.cols.length)], at = c.start + Math.floor(Math.random() * c.n);
         if (over[at] >= 0 && lit[over[at]]) continue;
-        if (lit[at] && Math.random() < 0.42) hide(at); else show(at, false);
+        if (Math.random() < FILL) show(at, false); else hide(at);
       }
     }
     // What the large streaks left goes when its time is up
@@ -399,6 +405,14 @@
     var ease = x.createLinearGradient(0, cy - P(HC), 0, cy - P(HC) + P(BEAM));
     for (var j = 0; j <= 6; j++) { var t = j / 6; ease.addColorStop(t, "rgba(0,0,0," + (SHADE * (1 - t) * (1 - t)).toFixed(3) + ")"); }
     x.fillStyle = ease; x.fillRect(cx - P(AL), cy - P(HC), P(AL + AR), P(BEAM));
+    // The far wall is a recess the sign lights from within: dark, and darker toward its edges
+    var rec = x.createRadialGradient(cx, cy, 0, cx, cy, P(0.3));
+    rec.addColorStop(0, "rgba(0,0,0," + (RECESS * 0.7).toFixed(3) + ")"); rec.addColorStop(1, "rgba(0,0,0," + Math.min(0.9, RECESS * 1.5).toFixed(3) + ")");
+    x.fillStyle = rec; x.fillRect(cx - P(AL), cy - P(HC), P(AL + AR), P(HC + HF));
+    // The corridor darkens toward the viewer, away from the sign
+    var vg = x.createRadialGradient(cx, cy, P(0.3), cx, cy, P(1.15));
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(0.45, "rgba(0,0,0," + (VIGNETTE * 0.6).toFixed(3) + ")"); vg.addColorStop(1, "rgba(0,0,0," + VIGNETTE + ")");
+    x.fillStyle = vg; x.fillRect(0, 0, W, H);
   }
 
   // The hall and the sign's light on it. Neither changes until the viewport does
