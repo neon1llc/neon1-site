@@ -25,18 +25,20 @@
 
   // --- The hall ---
 
-  var cv = document.getElementById("hall"), lightCv = document.getElementById("light");
-  var g = cv && cv.getContext ? cv.getContext("2d") : null, gl = lightCv && g ? lightCv.getContext("2d") : null;
+  var cv = document.getElementById("hall"), lightCv = document.getElementById("light"), rainCv = document.getElementById("rain");
+  var g = cv && rainCv && cv.getContext ? cv.getContext("2d") : null, gl = lightCv && g ? lightCv.getContext("2d") : null;
   var W = 0, H = 0, U = 0, cx = 0, cy = 0;
   var BG = "#040806";
-  // The hall is a strip of FRAMES pictures, each FW by FH, played in a loop. Each picture melts into the next
-  // over STEP, the last into the first, so the loop has no cuts and no seam. (VX, VY) is the picture's
-  // vanishing point, where the sign hangs: it sits at the center of the viewport, and the picture's height is
-  // U on screen. The code falls a step every TICK; the screen is redrawn no more often than every REDRAW
-  var FRAMES = 6, FW = 2382, FH = 1000, VX = 1206, VY = 496, STEP = 450, TICK = 100, REDRAW = 30;
-  var strip = new Image(), ready = false, cell = null, cellX = null;
-  // Each picture laid out for the viewport once per size, at no more than CACHE pixels each
-  var frames = [], CACHE = 2.4e6;
+  // The hall is one still picture, FW by FH: what holds still across the film's frames. All that moves is the
+  // code, which falls a step every TICK and never repeats, so there is no loop to show a seam. (VX, VY) is the
+  // picture's vanishing point, where the sign hangs: it sits at the center of the viewport, and the picture's
+  // height is U on screen
+  var FW = 2382, FH = 1000, VX = 1206, VY = 496, TICK = 100;
+  var still = new Image(), ready = false, cell = null, cellX = null;
+  // The picture laid out for the viewport, once per size. No canvas holds more than PIXELS: the picture is soft
+  // enough not to show it, and a large screen stays quick
+  var laid = null, PIXELS = 4e6;
+  function density() { return Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXELS / Math.max(1, W * H))); }
   // The same hall as a box, measured from the picture, for working out where the sign's light falls. Units are
   // U; the origin is the vanishing point; depth 1 is the far doorway.
   //   HF, HC     floor and ceiling distance from eye level
@@ -162,12 +164,14 @@
 
   // The code itself. The picture is too small to hold readable glyphs, so they fall here, on the picture's
   // own surfaces: the near room's facing walls, and the hall's floor, ceiling, and side walls, each in its
-  // perspective. The layer dodges the picture: a glyph lifts the picture's own light where it falls, more where
-  // the picture is bright and not at all where it is black, so the code takes the picture's shading
-  var rainCv = null, rx = null, front, floor, ceil, wallL, wallR, frontCell = 0, RAIN = 0.9, SHADE = 0.4;
+  // perspective. The layer is its own canvas over the hall, and the page dodges the hall with it: a glyph lifts
+  // the picture's own light where it falls, more where the picture is bright and not at all where it is
+  // black, so the code takes the picture's shading. Under the code the picture is held back by SHADE, so its
+  // light gathers into the glyphs. Only this layer is redrawn as the code falls
+  var rx = null, front, floor, ceil, wallL, wallR, frontCell = 0, SHADE = 0.34;
 
   function build() {
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var dpr = density();
     frontCell = U / 70;
     var px = Math.max(6, Math.min(14, Math.round(frontCell * dpr)));
     var side = Math.ceil(Math.max(W, H, coarse && window.screen ? Math.max(screen.width, screen.height) : 0) / frontCell) + 2;
@@ -225,54 +229,43 @@
     rx.fillRect(cx - P(AL), cy - P(HC), P(AL + AR), P(HC + HF));
   }
 
-  // The code laid over the hall. Between glyphs the picture is held back a little, so its light gathers into
-  // the code
-  function rainOver() {
-    var P = function (v) { return v * U; };
-    g.save();
-    g.beginPath(); g.rect(0, 0, W, H); g.rect(cx - P(AL), cy - P(HC), P(AL + AR), P(HC + HF)); g.clip("evenodd");
-    g.globalCompositeOperation = "multiply"; g.globalAlpha = SHADE; g.drawImage(rainCv, 0, 0, W, H);
-    g.globalCompositeOperation = "color-dodge"; g.globalAlpha = RAIN; g.drawImage(rainCv, 0, 0, W, H);
-    g.restore();
-    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
-  }
-
-  // One picture laid out for the viewport. It is drawn at its own place, and first drawn larger about its
+  // The picture laid out for the viewport. It is drawn at its own place, and first drawn larger about its
   // vanishing point: lines that run to that point stay on themselves and upright code stays upright, so the
   // larger copies carry the floor, the ceiling, and the near walls on past the picture's edges, nearer and
   // coarser, as they would be. The picture's top and bottom edges fade into them
-  function compose(f) {
-    var c = frames[f] || (frames[f] = document.createElement("canvas"));
-    var cs = Math.min(Math.min(window.devicePixelRatio || 1, 2), Math.sqrt(CACHE / (W * H)));
+  function lay() {
+    var c = laid || (laid = document.createElement("canvas")), cs = density();
     c.width = Math.round(W * cs); c.height = Math.round(H * cs);
     var x = c.getContext("2d"), k = U / FH, P = function (v) { return v * U; };
     x.setTransform(cs, 0, 0, cs, 0, 0);
     x.fillStyle = BG; x.fillRect(0, 0, W, H);
-    var put = function (src, sy, m, alpha) {
+    var put = function (src, m, alpha) {
       x.globalAlpha = alpha;
-      x.drawImage(src, 0, sy, FW, FH, cx - VX * k * m, cy - VY * k * m, FW * k * m, FH * k * m);
+      x.drawImage(src, 0, 0, FW, FH, cx - VX * k * m, cy - VY * k * m, FW * k * m, FH * k * m);
     };
-    // The frame with its top and bottom edges faded
-    cellX.globalCompositeOperation = "copy"; cellX.drawImage(strip, 0, f * FH, FW, FH, 0, 0, FW, FH);
+    // The picture with its top and bottom edges faded
+    cellX.globalCompositeOperation = "copy"; cellX.drawImage(still, 0, 0);
     cellX.globalCompositeOperation = "destination-in"; cellX.fillStyle = cell.fade; cellX.fillRect(0, 0, FW, FH);
-    if (cy - VY * k > 0 || cy + (FH - VY) * k < H) { put(strip, f * FH, 5.4, 0.7); put(cell, 0, 3.1, 0.8); put(cell, 0, 1.75, 0.9); }
-    put(cell, 0, 1, 1);
+    if (cy - VY * k > 0 || cy + (FH - VY) * k < H) { put(still, 5.4, 0.7); put(cell, 3.1, 0.8); put(cell, 1.75, 0.9); }
+    put(cell, 1, 1);
     x.globalAlpha = 1;
-    // The code's holding back of the picture ends over the doorway's beam by degrees, not at a line
+    // Held back wherever the code falls, which is everywhere but the doorway
+    x.save();
+    x.beginPath(); x.rect(0, 0, W, H); x.rect(cx - P(AL), cy - P(HC), P(AL + AR), P(HC + HF)); x.clip("evenodd");
+    x.fillStyle = "rgba(0,0,0," + SHADE + ")"; x.fillRect(0, 0, W, H);
+    x.restore();
+    // The holding back ends over the doorway's beam by degrees, not at a line
     var ease = x.createLinearGradient(0, cy - P(HC), 0, cy - P(HC) + P(BEAM));
     for (var j = 0; j <= 6; j++) { var t = j / 6; ease.addColorStop(t, "rgba(0,0,0," + (SHADE * (1 - t) * (1 - t)).toFixed(3) + ")"); }
     x.fillStyle = ease; x.fillRect(cx - P(AL), cy - P(HC), P(AL + AR), P(BEAM));
     vineShade(x, k);
   }
 
-  // The hall at a moment: the picture of that moment melting into the next, the code over it, then the light
-  function draw(time) {
+  // The hall and the sign's light on it. Neither changes until the viewport does
+  function draw() {
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
     if (!ready) { g.fillStyle = BG; g.fillRect(0, 0, W, H); return; }
-    var p = reduce ? 0 : time / STEP % FRAMES, a = Math.floor(p), t = p - a;
-    g.drawImage(frames[a], 0, 0, W, H);
-    if (t > 0.004) { g.globalAlpha = t; g.drawImage(frames[(a + 1) % FRAMES], 0, 0, W, H); g.globalAlpha = 1; }
-    rainOver();
+    g.drawImage(laid, 0, 0, W, H);
     if (gl) light();
   }
 
@@ -295,8 +288,8 @@
     x.globalAlpha = VDIM; x.drawImage(vine, cx + (VX0 - VX) * k, cy + (VY0 - VY) * k, VW * k, VH * k); x.globalAlpha = 1;
   }
 
-  // The sign's light, on its own layer over the hall so it can follow the flicker between frames: the hall's
-  // own picture, kept only where the light reaches and as strongly as it reaches, added back over the hall
+  // The sign's light, on its own layer over the hall so it can follow the flicker: the hall's own picture,
+  // kept only where the light reaches and as strongly as it reaches, added back over the hall
   function light() {
     gl.globalAlpha = 1;
     gl.globalCompositeOperation = "copy"; gl.drawImage(cv, 0, 0, W, H);
@@ -363,30 +356,27 @@
     var s = markSize();
     document.body.style.setProperty("--s", s + "px");
     if (!g) return;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight; cx = W / 2; cy = H / 2;
+    var dpr = density();
     var u = s / SIGN;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    rainCv = rainCv || document.createElement("canvas"); rainCv.width = cv.width; rainCv.height = cv.height;
+    rainCv.width = cv.width; rainCv.height = cv.height;
     rx = rainCv.getContext("2d"); rx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (u !== U || !front || front.w / (front.px / frontCell) < Math.max(W, H)) { U = u; build(); }
     if (ready) lay();
     rainStep();
     if (gl) { lightCv.width = cv.width; lightCv.height = cv.height; gl.setTransform(dpr, 0, 0, dpr, 0, 0); reachMap(); }
-    draw(performance.now());
+    draw();
   }
 
-  // With reduced motion only the first picture is ever shown
-  function lay() { for (var f = 0; f < (reduce ? 1 : FRAMES); f++) compose(f); }
-
-  var drawn = 0, fell = 0, frame = 0;
+  // The code falls a step at a time; nothing else in the hall changes, so that is when it is redrawn
+  var fell = 0, frame = 0;
   function loop(now) {
     frame = requestAnimationFrame(loop);
-    if (now - drawn < REDRAW) return;
-    drawn = now;
-    if (now - fell >= TICK) { fell = now; rainStep(); }
-    draw(now);
+    if (now - fell < TICK) return;
+    fell = now;
+    rainStep();
   }
 
   if (g) {
@@ -394,8 +384,8 @@
     cellX = cell.getContext("2d");
     cell.fade = cellX.createLinearGradient(0, 0, 0, FH);
     cell.fade.addColorStop(0, "rgba(0,0,0,0)"); cell.fade.addColorStop(0.12, "#000"); cell.fade.addColorStop(0.88, "#000"); cell.fade.addColorStop(1, "rgba(0,0,0,0)");
-    strip.onload = function () { ready = true; lay(); draw(performance.now()); if (!reduce) frame = requestAnimationFrame(loop); };
-    strip.src = "/standby/hall.webp";
+    still.onload = function () { ready = true; lay(); draw(); if (!reduce) frame = requestAnimationFrame(loop); };
+    still.src = "/standby/hall.webp";
   }
   fit();
   window.addEventListener("resize", fit);

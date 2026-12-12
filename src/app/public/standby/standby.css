@@ -24,8 +24,8 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The hall and the sign's light on it fill the viewport; their scale follows the screen, so a wider or taller viewport shows more of the hall */
-#hall, #light {
+/* The hall, the sign's light on it, and the falling code fill the viewport; their scale follows the screen, so a wider or taller viewport shows more of the hall */
+#hall, #light, #rain {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -40,6 +40,13 @@ body {
   opacity: .9;
   transition: opacity 20ms linear;
   will-change: opacity;
+  pointer-events: none;
+}
+
+/* The code dodges what is under it: a glyph lifts the hall's own light where it falls, and where the layer is black the hall shows as it is */
+#rain {
+  mix-blend-mode: color-dodge;
+  opacity: .9;
   pointer-events: none;
 }
 
