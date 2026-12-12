@@ -39,12 +39,13 @@
   //   HF, HC     floor and ceiling distance from eye level
   //   AL, AR     the hall's left and right walls from the center line
   //   ZL, ZR     depth where each wall ends at the near room, whose facing walls stand there
-  //   LINT       how far the doorway's lintel hangs below the ceiling line
   //   ZS         the sign's depth, on the wall just past the doorway
-  var HF = 0.22, HC = 0.26, AL = 0.168, AR = 0.184, ZF = 1, ZL = 0.44, ZR = 0.387, LINT = 0.216;
+  var HF = 0.22, HC = 0.26, AL = 0.168, AR = 0.184, ZF = 1, ZL = 0.44, ZR = 0.387;
   var ZS = 1.12, ZMIN = 0.14, XW = 0.8;
   // The right wall's dark door recess
   var DOOR0 = 0.4, DOOR1 = 0.548, DOORTOP = 0.2;
+  // How far below the ceiling line the ceiling's light and shade take to die away over the doorway's beam
+  var BEAM = 0.09;
   // How strongly the sign lights a surface: 1 - exp(-KL * irradiance)
   var KL = 0.22;
   var reach = null, tint = null, mx = null, rained = false;
@@ -225,6 +226,10 @@
     g.globalCompositeOperation = "color-dodge"; g.globalAlpha = RAIN; g.drawImage(rainCv, 0, 0, W, H);
     g.restore();
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+    // The holding back ends over the doorway's beam by degrees, not at a line
+    var ease = g.createLinearGradient(0, cy - P(HC), 0, cy - P(HC) + P(BEAM));
+    for (var j = 0; j <= 6; j++) { var t = j / 6; ease.addColorStop(t, "rgba(0,0,0," + (SHADE * (1 - t) * (1 - t)).toFixed(3) + ")"); }
+    g.fillStyle = ease; g.fillRect(cx - P(AL), cy - P(HC), P(AL + AR), P(BEAM));
   }
 
   // One frame of the hall. The picture is drawn at its own place, and first drawn larger about its vanishing
@@ -247,7 +252,27 @@
     put(cell, 0, 1, 1);
     g.globalAlpha = 1;
     if (!reduce || !rained) { rain(); rained = true; }
+    vineShade(k);
     if (gl) light();
+  }
+
+  // The vine that hangs across the doorway sits out of the code's shade and in the sign's light, so it would
+  // outshine the wires hanging at the hall's left corner, which the picture has no brighter. It is held back
+  // to their level: a soft shade along its curve, in the picture's own coordinates
+  var VINE = [[1188, 268], [1160, 296], [1128, 324], [1094, 342], [1060, 352], [1030, 356]], VDIM = 0.72, vine = null;
+  var VX0 = 990, VY0 = 240, VW = 240, VH = 150;
+  function vineShade(k) {
+    if (!vine) {
+      vine = document.createElement("canvas"); vine.width = VW; vine.height = VH;
+      var v = vine.getContext("2d");
+      v.lineCap = v.lineJoin = "round"; v.strokeStyle = "rgba(0,0,0,0.22)";
+      for (var w = 64; w >= 24; w -= 8) {
+        v.lineWidth = w; v.beginPath();
+        VINE.forEach(function (pt, i) { v[i ? "lineTo" : "moveTo"](pt[0] - VX0, pt[1] - VY0); });
+        v.stroke();
+      }
+    }
+    g.globalAlpha = VDIM; g.drawImage(vine, cx + (VX0 - VX) * k, cy + (VY0 - VY) * k, VW * k, VH * k); g.globalAlpha = 1;
   }
 
   // The sign's light, on its own layer over the hall so it can follow the flicker between frames: the hall's
@@ -270,13 +295,14 @@
     reach.width = tint.width = Math.ceil(W); reach.height = tint.height = Math.ceil(H);
     mx = reach.getContext("2d");
     mx.fillStyle = "#fff";
-    var dl = cx - P(AL), dr = cx + P(AR), dt = cy - P(LINT), db = cy + P(HF);
+    var dl = cx - P(AL), dr = cx + P(AR), dt = cy - P(HC), db = cy + P(HF);
     plane(HF, 1);
     plane(HC, -1);
     wall(-1, AL, ZL);
     wall(1, AR, ZR);
     // What shows through the doorway is the wall the sign hangs on, a little behind it: brightest around
-    // the sign, falling off toward the doorway's corners
+    // the sign, falling off toward the doorway's corners. It runs up to the ceiling line, lintel included,
+    // so no unlit strip is left between the ceiling's light and the doorway's
     var wallGlow = function (c, color) {
       var gr = c.createRadialGradient(cx, cy, 0, cx, cy, P(0.34)), dz = 0.12;
       for (var i = 0; i <= 12; i++) {
@@ -286,7 +312,15 @@
       c.fillStyle = gr; c.fillRect(dl, dt, dr - dl, db - dt);
     };
     mx.globalAlpha = 1; wallGlow(mx, "255,255,255");
-    mx.globalAlpha = 1;
+    // The ceiling's light meets the doorway's along the beam over the door. It carries on down the beam and
+    // dies away there, so the two meet without a line
+    for (var i = 0, n = 24; i < n; i++) {
+      var xm = -AL + (AL + AR) * (i + 0.5) / n, dz = ZS - ZF, top = lightAlpha(HC, xm * xm + HC * HC + dz * dz);
+      var fade = mx.createLinearGradient(0, dt, 0, dt + P(BEAM));
+      for (var j = 0; j <= 6; j++) { var t = j / 6; fade.addColorStop(t, "rgba(255,255,255," + (top * (1 - t) * (1 - t)).toFixed(3) + ")"); }
+      mx.fillStyle = fade; mx.fillRect(dl + (dr - dl) * i / n, dt, (dr - dl) / n + 0.5, P(BEAM));
+    }
+    mx.fillStyle = "#fff"; mx.globalAlpha = 1;
 
     var tx = tint.getContext("2d");
     tx.globalAlpha = 0.3; tx.drawImage(reach, 0, 0);
