@@ -61,20 +61,21 @@ body {
    and the white-hot center is soft-edged rather than a drawn line */
 .spill  { stroke: #00E676; stroke-width: 14px; opacity: .3; }
 .bloom  { stroke: #6CFFA8; stroke-width: 6.6px; opacity: .62; }
-.bore   { stroke: #07110B; stroke-width: 3.4px; }
-.glass  { stroke: #A9D9BC; stroke-width: 4.3px; opacity: .22; }
+.bore   { stroke: #020B06; stroke-width: 3.2px; opacity: .62; }
+.glass  { stroke: #2C8F5C; stroke-width: 3.6px; opacity: .3; }
 .gas    { stroke: #4FF09C; stroke-width: 3.6px; }
 .mid    { stroke: #A4FFCE; stroke-width: 2.4px; }
 .core   { stroke: #FFFFFF; stroke-width: 1.25px; opacity: .96; }
 
-/* The lit neighbors' light in the failing tube's glass: weight, width, and softness set by how near each is */
-.refl { stroke: #fff; }
-.r1   { stroke-width: .55px; opacity: .62; }
-.r2   { stroke-width: .9px; opacity: .3; }
+/* Unlit, the failing tube is dark green glass the hall shows through, soft-edged like everything at that distance.
+   The lit neighbors' light in its glass is their green, not white: weight, width, and softness set by how near each is */
+.refl { stroke: #86FFBE; }
+.r1   { stroke-width: .6px; opacity: .55; }
+.r2   { stroke-width: .9px; opacity: .26; }
 .r3   { stroke-width: 1.6px; opacity: .15; }
 .r4   { stroke-width: 2.4px; opacity: .07; }
-.rim  { stroke-width: .35px; opacity: .22; }
-.rim2 { stroke-width: .9px; opacity: .08; }
+.rim  { stroke-width: .4px; opacity: .1; }
+.rim2 { stroke-width: .9px; opacity: .05; }
 
 #flick-top { transition: opacity 20ms linear; }
 
