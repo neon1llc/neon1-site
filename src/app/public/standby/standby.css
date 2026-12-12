@@ -25,7 +25,7 @@ body {
 }
 
 /* The hall, the sign's light on it, and the falling code fill the viewport; their scale follows the screen, so a wider or taller viewport shows more of the hall */
-#hall, #light, #rain {
+#hall, #light, #rain, #heads {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -43,10 +43,10 @@ body {
   pointer-events: none;
 }
 
-/* The code dodges what is under it: a glyph lifts the hall's own light where it falls, and where the layer is black the hall shows as it is */
-#rain {
-  mix-blend-mode: color-dodge;
-  opacity: .9;
+/* The code and its streaks' heads add their light to the hall under them */
+#rain, #heads {
+  mix-blend-mode: screen;
+  mix-blend-mode: plus-lighter;
   pointer-events: none;
 }
 
