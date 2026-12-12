@@ -1,4 +1,5 @@
-/* standby/standby.css - The standby screen: off-black wall, the neon1 mark as seven steady glass tubes and one failing one */
+/* standby/standby.css - The standby screen: off-black wall, the neon1 mark as seven steady glass tubes and one failing one.
+   ?look=1 to 5 picks a variant for choosing between them; every variant only changes the values below */
 
 html, body {
   margin: 0;
@@ -29,6 +30,57 @@ body {
   }
 }
 
+/* Look 1, Glass: the values everything below reads. Widths are in mark units; the logo's own stroke is 3.6 */
+html {
+  --gas: #4DF29A; --gas-w: 3.1px;
+  --mid: #A8FFD0; --mid-w: 2px;
+  --core: #F2FFF7; --core-w: 1.1px; --core-o: .95;
+  --bloom: #6CFFA8; --bloom-w: 6.5px; --bloom-o: .8;
+  --spill-w: 13px; --spill-o: .42;
+  --glint-o: .5;
+  --shadow-o: .55; --shadow-x: 1.1px; --shadow-y: 1.7px;
+  --refl: 1;
+  --pool-size: 3.2; --pool-a: .2;
+  --spot-a: .22;
+}
+
+/* Look 2, Hot core: a whiter, more incandescent center and a wider bloom */
+html[data-look="2"] {
+  --gas: #22E582; --gas-w: 2.9px;
+  --mid: #7CFFB8; --mid-w: 2.2px;
+  --core: #FFFFFF; --core-w: 1.7px; --core-o: 1;
+  --bloom-w: 8px; --bloom-o: .9;
+  --spill-w: 16px; --spill-o: .55;
+  --glint-o: .3; --refl: .7;
+}
+
+/* Look 3, Mounted: the tubes stand off an acrylic backer on screws, with longer, darker shadows */
+html[data-look="3"] {
+  --shadow-o: .85; --shadow-x: 2.2px; --shadow-y: 3.2px;
+  --spill-o: .34; --pool-a: .14;
+}
+
+/* Look 4, Haze: softer, larger glow in the air, a vignette, deeper green */
+html[data-look="4"] {
+  --gas: #38EE90;
+  --core-w: 1.3px;
+  --bloom-w: 9px; --bloom-o: .55;
+  --spill-w: 22px; --spill-o: .5;
+  --pool-size: 4.4; --pool-a: .3;
+  --glint-o: .35; --shadow-o: .35;
+}
+
+/* Look 5, Brand: close to the v6 logo's own glow, without glass detail */
+html[data-look="5"] {
+  --gas: #8CFFBE; --gas-w: 3.6px;
+  --mid-w: 0px; --core-w: 0px;
+  --bloom-w: 7px; --bloom-o: .55;
+  --spill-o: 0;
+  --glint-o: 0; --refl: 0;
+  --shadow-o: .2; --shadow-x: .6px; --shadow-y: .9px;
+  --pool-a: .1; --spot-a: .12;
+}
+
 /* The mark's box is 55.6 by 57.6 units; every layer sits on it. Glow spills past it */
 .layer {
   position: absolute;
@@ -54,38 +106,118 @@ body {
 }
 
 #wall-steady {
-  width: calc(var(--s) * 3.2);
-  height: calc(var(--s) * 3.2);
+  width: calc(var(--s) * var(--pool-size));
+  height: calc(var(--s) * var(--pool-size));
   transform: translate(-50%, -50%);
-  background: radial-gradient(closest-side, rgb(0 230 118 / .2), rgb(0 230 118 / .07) 45%, transparent);
+  background: radial-gradient(closest-side, rgb(0 230 118 / var(--pool-a)), rgb(0 230 118 / calc(var(--pool-a) * .35)) 45%, transparent);
 }
 
 #wall-flick {
   width: calc(var(--s) * 1.5);
   height: calc(var(--s) * 1.5);
-  /* centered on the eighth tube: 59% across the mark's box and 62% down it */
-  transform: translate(calc(-50% + var(--s) * .0868), calc(-50% + var(--s) * .1215));
-  background: radial-gradient(closest-side, rgb(108 255 168 / .22), rgb(0 230 118 / .08) 50%, transparent);
+  /* centered on the eighth tube: 97% across the mark's box and 59% down it */
+  transform: translate(calc(-50% + var(--s) * .4514), calc(-50% + var(--s) * .087));
+  background: radial-gradient(closest-side, rgb(108 255 168 / var(--spot-a)), rgb(0 230 118 / calc(var(--spot-a) * .36)) 50%, transparent);
   opacity: .36;
   will-change: opacity;
 }
 
-/* Tubes. Widths are in mark units; the logo's own stroke is 3.6 */
-.shadow { stroke: #000; stroke-width: 4.4; opacity: .55; }
-.spill  { stroke: #00E676; stroke-width: 13; opacity: .42; }
-.bloom  { stroke: #6CFFA8; stroke-width: 6.5; opacity: .8; }
-.bore   { stroke: #07110B; stroke-width: 3.1; }
-.glass  { stroke: #A9D9BC; stroke-width: 3.9; opacity: .2; }
-.gas    { stroke: #4DF29A; stroke-width: 3.1; }
-.mid    { stroke: #A8FFD0; stroke-width: 2; }
-.core   { stroke: #F2FFF7; stroke-width: 1.1; opacity: .95; }
-.glint  { stroke: #fff; stroke-width: .5; opacity: .5; }
-/* The metal boots where each tube meets the wall */
-.cap    { stroke: #2A2B31; stroke-width: 4.3; stroke-linecap: butt; }
+/* Look 3's backer and look 4's vignette; the other looks have neither */
+#backer, #haze { display: none; position: absolute; pointer-events: none; }
+
+html[data-look="3"] #backer {
+  display: block;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--s) * 1.5);
+  height: calc(var(--s) * 1.45);
+  transform: translate(-50%, -50%);
+  border-radius: calc(var(--s) * .05);
+  background:
+    radial-gradient(circle at 6% 6%, #9AA0A8 0 .7%, #2A2B30 1% 1.9%, transparent 2.1%),
+    radial-gradient(circle at 94% 6%, #9AA0A8 0 .7%, #2A2B30 1% 1.9%, transparent 2.1%),
+    radial-gradient(circle at 6% 94%, #9AA0A8 0 .7%, #2A2B30 1% 1.9%, transparent 2.1%),
+    radial-gradient(circle at 94% 94%, #9AA0A8 0 .7%, #2A2B30 1% 1.9%, transparent 2.1%),
+    linear-gradient(145deg, rgb(255 255 255 / .06), rgb(255 255 255 / .02));
+  border: 1px solid rgb(255 255 255 / .09);
+  box-shadow: 0 calc(var(--s) * .035) calc(var(--s) * .12) rgb(0 0 0 / .65), inset 0 1px 0 rgb(255 255 255 / .1);
+}
+
+html[data-look="4"] #haze {
+  display: block;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 22%, rgb(0 0 0 / .62) 100%);
+}
+
+/* Tubes */
+.shadow { stroke: #000; stroke-width: 4.4px; opacity: var(--shadow-o); transform: translate(var(--shadow-x), var(--shadow-y)); }
+.spill  { stroke: #00E676; stroke-width: var(--spill-w); opacity: var(--spill-o); }
+.bloom  { stroke: var(--bloom); stroke-width: var(--bloom-w); opacity: var(--bloom-o); }
+.bore   { stroke: #07110B; stroke-width: 3.1px; }
+.glass  { stroke: #A9D9BC; stroke-width: 3.9px; opacity: .2; }
+.gas    { stroke: var(--gas); stroke-width: var(--gas-w); }
+.mid    { stroke: var(--mid); stroke-width: var(--mid-w); }
+.core   { stroke: var(--core); stroke-width: var(--core-w); opacity: var(--core-o); }
+.glint  { stroke: #fff; stroke-width: .5px; opacity: var(--glint-o); transform: translate(-.75px, -.8px); }
+
+/* The lit neighbors' light in the failing tube's glass: weight, width, and softness set by how near each is */
+.refl { stroke: #fff; }
+.r1   { stroke-width: .55px; opacity: calc(var(--refl) * .62); }
+.r2   { stroke-width: .9px; opacity: calc(var(--refl) * .3); }
+.r3   { stroke-width: 1.6px; opacity: calc(var(--refl) * .15); }
+.r4   { stroke-width: 2.4px; opacity: calc(var(--refl) * .07); }
+.rim  { stroke-width: .35px; opacity: calc(var(--refl) * .22); }
+.rim2 { stroke-width: .9px; opacity: calc(var(--refl) * .08); }
 
 /* The failing tube's light: dim until the script runs, and for anyone who asks for less motion */
 #flick-on {
   opacity: .36;
   transition: opacity 35ms linear;
   will-change: opacity;
+}
+/* Scenes: ground, room, wall, wall with ground, wall in a room. Each is drawn once in dark lines on the wall, then shown
+   only where the steady light reaches (.lit) and where the failing tube's light reaches (.flick), so the surfaces
+   come and go with the flicker. ?scene=ground|room|wall|wallground|wallroom, or the keys a to e (x for none) */
+.defs { position: absolute; width: 0; height: 0; }
+
+.scene {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--s) * 10);
+  height: calc(var(--s) * 10);
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: #9CF5C2;
+  stroke-width: .008px;
+  stroke-linecap: butt;
+}
+
+html[data-scene] .scene { display: block; }
+html[data-scene="none"] .scene { display: none; }
+.sc { display: none; }
+html[data-scene="ground"] .sc-ground,
+html[data-scene="room"] .sc-room,
+html[data-scene="wall"] .sc-wall,
+html[data-scene="wallground"] .sc-wallground,
+html[data-scene="wallroom"] .sc-wallroom { display: inline; }
+
+.mortar { stroke: #9CF5C2; stroke-width: .006px; }
+.edge { stroke: #C4FFDC; stroke-width: .012px; }
+
+.scene.lit {
+  opacity: 1;
+  -webkit-mask-image: radial-gradient(circle calc(var(--s) * 2.7) at 50% 50%, rgb(0 0 0 / .95), rgb(0 0 0 / .45) 24%, rgb(0 0 0 / .14) 58%, transparent);
+  mask-image: radial-gradient(circle calc(var(--s) * 2.7) at 50% 50%, rgb(0 0 0 / .95), rgb(0 0 0 / .45) 24%, rgb(0 0 0 / .14) 58%, transparent);
+}
+
+.scene.flick {
+  opacity: .36;
+  transition: opacity 35ms linear;
+  will-change: opacity;
+  -webkit-mask-image: radial-gradient(circle calc(var(--s) * 1.6) at calc(50% + var(--s) * .4514) calc(50% + var(--s) * .087), rgb(0 0 0 / .8), rgb(0 0 0 / .35) 26%, rgb(0 0 0 / .1) 60%, transparent);
+  mask-image: radial-gradient(circle calc(var(--s) * 1.6) at calc(50% + var(--s) * .4514) calc(50% + var(--s) * .087), rgb(0 0 0 / .8), rgb(0 0 0 / .35) 26%, rgb(0 0 0 / .1) 60%, transparent);
 }
