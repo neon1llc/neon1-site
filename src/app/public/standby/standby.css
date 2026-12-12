@@ -1,0 +1,46 @@
+/* standby/standby.css - The standby page: off-black, no scroll, the neon1 mark in Matrix green at a third of the short side */
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0F0A0D;
+  color-scheme: dark;
+}
+
+/* Fixed and centered on the visible area; nothing here scrolls, selects, or zooms by touch */
+body {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The mark's box is 55.6 by 57.6 units. Landscape: a third of the height. Portrait: a third of the width */
+#mark {
+  display: block;
+  overflow: visible;
+  aspect-ratio: 556 / 576;
+  height: calc(100vh / 3);
+  height: calc(100dvh / 3);
+  width: auto;
+}
+
+@media (orientation: portrait) {
+  #mark {
+    height: auto;
+    width: calc(100vw / 3);
+    width: calc(100dvw / 3);
+  }
+}
+
+/* The innermost arches: dim and still until the script runs, and for anyone who asks for less motion */
+#last {
+  opacity: .42;
+  transition: opacity 35ms linear;
+}

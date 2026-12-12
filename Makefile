@@ -51,7 +51,7 @@ KNOWLEDGE_PAGES = $(shell find $(SITE_DIR)/knowledge -name index.html 2>/dev/nul
 # The blog's generated pages, checked the same way
 BLOG_PAGES = $(shell find $(SITE_DIR)/blog -name index.html 2>/dev/null | sort)
 # The report-a-bug page, checked the same way
-REPORT_PAGES = $(wildcard $(SITE_DIR)/report-bug/index.html $(SITE_DIR)/feedback/index.html)
+REPORT_PAGES = $(wildcard $(SITE_DIR)/report-bug/index.html $(SITE_DIR)/feedback/index.html $(SITE_DIR)/standby/index.html)
 
 html: ## Validate every page against the HTML standard
 	@command -v npx >/dev/null 2>&1 || { echo "html: install Node.js to get npx"; exit 1; }
