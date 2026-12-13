@@ -41,7 +41,7 @@
   //   AL, AR     the hall's left and right walls from the center line
   //   ZL, ZR     depth where each wall ends at the near room, whose facing walls stand there
   //   ZS         the sign's depth, on the wall just past the doorway
-  var HF = 0.296, HC = 0.11, AL = 0.169, AR = 0.169, ZF = 1, ZL = 0.14, ZR = 0.14;
+  var HF = 0.172, HC = 0.169, AL = 0.169, AR = 0.169, ZF = 1, ZL = 0.14, ZR = 0.14;
   var ZS = 1.12, ZMIN = 0.14, XW = 0.8;
   // The right wall's dark door recess
   var DOOR0 = 0.62, DOOR1 = 0.95, DOORTOP = 0.1;
