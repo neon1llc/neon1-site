@@ -13,7 +13,7 @@ VERIFY_URLS  ?= https://neon1.tech/ https://www.neon1.tech/
 AWS_REGION   ?= us-east-1
 PORT         ?= 8000
 # About 430 KB of it is the form and template editor (js/vendor/tiptap), fetched only by form and template pages
-BUDGET_KB    ?= 9856
+BUDGET_KB    ?= 12800
 # The key value store whose "release" key names the live release folder (neon1-aws-infrastructure site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes

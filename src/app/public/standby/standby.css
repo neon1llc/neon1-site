@@ -24,8 +24,8 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The hall, the sign's light on it, and the heads of the code's streaks fill the viewport; their scale follows the screen, so a wider or taller viewport shows more of the hall */
-#hall, #light, #heads, #glow {
+/* The hall and the sign's light on it fill the viewport; their scale follows the screen, so a wider or taller viewport shows more of the hall */
+#hall, #light {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -33,21 +33,22 @@ body {
   display: block;
 }
 
-/* The light layer adds the last of the sign's light to the hall under it, and drops as the eighth tube does */
-#light {
-  mix-blend-mode: screen;
-  mix-blend-mode: plus-lighter;
-  opacity: .16;
-  transition: opacity 20ms linear;
-  will-change: opacity;
+/* The film: four seconds of the hall, placed and sized by the script, its top and bottom edges fading into the hall drawn around it */
+#film {
+  position: absolute;
+  display: block;
+  object-fit: fill;
   pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
 }
 
-/* The streaks' heads add their light to the hall under them. Their glow is the same picture, small and
-   stretched back over them, so it is soft */
-#heads, #glow {
-  mix-blend-mode: screen;
-  mix-blend-mode: plus-lighter;
+/* The light layer brightens the hall under it; it dims a little as the eighth tube drops out */
+#light {
+  mix-blend-mode: color-dodge;
+  opacity: .9;
+  transition: opacity 20ms linear;
+  will-change: opacity;
   pointer-events: none;
 }
 
