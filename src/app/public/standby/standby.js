@@ -315,7 +315,7 @@
     }
     return false;
   }
-  var blobsOf = [], shown = [1], R = [], cellOf = null, glyphs = [], NC = 0, CX = null, CY = null, CW = null, CH = null, lit = null, free = null, stamped = null, moving = null, buckets = null, BW = 0, BH = 0, BS = 32, clock = 0;
+  var blobsOf = [], shown = [1], R = [], cellOf = null, glyphs = [], NC = 0, CX = null, CY = null, CW = null, CH = null, lit = null, free = null, fab = null, fb = [], stamped = null, moving = null, buckets = null, BW = 0, BH = 0, BS = 32, clock = 0;
   var heads = [], paths = [], hx = null, spots = [];
   var sym = null, yx = null, until = null, owner = null, mark = null, stamps = [], stampId = 0, pass = 0;
 
@@ -429,7 +429,7 @@
       if (bx0 < x0[t]) x0[t] = bx0; if (by0 < y0[t]) y0[t] = by0; if (bx1 > x1[t]) x1[t] = bx1; if (by1 > y1[t]) y1[t] = by1;
       if (fab) fabric[t] = 1;
     });
-    var X = [], Y = [], Wd = [], Hg = [], mv = [];
+    var X = [], Y = [], Wd = [], Hg = [], mv = []; fb = [];
     cellOf = new Int32Array(N).fill(-1);
     BW = Math.ceil(W / BS); BH = Math.ceil(H / BS); buckets = [];
     for (i = 0; i < BW * BH; i++) buckets.push([]);
@@ -440,13 +440,14 @@
       var id = X.length;
       X.push(a0); Y.push(b0); Wd.push(a1 - a0); Hg.push(b1 - b0);
       cellOf[t] = id;
+      fb.push(fabric[t]);
       mv.push(!fabric[t] && Math.random() > HOLD[surface((x0[t] + x1[t]) / 2, (y0[t] + y1[t]) / 2)] ? 1 : 0);
       for (var by = Math.max(0, Math.floor(y0[t] / BS)); by <= Math.min(BH - 1, Math.floor(y1[t] / BS)); by++)
         for (var bx = Math.max(0, Math.floor(x0[t] / BS)); bx <= Math.min(BW - 1, Math.floor(x1[t] / BS)); bx++) buckets[by * BW + bx].push(id);
     }
     NC = X.length;
     CX = new Int32Array(X); CY = new Int32Array(Y); CW = new Int32Array(Wd); CH = new Int32Array(Hg);
-    lit = new Uint8Array(NC); free = new Uint8Array(mv); stamped = new Float32Array(NC).fill(-9);
+    lit = new Uint8Array(NC); free = new Uint8Array(mv); fab = new Uint8Array(fb); stamped = new Float32Array(NC).fill(-9);
     until = new Float32Array(NC); owner = new Int32Array(NC).fill(-1); mark = new Int32Array(NC); stamps = [];
     moving = [];
     for (i = 0; i < NC; i++) if (mv[i]) moving.push(i);
@@ -542,16 +543,43 @@
   // A large streak's head leaves one symbol across the columns beneath it: the cells there go dark and stay
   // dark under it, and one of the hall's symbols shows over them all at twice the size, drawn with the heads.
   // It goes as one when its time is up
-  function leaveBig(h, x, y, w, t) {
-    var cells = [], ok = true, n;
-    under(x, y, x + w, y + t, function (i) { if (!free[i]) ok = false; cells.push(i); });
-    if (!ok || !cells.length || !spots.length) return;
+  function leaveBig(h, x, y, w, t, letter) {
+    var cells = [], ok = true, n, keep = [];
+    // A large symbol gives way to a letter, never a letter to a large symbol
+    under(x, y, x + w, y + t, function (i) { if (!letter && (!free[i] || (lit[i] === 4 && worded[owner[i]]))) ok = false; cells.push(i); });
+    if (!ok || !cells.length || !spots.length) return false;
+    // A letter leaves its own word's other letters be
+    if (letter) cells = cells.filter(function (i) { return lit[i] !== 4 || worded[owner[i]] !== h.ends; });
     for (n = 0; n < cells.length; n++) if (lit[cells[n]] === 4) lapse(owner[cells[n]]);
-    for (n = 0; n < cells.length; n++) set(cells[n], 0);
-    var from = spots[Math.floor(Math.random() * spots.length)], k = Math.min(w * dens / from[2], t * dens / from[3]) * 0.9, dw = from[2] * k, dh = from[3] * k;
-    var st = { id: ++stampId, g: from, x: (x + w / 2) * dens - dw / 2, y: (y + t / 2) * dens - dh / 2, w: dw, h: dh, until: clock + h.life * rand(0.85, 1.15), cells: cells };
+    // Under a word's letter the symbols that never change go dark too, and come back when it goes
+    for (n = 0; n < cells.length; n++) { if (!free[cells[n]]) keep.push(cells[n], lit[cells[n]]); set(cells[n], 0); }
+    var from = letter || spots[Math.floor(Math.random() * spots.length)], k = Math.min(w * dens / from[2], t * dens / from[3]) * 0.9, dw = from[2] * k, dh = from[3] * k;
+    var st = { id: ++stampId, g: from, x: (x + w / 2) * dens - dw / 2, y: (y + t / 2) * dens - dh / 2, w: dw, h: dh, until: clock + h.life * rand(0.85, 1.15), cells: cells, keep: keep };
+    // A letter lies on its wall: its level lines run to the vanishing point. A word goes out from its first
+    // letter, a letter at a time
+    if (letter) { st.lean = (y + t / 2 - cy) / (x + w / 2 - cx); st.until = h.ends + h.n * 0.3; worded[st.id] = h.ends; }
     stamps.push(st); h.stamp = st;
     for (n = 0; n < cells.length; n++) { lit[cells[n]] = 4; owner[cells[n]] = st.id; stamped[cells[n]] = clock; }
+    return true;
+  }
+
+  // Now and then a large streak on a wall spells one of neon1's words down its column, a letter to a place,
+  // in the sign's pale light. The letters go as the symbols do, each when its time is up. LETTERS holds each
+  // letter twice, as the tones canvas holds the symbols: at a head, and after
+  var WORDS = ["NEON1", "1NEON", "SOFTWARE", "WORKFLOW", "CLOUD", "DEVOPS", "AI", "MODERNIZE", "NETWORKS", "DEVICES", "SECURITY", "SUPPORT"], WORDY = 0.3;
+  var letters = null, LETTER = {}, worded = {};
+  function spell() {
+    var all = "", n, c;
+    for (n = 0; n < WORDS.length; n++) for (c = 0; c < WORDS[n].length; c++) if (all.indexOf(WORDS[n][c]) < 0) all += WORDS[n][c];
+    letters = document.createElement("canvas"); letters.width = all.length * TILE; letters.height = 2 * TILE;
+    var t = letters.getContext("2d");
+    t.fillStyle = "#000"; t.fillRect(0, 0, letters.width, letters.height);
+    t.font = "600 " + Math.round(TILE * 0.78) + "px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"; t.textAlign = "center"; t.textBaseline = "middle";
+    for (n = 0; n < all.length; n++) {
+      t.fillStyle = "#fff"; t.fillText(all[n], n * TILE + TILE * 0.3, TILE * 0.52);
+      t.fillStyle = "#5fd6a0"; t.fillText(all[n], n * TILE + TILE * 0.3, TILE * 1.52);
+      LETTER[all[n]] = [0, 0, TILE * 0.6, TILE, n * TILE, 0, TILE * 0.6, TILE];
+    }
   }
   // A large symbol's time is up
   function lapse(id) {
@@ -559,7 +587,8 @@
       var s = stamps[n];
       if (s.id !== id) continue;
       for (var m = 0; m < s.cells.length; m++) if (owner[s.cells[m]] === id) { lit[s.cells[m]] = 0; owner[s.cells[m]] = -1; }
-      s.gone = true;
+      for (m = 0; m < s.keep.length; m += 2) if (!lit[s.keep[m]]) set(s.keep[m], s.keep[m + 1]);
+      s.gone = true; delete worded[id];
       stamps.splice(n, 1);
       return;
     }
@@ -576,6 +605,12 @@
       h.x = cx + side * d; h.top = Math.max(0, cy - HC * d / a); h.bottom = Math.min(H, cy + HF * d / a);
       h.y = h.was = rand(h.top, h.bottom); h.dir = down ? 1 : -1;
       h.v = RUN * rand(0.7, 1.4) * h.size * 1.2 / (big ? 2 : 1); h.left = rand(8, 46) * h.size * 1.2 / (big ? 2 : 1);
+      var room = Math.floor((h.bottom - h.top) / h.size), word = WORDS[Math.floor(Math.random() * WORDS.length)];
+      if (big && letters && Math.random() < WORDY && room > (word.length + 1) * 1.1) {
+        h.size *= 1.1; room = Math.floor((h.bottom - h.top) / h.size);
+        h.word = word; h.n = 0; h.dir = 1; h.ends = clock + rand(6, 11); h.v = RUN * 0.55 * h.size; h.left = 1e9;
+        h.y = h.was = h.top + (Math.floor(rand(0, Math.max(1, room - word.length))) + 0.01) * h.size;
+      }
     } else {
       h.plane = r < 0.95 ? HF : -HC; h.X = rand(-AL, AR); h.z = rand(0.22, 0.95); h.dir = down ? -1 : 1;
       h.rate = RUN * rand(0.7, 1.4) * 0.0204; h.left = rand(8, 40);
@@ -609,7 +644,11 @@
         else if (!h.big) leave(h, h.x - h.size * 0.25, Math.min(h.was, h.y), h.x + h.size * 0.25, Math.max(h.was, h.y));
         else {
           var slot = Math.floor((h.y - h.top) / h.size);
-          if (slot !== h.slot) { h.slot = slot; leaveBig(h, h.x - h.size / 2, h.top + slot * h.size, h.size, h.size); }
+          if (slot !== h.slot) {
+            h.slot = slot;
+            if (!h.word) leaveBig(h, h.x - h.size / 2, h.top + slot * h.size, h.size, h.size);
+            else if (h.n >= h.word.length || !leaveBig(h, h.x - h.size / 2, h.top + slot * h.size, h.size, h.size, LETTER[h.word[h.n++]])) h.left = 0;
+          }
         }
       }
       if (h.left <= 0 || h.x < -20 || h.x > W + 20 || h.y < -20 || h.y > H + 20) heads[i] = streak();
@@ -639,6 +678,11 @@
     at(0, 0); at(0.28 * p, 1); at(0.8 * p, 1);
     for (var j = 0; p + j * cell < len && j < TRAIL.length; j++) { at(p + j * cell + 0.5, TRAIL[j]); at(Math.min(len, p + (j + 1) * cell) - 0.5, TRAIL[j]); }
   }
+  function letter(s, row) {
+    hx.setTransform(1, s.lean, 0, 1, s.x + s.w / 2, s.y + s.h / 2);
+    hx.drawImage(letters, s.g[4], s.g[5] + row, s.g[6], s.g[7], -s.w / 2, -s.h / 2, s.w, s.h);
+    hx.setTransform(1, 0, 0, 1, 0, 0);
+  }
   function glide() {
     hx.setTransform(1, 0, 0, 1, 0, 0); hx.clearRect(0, 0, headCv.width, headCv.height);
     if (!have[1]) return;
@@ -663,10 +707,10 @@
     }
     // The large symbols, each as long as it lives, and the one at a large streak's head pale
     hx.globalCompositeOperation = "lighter"; hx.globalAlpha = 1;
-    for (i = 0; i < stamps.length; i++) { s = stamps[i]; hx.drawImage(tones, s.g[4], s.g[5] + 16 * TILE, s.g[6], s.g[7], s.x, s.y, s.w, s.h); }
+    for (i = 0; i < stamps.length; i++) { s = stamps[i]; if (s.lean === undefined) hx.drawImage(tones, s.g[4], s.g[5] + 16 * TILE, s.g[6], s.g[7], s.x, s.y, s.w, s.h); else letter(s, TILE); }
     for (i = 0; i < heads.length; i++) {
       s = heads[i].big && heads[i].stamp;
-      if (s && !s.gone) hx.drawImage(tones, s.g[4], s.g[5], s.g[6], s.g[7], s.x, s.y, s.w, s.h);
+      if (s && !s.gone) { if (s.lean === undefined) hx.drawImage(tones, s.g[4], s.g[5], s.g[6], s.g[7], s.x, s.y, s.w, s.h); else letter(s, 0); }
     }
     // The duct's and the wires' columns: each place's symbol, turned to the path, the one at each head pale
     for (i = 0; i < paths.length; i++) {
@@ -814,7 +858,7 @@
     };
     still.onload = function () {
       ready = true;
-      if (!reduce) blobsOf[0] = shapes(still, true);
+      if (!reduce) { blobsOf[0] = shapes(still, true); spell(); }
       fit();
       // The code starts once the hall with nothing hanging in it is in
       var wide = new Image(), done = function () {
