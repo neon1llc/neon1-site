@@ -25,7 +25,7 @@ body {
 }
 
 /* The hall, the sign's light on it, and the heads of the code's streaks fill the viewport; their scale follows the screen, so a wider or taller viewport shows more of the hall */
-#hall, #light, #heads {
+#hall, #light, #heads, #glow {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -43,8 +43,9 @@ body {
   pointer-events: none;
 }
 
-/* The streaks' heads add their light to the hall under them */
-#heads {
+/* The streaks' heads add their light to the hall under them. Their glow is the same picture, small and
+   stretched back over them, so it is soft */
+#heads, #glow {
   mix-blend-mode: screen;
   mix-blend-mode: plus-lighter;
   pointer-events: none;
