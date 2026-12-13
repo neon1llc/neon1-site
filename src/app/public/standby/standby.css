@@ -24,24 +24,41 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The hall and the sign's light on it fill the viewport; their scale follows the screen, so a wider or taller viewport shows more of the hall */
-#hall, #light {
+/* The hall's layers fill the viewport; their scale follows the screen, so a wider or taller viewport shows more of the hall */
+#hall, #shade, #rain, #light, #tint {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+  pointer-events: none;
 }
 
-/* The light layer adds to the hall under it; it dims a little as the eighth tube drops out */
-#light {
-  mix-blend-mode: screen;
-  mix-blend-mode: plus-lighter;
+/* The film: four seconds of the hall, placed and sized by the script, its top and bottom edges fading into the hall drawn around it */
+#film {
+  position: absolute;
+  display: block;
+  object-fit: fill;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+}
+
+/* The code: the film is held back a little between glyphs, and each glyph lifts the film's own light where it falls */
+#shade { mix-blend-mode: multiply; opacity: .4; }
+#rain { mix-blend-mode: color-dodge; opacity: .9; }
+
+/* The vine across the doorway, held back to the level of the wires at the hall's corner; placed by the script */
+#vine { position: absolute; display: block; opacity: .72; pointer-events: none; }
+
+/* The light layers: one brightens the hall under it, one adds the sign's green; both dim a little as the eighth tube drops out */
+#light, #tint {
   opacity: .9;
   transition: opacity 20ms linear;
   will-change: opacity;
-  pointer-events: none;
 }
+#light { mix-blend-mode: color-dodge; }
+#tint { mix-blend-mode: screen; mix-blend-mode: plus-lighter; }
 
 /* The mark's box is 55.6 by 57.6 units; every layer sits on it. Glow spills past it */
 .layer {
