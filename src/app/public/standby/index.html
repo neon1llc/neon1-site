@@ -12,10 +12,8 @@
 <link rel="stylesheet" href="/standby/standby.css">
 </head>
 <body>
-<!-- The hall around the film, drawn by the script from the film's own frames -->
-<canvas id="hall" aria-hidden="true"></canvas>
-<!-- The film itself, at the middle of the hall; the picture is its first frame, shown until it plays -->
-<video id="film" muted loop playsinline preload="auto" poster="/standby/hall.webp" aria-hidden="true" tabindex="-1"></video>
+<!-- The hall: four seconds of film, placed by the script; a still frame of it shows until it plays -->
+<video id="film" muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
 <!-- The sign's light on the hall's surfaces, its own layer so it follows the flicker -->
 <canvas id="light" aria-hidden="true"></canvas>
 <!-- Seven steady tubes: light spilled around them, bloom, glass, gas, and a soft hot core -->

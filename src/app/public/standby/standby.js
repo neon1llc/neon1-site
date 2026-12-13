@@ -25,17 +25,16 @@
 
   // --- The hall ---
 
-  var cv = document.getElementById("hall"), lightCv = document.getElementById("light");
-  var g = cv && cv.getContext ? cv.getContext("2d") : null, gl = lightCv && g ? lightCv.getContext("2d") : null;
+  var lightCv = document.getElementById("light"), film = document.getElementById("film");
+  var gl = lightCv && lightCv.getContext ? lightCv.getContext("2d") : null;
   var W = 0, H = 0, U = 0, cx = 0, cy = 0;
-  var BG = "#040806";
-  // The hall is four seconds of the film, FW by FH, played in a loop: a video, with one frame of it as a
-  // picture for until the video plays, and for where it never does. The film is cut into lanes along the
-  // code's fall, each lane started at its own moment, so no two restart together. (VX, VY) is the picture's
-  // vanishing point, where the sign hangs: it sits at the center of the viewport, and the picture's height
-  // is U on screen
-  var FW = 1862, FH = 774, VX = 953, VY = 331;
-  var film = document.getElementById("film"), still = new Image(), ready = false, playing = false, cell = null, cellX = null, raw = null, rawX = null;
+  // The hall is four seconds of the film played in a loop: a video, with one frame of it as a picture for
+  // until the video plays, and for where it never does. The film's own picture is FH high, which is U on
+  // screen. Past its edges the hall carries on, built from the film's own code: floor and ceiling toward the
+  // viewer, walls up, down, and nearer. All of it is cut into lanes along the code's fall, each lane started
+  // at its own moment, so no two restart together. There are two cuts of it, one for a view taller than
+  // wide and one for the rest; each has the vanishing point, where the sign hangs, at its center
+  var FH = 774, CUTS = { tall: ["/standby/hall-tall", 1032, 2160], wide: ["/standby/hall-wide", 2560, 1032] }, cut = "";
   // The same hall as a box, measured from the picture, for working out where the sign's light falls. Units are
   // U; the origin is the vanishing point; depth 1 is the far doorway.
   //   HF, HC     floor and ceiling distance from eye level
@@ -93,29 +92,6 @@
         mx.globalAlpha = al; mx.fillRect(dx, top + hh * i / n, stepPx + 0.6, hh / n + 0.5);
       }
     }
-  }
-
-  // The film shows at its own place, as itself. Around it the hall carries on: the same frame drawn larger
-  // about its vanishing point, where lines that run to that point stay on themselves and upright code stays
-  // upright, so the larger copies carry the floor, the ceiling, and the near walls on past the picture's
-  // edges, nearer and coarser, as they would be. The picture's top and bottom edges fade into them. The
-  // copies are coarse, so they are drawn at half size and every other frame
-  var HALF = 0.5;
-  function draw() {
-    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
-    g.fillStyle = BG; g.fillRect(0, 0, W, H);
-    if (!ready && !playing) return;
-    var k = U / FH;
-    var put = function (from, m, alpha) {
-      g.globalAlpha = alpha;
-      g.drawImage(from, cx - VX * k * m, cy - VY * k * m, FW * k * m, FH * k * m);
-    };
-    // The frame is taken from the film once, then again with its top and bottom edges faded
-    rawX.drawImage(playing ? film : still, 0, 0, raw.width, raw.height);
-    cellX.globalCompositeOperation = "copy"; cellX.drawImage(raw, 0, 0);
-    cellX.globalCompositeOperation = "destination-in"; cellX.fillStyle = cell.fade; cellX.fillRect(0, 0, cell.width, cell.height);
-    put(raw, 5.4, 0.7); put(cell, 3.1, 0.8); put(cell, 1.75, 0.9);
-    g.globalAlpha = 1;
   }
 
   // The sign's light is a layer over the hall that brightens what is under it, so the code in its reach
@@ -187,56 +163,36 @@
   function fit() {
     var s = markSize();
     document.body.style.setProperty("--s", s + "px");
-    if (!g) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight; cx = W / 2; cy = H / 2;
     U = s / SIGN;
-    cv.width = Math.round(W * dpr * HALF); cv.height = Math.round(H * dpr * HALF);
-    g.setTransform(dpr * HALF, 0, 0, dpr * HALF, 0, 0);
-    // The film's place: its vanishing point at the center of the view
     if (film) {
-      var k = U / FH;
-      film.style.left = (cx - VX * k) + "px"; film.style.top = (cy - VY * k) + "px";
-      film.style.width = FW * k + "px"; film.style.height = FH * k + "px";
+      // The cut for this view, placed with its center at the view's
+      var want = W < H ? "tall" : "wide", c = CUTS[want], k = U / FH;
+      film.style.left = (cx - c[1] * k / 2) + "px"; film.style.top = (cy - c[2] * k / 2) + "px";
+      film.style.width = c[1] * k + "px"; film.style.height = c[2] * k + "px";
+      if (want !== cut) {
+        cut = want;
+        film.poster = c[0] + ".webp";
+        if (!reduce) { film.src = c[0] + ".mp4"; roll(); }
+      }
     }
     if (gl) { lightCv.width = Math.round(W * dpr); lightCv.height = Math.round(H * dpr); gl.setTransform(dpr, 0, 0, dpr, 0, 0); reachMap(); light(); }
-    draw();
   }
 
-  var last = -1, frame = 0;
-  // The hall around the film is redrawn at every other frame of it
-  var STEP = 2 / 24;
-  function loop() {
-    frame = requestAnimationFrame(loop);
-    var t = film.currentTime;
-    if (t >= last && t - last < STEP) return;
-    last = t;
-    draw();
+  // A device that will not start a video by itself (an iPhone saving power) shows the picture, and starts
+  // the video at the first touch
+  var waiting = false;
+  function roll() {
+    var p = film.play();
+    if (p && p.catch) p.catch(function () {
+      if (waiting) return;
+      waiting = true;
+      var again = function () { waiting = false; document.removeEventListener("pointerdown", again); document.removeEventListener("keydown", again); roll(); };
+      document.addEventListener("pointerdown", again); document.addEventListener("keydown", again);
+    });
   }
 
-  if (g) {
-    raw = document.createElement("canvas"); raw.width = FW / 2; raw.height = FH / 2; rawX = raw.getContext("2d");
-    cell = document.createElement("canvas"); cell.width = raw.width; cell.height = raw.height;
-    cellX = cell.getContext("2d");
-    cell.fade = cellX.createLinearGradient(0, 0, 0, cell.height);
-    cell.fade.addColorStop(0, "rgba(0,0,0,0)"); cell.fade.addColorStop(0.12, "#000"); cell.fade.addColorStop(0.88, "#000"); cell.fade.addColorStop(1, "rgba(0,0,0,0)");
-    still.onload = function () { ready = true; draw(); };
-    still.src = "/standby/hall.webp";
-    if (film && !reduce) {
-      // Phones take the smaller film
-      film.src = coarse ? "/standby/hall-s.mp4" : "/standby/hall.mp4";
-      film.addEventListener("playing", function () { if (!playing) { playing = true; frame = requestAnimationFrame(loop); } });
-      // A device that will not start a video by itself (an iPhone saving power) starts it at the first touch
-      var start = function () {
-        var p = film.play();
-        if (p && p.catch) p.catch(function () {
-          var again = function () { document.removeEventListener("pointerdown", again); document.removeEventListener("keydown", again); start(); };
-          document.addEventListener("pointerdown", again); document.addEventListener("keydown", again);
-        });
-      };
-      start();
-    }
-  }
   fit();
   window.addEventListener("resize", fit);
   window.addEventListener("orientationchange", function () { setTimeout(fit, 60); });

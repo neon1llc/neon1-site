@@ -24,23 +24,21 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The hall and the sign's light on it fill the viewport; their scale follows the screen, so a wider or taller viewport shows more of the hall */
-#hall, #light {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-/* The film: four seconds of the hall, placed and sized by the script, its top and bottom edges fading into the hall drawn around it */
+/* The film: four seconds of the hall, placed and sized by the script so its scale follows the screen; a wider or taller viewport shows more of it */
 #film {
   position: absolute;
   display: block;
   object-fit: fill;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+}
+
+/* The sign's light on the hall fills the viewport */
+#light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 /* The light layer brightens the hall under it; it dims a little as the eighth tube drops out */
