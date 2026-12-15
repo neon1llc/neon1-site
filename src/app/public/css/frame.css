@@ -174,6 +174,8 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .links a { white-space: nowrap; justify-content: center; text-align: center; }
 .links a:not(.btn), .links .note { padding: var(--sp-2) var(--sp-3); color: var(--muted); font: var(--fs-sm) var(--mono); text-decoration: none; }
 .links a:not(.btn):hover { color: var(--neon); }
+.links a:not(.btn) { transition: color var(--menu-t-row, .18s) var(--ease); }
+@media (prefers-reduced-motion: reduce) { .links a:not(.btn), .menu a { transition: none; } }
 .links .btn { min-height: 36px; padding: var(--sp-2) var(--sp-4); margin-left: var(--sp-2); font-size: var(--fs-sm); border-radius: var(--glass-r); }
 /* 1NEON: quieter than book a call, with the portal's rings */
 .links .portal { color: var(--neon); border-color: var(--line); background: transparent; }
@@ -292,20 +294,28 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .menu { position: fixed; inset: 0 auto auto 0; z-index: 7; display: grid; box-sizing: border-box; block-size: 100dvh; inline-size: 100%; overflow-y: auto; overscroll-behavior: contain;
   padding: calc(64px + env(safe-area-inset-top)) 16px calc(clamp(16px, 5dvh, 48px) + env(safe-area-inset-bottom)); background: rgb(13,2,8); } /* opaque, with no backdrop blur to redraw under every frame of the fade */
 .menu[hidden] { display: none; }
-/* Opening fades the overlay in and lifts the links a little; closing fades it out (js/frame.js waits) */
-.menu:not([hidden]) { animation: menu-in .28s cubic-bezier(.28,.11,.32,1) both; }
-.menu:not([hidden]) ul { animation: menu-rise .36s cubic-bezier(.28,.11,.32,1) both; }
-.menu.closing { animation: menu-out .22s cubic-bezier(.4,0,1,1) both; pointer-events: none; }
+/* Opening fades the overlay in, then each link takes its place in a short stagger; the divider rules draw out from the middle. Closing fades the
+ * whole overlay out, a little quicker (js/frame.js waits). One curve (--ease) and these lengths, the same tokens 1NEON's menu uses.
+ * The > and arrows beside a link never move on their own: they travel with the label, so they read as part of it */
+:root { --menu-t: 220ms; --menu-t-out: 180ms; --menu-t-row: 180ms; --menu-step: 16ms; --menu-shift: 8px; }
+.menu:not([hidden]) { animation: menu-in var(--menu-t) var(--ease) both; }
+.menu:not([hidden]) li { animation: menu-rise var(--menu-t-row) var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 8) * var(--menu-step)); }
+.menu:not([hidden]) :is(.m-first, .m-split)::before { transform-origin: center; animation: menu-rule var(--menu-t-row) var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 8) * var(--menu-step)); }
+.menu.closing { animation: menu-out var(--menu-t-out) var(--ease) both; pointer-events: none; }
+.menu li:nth-child(1) { --i: 1; } .menu li:nth-child(2) { --i: 2; } .menu li:nth-child(3) { --i: 3; } .menu li:nth-child(4) { --i: 4; } .menu li:nth-child(5) { --i: 5; }
+.menu li:nth-child(6) { --i: 6; } .menu li:nth-child(7) { --i: 7; } .menu li:nth-child(8) { --i: 8; } .menu li:nth-child(9) { --i: 9; }
 @keyframes menu-in { from { opacity: 0; } }
-@keyframes menu-rise { from { transform: translateY(10px); opacity: 0; } }
+@keyframes menu-rise { from { transform: translateY(var(--menu-shift)); opacity: 0; } }
+@keyframes menu-rule { from { transform: scaleX(0); } }
 @keyframes menu-out { to { opacity: 0; } }
 /* Once the entrance has played, js/frame.js marks the menu .shown and the animations are dropped: a screenshot or any restyle
- * would otherwise restart them at their first frame, and the links, held at opacity 0, vanish from the picture */
-.menu.shown:not(.closing), .menu.shown ul { animation: none; }
-@media (prefers-reduced-motion: reduce) { .menu:not([hidden]), .menu:not([hidden]) ul, .menu.closing { animation: none; } }
+ * would otherwise restart them at their first frame */
+.menu.shown:not(.closing), .menu.shown li, .menu.shown :is(.m-first, .m-split)::before { animation: none; }
+/* Less motion: nothing moves or fades, the menu is simply there */
+@media (prefers-reduced-motion: reduce) { .menu:not([hidden]), .menu:not([hidden]) li, .menu:not([hidden]) :is(.m-first, .m-split)::before, .menu.closing { animation: none; } }
 .menu ul { list-style: none; margin: auto; padding: 0; display: grid; gap: 18px; text-align: center; }
 /* Menu links in the logo's neon, glowing brighter under a finger or focus */
-.menu a { font: 500 clamp(24px, 4vw, 40px) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); text-decoration: none; transition: color .2s, text-shadow .2s; }
+.menu a { font: 500 clamp(24px, 4vw, 40px) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); text-decoration: none; transition: color var(--menu-t-row, .18s) var(--ease), text-shadow var(--menu-t-row, .18s) var(--ease); }
 /* The menu's items say where they go: a section of the home page takes the > its heading has (the heading's own accent, so it
    follows the theme), a page elsewhere on neon1 the shared right arrow in the text's color, another site the outbound arrow */
 .menu a { display: inline-flex; align-items: baseline; justify-content: center; }

@@ -126,8 +126,8 @@
     if (open) menu.querySelector("a").focus(); else if (restore) menuBtn.focus({ preventScroll: true });
   }
   if (menu && menuBtn) {
-    // The entrance is over: drop its animations so a screenshot or restyle can't replay them from the first frame
-    menu.querySelector("ul").addEventListener("animationend", () => { if (!menu.hidden && !menu.classList.contains("closing")) menu.classList.add("shown"); });
+    // The last link has arrived: drop the entrance animations so a screenshot or restyle can't replay them from the first frame
+    menu.addEventListener("animationend", (e) => { if (e.target === menu.querySelector("li:last-child") && !menu.hidden && !menu.classList.contains("closing")) menu.classList.add("shown"); });
     menuBtn.addEventListener("click", () => setMenu(menu.hidden));
     menu.addEventListener("click", (e) => {
       const a = e.target.closest("a");
