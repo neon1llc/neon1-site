@@ -646,11 +646,19 @@
     follow();
     if (caseCard(location.hash)) return; // the card's own entry: the rail shows it
     const m = spotNow(), i = m ? (m.v ? views.findIndex((v) => v.id === m.v) : m.i) : -1;
-    if (i < 0) return;
+    if (i < 0) { toHash(); return; }
     // Already there (a browser that restored it, or a stray popstate): a settle of no distance would never finish
     const to = Math.min(range(i)[0] + m.dy, maxY());
     if (Math.abs(scrollY - to) > 2) goTo(i, { y: to });
   });
+  // An entry left before its spot was stored (Back pressed while the link's own scroll was still playing) has no memory, and the page
+  // keeps scrolling by hand, so Forward to it stayed at the top in WebKit: the address names the section, so the view's top is the spot
+  const toHash = () => {
+    const el = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)).split("?")[0]);
+    const j = views.indexOf(el && el.closest ? el.closest(".view") : null);
+    if (j > 0 && indexAt(scrollY) !== j) goTo(j, { link: true });
+  };
+  addEventListener("hashchange", () => { if (!spotNow()) toHash(); });
   // A section link clears the entry's memory (below), so the next rest saves again even at an unchanged spot
   forgetSaved = () => { lastSaved = ""; lastSavedY = NaN; clearTimeout(rememberTimer); rememberTimer = setTimeout(remember, 700); };
 
