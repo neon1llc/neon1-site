@@ -119,32 +119,36 @@
 :root[data-site-style="matrix"] .pitch { display: none; }
 :root[data-site-style="sentinel"] .landing-line { display: none; }
 /* Without JavaScript the page carries no look (js/theme.js sets it), so the pitch is laid out plainly: the buttons apart, and each service's name above its line */
-:root:not([data-site-style]) .pitch-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0 0 14px; }
+:root:not([data-site-style]) .pitch-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0; }
 :root:not([data-site-style]) .pitch-actions .btn { margin: 0; text-decoration: none; }
+:root:not([data-site-style]) .pitch-actions a.btn.ext { color: #00FF41; font-weight: 500; }
 :root:not([data-site-style]) .landing-line { display: none; }
-/* The reach line keeps its gaps, and its links read on the dark ground (the brand green is for the light one). The rain's buttons do nothing without a script */
-:root:not([data-site-style]) .pitch-reach { margin: 0 0 var(--sp-5); font-size: var(--fs-ui); color: var(--muted); }
-:root:not([data-site-style]) .pitch-reach .reach-lead { margin-right: .7em; }
-:root:not([data-site-style]) .pitch-reach .sep { margin: 0 .5em; }
+/* The three ways in keep their gaps, and read on the dark ground (the brand green is for the light one). The rain's buttons do nothing without a script */
+:root:not([data-site-style]) .pitch-reach { margin: var(--sp-4) 0 var(--sp-5); font-size: var(--fs-ui); color: var(--muted); }
 :root:not([data-site-style]) .pitch-reach a { color: var(--glow); }
 :root:not([data-site-style]) .rainctl { display: none; }
-:root[data-site-style="sentinel"] .hero { display: flex; align-items: center; justify-content: center; text-align: left; padding: 88px max(24px, env(safe-area-inset-left)) clamp(28px, 5vh, 56px); }
-/* The same room under the first screen as under every other view, so the pitch clears a phone's toolbar and Neo's launcher */
-@media (pointer: coarse) { :root[data-site-style="sentinel"] .hero { padding-bottom: calc(clamp(28px, 5vh, 56px) + 72px); } }
+/* The block is centered in the first screen: the room from the bar to the block and from the block to the bottom of the small viewport (js/viewport.js holds it at the small
+ * viewport's height on a phone, so its toolbars never move the block; 100svh until it runs) are equal, because the same --hero-gap sits at both ends of the space the bar leaves. 64px is the bar's height */
+:root[data-site-style="sentinel"] .hero { --hero-gap: clamp(28px, 5vh, 56px); box-sizing: border-box; min-height: var(--vh, 100svh); display: flex; align-items: center; justify-content: center; text-align: left; padding: calc(64px + env(safe-area-inset-top, 0px) + var(--hero-gap)) max(24px, env(safe-area-inset-left)) var(--hero-gap); }
+/* The same gap clears a phone's toolbar and Neo's launcher at the bottom, so the top keeps it too */
+@media (pointer: coarse) { :root[data-site-style="sentinel"] .hero { --hero-gap: 64px; } }
 :root[data-site-style="sentinel"] .hero-pane { width: 100%; max-width: 1152px; padding: 0; display: flex; flex-direction: column; align-items: flex-start; }
 :root[data-site-style="sentinel"] .hero-pane .brand { margin: 0 0 var(--sp-4); font-size: var(--fs-3xl); }
 :root[data-site-style="sentinel"] .pitch-title { margin: 0 0 var(--sp-4); max-width: 15em; font: 600 clamp(34px, 5vw, 62px)/1.04 var(--sans); letter-spacing: -.028em; color: var(--ink); }
 :root[data-site-style="sentinel"] .pitch-lead { margin: 0 0 24px; max-width: 62ch; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.55; color: var(--ink-soft); }
-:root[data-site-style="sentinel"] .pitch-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 var(--sp-4); }
-:root[data-site-style="sentinel"] .pitch-actions .btn { margin: 0; text-decoration: none; }
-:root[data-site-style="sentinel"] .pitch-reach { margin: 0 0 clamp(24px, 4.5vh, 44px); font-size: var(--fs-ui); color: var(--muted-ink); }
-/* "reach by" in the report line's dull gray, then the ways in as outbound links */
-:root[data-site-style="sentinel"] .pitch-reach .reach-lead { margin-right: .7em; }
-:root[data-site-style="sentinel"] .pitch-reach .sep { margin: 0 .5em; }
+/* The booking button and the three ways in under it are one column: the words are centered as a group on the button's middle, whatever its width */
+:root[data-site-style="sentinel"] .pitch-cta { display: flex; flex-direction: column; align-items: stretch; width: fit-content; max-width: 100%; }
+:root[data-site-style="sentinel"] .pitch-actions { display: flex; margin: 0; }
+:root[data-site-style="sentinel"] .pitch-actions .btn { flex: 1 1 auto; justify-content: center; margin: 0; text-decoration: none; min-width: calc(var(--sp-7) * 5); }
+/* Book a call leaves for the booking page, so it ends in the outbound arrow; the button keeps its own weight and colors */
+:root[data-site-style="sentinel"] .pitch-actions a.btn.ext, :root[data-site-style="sentinel"] .pitch-actions a.btn.ext:hover { color: var(--paper); font-weight: 500; }
+:root[data-site-style="sentinel"] .pitch-reach { display: flex; justify-content: center; align-items: baseline; gap: var(--sp-6); margin: var(--sp-4) 0 0; font-size: var(--fs-ui); line-height: 1.5; color: var(--muted-ink); }
+/* Each word's tap area reaches 44px tall by an invisible box around it, so the words keep their place; the gap is wider than what the boxes add on both sides */
+:root[data-site-style="sentinel"] .pitch-reach a { position: relative; }
+:root[data-site-style="sentinel"] .pitch-reach a::before { content: ""; position: absolute; inset: -.9em -1em; }
 :root[data-site-style="sentinel"] .hero-pane .tagline { margin: var(--sp-5) 0 0; max-width: none; font-size: var(--fs-ui); text-align: left; }
 /* The slogan stays on the Matrix landing and in the footer; Sentinel's first screen stays the offer and the way in */
 :root[data-site-style="sentinel"] .hero-pane .tagline { display: none; }
 @media (max-width: 520px) {
-  :root[data-site-style="sentinel"] .hero { align-items: flex-start; padding-top: 88px; }
-  :root[data-site-style="sentinel"] .pitch-actions .btn { flex: 1 1 100%; justify-content: center; }
+  :root[data-site-style="sentinel"] .pitch-cta { width: 100%; }
 }

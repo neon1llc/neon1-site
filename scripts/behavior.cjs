@@ -402,8 +402,10 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
     expect(/independent engineering for cloud, AI, and business software/i.test(text), "the first screen doesn't say what neon1 is", text);
     expect((await p.locator(".pitch-proof").count()) === 0 && !/→|\d+ (min|hours|days)/.test(text), "the first screen shows figures; it carries none", text);
     expect((await p.locator('.pitch a[href^="mailto:hello@"]').count()) === 1, "the first screen has no email link");
-    // One button and email as text (the 12-05 plan); the call link lives in the bar, the contact section, and the footer
-    expect(!/book a call/i.test(text) && !/no account/i.test(text), "the first screen repeats the call link, or still says no account is needed", text);
+    // One way to book (the button, to the booking page), then Email, Portal, and Work as one group under it: no second call link, and no "no account" line
+    expect((await p.locator('.pitch a[href*="calendly.com"]').count()) === 1 && !/schedule/i.test(text) && !/no account/i.test(text), "the first screen has no single booking button, repeats it, or still says no account is needed", text);
+    expect((await p.locator(".pitch-reach a").allInnerTexts()).join("|") === "Email|Portal|Work", "the three ways in under the button are not Email, Portal, Work", await p.locator(".pitch-reach").innerText());
+    expect((await p.locator('.pitch-reach a[href="/1NEON/"]').count()) === 1 && (await p.locator('.pitch-reach a[href="#work"]').count()) === 1, "Portal and Work do not point at 1NEON and the work section");
     expect(!(await p.locator(".hero .tagline").isVisible()), "Sentinel's first screen still shows the slogan; it lives in the footer");
     expect(!(await p.locator("#rain").isVisible()), "Sentinel's first screen shows the rain");
     expect(!(await p.locator(".landing-line").isVisible()), "Sentinel's pitch is doubled by Matrix's quiet line");
@@ -423,6 +425,31 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
     expect(/1 is glad to be of service/.test(await p.locator(".hero").innerText()), "Matrix lost the slogan");
     expect(!matrix.errors.length, "page errors", matrix.errors);
   } finally { await matrix.context.close(); }
+});
+
+// Sentinel's first screen: the block sits equally far from the bar and from the bottom of the screen at phone widths, the three ways in
+// are evenly spaced and centered on the button, and each has a 44px tap area
+check("browser", "home: Sentinel's first screen is centered between the bar and the screen's foot, and its three links are even, centered, and 44px to tap", async () => {
+  for (const [width, height] of [[375, 667], [390, 844], [430, 932]]) {
+    const { page, context, errors } = await open({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true });
+    try {
+      await page.waitForLoadState("load");
+      const m = await page.evaluate(() => {
+        const rect = (e) => e.getBoundingClientRect();
+        const bar = rect(document.querySelector(".n1-bar")), pane = rect(document.querySelector(".hero-pane")), btn = rect(document.querySelector(".pitch-actions .btn"));
+        const links = [...document.querySelectorAll(".pitch-reach a")];
+        const boxes = links.map(rect);
+        return { above: pane.top - bar.bottom, below: innerHeight - pane.bottom,
+          gaps: boxes.slice(1).map((b, i) => b.left - boxes[i].right), center: (boxes[0].left + boxes[boxes.length - 1].right) / 2, buttonCenter: (btn.left + btn.right) / 2,
+          hit: links.map((a) => { const s = getComputedStyle(a, "::before"); return [parseFloat(s.width), parseFloat(s.height)]; }) };
+      });
+      expect(Math.abs(m.above - m.below) < 0.05, `${width}: the block is not centered between the bar and the screen's foot`, m);
+      expect(Math.abs(m.gaps[0] - m.gaps[1]) < 0.05, `${width}: the three links are not evenly spaced`, m.gaps);
+      expect(Math.abs(m.center - m.buttonCenter) < 0.05, `${width}: the links are not centered under the button`, m);
+      expect(m.hit.every(([w, h]) => w >= 44 && h >= 44), `${width}: a link's tap area is under 44px`, m.hit);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
 });
 
 check("browser", "home: the page rests wherever a scroll leaves it, nothing waits hidden, and the section index follows and links (motion, wide)", async () => {

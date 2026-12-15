@@ -183,7 +183,7 @@ async function main() {
     }
 
     // The buttons and the logo on the landing page
-    for (const [name, selector] of [["Discuss a project", ".hero a[href='#contact'], .hero a[data-view='contact']"], ["logo", ".n1-logo"]]) {
+    for (const [name, selector] of [look === "matrix" ? ["Discuss a project", ".hero .landing-line a[data-view='contact']"] : ["Work", ".hero .pitch-reach a[href='#work']"], ["logo", ".n1-logo"]]) {
       await check(`${tag}: ${name} from y=2600, Back, Forward`, async () => {
         const { context, page } = await session(engine, look);
         try {
