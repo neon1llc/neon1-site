@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 # Files that change nothing a visitor sees or a check reads
-DOCS = re.compile(r"^(README\.md|CHANGELOG\.md|LICENSE.*|\.gitignore|docs/.*|.*\.md)$")
+DOCS = re.compile(r"^(README\.md|CHANGELOG\.md|LICENSE.*|\.gitignore|docs/.*|design/.*|.*\.md)$")
 # The Knowledge Center and blog: generated pages, their styles and scripts. No home-page browser check reads them;
 # their PDFs are printed from them
 KC = re.compile(r"^(src/app/public/(knowledge|blog)/.*|src/app/public/css/knowledge\.css|src/app/public/js/(knowledge[\w-]*|blog-share)\.js"

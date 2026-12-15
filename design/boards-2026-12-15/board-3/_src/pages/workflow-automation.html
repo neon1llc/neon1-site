@@ -1,0 +1,196 @@
+<!--{"title":"Workflow automation · neon1","scene":"meadow","exp":0,"label":"Workflow automation","shell":"public"}-->
+<style>
+.hero.short{min-height:72vh;justify-content:flex-end}
+.detail{display:grid;gap:32px 48px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.detail h3{font-size:1rem;margin-bottom:.4em}
+.detail p,.detail li{color:var(--muted)}
+.detail ul{padding-left:1.1em}
+.mech{padding:0;overflow:hidden}
+.mech-head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line)}
+.mech-head h3{margin:0;font-size:1.05rem}
+.state{display:inline-flex;align-items:center;gap:8px;font:500 .85rem/1 var(--mono);color:var(--muted)}
+.state .dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.state[data-playing="true"] .dot{background:var(--ok);box-shadow:0 0 0 4px var(--ok-bg);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px transparent}}
+.mech-stage{padding:8px 12px 0}
+.mech-stage svg{display:block;width:100%;height:auto}
+.mech-stage .node rect{fill:var(--surface-2);stroke:var(--line-strong)}
+.mech-stage .node text{fill:var(--ink);font:500 14px var(--font)}
+.mech-stage .node .sub{fill:var(--muted);font:400 12px var(--font)}
+.mech-stage .node.hot rect{stroke:var(--accent);stroke-width:1.5}
+.mech-stage .node.out-ok rect{fill:var(--ok-bg)}
+.mech-stage .node.out-ex rect{fill:var(--warn-bg)}
+.mech-stage .path{fill:none;stroke:var(--line-strong);stroke-width:1.5;stroke-dasharray:4 5}
+.mech-stage .tok{fill:var(--accent)}
+.mech-stage .tag{fill:var(--accent);font:600 12px var(--mono)}
+.mech-foot{display:grid;gap:14px;padding:14px 22px 20px}
+.mech-caption{min-height:3.2em;margin:0}
+.mech-ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mech-ctrl .stepbtn{min-width:44px;padding:0;font-family:var(--mono)}
+.mech-ctrl .stepbtn[aria-current="step"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent)}
+.case-full dl{display:grid;grid-template-columns:7em 1fr;gap:12px 20px;margin:0}
+.case-full dt{color:var(--faint)}
+.case-full dd{margin:0}
+.cta-band{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}
+.cta-band p{margin:0;max-width:34em}
+@media (max-width:640px){.case-full dl{grid-template-columns:1fr;gap:2px}.case-full dd{margin-bottom:10px}}
+</style>
+<section class="hero short">
+  <div class="wrap">
+    <p class="eyebrow">{{pow:0}} · the scale of a person at a counter</p>
+    <h1>Workflow automation</h1>
+    <p class="lede">Integrate the systems you already use, automate business processes, and build software where standard products fall short.</p>
+    <div class="cta"><a class="btn primary" href="home.html#contact" data-exp="21">Discuss your systems</a><a class="btn" href="1neon-project.html">See a sample 1NEON project</a></div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="fit-h">
+  <div class="wrap">
+    <h2 id="fit-h" class="sr">Details</h2>
+    <div class="detail">
+      <div><h3>Suitable projects</h3><p>You already use capable systems, but a cross-system requirement needs engineering: incompatible identifiers, incomplete APIs, delayed updates, or a new customer-facing workflow.</p><p>A native connector or integration platform may be enough. That gets checked first.</p></div>
+      <div><h3>Deliverables</h3><ul><li>An integration map and data ownership rules</li><li>A working configuration or implementation</li><li>Exception handling and acceptance checks</li><li>Test evidence and a way to turn it off</li></ul></div>
+      <div><h3>Settled before implementation</h3><p>Vendor access, API terms, data quality, recurring costs, and who maintains it. Manual checks and spreadsheets stay where they serve the work.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="mech-h" style="padding-top:0">
+  <div class="wrap">
+    <div class="card mech" id="mech">
+      <div class="mech-head">
+        <h3 id="mech-h">One reconciliation, step by step</h3>
+        <span class="state" id="mech-state" data-playing="false" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="mech-state-text">Paused · step 1 of 4</span></span>
+      </div>
+      <div class="mech-stage" id="mech-stage" role="img" aria-label="Diagram: events from an online store, a point of sale, and inventory pass through an identifier map. Each is either reconciled once or sent to an exception queue."></div>
+      <div class="mech-foot">
+        <div class="bar" aria-hidden="true"><i id="mech-bar"></i></div>
+        <p class="mech-caption" id="mech-caption"></p>
+        <div class="mech-ctrl">
+          <button class="btn" type="button" id="mech-play" aria-pressed="false">Play</button>
+          <button class="btn stepbtn" type="button" data-step="0" aria-label="Step 1">1</button>
+          <button class="btn stepbtn" type="button" data-step="1" aria-label="Step 2">2</button>
+          <button class="btn stepbtn" type="button" data-step="2" aria-label="Step 3">3</button>
+          <button class="btn stepbtn" type="button" data-step="3" aria-label="Step 4">4</button>
+        </div>
+        <p class="small muted" style="margin:0">Illustrative events, not client data.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="case" aria-labelledby="case-h" style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head"><h2 id="case-h">Business operations integration and monitoring</h2><span class="chip plain">As neon1, my first client · 2025</span></div>
+    <div class="case-full">
+      <dl>
+        <dt>Problem</dt><dd>A small business's point-of-sale, order tracking, and cameras each had their own screen, and none showed the business as a whole.</dd>
+        <dt>Work</dt><dd>Each system stayed the record for what it does best. Their events come in through vendor APIs and webhooks to a small AWS middleware that keeps a history and ties them together. Wall tablets and an authenticated remote view show the state. It fails safe: if a vendor stops answering, the view says its data is stale.</dd>
+        <dt>Results</dt><dd>The owner deals with point-of-sale problems and mismatched orders much sooner than checking on site alone allowed. Author-reported, with no independently verified figure.</dd>
+        <dt>After</dt><dd>Managed remotely. Computer vision is next, starting with one event the owner wants to see.</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <div class="card cta-band">
+      <p>Describe the systems, where the work slows down, and who will own the result. Read <a href="kc-security-readiness.html" data-exp="-6">a Knowledge Center guide</a> first if that helps.</p>
+      <div class="cta" style="margin:0;display:flex;gap:10px;flex-wrap:wrap"><a class="btn primary" href="mailto:hello@neon1.tech">Email hello@neon1.tech</a><a class="btn out" href="https://calendly.com/1isgladtobeofservice/neon1-consultation" target="_blank" rel="noopener">Book a call</a></div>
+    </div>
+  </div>
+</section>
+<script>
+(() => {
+  const RM = matchMedia('(prefers-reduced-motion: reduce)');
+  const stage = document.getElementById('mech-stage');
+  const STEPS = [
+    { text: 'An order arrives from the online store, and a sale from the counter. Both map to one order and reconcile once.', from: ['store', 'pos'], to: 'ok', tag: 'Reconciled' },
+    { text: 'The store resends the same webhook. It matches the existing record, so no duplicate order is created.', from: ['store'], to: 'ok', tag: 'Duplicate ignored' },
+    { text: 'An unknown SKU arrives from inventory. Nothing guesses: it waits in the exception queue for a person.', from: ['inv'], to: 'ex', tag: 'Needs a person' },
+    { text: 'Daily totals are checked against each system before writes are turned on. Every event is reconciled once or queued.', from: ['store', 'pos', 'inv'], to: 'ok', tag: 'Totals match' },
+  ];
+  const L = {
+    h: { vb: [760, 300], store: [20, 30], pos: [20, 125], inv: [20, 220], map: [300, 115], ok: [570, 60], ex: [570, 180], w: 170, hgt: 56 },
+    v: { vb: [360, 470], store: [8, 10], pos: [124, 10], inv: [240, 10], map: [90, 190], ok: [8, 370], ex: [184, 370], w: 112, hgt: 64 },
+  };
+  const LABEL = { store: ['Online store', 'orders, refunds'], pos: ['Point of sale', 'counter sales'], inv: ['Inventory', 'SKUs, stock'], map: ['Identifier map', 'match and reconcile'], ok: ['Reconciled once', 'one record'], ex: ['Exception queue', 'a person decides'] };
+  let lay, step = 0, playing = false, t0 = 0, raf = 0, timer = 0;
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(n, a, p) { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+  function draw() {
+    const L0 = stage.clientWidth < 560 ? L.v : L.h; lay = L0;
+    stage.innerHTML = '';
+    const w = L0.w, h = L0.hgt, isV = L0 === L.v;
+    const mw = isV ? 180 : w;
+    const wOf = k => k === 'map' ? mw : (isV && (k === 'ok' || k === 'ex')) ? 168 : w;
+    const cx = k => L0[k][0] + wOf(k) / 2, cy = k => L0[k][1] + h / 2;
+    const svg = el('svg', { viewBox: `0 0 ${L0.vb[0]} ${L0.vb[1]}`, 'aria-hidden': 'true' }, stage);
+    const paths = {};
+    const mk = (a, b) => {
+      const x1 = isV ? cx(a) : L0[a][0] + wOf(a), y1 = isV ? L0[a][1] + h : cy(a);
+      const x2 = isV ? cx(b) : L0[b][0], y2 = isV ? L0[b][1] : cy(b);
+      const d = isV ? `M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}` : `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`;
+      paths[a + '-' + b] = el('path', { d, class: 'path' }, svg);
+    };
+    ['store', 'pos', 'inv'].forEach(k => mk(k, 'map')); mk('map', 'ok'); mk('map', 'ex');
+    for (const k of Object.keys(LABEL)) {
+      const g = el('g', { class: 'node' + (k === 'ok' ? ' out-ok' : k === 'ex' ? ' out-ex' : ''), 'data-k': k }, svg);
+      const ww = wOf(k);
+      el('rect', { x: L0[k][0], y: L0[k][1], width: ww, height: h, rx: 10 }, g);
+      const t = el('text', { x: L0[k][0] + 12, y: L0[k][1] + (isV ? 26 : 24) }, g); t.textContent = LABEL[k][0];
+      const s = el('text', { x: L0[k][0] + 12, y: L0[k][1] + (isV ? 46 : 42), class: 'sub' }, g); s.textContent = LABEL[k][1];
+    }
+    svg._paths = paths;
+    svg._tag = el('text', { class: 'tag', x: isV ? 8 : 570, y: isV ? 458 : 285 }, svg);
+    svg._toks = [0, 1, 2].map(() => el('circle', { r: 6, class: 'tok', opacity: 0 }, svg));
+    render(1);
+  }
+  function render(p) {
+    const svg = stage.querySelector('svg'); if (!svg) return;
+    const s = STEPS[step];
+    svg.querySelectorAll('.node').forEach(n => n.classList.toggle('hot', s.from.includes(n.dataset.k) || (p > .5 && n.dataset.k === s.to) || (p > .3 && p < .7 && n.dataset.k === 'map')));
+    svg._toks.forEach((c, i) => {
+      const src = s.from[i]; if (!src) { c.setAttribute('opacity', 0); return; }
+      const a = svg._paths[src + '-map'], b = svg._paths['map-' + s.to];
+      let pt;
+      if (p < .5) { const q = Math.min(1, p / .5); pt = a.getPointAtLength(q * a.getTotalLength()); }
+      else { const q = Math.min(1, (p - .5) / .5); pt = b.getPointAtLength(q * b.getTotalLength()); }
+      c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y + (p >= .5 ? (i - (s.from.length - 1) / 2) * 0 : 0)); c.setAttribute('opacity', 1);
+    });
+    svg._tag.textContent = p > .9 ? s.tag : '';
+    document.getElementById('mech-bar').style.width = ((step + p) / STEPS.length * 100) + '%';
+  }
+  function setStep(i) {
+    step = i; t0 = performance.now();
+    document.getElementById('mech-caption').textContent = `${i + 1}. ${STEPS[i].text}`;
+    document.querySelectorAll('.stepbtn').forEach(b => { if (+b.dataset.step === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+    status();
+    if (!playing) render(1);
+  }
+  function status() {
+    const st = document.getElementById('mech-state');
+    st.dataset.playing = playing;
+    document.getElementById('mech-state-text').textContent = `${playing ? 'Playing' : 'Paused'} · step ${step + 1} of ${STEPS.length}`;
+    const pb = document.getElementById('mech-play'); pb.textContent = playing ? 'Pause' : 'Play'; pb.setAttribute('aria-pressed', playing);
+  }
+  function tick(now) {
+    const p = Math.min(1, (now - t0) / 2600);
+    render(p);
+    if (p >= 1) { if (now - t0 > 3400) setStep((step + 1) % STEPS.length); }
+    if (playing) raf = requestAnimationFrame(tick);
+  }
+  function play(on) { playing = on; cancelAnimationFrame(raf); status(); if (on) { t0 = performance.now(); raf = requestAnimationFrame(tick); } else render(1); }
+  document.getElementById('mech-play').addEventListener('click', () => play(!playing));
+  document.querySelectorAll('.stepbtn').forEach(b => b.addEventListener('click', () => { play(false); setStep(+b.dataset.step); }));
+  draw(); setStep(new URLSearchParams(location.search).has('still') ? 2 : 0);
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 150); });
+  if (!RM.matches && !new URLSearchParams(location.search).has('still')) {
+    const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { play(true); io.disconnect(); } }, { threshold: .5 });
+    io.observe(document.getElementById('mech'));
+  }
+})();
+</script>

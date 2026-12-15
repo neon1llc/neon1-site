@@ -1,0 +1,263 @@
+<!doctype html>
+<!-- board-4/1neon-project.html - CONTROL board, 1NEON project view as the client sees it (demo client Harborline Outfitters) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>FLOW-1 Order tracking to one view · 1NEON</title>
+  <!--@head-->
+  <style>
+    body { min-height: 100dvh; }
+    .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100dvh; }
+    .shell > div { min-width: 0; overflow-x: clip; }
+    .next p:not(.eyebrow) { flex: 1 1 320px; font-size: var(--fs-lg); font-weight: 600; }
+    /* ---- The side rail: icon and label rows, one selected band ---- */
+    .side { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-4) var(--sp-3); border-right: 1px solid var(--line); background: var(--surface-2); }
+    .brand1 { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); color: var(--accent); text-decoration: none; font: 700 var(--fs-md)/1 var(--label); letter-spacing: .02em; min-height: 44px; }
+    .brand1 svg { width: 22px; height: 22px; }
+    .org { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); font-size: var(--fs-ui); min-height: 44px; }
+    .org .av { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: #2D5B7C; color: #fff; font: 700 11px/1 var(--sans); }
+    .org span:last-child { margin-left: auto; color: var(--muted); font-size: var(--fs-xs); }
+    .nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+    .nav a { display: flex; align-items: center; gap: var(--sp-3); min-height: 40px; padding: 0 var(--sp-3); border-radius: var(--r-sm); color: var(--ink-soft); text-decoration: none; font: 500 var(--fs-ui)/1 var(--label); transition: background-color var(--t-hover) var(--ease); }
+    .nav a:hover { background: var(--wash); }
+    .nav a[aria-current] { background: var(--surface); color: var(--accent); box-shadow: var(--lift-1); font-weight: 600; }
+    .nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .nav .n { margin-left: auto; font: 600 var(--fs-xs)/1 var(--label); color: var(--on-accent); background: var(--accent); border-radius: 999px; padding: 3px 7px; }
+    .side-foot { margin-top: auto; display: grid; gap: var(--sp-3); font-size: var(--fs-sm); }
+    .me { display: flex; align-items: center; gap: var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+    .me .av { width: 30px; height: 30px; border-radius: 999px; background: #C9A36B; color: #2B1E0E; display: grid; place-items: center; font: 700 12px/1 var(--sans); }
+    .me small { display: block; color: var(--muted); font-size: var(--fs-xs); }
+    .side-foot .sw-group { margin: 0; }
+
+    /* ---- The section area ---- */
+    .ctx { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: var(--sp-3); height: 56px; padding: 0 var(--sp-6); border-bottom: 1px solid var(--line);
+      background: rgb(from var(--page) r g b / .88); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); font-size: var(--fs-sm); color: var(--muted); }
+    .ctx a { color: var(--muted); }
+    .ctx .search { margin-left: auto; display: flex; align-items: center; gap: var(--sp-2); min-height: 36px; padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--muted); background: var(--surface); }
+    .ctx kbd { font: 500 var(--fs-xs)/1 var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; }
+    .content { padding: var(--sp-6); max-width: 1180px; }
+    .phead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-5); align-items: start; }
+    .key { display: inline-block; font: 600 var(--fs-xs)/1 var(--code); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; white-space: nowrap; }
+    .phead h1 { font-size: var(--fs-3xl); letter-spacing: -.02em; margin-top: var(--sp-2); }
+    :root[data-style="matrix"] .phead h1 { font-family: var(--mono-face); font-weight: 600; }
+    .outcome { color: var(--ink-soft); margin-top: var(--sp-2); max-width: 64ch; }
+    .meta { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-4); }
+    .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 var(--sp-2); border-radius: 999px; border: 1px solid var(--line); font: 500 var(--fs-xs)/1 var(--label); color: var(--ink-soft); background: var(--surface); }
+    .pill i { width: 7px; height: 7px; border-radius: 999px; background: var(--muted); }
+    .pill.ok i { background: var(--ok); } .pill.prog i { background: #3D7FB8; } .pill.todo i { background: transparent; border: 1.5px solid var(--muted); }
+    .onion { width: 88px; height: 88px; }
+    .onion circle { fill: none; stroke-width: 6; }
+    .onion .bg { stroke: var(--line); }
+    .onion .fg { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+    .onion-wrap { display: grid; justify-items: center; gap: var(--sp-1); font: 500 var(--fs-xs)/1.2 var(--label); color: var(--muted); text-align: center; }
+
+    .next { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); margin-top: var(--sp-5); padding: var(--sp-4) var(--sp-5); border-radius: var(--r); background: var(--surface); border: 1px solid rgb(var(--accent-rgb) / .4); box-shadow: var(--lift-2), var(--edge); }
+    .next .eyebrow { flex-basis: 100%; }
+    .next p small { display: block; font-size: var(--fs-ui); font-weight: 400; color: var(--muted); margin-top: 2px; }
+
+    .tabs { display: flex; gap: var(--sp-1); margin-top: var(--sp-6); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+    .tabs a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--sp-3); color: var(--muted); text-decoration: none; font: 500 var(--fs-ui)/1 var(--label); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+    .tabs a[aria-current] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+    .tabs .c { font-size: var(--fs-xs); color: var(--faint); }
+
+    .grid { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--sp-5); margin-top: var(--sp-5); align-items: start; }
+    .col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
+    .col { min-width: 0; }
+    @media (max-width: 1100px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+    .ask { list-style: none; margin: 0; padding: 0; }
+    .ask li { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-1) var(--sp-4); align-items: center; padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+    .ask li:first-child { border-top: 0; padding-top: 0; }
+    .ask b { font-weight: 600; font-size: var(--fs-md); }
+    .ask small { grid-column: 1; color: var(--muted); font-size: var(--fs-sm); }
+    .ask .btn { grid-row: 1 / span 2; grid-column: 2; min-height: 40px; }
+    @media (pointer: coarse) { .ask .btn { min-height: 44px; } }
+
+    .items { width: 100%; border-collapse: collapse; font-size: var(--fs-ui); }
+    .items-wrap { position: relative; overflow-x: auto; margin: 0 calc(-1 * var(--pad-card)); padding: 0 var(--pad-card); }
+    .items th { text-align: left; font: 600 var(--fs-xs)/1 var(--label); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: 0 var(--sp-3) var(--sp-2) 0; white-space: nowrap; }
+    .items td { padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; border-top: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+    .items td.t { white-space: normal; min-width: 16rem; }
+    .items td.t a { color: var(--ink); text-decoration-color: transparent; font-weight: 500; }
+    .items td.t a:hover { color: var(--accent); text-decoration-color: rgb(var(--accent-rgb) / .55); }
+    .items tr.group td { font: 600 var(--fs-xs)/1 var(--label); color: var(--muted); padding-top: var(--sp-4); border-top: 0; }
+    .mod { font-size: var(--fs-xs); color: var(--muted); }
+    .who { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; font: 700 10px/1 var(--sans); background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--line); }
+    .who.n1 { background: var(--accent); color: var(--on-accent); border: 0; }
+    .who.dr { background: #C9A36B; color: #2B1E0E; border: 0; }
+
+    .cycle .range { font-size: var(--fs-sm); color: var(--muted); }
+    .bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin: var(--sp-3) 0 var(--sp-2); }
+    .bar span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+    .split { display: flex; justify-content: space-between; font-size: var(--fs-sm); color: var(--muted); }
+    .split b { color: var(--ink); font-weight: 600; }
+    .days { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: var(--sp-4); align-items: end; height: 48px; }
+    .days i { display: block; background: rgb(var(--accent-rgb) / .28); border-radius: 3px 3px 0 0; }
+    .days i.on { background: var(--accent); }
+    .days i.fut { background: var(--line); }
+    .feed { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); }
+    .feed li { display: grid; grid-template-columns: 24px 1fr; gap: var(--sp-3); font-size: var(--fs-ui); }
+    .feed p { color: var(--ink-soft); }
+    .feed small { display: block; color: var(--muted); font-size: var(--fs-xs); margin-bottom: 2px; }
+    .measure { display: grid; gap: var(--sp-1); font-size: var(--fs-ui); }
+    .measure b { font-size: var(--fs-xl); font-weight: 700; }
+
+    /* ---- Phone: the rail gives way to a context bar and a bottom tab bar ---- */
+    .tabbar { display: none; }
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: minmax(0, 1fr); }
+      .side { display: none; }
+      .ctx { padding: env(safe-area-inset-top) var(--sp-4) 0; height: calc(56px + env(safe-area-inset-top)); }
+      .ctx .search { display: none; }
+      .content { padding: var(--sp-5) var(--sp-4) calc(96px + env(safe-area-inset-bottom)); }
+      .phead { grid-template-columns: 1fr; }
+      .onion-wrap { display: none; }
+      .phead h1 { font-size: var(--fs-2xl); }
+      .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; inset: auto 0 0; z-index: 10; padding: var(--sp-1) var(--sp-2) calc(var(--sp-1) + env(safe-area-inset-bottom));
+        background: rgb(from var(--surface) r g b / .94); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
+      .tabbar a { display: grid; justify-items: center; gap: 3px; min-height: 52px; padding-top: 7px; color: var(--muted); text-decoration: none; font: 500 11px/1 var(--label); }
+      .tabbar a[aria-current] { color: var(--accent); }
+      .tabbar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      .items .mod, .items th.m { display: none; }
+    }
+    .ctx .mlook { display: none; }
+    @media (max-width: 860px) { .ctx .mlook { display: inline-flex; margin-left: auto; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">skip to content</a>
+  <div class="shell">
+    <aside class="side" aria-label="1NEON">
+      <a class="brand1" href="1neon-project.html"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle cx="32" cy="32" r="19"/><circle cx="32" cy="32" r="10"/><circle cx="32" cy="32" r="2"/></svg>1NEON</a>
+      <div class="org"><span class="av" aria-hidden="true">H</span>Harborline Outfitters<span>client</span></div>
+      <nav aria-label="Sections"><ul class="nav">
+        <li><a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20h-5v-5H9v5H4z"/></svg>Home</a></li>
+        <li><a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z"/></svg>Board</a></li>
+        <li><a href="#" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v13H4zM4 10h16M9 6V4h6v2"/></svg>Projects</a></li>
+        <li><a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Files<span class="n">2</span></a></li>
+        <li><a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M16 5.3a3 3 0 0 1 0 5.4M18 14.4c1.4.7 2.3 2.4 2.5 4.6"/></svg>People</a></li>
+      </ul></nav>
+      <div class="side-foot">
+        <a href="home.html">neon1.tech</a>
+        <span class="sw-group">
+          <button class="sw" type="button" role="switch" data-sw="style" aria-checked="false" aria-label="Matrix look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8h17v11.5h-17zM8.5 8V5.5h7V8M3.5 13h17"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5v6M12 3.5v9M17 3.5v5M7 14v6.5M12 16.5v4M17 12v8.5"/></svg><span class="knob" aria-hidden="true"></span></button>
+          <button class="sw" type="button" role="switch" data-sw="mode" aria-checked="false" aria-label="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6Z"/></svg><span class="knob" aria-hidden="true"></span></button>
+        </span>
+        <div class="me"><span class="av" aria-hidden="true">DR</span><span>Dana Ruiz<small>decision maker</small></span></div>
+      </div>
+    </aside>
+
+    <div>
+      <div class="ctx">
+        <nav aria-label="Breadcrumb"><a href="#">Projects</a> / <span aria-current="page">FLOW-1</span></nav>
+        <span class="search">Search <kbd>/</kbd></span>
+        <span class="sw-group mlook"><button class="sw" type="button" role="switch" data-sw="mode" aria-checked="false" aria-label="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6Z"/></svg><span class="knob" aria-hidden="true"></span></button></span>
+      </div>
+      <main id="main" tabindex="-1" class="content">
+        <div class="phead">
+          <div>
+            <span class="key">FLOW-1</span>
+            <h1>Order tracking to one view</h1>
+            <p class="outcome">Staff answer "where's my order?" from one screen, without opening the store, the warehouse system, and each carrier's site.</p>
+            <div class="meta">
+              <span class="pill">Stage: Build</span>
+              <span class="pill ok"><i></i>On track</span>
+              <span class="pill">Target Feb 26, 2027</span>
+              <span class="pill">No sensitive data</span>
+            </div>
+          </div>
+          <div class="onion-wrap">
+            <svg class="onion" viewBox="0 0 88 88" role="img" aria-label="Progress by layer: Needs done, Execute 45%, Observe 10%, Normalize not started">
+              <circle class="bg" cx="44" cy="44" r="40"/><circle class="fg" cx="44" cy="44" r="40" stroke-dasharray="0 251.3"/>
+              <circle class="bg" cx="44" cy="44" r="30"/><circle class="fg" cx="44" cy="44" r="30" stroke-dasharray="18.8 188.5"/>
+              <circle class="bg" cx="44" cy="44" r="20"/><circle class="fg" cx="44" cy="44" r="20" stroke-dasharray="56.5 125.7"/>
+              <circle class="bg" cx="44" cy="44" r="10"/><circle class="fg" cx="44" cy="44" r="10" stroke-dasharray="62.8 62.8"/>
+            </svg>
+            Needs done<br/>Execute 45%
+          </div>
+        </div>
+
+        <section class="next" aria-labelledby="next-h">
+          <p class="eyebrow" id="next-h">next step</p>
+          <p>Send 2 files<small>neon1 needs them to finish matching orders to carrier updates.</small></p>
+          <a class="btn btn-primary" href="#needs">Upload</a>
+        </section>
+
+        <nav class="tabs" aria-label="Project">
+          <a href="#" aria-current="page">Overview</a>
+          <a href="#">Work items <span class="c">24</span></a>
+          <a href="#">Cycles <span class="c">3</span></a>
+          <a href="#">Modules <span class="c">4</span></a>
+          <a href="#">Pages <span class="c">5</span></a>
+        </nav>
+
+        <div class="grid">
+          <div class="col">
+            <section class="card" id="needs" aria-labelledby="needs-h">
+              <div class="card-head"><h2 id="needs-h">Needs you</h2><span class="count">3</span></div>
+              <ul class="ask">
+                <li><b>Last 30 days of order exports</b><small>From Shopify, as CSV. Asked Dec 11.</small><a class="btn btn-primary" href="#">Upload</a></li>
+                <li><b>Carrier account list</b><small>Carrier names and account numbers. Never passwords.</small><a class="btn btn-ghost" href="#">Upload</a></li>
+                <li><b>Change request CR-2: returns in the order view</b><small>Adds about 3 days. Cost and dates are in the request.</small><a class="btn btn-ghost" href="#">Review</a></li>
+              </ul>
+            </section>
+
+            <section class="card" aria-labelledby="items-h">
+              <div class="card-head"><h2 id="items-h">Work items</h2><span class="count">Cycle 3</span></div>
+              <div class="items-wrap">
+                <table class="items">
+                  <thead><tr><th>Key</th><th>Title</th><th class="m">Module</th><th>Status</th><th><span class="sr">Owner</span></th></tr></thead>
+                  <tbody>
+                    <tr class="group"><td colspan="5">In progress</td></tr>
+                    <tr><td><span class="key">FLOW-18</span></td><td class="t"><a href="#">Match Shopify order numbers to warehouse order IDs</a></td><td class="mod">Execute</td><td><span class="pill prog"><i></i>In progress</span></td><td><span class="who n1" title="neon1">n1</span></td></tr>
+                    <tr><td><span class="key">FLOW-19</span></td><td class="t"><a href="#">Receive carrier tracking updates by webhook</a></td><td class="mod">Execute</td><td><span class="pill prog"><i></i>In progress</span></td><td><span class="who n1" title="neon1">n1</span></td></tr>
+                    <tr class="group"><td colspan="5">To do</td></tr>
+                    <tr><td><span class="key">FLOW-15</span></td><td class="t"><a href="#">Send last 30 days of order exports</a></td><td class="mod">Needs</td><td><span class="pill todo"><i></i>To do</span></td><td><span class="who dr" title="Dana Ruiz">DR</span></td></tr>
+                    <tr><td><span class="key">FLOW-21</span></td><td class="t"><a href="#">Queue orders with no carrier scan after 48 hours</a></td><td class="mod">Execute</td><td><span class="pill todo"><i></i>To do</span></td><td><span class="who n1" title="neon1">n1</span></td></tr>
+                    <tr><td><span class="key">FLOW-22</span></td><td class="t"><a href="#">Check: replayed carrier events create no duplicates</a></td><td class="mod">Observe</td><td><span class="pill todo"><i></i>To do</span></td><td><span class="who n1" title="neon1">n1</span></td></tr>
+                    <tr class="group"><td colspan="5">Done this cycle</td></tr>
+                    <tr><td><span class="key">FLOW-17</span></td><td class="t"><a href="#">Read-only access to the warehouse system</a></td><td class="mod">Needs</td><td><span class="pill ok"><i></i>Done</span></td><td><span class="who dr" title="Dana Ruiz">DR</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <div class="col">
+            <section class="card cycle" aria-labelledby="cyc-h">
+              <div class="card-head"><h2 id="cyc-h">Cycle 3</h2><span class="count">5 days left</span></div>
+              <p class="range">Dec 8 to Dec 19</p>
+              <div class="bar" role="img" aria-label="7 of 11 work items done"><span style="width:64%"></span></div>
+              <div class="split"><span><b>7</b> of 11 done</span><span>2 in progress</span></div>
+              <div class="days" aria-hidden="true"><i class="on" style="height:30%"></i><i class="on" style="height:45%"></i><i class="on" style="height:20%"></i><i class="on" style="height:70%"></i><i class="on" style="height:50%"></i><i class="fut" style="height:12%"></i><i class="fut" style="height:12%"></i><i class="fut" style="height:12%"></i><i class="fut" style="height:12%"></i><i class="fut" style="height:12%"></i></div>
+            </section>
+
+            <section class="card" aria-labelledby="upd-h">
+              <div class="card-head"><h2 id="upd-h">Recent updates</h2></div>
+              <ul class="feed">
+                <li><span class="who n1">n1</span><div><small>Dec 12 · status, on track</small><p>Carrier updates arrive in the test store. 94% of last month's orders match on order number. The rest go to the exception queue.</p></div></li>
+                <li><span class="who dr">DR</span><div><small>Dec 10 · decision</small><p>Approved option B, a small service with an exception queue, in proposal 0041-r1.</p></div></li>
+                <li><span class="who dr">DR</span><div><small>Dec 9 · file</small><p>Sent the warehouse SKU list.</p></div></li>
+              </ul>
+            </section>
+
+            <section class="card" aria-labelledby="mea-h">
+              <div class="card-head"><h2 id="mea-h">Measure</h2></div>
+              <div class="measure"><span class="muted">Time to answer "where's my order?"</span><b>~6 min</b><span class="helper">Baseline. Target under 1 minute, measured in Verify.</span></div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <nav class="tabbar" aria-label="Sections">
+    <a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20h-5v-5H9v5H4z"/></svg>Home</a>
+    <a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z"/></svg>Board</a>
+    <a href="#" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v13H4zM4 10h16M9 6V4h6v2"/></svg>Projects</a>
+    <a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Files</a>
+    <a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/></svg>People</a>
+  </nav>
+<!--@js-->
+</body>
+</html>

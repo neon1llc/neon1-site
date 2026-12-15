@@ -1,0 +1,200 @@
+<!doctype html>
+<!-- board-4/admin-overview.html - CONTROL board, the owner's admin overview: what needs a look first, then leads, projects, decisions, releases, and signals -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Overview · neon1 admin</title>
+  <!--@head-->
+  <style>
+    .shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100dvh; }
+    .side { position: sticky; top: 0; height: 100dvh; overflow: auto; display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-4) var(--sp-3); border-right: 1px solid var(--line); background: var(--surface-2); }
+    .brandA { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); min-height: 44px; color: var(--accent); text-decoration: none; font-size: var(--fs-md); }
+    .brandA svg { width: 22px; height: 22px; }
+    .brandA small { margin-left: auto; font: 600 var(--fs-xs)/1 var(--label); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .grp { font: 600 var(--fs-xs)/1 var(--label); color: var(--faint); text-transform: uppercase; letter-spacing: .08em; padding: var(--sp-3) var(--sp-3) var(--sp-1); }
+    .nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+    .nav a { display: flex; align-items: center; min-height: 36px; padding: 0 var(--sp-3); border-radius: var(--r-sm); color: var(--ink-soft); text-decoration: none; font: 500 var(--fs-ui)/1 var(--label); }
+    .nav a:hover { background: var(--wash); }
+    .nav a[aria-current] { background: var(--surface); color: var(--accent); box-shadow: var(--lift-1); font-weight: 600; }
+    .nav .n { margin-left: auto; font: 600 var(--fs-xs)/1 var(--label); color: var(--on-accent); background: var(--accent); border-radius: 999px; padding: 3px 7px; }
+    .side-foot { margin-top: auto; display: grid; gap: var(--sp-3); font-size: var(--fs-sm); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+    .side-foot .sw-group { margin: 0; }
+
+    .content { padding: var(--sp-6); max-width: 1240px; }
+    .head { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3) var(--sp-5); }
+    .head h1 { font-size: var(--fs-3xl); letter-spacing: -.02em; }
+    :root[data-style="matrix"] .head h1 { font-family: var(--mono-face); font-weight: 600; }
+    .head .muted { font-size: var(--fs-ui); padding-bottom: 6px; }
+    .head .env { margin-left: auto; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 var(--sp-2); border-radius: 999px; border: 1px solid var(--line); font: 500 var(--fs-xs)/1 var(--label); color: var(--ink-soft); background: var(--surface); white-space: nowrap; }
+    .pill i { width: 7px; height: 7px; border-radius: 999px; background: var(--muted); }
+    .pill.ok i { background: var(--ok); } .pill.warn i { background: var(--warn); } .pill.new i { background: #3D7FB8; } .pill.err i { background: var(--err); }
+
+    .next { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); margin-top: var(--sp-5); padding: var(--sp-4) var(--sp-5); border-radius: var(--r); background: var(--surface); border: 1px solid rgb(var(--accent-rgb) / .4); box-shadow: var(--lift-2), var(--edge); }
+    .next .eyebrow { flex-basis: 100%; }
+    .shell > div { min-width: 0; overflow-x: clip; }
+    .next p:not(.eyebrow) { flex: 1 1 320px; font-size: var(--fs-lg); font-weight: 600; }
+    .next p small { display: block; font-size: var(--fs-ui); font-weight: 400; color: var(--muted); margin-top: 2px; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); margin-top: var(--sp-5); }
+    .stat { padding: var(--sp-4) 0 0; border-top: 2px solid var(--line); }
+    .stat:first-child { border-top-color: var(--accent); }
+    .stat p { font: 500 var(--fs-sm)/1.3 var(--label); color: var(--muted); }
+    .stat b { display: block; font-size: var(--fs-3xl); font-weight: 700; line-height: 1.1; margin-top: var(--sp-1); font-variant-numeric: tabular-nums; }
+    .stat span { font-size: var(--fs-xs); color: var(--muted); }
+    @media (max-width: 860px) { .stats { grid-template-columns: 1fr 1fr; } }
+
+    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--sp-5); margin-top: var(--sp-6); align-items: start; }
+    .w7 { grid-column: span 7; } .w5 { grid-column: span 5; } .w6 { grid-column: span 6; }
+    @media (max-width: 1100px) { .w7, .w5, .w6 { grid-column: 1 / -1; } }
+    .rows { list-style: none; margin: 0; padding: 0; }
+    .rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--sp-3); align-items: center; padding: var(--sp-2) 0; border-top: 1px solid var(--line); font-size: var(--fs-ui); }
+    .rows li:first-child { border-top: 0; padding-top: 0; }
+    .rows b { font-weight: 600; }
+    .rows small { grid-column: 1; color: var(--muted); font-size: var(--fs-xs); }
+    .rows .pill { grid-row: 1 / span 2; grid-column: 2; }
+    .key { display: inline-block; font: 600 var(--fs-xs)/1 var(--code); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 3px 5px; margin-right: 6px; white-space: nowrap; }
+    .card-foot { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); font-size: var(--fs-sm); }
+    .spark { display: flex; align-items: end; gap: 3px; height: 36px; margin: var(--sp-1) 0 var(--sp-3); }
+    .spark i { flex: 1; background: rgb(var(--accent-rgb) / .35); border-radius: 2px 2px 0 0; }
+    .spark i:last-child { background: var(--accent); }
+
+    .tabbar { display: none; }
+    .top { display: none; }
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: minmax(0, 1fr); }
+      .side { display: none; }
+      .top { display: flex; align-items: center; gap: var(--sp-3); height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--sp-4) 0; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5;
+        background: rgb(from var(--page) r g b / .9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+      .top .brandA { padding: 0; }
+      .top .sw-group { margin-left: auto; }
+      .content { padding: var(--sp-5) var(--sp-4) calc(96px + env(safe-area-inset-bottom)); }
+      .head .env { margin-left: 0; }
+      .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; inset: auto 0 0; z-index: 10; padding: var(--sp-1) var(--sp-2) calc(var(--sp-1) + env(safe-area-inset-bottom));
+        background: rgb(from var(--surface) r g b / .94); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
+      .tabbar a, .tabbar button { display: grid; justify-items: center; gap: 3px; min-height: 52px; padding-top: 7px; color: var(--muted); text-decoration: none; font: 500 11px/1 var(--label); background: none; border: 0; }
+      .tabbar [aria-current] { color: var(--accent); }
+      .tabbar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">skip to content</a>
+  <div class="shell">
+    <aside class="side" aria-label="Admin">
+      <a class="brandA" href="home.html"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6a24 24 0 0 1 24 24v30M6 12a18 18 0 0 1 18 18v30M6 18a12 12 0 0 1 12 12v30M6 24a6 6 0 0 1 6 6v30M34 6a24 24 0 0 1 24 24v30M34 12a18 18 0 0 1 18 18v30M34 18a12 12 0 0 1 12 12v30M34 24a6 6 0 0 1 6 6v30"/></svg><span class="wm"><span class="ne">neon</span><span class="one">1</span></span><small>admin</small></a>
+      <nav aria-label="Sections">
+        <p class="grp">Needs</p>
+        <ul class="nav"><li><a href="#" aria-current="page">Overview<span class="n">4</span></a></li><li><a href="#">Planning</a></li></ul>
+        <p class="grp">Execute</p>
+        <ul class="nav"><li><a href="#">Marketing</a></li><li><a href="#">Outreach</a></li><li><a href="#">Financials</a></li><li><a href="#">Accounts</a></li></ul>
+        <p class="grp">Observe</p>
+        <ul class="nav"><li><a href="#">Signals</a></li><li><a href="#">Growth</a></li></ul>
+        <p class="grp">Normalize</p>
+        <ul class="nav"><li><a href="#">Surfaces</a></li><li><a href="#">Architecture</a></li><li><a href="#">Settings</a></li></ul>
+      </nav>
+      <div class="side-foot">
+        <a href="1neon-project.html">1NEON</a>
+        <span class="sw-group">
+          <button class="sw" type="button" role="switch" data-sw="style" aria-checked="false" aria-label="Matrix look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8h17v11.5h-17zM8.5 8V5.5h7V8M3.5 13h17"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5v6M12 3.5v9M17 3.5v5M7 14v6.5M12 16.5v4M17 12v8.5"/></svg><span class="knob" aria-hidden="true"></span></button>
+          <button class="sw" type="button" role="switch" data-sw="mode" aria-checked="false" aria-label="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6Z"/></svg><span class="knob" aria-hidden="true"></span></button>
+        </span>
+      </div>
+    </aside>
+
+    <div>
+      <div class="top">
+        <a class="brandA" href="home.html"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6a24 24 0 0 1 24 24v30M6 12a18 18 0 0 1 18 18v30M6 18a12 12 0 0 1 12 12v30M6 24a6 6 0 0 1 6 6v30M34 6a24 24 0 0 1 24 24v30M34 12a18 18 0 0 1 18 18v30M34 18a12 12 0 0 1 12 12v30M34 24a6 6 0 0 1 6 6v30"/></svg><span class="wm"><span class="ne">neon</span><span class="one">1</span></span></a>
+        <span class="sw-group"><button class="sw" type="button" role="switch" data-sw="mode" aria-checked="false" aria-label="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6Z"/></svg><span class="knob" aria-hidden="true"></span></button></span>
+      </div>
+      <main id="main" tabindex="-1" class="content">
+        <div class="head">
+          <h1>Overview</h1>
+          <span class="muted">Tuesday, December 15</span>
+          <span class="pill env ok"><i></i>dev · all checks passing</span>
+        </div>
+
+        <section class="next" aria-labelledby="next-h">
+          <p class="eyebrow" id="next-h">next step</p>
+          <p>Reply to Tidewater Dental<small>New lead, 26 hours ago. Patient forms still on paper.</small></p>
+          <a class="btn btn-primary" href="#leads">Open lead</a>
+        </section>
+
+        <div class="stats">
+          <div class="stat"><p>New leads</p><b>4</b><span>this month</span></div>
+          <div class="stat"><p>Active projects</p><b>3</b><span>Build limit is 3</span></div>
+          <div class="stat"><p>Decisions waiting</p><b>2</b><span>1 on a client</span></div>
+          <div class="stat"><p>Hours this week</p><b>11.5</b><span>of 15 planned</span></div>
+        </div>
+
+        <div class="grid">
+          <section class="card w7" id="leads" aria-labelledby="leads-h">
+            <div class="card-head"><h2 id="leads-h">Leads</h2><span class="count">4 open</span></div>
+            <ul class="rows">
+              <li><b>Tidewater Dental</b><small>Contact form · paper patient forms to the EHR · 26 h ago</small><span class="pill new"><i></i>New</span></li>
+              <li><b>Marisol Chen, CPA</b><small>Referral · client portal and backups · 3 days ago</small><span class="pill warn"><i></i>Call booked Dec 17</span></li>
+              <li><b>Queens Print Co-op</b><small>Google Maps · office network and cameras · 5 days ago</small><span class="pill"><i></i>Replied</span></li>
+              <li><b>Ridgeway Freight</b><small>LinkedIn · AWS cost review · 9 days ago</small><span class="pill"><i></i>Proposal drafting</span></li>
+            </ul>
+            <p class="card-foot"><a href="#">All leads in Outreach</a></p>
+          </section>
+
+          <section class="card w5" aria-labelledby="dec-h">
+            <div class="card-head"><h2 id="dec-h">Decisions waiting</h2><span class="count">2</span></div>
+            <ul class="rows">
+              <li><b><span class="key">FLOW-1</span>CR-2, returns in the order view</b><small>Waiting on Dana Ruiz, Harborline · 2 days</small><span class="pill warn"><i></i>Client</span></li>
+              <li><b><span class="key">MIG-3</span>Issue proposal 0043-r1</b><small>Options shared, not yet issued</small><span class="pill new"><i></i>You</span></li>
+            </ul>
+          </section>
+
+          <section class="card w7" aria-labelledby="proj-h">
+            <div class="card-head"><h2 id="proj-h">Active projects</h2><span class="count">3</span></div>
+            <ul class="rows">
+              <li><b><span class="key">FLOW-1</span>Order tracking to one view</b><small>Harborline Outfitters · Build · cycle 3, 7 of 11 done</small><span class="pill ok"><i></i>On track</span></li>
+              <li><b><span class="key">MIG-3</span>File server to cloud storage</b><small>Ridgeway Freight · Decide · options shared Dec 11</small><span class="pill ok"><i></i>On track</span></li>
+              <li><b><span class="key">SEC-2</span>Security review evidence</b><small>Lantern Health Partners · Verify · 2 checks open</small><span class="pill warn"><i></i>At risk</span></li>
+            </ul>
+            <p class="card-foot"><a href="1neon-project.html">Open FLOW-1 in 1NEON</a></p>
+          </section>
+
+          <section class="card w5" aria-labelledby="rel-h">
+            <div class="card-head"><h2 id="rel-h">Releases</h2></div>
+            <ul class="rows">
+              <li><b>neon1-site v0.83.0</b><small>On dev since Dec 13 · waiting for "deploy"</small><span class="pill warn"><i></i>Held</span></li>
+              <li><b>1NEON v0.20.0</b><small>On dev · 3 checks running</small><span class="pill new"><i></i>Checking</span></li>
+              <li><b>neon1-corpus v0.48.1</b><small>Live · Dec 10</small><span class="pill ok"><i></i>Live</span></li>
+            </ul>
+          </section>
+
+          <section class="card w6" aria-labelledby="sig-h">
+            <div class="card-head"><h2 id="sig-h">Signals</h2><span class="count">last 7 days</span></div>
+            <p class="helper">Site visits by day</p>
+            <div class="spark" aria-hidden="true"><i style="height:40%"></i><i style="height:55%"></i><i style="height:35%"></i><i style="height:62%"></i><i style="height:48%"></i><i style="height:30%"></i><i style="height:70%"></i></div>
+            <ul class="rows">
+              <li><b>Broken links</b><small>412 sampled across the site and Knowledge Center</small><span class="pill ok"><i></i>None</span></li>
+              <li><b>Neo</b><small>38 conversations · 3 it couldn't answer</small><span class="pill warn"><i></i>Review 3</span></li>
+            </ul>
+          </section>
+
+          <section class="card w6" aria-labelledby="look-h">
+            <div class="card-head"><h2 id="look-h">Needs a look</h2><span class="count">2</span></div>
+            <ul class="rows">
+              <li><b>Contact form</b><small>1 message held as possible spam</small><span class="pill warn"><i></i>Check</span></li>
+              <li><b>Invoice INV-0039-02</b><small>Bank payment clearing since Dec 11</small><span class="pill"><i></i>Waiting</span></li>
+            </ul>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <nav class="tabbar" aria-label="Frequent sections">
+    <a href="#" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20h-5v-5H9v5H4z"/></svg>Overview</a>
+    <a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Outreach</a>
+    <a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9M10 19V5M15 19v-7M20 19v-4"/></svg>Financials</a>
+    <a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Signals</a>
+    <button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+  </nav>
+<!--@js-->
+</body>
+</html>

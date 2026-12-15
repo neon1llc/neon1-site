@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Board 3 · Powers of ten</title>
+<style>
+:root{color-scheme:light;--bg:#f3eee8;--surface:#fff;--ink:#141a2a;--muted:#4a5468;--line:rgba(20,26,42,.14);--link:#1d4ea6;--accent:#8a5300;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#060a15;--surface:#0d1426;--ink:#e9edf6;--muted:#aeb7cb;--line:rgba(233,237,246,.12);--link:#a9c8ff;--accent:#f2cf7a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--font);padding:48px clamp(16px,4vw,48px) 80px}
+.wrap{max-width:1280px;margin:0 auto}
+h1{font-size:clamp(1.8rem,1.4rem + 1.6vw,2.6rem);letter-spacing:-.02em;margin:0 0 .3em;font-weight:600}
+h2{font-size:1.25rem;margin:0;font-weight:600}
+.lede{color:var(--muted);max-width:44em;margin:0 0 24px}
+.eyebrow{font:500 .8rem var(--mono);color:var(--accent);margin:0 0 10px}
+a{color:var(--link);text-underline-offset:.2em}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 32px}
+.bar button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 .95rem var(--font);cursor:pointer}
+.bar button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.screen{border-top:1px solid var(--line);padding:28px 0}
+.head{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+.head .exp{font:500 .85rem var(--mono);color:var(--accent);margin-right:10px}
+.shots{display:grid;gap:16px;grid-template-columns:minmax(0,3.2fr) minmax(0,1fr);align-items:start}
+@media (max-width:700px){.shots{grid-template-columns:minmax(0,1fr) minmax(0,.5fr)}}
+figure{margin:0}
+figure a{display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+figure img{display:block;width:100%;height:auto}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:6px}
+.links{display:flex;gap:16px;flex-wrap:wrap;font-size:.95rem}
+.links a{display:inline-flex;align-items:center;min-height:44px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">neon1 redesign · board 3</p>
+  <h1>Powers of ten</h1>
+  <p class="lede">Each service lives at a scale, from a galaxy to a microscope. The rail and menu move between scales with a zoom. Pages stay calm and readable on top of the scene. Read <a href="README.md">the README</a> for what this board removes and merges.</p>
+  <div class="bar" role="group" aria-label="Mode shown in screenshots">
+    <button type="button" data-mode="dark" aria-pressed="true">Night (dark)</button>
+    <button type="button" data-mode="light" aria-pressed="false">Dawn (light)</button>
+    <a href="home.html?menu=open" style="margin-left:8px">Open the menu</a>
+  </div>
+  <div id="list"></div>
+</div>
+<script>
+const S = [
+  ['home', 'Site home', '10²¹ m', 'A galaxy'],
+  ['workflow-automation', 'Service page: Workflow automation', '10⁰ m', 'A meadow at dusk, with fireflies'],
+  ['1neon-project', '1NEON project view: Harborline Outfitters', '10⁰ m', 'The same meadow, quieter'],
+  ['admin', 'Admin overview', '10²¹ m', 'The galaxy, quieter'],
+  ['kc-security-readiness', 'Knowledge Center guide', '10⁻⁶ m', 'A lattice under a microscope'],
+];
+const list = document.getElementById('list');
+function render(mode) {
+  list.innerHTML = S.map(([f, name, exp, scene]) => `
+  <section class="screen" aria-labelledby="h-${f}">
+    <div class="head"><h2 id="h-${f}"><span class="exp">${exp}</span>${name}</h2>
+      <div class="links"><a href="${f}.html">Open the page</a><a href="shots/${f}-desktop-${mode}-full.jpg">Full desktop shot</a><a href="shots/${f}-phone-${mode}-full.jpg">Full phone shot</a></div></div>
+    <div class="shots">
+      <figure><a href="${f}.html"><img src="shots/${f}-desktop-${mode}.jpg" alt="${name}, desktop, ${mode} mode" loading="lazy" width="1440" height="900"></a><figcaption>Desktop 1440 × 900 · ${scene}</figcaption></figure>
+      <figure><a href="${f}.html"><img src="shots/${f}-phone-${mode}.jpg" alt="${name}, phone, ${mode} mode" loading="lazy" width="1170" height="2532"></a><figcaption>Phone 390 × 844</figcaption></figure>
+    </div>
+  </section>`).join('');
+}
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  render(b.dataset.mode);
+}));
+render(matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+if (matchMedia('(prefers-color-scheme: light)').matches) document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x.dataset.mode === 'light'));
+</script>
+</body>
+</html>

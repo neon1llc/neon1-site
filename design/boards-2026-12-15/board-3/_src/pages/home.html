@@ -1,0 +1,102 @@
+<!--{"title":"neon1","scene":"galaxy","exp":21,"label":"Overview","shell":"public"}-->
+<style>
+.hero .wrap{width:100%}
+.hero h1{max-width:13em}
+.caption{position:absolute;right:clamp(16px,3vw,32px);bottom:20px;font:500 .75rem/1.3 var(--mono);color:var(--muted);text-align:right;max-width:16em}
+@media (max-width:640px){.caption{display:none}}
+.work-list{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
+.case{display:grid;gap:10px}
+.case .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.case .exp{font:500 .85rem/1 var(--mono);color:var(--accent)}
+.case h3{margin:0;font-size:1.05rem}
+.case dl{margin:0;display:grid;grid-template-columns:5.5em 1fr;gap:4px 12px;font-size:.95rem}
+.case dt{color:var(--faint)}
+.case dd{margin:0}
+.case .limit{font-size:.85rem;color:var(--muted);margin:0}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));border-top:1px solid var(--line)}
+.steps li{padding:18px 16px 18px 0;border-bottom:1px solid var(--line)}
+.steps b{display:block;margin-bottom:4px}
+.steps .n{font:500 .8rem/1 var(--mono);color:var(--accent);display:block;margin-bottom:10px}
+.steps p{margin:0;color:var(--muted);font-size:.95rem}
+.contact{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.contact dl{margin:0;display:grid;grid-template-columns:7em 1fr;gap:10px 16px}
+.contact dt{color:var(--faint)}
+.contact dd{margin:0}
+.note{font-size:.9rem;color:var(--muted)}
+</style>
+<section class="hero">
+  <div class="wrap">
+    <p class="slogan">1 is glad to be of service.</p>
+    <h1>Independent engineering and technology consulting</h1>
+    <p class="lede">Software integration, workflow automation, cloud and AI engineering, connected systems, and security readiness for businesses, technical teams, and individuals.</p>
+    <div class="cta"><a class="btn primary" href="#contact">Discuss a project</a><a class="btn" href="#work">Review the work</a></div>
+  </div>
+  <p class="caption" aria-hidden="true">A spiral galaxy, about 10²¹ m across. Each service below sits at its own scale.</p>
+</section>
+
+<section class="band" id="services" aria-labelledby="services-h">
+  <div class="wrap">
+    <div class="section-head"><h2 id="services-h">Services</h2><span class="muted small">Largest to smallest</span></div>
+    <ul class="scale-list">
+      <li id="cloud"><div class="scale-row"><span class="exp">{{pow:7}}</span><div><h3>Cloud and AI engineering</h3><p>Assess or improve a defined part of your cloud architecture, software delivery, or AI application. Migrations, infrastructure as code, deployment controls, cost, and evaluated AI.</p></div><span class="at">A cloud region</span></div></li>
+      <li id="networks"><div class="scale-row"><span class="exp">{{pow:3}}</span><div><h3>Networks and connected systems</h3><p>Design and integrate networks, devices, and local infrastructure. Segmentation, remote access, cameras, and monitoring. Basic setup and troubleshooting too.</p></div><span class="at">A building and its street</span></div></li>
+      <li id="workflows"><div class="scale-row"><span class="exp">{{pow:0}}</span><div><h3><a href="workflow-automation.html" data-exp="0">Workflow automation</a></h3><p>Integrate existing systems, automate business processes, and build software where standard products fall short. Synchronization, reconciliation, approvals, and exceptions.</p></div><span class="at">A person at a counter</span></div></li>
+      <li id="security"><div class="scale-row"><span class="exp">{{pow:-6}}</span><div><h3>Security readiness</h3><p>Assess technical risks, strengthen controls, and prepare evidence for a security review. Awareness sessions where they help. No audit opinions or certified training.</p></div><span class="at">A key and a setting</span></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="work" aria-labelledby="work-h">
+  <div class="wrap">
+    <div class="section-head"><h2 id="work-h">Work</h2><span class="muted small">Author-reported accounts, not independently verified</span></div>
+    <div class="work-list">
+      <article class="card case"><div class="top"><span class="exp">{{pow:7}}</span><span class="chip plain">As neon1</span></div>
+        <h3>Two-site infrastructure migration</h3>
+        <dl><dt>Problem</dt><dd>The app, database, and files lived on two local servers both offices used.</dd><dt>Work</dt><dd>Moved them to AWS with their technical lead, linked over a VPN.</dd></dl>
+        <p class="limit">Migration checks are described by the author. Underlying records are not published.</p></article>
+      <article class="card case"><div class="top"><span class="exp">{{pow:3}}</span><span class="chip plain">For my own family</span></div>
+        <h3>Home camera and account security setup</h3>
+        <dl><dt>Problem</dt><dd>A house with no cameras, and passwords reused everywhere.</dd><dt>Work</dt><dd>A camera system at my parents' house, and a password manager for the family.</dd></dl>
+        <p class="limit">Recordings, alerts, and account access checked with the family.</p></article>
+      <article class="card case"><div class="top"><span class="exp">{{pow:0}}</span><span class="chip plain">As neon1, my first client</span></div>
+        <h3><a href="workflow-automation.html#case" data-exp="0">Business operations integration and monitoring</a></h3>
+        <dl><dt>Problem</dt><dd>The point-of-sale, order tracking, and cameras each lived on their own screen.</dd><dt>Work</dt><dd>Tied their events together on AWS, shown on wall tablets and a remote view.</dd></dl>
+        <p class="limit">Operational visibility described. No independently verified improvement figure.</p></article>
+      <article class="card case"><div class="top"><span class="exp">{{pow:-6}}</span><span class="chip plain">As neon1</span></div>
+        <h3>Security awareness workshops</h3>
+        <dl><dt>Problem</dt><dd>People knew they were exposed online, but not where to start.</dd><dt>Work</dt><dd>Plain-language sessions on networks, cameras, fraud, and data brokers.</dd></dl>
+        <p class="limit">Practical exercises described. No measured learning or risk-reduction claim.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="how-h">
+  <div class="wrap">
+    <div class="section-head"><h2 id="how-h">How a project runs</h2></div>
+    <ol class="steps">
+      <li><span class="n">01</span><b>Understand</b><p>The objective, existing systems, constraints, and who will own the result.</p></li>
+      <li><span class="n">02</span><b>Evaluate</b><p>Viable approaches, including existing products and doing it in house.</p></li>
+      <li><span class="n">03</span><b>Agree</b><p>Deliverables, acceptance criteria, exclusions, schedule, and price, before work starts.</p></li>
+      <li><span class="n">04</span><b>Implement</b><p>Reviewable changes, tested against success and failure cases.</p></li>
+      <li><span class="n">05</span><b>Hand over</b><p>Evidence, configuration, documentation, and access removal.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="contact" aria-labelledby="contact-h">
+  <div class="wrap contact">
+    <div>
+      <h2 id="contact-h">Contact</h2>
+      <p>Describe the objective, existing environment, and constraints. The first call is 15 minutes and covers fit and the next step. Nothing starts until you approve it.</p>
+      <p class="note">No 24/7 or emergency response. Leave passwords, health details, and payment information out of a first message.</p>
+    </div>
+    <dl>
+      <dt>Email</dt><dd><a href="mailto:hello@neon1.tech">hello@neon1.tech</a></dd>
+      <dt>Call or text</dt><dd><a href="tel:+14243263661">(424) 32-neon1</a>, that's (424) 326-3661</dd>
+      <dt>Book a call</dt><dd><a class="out" href="https://calendly.com/1isgladtobeofservice/neon1-consultation" target="_blank" rel="noopener">Calendly</a></dd>
+      <dt>Hours</dt><dd>Weekday evenings and weekends, Eastern time</dd>
+      <dt>Where</dt><dd>Remote across the US, or on site within about 30 miles of Queens, NY</dd>
+      <dt>1NEON</dt><dd>Optional. <a href="1neon-project.html">Sign in</a></dd>
+    </dl>
+  </div>
+</section>

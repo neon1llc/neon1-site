@@ -1,0 +1,91 @@
+<!--{"title":"Preparing for a security readiness review · neon1 Knowledge Center","scene":"micro","exp":-6,"label":"Knowledge Center","shell":"public"}-->
+<style>
+.kc-hero{padding-block:clamp(48px,12vh,120px) 32px}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:.9rem;color:var(--muted);margin-bottom:18px}
+.crumbs a{display:inline-flex;align-items:center;min-height:44px}
+.search{display:flex;gap:8px;max-width:520px;margin-bottom:28px}
+.search input{flex:1;min-width:0;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font:400 16px var(--font)}
+.search input::placeholder{color:var(--faint)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;color:var(--muted);font-size:.9rem;margin-top:8px}
+.doc{display:grid;gap:40px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:980px){.doc{grid-template-columns:minmax(0,1fr) 230px}}
+.prose{max-width:40em;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(20px,4vw,44px);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.prose h2{font-size:1.35rem;margin-top:1.8em;scroll-margin-top:90px}
+.prose h2:first-of-type{margin-top:1.2em}
+.prose p,.prose li{color:var(--ink)}
+.short{border-left:3px solid var(--accent);background:var(--accent-bg);padding:14px 18px;border-radius:0 var(--radius-sm) var(--radius-sm) 0;margin-bottom:1.2em}
+.short b{display:block;font:600 .8rem/1.4 var(--mono);color:var(--accent);margin-bottom:4px}
+.short p{margin:0}
+.callout{border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:12px 16px;font-size:.95rem;color:var(--muted)}
+.check{list-style:none;padding:0}
+.check li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.check li::before{content:"";flex:none;width:18px;height:18px;margin-top:4px;border:1.5px solid var(--line-strong);border-radius:5px}
+.limits{background:var(--surface-2);border-radius:var(--radius-sm);padding:14px 18px}
+.aside{position:relative}
+.aside .stick{position:sticky;top:96px;display:grid;gap:22px}
+.aside h3{font:600 .8rem/1.4 var(--mono);color:var(--muted);margin:0 0 6px}
+.aside ol,.aside ul{list-style:none;margin:0;padding:0}
+.aside li a{display:flex;align-items:center;min-height:44px;font-size:.95rem}
+.scale-tag{display:grid;gap:4px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface)}
+.scale-tag .exp{font:600 1.05rem/1 var(--mono);color:var(--accent)}
+@media (max-width:979px){.aside .toc{display:none}.aside .stick{position:static}}
+</style>
+<div class="wrap kc-hero">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="kc-security-readiness.html">Knowledge Center</a><span aria-hidden="true">/</span><a href="home.html#security" data-exp="-6">Security readiness</a><span aria-hidden="true">/</span><span>Guide</span></nav>
+  <form class="search" role="search" onsubmit="return false"><label class="sr" for="q">Search the Knowledge Center</label><input id="q" type="search" placeholder="Search guides, policies, and case studies"><button class="btn" type="submit">Search</button></form>
+  <p class="eyebrow">Guide · filed at {{pow:-6}}</p>
+  <h1>Preparing for a security readiness review</h1>
+  <div class="meta"><span>Edition 1.6</span><span>Updated November 19, 2026</span><span>4 minute read</span><a href="#" style="display:inline-flex;align-items:center;min-height:44px">Download PDF</a></div>
+</div>
+<div class="wrap" style="padding-bottom:80px">
+  <div class="doc">
+    <article class="prose">
+      <div class="short"><b>Short version</b><p>Scope the systems and evidence the review asks for. Fix the gaps that matter by risk. Check what changed, record what remains, and hand over evidence a customer or auditor can evaluate.</p></div>
+      <p class="callout">Illustrative engagement, not a client result. This is technical risk and implementation support, not formal assurance or certified training.</p>
+
+      <h2 id="situation">The situation</h2>
+      <p>An organization has established controls and an upcoming customer security review. It wants to know what evidence is requested, find material gaps, and make agreed changes without disrupting operations.</p>
+
+      <h2 id="scope">Establish the scope</h2>
+      <p>Identify the systems, data, existing controls, contractual requirements, and the person responsible for each decision. Let risk set the order of work.</p>
+      <p>A framework such as NIST CSF can organize the review. It doesn't establish certification.</p>
+
+      <h2 id="assess">Assess and implement</h2>
+      <p>Review the agreed areas:</p>
+      <ul class="check">
+        <li>Access lifecycle: who gets access, who reviews it, and how it's removed</li>
+        <li>Configuration of systems and cloud accounts</li>
+        <li>Network boundaries</li>
+        <li>Data protection</li>
+        <li>Recovery, tested rather than assumed</li>
+        <li>Incident preparedness</li>
+      </ul>
+      <p>Record each finding with its evidence, impact, dependencies, and a recommended action. Make the accepted changes through the organization's existing change process.</p>
+
+      <h2 id="validate">Validate and hand over</h2>
+      <p>Check the controls that changed, document the risks that remain, and assemble evidence a customer or appointed auditor can evaluate. A recovery exercise should show what restored and what is still untested.</p>
+      <p>Awareness information or a workshop can go alongside the technical work when it addresses a specific need.</p>
+
+      <h2 id="limits">What this isn't</h2>
+      <p class="limits">neon1 doesn't issue audit opinions, certify compliance, give legal advice, or offer emergency incident response. Licensed, regulated, and specialist work goes to a qualified provider.</p>
+
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li><a class="out" href="https://csrc.nist.gov/pubs/sp/1300/final" target="_blank" rel="noopener">NIST CSF 2.0 Small Business Quick-Start Guide</a>: a risk-management starting point you can adapt to existing controls.</li>
+        <li><a class="out" href="https://github.com/neon1llc/ready-secure-go" target="_blank" rel="noopener">Ready, Secure, Go</a>: free self-checks by environment. Not a certification.</li>
+      </ul>
+      <p style="margin-top:1.6em"><a href="home.html#contact" data-exp="21">Discuss a security readiness project</a></p>
+    </article>
+    <aside class="aside" aria-label="On this page">
+      <div class="stick">
+        <div class="scale-tag"><span class="exp">{{pow:-6}}</span><span class="small muted">Security readiness. Guides, case studies, and 1NEON items share this scale.</span></div>
+        <nav class="toc" aria-label="Contents"><h3>On this page</h3><ol>
+          <li><a href="#situation">The situation</a></li><li><a href="#scope">Establish the scope</a></li><li><a href="#assess">Assess and implement</a></li><li><a href="#validate">Validate and hand over</a></li><li><a href="#limits">What this isn't</a></li><li><a href="#sources">Sources</a></li>
+        </ol></nav>
+        <div><h3>Also at this scale</h3><ul>
+          <li><a href="#">Backups you can trust</a></li><li><a href="#">A password manager for your family</a></li><li><a href="#">Do you need a BAA?</a></li>
+        </ul></div>
+      </div>
+    </aside>
+  </div>
+</div>

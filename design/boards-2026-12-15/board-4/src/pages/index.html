@@ -1,0 +1,80 @@
+<!doctype html>
+<!-- board-4/index.html - CONTROL board gallery: every screen at desktop and phone, in the look chosen above -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>CONTROL · neon1 board 4</title>
+  <!--@head-->
+  <style>
+    header.g { padding-block: var(--sp-7) var(--sp-5); }
+    header.g h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); /* fluid page heading */ letter-spacing: -.025em; }
+    header.g h1 small { display: block; font: 600 var(--fs-xs)/1 var(--label); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: var(--sp-3); }
+    header.g .lead { margin-top: var(--sp-3); }
+    .looks { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-3) 0; background: rgb(from var(--page) r g b / .9); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    .looks button { min-height: 44px; padding: 0 var(--sp-4); border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--ink-soft); font: 500 var(--fs-sm)/1 var(--label); cursor: pointer; }
+    .looks button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .screen { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: var(--sp-5); padding-block: var(--sp-6); border-bottom: 1px solid var(--line); }
+    .screen-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2) var(--sp-4); }
+    .screen-head h2 { font-size: var(--fs-xl); }
+    .screen-head p { color: var(--muted); font-size: var(--fs-ui); flex: 1 1 320px; }
+    .shot { display: block; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--line); box-shadow: var(--lift-1); background: var(--surface); }
+    .shot:hover { box-shadow: var(--lift-2); }
+    .shot img { width: 100%; height: auto; }
+    figure { margin: 0; }
+    figcaption { margin-top: var(--sp-2); font-size: var(--fs-xs); color: var(--muted); }
+    @media (max-width: 720px) { .screen { grid-template-columns: 1fr 120px; gap: var(--sp-3); } }
+  </style>
+</head>
+<body>
+  <main id="main" class="wrap">
+    <header class="g">
+      <h1><small>board 4</small>CONTROL</h1>
+      <p class="lead">Today's identity at its best: the mystery landing, Sentinel by default with Matrix and its rain optional, the white rabbit, green #246F38, logo v6, and the current menu. Craft and structure raised, nothing new added.</p>
+      <p class="helper" style="margin-top:var(--sp-3)">Each image opens its live page. Pages keep the look you pick there. Names, dates, and figures in 1NEON and admin are placeholders.</p>
+    </header>
+    <div class="looks" role="group" aria-label="Look">
+      <button type="button" data-look="sentinel-light" aria-pressed="true">Sentinel light</button>
+      <button type="button" data-look="sentinel-dark" aria-pressed="false">Sentinel dark</button>
+      <button type="button" data-look="matrix-light" aria-pressed="false">Matrix light</button>
+      <button type="button" data-look="matrix-dark" aria-pressed="false">Matrix dark</button>
+    </div>
+    <div id="screens"></div>
+  </main>
+<!--@js-->
+  <script>
+    // gallery - One row per screen; the look buttons swap every image and link
+    (() => {
+      const S = [
+        ["home", "1 · Site home", "Wordmark and slogan alone on the first screen. In Matrix, the rain and the white rabbit. Below, today's sections in a label column and a content column."],
+        ["service-workflow-automation", "2 · Workflow automation", "Fit and deliverables, then the proof: the client's facts, and the mechanic in four steps with a play state."],
+        ["1neon-project", "3 · 1NEON project", "Harborline Outfitters, the client's view. Next step first, then what needs the client, work items, the current cycle, and updates."],
+        ["admin-overview", "4 · Admin overview", "The owner's view in today's eleven sections. Next step, leads, decisions waiting, projects, releases, and signals."],
+        ["kc-security-readiness", "5 · Knowledge Center guide", "Crumbs, facts, one PDF action, a drawn path, and On this page."],
+        ["menu", "Menu", "Today's items as three panes. They open faded and turned, then settle stacked and opaque.", "home.html?menu=open"],
+        ["proof", "Proof, playing", "The service page's mechanic partway through.", "service-workflow-automation.html#proof"],
+      ];
+      const box = document.getElementById("screens");
+      const fullOf = (n) => n === "menu" || n === "proof";
+      box.innerHTML = S.map(([n, h, p, href]) => `
+        <section class="screen" aria-labelledby="h-${n}">
+          <div class="screen-head"><h2 id="h-${n}">${h}</h2><p>${p}</p></div>
+          <figure><a class="shot" data-page="${href || n + ".html"}" data-n="${n}" data-size="desktop" href="${href || n + ".html"}"><img alt="${h}, desktop" loading="lazy" width="1440" height="900"></a><figcaption>desktop 1440 × 900</figcaption></figure>
+          <figure><a class="shot" data-page="${href || n + ".html"}" data-n="${n}" data-size="phone" href="${href || n + ".html"}"><img alt="${h}, phone" loading="lazy" width="1170" height="2532"></a><figcaption>phone 390 × 844</figcaption></figure>
+        </section>`).join("");
+      const set = (look) => {
+        const [style, mode] = look.split("-");
+        document.querySelectorAll(".looks button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.look === look)));
+        document.querySelectorAll(".shot").forEach((a) => {
+          const n = a.dataset.n, l = n === "proof" ? "sentinel-light" : look;
+          a.querySelector("img").src = `shots/${n}-${a.dataset.size}-${l}.jpg`;
+          const [path, hash = ""] = a.dataset.page.split("#");
+          a.href = `${path}${path.includes("?") ? "&" : "?"}style=${style}&mode=${mode}${hash ? "#" + hash : ""}`;
+        });
+      };
+      document.querySelector(".looks").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) set(b.dataset.look); });
+      set("sentinel-light");
+    })();
+  </script>
+</body>
+</html>

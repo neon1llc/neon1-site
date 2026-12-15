@@ -1,0 +1,428 @@
+<!doctype html>
+<!-- board-4/home.html - CONTROL board, site home: the mystery landing (wordmark and slogan), then today's sections in a calmer frame -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>neon1 · independent engineering and technology consulting</title>
+  <meta name="description" content="Software integration, workflow automation, cloud and AI engineering, connected systems, and security readiness for businesses, technical teams, and individuals." />
+  <!--@head-->
+  <style>
+    /* ---- The landing: one window, the wordmark and the slogan, nothing else ---- */
+    .top { position: relative; height: 100dvh; min-height: 520px; margin-top: calc(-64px - env(safe-area-inset-top)); display: grid; place-items: center; overflow: hidden; isolation: isolate; }
+    .hero { text-align: center; position: relative; z-index: 2; padding: 0 var(--sp-5); }
+    .brand { margin: 0; color: var(--accent); line-height: .9; font-size: clamp(4.5rem, 13vw, 11.5rem); /* fluid hero size, the one exception to the scale */ }
+    .brand .wm .ne { letter-spacing: -.035em; }
+    .tagline { margin-top: clamp(18px, 3vh, 32px); font-size: clamp(1.0625rem, 1.6vw, 1.375rem); color: var(--muted); letter-spacing: .01em; }
+    .down { position: absolute; left: 50%; bottom: calc(var(--sp-6) + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 2;
+      display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; color: var(--muted); }
+    .down .arr { transform: rotate(90deg); font-size: var(--fs-lg); }
+    .down:hover { color: var(--accent); }
+    @media (prefers-reduced-motion: no-preference) {
+      .js .brand, .js .tagline, .js .down { animation: settle 1.2s var(--ease-open) both; }
+      .js .tagline { animation-delay: .35s; } .js .down { animation-delay: .9s; }
+    }
+    @keyframes settle { from { opacity: 0; transform: translateY(8px); filter: blur(4px); } }
+    .js .down { animation-name: settle-down; }
+    @keyframes settle-down { from { opacity: 0; } }
+
+    /* Matrix: the landing stays in the rain, dark in either mode */
+    #rain { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; display: none; }
+    .veil { position: absolute; inset: 0; z-index: 1; display: none; background: linear-gradient(rgb(13 2 8 / .92), rgb(13 2 8 / 0) 112px), radial-gradient(60% 46% at 50% 50%, rgb(13 2 8 / .82), rgb(13 2 8 / .35) 70%, rgb(13 2 8 / 0)); }
+    :root[data-style="matrix"] .top { background: #0D0208; --accent: #6CFFA8; --accent-rgb: 108 255 168; --muted: #CBD1CC; --focus: #6CFFA8; color: #EDF1ED; }
+    :root[data-style="matrix"] :is(#rain, .veil) { display: block; }
+    :root[data-style="matrix"] .brand { text-shadow: 0 0 18px rgb(108 255 168 / .45), 0 0 2px rgb(108 255 168 / .8); }
+    :root[data-style="matrix"] .tagline { font-family: var(--mono-face); font-size: clamp(.9375rem, 1.3vw, 1.125rem); color: #EDF1ED; }
+    :root[data-style="matrix"][data-mode="light"] .n1-bar.clear { --muted: #CBD1CC; --accent: #6CFFA8; --accent-rgb: 108 255 168; --line-strong: rgb(108 255 168 / .34); --ink: #EDF1ED; --wash: rgb(108 255 168 / .08); }
+    .rainctl { position: absolute; right: max(var(--sp-4), env(safe-area-inset-right)); bottom: calc(var(--sp-4) + env(safe-area-inset-bottom)); z-index: 3; display: none; gap: var(--sp-2); }
+    :root[data-style="matrix"] .rainctl { display: flex; }
+    @media (max-width: 560px) { :root[data-style="matrix"] .down { bottom: calc(var(--sp-6) + 52px + env(safe-area-inset-bottom)); } }
+    .rainctl button { min-height: 32px; padding: 0 var(--sp-3); border-radius: var(--glass-r); border: 1px solid rgb(108 255 168 / .3); background: rgb(13 2 8 / .6);
+      color: #CBD1CC; font: 400 var(--fs-xs)/1 var(--mono-face); cursor: pointer; }
+    .rainctl button[aria-pressed="true"] { color: #6CFFA8; border-color: #6CFFA8; }
+    @media (pointer: coarse) { .rainctl button { min-height: 44px; } }
+
+    /* The white rabbit: voluntary, Matrix only, caught with a click or from the keyboard */
+    .rabbit { position: absolute; z-index: 2; width: 44px; height: 44px; display: none; place-items: center; padding: 0; border: 0; background: none; cursor: pointer;
+      color: #F4FFF8; filter: drop-shadow(0 0 6px rgb(244 255 248 / .6)); transition: opacity var(--t-slow) var(--ease); }
+    .rabbit svg { width: 24px; height: 24px; }
+    :root[data-style="matrix"] .rabbit.on { display: grid; }
+    .rabbit-in { position: absolute; left: 50%; top: -80px; transform: translateX(-50%); z-index: 4; }
+    .rabbit-in:focus { top: 88px; }
+    :root[data-style="sentinel"] .rabbit-in { display: none; }
+    .caught { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgb(13 2 8 / .9); opacity: 0; pointer-events: none; transition: opacity var(--t-open) var(--ease); }
+    .caught.on { opacity: 1; pointer-events: auto; }
+    .caught p { font: 400 var(--fs-xl)/1.4 var(--mono-face); color: #EDF1ED; text-align: center; }
+    .caught .btn { margin-top: var(--sp-5); color: #6CFFA8; border-color: rgb(108 255 168 / .5); }
+
+    /* ---- Sections: label column on the left, content on the right ---- */
+    main { position: relative; z-index: 1; }
+    .sec { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: var(--sp-6); padding-block: clamp(56px, 9vh, 112px); border-top: 1px solid var(--line); }
+    .sec:first-child { border-top: 0; }
+    .sec-side { position: sticky; top: 96px; align-self: start; }
+    .sec-side .eyebrow { color: var(--muted); margin-bottom: var(--sp-2); }
+    @media (max-width: 860px) { .sec { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); } .sec-side { position: static; } }
+
+    /* Services: four ruled rows */
+    .svc { list-style: none; margin: 0; padding: 0; }
+    .svc li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--sp-4); padding: var(--sp-5) 0; border-top: 1px solid var(--line); }
+    .svc li:last-child { border-bottom: 1px solid var(--line); }
+    .svc .idx { font: 500 var(--fs-sm)/1.6 var(--label); color: var(--faint); font-variant-numeric: tabular-nums; }
+    .svc h3 { font-size: var(--fs-xl); margin-bottom: var(--sp-2); }
+    .svc h3 a { color: var(--ink); text-decoration-color: transparent; }
+    .svc h3 a:hover { color: var(--accent); text-decoration-color: rgb(var(--accent-rgb) / .55); }
+    .svc p { color: var(--ink-soft); max-width: 64ch; }
+    .svc .scope { margin-top: var(--sp-3); font-size: var(--fs-ui); }
+    .after { margin-top: var(--sp-5); color: var(--muted); font-size: var(--fs-md); }
+
+    /* Client work: a row of cases that peeks and snaps */
+    .cases { display: grid; grid-auto-flow: column; grid-auto-columns: min(400px, 84vw); gap: var(--sp-4); overflow-x: auto; scroll-snap-type: x mandatory; padding: var(--sp-1) var(--sp-1) var(--sp-5);
+      scrollbar-width: thin; overscroll-behavior-x: contain; }
+    .case { scroll-snap-align: start; display: flex; flex-direction: column; gap: var(--sp-3); }
+    .case .idx { font: 500 var(--fs-xs)/1.3 var(--label); letter-spacing: .04em; color: var(--muted); }
+    .case h3 { font-size: var(--fs-lg); }
+    .case .role { font-size: var(--fs-sm); color: var(--muted); }
+    .case dl { display: grid; grid-template-columns: 4.5rem 1fr; gap: var(--sp-2) var(--sp-3); margin: var(--sp-2) 0 0; font-size: var(--fs-ui); }
+    .case dt { font: 600 var(--fs-xs)/1.7 var(--label); color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+    :root[data-style="matrix"] .case dt { text-transform: none; letter-spacing: 0; }
+    .case dd { margin: 0; color: var(--ink-soft); }
+    .case .foot-link { margin-top: auto; padding-top: var(--sp-3); border-top: 1px solid var(--line); font-size: var(--fs-ui); }
+    .rail-nav { display: flex; gap: var(--sp-2); justify-content: flex-end; }
+    .rail-nav .chip { width: 44px; height: 44px; justify-content: center; padding: 0; color: var(--accent); }
+
+    /* About */
+    .about { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
+    .about img { width: 160px; height: 160px; object-fit: cover; border-radius: var(--r); box-shadow: var(--lift-1); }
+    .about p + p { margin-top: var(--sp-4); }
+    .about p { color: var(--ink-soft); font-size: var(--fs-lg); max-width: 60ch; }
+    @media (max-width: 560px) { .about { grid-template-columns: 1fr; } .about img { width: 112px; height: 112px; } }
+
+    /* Process: five steps on one line */
+    .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-4); counter-reset: s; }
+    .steps li { counter-increment: s; padding-top: var(--sp-4); border-top: 2px solid var(--line); }
+    .steps li:first-child { border-top-color: var(--accent); }
+    .steps li::before { content: counter(s, decimal-leading-zero); display: block; font: 500 var(--fs-xs)/1 var(--label); color: var(--faint); margin-bottom: var(--sp-3); }
+    .steps h3 { font-size: var(--fs-md); margin-bottom: var(--sp-2); }
+    .steps p { font-size: var(--fs-ui); color: var(--ink-soft); }
+    @media (max-width: 1000px) { .steps { grid-template-columns: 1fr; } .steps li { display: grid; grid-template-columns: 2.5rem 1fr; } .steps li::before { grid-row: span 2; margin-top: .3em; } }
+    .tour { margin-top: var(--sp-5); color: var(--ink-soft); }
+
+    /* Code and questions */
+    .intro { color: var(--ink-soft); margin-bottom: var(--sp-5); max-width: 68ch; }
+    .repos { display: grid; gap: var(--sp-3); }
+    .repo { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: var(--sp-1) var(--sp-4); padding: var(--sp-2) 0; border-top: 1px solid var(--line); font-size: var(--fs-ui); }
+    .repo:first-child { border-top: 0; }
+    .repo h4 { font-size: var(--fs-md); font-weight: 600; }
+    .repo .state { grid-column: 1; font: 400 var(--fs-xs)/1.4 var(--label); color: var(--muted); }
+    .repo p:last-child { grid-column: 2; grid-row: 1 / span 2; color: var(--ink-soft); }
+    @media (max-width: 640px) { .repo { grid-template-columns: 1fr; } .repo p:last-child { grid-column: 1; grid-row: auto; } }
+    .more { margin-top: var(--sp-4); font-size: var(--fs-ui); }
+
+    /* Contact */
+    .contact-lead { font-size: var(--fs-2xl); font-weight: 600; letter-spacing: -.01em; max-width: 30ch; }
+    .reach { margin-top: var(--sp-4); font-size: var(--fs-lg); color: var(--ink-soft); max-width: 56ch; }
+    .fit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); margin: var(--sp-6) 0 0; }
+    .fit div { padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+    .fit dt { font: 600 var(--fs-xs)/1.4 var(--label); text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin-bottom: var(--sp-1); }
+    :root[data-style="matrix"] .fit dt { text-transform: none; letter-spacing: 0; }
+    .fit dd { margin: 0; font-size: var(--fs-ui); color: var(--ink-soft); }
+    @media (max-width: 860px) { .fit { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 480px) { .fit { grid-template-columns: 1fr; } }
+    .actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-6); }
+    .cform { display: grid; gap: var(--sp-4); max-width: 640px; }
+    .cform label { display: grid; gap: var(--sp-1); font: 600 var(--fs-sm)/1.3 var(--label); color: var(--ink); }
+    .cform :is(input, textarea) { font: 400 var(--fs-base)/1.5 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); padding: var(--sp-3); min-height: 44px; }
+    .cform :is(input, textarea):focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / .18); }
+    .crow { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+    @media (max-width: 560px) { .crow { grid-template-columns: 1fr; } }
+    .req { color: var(--accent); margin-left: 2px; }
+  </style>
+</head>
+<body>
+<!--@bar-->
+
+  <div class="top" id="top">
+    <canvas id="rain" aria-hidden="true"></canvas>
+    <div class="veil" aria-hidden="true"></div>
+    <section class="hero" aria-label="neon1">
+      <h1 class="brand"><span class="wm"><span class="ne">neon</span><span class="one">1</span></span></h1>
+      <p class="tagline">1 is glad to be of service.</p>
+    </section>
+    <a class="down" href="#services" aria-label="To services"><span class="arr" aria-hidden="true"></span></a>
+    <button class="rabbit" id="rabbit" type="button" aria-label="follow the white rabbit" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.2 1.6c.9-.2 1.7 1.6 1.9 3.8l.1 1.6c.5-.2 1-.3 1.6-.3.3-2.2 1.2-4 2.1-3.9.9.2 1.1 2.1.6 4.3l-.2.6c1.4.8 2.4 2.2 2.6 3.8 2.6.6 4.6 2.8 4.6 5.4 0 1.9-1 3.6-2.6 4.6H8.5a1.6 1.6 0 0 1 0-3.2h.7c-.9-.8-1.5-2-1.6-3.2a4.6 4.6 0 0 1-1.1-3.7c.2-1.2.8-2.2 1.7-2.9l-.4-1.6C7.2 3.9 7.3 1.8 8.2 1.6Z"/><circle cx="11.4" cy="10.6" r=".8" fill="#0D0208"/></svg>
+    </button>
+    <button class="btn btn-ghost rabbit-in" id="rabbitIn" type="button">follow the white rabbit</button>
+    <div class="caught" id="caught" role="dialog" aria-modal="true" aria-label="The white rabbit" hidden>
+      <div><p>Thanks for following the rabbit.</p><p style="text-align:center"><button class="btn btn-ghost" type="button" id="goBack">go back</button></p></div>
+    </div>
+    <div class="rainctl" role="group" aria-label="Rain controls">
+      <button type="button" data-rain="mode" title="Rain motion: grid or free">grid</button>
+      <button type="button" data-rain="charset" title="Rain characters">text</button>
+      <button type="button" data-rain="pause" aria-pressed="false">pause</button>
+    </div>
+  </div>
+
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <section class="sec" id="services" aria-labelledby="services-h">
+        <div class="sec-side">
+          <h2 class="sec-h" id="services-h"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>services</h2>
+        </div>
+        <div>
+          <ol class="svc">
+            <li class="reveal"><span class="idx">01</span><div><h3><a href="service-workflow-automation.html">Workflow automation</a></h3><p>Integrate existing systems, automate business processes, and build software for requirements that standard products don't cover. Data synchronization, operational visibility, reconciliation, approvals, and exception handling.</p></div></li>
+            <li class="reveal"><span class="idx">02</span><div><h3><a href="https://neon1.tech/knowledge/guides/use-case-cloud/">Cloud and AI engineering</a></h3><p>Assess or improve a defined part of your cloud architecture, software delivery, or AI application. Migrations, infrastructure as code, deployment controls, reliability, cost, permission-aware retrieval, and evaluation.</p></div></li>
+            <li class="reveal"><span class="idx">03</span><div><h3><a href="https://neon1.tech/knowledge/engagement/services/#networks-and-connected-systems">Networks and connected systems</a></h3><p>Design and integrate networks, devices, and local infrastructure for connectivity, security, interoperability, and monitoring. Segmentation, remote access, storage, connected devices, and resilience.</p></div></li>
+            <li class="reveal"><span class="idx">04</span><div><h3><a href="kc-security-readiness.html">Security readiness</a></h3><p>Assess technical risks, strengthen controls, and prepare evidence for a security review. Identity and access, configuration, network and cloud controls, data protection, recovery, and remediation.</p></div></li>
+          </ol>
+          <p class="after reveal">General tech support and security awareness sessions fit inside these. Compare deliverables, alternatives, and ownership in the <a href="https://neon1.tech/knowledge/engagement/services/">service details</a>.</p>
+        </div>
+      </section>
+
+      <section class="sec" id="projects" aria-labelledby="projects-h">
+        <div class="sec-side">
+          <h2 class="sec-h" id="projects-h"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>client work</h2>
+          <p class="helper" style="margin-top:var(--sp-3)">Figures are author-reported, not independently verified.</p>
+        </div>
+        <div>
+          <div class="cases" id="cases" tabindex="0" aria-label="Client work, scroll sideways">
+            <article class="card case">
+              <p class="idx">small local business · workflows</p>
+              <h3>Business operations integration and monitoring</h3>
+              <p class="role">neon1 engagement, 2025</p>
+              <dl><dt>problem</dt><dd>The point-of-sale, order tracking, and cameras each lived on their own screen.</dd><dt>work</dt><dd>Tied their events together on AWS, shown on wall tablets and a remote view.</dd><dt>after</dt><dd>Managed remotely. Computer vision is next.</dd></dl>
+              <p class="foot-link"><a href="service-workflow-automation.html#proof">See how it works</a></p>
+            </article>
+            <article class="card case">
+              <p class="idx">dermatology practice · workflows</p>
+              <h3>Patient intake and EHR integration</h3>
+              <p class="role">neon1 subcontracted engagement, 2026</p>
+              <dl><dt>problem</dt><dd>Intake ran through one inbox, with staff chasing and retyping documents.</dd><dt>work</dt><dd>An AWS portal where patients upload once and staff see what's complete.</dd><dt>results</dt><dd>Median time to a complete intake, ~2.6 business days to ~3.4 hours.</dd></dl>
+              <p class="foot-link"><a href="https://neon1.tech/#case-dermatology">Read the case</a></p>
+            </article>
+            <article class="card case">
+              <p class="idx">accounting firm · cloud &amp; AI</p>
+              <h3>Permission-aware organizational knowledge assistant</h3>
+              <p class="role">neon1 subcontracted engagement, 2026</p>
+              <dl><dt>problem</dt><dd>Staff spent minutes searching Microsoft 365, or asked a senior colleague.</dd><dt>work</dt><dd>An AWS Bedrock assistant that answers from approved documents each person may see.</dd><dt>results</dt><dd>Median lookup, ~4.8 minutes to 13.6 seconds.</dd></dl>
+              <p class="foot-link"><a href="https://neon1.tech/#case-accounting">Read the case</a></p>
+            </article>
+            <article class="card case">
+              <p class="idx">automotive business · migration</p>
+              <h3>Two-site infrastructure migration</h3>
+              <p class="role">neon1 engagement, 2025</p>
+              <dl><dt>problem</dt><dd>The app, database, and files lived on two local servers both offices used.</dd><dt>work</dt><dd>Moved them to AWS with their technical lead, linked over a VPN.</dd><dt>results</dt><dd>Both offices passed daily tasks. No application changes needed.</dd></dl>
+              <p class="foot-link"><a href="https://neon1.tech/#case-migration">Read the case</a></p>
+            </article>
+            <article class="card case">
+              <p class="idx">schools, families, &amp; teams · security</p>
+              <h3>Security awareness workshops</h3>
+              <p class="role">neon1 engagement, 2025</p>
+              <dl><dt>problem</dt><dd>People knew they were exposed online, but not where to start.</dd><dt>work</dt><dd>Plain-language sessions on networks, cameras, fraud, and data brokers.</dd><dt>after</dt><dd>Kept current with Ready, Secure, Go as threats change.</dd></dl>
+              <p class="foot-link"><a href="https://neon1.tech/#case-security">Read the case</a></p>
+            </article>
+          </div>
+          <div class="rail-nav"><button class="chip" type="button" data-rail="-1" aria-label="Previous case"><span class="arr left" aria-hidden="true"></span></button><button class="chip" type="button" data-rail="1" aria-label="Next case"><span class="arr" aria-hidden="true"></span></button></div>
+        </div>
+      </section>
+
+      <section class="sec" id="why" aria-labelledby="why-h">
+        <div class="sec-side">
+          <h2 class="sec-h" id="why-h"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>about</h2>
+        </div>
+        <div class="about reveal">
+          <img src="{{portrait}}" width="480" height="480" alt="Pradeep smiling in a shirt and tie beside a large NASA insignia" />
+          <div>
+            <p>I'm <a class="ext" href="https://www.linkedin.com/in/pradeep-tathineni/" target="_blank" rel="noopener">Pradeep <span class="ext-end">Tathineni</span></a>, the engineer behind neon1. My work spans software integration, cloud infrastructure, automation, AI applications, and connected systems.</p>
+            <p>neon1 is my independent practice in New York. I scope and perform the work directly. Where another provider is needed, responsibilities belong in the proposal.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="process" aria-labelledby="process-h">
+        <div class="sec-side">
+          <h2 class="sec-h" id="process-h"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>process</h2>
+        </div>
+        <div>
+          <ol class="steps">
+            <li class="reveal"><h3>Understand</h3><p>The objective, existing systems, constraints, and who will own the result.</p></li>
+            <li class="reveal"><h3>Evaluate</h3><p>Viable approaches, including existing products and internal execution, with costs and dependencies.</p></li>
+            <li class="reveal"><h3>Agree</h3><p>Deliverables, acceptance criteria, exclusions, responsibilities, schedule, and price, before work starts.</p></li>
+            <li class="reveal"><h3>Implement</h3><p>Reviewable changes, tested success and failure cases, and scope changes handled explicitly.</p></li>
+            <li class="reveal"><h3>Hand over</h3><p>Evidence reviewed, configuration and documentation transferred, and access removed.</p></li>
+          </ol>
+          <p class="tour reveal"><a href="1neon-project.html">Explore a fictional engagement</a> in 1NEON, with work items, decisions, and acceptance checks.</p>
+        </div>
+      </section>
+
+      <section class="sec" id="work" aria-labelledby="work-h">
+        <div class="sec-side">
+          <h2 class="sec-h" id="work-h"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>code and resources</h2>
+        </div>
+        <div>
+          <p class="intro">All public on <a class="ext" href="https://github.com/neon1llc" target="_blank" rel="noopener"><span class="ext-end">GitHub</span></a>, with each license on its row.</p>
+          <details class="fold"><summary>tools<span class="arr" aria-hidden="true"></span></summary><div class="fold-body"><div class="repos">
+            <div class="repo"><h4><a class="ext" href="https://github.com/neon1llc/aws-clip" target="_blank" rel="noopener">AWS <span class="ext-end">CLIP</span></a></h4><p class="state">v0.1.4 · MIT</p><p>Local account and command checks around the AWS CLI. AWS IAM remains the authorization boundary.</p></div>
+            <div class="repo"><h4><a class="ext" href="https://github.com/neon1llc/deploy-ops" target="_blank" rel="noopener"><span class="ext-end">DeployOps</span></a></h4><p class="state">v0.14.3 · Apache-2.0</p><p>Local deployment plans and execution evidence, with defined approvals and rollback behavior.</p></div>
+            <div class="repo"><h4><a class="ext" href="https://github.com/neon1llc/refmark" target="_blank" rel="noopener"><span class="ext-end">refmark</span></a></h4><p class="state">v0.1.5 · MIT</p><p>Flags the sources your documents cite when they change, so a person can review them.</p></div>
+          </div></div></details>
+          <details class="fold"><summary>security guides<span class="arr" aria-hidden="true"></span></summary><div class="fold-body"><div class="repos">
+            <div class="repo"><h4><a class="ext" href="https://github.com/neon1llc/ready-secure-go" target="_blank" rel="noopener">Ready, Secure, <span class="ext-end">Go</span></a></h4><p class="state">v0.1.4 · CC BY-SA 4.0, MIT</p><p>Security steps for each kind of space, from a home network to an office preparing for SOC 2.</p></div>
+            <div class="repo"><h4><a class="ext" href="https://github.com/neon1llc/soc-2-readiness" target="_blank" rel="noopener">SOC 2 readiness, step by <span class="ext-end">step</span></a></h4><p class="state">v0.1.4 · CC BY-SA 4.0, MIT</p><p>A control map, evidence checklists, and what to fix before an audit.</p></div>
+            <div class="repo"><h4><a class="ext" href="https://github.com/neon1llc/incident-response-for-small-teams" target="_blank" rel="noopener">Incident response for small <span class="ext-end">teams</span></a></h4><p class="state">v0.1.2 · CC BY-SA 4.0, MIT</p><p>A runbook, playbooks, tabletop exercises, and templates.</p></div>
+          </div></div></details>
+          <details class="fold"><summary>this site<span class="arr" aria-hidden="true"></span></summary><div class="fold-body"><div class="repos">
+            <div class="repo"><h4><a class="ext" href="https://github.com/neon1llc/neon1-corpus" target="_blank" rel="noopener"><span class="ext-end">neon1-corpus</span></a></h4><p class="state">v0.48.1 · CC BY-ND 4.0, FSL-1.1</p><p>neon1's public writing, in Markdown, shared by the site, 1NEON, and Neo.</p></div>
+            <div class="repo"><h4><a class="ext" href="https://github.com/neon1llc/neon1-site" target="_blank" rel="noopener"><span class="ext-end">neon1-site</span></a></h4><p class="state">v0.82.0 · FSL-1.1, CC BY-ND 4.0</p><p>The neon1.tech website, its Knowledge Center, and its blog.</p></div>
+            <div class="repo"><h4><a class="ext" href="https://github.com/neon1llc/neon1-1NEON" target="_blank" rel="noopener"><span class="ext-end">neon1-1NEON</span></a></h4><p class="state">v0.19.0 · MIT</p><p>1NEON, the client portal.</p></div>
+          </div></div></details>
+        </div>
+      </section>
+
+      <section class="sec" id="faq" aria-labelledby="faq-h">
+        <div class="sec-side">
+          <h2 class="sec-h" id="faq-h"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>questions</h2>
+        </div>
+        <div>
+          <details class="fold"><summary>Can I start without a call?<span class="arr" aria-hidden="true"></span></summary><div class="fold-body"><p>Yes. Start a free 1NEON account, write down what you need, and ask for an assessment or a call when you're ready.</p></div></details>
+          <details class="fold"><summary>How is our data and access handled?<span class="arr" aria-hidden="true"></span></summary><div class="fold-body"><p>Only the access the job needs, kept confidential, and removed when the work is done. A short <a href="https://neon1.tech/knowledge/engagement/service-agreement/">service agreement</a> comes first, before any paid work.</p></div></details>
+          <details class="fold"><summary>What if something urgent comes up?<span class="arr" aria-hidden="true"></span></summary><div class="fold-body"><p>Work runs in planned appointments, with no 24/7 or emergency response. An incident in progress needs a provider with emergency coverage first.</p></div></details>
+          <details class="fold"><summary>How is the cost worked out?<span class="arr" aria-hidden="true"></span></summary><div class="fold-body"><p>After a first conversation, you get a scoped proposal with deliverables, validation, ownership, ongoing costs, and price. The cost changes only if you approve a change.</p></div></details>
+          <details class="fold"><summary>What's out of scope?<span class="arr" aria-hidden="true"></span></summary><div class="fold-body"><p>Electronics repair, legal advice, and personal or health data before the right agreements and insurance are in place.</p></div></details>
+          <p class="more"><a href="https://neon1.tech/knowledge/faq/working-with-neon1/">More questions</a></p>
+        </div>
+      </section>
+
+      <section class="sec" id="contact" aria-labelledby="contact-h">
+        <div class="sec-side">
+          <h2 class="sec-h" id="contact-h"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>contact</h2>
+        </div>
+        <div>
+          <p class="contact-lead reveal">Tell neon1 what's going on.</p>
+          <p class="reach reveal">By <a class="ext" href="mailto:hello@neon1.tech"><span class="ext-end">email</span></a>, a call or text to <a class="ext" href="tel:+14243263661" title="(424) 326-3661">(424) <span class="ext-end">32-neon1</span></a>, or a <a class="ext" href="https://calendly.com/1isgladtobeofservice/neon1-consultation" target="_blank" rel="noopener">free 15-minute <span class="ext-end">call</span></a>.</p>
+          <dl class="fit reveal">
+            <div><dt>availability</dt><dd>Weekday evenings 6 to 9pm, Friday to 8pm. Weekends 8am to 8pm. Eastern time.</dd></div>
+            <div><dt>where</dt><dd>On site within 30 miles of Queens, NY. Remote across the US. Elsewhere, ask.</dd></div>
+            <div><dt>size</dt><dd>Scoped assessments and implementations, with capacity confirmed first.</dd></div>
+            <div><dt>first call</dt><dd>Free, 15 minutes, on scope and fit.</dd></div>
+          </dl>
+          <details class="fold" style="margin-top:var(--sp-6)"><summary>send me your use case<span class="arr" aria-hidden="true"></span></summary><div class="fold-body">
+            <form class="cform" novalidate>
+              <label>What's going on?<span class="req" aria-hidden="true">*</span><textarea name="today" rows="4" placeholder="The objective, the systems involved, and any deadlines."></textarea></label>
+              <div class="crow">
+                <label>Name<span class="req" aria-hidden="true">*</span><input name="name" autocomplete="name" /></label>
+                <label>Email<span class="req" aria-hidden="true">*</span><input name="email" type="email" autocomplete="email" /></label>
+              </div>
+              <p class="helper">Leave out passwords, health details, and payment information.</p>
+              <p><button class="btn btn-primary" type="submit">Send message</button></p>
+            </form>
+          </div></details>
+        </div>
+      </section>
+    </div>
+  </main>
+<!--@footer-->
+<!--@js-->
+  <script>
+    // home - The bar clears over the landing, the case row's buttons, and the rain with its rabbit (Matrix only)
+    (() => {
+      const bar = document.querySelector("[data-bar]"), top = document.getElementById("top");
+      const io = new IntersectionObserver(([e]) => bar.classList.toggle("clear", e.intersectionRatio > .9), { threshold: [0, .9, 1] });
+      io.observe(top);
+      const neo = document.querySelector(".neo-launch");
+      addEventListener("scroll", () => neo.classList.toggle("away", scrollY < innerHeight * .5), { passive: true });
+      neo.classList.toggle("away", scrollY < innerHeight * .5);
+      const cases = document.getElementById("cases");
+      document.querySelectorAll("[data-rail]").forEach((b) => b.addEventListener("click", () => {
+        cases.scrollBy({ left: Number(b.dataset.rail) * (cases.firstElementChild.offsetWidth + 16), behavior: "smooth" });
+      }));
+    })();
+
+    // The rain: columns of glyphs falling over a dark ground. Pauses on request, when hidden, and under reduced motion
+    (() => {
+      const root = document.documentElement, cv = document.getElementById("rain"), top = document.getElementById("top");
+      const ctx = cv.getContext("2d"), q = new URLSearchParams(location.search);
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches || root.dataset.motion === "off";
+      const SETS = { text: "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン0123456789neon1ABCDEFZ:=*+<>", binary: "01", kana: "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ" };
+      const names = Object.keys(SETS);
+      let set = "text", free = false, paused = false, cell = 18, cols = [], w = 0, h = 0, raf = 0, last = 0, seed = 7;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const size = () => {
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        w = top.clientWidth; h = top.clientHeight; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cell = w < 600 ? 16 : 18;
+        cols = Array.from({ length: Math.ceil(w / cell) }, (_, i) => ({ x: i * cell, y: rnd() * h, v: .35 + rnd() * .9, len: 8 + Math.floor(rnd() * 22), dx: 0, g: [] }));
+        ctx.fillStyle = "#0D0208"; ctx.fillRect(0, 0, w, h);
+      };
+      const glyph = () => { const s = SETS[set]; return s[Math.floor(rnd() * s.length)]; };
+      const frame = (t) => {
+        raf = requestAnimationFrame(frame);
+        if (t - last < 50) return; last = t;
+        ctx.fillStyle = "rgba(13,2,8,.16)"; ctx.fillRect(0, 0, w, h);
+        ctx.font = `${cell - 3}px "JetBrains Mono", monospace`; ctx.textBaseline = "top";
+        for (const c of cols) {
+          c.y += c.v * cell * .9;
+          if (free) c.dx = Math.sin((c.y + c.x) / 90) * 3;
+          const yy = Math.floor(c.y / cell) * cell;
+          ctx.fillStyle = "rgba(220,255,235,.92)"; ctx.fillText(glyph(), c.x + c.dx, yy);
+          ctx.fillStyle = `rgba(0,230,118,${.35 + c.v * .4})`; ctx.fillText(glyph(), c.x + c.dx, yy - cell);
+          if (c.y - c.len * cell > h) { c.y = -rnd() * h * .4; c.v = .35 + rnd() * .9; }
+        }
+      };
+      // A still field of glyphs, for reduced motion and the first paint
+      const still = () => {
+        ctx.font = `${cell - 3}px "JetBrains Mono", monospace`; ctx.textBaseline = "top";
+        for (const c of cols) for (let k = 0; k < c.len; k++) {
+          const yy = Math.floor((c.y - k * cell) / cell) * cell; if (yy < 0 || yy > h) continue;
+          ctx.fillStyle = k === 0 ? "rgba(220,255,235,.9)" : `rgba(0,230,118,${Math.max(.05, .7 - k / c.len)})`;
+          ctx.fillText(glyph(), c.x, yy);
+        }
+      };
+      const run = () => {
+        cancelAnimationFrame(raf);
+        if (root.dataset.style !== "matrix") return;
+        size(); still();
+        if (!reduce && !paused && !document.hidden) raf = requestAnimationFrame(frame);
+      };
+      document.addEventListener("n1:look", run);
+      document.addEventListener("visibilitychange", run);
+      addEventListener("resize", () => { clearTimeout(run.t); run.t = setTimeout(run, 150); });
+      document.querySelector(".rainctl").addEventListener("click", (e) => {
+        const b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.rain === "pause") { paused = !paused; b.setAttribute("aria-pressed", String(paused)); b.textContent = paused ? "play" : "pause"; run(); }
+        if (b.dataset.rain === "mode") { free = !free; b.textContent = free ? "free" : "grid"; }
+        if (b.dataset.rain === "charset") { set = names[(names.indexOf(set) + 1) % names.length]; b.textContent = set; }
+      });
+      if (document.fonts?.ready) document.fonts.ready.then(run); else run();
+
+      // The white rabbit drops into one column now and then; ?rabbit=now keeps one on screen
+      const rab = document.getElementById("rabbit"), caught = document.getElementById("caught"), back = document.getElementById("goBack");
+      let opener = null;
+      const place = () => {
+        if (root.dataset.style !== "matrix") return;
+        if (!w) { w = top.clientWidth; h = top.clientHeight; }
+        const pin = q.get("rabbit") === "now";
+        const x = pin ? w * .74 : w * (.15 + Math.random() * .7), y = pin ? h * .7 : h * (.2 + Math.random() * .6);
+        rab.style.left = `${Math.round(x / cell) * cell}px`; rab.style.top = `${Math.round(y / cell) * cell}px`;
+        rab.classList.add("on"); rab.style.opacity = "1";
+        if (!pin) setTimeout(() => { rab.style.opacity = "0"; setTimeout(() => rab.classList.remove("on"), 450); }, 4200);
+      };
+      setTimeout(place, q.get("rabbit") === "now" ? 0 : 2600);
+      setInterval(() => { if (!rab.classList.contains("on")) place(); }, 14000);
+      const catchIt = (from) => {
+        opener = from; paused = true; run();
+        caught.hidden = false; requestAnimationFrame(() => caught.classList.add("on")); back.focus();
+      };
+      rab.addEventListener("click", () => catchIt(rab));
+      document.getElementById("rabbitIn").addEventListener("click", (e) => catchIt(e.currentTarget));
+      const leave = () => {
+        caught.classList.remove("on"); setTimeout(() => { caught.hidden = true; }, 500);
+        paused = false; run(); (opener?.isConnected ? opener : document.getElementById("rabbitIn")).focus({ preventScroll: true });
+      };
+      back.addEventListener("click", leave);
+      caught.addEventListener("keydown", (e) => { if (e.key === "Escape") leave(); if (e.key === "Tab") { e.preventDefault(); back.focus(); } });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!doctype html>
+<!-- board-4/kc-security-readiness.html - CONTROL board, a Knowledge Center guide: crumbs, facts, one PDF action, contents rail, and the guide -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Preparing for a security readiness review · neon1 Knowledge Center</title>
+  <meta name="description" content="Scope technical risks, prioritize remediation, validate controls, and prepare evidence for a customer security review." />
+  <!--@head-->
+  <style>
+    .kc { display: grid; grid-template-columns: minmax(0, 720px) 240px; gap: var(--sp-7); justify-content: center; padding-top: var(--sp-6); }
+    @media (max-width: 1060px) { .kc { grid-template-columns: minmax(0, 720px); } .toc { display: none; } }
+    .crumbs { font-size: var(--fs-sm); color: var(--muted); display: flex; gap: var(--sp-2); }
+    .crumbs a { color: var(--muted); }
+    h1 { margin-top: var(--sp-4); font-size: clamp(2rem, 4.2vw, 2.75rem); /* fluid page heading */ letter-spacing: -.025em; color: var(--ink); }
+    :root[data-style="matrix"] h1 { font-family: var(--mono-face); font-weight: 600; color: var(--accent); letter-spacing: -.02em; }
+    .summary { margin-top: var(--sp-3); font-size: var(--fs-lg); color: var(--ink-soft); }
+    .facts { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-6); margin: var(--sp-5) 0 0; padding: var(--sp-4) 0; border-block: 1px solid var(--line); }
+    .facts dt { font: 600 var(--fs-xs)/1.4 var(--label); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    :root[data-style="matrix"] .facts dt { text-transform: none; letter-spacing: 0; }
+    .facts dd { margin: 2px 0 0; font-size: var(--fs-ui); }
+    .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); margin-top: var(--sp-4); }
+    .acts .btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .acts .helper { margin: 0; }
+    .note { margin-top: var(--sp-6); padding: var(--sp-4) var(--sp-5); border-left: 3px solid var(--accent); background: var(--wash); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+    .note b { display: block; font: 600 var(--fs-xs)/1.4 var(--label); text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin-bottom: var(--sp-1); }
+    .note p { font-size: var(--fs-md); color: var(--ink-soft); }
+
+    .doc h2 { margin-top: var(--sp-7); font-size: var(--fs-2xl); color: var(--ink); scroll-margin-top: 88px; }
+    :root[data-style="matrix"] .doc h2 { font-family: var(--mono-face); font-weight: 600; font-size: var(--fs-xl); color: var(--accent); }
+    .doc p, .doc li { font-size: var(--fs-base); line-height: 1.7; color: var(--ink-soft); max-width: 66ch; }
+    .doc p { margin-top: var(--sp-3); }
+    .doc ul, .doc ol { margin: var(--sp-3) 0 0; padding-left: 1.25rem; }
+    .doc li + li { margin-top: var(--sp-1); }
+    .doc strong { color: var(--ink); font-weight: 600; }
+
+    /* The path, drawn: four stages and what each leaves behind */
+    .path { list-style: none; margin: var(--sp-5) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); counter-reset: p; }
+    .path li { counter-increment: p; position: relative; padding: var(--sp-6) var(--sp-3) 0 0; font-size: var(--fs-ui); margin: 0 !important; }
+    .path li::before { content: counter(p); position: absolute; top: 0; left: 0; width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center;
+      background: var(--surface); border: 1.5px solid var(--accent); color: var(--accent); font: 700 var(--fs-xs)/1 var(--label); z-index: 1; }
+    .path li::after { content: ""; position: absolute; top: 14px; left: 28px; right: 0; height: 1.5px; background: var(--line-strong); }
+    .path li:last-child::after { display: none; }
+    .path b { display: block; color: var(--ink); font-size: var(--fs-md); }
+    .path span { color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; display: block; margin-top: 2px; }
+    @media (max-width: 640px) {
+      .path { grid-template-columns: 1fr; gap: var(--sp-4); }
+      .path li { padding: 0 0 0 44px; }
+      .path li::after { top: 28px; bottom: calc(-1 * var(--sp-4)); left: 13px; right: auto; width: 1.5px; height: auto; }
+    }
+    .check { list-style: none !important; padding: 0 !important; display: grid; gap: var(--sp-2); }
+    .check li { display: grid; grid-template-columns: 22px 1fr; gap: var(--sp-2); margin: 0 !important; }
+    .check li::before { content: ""; width: 16px; height: 16px; margin-top: .35em; border: 1.5px solid var(--accent); border-radius: 4px; }
+    .limits { margin-top: var(--sp-6); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+    .limits p { margin: 0; font-size: var(--fs-ui); }
+    .next { margin-top: var(--sp-7); display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; }
+
+    .toc { position: sticky; top: 96px; align-self: start; padding-top: calc(var(--sp-6) + var(--sp-6)); }
+    .toc > p:first-child { font: 600 var(--fs-xs)/1 var(--label); text-transform: uppercase; letter-spacing: .08em; color: var(--accent); margin-bottom: var(--sp-3); }
+    .toc ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); counter-reset: t; }
+    .toc li { counter-increment: t; }
+    .toc ol a { display: grid; grid-template-columns: 1.5rem 1fr; min-height: 36px; align-items: center; padding-left: var(--sp-3); margin-left: -1px; border-left: 2px solid transparent;
+      font-size: var(--fs-ui); color: var(--muted); text-decoration: none; transition: color var(--t-hover) var(--ease), border-color var(--t-hover) var(--ease); }
+    .toc ol a::before { content: counter(t); font: 600 var(--fs-xs)/1 var(--label); color: var(--faint); }
+    .toc a:hover { color: var(--ink); }
+    .toc a[aria-current] { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+    .toc .up { margin-top: var(--sp-4); font-size: var(--fs-sm); }
+  </style>
+</head>
+<body>
+<!--@bar:knowledge-->
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <div class="kc">
+        <article>
+          <nav class="crumbs" aria-label="Breadcrumb"><a href="https://neon1.tech/knowledge/">Knowledge Center</a><span aria-hidden="true">/</span><a href="https://neon1.tech/knowledge/#guides">Guides</a></nav>
+          <h1>Preparing for a security readiness review</h1>
+          <p class="summary">Scope technical risks, prioritize remediation, validate controls, and prepare evidence a customer can review.</p>
+          <dl class="facts">
+            <div><dt>Type</dt><dd>Guide</dd></div>
+            <div><dt>Edition</dt><dd>1.6</dd></div>
+            <div><dt>Updated</dt><dd>November 19, 2026</dd></div>
+            <div><dt>For</dt><dd>Business and technical owners</dd></div>
+          </dl>
+          <div class="acts">
+            <a class="btn btn-ghost" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</a>
+            <p class="helper">4 pages · 6 minutes to read</p>
+          </div>
+
+          <aside class="note">
+            <b>A typical pattern, not a client story</b>
+            <p>Technical risk and implementation support. Not formal assurance or certified training.</p>
+          </aside>
+
+          <div class="doc">
+            <h2 id="situation">The situation</h2>
+            <p>An organization has controls in place and a customer security review coming. It wants to know what evidence the review asks for, find the gaps that matter, and fix them without disrupting operations.</p>
+            <ol class="path" aria-label="The path">
+              <li><b>Scope</b><span>systems, data, and owners</span></li>
+              <li><b>Assess</b><span>findings with evidence</span></li>
+              <li><b>Implement</b><span>accepted changes</span></li>
+              <li><b>Validate</b><span>evidence to hand over</span></li>
+            </ol>
+
+            <h2 id="scope">Establish the scope</h2>
+            <p>Use risk to decide what comes first. A framework such as NIST CSF can organize the review. It doesn't establish certification.</p>
+            <p><strong>Have ready:</strong></p>
+            <ul class="check">
+              <li>The systems and data in scope</li>
+              <li>The controls already in place</li>
+              <li>The contract or questionnaire that asks for the review</li>
+              <li>The person who decides for each area</li>
+            </ul>
+
+            <h2 id="assess">Assess and implement</h2>
+            <p>Review the agreed areas: access lifecycle, configuration, network boundaries, data protection, recovery, and incident preparedness. Each finding records its evidence, impact, dependencies, and a recommended action.</p>
+            <p>Accepted changes go through the organization's own change process.</p>
+
+            <h2 id="validate">Validate and hand over</h2>
+            <p>Check the changed controls, document the risks that remain, and assemble evidence a customer or appointed auditor can evaluate. A recovery exercise shows what restored and what remains untested.</p>
+            <p>An awareness session can sit alongside the technical work when it answers a specific need.</p>
+            <div class="limits"><p>neon1 does not issue audit opinions, certify compliance, give legal advice, or offer emergency incident response. Licensed, regulated, and specialist work goes to a qualified provider.</p></div>
+
+            <h2 id="sources">Sources</h2>
+            <ul>
+              <li><a class="ext" href="https://csrc.nist.gov/pubs/sp/1300/final" target="_blank" rel="noopener">NIST CSF 2.0 Small Business Quick-Start <span class="ext-end">Guide</span></a>, a risk-management starting point you can adapt to existing controls.</li>
+              <li><a class="ext" href="https://github.com/neon1llc/soc-2-readiness" target="_blank" rel="noopener">SOC 2 readiness, step by <span class="ext-end">step</span></a>, neon1's open course with a control map and evidence checklists.</li>
+            </ul>
+
+            <div class="next">
+              <a class="btn btn-primary" href="home.html#contact">Discuss a readiness project</a>
+              <a href="service-workflow-automation.html">Workflow automation</a>
+            </div>
+          </div>
+        </article>
+
+        <nav class="toc" aria-label="On this page">
+          <p>On this page</p>
+          <ol>
+            <li><a href="#situation">The situation</a></li>
+            <li><a href="#scope">Establish the scope</a></li>
+            <li><a href="#assess">Assess and implement</a></li>
+            <li><a href="#validate">Validate and hand over</a></li>
+            <li><a href="#sources">Sources</a></li>
+          </ol>
+          <p class="up"><a href="#main">Back to top</a></p>
+        </nav>
+      </div>
+    </div>
+  </main>
+<!--@footer-->
+<!--@js-->
+  <script>
+    // On this page: the heading nearest the top of the window is the current one
+    (() => {
+      const links = [...document.querySelectorAll(".toc a[href^='#']")].filter((a) => a.hash !== "#main");
+      const heads = links.map((a) => document.querySelector(a.hash));
+      const mark = () => {
+        let cur = 0;
+        heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 140) cur = i; });
+        links.forEach((a, i) => (i === cur ? a.setAttribute("aria-current", "location") : a.removeAttribute("aria-current")));
+      };
+      addEventListener("scroll", mark, { passive: true }); mark();
+    })();
+  </script>
+</body>
+</html>
