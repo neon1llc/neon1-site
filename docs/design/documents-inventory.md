@@ -1,6 +1,6 @@
 # Documents inventory
 
-Which neon1 documents use the Field Guide look (`documents.md`) and which still use the earlier one, as of 2026-12-11. Update a row when a document moves.
+Which neon1 documents use the Field Guide look (`documents.md`) and which still use the earlier one, as of 2026-12-11. Update a row when a document moves. On 2026-12-15 the rows for documents that merged into another page or left the Knowledge Center were removed (Where neon1 started, Open-source tools on my shortlist, Metric record, Tool and architecture decision, Getting ready for a first call, Security awareness, Partner responsibilities, Services agreement, Where I learn from); the totals below are as of 2026-12-11.
 
 ## Migrated
 
@@ -15,8 +15,6 @@ All 60 Knowledge Center PDFs, and the on-page sheets of the 16 forms and templat
 | Permission-aware document assistant | Case study | Case |  | 2 | 2 |
 | Security awareness sessions | Case study | Case |  | 1 | 1 |
 | Two-site server migration | Case study | Case |  | 1 | 1 |
-| Where neon1 started | Case study | Case |  | 1 | 1 |
-| Open-source tools on my shortlist | Comparison | Read |  | 4 | 4 |
 | Where else to get help | Comparison | Read |  | 2 | 2 |
 | Capability statement | Engagement | Read |  | 3 | 3 |
 | How a project runs | Engagement | Read |  | 1 | 1 |
@@ -32,11 +30,9 @@ All 60 Knowledge Center PDFs, and the on-page sheets of the 16 forms and templat
 | Discovery and outcome record | Form | Form | Yes | 3 | 3 |
 | Incident and restore record | Form | Form | Yes | 2 | 2 |
 | Intake | Form | Form | Yes | 3 | 3 |
-| Metric record | Form | Form | Yes | 2 | 2 |
 | Publication permission | Form | Form | Yes | 3 | 3 |
 | Release and handover record | Form | Form | Yes | 3 | 3 |
 | Service and recovery profile | Form | Form | Yes | 3 | 3 |
-| Tool and architecture decision | Form | Form | Yes | 2 | 2 |
 | A password manager for your family | Guide | Read |  | 3 | 3 |
 | Backups you can trust | Guide | Read |  | 2 | 2 |
 | Before you buy a new tool | Guide | Read |  | 2 | 2 |
@@ -44,11 +40,9 @@ All 60 Knowledge Center PDFs, and the on-page sheets of the 16 forms and templat
 | Custom software | Guide | Read |  | 2 | 2 |
 | Do you need a business associate agreement? | Guide | Read |  | 2 | 2 |
 | General tech support | Guide | Read |  | 1 | 1 |
-| Getting ready for a first call | Guide | Read |  | 2 | 2 |
 | Modernization | Guide | Read |  | 2 | 2 |
 | Networks, connected devices, and IoT | Guide | Read |  | 2 | 2 |
-| Security awareness | Guide | Read |  | 2 | 1 |
-| Security readiness | Guide | Read |  | 2 | 2 |
+| Security readiness and awareness | Guide | Read |  | 2 | 2 |
 | Workflow automation | Guide | Read |  | 2 | 2 |
 | Accessibility statement | Policy | Quiet |  | 2 | 2 |
 | Cookie and browser storage notice | Policy | Quiet |  | 4 | 4 |
@@ -63,11 +57,8 @@ All 60 Knowledge Center PDFs, and the on-page sheets of the 16 forms and templat
 | Business associate agreement request | Template | Quiet | Yes | 3 | 3 |
 | Care plan | Template | Quiet | Yes, initials on every page | 3 | 3 |
 | Decision review | Template | Quiet | Yes | 2 | 2 |
-| Partner responsibilities | Template | Quiet | Yes | 2 | 2 |
 | Proposal | Template | Quiet | Yes | 5 | 5 |
-| Services agreement | Template | Quiet | Yes, initials on every page | 6 | 6 |
 | State registration | The practice | Read |  | 2 | 2 |
-| Where I learn from | The practice | Read |  | 2 | 2 |
 
 ## Not migrated
 
