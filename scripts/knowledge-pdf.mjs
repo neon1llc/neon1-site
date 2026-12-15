@@ -15,7 +15,7 @@ import { join, dirname, resolve } from "node:path"
 import { createRequire } from "node:module"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { tmpdir } from "node:os"
-import { load, esc } from "./knowledge-lib.mjs"
+import { load, esc, pdfSections } from "./knowledge-lib.mjs"
 import { sheetBody, footerHtml, paginate, letterLogo, kindOf, PAGE_W, PAGE_H, FILLABLE } from "./doc-page.mjs"
 
 
@@ -41,7 +41,7 @@ const corpus = load(exportDir)
 // The site's horizontal logo: the same file the page's letterhead draws
 const FONTS = join(root, "src", "app", "public", "fonts")
 const logo = letterLogo(readFileSync(join(root, "src", "app", "public", "media", "neon1-logo-v6-horizontal.svg"), "utf8"))
-const docs = corpus.docs.filter((d) => d.pdf && (!only || d.id.includes(only)))
+const docs = [...corpus.docs, ...pdfSections(corpus)].filter((d) => d.pdf && (!only || d.id.includes(only)))
 
 
 // The full page Chromium prints. Fonts and styles resolve from knowledge/

@@ -209,3 +209,35 @@ export const keepFields = (html) => html.replace(new RegExp(`(<strong>[^<]*</str
 // Other document types keep only the CC BY-ND credit line
 export const FILL_NOTE = "You may fill in, adapt, and share completed copies of this template for your own work, with or without credit. Please don't republish the blank template as your own."
 export const fillNote = (doc) => (["template", "form", "example"].includes(doc.type) ? FILL_NOTE : "")
+
+
+// A section of one document that still prints as a PDF of its own. The blank services agreement lives inside the
+// Service agreement page (corpus redesign/kc), but a client who signs on paper still needs it as its own document
+// with a page-by-page Initials footer, so it is printed from that section as it was before it moved: its subheadings
+// back at the top level, under its own title, edition, and address. The edition and date are the blank form's own.
+export const PDF_SECTIONS = [{
+  from: "policy-service-agreement", start: "the-blank-agreement-template", end: "partner-responsibilities",
+  id: "templates-services-agreement", slug: "services-agreement", section: "templates", type: "template",
+  title: "Services agreement",
+  summary: "The short agreement a client and neon1 sign once, before any paid work: how work is agreed, paid for, accepted, owned, and ended.",
+  edition: "2.2", created: "2025-09-16", updated: "2026-11-27", label: "Download the blank agreement (PDF)",
+}]
+
+// The documents PDF_SECTIONS describe, each shaped like a corpus document so the printer treats it like one
+export function pdfSections(corpus) {
+  return PDF_SECTIONS.flatMap((s) => {
+    const parent = corpus.byId.get(s.from)
+    if (!parent) return []
+    const at = parent.html.indexOf(`<h2 id="${s.start}">`)
+    const to = parent.html.indexOf(`<h2 id="${s.end}">`)
+    if (at < 0) return []
+    if (to < at) throw new Error(`knowledge: ${s.from} has no section ${s.start} before ${s.end}`)
+    const html = parent.html.slice(at, to).replace(/^<h2 id="[^"]*">[\s\S]*?<\/h2>\s*/, "").replace(/<(\/?)h3\b/g, "<$1h2")
+    const dir = `${BASE}${s.section}/${s.slug}/`
+    return [{
+      ...parent, id: s.id, section: s.section, type: s.type, title: s.title, summary: s.summary, shortHtml: [], sections: [],
+      html, slug: s.slug, url: dir, pdf: `${dir}neon1-${s.slug}.pdf`, pdfOnly: true, from: parent,
+      data: { ...parent.data, edition: s.edition, created: s.created, updated: s.updated, pdf: true, featured: false },
+    }]
+  })
+}

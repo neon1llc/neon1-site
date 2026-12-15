@@ -15,7 +15,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs"
 import { sheetBody, letterLogo, kindOf, footText, INITIALED } from "./doc-page.mjs"
 import { sheetCss } from "./sheet-css.mjs"
 import { join } from "node:path"
-import { load, pageBody, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, searchIndex, esc, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
+import { load, pageBody, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, PDF_SECTIONS, searchIndex, esc, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
 import { gather, releasesBody, releasesSections, releasesLd, pinOf, RELEASES_URL } from "./releases-lib.mjs"
 import { linkIndex, checkGithubLinks } from "./release-links.mjs"
 import { releaseItems, docItems, externalItems, feedBody, whatsNewLd, monthLabel, WHATS_NEW_URL } from "./whats-new-lib.mjs"
@@ -307,7 +307,8 @@ function docPage(d) {
         </div>` : `
         <div class="kc-actions">${d.pdf ? `
           <a class="btn btn-primary" href="${d.pdf}" download>${ICON_PDF}Download PDF</a>
-          <a class="btn btn-outline" href="${d.pdf}" target="_blank" rel="noopener">${ICON_VIEW}Preview<span class="kc-sr"> (opens in a new tab)</span></a>` : ""}${examplesOf(d).map((e) => `
+          <a class="btn btn-outline" href="${d.pdf}" target="_blank" rel="noopener">${ICON_VIEW}Preview<span class="kc-sr"> (opens in a new tab)</span></a>` : ""}${PDF_SECTIONS.filter((s) => s.from === d.id).map((s) => `
+          <a class="btn btn-ghost" href="${BASE}${s.section}/${s.slug}/neon1-${s.slug}.pdf" download>${ICON_PDF}${s.label}</a>`).join("")}${examplesOf(d).map((e) => `
           <a class="btn btn-ghost kc-example" href="${e.pdf}" target="_blank" rel="noopener">${esc(exampleLabel(d, e))}<span class="kc-sr"> (fictional, opens in a new tab)</span></a>`).join("")}
         </div>`
   const main = docMain({
