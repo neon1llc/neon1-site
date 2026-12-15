@@ -168,8 +168,6 @@ export function htmlToText(html) {
 // One small JSON file the browser fetches on first use: for each document its title, summary, shelf, and sections
 // as plain text with the anchor each heading has on the page. Matching, weights, and synonyms live in the
 // browser module, so the file holds only text.
-const CITATION_LISTS = new Set(["company-sources"])
-
 export function searchIndex(corpus) {
   return {
     v: 1,
@@ -180,10 +178,9 @@ export function searchIndex(corpus) {
       sh: corpus.manifest.shelves[d.section].label,
       ty: TYPE_LABELS[d.type] ?? d.type,
       // [anchor id, heading, text]; the lead has no heading. Citations say where a method comes from, not what a
-      // document is about, so a Sources section and the reading list's entries stay out of search; the reading
-      // list is still found by its title, summary, and lead
+      // document is about, so a Sources section stays out of search
       k: d.sections
-        .filter((x) => x.heading !== "Sources" && !(CITATION_LISTS.has(d.id) && x.heading))
+        .filter((x) => x.heading !== "Sources")
         .map((x) => [x.heading ? x.key : "", x.heading || "", htmlToText(x.html)]).filter((x) => x[2] || x[1]),
     })),
   }
@@ -193,7 +190,7 @@ export function searchIndex(corpus) {
 // Four ways in for someone who doesn't know the library's shelves yet, with documents chosen by id
 export const TASK_PATHS = [
   { key: "considering", title: "Considering a project", blurb: "Before a first call or a purchase.",
-    ids: ["guides-first-call", "guides-before-you-buy", "case-security-for-non-security-people"] },
+    ids: ["company-contact", "guides-before-you-buy", "case-security-for-non-security-people"] },
   { key: "recurring", title: "Fixing a recurring problem", blurb: "The same thing keeps going wrong.",
     ids: ["guides-backups-you-can-trust", "guides-use-case-workflows"] },
   { key: "using", title: "Using 1NEON", blurb: "Portal answers, and what it is.",

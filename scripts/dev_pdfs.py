@@ -33,7 +33,7 @@ def linked_pdfs(root):
 MOVED = {
     "services": "services/services", "capabilities": "company/capabilities", "contact": "company/contact",
     "pricing": "company/pricing", "process": "company/process",
-    "publishing-client-work": "company/publishing-client-work", "service-agreement": "policies/service-agreement",
+    "service-agreement": "policies/service-agreement",
 }
 
 

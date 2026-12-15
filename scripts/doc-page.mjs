@@ -100,7 +100,7 @@ export function sheetBody(d, corpus, logo, { absolute = true } = {}) {
 // Figtree comes from the copy make knowledge-pdf installs (knowledge/fonts)
 // Agreements that two parties sign on paper carry both parties' initials on every page, so no page can be swapped
 // after signing. Signed electronically in 1NEON, the signature's fingerprint of the exact text does that instead
-export const INITIALED = new Map([["templates-services-agreement", "Client"], ["templates-business-associate-agreement", "Covered entity"], ["templates-care-plan", "Client"]])
+export const INITIALED = new Map([["templates-business-associate-agreement", "Covered entity"], ["templates-care-plan", "Client"]])
 
 // fonts: an @font-face block for the footer, since Chromium's footer template can't load the page's fonts by URL
 export function footerHtml(d, kind, fonts = "") {

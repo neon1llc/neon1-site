@@ -428,6 +428,18 @@ const RETIRED = {
   "neo/motifs": null,
   // Merged into another page: a value that starts with "/" is an address on this site
   "guides/outline-a-project": "/knowledge/guides/free-accounts/#what-to-write",
+  // Merged into another page, 2026-12-15 (corpus redesign/kc): each old address opens the section the text moved to
+  "case-studies/where-neon1-started": "/knowledge/company/history/#where-neon1-started",
+  "engagement/publishing-client-work": "/knowledge/faq/working-with-neon1/#publishing-client-work",
+  "guides/first-call": "/knowledge/engagement/contact/#getting-ready-for-a-first-call",
+  "guides/use-case-security-awareness": "/knowledge/guides/use-case-security-readiness/#security-awareness",
+  "forms/tool-decision": "/knowledge/templates/decision-review/#tool-and-architecture-decision",
+  "templates/services-agreement": "/knowledge/engagement/service-agreement/#the-blank-agreement-template",
+  "templates/partner-responsibilities": "/knowledge/engagement/service-agreement/#partner-responsibilities",
+  // Out of the Knowledge Center, kept in the corpus for Neo (2026-12-15): the reading list sends a reader to the index, the other two to GitHub
+  "company/sources": "/knowledge/",
+  "forms/metric-record": "forms/metric-record.md",
+  "landscape/open-source-shortlist": "landscape/open-source-shortlist.md",
   ...Object.fromEntries(["code-style", "customers", "design-and-accessibility", "development",
     "discovery-and-delivery", "documentation", "measurement", "operating-principles", "outreach", "partners",
     "reliability-and-recovery", "security-and-data", "technology-decisions", "testing-and-review", "version-control",

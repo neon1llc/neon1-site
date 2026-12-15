@@ -30,7 +30,7 @@ function fixture({ dropId = null, noPdf = [] } = {}) {
   for (const id of TASK_PATHS.flatMap((p) => p.ids)) add(id, `Doc ${id}`, "<p>Plain.</p>")
   const sec = (key, heading, body) => ({ key, heading, headingHtml: heading, html: body })
   add("guides-use-case-cloud", "Use case: cloud", '<aside class="callout"><p>Note</p></aside><h1 id="x">Use case: cloud</h1><p>Body.</p><h2 id="a">Part</h2>')
-  add("faq-1neon-help", "1NEON help", '<p>See <a href="https://neon1.tech/knowledge/guides/first-call/">the call guide</a> and <a href="https://example.org/x">elsewhere</a>.</p>', {
+  add("faq-1neon-help", "1NEON help", '<p>See <a href="https://neon1.tech/knowledge/guides/before-you-buy/">the buying guide</a> and <a href="https://example.org/x">elsewhere</a>.</p>', {
     section: "faq",
     sections: [sec("lead", "", "<p>Short answers.</p>"), sec("sign-in", "Signing in", "<p>1NEON supports passkeys (WebAuthn) and an authenticator app (TOTP) for two-factor sign-in.</p>")],
   })
@@ -75,7 +75,7 @@ test("same-origin absolute links are internal; other origins open in a new tab",
   const f = fixture()
   build(f)
   const html = read(f, "knowledge/faq/1neon-help/index.html")
-  assert.match(html, /<a href="\/knowledge\/guides\/first-call\/">the call guide<\/a>/)
+  assert.match(html, /<a href="\/knowledge\/guides\/before-you-buy\/">the buying guide<\/a>/)
   for (const tag of html.match(/<a [^>]*>/g)) assert.ok(!(tag.includes("neon1.tech") && tag.includes("_blank")), tag)
 })
 
@@ -222,9 +222,9 @@ test("the listed queries return documents from the built corpus", { skip: !exist
   const byUrl = new Map(corpus.docs.map((d) => [d.url, d.id]))
   const prepared = prepare(JSON.parse(readFileSync(join(site, "knowledge", "search-index.json"), "utf8")))
   const expect = {
-    passkey: "faq-1neon-help", authenticator: "faq-1neon-help", mfa: "guides-use-case-security-awareness", wifi: "guides-password-manager-for-family",
-    "wi-fi": "guides-password-manager-for-family", "two factor": "guides-use-case-security-awareness", "two-factor": "guides-use-case-security-awareness",
-    phishing: "guides-use-case-security-awareness", ransomware: "guides-backups-you-can-trust",
+    passkey: "faq-1neon-help", authenticator: "faq-1neon-help", mfa: "guides-use-case-security-readiness", wifi: "guides-password-manager-for-family",
+    "wi-fi": "guides-password-manager-for-family", "two factor": "guides-use-case-security-readiness", "two-factor": "guides-use-case-security-readiness",
+    phishing: "guides-use-case-security-readiness", ransomware: "guides-backups-you-can-trust",
   }
   for (const [q, id] of Object.entries(expect)) {
     const got = search(prepared, q).results.map((r) => byUrl.get(r.url.split("#")[0]))

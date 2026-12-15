@@ -23,7 +23,7 @@ const RICH_REPLY = [
   "```js",
   "const answer = 42;",
   "```",
-  "[Internal link](/knowledge/guides/first-call/) and [email](mailto:hello@example.invalid).",
+  "[Internal link](/knowledge/engagement/contact/) and [email](mailto:hello@example.invalid).",
 ].join("\n\n");
 
 // Serve the built site from the worktree so page templates load their real Neo integration.
@@ -100,7 +100,7 @@ async function check(results, name, fn) {
 
 // The site's home and Knowledge Center templates both expose a closed launcher and first-open state.
 async function checkOpeners(browser, base, results) {
-  for (const route of ["/", "/knowledge/guides/first-call/"]) {
+  for (const route of ["/", "/knowledge/engagement/contact/"]) {
     await check(results, `${route} starts closed and opens its empty greeting`, async () => {
       const { context, page } = await sitePage(browser, base, route);
       const launcher = page.locator(".n1chat-launch");
@@ -122,7 +122,7 @@ async function checkOpeners(browser, base, results) {
 async function checkRichReplies(browser, base, results) {
   for (const [style, mode, look] of LOOKS) {
     await check(results, `${look} renders links, lists, and code as safe text`, async () => {
-      const { context, page, api } = await sitePage(browser, base, "/knowledge/guides/first-call/", style, mode);
+      const { context, page, api } = await sitePage(browser, base, "/knowledge/engagement/contact/", style, mode);
       await page.locator(".n1chat-launch").click();
       await ask(page, `Synthetic ${look} question`);
       const req = await api.next(1);
@@ -220,7 +220,7 @@ async function checkResponseStates(browser, base, results) {
 // Check phone focus, simulated keyboard resizing, background scroll, rotation, and Escape recovery.
 async function checkPhone(browser, base, results) {
   await check(results, "phone first tap, viewport resize, scroll hold, rotation, and Escape work", async () => {
-    const { context, page } = await sitePage(browser, base, "/knowledge/guides/first-call/", "sentinel", "light", true);
+    const { context, page } = await sitePage(browser, base, "/knowledge/engagement/contact/", "sentinel", "light", true);
     const launcher = page.locator(".n1chat-launch");
     await launcher.click();
     const panel = page.locator(".n1chat");
@@ -261,7 +261,7 @@ async function checkPhone(browser, base, results) {
 
   const safari = await webkit.launch();
   await check(results, "WebKit opens Neo, traps the phone tab path, and returns focus on Escape", async () => {
-    const { context, page } = await sitePage(safari, base, "/knowledge/guides/first-call/", "matrix", "dark", true);
+    const { context, page } = await sitePage(safari, base, "/knowledge/engagement/contact/", "matrix", "dark", true);
     const launcher = page.locator(".n1chat-launch");
     await launcher.click();
     await page.keyboard.press("Tab");
