@@ -194,15 +194,15 @@ body.case-open .n1chat, body.case-open .n1chat-launch, body.white-rabbit-on .n1c
 
 /* Every control in the panel has a 44 by 44 hit area on a touch screen or a phone, and the visible parts stay as they are: a control short of 44
    either way grows an invisible ::before (the ::after is the link arrow) out to 44, centered on itself (the min() is 0 when it is already 44 or more). The tabs, the tools,
-   and the bug and feedback links are spaced so no two areas overlap. Links inside a sentence ("Privacy", "chat, book, email, or call") are
+   the host's own buttons (1NEON's edit, lift, and conversation rows), and the bug and feedback links are spaced so no two areas overlap. Links inside a sentence ("Privacy", "chat, book, email, or call") are
    exempt as WCAG 2.2 (2.5.8) allows, since a 44px area on each would overlap its neighbors */
 @media (pointer: coarse), (max-width: 700px) {
   .n1chat-tool, .n1chat-tab, .n1chat-chip, .n1chat-send, .n1chat-input { min-block-size: 44px; }
-  .n1chat-tool, .n1chat-tab, .n1chat-buglink, .n1chat-extra :is(button, a[href], [role="button"]) { position: relative; }
-  .n1chat-tool::before, .n1chat-tab::before, .n1chat-buglink::before, .n1chat-extra :is(button, a[href], [role="button"])::before {
+  .n1chat button, .n1chat [role="button"], .n1chat-buglink { position: relative; }
+  .n1chat button::before, .n1chat [role="button"]::before, .n1chat-buglink::before {
     content: ""; position: absolute; inset: min(0px, calc((100% - 44px) / 2)); }
   /* A tab is 44 wide by itself (its name, and the underline under it, stay as wide as the word), so the names sit 44 apart at most and nothing overlaps */
-  .n1chat-tab { min-inline-size: 44px; justify-content: center; }
+  .n1chat .n1chat-tab { min-inline-size: 44px; justify-content: center; }
   .n1chat-tablist { gap: 0; }
   .n1chat-tools { gap: var(--sp-2); }
 }

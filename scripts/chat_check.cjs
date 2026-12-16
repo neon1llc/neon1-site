@@ -564,6 +564,7 @@ let base;
       "/c.html": doc("Case studies", "Permission-aware document assistant"),
       "/h.html": doc("", "Knowledge center"),
       "/long.html": doc("Guides", "L".repeat(1250)),
+      "/q.html": doc("Guides", "Do you need a BAA?"),
     };
     const chips = async (browser, url, width = 390) => {
       const ctx = await browser.newContext({ viewport: { width, height: 800 }, hasTouch: true, isMobile: true });
@@ -583,6 +584,7 @@ let base;
     const c320 = await chips(browser, "/c.html", 320);
     assert.deepEqual(c320.out, ["What was done in Permission-aware document assistant?", ...rest]);
     assert.ok(c320.lines <= 2, `the page question wraps to ${c320.lines} lines at 320px`);
+    assert.equal((await chips(browser, "/q.html")).out[0], "What should I know about Do you need a BAA?", "a title's own question mark is doubled");
     assert.deepEqual((await chips(browser, "/h.html")).out, ["What does neon1 do?", ...rest]);
     assert.deepEqual((await chips(browser, "/long.html")).out, ["What does neon1 do?", ...rest]);
     // 1NEON mounts the window without suggestions
@@ -602,8 +604,12 @@ let base;
     await page.waitForFunction(() => window.ready);
     await page.evaluate(() => {
       const tab = window.widget.addTab({ id: "pradeep", label: "neon1", hint: "Replies by email", launcher: { aria: "Ask" } });
-      // What 1NEON puts in its tab: small edit buttons side by side, and a row that is a button
-      tab.el.innerHTML = '<div style="display:flex;gap:24px;padding:8px"><button type="button">edit</button><button type="button" style="padding:0;width:21px;height:21px">x</button></div><button type="button" style="display:block;width:100%;height:38.7px;margin-top:16px;box-sizing:border-box">talk row</button>';
+      // What 1NEON puts in its conversation tab (apps/web components/Talk.tsx, styles/app.css .talk-*): a hint with a tool button, a message with an
+      // inline edit button, a conversation row, and the private switch beside the field
+      const css = document.createElement("style");
+      css.textContent = ".talk-hint{margin:0;padding:var(--sp-1) var(--sp-3);font-size:var(--fs-xs)}.talk-edit-btn{margin-left:var(--sp-2);padding:0;background:none;border:0}.talk-row{display:grid;gap:var(--sp-0);width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--soft);padding:var(--sp-2) 0;color:inherit;font:inherit}";
+      document.head.append(css);
+      tab.el.innerHTML = '<p class="talk-hint"><button type="button" class="n1chat-tool">inbox</button> Acme</p><div class="n1chat-msg n1chat-you">hello <button type="button" class="n1chat-tool talk-edit-btn">edit</button></div><div style="padding:0 var(--sp-3)"><button type="button" class="talk-row"><span>Acme</span><span>last words</span><small>today</small></button></div>';
     });
     await open(page);
     const measure = () => page.evaluate(() => {
@@ -633,10 +639,11 @@ let base;
       assert.deepEqual(m.bad, [], `${view}: a corner of a 44px area is another element: ${m.bad.join('; ')}`);
       assert.deepEqual(m.overlaps, [], `${view}: two 44px areas overlap: ${m.overlaps.join('; ')}`);
     }
-    // Corners: the window is on the 8px pane step, the field, send and tools on the 10px control step, the chips are pills
+    // Corners: the window is on the page's pane step (--glass-r, 8px on the site), the field, send and tools on the 10px control step, the chips are pills
     await page.evaluate(() => window.widget.show("neo"));
     const radii = await page.evaluate(() => Object.fromEntries([".n1chat", ".n1chat-input", ".n1chat-send", ".n1chat-tool", ".n1chat-chip"].map((q) => [q, getComputedStyle(document.querySelector(q)).borderTopLeftRadius])));
-    assert.deepEqual(radii, { ".n1chat": "8px", ".n1chat-input": "10px", ".n1chat-send": "10px", ".n1chat-tool": "10px", ".n1chat-chip": "99px" });
+    const pane = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--glass-r").trim());
+    assert.deepEqual(radii, { ".n1chat": pane, ".n1chat-input": "10px", ".n1chat-send": "10px", ".n1chat-tool": "10px", ".n1chat-chip": "99px" });
     await ctx.close();
   });
 

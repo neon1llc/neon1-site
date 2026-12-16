@@ -11,7 +11,7 @@ const light = () => document.documentElement.dataset.siteTheme !== "matrix";
 // a page with no breadcrumb (a hub, the blog's front page) keeps the four standard questions
 function ownQuestion() {
   const crumbs = [...document.querySelectorAll(".kc-crumbs > :not([aria-hidden])")];
-  const title = document.querySelector("h1")?.textContent.replace(/\s+/g, " ").trim();
+  const title = document.querySelector("h1")?.textContent.replace(/\s+/g, " ").replace(/[?!.:]+$/, "").trim();
   if (crumbs.length < 2 || !title) return [];
   const caseStudy = /^case stud/i.test(crumbs.at(-1).textContent.trim());
   return [caseStudy ? `What was done in ${title}?` : `What should I know about ${title}?`];
