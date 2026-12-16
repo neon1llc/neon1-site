@@ -313,6 +313,21 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .menu.shown:not(.closing), .menu.shown li, .menu.shown :is(.m-first, .m-split)::before { animation: none; }
 /* Less motion: nothing moves or fades, the menu is simply there */
 @media (prefers-reduced-motion: reduce) { .menu:not([hidden]), .menu:not([hidden]) li, .menu:not([hidden]) :is(.m-first, .m-split)::before, .menu.closing { animation: none; } }
+/* Dev only (js/menu-style.js): two other ways to open, picked by html[data-menu]. Draw, above, is the default.
+ * Plain: one fade of the overlay and its links, 180ms, no stagger, no drawn rules.
+ * Curtain: the overlay wipes down over 280ms with the links already in place; the bar and its button stay still. */
+@keyframes menu-wipe { from { clip-path: inset(0 0 100% 0); } }
+html[data-menu="plain"] { --menu-t: 180ms; --menu-t-out: 180ms; --menu-step: 0ms; --menu-shift: 0px; }
+html[data-menu="curtain"] { --menu-t: 280ms; --menu-t-out: 220ms; --menu-step: 0ms; --menu-shift: 0px; }
+html[data-menu] .menu:not([hidden]) :is(.m-first, .m-split)::before { animation: none; }
+html[data-menu="curtain"] .menu:not([hidden]) { animation: menu-wipe var(--menu-t) var(--ease) both; }
+html[data-menu="curtain"] .menu:not([hidden]) li { animation: none; }
+html[data-menu="curtain"] .menu.closing:not([hidden]) { animation: menu-out var(--menu-t-out) var(--ease) both; }
+@media (prefers-reduced-motion: reduce) { html[data-menu] .menu:not([hidden]), html[data-menu] .menu:not([hidden]) li, html[data-menu] .menu.closing { animation: none; } }
+.menu-style-switch { position: absolute; left: 0; right: 0; bottom: var(--sp-3); display: flex; justify-content: center; gap: var(--sp-1); font: 500 var(--fs-xs) var(--mono); }
+.menu-style-switch button { all: unset; cursor: pointer; padding: 0 var(--sp-2); min-height: var(--sp-5); display: inline-flex; align-items: center; border: 1px solid currentColor; border-radius: 999px; color: var(--neon); opacity: .7; }
+.menu-style-switch button[aria-pressed="true"] { opacity: 1; font-weight: 700; }
+.menu-style-switch button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .menu ul { list-style: none; margin: auto; padding: 0; display: grid; gap: var(--sp-4); text-align: center; }
 /* Menu links in the logo's neon, glowing brighter under a finger or focus */
 .menu a { font: 500 clamp(24px, 4vw, 40px) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); text-decoration: none; transition: color var(--menu-t-row, .18s) var(--ease), text-shadow var(--menu-t-row, .18s) var(--ease); }

@@ -1,5 +1,6 @@
 // src/app/public/js/frame.js - What every page's frame does: the footer year and the phone menu. Each page loads it as a module; pages react to the menu through the
 // "n1:menu" event instead of reaching into it.
+import { startMenuStyle } from "./menu-style.js";
 {
   // Footer year; without the script the line still reads "© neon1 LLC"
   const yr = document.getElementById("yr");
@@ -126,8 +127,9 @@
     if (open) menu.querySelector("a").focus(); else if (restore) menuBtn.focus({ preventScroll: true });
   }
   if (menu && menuBtn) {
+    startMenuStyle(menu);
     // The last link has arrived: drop the entrance animations so a screenshot or restyle can't replay them from the first frame
-    menu.addEventListener("animationend", (e) => { if (e.target === menu.querySelector("li:last-child") && !menu.hidden && !menu.classList.contains("closing")) menu.classList.add("shown"); });
+    menu.addEventListener("animationend", (e) => { if (e.target === (document.documentElement.dataset.menu === "curtain" ? menu : menu.querySelector("li:last-child")) && !menu.hidden && !menu.classList.contains("closing")) menu.classList.add("shown"); });
     menuBtn.addEventListener("click", () => setMenu(menu.hidden));
     menu.addEventListener("click", (e) => {
       const a = e.target.closest("a");
