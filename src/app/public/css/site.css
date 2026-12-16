@@ -52,17 +52,12 @@ a.card { text-decoration: none; }
 .brand { font: 700 clamp(29px, 4.2vw, 52px)/1 var(--mono);
   letter-spacing: .06em; margin: 0; color: var(--neon);
   text-shadow: 0 0 8px rgb(var(--neon-rgb) / .65), 0 0 20px rgb(var(--glow-rgb) / .35); }
-.tagline { font: clamp(13px, 1.6vw, 16px)/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+.tagline { font: clamp(13px, 1.6vw, 16px)/1.6 var(--mono);
   color: var(--neon); opacity: .78; margin: 18px auto 0; max-width: 560px; }
 
-/* Matrix's one quiet line under the slogan: what neon1 is, and the way in */
-.landing-line { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); margin: var(--sp-4) auto 0; max-width: 640px; font: clamp(12px, 1.3vw, 13px)/1.6 var(--mono); color: var(--neon); }
-.landing-line span { opacity: .9; }
-.landing-line :is(span, a) { text-shadow: 0 0 3px #0D0208, 0 0 8px #0D0208, 0 0 14px rgb(13 2 8 / .9); } /* the rain runs behind it */
-/* The way in is always its own line after the description. It rests white and underlined, and turns matrix green when pointed at or focused */
-/* The dimmed underline is an opaque mix with the page's dark, not a see-through color: WebKit (every iPhone browser) paints a see-through line under text with a wide shadow, as this has over the rain, about 40px below the words */
-.landing-line a { color: #e9ffee; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, #e9ffee 55%, #0D0208); transition: color var(--t-fast, .15s) var(--ease, ease); }
-.landing-line a:is(:hover, :focus-visible) { color: var(--neon); }
+
+/* The rain's controls show once the rain script is running (js/matrix-effects.js), not before: they do nothing until then */
+:root[data-site-style="matrix"] .rainctl:not(.on) { visibility: hidden; }
 
 /* Hero text fades up in turn */
 .reveal { opacity: 0; animation: rise .9s ease-out forwards; }
@@ -100,6 +95,8 @@ a.card { text-decoration: none; }
 
 /* Hero fills the visible height measured by the head script */
 .hero { min-height: var(--vh, 100svh); }
+/* Matrix: the wordmark and the slogan are centered in the room under the bar (64px, and the safe area above it), not in the whole screen, so the space above and the space below match */
+:root[data-site-style="matrix"] .hero { box-sizing: border-box; padding-top: calc(64px + env(safe-area-inset-top, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
 
 /* Type scale: big, tight section headings; mono kept for labels and the prompt mark */
 section { max-width: 1200px; padding: 112px 24px; }
@@ -227,6 +224,8 @@ html.case-lock { overflow: hidden; }
 /* Room around the wordmark and slogan comes from the shared .glass-pane */
 /* The 1.3x "neon" adds .3em of empty line space above the letters; pull it back so the pane looks balanced */
 .hero-pane .brand { margin-top: -.3em; }
+/* On a phone the wordmark is 29px and the block sits about a pixel high by ink (the slogan's descenders and line gap are below the last letters): measured in WebKit and Chromium */
+@media (max-width: 690px) { :root[data-site-style="matrix"] .hero-pane .brand { margin-top: calc(-.3em + 1px); } }
 
 /* Views: each section is a "view". Motion (js/motion) runs the entrances; without JS everything is visible */
 .motion-ready .view h2, .motion-ready .view .reveal-on { opacity: 0; }

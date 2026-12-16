@@ -411,7 +411,7 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
     expect((await p.locator('.pitch-links a[href="/1NEON/"]').count()) === 1 && (await p.locator('.pitch-links a[target="_blank"]').count()) === 1, "portal does not point at 1NEON, or schedule does not open a new tab");
     expect(!(await p.locator(".hero .tagline").isVisible()), "Sentinel's first screen still shows the slogan; it lives in the footer");
     expect(!(await p.locator("#rain").isVisible()), "Sentinel's first screen shows the rain");
-    expect(!(await p.locator(".landing-line").isVisible()), "Sentinel's pitch is doubled by Matrix's quiet line");
+    expect(!(await p.locator(".landing-line").count()), "Matrix's offer line is back in the page");
     expect(!sentinel.errors.length, "page errors", sentinel.errors);
   } finally { await sentinel.context.close(); }
   const matrix = await open({ reducedMotion: "reduce", init: MATRIX_STYLE });
@@ -420,10 +420,8 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
     const p = matrix.page;
     expect((await p.evaluate(() => document.documentElement.dataset.siteStyle)) === "matrix", "a chosen Matrix did not stay");
     expect(!(await p.locator(".pitch").isVisible()), "Matrix's first screen shows the pitch");
-    // One quiet line of offer and the way in, not the pitch
-    const line = p.locator(".landing-line");
-    expect(await line.isVisible() && /independent engineering for cloud, AI, and business software/i.test(await line.innerText()), "Matrix's first screen lost its one line of offer");
-    expect((await line.locator('a[data-view="contact"]').innerText()) === "Discuss a project", "Matrix's first screen has no way in");
+    // Matrix keeps the wordmark and the slogan only: no offer line and no way in (those are the Sentinel pitch)
+    expect(!(await p.locator(".landing-line").count()) && !/Discuss a project|Independent engineering for cloud/.test(await p.locator(".hero").innerText()), "Matrix's first screen shows more than the wordmark and the slogan");
     expect(await p.locator("#rain").isVisible(), "Matrix's first screen has no rain");
     expect(/1 is glad to be of service/.test(await p.locator(".hero").innerText()), "Matrix lost the slogan");
     expect(!matrix.errors.length, "page errors", matrix.errors);
@@ -838,6 +836,39 @@ check("browser", "knowledge: after every All button, links still take taps (phon
   } finally { await context.close(); }
 });
 
+// Matrix's wordmark and slogan are centered by ink in the room between the bar and the screen's foot (the space above and below the letters match)
+check("browser", "matrix: the first screen's wordmark and slogan are centered by ink between the bar and the foot (phone and wide)", async () => {
+  for (const [width, height, touch] of [[390, 844, true], [430, 932, true], [1440, 900, false]]) {
+    const { page, context, errors } = await open({ viewport: { width, height }, deviceScaleFactor: 4, hasTouch: touch, isMobile: touch, init: MATRIX_STYLE });
+    try {
+      await page.waitForLoadState("load");
+      await page.waitForTimeout(900);
+      const g = await inkGaps(page);
+      expect(Math.abs(g.above - g.below) <= 3, `${width}: Matrix's first screen is not centered by ink`, g);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
+// Matrix's first paint is near-black before the rest of the styles (and any script but the look's) arrive: the ground comes from css/first.css,
+// not css/frame.css or the rain, so a slow connection never shows the browser's light canvas through the veil
+check("browser", "matrix: the first paint is near-black with the full stylesheet or all scripts but the look's missing, in light and dark", async () => {
+  for (const [what, blocked] of [["css/frame.css", (u) => /\/css\/frame\.css/.test(u)], ["every stylesheet but first.css", (u) => /\.css(\?|$)/.test(u) && !/first\.css/.test(u)], ["every script but theme.js", (u) => /\.js(\?|$)/.test(u) && !/\/js\/theme\.js/.test(u)]]) {
+    for (const mode of ["light", "dark"]) {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: mode, hasTouch: true, isMobile: true });
+      await context.route("**/*", (r) => (r.request().url().startsWith(origin) && !blocked(r.request().url()) ? r.continue() : r.abort()));
+      const page = await context.newPage();
+      try {
+        await page.addInitScript(([m]) => { try { localStorage.setItem("neon1.style", "matrix"); localStorage.setItem("neon1.mode", m); } catch {} }, [mode]);
+        await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
+        await page.waitForTimeout(400);
+        const got = await page.evaluate(() => { const c = getComputedStyle(document.documentElement); return { bg: c.backgroundColor, scheme: c.colorScheme, style: document.documentElement.dataset.siteStyle }; });
+        expect(got.style === "matrix" && got.bg === "rgb(13, 2, 8)" && /dark/.test(got.scheme), `Matrix is not near-black on the first paint with ${what} missing (${mode})`, got);
+      } finally { await context.close(); }
+    }
+  }
+});
+
 // Matrix's landing screen is the black rain in both modes, so its words keep one set of colors; paper shades vanish on it
 check("browser", "matrix: the landing words read the same in light and dark mode", async () => {
   const colors = {};
@@ -845,7 +876,7 @@ check("browser", "matrix: the landing words read the same in light and dark mode
     const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, init: ([m]) => { try { localStorage.setItem("neon1.style", "matrix"); localStorage.setItem("neon1.mode", m); localStorage.setItem("neon1.theme.shared", "1"); } catch {} }, initArg: [mode] });
     try {
       await page.waitForTimeout(800);
-      colors[mode] = await page.evaluate(() => [".hero-pane .brand .ne", ".tagline", ".landing-line a"].map((q) => getComputedStyle(document.querySelector(q)).color));
+      colors[mode] = await page.evaluate(() => [".hero-pane .brand .ne", ".tagline"].map((q) => getComputedStyle(document.querySelector(q)).color));
     } finally { await context.close(); }
   }
   expect(String(colors.light) === String(colors.dark), "light mode recolored the landing screen", colors);

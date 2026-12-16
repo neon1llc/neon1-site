@@ -1,0 +1,6 @@
+/* src/app/public/css/first.css - What Matrix needs on the first paint, in its own small file at the top of the head: the CSP
+ * blocks inline styles, and the page's ground otherwise comes from css/frame.css (body) and its dark color scheme, which can arrive
+ * after the rest on a slow connection. Until then the browser's own light canvas showed through the rain's veil as a gray page.
+ * Once the body has its ground (body.woke) the page's own rules take over, so nothing changes when the full styles arrive.
+ * The value is --void in shared/neon1.css. */
+:root[data-site-style="matrix"]:not(:has(body.woke)) { background: #0D0208; color-scheme: dark; }

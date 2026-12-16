@@ -116,9 +116,7 @@
 /* ---- The landing says what neon1 is, does, and for whom, with the next step. Matrix keeps the wordmark and slogan on the rain,
  *      so only Sentinel shows the pitch (the hero is the first screen, and the only place Matrix lives) ---- */
 :root[data-site-style="matrix"] .pitch { display: none; }
-:root[data-site-style="sentinel"] .landing-line { display: none; }
 /* Without JavaScript the page carries no look (js/theme.js sets it), so the pitch is laid out plainly */
-:root:not([data-site-style]) .landing-line { display: none; }
 :root:not([data-site-style]) .rainctl { display: none; }
 /* The block is centered in the first screen: the room from the bar to the block and from the block to the bottom of the small viewport (js/viewport.js holds it at the small
  * viewport's height on a phone, so its toolbars never move the block; 100svh until it runs) are equal, because the same --hero-gap sits at both ends of the space the bar leaves. 64px is the bar's height */

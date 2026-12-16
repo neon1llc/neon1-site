@@ -27,6 +27,7 @@ export async function start() {
     },
   });
   controls(ctl, r);
+  ctl.classList.add("on");
   egg = whiteRabbit({ rain: r, root: document.getElementById("whiteRabbit") });
 
   // Scroll state controls the rain veil, header, and its first-screen family switch
