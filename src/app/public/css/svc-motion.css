@@ -3,6 +3,8 @@
    in css/site.css. Without the script, with reduced motion, or on a screen too short for the wheel, the cards are the
    plain one-column list and the arrow is absent. */
 
+@property --fade { syntax: "<length>"; inherits: false; initial-value: 2rem; }
+
 @media (max-width: 640px) {
   /* The wheel: the cards sit on a drum the script turns, the middle one whole and its neighbours leaning away. The
      finger turns the drum, so the page scrolls from the heading above it and the arrow below it */
@@ -16,8 +18,17 @@
   .svc-grid:is([data-svc-live="wheel"], [data-svc-busy]) { isolation: isolate; transform: translateZ(0); }
   .svc-grid[data-svc-busy] > .svc { will-change: transform, opacity; }
 
-  /* The arrow under the cards: up while they are a wheel, down while they are the list */
-  .svc-turn-row { display: flex; justify-content: center; margin-top: var(--sp-4); }
+  /* The shutter under the cards: the base of the wheel, a box with a service card's surface, border, corners and shadow at the width of
+     the cards. While the cards are a wheel its top fades to nothing into the wheel's own fade; in the list it is whole, a card's gap below
+     the last one. Its row is wider than the box by the shadow's reach, so the fade does not cut the shadow, and gives that room back in margins.
+     The arrow points up while they are a wheel and down while they are the list */
+  .svc-turn-row { --fade: var(--sp-6); margin: 0 calc(-1 * var(--sp-4)) calc(-1 * var(--sp-5)); padding: 0 var(--sp-4) var(--sp-5);
+    -webkit-mask-image: linear-gradient(transparent, #000 var(--fade)); mask-image: linear-gradient(transparent, #000 var(--fade));
+    transition: --fade var(--t-base) var(--ease), margin-top var(--t-base) var(--ease); }
+  .svc-grid[data-svc-live="list"] + .svc-turn-row { --fade: 0px; margin-top: var(--sp-4); }
+  .svc-turn { display: grid; place-items: center; box-sizing: border-box; inline-size: 100%; min-block-size: var(--sp-7); padding: 0; margin: 0; font-size: var(--fs-md); color: var(--ink);
+    background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: 6px; box-shadow: var(--lift-1); cursor: pointer; transition: border-color .2s; }
+  .svc-turn:hover { border-color: rgb(var(--brand-rgb) / .35); }
   .svc-turn .arr { rotate: var(--turn, 90deg); top: 0; }
 }
 @media (min-width: 641px) { .svc-turn-row { display: none; } }

@@ -724,6 +724,14 @@ check("browser", "services: on a phone the cards are a wheel with the first serv
     let s = await state();
     expect(s.live === "wheel" && s.open === "false", "the wheel is not on at 390x844", s.live);
     expect(front(s) === "service-software", "the first service is not in front", front(s));
+    // The shutter is the wheel's base: a box with the front card's width, surface, border, corners and shadow, flush under the wheel, a 44px target with the arrow centered, no round button
+    const box = await page.evaluate(() => {
+      const g = document.querySelector("#svc-rail"), t = document.querySelector(".svc-turn"), f = document.querySelector("#service-software"), tr = t.getBoundingClientRect(), fr = f.getBoundingClientRect(), gr = g.getBoundingClientRect(), ar = t.querySelector(".arr").getBoundingClientRect();
+      const fc = getComputedStyle(f), tc = getComputedStyle(t);
+      return { w: Math.abs(tr.width - fr.width), l: Math.abs(tr.left - fr.left), gap: Math.abs(tr.top - gr.bottom), h: tr.height, round: tc.borderRadius === "99px" || tc.borderTopLeftRadius === "99px", radius: [fc.borderTopLeftRadius, tc.borderTopLeftRadius], shadow: fc.boxShadow === tc.boxShadow, bg: fc.backgroundColor === tc.backgroundColor, border: fc.borderTopColor === tc.borderTopColor && fc.borderTopWidth === tc.borderTopWidth, cx: Math.abs((ar.left + ar.right) / 2 - (tr.left + tr.right) / 2), cy: Math.abs((ar.top + ar.bottom) / 2 - (tr.top + tr.bottom) / 2), tag: t.tagName, fade: getComputedStyle(t.parentElement).getPropertyValue("--fade").trim() };
+    });
+    expect(box.tag === "BUTTON" && !box.round && box.w < 0.5 && box.l < 0.5 && box.gap < 0.5 && box.h >= 44 && box.cx < 0.5 && box.cy < 0.5, "the shutter box is not the front card's width, flush under the wheel, 44px tall, with its arrow centered", box);
+    expect(box.radius[0] === box.radius[1] && box.shadow && box.bg && box.border && parseFloat(box.fade) > 0, "the shutter box does not share a service card's surface, border, corners and shadow, or its top does not fade", box);
     // A side card comes to the front first; only the front one opens
     await page.locator("#service-workflow").tap({ position: { x: 40, y: 20 }, force: true });
     await page.waitForTimeout(600);

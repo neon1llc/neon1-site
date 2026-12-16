@@ -13,10 +13,10 @@ function wheel(grid, cards) {
   const n = cards.length, step = 360 / n, section = grid.closest("section");
   let mode = "off", angle = 0, speed = 0, tick = 0, last = 0, H = 0, R = 0, dragged = false, tau = 0.6, goal = null, wide = 0, hands = false;
 
-  // The arrow, made here so a page without the script has no dead button
+  // The shutter: a box at the foot of the wheel, made here so a page without the script has no dead button
   const row = document.createElement("div");
   row.className = "svc-turn-row";
-  row.innerHTML = '<button class="chip arrow svc-turn" type="button" aria-controls="' + grid.id + '"><span class="arr" aria-hidden="true"></span></button>';
+  row.innerHTML = '<button class="svc-turn" type="button" aria-controls="' + grid.id + '"><span class="arr" aria-hidden="true"></span></button>';
   const turn = row.firstChild;
   const label = () => { const open = mode === "list"; turn.setAttribute("aria-expanded", String(open)); turn.setAttribute("aria-label", open ? "Roll the services back up" : "Show all services as a list"); };
   const point = (deg) => turn.style.setProperty("--turn", deg + "deg");
