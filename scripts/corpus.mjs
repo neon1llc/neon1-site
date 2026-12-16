@@ -126,7 +126,6 @@ const docs = manifest.files.map(doc)
 // Markdown links in a landing field. A link out is marked and opens in a new tab, with its last word bound to the arrow
 const extLink = (words, to) => { const at = words.lastIndexOf(" ") + 1; return `<a class="ext" href="${to}" target="_blank" rel="noopener">${words.slice(0, at)}<span class="ext-end">${words.slice(at)}</span></a>` }
 const prose = (text) => esc(text).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, words, to) => (/^https?:/.test(to) ? extLink(words, to) : `<a href="${to}">${words}</a>`))
-const SEP = ' <span class="sep" aria-hidden="true">\\</span> '
 
 // A products row. The version stays with each repository's release, so the one already on the page is kept
 const page0 = readFileSync(join(siteDir, "index.html"), "utf8")
@@ -182,9 +181,16 @@ const BLOCKS = {
     const d = docs.find((x) => x.data.landing_about)
     return d ? d.data.landing_about.map((p) => `        <p class="reveal-on">${prose(p)}</p>`).join("\n") : null
   },
+  // One fact per line, no separator characters. Neighbouring facts that are only a link each share a line (the "then" row's three), so they sit together where they fit
   fit: () => {
     const d = docs.find((x) => x.data.landing_fit)
-    return d ? d.data.landing_fit.map((f) => { const at = f.indexOf(": "); return `        <div><dt>${esc(f.slice(0, at))}</dt><dd>${f.slice(at + 2).split(" \\ ").map(prose).join(SEP)}</dd></div>` }).join("\n") : null
+    const group = (html) => html.reduce((out, h) => {
+      const only = /^<a [^>]*>.*<\/a>$/.test(h) && h.split("<a ").length === 2
+      if (only && out.at(-1)?.links) out.at(-1).items.push(h)
+      else out.push({ links: only, items: [h] })
+      return out
+    }, []).map((g) => (g.links ? `<span class="fact fact-links">${g.items.join(" ")}</span>` : `<span class="fact">${g.items[0]}</span>`)).join("")
+    return d ? d.data.landing_fit.map((f) => { const at = f.indexOf(": "); return `        <div><dt>${esc(f.slice(0, at))}</dt><dd>${group(f.slice(at + 2).split(" \\ ").map(prose))}</dd></div>` }).join("\n") : null
   },
   // The service cards, one per Knowledge Center service page that carries card fields. A corpus release from before
   // those fields leaves the committed cards as they are

@@ -38,7 +38,6 @@
    holds the glow too, so it keeps its own position */
 :root:is([data-depth="layered"], [data-depth="glow"]) .view > h2 { isolation: isolate; width: fit-content; }
 :root:is([data-depth="layered"], [data-depth="glow"]) .view:not(.split) > h2 { position: relative; }
-:root:is([data-depth="layered"], [data-depth="glow"]) .view.contact > h2 { align-self: center; }
 :root:is([data-depth="layered"], [data-depth="glow"]) .view > h2::after { content: ""; position: absolute; z-index: -1; pointer-events: none; left: 50%; top: 50%; width: 460px; height: 220px; translate: -50% -50%;
   background: radial-gradient(closest-side, var(--depth-glow), transparent); }
 :root[data-depth="glow"] .view > h2::after { width: 640px; height: 320px; }

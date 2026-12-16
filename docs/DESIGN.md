@@ -124,6 +124,10 @@ Between the groups (the section links, the places elsewhere on neon1, booking a 
 
 Prior art studied: the concept boards of 2026-12-15 (a stack of separate cards from the top right corner, a floating panel, and panes turning up out of a blurred scrim); only the first was kept.
 
+## Contact
+
+Left aligned like every section. The lead line comes first, then two lists that start on one line: from 1001px two equal columns with `--sp-7` between them (ways on the left, facts on the right), below that the ways and then the facts. The ways (`.ways`) are ruled rows like the code groups under products: the title at `--fs-lg` bold, one helper line at `--fs-sm` muted, at least 56px high, the whole row the target. The message form is the first row and unfolds under it at the column's width; the outbound rows carry the northeast arrow in the same right-hand column as the fold's arrow, drawn a little larger so its ink is as tall, with its ink's right edge on the column's edge. The sign-up row has two links (the title and the guide), so it is not a stretched target. The facts (`.fit`) are one fact to a line in a 96px label column, with no separator characters; adjacent facts that are only a link share one line. The layout follows the contact pages of Stripe and Linear (choose a way first, the details beside it) and the GOV.UK summary list (one fact per line). Without script the form row stays hidden and the rest work. `scripts/behavior.cjs` measures the columns, the label width, and the row heights.
+
 ## What this was built from
 
 Said plainly, so it can be corrected:

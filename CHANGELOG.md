@@ -22,6 +22,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- Contact is left aligned like the other sections: ways to reach me first as ruled rows (send a message, book a call, email, call or text, outline a project), the facts beside them from 1001px, one fact to a line. The 30-day sentence is left to the free-accounts guide.
 - The word strip is softer: 1.2s ease-in-out glide, 2.4s on each word, 3 times that on "you", then it goes on; sizes and fade ease with distance, and the gap either side of the middle word is the same.
 - On the Sentinel first screen the room between the strip and the links (or the box to say what you need, and between that box and the links) is the same, by the letters, as the room between "neon1" and "engineering for": 24px and .17 of the line's size, 27 to 34px.
 - In the Sentinel first screen's row, "email" and "schedule", the two links that leave the page, are bold; "portal" stays regular.

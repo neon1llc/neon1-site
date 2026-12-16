@@ -82,8 +82,10 @@ a.card { text-decoration: none; }
 @media (max-width: 760px) { .story { grid-template-columns: 1fr; } }
 
 /* ---- Contact ---- */
-.contact { text-align: center; }
-.contact .lead { margin: 0 auto var(--sp-6); }
+/* Left aligned like every section: ways to reach me on the left, facts beside them from 1001px (below that, one after the other) */
+.contact .lead { margin: 0 0 var(--sp-5); }
+.contact-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
+@media (min-width: 1001px) { .contact-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--sp-7); } }
 
 .awake .card { box-shadow: 0 1px 2px rgba(16,36,26,.04); }
 .awake .card:hover { border-color: rgb(var(--brand-rgb) / .4); box-shadow: 0 8px 24px rgba(16,36,26,.08); }
@@ -370,12 +372,31 @@ body.white-rabbit-scene > :not(.white-rabbit) { visibility: hidden; }
 /* The layer stays hidden until something covers the page, so the line opts back in on its own while caught */
 body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 
-/* ---- Engagement fit: five short facts beside the booking button ---- */
-.fit { max-width: 760px; margin: 0 auto var(--sp-5); display: grid; gap: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid rgb(var(--ink-rgb) / .12); text-align: left; align-content: start; }
-.fit div { display: grid; grid-template-columns: 108px 1fr; gap: var(--sp-3); padding-bottom: var(--sp-2); border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
-.fit dt { font: 500 var(--fs-xs)/1.9 var(--mono); color: var(--glow); }
-.fit dd { margin: 0; color: var(--ink); font-size: var(--fs-base); }
-@media (max-width: 480px) { .fit div { grid-template-columns: 1fr; gap: 2px; } }
+/* ---- Ways to reach me: ruled rows like the code groups under products, each a whole-row target with one helper line ---- */
+.ways { border-top: 1px solid rgb(var(--ink-rgb) / .12); }
+.way { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--sp-3); min-height: 56px; padding: var(--sp-3) 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); text-decoration: none; }
+.way-t { font: 700 var(--fs-lg)/1.4 var(--sans); color: var(--brand); }
+.way-h { grid-column: 1; font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); }
+/* The outbound arrow takes the right-hand column, centred on the title's line, where the fold's arrow sits. It is drawn a little larger than
+   its text arrow so its ink matches the fold arrow's height, and sits as low as that one (which is centred on the x-height, not the line); the negative margin puts the ink's right edge, not the box's, on the column's edge */
+a.way.ext::after { grid-column: 2; grid-row: 1; align-self: center; width: calc(var(--arr-fs) * 1.15); height: calc(var(--arr-fs) * 1.15); margin: 0 calc(var(--arr-fs) * -.21) 0 0; vertical-align: baseline; translate: 0 calc(var(--arr-fs) * .07); }
+a.way.ext:is(:hover, :focus-visible) .way-t { color: var(--brand); }
+a.way:focus-visible, .way-t:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: 4px; }
+a.way.ext:focus-visible { outline-offset: -2px; }
+@media (hover: hover) { a.way.ext:hover { background: rgb(var(--brand-rgb) / .05); } }
+/* The sign-up row has two links, so it is not one target; its title is an ordinary in-site link */
+.way[data-signup] .way-t { grid-column: 1; width: fit-content; }
+.way[data-signup] .way-h a { font-weight: inherit; }
+@media (pointer: coarse) { .way[data-signup] .way-t { min-height: 44px; display: inline-flex; align-items: center; } .way-h a { display: inline-block; padding-block: var(--sp-2); margin-block: calc(var(--sp-2) * -1); } }
+
+/* ---- Engagement fit: where, when, what size, and the first call, one fact to a line ---- */
+.fit { margin: 0; display: grid; align-content: start; border-top: 1px solid rgb(var(--ink-rgb) / .12); }
+.fit div { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: var(--sp-3); align-items: baseline; padding: var(--sp-3) 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
+.fit dt { font: 500 var(--fs-xs)/1.6 var(--mono); color: var(--glow); }
+.fit dd { margin: 0; color: var(--ink); font-size: var(--fs-md); line-height: 1.6; }
+.fit .fact { display: block; }
+/* The three links after the proposal sit on one line where they fit */
+.fit .fact-links { display: flex; flex-wrap: wrap; column-gap: var(--sp-4); }
 
 /* ---- Contact form: topic chips, common situations, fields, and the engagement facts beside them ---- */
 /* Folds (.fold): a bold dark green label whose arrow sits right beside it, pointing left when closed
@@ -384,12 +405,12 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 .fold > summary::-webkit-details-marker { display: none; }
 .fold > summary:focus { outline: none; }
 .fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; border-radius: 4px; }
-/* The contact form's fold, centered under the fit list */
-.cfold { max-width: 760px; margin: 8px auto 0; text-align: left; }
+/* The contact form's fold: the first row of the ways, its form opening under it at the column's width */
+.cfold { border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
 .cfold[hidden] { display: none; }
+.cfold > summary { width: auto; justify-content: space-between; align-items: center; min-height: 56px; box-sizing: border-box; padding: var(--sp-3) 0; --turn-shift: .105em; }
 /* The form is tall, so its fold opens and closes at half the usual speed, and the arrow turns on the same time (js/views.js reads it) */
 @media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .cfold { --t-open: 1.2s; } }
-.cfold > summary { margin: 0 auto; }
 /* The prose groups: one line above and below each label, like the fit list's rows */
 .fold.group { border-top: 1px solid rgb(var(--ink-rgb) / .12); }
 .fold.group:last-of-type { border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
@@ -405,7 +426,7 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 .repos .row h3, .repos .row h3 > a { min-width: 0; }
 .repos .row .ext-end { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .repos .row { grid-template-columns: 1fr; gap: 4px; } }
-.cfold[open] > .cform, .cfold[open] > .cdone { margin-top: 18px; }
+.cfold[open] > .cform, .cfold[open] > .cdone { margin-top: 6px; margin-bottom: var(--sp-5); }
 .cform, .cdone { display: grid; gap: 14px; }
 /* A field's own error, under it, in the same dark red as the summary */
 /* A field's message in amber, as in 1NEON: green already means "fine" there, and red clashes with the
@@ -573,7 +594,7 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
    Running text has the same letter spacing in light and dark, so switching mode never changes where a line wraps */
 /* Inline links in running text carry an underline, so they do not rely on color alone, and take the brand green: Matrix's light-mode
    glow is a pale neon that cannot be read on the light page, while the brand green is dark there (and the same hue as the glow in dark) */
-:is(.awake :is(p, li), .kc-text, .case-body, .say) a:not(.ext, .btn, .btn-primary, .row, .card, .kc-card, .go) {
+:is(.awake :is(p, li, dd), .kc-text, .case-body, .say) a:not(.ext, .btn, .btn-primary, .row, .card, .kc-card, .go) {
   color: var(--brand); text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 /* Fields: a visible edge (>= 3:1 on the surface), labels one step softer than typed text, placeholders at the faint level */
 :root[data-site-theme="matrix"] .cform :is(textarea, input, select), :root[data-site-theme="matrix"] .ctopic .pick { border-color: rgb(var(--ink-rgb) / .45); }

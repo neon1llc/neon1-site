@@ -115,9 +115,37 @@ check("browser", "contact: without script, the form stays hidden and the email l
   const { page, context } = await open({ javaScriptEnabled: false });
   try {
     expect(!(await page.locator("#cform").isVisible()), "the form shows without its script");
-    expect(await page.locator('#contact a[href="mailto:hello@neon1.tech"]').count(), "the email link is missing");
+    expect(await page.locator('#contact a[href="mailto:hello@neon1.tech"]').count() && await page.locator('#contact a[href^="tel:"]').count() && (await page.locator('#contact a[href*="calendly.com"]').count()), "a way row is missing");
   } finally { await context.close(); }
 });
+
+// The contact section: ways and facts start on one line, side by side from 1001px and one after the other below it; the label column is 96px, every
+// fact is its own line, and each outbound way's arrow ends on the column's right edge, where the fold's arrow ends
+for (const [label, viewport, wide] of [["wide", { width: 1440, height: 900 }, true], ["phone", { width: 390, height: 844, isMobile: true, hasTouch: true }, false]]) {
+  check("browser", `contact: ways and facts line up, one fact to a line, rows at least 56px (${label})`, async () => {
+    const { page, context } = await open({ viewport });
+    try {
+      await page.route("**/1NEON/api/auth/signup", (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"open":true}' }));
+      await page.reload();
+      await page.locator("#contact").scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => !document.querySelector("[data-signup]").hidden);
+      const m = await page.evaluate(() => {
+        const R = (e) => e.getBoundingClientRect(), q = (s) => document.querySelector(s);
+        const ways = R(q(".ways")), fit = R(q(".fit")), lead = R(q("#contact .lead")), h2 = R(q("#contact-h"));
+        const rows = [...q(".ways").children].filter((e) => e.offsetParent).map((e) => R(e).height);
+        const link = q("a.way.ext"), edge = R(link).right + parseFloat(getComputedStyle(link, "::after").marginRight);
+        return { ways, fit, left: [h2.left, lead.left, ways.left], rows, labels: [...document.querySelectorAll(".fit dt")].map((d) => R(d).width), edge, facts: [...document.querySelectorAll(".fit .fact")].map((f) => R(f).height), sep: !!q(".fit .sep"), lead };
+      });
+      expect(m.left.every((x) => Math.abs(x - m.left[0]) < 0.5), "the heading, lead, and ways do not share a left edge", m.left);
+      expect(m.rows.every((h) => h >= 56), "a way row is under 56px", m.rows);
+      expect(m.labels.every((w) => Math.abs(w - 96) < 0.5), "the label column is not 96px", m.labels);
+      expect(!m.sep && m.facts.every((h) => h > 0), "the facts carry separator characters");
+      expect(Math.abs(m.lead.bottom + 24 - m.ways.top) < 1, "the lead is not --sp-5 above the lists", m.lead.bottom);
+      if (wide) expect(Math.abs(m.ways.top - m.fit.top) < 0.5 && Math.abs(m.ways.width - m.fit.width) < 0.5, "the columns do not start on one line at equal width", [m.ways, m.fit]);
+      else expect(m.fit.top >= m.ways.bottom, "the facts are not below the ways", [m.ways, m.fit]);
+    } finally { await context.close(); }
+  });
+}
 
 check("browser", "contact: the fold opens with its arrow turned down, and a send posts every pick and the visitor's words", async () => {
   const { page, context, errors } = await open();
