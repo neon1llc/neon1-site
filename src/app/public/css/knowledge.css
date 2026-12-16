@@ -145,6 +145,8 @@ body.kc { background: var(--page); }
 .kc-kicker { font: 600 var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mark); }
 .kc-tags { display: flex; gap: var(--sp-1); margin-top: auto; padding-top: var(--sp-1); }
 .kc-tags span { padding: var(--sp-0) var(--sp-2); border-radius: 4px; background: rgb(var(--brand-rgb) / .1); font: var(--fs-xs) var(--mono); color: var(--brand); }
+/* A Read next card says why to open it: the document's first sentence, three lines at most */
+.kc-next .kc-card-summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .kc-card a, .kc-next a { transition: none; } .kc-card a:hover, .kc-next a:hover { transform: none; } }
 
 /* ---- A document ---- */
@@ -154,6 +156,7 @@ body.kc { background: var(--page); }
 .kc-flag { display: inline-block; margin: 0 0 var(--sp-3); padding: var(--sp-0) var(--sp-2); border-radius: 4px; background: var(--kc-flag-bg); color: var(--kc-flag-ink);
   font: 600 var(--fs-xs) var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .kc-doc-head h1 { margin: 0 0 var(--sp-3); font: 700 clamp(28px, 4vw, 40px)/1.15 var(--sans); color: var(--deep); letter-spacing: -.01em; }
+.kc-doc-head .case-fig { margin: 0 0 var(--sp-5); }
 .kc-summary { margin: 0 0 var(--sp-4); font-size: var(--fs-lg); color: var(--muted); }
 .kc-facts { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border-left: 3px solid var(--glow); background: rgb(var(--brand-rgb) / .1); border-radius: 0 6px 6px 0; }
 .kc-facts div { display: flex; flex-direction: column; }
@@ -237,6 +240,7 @@ body.kc { background: var(--page); }
    figures, and headings keep the whole column */
 .kc-text :is(p, ul, ol, dl, blockquote) { max-width: 56ch; }
 .kc-text a { color: var(--brand); }
+.kc-text .kc-ask { margin-top: var(--sp-5); }
 /* Long outside links wrap like text, so a source title never widens a phone's page */
 .kc-text a.ext { white-space: normal; overflow-wrap: anywhere; }
 .kc-text strong { color: var(--deep); }

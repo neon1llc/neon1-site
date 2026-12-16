@@ -163,34 +163,6 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 /* The opened panel clones the stat line from the card, so it stays in the markup and only the card's copy goes */
 .case.has-fig > .stat { display: none; }
 
-/* The figure: the result, before then after, on tracks that start at one x in every card. An amount is a bar drawn to scale (its width is
-   the svg's own attribute); a word is a block. Sizes are the figure's own: the track, the bar, and the block */
-.case-fig { --fig-bar: 10px; --fig-block: 28px; --fig-v: calc(var(--fs-2xl) * 5.2); order: 2; margin: var(--sp-4) 0 0; }
-.fig-label { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); }
-.fig-row { display: grid; grid-template-columns: var(--fig-v) minmax(0, 1fr); gap: var(--sp-3); align-items: center; min-height: var(--sp-6); }
-.fig-row + .fig-row { margin-top: var(--sp-1); }
-.fig-v { font-size: var(--fs-ui); line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fig-row.is-after .fig-v { font-size: var(--fs-2xl); font-weight: 600; letter-spacing: -.01em; color: var(--brand); }
-.fig-track { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; min-height: var(--fig-block); }
-/* Three word blocks need about 170px of track and the value beside them 137px more, which a card narrower than about 820px of page cannot give, so the value sits
-   over its track there (every track then starts at the card's own edge) */
-@media (max-width: 820px) {
-  .fig-row { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); min-height: 0; }
-  .fig-row + .fig-row { margin-top: var(--sp-2); }
-  .fig-track { align-items: flex-start; }
-}
-.fig-bar { display: block; flex: none; height: var(--fig-bar); min-width: 3px; border-radius: 2px; background: rgb(var(--ink-rgb) / .22); }
-.fig-row.is-after .fig-bar { background: var(--brand); }
-.fig-block { flex: 1 1 0; min-width: 0; display: grid; place-items: center; box-sizing: border-box; height: var(--fig-block); padding: 0 var(--sp-1); border: 1px solid rgb(var(--ink-rgb) / .45); border-radius: 4px;
-  font-size: var(--fs-xs); line-height: 1; color: var(--muted); text-align: center; white-space: nowrap; }
-.fig-row.is-after .fig-block { border-color: var(--brand); background: rgb(var(--brand-rgb) / .1); color: var(--ink); }
-/* The first time a figure is seen, the before bar fills and then the after bar. js/views.js marks a figure data-fig when it takes charge and "in" when
-   it is seen; without it, or with motion off (--t-open is 0s), every bar is already full */
-.case-fig[data-fig] .fig-bar { transform: scaleX(0); transform-origin: left center; transition: transform var(--t-open) var(--ease-open); }
-.case-fig[data-fig="in"] .fig-bar { transform: none; }
-.case-fig[data-fig="in"] .is-after .fig-bar { transition-delay: var(--t-open); }
-@media (forced-colors: active) { .fig-bar { background: CanvasText; } .fig-row.is-before .fig-bar { background: GrayText; } }
-
 /* Where the browser can share the cards' rows, the two cards of a row align their figures, titles, roles, and needs; otherwise each is its own column */
 @supports (grid-template-rows: subgrid) {
   @media (min-width: 641px) {

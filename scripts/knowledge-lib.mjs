@@ -169,6 +169,25 @@ export function catalogFacts(docs) {
 }
 
 
+// A case's figure: the result drawn, before then after. The landing's card and the head of the case's Knowledge Center page
+// both draw it from here, and css/frame.css styles it. Each row is "value | part | part". When both rows have one numeric part,
+// the parts are amounts and each bar is its share of the larger one, so the picture is to scale; otherwise the parts are words,
+// drawn as equal blocks across the track. The bar's width is an attribute, since the page's policy allows no inline style.
+// A case without it (an older corpus release) has no figure
+const NUM = /^\d+(\.\d+)?$/
+export function caseFigure(d) {
+  if (!Array.isArray(d.figure) || d.figure.length !== 2 || !d.figure_label) return null
+  const rows = d.figure.map((r) => r.split(" | ").map((x) => x.trim()))
+  const amounts = rows.every((r) => r.length === 2 && NUM.test(r[1]))
+  const top = amounts ? Math.max(...rows.map((r) => Number(r[1]))) : 0
+  const track = ([, ...parts]) => amounts
+    ? `<svg class="fig-bar" width="${Math.round((Number(parts[0]) / top) * 10000) / 100}%" height="10" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>`
+    : parts.map((w) => `<span class="fig-block">${esc(w)}</span>`).join("")
+  const row = (r, kind) => `<div class="fig-row is-${kind}"><span class="fig-v">${esc(r[0])}</span><span class="fig-track${amounts ? "" : " is-words"}">${track(r)}</span></div>`
+  return `<div class="case-fig"><p class="fig-label">${esc(d.figure_label)}</p>${row(rows[0], "before")}${row(rows[1], "after")}</div>`
+}
+
+
 // ---- Search index ----
 
 // A section's HTML as plain text for searching and snippets

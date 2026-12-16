@@ -11,7 +11,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { bindExtArrows, classifyLinks } from "./knowledge-lib.mjs"
+import { bindExtArrows, classifyLinks, caseFigure } from "./knowledge-lib.mjs"
 
 
 const [mode, siteDir, exportDir] = process.argv.slice(2)
@@ -70,23 +70,6 @@ const roleLine = (d) => {
   return confirmed(role) ? `${d.kind_label}: ${facts}` : [d.kind_label, facts].filter(Boolean).join(", ")
 }
 
-// A case's figure: the result drawn, before then after. Each row is "value | part | part". When both rows have one numeric part, the
-// parts are amounts and each bar is its share of the larger one, so the picture is to scale; otherwise the parts are words, drawn as
-// equal blocks across the track. The bar's width is an attribute, since the page's policy allows no inline style. A card without it
-// (an older corpus release) keeps its stat line
-const NUM = /^\d+(\.\d+)?$/
-function figure(d) {
-  if (!Array.isArray(d.figure) || d.figure.length !== 2 || !d.figure_label) return null
-  const rows = d.figure.map((r) => r.split(" | ").map((x) => x.trim()))
-  const amounts = rows.every((r) => r.length === 2 && NUM.test(r[1]))
-  const top = amounts ? Math.max(...rows.map((r) => Number(r[1]))) : 0
-  const track = ([, ...parts]) => amounts
-    ? `<svg class="fig-bar" width="${Math.round((Number(parts[0]) / top) * 10000) / 100}%" height="10" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>`
-    : parts.map((w) => `<span class="fig-block">${esc(w)}</span>`).join("")
-  const row = (r, kind) => `<div class="fig-row is-${kind}"><span class="fig-v">${esc(r[0])}</span><span class="fig-track${amounts ? "" : " is-words"}">${track(r)}</span></div>`
-  return `<div class="case-fig"><p class="fig-label">${esc(d.figure_label)}</p>${row(rows[0], "before")}${row(rows[1], "after")}</div>`
-}
-
 // One case study card. The full story waits in a template until js/cases.js opens it
 function caseCard(c) {
   const d = c.data
@@ -96,7 +79,7 @@ function caseCard(c) {
   const facts = Array.isArray(d.highlights) && d.highlights.length ? `<ul class="case-facts">${d.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""
   // The card tells the need and the work; the figure and the opened study tell the rest
   const glance = STAGES.slice(0, 2).map((s) => `<dt>${s.word}</dt><dd>${esc(d[s.short] ?? d[s.old])}</dd>`).join("")
-  const fig = figure(d)
+  const fig = caseFigure(d)
   const deep = c.sections
     .filter((s) => STAGE_KEYS.includes(s.key))
     .map((s) => `<h4>${s.headingHtml}</h4>${withoutQuotes(forPage(s.html).replace(/\n/g, ""))}`)

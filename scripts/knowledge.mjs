@@ -15,7 +15,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs"
 import { sheetBody, letterLogo, kindOf, footText, INITIALED } from "./doc-page.mjs"
 import { sheetCss } from "./sheet-css.mjs"
 import { join } from "node:path"
-import { load, pageBody, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, PDF_SECTIONS, searchIndex, esc, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
+import { load, caseFigure, pageBody, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, PDF_SECTIONS, searchIndex, esc, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
 import { gather, releasesBody, releasesSections, releasesLd, pinOf, RELEASES_URL } from "./releases-lib.mjs"
 import { linkIndex, checkGithubLinks } from "./release-links.mjs"
 import { releaseItems, docItems, externalItems, feedBody, whatsNewLd, monthLabel, WHATS_NEW_URL } from "./whats-new-lib.mjs"
@@ -239,6 +239,29 @@ ${groups}
 
 
 // A fact on its own line starts with a capital, as "year not yet confirmed" does mid-sentence elsewhere
+// The first sentence of a summary, for the line a Read next card carries under its title
+const firstSentence = (text) => /^.+?[.!?](?=\s|$)/.exec(text)?.[0] ?? text
+
+// Which service a case study shows, which cases a service page names, and which client case follows a case. The corpus
+// names a case's service (service: <card_key>); an older export without it falls back to the first service that lists the case
+const SERVICES = corpus.docs.filter((d) => d.data.card_key).sort((a, b) => a.data.card_order - b.data.card_order)
+const CASES = corpus.docs.filter((d) => d.type === "case-study")
+const CLIENT_CASES = CASES.filter((d) => CLIENT_KINDS.has(d.data.kind)).sort(byKind)
+// A service's related-work line links its cases as /#case-<key> or by their page's address
+const casesOf = (service) => [...String(service.data.card_related ?? "").matchAll(/\]\(([^)]+)\)/g)]
+  .map(([, to]) => CASES.find((c) => to === `/#case-${c.data.key}` || to === c.url)).filter(Boolean)
+const serviceOf = (c) => SERVICES.find((s) => s.data.card_key === c.data.service) ?? SERVICES.find((s) => casesOf(s).includes(c))
+const nextCase = (c) => {
+  const at = CLIENT_CASES.indexOf(c)
+  return CLIENT_CASES[(at + 1) % CLIENT_CASES.length]
+}
+// The last paragraph or list item of a body, and whether it links anywhere
+const endsWithLink = (html) => {
+  const end = Math.max(html.lastIndexOf("</p>"), html.lastIndexOf("</li>"))
+  const start = Math.max(html.lastIndexOf("<p", end), html.lastIndexOf("<li", end))
+  return end > 0 && /<a\b/.test(html.slice(start, end))
+}
+
 const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1)
 
 // A dated log (neon1's History) reads as one vertical timeline, the line and dots the home page's process steps used:
@@ -289,10 +312,12 @@ function docPage(d) {
   const related = (d.data.related ?? []).map((id) => corpus.byId.get(id)).filter((r) => r && !exampleIds.has(r.id) && !pairs.some(([, p]) => p.id === r.id))
 
   const next = [
-    ...pairs.map(([label, p]) => ({ cls: "kc-pair", url: p.url, kicker: label, title: p.title })),
-    ...related.map((r) => ({ url: r.url, kicker: corpus.manifest.shelves[r.section].label, title: r.title })),
-  ]
-  const body = TIMELINES.has(d.id) ? asTimeline(pageBody(d, corpus)) : pageBody(d, corpus)
+    ...pairs.map(([label, p]) => ({ cls: "kc-pair", url: p.url, kicker: label, title: p.title, summary: firstSentence(p.summary) })),
+    ...[...lead, ...related].filter((r, i, all) => r && r.id !== d.id && all.indexOf(r) === i).map(asNext),
+  ].slice(0, lead.length ? 3 : Infinity)
+  let body = TIMELINES.has(d.id) ? asTimeline(pageBody(d, corpus), d) : pageBody(d, corpus)
+  // A case study whose last line gives no way to start ends on one
+  if (d.type === "case-study" && !endsWithLink(body)) body += '\n<p class="kc-ask"><a href="/#contact">Ask about something similar</a></p>'
   // The short version, linked the same way as the text
   const short = (d.shortHtml ?? []).map((h) => bindExtArrows(classifyLinks(relink(h, d, corpus))))
   // The actions row also draws the line under the header, so it stays even when a document has no PDF
@@ -300,6 +325,10 @@ function docPage(d) {
   // until the editor takes it over, and its examples set quiet beside it
   const actions = FILLABLE.has(d.type) && d.pdf ? `
         <div class="kc-actions kc-actions-fill">
+  const shelfOf = (r) => corpus.manifest.shelves[r.section].label
+  const asNext = (r) => ({ url: r.url, kicker: shelfOf(r), title: r.title, summary: firstSentence(r.summary) })
+  // A case leads to its service, then the next client case; a service to the case that shows it. What the page already related follows, three cards in all
+  const lead = d.type === "case-study" ? [serviceOf(d), nextCase(d)] : d.data.card_key ? [casesOf(d)[0]] : []
           <a class="btn btn-primary" href="${d.pdf}" download>${ICON_DOWN}Download PDF</a>
           <div class="kc-actions-quiet">${examplesOf(d).map((e) => `
             <a class="btn btn-ghost kc-example" href="${e.pdf}" target="_blank" rel="noopener">${esc(exampleLabel(d, e))}<span class="kc-sr"> (fictional, opens in a new tab)</span></a>`).join("")}
@@ -314,7 +343,7 @@ function docPage(d) {
   const main = docMain({
     crumbs: [["Knowledge center", BASE], [shelf.label, `${BASE}#${d.section}`]],
     flag: d.data.fictional ? '<p class="kc-flag">Fictional example</p>' : "",
-    title: d.title, summary: d.summary, facts, short, actions, sections: d.sections, body, next,
+    title: d.title, summary: d.summary, figure: d.type === "case-study" ? (caseFigure(d.data) ?? "") : "", facts, short, actions, sections: d.sections, body, next,
     colophon: `${rights(d.source)} ${esc(fillNote(d))}`,
     // Forms and templates show their printed pages (scripts/doc-page.mjs, styled by knowledge/sheet.css), which
     // js/fill.js makes writable; Download PDF prints those pages
