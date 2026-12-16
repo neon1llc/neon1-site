@@ -22,6 +22,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- On the Sentinel first screen the room between the strip and the links (or the box to say what you need, and between that box and the links) is the same, by the letters, as the room between "neon1" and "engineering for": 24px and .17 of the line's size, 27 to 34px.
 - In the Sentinel first screen's row, "email" and "schedule", the two links that leave the page, are bold; "portal" stays regular.
 - The Matrix first screen is the wordmark and "1 is glad to be of service." only. The offer line and the "Discuss a project" link are gone from it (they are the Sentinel pitch's job), and the two are centered by ink in the room under the bar: the space above the wordmark and below the slogan match within a quarter of a pixel on a phone and on a wide screen in WebKit, and within a pixel in Chromium. The slogan no longer wraps to two lines at 320px.
 - Dev only: Plain and Curtain now look different on a phone, not just in the labels (Plain fades the drawer in place; Curtain wipes it open; Draw still slides), the choice is kept in this browser and survives a sign-in redirect, the switch names the active option, and with Reduce Motion on each option keeps one short fade (Draw 120ms, Plain 80ms, Curtain 160ms) so they still differ.
