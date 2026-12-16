@@ -53,22 +53,31 @@
     const msg = document.querySelector('#cform textarea[name="today"]');
     if (text && msg) { msg.value = text; msg.dispatchEvent(new Event("input", { bubbles: true })); }
     if (link) link.click(); else location.hash = "#contact";
-    // Focus the message once the page has come to rest at the form
+    // The section link took one step in history. The form's own open adds another, so it opens without one: the address is replaced
+    // with the form's, the page is told, and the one Back that follows returns to the hero
     const sec = document.getElementById("contact"), began = performance.now();
     let rest = 0, prev = NaN;
-    // The page puts focus on the section's heading when it arrives; the message takes it after, and scrolls into view if the form sits below the fold
     const focusMsg = () => {
       if (!msg) return;
-      // The form is folded under "send a message": it opens by its own control, the way a click would, which puts a step in history
       const fold = document.getElementById("cfold");
-      if (fold && !fold.open) { const sum = fold.querySelector("summary"); if (sum) sum.click(); }
-      setTimeout(place, 450);
+      if (fold && !fold.open) { history.replaceState(history.state, "", "#contact?message=1"); dispatchEvent(new Event("n1:entry")); }
+      setTimeout(place, 450); setTimeout(place, 1100);
     };
+    // The label and the field both sit in the room the keyboard leaves, below the bar: centered there, and again each time the keyboard moves
     const place = () => {
-      const r = msg.getBoundingClientRect();
-      if (r.bottom > innerHeight - 8 || r.top < 72) msg.scrollIntoView({ block: "center", behavior: reduce.matches ? "auto" : "smooth" });
       msg.focus({ preventScroll: true });
+      const vv = window.visualViewport, top = (vv ? vv.offsetTop : 0) + 72, bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+      const label = msg.closest("label") || msg, a = label.getBoundingClientRect(), b = msg.getBoundingClientRect();
+      const from = Math.min(a.top, b.top), to = Math.max(a.bottom, b.bottom) + 8;
+      let by = 0;
+      if (to - from >= bottom - top) by = from - top;                    // too tall for the room: the label first
+      else if (from < top || to > bottom) by = (from + to) / 2 - (top + bottom) / 2;
+      if (Math.abs(by) > 1) scrollBy({ top: by, behavior: reduce.matches ? "auto" : "smooth" });
     };
+    if (window.visualViewport) {
+      let t = 0;
+      visualViewport.addEventListener("resize", () => { if (document.activeElement === msg) { clearTimeout(t); t = setTimeout(place, 120); } });
+    }
     const watch = () => {
       const top = sec ? sec.getBoundingClientRect().top : 0;
       rest = Math.abs(top - prev) < 0.5 ? rest + 1 : 0; prev = top;

@@ -399,13 +399,15 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
     const p = sentinel.page;
     expect((await p.evaluate(() => document.documentElement.dataset.siteStyle)) === "sentinel", "a fresh visitor does not get Sentinel");
     const text = await p.locator(".pitch").innerText();
-    expect(/independent engineering for cloud, AI, and business software/i.test(text), "the first screen doesn't say what neon1 is", text);
+    // The line turns through who the work is for and ends on "you"; a screen reader gets the whole sentence once, and the visual line is hidden from it
+    expect(/engineering for students, parents, teachers, families, small businesses, teams, offices, and you/.test(text), "the first screen doesn't carry the whole 'engineering for' sentence for a screen reader", text);
+    expect((await p.locator(".pitch-for").getAttribute("aria-hidden")) === "true" && !(await p.locator(".pitch [aria-live]").count()), "the turning line is read twice, or announces itself");
     expect((await p.locator(".pitch-proof").count()) === 0 && !/→|\d+ (min|hours|days)/.test(text), "the first screen shows figures; it carries none", text);
     expect((await p.locator('.pitch a[href^="mailto:hello@"]').count()) === 1, "the first screen has no email link");
-    // One way to book (the button, to the booking page), then Email, Portal, and Work as one group under it: no second call link, and no "no account" line
-    expect((await p.locator('.pitch a[href*="calendly.com"]').count()) === 1 && !/schedule/i.test(text) && !/no account/i.test(text), "the first screen has no single booking button, repeats it, or still says no account is needed", text);
-    expect((await p.locator(".pitch-reach a").allInnerTexts()).join("|") === "Email|Portal|Work", "the three ways in under the button are not Email, Portal, Work", await p.locator(".pitch-reach").innerText());
-    expect((await p.locator('.pitch-reach a[href="/1NEON/"]').count()) === 1 && (await p.locator('.pitch-reach a[href="#work"]').count()) === 1, "Portal and Work do not point at 1NEON and the work section");
+    // Book a call (variant a) and "schedule" both open the booking page; no "no account" line
+    expect((await p.locator('.pitch a[href*="calendly.com"]').count()) === 2 && !/no account/i.test(text), "the first screen has not exactly the button and the schedule link for booking, or still says no account is needed", text);
+    expect((await p.locator(".pitch-links a").allInnerTexts()).join("|") === "email|schedule|portal", "the ways in are not email, schedule, portal", await p.locator(".pitch-links").innerText());
+    expect((await p.locator('.pitch-links a[href="/1NEON/"]').count()) === 1 && (await p.locator('.pitch-links a[target="_blank"]').count()) === 1, "portal does not point at 1NEON, or schedule does not open a new tab");
     expect(!(await p.locator(".hero .tagline").isVisible()), "Sentinel's first screen still shows the slogan; it lives in the footer");
     expect(!(await p.locator("#rain").isVisible()), "Sentinel's first screen shows the rain");
     expect(!(await p.locator(".landing-line").isVisible()), "Sentinel's pitch is doubled by Matrix's quiet line");
@@ -429,7 +431,7 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
 
 // Sentinel's first screen: the block sits equally far from the bar and from the bottom of the screen at phone widths, the three ways in
 // are evenly spaced and centered on the button, and each has a 44px tap area
-check("browser", "home: Sentinel's first screen is centered between the bar and the screen's foot, and its three links are even, centered, and 44px to tap", async () => {
+check("browser", "home: Sentinel's first screen is centered between the bar and the screen's foot, and its three links are on one line, left-aligned with the button, and 44px to tap", async () => {
   for (const [width, height] of [[375, 667], [390, 844], [430, 932]]) {
     const { page, context, errors } = await open({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true });
     try {
@@ -437,15 +439,15 @@ check("browser", "home: Sentinel's first screen is centered between the bar and 
       const m = await page.evaluate(() => {
         const rect = (e) => e.getBoundingClientRect();
         const bar = rect(document.querySelector(".n1-bar")), pane = rect(document.querySelector(".hero-pane")), btn = rect(document.querySelector(".pitch-actions .btn"));
-        const links = [...document.querySelectorAll(".pitch-reach a")];
+        const links = [...document.querySelectorAll(".pitch-links a")];
         const boxes = links.map(rect);
         return { above: pane.top - bar.bottom, below: innerHeight - pane.bottom,
-          gaps: boxes.slice(1).map((b, i) => b.left - boxes[i].right), center: (boxes[0].left + boxes[boxes.length - 1].right) / 2, buttonCenter: (btn.left + btn.right) / 2,
+          rows: new Set(boxes.map((b) => Math.round(b.top))).size, left: boxes[0].left, buttonLeft: btn.left,
           hit: links.map((a) => { const s = getComputedStyle(a, "::before"); return [parseFloat(s.width), parseFloat(s.height)]; }) };
       });
       expect(Math.abs(m.above - m.below) < 0.05, `${width}: the block is not centered between the bar and the screen's foot`, m);
-      expect(Math.abs(m.gaps[0] - m.gaps[1]) < 0.05, `${width}: the three links are not evenly spaced`, m.gaps);
-      expect(Math.abs(m.center - m.buttonCenter) < 0.05, `${width}: the links are not centered under the button`, m);
+      expect(m.rows === 1, `${width}: the three links are not on one line`, m);
+      expect(Math.abs(m.left - m.buttonLeft) < 0.5, `${width}: the links do not share the button's left edge`, m);
       expect(m.hit.every(([w, h]) => w >= 44 && h >= 44), `${width}: a link's tap area is under 44px`, m.hit);
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }

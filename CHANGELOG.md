@@ -5,6 +5,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 ### Added
+- The Sentinel first screen's line turns through who neon1 works for (students, parents, teachers, families, small businesses, teams, offices) and stops on "you", where a line opens to say what you need; Enter takes it to the contact form's message. A scroll speeds the words up. Email, schedule, and portal sit in one row under it. Preview: `?hero=a` keeps Book a call, `?hero=b` drops it.
 - Under the four client cases, an other work list (folded) names community education and the work before neon1, each with its dates and a line, and opens its Knowledge Center case study. The rows come from the corpus (`corpus:other-work`).
 - Knowledge Center forms and templates are their printed pages, on the page: the letterhead, footers, and page breaks of the PDF, scaled to the screen and zoomable. Write on any of it, the title and dates included, format it, and add or remove headings, list and checklist items, fields, tables, rows, and columns; the pages reflow as you write. A draft stays in the browser. Save as PDF saves exactly those pages, through the browser's own Save as PDF, so nothing leaves the device. Preview shows them without the editing marks; Blank PDF stays a click away.
 - Example buttons show a filled-in example's pages in place of yours, with a way back. The separate example pages are gone, and their old addresses open the example PDF.
