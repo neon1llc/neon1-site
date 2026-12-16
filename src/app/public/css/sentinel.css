@@ -129,27 +129,46 @@
 :root[data-site-style="sentinel"] .hero-pane .tagline { margin: var(--sp-5) 0 0; max-width: none; font-size: var(--fs-ui); text-align: left; }
 /* The slogan stays on the Matrix landing and in the footer; Sentinel's first screen stays the offer and the way in */
 :root[data-site-style="sentinel"] .hero-pane .tagline { display: none; }
-/* ---- Hero concept "engineering for": one lowercase line under the wordmark whose last word turns through the people neon1 works for, and stops on "you", where a
- * single line opens to say what you need (js/hero-for.js). The slot is a grid that holds every word in one cell, so it is as wide as the longest word and the line never
- * reflows; the words fade by opacity only. The input's room is held from the start, so the block stays centered in the first screen. ---- */
-:root[data-site-style="sentinel"] .pitch-for { display: flex; flex-wrap: wrap; column-gap: .28em; margin: 0 0 var(--sp-5); font: 600 clamp(30px, 6.4vw, 56px)/1.12 var(--sans); letter-spacing: -.028em; color: var(--ink); text-transform: lowercase; }
-:root[data-site-style="sentinel"] .pf-slot { display: inline-grid; }
-:root[data-site-style="sentinel"] .pf-w { grid-area: 1 / 1; opacity: 0; white-space: nowrap; }
+/* ---- Hero concept "engineering for": one lowercase line under the wordmark, with a drum of words right after "engineering for" (js/hero-for.js). The words are spokes of a wheel
+ * whose centre sits left of them: the current word is level, and the one before and the one after lie at an angle to it, radial to that centre, faded and clipped by a soft
+ * mask so they are readable and quiet. A turn rotates the wheel counterclockwise; it stops on "you". The slot is a one-cell grid holding every word, so it is as wide as the
+ * longest and the line never reflows; the drum wraps to its own line as a unit when it can't fit beside "engineering for". The box to say what you need is closed until "you",
+ * then grows downward between the line and the links. The block is centered by its INK: the first and last lines are trimmed to the cap height and baseline (text-box), so the
+ * space the eye sees above the wordmark and below the links is equal; browsers without text-box use the measured offsets below. ---- */
+/* The offsets for a browser without text-box, in em of each element's own size: how far the line box's leading and ascender/descender space reach past the ink (measured: scripts, docs/DESIGN.md) */
+:root[data-site-style="sentinel"] .hero-pane { --tb-brand-top: -.446em; --tb-brand-bottom: -.184em; --tb-links-top: -.338em; --tb-links-bottom: -.186em; }
+:root[data-site-style="sentinel"] .hero-pane .brand { margin: var(--tb-brand-top) 0 calc(var(--sp-5) + var(--tb-brand-bottom)); }
+:root[data-site-style="sentinel"] .pitch-for { margin: 0; }
+:root[data-site-style="sentinel"] .pitch-links { margin: var(--tb-links-top) 0 var(--tb-links-bottom); }
+@supports (text-box: trim-both cap alphabetic) {
+  :root[data-site-style="sentinel"] .hero-pane { --tb-brand-top: 0em; --tb-brand-bottom: 0em; --tb-links-top: 0em; --tb-links-bottom: 0em; }
+  :root[data-site-style="sentinel"] .hero-pane .brand { text-box: trim-both cap alphabetic; }
+  /* The links row is a flex container, which has no lines of its own to trim, so each item is trimmed: to the cap height above and the descent below, which holds the descender of "portal" and the backslash, so the whole of the ink is what is centered */
+  :root[data-site-style="sentinel"] .pitch-links > * { text-box: trim-both cap text; }
+}
+:root[data-site-style="sentinel"] .pitch-for { --drum-r: 3.6em; display: block; font: 600 clamp(30px, 6.4vw, 56px)/1.12 var(--sans); letter-spacing: -.028em; color: var(--ink); text-transform: lowercase; }
+:root[data-site-style="sentinel"] .pf-slot { display: inline-block; vertical-align: baseline; padding-block: 1.3em; margin-block: -1.3em; transition: margin-block-end var(--t-slow) var(--ease-open); -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 78%, transparent 100%); }
+:root[data-site-style="sentinel"] .pf-drum { display: inline-grid; }
+:root[data-site-style="sentinel"] .pitch-for.wrapped .pf-slot { margin-block: -.3em .15em; }
+:root[data-site-style="sentinel"] .pitch-for.wrapped.landed .pf-slot { margin-block-end: -1.3em; }
+:root[data-site-style="sentinel"] .pf-w { grid-area: 1 / 1; opacity: 0; white-space: nowrap; transform-origin: calc(var(--drum-r) * -1) 50%; will-change: transform, opacity; }
 :root[data-site-style="sentinel"] .pf-you { opacity: 1; color: var(--brand); }
-/* The word is set by script while the words turn; "you" shows in its brand color once they stop */
+/* Without the script "you" shows alone; with it the word is ink-colored while the wheel turns, and brand green once it stops */
 :root[data-site-style="sentinel"] .pitch-for.turning .pf-you { color: inherit; }
-:root[data-site-style="sentinel"] .pitch-for.turning.landed .pf-you { color: var(--brand); transition: color .6s ease; }
-:root[data-site-style="sentinel"] .pitch-ask { display: block; width: min(100%, 30rem); min-height: 52px; margin: 0 0 var(--sp-5); }
-:root[data-site-style="sentinel"] .pitch-ask { opacity: 1; transition: opacity .5s ease; }
-:root[data-site-style="sentinel"] .pitch-ask.waiting { opacity: 0; pointer-events: none; }
+:root[data-site-style="sentinel"] .pitch-for.turning.landed .pf-you { color: var(--brand); transition: color var(--t-slow) var(--ease); }
+:root[data-site-style="sentinel"] .pitch-ask-wrap { display: grid; grid-template-rows: 0fr; width: min(100%, 30rem); transition: grid-template-rows var(--t-slow) var(--ease-open); }
+:root[data-site-style="sentinel"] .pitch-ask-wrap.is-open { grid-template-rows: 1fr; }
+:root[data-site-style="sentinel"] .pitch-ask-in { min-height: 0; overflow: hidden; opacity: 0; padding-inline: 3px; margin-inline: -3px; transition: opacity var(--t-slow) var(--ease-open); }
+:root[data-site-style="sentinel"] .pitch-ask-wrap.is-open .pitch-ask-in { opacity: 1; }
+:root[data-site-style="sentinel"] .pitch-ask { display: block; padding: var(--sp-4) 0 var(--sp-3); }
 :root[data-site-style="sentinel"] .pitch-ask input { box-sizing: border-box; width: 100%; height: 52px; padding: 0 var(--sp-4); font: 400 var(--fs-base)/1 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--ctl-line); border-radius: 10px; }
 :root[data-site-style="sentinel"] .pitch-ask input::placeholder { color: var(--muted-ink); opacity: 1; }
 :root[data-site-style="sentinel"] .pitch-ask input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 /* email, schedule, and portal: one set of words, backslashes between them in the muted color; each word's tap area reaches 44px */
-:root[data-site-style="sentinel"] .pitch-links { display: flex; align-items: baseline; gap: var(--sp-3); margin: 0; font-size: var(--fs-ui); line-height: 1.5; color: var(--muted-ink); }
+:root[data-site-style="sentinel"] .pitch-links { display: flex; align-items: baseline; gap: var(--sp-3); font-size: var(--fs-ui); line-height: 1.5; color: var(--muted-ink); }
 :root[data-site-style="sentinel"] .pitch-links a { position: relative; color: var(--brand); font-weight: 500; text-decoration: none; }
 :root[data-site-style="sentinel"] .pitch-links a:hover { text-decoration: underline; text-underline-offset: .2em; }
-:root[data-site-style="sentinel"] .pitch-links a::before { content: ""; position: absolute; inset: -.9em -.6em; }
+:root[data-site-style="sentinel"] .pitch-links a::before { content: ""; position: absolute; inset: -1.25em -.6em; }
 :root[data-site-style="sentinel"] .pitch-links .sep { color: var(--muted-ink); }
 :root[data-site-style="matrix"] .pitch-links, :root:not([data-site-style]) .pitch-links { display: none; }
-@media (prefers-reduced-motion: reduce) { :root[data-site-style="sentinel"] .pitch-ask, :root[data-site-style="sentinel"] .pitch-for .pf-you { transition: none; } }
+@media (prefers-reduced-motion: reduce) { :root[data-site-style="sentinel"] .pitch-ask-wrap, :root[data-site-style="sentinel"] .pitch-ask-in, :root[data-site-style="sentinel"] .pitch-for .pf-you { transition: none; } }

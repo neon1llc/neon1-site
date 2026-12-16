@@ -65,6 +65,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
 
 ### Fixed
+- The first screen's rotating words now sit right after "engineering for" on the same line and turn as a drum: the word before and the word after lie at an angle to the current one, faded, and the wheel turns counterclockwise to bring the next into line. The "Describe what you need" line is no longer there until the words stop on "you", then opens downward between the line and the links, with no gap before that. The block is centered by what is seen (the letters, not their line boxes): on a phone the space above "neon1" was 11px more than the space below "portal", and now the two match within a pixel.
 - On a phone, the Sentinel first screen is centered in the part of the screen that shows above the browser's bottom toolbar, whether the toolbar is open, slid away, or overlays the page.
 - On Saga, the timeline's year headings and entries start at the page's text edge, as every other heading does (they sat 6px in); the line, dots, and text keep their places.
 - The Sentinel first screen on a phone sits centered between the bar and the bottom of the screen, with equal space above and below.

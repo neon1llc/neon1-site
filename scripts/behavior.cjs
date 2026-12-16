@@ -429,23 +429,49 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
   } finally { await matrix.context.close(); }
 });
 
-// Sentinel's first screen: the block sits equally far from the bar and from the bottom of the screen at phone widths, the three ways in
-// are evenly spaced and centered on the button, and each has a 44px tap area
-check("browser", "home: Sentinel's first screen is centered between the bar and the screen's foot, and its three links are on one line, left-aligned with the input, and 44px to tap", async () => {
-  for (const [width, height] of [[375, 667], [390, 844], [430, 932]]) {
-    const { page, context, errors } = await open({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true });
+// The first screen's gaps by INK: a screenshot of the page with its fixed layers hidden except the bar, then the first and last rows with anything drawn between the bar's
+// bottom line and the hero's bottom line. Boxes can be centered while the letters are not (a line box has room above and below the ink); the eye reads the letters
+async function inkGaps(page) {
+  const lines = await page.evaluate(() => {
+    for (const e of document.querySelectorAll("*")) if (!e.closest(".n1-bar") && getComputedStyle(e).position === "fixed") e.style.visibility = "hidden";
+    return { bar: document.querySelector(".n1-bar").getBoundingClientRect().bottom, hero: document.querySelector(".hero").getBoundingClientRect().bottom };
+  });
+  const png = (await page.screenshot()).toString("base64");
+  return page.evaluate(async ([b64, bar, hero]) => {
+    const img = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "image/png" }));
+    const canvas = new OffscreenCanvas(img.width, img.height), g = canvas.getContext("2d");
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, img.width, img.height).data, k = img.width / innerWidth;
+    const at = (x, y) => (y * img.width + x) * 4;
+    const ref = [d[at(img.width - 3, Math.round(((bar + hero) / 2) * k))], d[at(img.width - 3, Math.round(((bar + hero) / 2) * k)) + 1], d[at(img.width - 3, Math.round(((bar + hero) / 2) * k)) + 2]];
+    let first = -1, last = -1;
+    for (let y = Math.ceil((bar + 2) * k); y < Math.floor((hero - 2) * k); y++) {
+      let hit = false;
+      for (let x = Math.round(8 * k); x < img.width - Math.round(8 * k) && !hit; x++) { const i = at(x, y); hit = Math.abs(d[i] - ref[0]) + Math.abs(d[i + 1] - ref[1]) + Math.abs(d[i + 2] - ref[2]) > 90; }
+      if (hit) { if (first < 0) first = y; last = y; }
+    }
+    return { above: first / k - bar, below: hero - (last + 1) / k };
+  }, [png, lines.bar, lines.hero]);
+}
+
+// Sentinel's first screen: the letters sit equally far (to 2px, which is the glyphs' overshoot and the rounding of a screenshot) from the bar and from the foot of the hero, at phone widths with the box open, and the three ways in
+// are on one line, share the input's left edge, and each has a 44px tap area
+check("browser", "home: Sentinel's first screen is centered by ink between the bar and the screen's foot, and its three links are on one line, left-aligned with the input, and 44px to tap", async () => {
+  for (const [width, height] of [[320, 568], [375, 667], [390, 844], [430, 932]]) {
+    const { page, context, errors } = await open({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, reducedMotion: "reduce" });
     try {
       await page.waitForLoadState("load");
+      await page.waitForTimeout(700);
       const m = await page.evaluate(() => {
         const rect = (e) => e.getBoundingClientRect();
-        const bar = rect(document.querySelector(".n1-bar")), pane = rect(document.querySelector(".hero-pane")), btn = rect(document.querySelector(".pitch-ask input"));
+        const btn = rect(document.querySelector(".pitch-ask input"));
         const links = [...document.querySelectorAll(".pitch-links a")];
         const boxes = links.map(rect);
-        return { above: pane.top - bar.bottom, below: innerHeight - pane.bottom,
-          rows: new Set(boxes.map((b) => Math.round(b.top))).size, left: boxes[0].left, buttonLeft: btn.left,
+        return { rows: new Set(boxes.map((b) => Math.round(b.top))).size, left: boxes[0].left, buttonLeft: btn.left,
           hit: links.map((a) => { const s = getComputedStyle(a, "::before"); return [parseFloat(s.width), parseFloat(s.height)]; }) };
       });
-      expect(Math.abs(m.above - m.below) < 0.05, `${width}: the block is not centered between the bar and the screen's foot`, m);
+      const ink = await inkGaps(page);
+      expect(Math.abs(ink.above - ink.below) <= 2, `${width}: the letters are not centered between the bar and the screen's foot (above ${ink.above}px, below ${ink.below}px)`, ink);
       expect(m.rows === 1, `${width}: the three links are not on one line`, m);
       expect(Math.abs(m.left - m.buttonLeft) < 0.5, `${width}: the links do not share the input's left edge`, m);
       expect(m.hit.every(([w, h]) => w >= 44 && h >= 44), `${width}: a link's tap area is under 44px`, m.hit);

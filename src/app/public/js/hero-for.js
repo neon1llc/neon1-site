@@ -2,20 +2,36 @@
 // where a line opens to say what you need. A scroll speeds the words up and they slow back down on their own (a velocity with decay, no library).
 // Enter on the line takes the words to the contact form's message, scrolled to and focused. Reduced motion shows "you" and the line at once.
 (() => {
-  const line = document.querySelector(".pitch-for"), ask = document.getElementById("pitchAsk"), input = document.getElementById("pitchAskIn");
-  if (!line || !ask || !input) return;
+  const line = document.querySelector(".pitch-for"), wrap = document.getElementById("pitchAskWrap"), ask = document.getElementById("pitchAsk"), input = document.getElementById("pitchAskIn");
+  if (!line || !wrap || !ask || !input) return;
   const words = [...line.querySelectorAll(".pf-w")], last = words.length - 1;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
-  // The input's room is always held, so it only fades in; hidden (attribute) is the no-script state
-  ask.hidden = false;
-  
-  const open = () => { ask.classList.remove("waiting"); line.classList.add("landed"); };
-  const show = (p) => { // a word is full for the middle of its turn and crosses with its neighbor over the turn's edge
-    words.forEach((w, i) => { w.style.opacity = String(Math.max(0, Math.min(1, (0.625 - Math.abs(p - i - 0.5)) / 0.25))); });
+  // The box to say what you need is closed (no height) until the words stop on "you", then it grows downward, eased
+  const open = () => { wrap.classList.add("is-open"); line.classList.add("landed"); };
+  // The words are spokes of a wheel whose centre is left of them. c is the word at the line: its spoke is level, the one after lies STEP degrees below, the one before
+  // STEP above (a counterclockwise turn brings the next one up into line). A word dwells level for most of its turn, then the wheel turns to the next; the
+  // neighbors are faded to NEAR, the ones beyond to nothing
+  const STEP = 13, NEAR = 0.32, DWELL = 0.5;
+  const ease = (f) => { const t = Math.max(0, Math.min(1, (f - DWELL) / (1 - DWELL))); return t * t * (3 - 2 * t); };
+  const show = (p) => {
+    const k = Math.min(last, Math.floor(p)), c = p >= last ? last : k + ease(p - k);
+    words.forEach((w, i) => {
+      const d = i - c, a = Math.abs(d);
+      const o = a <= 1 ? 1 - (1 - NEAR) * a : Math.max(0, NEAR * (1.5 - a) / 0.5);
+      w.style.opacity = String(+o.toFixed(3));
+      w.style.transform = `rotate(${(d * STEP).toFixed(2)}deg)`;
+    });
   };
 
-  if (reduce.matches) { open(); }
+  // When the drum can't sit beside "engineering for" it wraps to a line of its own, and its neighbors would lie across that line: give it room above and below
+  const lead = line.querySelector(".pf-lead"), slot = line.querySelector(".pf-drum");
+  const fit = () => line.classList.toggle("wrapped", slot.offsetTop > lead.offsetTop + lead.offsetHeight / 2);
+  fit();
+  addEventListener("resize", fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+
+  if (reduce.matches) { words.forEach((w, i) => { w.style.opacity = i === last ? "1" : "0"; }); open(); }
   else {
     line.classList.add("turning");
     const BASE = 1 / 1.5;          // words a second on their own
@@ -24,20 +40,21 @@
     show(p);
     // Scrolling by any means (wheel, touch, keys, bar) adds speed; it decays on its own, so a flick coasts and settles
     addEventListener("scroll", () => { const d = Math.abs(scrollY - y); y = scrollY; boost = Math.min(MAX, boost + d * 0.012); }, { passive: true });
+    const stop = () => { done = true; cancelAnimationFrame(raf); p = last; show(p); open(); };
     const step = (t) => {
       const dt = Math.min(0.1, (t - (t0 || t)) / 1000);
       t0 = t;
       boost *= Math.exp(-dt / 0.6);
-      p = Math.min(last + 0.5, p + dt * (BASE + boost));
+      p = Math.min(last, p + dt * (BASE + boost));
       show(p);
-      if (p >= last + 0.5) { done = true; open(); return; }
+      if (p >= last) { done = true; open(); return; }
       raf = requestAnimationFrame(step);
     };
-    // A person who reaches the line first stops the words where they are and gets "you"
-    ask.addEventListener("focusin", () => { if (!done) { cancelAnimationFrame(raf); p = last + 0.5; show(p); done = true; open(); } });
+    // A person who reaches the box first stops the wheel on "you"
+    ask.addEventListener("focusin", () => { if (!done) stop(); });
     // Waits for the first paint so the first word is seen from its start
     requestAnimationFrame(() => { raf = requestAnimationFrame(step); });
-    reduce.addEventListener("change", () => { if (reduce.matches && !done) { cancelAnimationFrame(raf); p = last + 0.5; show(p); done = true; open(); } });
+    reduce.addEventListener("change", () => { if (reduce.matches && !done) stop(); });
   }
 
   // Enter: the words go to the contact form's message, and the page scrolls there by its own way (a section link, with its history entry)

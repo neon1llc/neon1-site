@@ -176,12 +176,14 @@
         <div class="pitch">
           <!-- Who the work is for, one word at a time; it ends on "you" (js/hero-for.js), then the way in opens. The whole sentence is here for a screen reader, and "you" is what shows without the script -->
           <p class="sr">engineering for students, parents, teachers, families, small businesses, teams, offices, and you</p>
-          <p class="pitch-for" aria-hidden="true"><span class="pf-lead">engineering for</span> <span class="pf-slot"><span class="pf-w">students</span><span class="pf-w">parents</span><span class="pf-w">teachers</span><span class="pf-w">families</span><span class="pf-w">small businesses</span><span class="pf-w">teams</span><span class="pf-w">offices</span><span class="pf-w pf-you">you</span></span></p>
-          <!-- Opens once the words land on "you" and holds its room before, so nothing under it moves; Enter takes the words to the contact form -->
-          <form class="pitch-ask waiting" id="pitchAsk" action="/#contact" novalidate hidden>
-            <label class="sr" for="pitchAskIn">Describe what you need</label>
-            <input id="pitchAskIn" name="ask" type="text" maxlength="300" autocomplete="off" enterkeyhint="go" placeholder="Describe what you need" />
-          </form>
+          <p class="pitch-for" aria-hidden="true"><span class="pf-lead">engineering for</span> <span class="pf-slot"><span class="pf-drum"><span class="pf-w">students</span><span class="pf-w">parents</span><span class="pf-w">teachers</span><span class="pf-w">families</span><span class="pf-w">small businesses</span><span class="pf-w">teams</span><span class="pf-w">offices</span><span class="pf-w pf-you">you</span></span></span></p>
+          <!-- Closed (no height) until the words land on "you", then it grows downward between the line and the links; Enter takes the words to the contact form -->
+          <div class="pitch-ask-wrap" id="pitchAskWrap"><div class="pitch-ask-in">
+            <form class="pitch-ask" id="pitchAsk" action="/#contact" novalidate>
+              <label class="sr" for="pitchAskIn">Describe what you need</label>
+              <input id="pitchAskIn" name="ask" type="text" maxlength="300" autocomplete="off" enterkeyhint="go" placeholder="Describe what you need" />
+            </form>
+          </div></div>
           <p class="pitch-links"><a class="ext" href="mailto:hello@neon1.tech"><span class="ext-end">email</span></a><span class="sep" aria-hidden="true">\</span><a class="ext" href="https://calendly.com/book-neon1/initial" target="_blank" rel="noopener"><span class="ext-end">schedule</span></a><span class="sep" aria-hidden="true">\</span><a href="/1NEON/" data-handoff>portal</a></p>
         </div>
         <p class="tagline reveal d1">1 is glad to be of service.</p>
