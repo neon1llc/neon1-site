@@ -18,6 +18,10 @@ Every document has the same parts, in this order. Leave out a part that has noth
 
 The edition and its month live in the footer, not on the face: a reader checks them, they don't read them first. The published and updated dates stay on the web page.
 
+## Page edges on a phone
+
+Every block on a Knowledge Center, blog, report-a-bug, or feedback page sits on the bar's 24px side gutter (`--sp-5`) at every width under 1200px, so a card's edge, a heading, and the footer line up. A card pads inside its edge. A table wider than the screen scrolls inside its own box, whose edge is on the gutter. The printed pages of a form or template keep their own scaling.
+
 ## Types
 
 Each type keeps the shape that polished documents of its kind share, so a reader finds things where they expect them. A new document starts from its type's row. Today's proposals, invoices, case studies, policies, guides, and forms already follow theirs. The agreements open on their clauses, not a key terms page; adding one restates legal terms, so it waits on the lawyer list.

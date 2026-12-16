@@ -124,7 +124,7 @@ body.kc { background: var(--page); }
 .kc-shelf-head :is(h2, h3) { margin: 0 0 var(--sp-3); font: 700 var(--fs-xl) var(--sans); color: var(--brand); }
 .kc-shelf-desc p { margin: 0; color: var(--muted); font-size: var(--fs-md); }
 .kc-shelf-head > .kc-shelf-desc { margin: 0; color: var(--muted); font-size: var(--fs-md); }
-.kc-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.kc-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
 /* Phones: a long shelf shows three cards and an "All" button for the rest (js/knowledge-groups.js); wider
    screens and pages without scripts show every card */
 .kc-all { display: none; }
@@ -205,7 +205,6 @@ body.kc { background: var(--page); }
   -webkit-backdrop-filter: saturate(1.8) blur(16px); backdrop-filter: saturate(1.8) blur(16px); box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
 .kc-toc-fold.docked > summary { padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
 .kc-toc-fold.docked.wide > summary, .kc-toc-fold.docked.wide ol { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
-@media (max-width: 600px) { .kc-toc-fold.docked.wide > summary, .kc-toc-fold.docked.wide ol { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); } }
 .kc-toc-fold.docked.wide > summary, .kc-toc-fold.docked.wide ol { max-width: 780px; margin: 0 auto; }
 .kc-toc-fold.docked ol { max-height: min(60vh, 420px); overflow-y: auto; overscroll-behavior: contain; padding: 0 max(16px, env(safe-area-inset-left)) 12px; }
 /* Undocked: back in the page at once, then easing from full width (negative margins) to its resting size */
@@ -312,9 +311,7 @@ body.kc { background: var(--page); }
   font-size: var(--fs-sm); color: var(--muted); overflow-wrap: anywhere; }
 
 @media (max-width: 600px) {
-  .kc-band-inner { --band-y: var(--sp-6); padding-left: var(--sp-4); padding-right: var(--sp-4); }
-  .kc-body, .kc-doc { padding-left: var(--sp-4); padding-right: var(--sp-4); }
-  .kc-shelves { --kc-pad: 16px; } .kc-shelves-in { padding: 0 var(--sp-4); } .kc-shelves-fold { left: 16px; right: 16px; }
+  .kc-band-inner { --band-y: var(--sp-6); }
   .kc-text { font-size: var(--fs-base); }
   .kc-text .blank { min-width: 8em; }
   /* Phones list many cards, so each one is tighter: two lines of summary, the PDF tag beside the title */

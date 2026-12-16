@@ -80,4 +80,4 @@
 .rb-done .rb-help { font-size: var(--fs-ui); color: var(--muted); }
 .rb-ref { font: 600 var(--fs-lg) var(--mono); color: var(--brand); -webkit-user-select: all; user-select: all; }
 
-@media (max-width: 700px) { .rb-inner { padding: var(--sp-5) var(--sp-4) var(--sp-7); } }
+@media (max-width: 700px) { .rb-inner { padding-top: var(--sp-5); } }
