@@ -130,16 +130,17 @@
 :root[data-site-style="sentinel"] .hero-pane .tagline { margin: var(--sp-5) 0 0; max-width: none; font-size: var(--fs-ui); text-align: left; }
 /* The slogan stays on the Matrix landing and in the footer; Sentinel's first screen stays the offer and the way in */
 :root[data-site-style="sentinel"] .hero-pane .tagline { display: none; }
-/* ---- Hero concept "engineering for": one lowercase line under the wordmark, with a drum of words right after "engineering for" (js/hero-for.js). The words are spokes of a wheel
- * whose centre sits left of them: the current word is level, and the one before and the one after lie at an angle to it, radial to that centre, faded and clipped by a soft
- * mask so they are readable and quiet. A turn rotates the wheel counterclockwise; it stops on "you". The slot is a one-cell grid holding every word, so it is as wide as the
- * longest and the line never reflows; the drum wraps to its own line as a unit when it can't fit beside "engineering for". The box to say what you need is closed until "you",
- * then grows downward between the line and the links. The block is centered by its INK: the first and last lines are trimmed to the cap height and baseline (text-box), so the
- * space the eye sees above the wordmark and below the links is equal; browsers without text-box use the measured offsets below. ---- */
+/* ---- Hero concept "engineering for": one lowercase line under the wordmark, then a strip of words (js/hero-for.js). The strip is a looping row you can swipe, drag, or move with the
+ * arrow keys; it turns by itself, leftward, so each next word arrives from the right, and stops on "you". The word in the middle is the current one, set larger and in full black; the
+ * rest are today's size and faded, and size and fade ease with distance from the middle, so a word grows as it arrives. It is native horizontal overflow with scroll snapping to
+ * each word's center, so a touch scroll has the platform's momentum and settles on a word (the pattern of Embla and Apple's carousels), looped by repeating the words three times and
+ * moving back to the middle copy when it rests. On a phone the strip is the line after "engineering for", the full width; where there is room (measured) it is on the same line, in a
+ * box as wide as the longest word and a neighbor to each side. The box to say what you need is not there until "you", then grows downward between the line and the links. The
+ * block is centered by its INK: the first and last lines are trimmed to the cap height and baseline (text-box), so the space the eye sees above the wordmark and below the links
+ * is equal; browsers without text-box use the measured offsets below. ---- */
 /* The offsets for a browser without text-box, in em of each element's own size: how far the line box's leading and ascender/descender space reach past the ink (measured: scripts, docs/DESIGN.md) */
 :root[data-site-style="sentinel"] .hero-pane { --tb-brand-top: -.446em; --tb-brand-bottom: -.184em; --tb-links-top: -.338em; --tb-links-bottom: -.186em; }
 :root[data-site-style="sentinel"] .hero-pane .brand { margin: var(--tb-brand-top) 0 calc(var(--sp-5) + var(--tb-brand-bottom)); }
-:root[data-site-style="sentinel"] .pitch-for { margin: 0; }
 :root[data-site-style="sentinel"] .pitch-links { margin: var(--tb-links-top) 0 var(--tb-links-bottom); }
 @supports (text-box: trim-both cap alphabetic) {
   :root[data-site-style="sentinel"] .hero-pane { --tb-brand-top: 0em; --tb-brand-bottom: 0em; --tb-links-top: 0em; --tb-links-bottom: 0em; }
@@ -150,16 +151,25 @@
   :root[data-site-style="sentinel"] .pitch-links > * { text-box: trim-both cap alphabetic; }
   :root[data-site-style="sentinel"] .pitch-links { padding-block: .047em .2em; }
 }
-:root[data-site-style="sentinel"] .pitch-for { --drum-r: 3.6em; display: block; font: 600 clamp(30px, 6.4vw, 56px)/1.12 var(--sans); letter-spacing: -.028em; color: var(--ink); text-transform: lowercase; }
-:root[data-site-style="sentinel"] .pf-slot { display: inline-block; vertical-align: baseline; padding-block: 1.3em; margin-block: -1.3em; transition: margin-block-end var(--t-slow) var(--ease-open); -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 78%, transparent 100%); }
-:root[data-site-style="sentinel"] .pf-drum { display: inline-grid; }
-:root[data-site-style="sentinel"] .pitch-for.wrapped .pf-slot { margin-block: -.3em .15em; }
-:root[data-site-style="sentinel"] .pitch-for.wrapped.landed .pf-slot { margin-block-end: -1.3em; }
-:root[data-site-style="sentinel"] .pf-w { grid-area: 1 / 1; opacity: 0; white-space: nowrap; transform-origin: calc(var(--drum-r) * -1) 50%; will-change: transform, opacity; }
-:root[data-site-style="sentinel"] .pf-you { opacity: 1; color: var(--brand); }
-/* Without the script "you" shows alone; with it the word is ink-colored while the wheel turns, and brand green once it stops */
-:root[data-site-style="sentinel"] .pitch-for.turning .pf-you { color: inherit; }
-:root[data-site-style="sentinel"] .pitch-for.turning.landed .pf-you { color: var(--brand); transition: color var(--t-slow) var(--ease); }
+/* --f is today's size of the words, --L the larger size (1.3 times) of the current one. On a phone the longest phrase, "small businesses" (7.05em of --L, 7.75em with its padding), leaves 28px for the next words either side: (width - 56px) / 10.1 (7.75 x 1.3). From a content width of 600px the line, the longest word, and a neighbor either side fit on one line: width / 20.6 */
+:root[data-site-style="sentinel"] .hero-pane { container-type: inline-size; }
+:root[data-site-style="sentinel"] .pitch-for { --f: clamp(22px, min(calc((100cqw - 56px) / 10.1), max(30px, 6.4vw)), 56px); --L: calc(var(--f) * 1.3); display: block; margin: 0 0 var(--sp-3); font: 600 var(--f)/1.12 var(--sans); letter-spacing: -.028em; color: var(--ink); text-transform: lowercase; }
+@container (min-width: 600px) { :root[data-site-style="sentinel"] .pitch-for { --f: clamp(26px, calc(100cqw / 20.6), 56px); } }
+:root[data-site-style="sentinel"] .pitch-for.inline { display: flex; align-items: flex-start; column-gap: .3em; }
+/* The strip's words sit on the line's baseline: a box that is taller by the larger size starts higher by .91em (the baseline's place in a line) of the difference */
+:root[data-site-style="sentinel"] .pf-strip { display: block; box-sizing: border-box; width: var(--strip-w, 100%); max-width: 100%; margin-top: calc(var(--f) * .1); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; font-size: var(--L); line-height: 1.12; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; outline: none; }
+:root[data-site-style="sentinel"] .pitch-for.inline .pf-strip { flex: none; margin-top: calc(-.91 * (var(--L) - var(--f))); }
+:root[data-site-style="sentinel"] .pf-strip::-webkit-scrollbar { display: none; }
+:root[data-site-style="sentinel"] .pitch-for.on .pf-strip { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%); }
+:root[data-site-style="sentinel"] .pf-strip.dragging { cursor: grabbing; scroll-snap-type: none; }
+:root[data-site-style="sentinel"] .pitch-for:has(.pf-strip:focus-visible) { outline: 2px solid var(--brand); outline-offset: 6px; border-radius: 6px; }
+:root[data-site-style="sentinel"] .pf-track { position: relative; display: flex; width: max-content; }
+:root[data-site-style="sentinel"] .pf-w { flex: none; box-sizing: content-box; padding-inline: .35em; white-space: nowrap; scroll-snap-align: center; transform-origin: 50% .91em; }
+/* Without the script only "you" shows, in brand green; with it every word does, the middle one black (js/hero-for.js sets each word's size and fade) */
+:root[data-site-style="sentinel"] .pitch-for:not(.on) .pf-w:not(.pf-you) { display: none; }
+:root[data-site-style="sentinel"] .pf-you { color: var(--brand); }
+:root[data-site-style="sentinel"] .pitch-for.on .pf-you { color: inherit; }
+:root[data-site-style="sentinel"] .pitch-for.on.landed .pf-you { color: var(--brand); }
 :root[data-site-style="sentinel"] .pitch-ask-wrap { display: grid; grid-template-rows: 0fr; width: min(100%, 30rem); transition: grid-template-rows var(--t-slow) var(--ease-open); }
 :root[data-site-style="sentinel"] .pitch-ask-wrap.is-open { grid-template-rows: 1fr; }
 :root[data-site-style="sentinel"] .pitch-ask-in { min-height: 0; overflow: hidden; opacity: 0; padding-inline: 3px; margin-inline: -3px; transition: opacity var(--t-slow) var(--ease-open); }
@@ -175,4 +185,4 @@
 :root[data-site-style="sentinel"] .pitch-links a::before { content: ""; position: absolute; inset: -1.25em -.6em; }
 :root[data-site-style="sentinel"] .pitch-links .sep { color: var(--muted-ink); }
 :root[data-site-style="matrix"] .pitch-links, :root:not([data-site-style]) .pitch-links { display: none; }
-@media (prefers-reduced-motion: reduce) { :root[data-site-style="sentinel"] .pitch-ask-wrap, :root[data-site-style="sentinel"] .pitch-ask-in, :root[data-site-style="sentinel"] .pitch-for .pf-you { transition: none; } }
+@media (prefers-reduced-motion: reduce) { :root[data-site-style="sentinel"] .pitch-ask-wrap, :root[data-site-style="sentinel"] .pitch-ask-in { transition: none; } }

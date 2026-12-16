@@ -401,7 +401,8 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
     const text = await p.locator(".pitch").innerText();
     // The line turns through who the work is for and ends on "you"; a screen reader gets the whole sentence once, and the visual line is hidden from it
     expect(/engineering for students, parents, teachers, families, small businesses, teams, offices, and you/.test(text), "the first screen doesn't carry the whole 'engineering for' sentence for a screen reader", text);
-    expect((await p.locator(".pitch-for").getAttribute("aria-hidden")) === "true" && !(await p.locator(".pitch [aria-live]").count()), "the turning line is read twice, or announces itself");
+    expect((await p.locator(".pitch-for .pf-lead").getAttribute("aria-hidden")) === "true" && (await p.locator(".pitch-for .pf-w:not([aria-hidden=true])").count()) === 0 && !(await p.locator(".pitch [aria-live]").count()), "the words are read twice, or announce themselves");
+    expect((await p.locator(".pf-strip").getAttribute("role")) === "group" && (await p.locator(".pf-strip").getAttribute("tabindex")) === "0" && /arrow keys/.test(await p.locator(".pf-strip").getAttribute("aria-label")), "the word strip is not a named, focusable group that says how to move it");
     expect((await p.locator(".pitch-proof").count()) === 0 && !/→|\d+ (min|hours|days)/.test(text), "the first screen shows figures; it carries none", text);
     expect((await p.locator('.pitch a[href^="mailto:hello@"]').count()) === 1, "the first screen has no email link");
     // "schedule" is the one way to book (the input is the main action, and there is no booking button); no "no account" line
@@ -475,6 +476,40 @@ check("browser", "home: Sentinel's first screen is centered by ink between the b
       expect(m.rows === 1, `${width}: the three links are not on one line`, m);
       expect(Math.abs(m.left - m.buttonLeft) < 0.5, `${width}: the links do not share the input's left edge`, m);
       expect(m.hit.every(([w, h]) => w >= 44 && h >= 44), `${width}: a link's tap area is under 44px`, m.hit);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
+// The first screen's word strip: a focusable group that the arrow keys move a word at a time, each word centered (1px) with words on both sides, round through "you" to "students" and on;
+// the whole sentence is for a screen reader and the words in the strip are hidden from it
+check("browser", "home: the word strip moves a word with each arrow key, centered, with words on both sides, round through you to students and on (phone and wide)", async () => {
+  const WORDS = ["students", "parents", "teachers", "families", "small businesses", "teams", "offices", "you"];
+  for (const [width, height, touch] of [[390, 844, true], [1440, 900, false]]) {
+    const { page, context, errors } = await open({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: touch });
+    try {
+      await page.waitForLoadState("load");
+      await page.waitForTimeout(500);
+      const read = () => page.evaluate(() => {
+        const s = document.getElementById("pfStrip"), sr = s.getBoundingClientRect(), c = sr.left + sr.width / 2;
+        const rects = [...s.querySelector(".pf-track").children].map((w) => ({ t: w.textContent.trim(), r: w.getBoundingClientRect() }));
+        let best = null;
+        for (const w of rects) { const m = w.r.left + w.r.width / 2; if (!best || Math.abs(m - c) < Math.abs(best.m - c)) best = { t: w.t, m }; }
+        const seen = rects.filter((w) => w.r.right > sr.left && w.r.left < sr.right);
+        return { text: best.t, off: best.m - c, left: seen.filter((w) => w.r.left + w.r.width / 2 < c - 1).length, right: seen.filter((w) => w.r.left + w.r.width / 2 > c + 1).length };
+      });
+      await page.focus("#pfStrip");
+      const seq = [];
+      for (let i = 0; i < 10; i++) {
+        await page.keyboard.press("ArrowRight");
+        await page.waitForTimeout(700);
+        const g = await read();
+        expect(Math.abs(g.off) < 1, `${width}: the word is not centered in the strip after a key press`, g);
+        expect(g.left >= 1 && g.right >= 1, `${width}: the current word does not have words on both sides`, g);
+        seq.push(g.text);
+      }
+      const idx = seq.map((t) => WORDS.indexOf(t));
+      expect(idx.every((v, i) => v >= 0 && (i === 0 || v === (idx[i - 1] + 1) % 8)), `${width}: the keys do not go round the words in order`, seq);
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
   }

@@ -1,61 +1,143 @@
-// src/app/public/js/hero-for.js - The landing's "engineering for" line: its last word turns through the people neon1 works for and stops on "you",
-// where a line opens to say what you need. A scroll speeds the words up and they slow back down on their own (a velocity with decay, no library).
-// Enter on the line takes the words to the contact form's message, scrolled to and focused. Reduced motion shows "you" and the line at once.
+// src/app/public/js/hero-for.js - The landing's "engineering for" line: a strip of the people neon1 works for, a looping row that turns by itself, leftward, round and round; the first time it
+// reaches "you" a line opens to say what you need, and stays open. You can swipe it, drag it with a mouse, or move it with the arrow keys, and it settles with a word in the middle. The middle word is
+// larger and black; the others are today's size and faded, and size and fade follow the distance from the middle. Native horizontal overflow with scroll snapping does the swipe and
+// its momentum and the settling (the CSS Scroll Snap carousel pattern); this only repeats the words, sets each word's look from where it is, and moves the strip on its own.
+// Enter on the line takes the words to the contact form's message, scrolled to and focused. Reduced motion shows "you", does not move by itself, and still swipes.
 (() => {
-  const line = document.querySelector(".pitch-for"), wrap = document.getElementById("pitchAskWrap"), ask = document.getElementById("pitchAsk"), input = document.getElementById("pitchAskIn");
-  if (!line || !wrap || !ask || !input) return;
-  const words = [...line.querySelectorAll(".pf-w")], last = words.length - 1;
+  const line = document.querySelector(".pitch-for"), strip = document.getElementById("pfStrip"), wrap = document.getElementById("pitchAskWrap"), ask = document.getElementById("pitchAsk"), input = document.getElementById("pitchAskIn");
+  if (!line || !strip || !wrap || !ask || !input) return;
+  const track = strip.querySelector(".pf-track"), lead = line.querySelector(".pf-lead");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-
-  // The box to say what you need is closed (no height) until the words stop on "you", then it grows downward, eased
+  const base = [...track.children], N = base.length, last = N - 1;
+  // The words three times over: scrolling rests in the middle copy and is moved back to it from the others, so the row has no end
+  for (let k = 0; k < 2; k++) base.forEach((w) => track.appendChild(w.cloneNode(true)));
+  const items = [...track.children];
+  line.classList.add("on");
   const open = () => { wrap.classList.add("is-open"); line.classList.add("landed"); };
-  // The words are spokes of a wheel whose centre is left of them. c is the word at the line: its spoke is level, the one after lies STEP degrees below, the one before
-  // STEP above (a counterclockwise turn brings the next one up into line). A word dwells level for most of its turn, then the wheel turns to the next; the
-  // neighbors are faded to NEAR, the ones beyond to nothing
-  const STEP = 13, NEAR = 0.32, DWELL = 0.5;
-  const ease = (f) => { const t = Math.max(0, Math.min(1, (f - DWELL) / (1 - DWELL))); return t * t * (3 - 2 * t); };
-  const show = (p) => {
-    const k = Math.min(last, Math.floor(p)), c = p >= last ? last : k + ease(p - k);
-    words.forEach((w, i) => {
-      const d = i - c, a = Math.abs(d);
-      const o = a <= 1 ? 1 - (1 - NEAR) * a : Math.max(0, NEAR * (1.5 - a) / 0.5);
-      w.style.opacity = String(+o.toFixed(3));
-      w.style.transform = `rotate(${(d * STEP).toFixed(2)}deg)`;
-    });
-  };
+  const reduced = () => reduce.matches;
 
-  // When the drum can't sit beside "engineering for" it wraps to a line of its own, and its neighbors would lie across that line: give it room above and below
-  const lead = line.querySelector(".pf-lead"), slot = line.querySelector(".pf-drum");
-  const fit = () => line.classList.toggle("wrapped", slot.offsetTop > lead.offsetTop + lead.offsetHeight / 2);
+  // Geometry, measured: where a word's middle is in the strip, and the width of one copy of the words
+  const mid = (i) => items[i].offsetLeft + items[i].offsetWidth / 2;
+  const leftFor = (i) => mid(i) - strip.clientWidth / 2;
+  const setW = () => items[N].offsetLeft - items[0].offsetLeft;
+  const nearest = () => { const c = strip.scrollLeft + strip.clientWidth / 2; let b = 0, d = Infinity; items.forEach((_, i) => { const e = Math.abs(mid(i) - c); if (e < d) { d = e; b = i; } }); return b; };
+  const go = (i, smooth) => strip.scrollTo({ left: leftFor(i), behavior: smooth && !reduced() ? "smooth" : "instant" });
+
+  // Each word's size and fade follow its distance from the middle: the middle word is --L and black, and the farther a word is the smaller (down to today's size, --f, at the
+  // next word's distance) and the fainter, to a fifth of full at the strip's ends. How many words show is the strip's width
+  let small = 0.77, ref = 0;
+  const look = () => {
+    const half = strip.clientWidth / 2, c = strip.scrollLeft + half;
+    for (const w of items) {
+      const off = Math.abs(w.offsetLeft + w.offsetWidth / 2 - c);
+      const t = Math.min(1, off / (w.offsetWidth / 2 + ref / 2));
+      w.style.transform = `scale(${(1 - (1 - small) * t).toFixed(4)})`;
+      w.style.opacity = String(+(1 - 0.8 * Math.min(1, Math.pow(off / half, 0.7))).toFixed(3));
+    }
+  };
+  let raf = 0;
+  strip.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; look(); }); }, { passive: true });
+
+  // The strip's width: a phone's line is the full width, on the line after "engineering for"; where the line has room it is the same line, in a box as wide as the longest word and a
+  // neighbor's worth either side. The room is the hero pane's content box (the line is as wide as its text, so it cannot say)
+  const room = () => { const pane = line.closest(".hero-pane"), cs = getComputedStyle(pane); return pane.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); };
+  const fit = () => {
+    const at = nearest() % N, was = strip.scrollLeft;
+    line.classList.remove("inline");
+    strip.style.removeProperty("--strip-w");
+    const f = parseFloat(getComputedStyle(line).fontSize), L = parseFloat(getComputedStyle(strip).fontSize);
+    small = f / L;
+    const widths = items.slice(0, N).map((w) => w.offsetWidth);
+    ref = widths.slice().sort((a, b) => a - b)[N >> 1] || 0;
+    const peek = 1.6 * L * small, want = Math.max(...widths) + 2 * peek, gap = 0.3 * f;
+    if (lead.offsetWidth + gap + want <= room()) { line.classList.add("inline"); strip.style.setProperty("--strip-w", Math.round(want) + "px"); }
+    else strip.style.setProperty("--strip-w", Math.floor(room()) + "px");
+    go(N + at, false);
+    look();
+    return was;
+  };
   fit();
   addEventListener("resize", fit);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 
-  if (reduce.matches) { words.forEach((w, i) => { w.style.opacity = i === last ? "1" : "0"; }); open(); }
-  else {
-    line.classList.add("turning");
-    const BASE = 1 / 1.5;          // words a second on their own
-    const MAX = 7;                 // and at the fastest, with a scroll behind it
-    let p = 0, boost = 0, t0 = 0, y = scrollY, done = false, raf = 0;
-    show(p);
-    // Scrolling by any means (wheel, touch, keys, bar) adds speed; it decays on its own, so a flick coasts and settles
-    addEventListener("scroll", () => { const d = Math.abs(scrollY - y); y = scrollY; boost = Math.min(MAX, boost + d * 0.012); }, { passive: true });
-    const stop = () => { done = true; cancelAnimationFrame(raf); p = last; show(p); open(); };
-    const step = (t) => {
-      const dt = Math.min(0.1, (t - (t0 || t)) / 1000);
-      t0 = t;
-      boost *= Math.exp(-dt / 0.6);
-      p = Math.min(last, p + dt * (BASE + boost));
-      show(p);
-      if (p >= last) { done = true; open(); return; }
-      raf = requestAnimationFrame(step);
-    };
-    // A person who reaches the box first stops the wheel on "you"
-    ask.addEventListener("focusin", () => { if (!done) stop(); });
-    // Waits for the first paint so the first word is seen from its start
-    requestAnimationFrame(() => { raf = requestAnimationFrame(step); });
-    reduce.addEventListener("change", () => { if (reduce.matches && !done) stop(); });
-  }
+  // Rest in the middle copy: when it has stopped moving and nothing is holding it, a word in the first or last copy is moved to the same word in the middle (the picture is the same)
+  let held = false, timer = 0, auto = 0, landed = false, resume = 0;
+  const recenter = () => {
+    if (held) return;
+    const i = nearest();
+    if (i < N) strip.scrollLeft += setW(); else if (i >= 2 * N) strip.scrollLeft -= setW();
+    look();
+  };
+  strip.addEventListener("scroll", () => { clearTimeout(timer); timer = setTimeout(recenter, 140); }, { passive: true });
+
+  // On its own: one word at a time, a pause on each, round and round (the first time it reaches "you" the box to say what you need opens, and stays open). It waits while a finger or a
+  // pointer is down, and while someone is typing in the box, and takes up again about a second after they let go or stop
+  const DWELL = 1500, BACK = 1000;
+  let typed = 0;
+  const stopAuto = () => { clearTimeout(auto); auto = 0; };
+  const busy = () => held || (document.activeElement === input && performance.now() - typed < BACK);
+  const tick = () => {
+    auto = 0;
+    if (busy()) { auto = setTimeout(tick, 300); return; }
+    const i = nearest(), at = i % N;
+    if (at === last && !landed) { landed = true; open(); auto = setTimeout(tick, DWELL); return; }
+    go(i + 1, true);
+    auto = setTimeout(tick, DWELL);
+  };
+  const begin = (ms) => { stopAuto(); if (!reduced()) auto = setTimeout(tick, ms); };
+  const hold = () => { held = true; stopAuto(); clearTimeout(resume); };
+  const release = () => { held = false; clearTimeout(resume); resume = setTimeout(() => begin(0), BACK); };
+  strip.addEventListener("touchstart", hold, { passive: true });
+  strip.addEventListener("touchend", release, { passive: true });
+  strip.addEventListener("touchcancel", release, { passive: true });
+  strip.addEventListener("wheel", () => { hold(); release(); }, { passive: true });
+
+  // A mouse drags it: the platform does not scroll by a mouse press, so the strip follows the pointer, and on release moves on by the speed of the throw to the word it would stop at
+  let drag = null;
+  strip.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    hold();
+    drag = { x: e.clientX, left: strip.scrollLeft, t: performance.now(), v: 0, lx: e.clientX };
+    strip.classList.add("dragging");
+    strip.setPointerCapture(e.pointerId);
+  });
+  strip.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const now = performance.now(), dt = Math.max(1, now - drag.t);
+    drag.v = 0.8 * drag.v + 0.2 * ((drag.lx - e.clientX) / dt);
+    drag.lx = e.clientX; drag.t = now;
+    strip.scrollLeft = drag.left + (drag.x - e.clientX);
+  });
+  const drop = (e) => {
+    if (!drag) return;
+    const v = drag.v; drag = null;
+    strip.classList.remove("dragging");
+    try { strip.releasePointerCapture(e.pointerId); } catch {}
+    const c = strip.scrollLeft + v * 260 + strip.clientWidth / 2;
+    let b = 0, d = Infinity;
+    items.forEach((_, i) => { const e2 = Math.abs(mid(i) - c); if (e2 < d) { d = e2; b = i; } });
+    go(b, true);
+    release();
+  };
+  strip.addEventListener("pointerup", drop);
+  strip.addEventListener("pointercancel", drop);
+
+  // The arrow keys move it a word, and a key press stops it going on by itself
+  strip.addEventListener("keydown", (e) => {
+    const k = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+    if (!k) return;
+    e.preventDefault();
+    hold(); go(nearest() + k, true); release();
+  });
+
+  if (reduced()) { go(N + last, false); landed = true; open(); }
+  else { go(N, false); look(); begin(1200); }
+  reduce.addEventListener("change", () => { if (reduced()) stopAuto(); else begin(DWELL); });
+
+  // Typing in the box holds it a moment; leaving the box lets it go on. A person who reaches the box before the words have come to "you" gets "you" and the box at once
+  input.addEventListener("input", () => { typed = performance.now(); });
+  input.addEventListener("blur", () => { if (!held) begin(BACK); });
+  ask.addEventListener("focusin", () => { if (!landed) { landed = true; go(nearest() - (nearest() % N) + last, true); open(); } typed = performance.now(); });
 
   // Enter: the words go to the contact form's message, and the page scrolls there by its own way (a section link, with its history entry)
   ask.addEventListener("submit", (e) => {
