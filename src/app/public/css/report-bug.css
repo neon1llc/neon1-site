@@ -7,6 +7,8 @@
 .rb-form, .rb-done { display: grid; gap: var(--sp-4); max-width: 620px; }
 .rb-form[hidden], .rb-done[hidden] { display: none; }
 .rb-nojs { margin: 0; color: var(--muted); }
+/* On a phone Neo's button rests over the form's send button, and Neo is what sends most people here: it stays away */
+@media (max-width: 700px), (hover: none) { .n1chat-launch { display: none; } }
 .rb-form { --req-color: var(--brand); }
 
 .rb-label { display: block; font: 500 var(--fs-ui) var(--sans); color: var(--ink); }
