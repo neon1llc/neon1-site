@@ -34,11 +34,16 @@ body {
   pointer-events: none;
 }
 
-/* The film: four seconds of the hall, placed and sized by the script, its top and bottom edges fading into the hall drawn around it */
+/* The film: four seconds of the hall, placed and sized by the script, its top and bottom edges fading into the hall drawn around it.
+   Until the script runs, or where it can't, the still fills the screen */
 #film {
   position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
   display: block;
-  object-fit: fill;
+  object-fit: cover;
   pointer-events: none;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
