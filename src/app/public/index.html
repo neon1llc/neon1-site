@@ -174,12 +174,17 @@
         <!-- Sentinel's landing says what neon1 is, does, and for whom, and gives the next step; the Matrix landing stays the
              wordmark and slogan on the rain (css/sentinel.css shows this block only for Sentinel) -->
         <div class="pitch">
-          <p class="pitch-title">Independent engineering for cloud, AI, and business software.</p>
-          <p class="pitch-lead">I design, build, and fix the systems small businesses and technical teams run on, mostly on AWS.</p>
-          <!-- One way to book, then the three other ways in, as one group centered under it. Book a call is the outbound booking page; Portal and Work stay on neon1 -->
+          <!-- Who the work is for, one word at a time; it ends on "you" (js/hero-for.js), then the way in opens. The whole sentence is here for a screen reader, and "you" is what shows without the script -->
+          <p class="sr">engineering for students, parents, teachers, families, small businesses, teams, offices, and you</p>
+          <p class="pitch-for" aria-hidden="true"><span class="pf-lead">engineering for</span> <span class="pf-slot"><span class="pf-w">students</span><span class="pf-w">parents</span><span class="pf-w">teachers</span><span class="pf-w">families</span><span class="pf-w">small businesses</span><span class="pf-w">teams</span><span class="pf-w">offices</span><span class="pf-w pf-you">you</span></span></p>
+          <!-- Opens once the words land on "you" and holds its room before, so nothing under it moves; Enter takes the words to the contact form -->
+          <form class="pitch-ask waiting" id="pitchAsk" action="/#contact" novalidate hidden>
+            <label class="sr" for="pitchAskIn">Describe what you need</label>
+            <input id="pitchAskIn" name="ask" type="text" maxlength="300" autocomplete="off" enterkeyhint="go" placeholder="Describe what you need" />
+          </form>
           <div class="pitch-cta">
             <p class="pitch-actions"><a class="btn btn-primary ext" href="https://calendly.com/book-neon1/initial" target="_blank" rel="noopener"><span class="ext-end">Book a call</span></a></p>
-            <p class="pitch-reach"><a class="ext" href="mailto:hello@neon1.tech"><span class="ext-end">Email</span></a><a href="/1NEON/" data-handoff>Portal</a><a href="#work">Work</a></p>
+            <p class="pitch-links"><a class="ext" href="mailto:hello@neon1.tech"><span class="ext-end">email</span></a><span class="sep" aria-hidden="true">\</span><a class="ext" href="https://calendly.com/book-neon1/initial" target="_blank" rel="noopener"><span class="ext-end">schedule</span></a><span class="sep" aria-hidden="true">\</span><a href="/1NEON/" data-handoff>portal</a></p>
           </div>
         </div>
         <p class="tagline reveal d1">1 is glad to be of service.</p>
@@ -190,6 +195,7 @@
            and shown only once js/white-rabbit.js runs -->
       <button class="white-rabbit-in" id="whiteRabbitIn" type="button" hidden>follow the white rabbit</button>
     </section>
+    <script src="/js/hero-for.js"></script>
   </div>
 
   <div class="awake">

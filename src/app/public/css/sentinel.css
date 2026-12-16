@@ -150,3 +150,30 @@
 @media (max-width: 520px) {
   :root[data-site-style="sentinel"] .pitch-cta { width: 100%; }
 }
+
+/* ---- Hero concept "engineering for": one lowercase line under the wordmark whose last word turns through the people neon1 works for, and stops on "you", where a
+ * single line opens to say what you need (js/hero-for.js). The slot is a grid that holds every word in one cell, so it is as wide as the longest word and the line never
+ * reflows; the words fade by opacity only. The input's room is held from the start, so the block stays centered in the first screen. ?hero=b (preview) drops the button ---- */
+:root[data-site-style="sentinel"] .pitch-for { display: flex; flex-wrap: wrap; column-gap: .28em; margin: 0 0 var(--sp-5); font: 600 clamp(30px, 6.4vw, 56px)/1.12 var(--sans); letter-spacing: -.028em; color: var(--ink); text-transform: lowercase; }
+:root[data-site-style="sentinel"] .pf-slot { display: inline-grid; }
+:root[data-site-style="sentinel"] .pf-w { grid-area: 1 / 1; opacity: 0; white-space: nowrap; }
+:root[data-site-style="sentinel"] .pf-you { opacity: 1; color: var(--brand); }
+/* The word is set by script while the words turn; "you" shows in its brand color once they stop */
+:root[data-site-style="sentinel"] .pitch-for.turning .pf-you { color: inherit; }
+:root[data-site-style="sentinel"] .pitch-for.turning.landed .pf-you { color: var(--brand); transition: color .6s ease; }
+:root[data-site-style="sentinel"] .pitch-ask { display: block; width: min(100%, 30rem); min-height: 52px; margin: 0 0 var(--sp-5); }
+:root[data-site-style="sentinel"] .pitch-ask { opacity: 1; transition: opacity .5s ease; }
+:root[data-site-style="sentinel"] .pitch-ask.waiting { opacity: 0; pointer-events: none; }
+:root[data-site-style="sentinel"] .pitch-ask input { box-sizing: border-box; width: 100%; height: 52px; padding: 0 var(--sp-4); font: 400 1rem/1 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--ctl-line); border-radius: 10px; }
+:root[data-site-style="sentinel"] .pitch-ask input::placeholder { color: var(--muted-ink); opacity: 1; }
+:root[data-site-style="sentinel"] .pitch-ask input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* email, schedule, and portal: one set of words, backslashes between them in the muted color; each word's tap area reaches 44px */
+:root[data-site-style="sentinel"] .pitch-links { display: flex; align-items: baseline; gap: var(--sp-3); margin: var(--sp-4) 0 0; font-size: var(--fs-ui); line-height: 1.5; color: var(--muted-ink); }
+:root[data-site-style="sentinel"] .pitch-links a { position: relative; color: var(--brand); font-weight: 500; text-decoration: none; }
+:root[data-site-style="sentinel"] .pitch-links a:hover { text-decoration: underline; text-underline-offset: .2em; }
+:root[data-site-style="sentinel"] .pitch-links a::before { content: ""; position: absolute; inset: -.9em -.6em; }
+:root[data-site-style="sentinel"] .pitch-links .sep { color: var(--muted-ink); }
+:root[data-site-style="sentinel"][data-hero="b"] .pitch-actions { display: none; }
+:root[data-site-style="sentinel"][data-hero="b"] .pitch-links { margin-top: 0; }
+:root[data-site-style="matrix"] .pitch-links, :root:not([data-site-style]) .pitch-links { display: none; }
+@media (prefers-reduced-motion: reduce) { :root[data-site-style="sentinel"] .pitch-ask, :root[data-site-style="sentinel"] .pitch-for .pf-you { transition: none; } }

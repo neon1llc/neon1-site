@@ -1,0 +1,80 @@
+// src/app/public/js/hero-for.js - The landing's "engineering for" line: its last word turns through the people neon1 works for and stops on "you",
+// where a line opens to say what you need. A scroll speeds the words up and they slow back down on their own (a velocity with decay, no library).
+// Enter on the line takes the words to the contact form's message, scrolled to and focused. Reduced motion shows "you" and the line at once.
+// ?hero=a (default) keeps the Book a call button; ?hero=b drops it (the preview's two variants).
+(() => {
+  const root = document.documentElement;
+  const q = new URLSearchParams(location.search).get("hero");
+  root.dataset.hero = q === "b" ? "b" : "a";
+
+  const line = document.querySelector(".pitch-for"), ask = document.getElementById("pitchAsk"), input = document.getElementById("pitchAskIn");
+  if (!line || !ask || !input) return;
+  const words = [...line.querySelectorAll(".pf-w")], last = words.length - 1;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+
+  // The input's room is always held, so it only fades in; hidden (attribute) is the no-script state
+  ask.hidden = false;
+  
+  const open = () => { ask.classList.remove("waiting"); line.classList.add("landed"); };
+  const show = (p) => { // a word is full for the middle of its turn and crosses with its neighbor over the turn's edge
+    words.forEach((w, i) => { w.style.opacity = String(Math.max(0, Math.min(1, (0.625 - Math.abs(p - i - 0.5)) / 0.25))); });
+  };
+
+  if (reduce.matches) { open(); }
+  else {
+    line.classList.add("turning");
+    const BASE = 1 / 1.5;          // words a second on their own
+    const MAX = 7;                 // and at the fastest, with a scroll behind it
+    let p = 0, boost = 0, t0 = 0, y = scrollY, done = false, raf = 0;
+    show(p);
+    // Scrolling by any means (wheel, touch, keys, bar) adds speed; it decays on its own, so a flick coasts and settles
+    addEventListener("scroll", () => { const d = Math.abs(scrollY - y); y = scrollY; boost = Math.min(MAX, boost + d * 0.012); }, { passive: true });
+    const step = (t) => {
+      const dt = Math.min(0.1, (t - (t0 || t)) / 1000);
+      t0 = t;
+      boost *= Math.exp(-dt / 0.6);
+      p = Math.min(last + 0.5, p + dt * (BASE + boost));
+      show(p);
+      if (p >= last + 0.5) { done = true; open(); return; }
+      raf = requestAnimationFrame(step);
+    };
+    // A person who reaches the line first stops the words where they are and gets "you"
+    ask.addEventListener("focusin", () => { if (!done) { cancelAnimationFrame(raf); p = last + 0.5; show(p); done = true; open(); } });
+    // Waits for the first paint so the first word is seen from its start
+    requestAnimationFrame(() => { raf = requestAnimationFrame(step); });
+    reduce.addEventListener("change", () => { if (reduce.matches && !done) { cancelAnimationFrame(raf); p = last + 0.5; show(p); done = true; open(); } });
+  }
+
+  // Enter: the words go to the contact form's message, and the page scrolls there by its own way (a section link, with its history entry)
+  ask.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    const link = document.querySelector('a[data-view="contact"]');
+    const msg = document.querySelector('#cform textarea[name="today"]');
+    if (text && msg) { msg.value = text; msg.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (link) link.click(); else location.hash = "#contact";
+    // Focus the message once the page has come to rest at the form
+    const sec = document.getElementById("contact"), began = performance.now();
+    let rest = 0, prev = NaN;
+    // The page puts focus on the section's heading when it arrives; the message takes it after, and scrolls into view if the form sits below the fold
+    const focusMsg = () => {
+      if (!msg) return;
+      // The form is folded under "send a message": it opens by its own control, the way a click would, which puts a step in history
+      const fold = document.getElementById("cfold");
+      if (fold && !fold.open) { const sum = fold.querySelector("summary"); if (sum) sum.click(); }
+      setTimeout(place, 450);
+    };
+    const place = () => {
+      const r = msg.getBoundingClientRect();
+      if (r.bottom > innerHeight - 8 || r.top < 72) msg.scrollIntoView({ block: "center", behavior: reduce.matches ? "auto" : "smooth" });
+      msg.focus({ preventScroll: true });
+    };
+    const watch = () => {
+      const top = sec ? sec.getBoundingClientRect().top : 0;
+      rest = Math.abs(top - prev) < 0.5 ? rest + 1 : 0; prev = top;
+      if ((rest >= 6 && Math.abs(top) < 140) || performance.now() - began > 4000) { setTimeout(focusMsg, 350); return; }
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
+})();
