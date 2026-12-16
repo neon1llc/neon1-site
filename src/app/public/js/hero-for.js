@@ -1,12 +1,7 @@
 // src/app/public/js/hero-for.js - The landing's "engineering for" line: its last word turns through the people neon1 works for and stops on "you",
 // where a line opens to say what you need. A scroll speeds the words up and they slow back down on their own (a velocity with decay, no library).
 // Enter on the line takes the words to the contact form's message, scrolled to and focused. Reduced motion shows "you" and the line at once.
-// ?hero=a (default) keeps the Book a call button; ?hero=b drops it (the preview's two variants).
 (() => {
-  const root = document.documentElement;
-  const q = new URLSearchParams(location.search).get("hero");
-  root.dataset.hero = q === "b" ? "b" : "a";
-
   const line = document.querySelector(".pitch-for"), ask = document.getElementById("pitchAsk"), input = document.getElementById("pitchAskIn");
   if (!line || !ask || !input) return;
   const words = [...line.querySelectorAll(".pf-w")], last = words.length - 1;

@@ -404,8 +404,8 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
     expect((await p.locator(".pitch-for").getAttribute("aria-hidden")) === "true" && !(await p.locator(".pitch [aria-live]").count()), "the turning line is read twice, or announces itself");
     expect((await p.locator(".pitch-proof").count()) === 0 && !/→|\d+ (min|hours|days)/.test(text), "the first screen shows figures; it carries none", text);
     expect((await p.locator('.pitch a[href^="mailto:hello@"]').count()) === 1, "the first screen has no email link");
-    // Book a call (variant a) and "schedule" both open the booking page; no "no account" line
-    expect((await p.locator('.pitch a[href*="calendly.com"]').count()) === 2 && !/no account/i.test(text), "the first screen has not exactly the button and the schedule link for booking, or still says no account is needed", text);
+    // "schedule" is the one way to book (the input is the main action, and there is no booking button); no "no account" line
+    expect((await p.locator('.pitch a[href*="calendly.com"]').count()) === 1 && !(await p.locator(".pitch .btn").count()) && !/no account/i.test(text), "the first screen has not exactly the schedule link for booking, has a button, or still says no account is needed", text);
     expect((await p.locator(".pitch-links a").allInnerTexts()).join("|") === "email|schedule|portal", "the ways in are not email, schedule, portal", await p.locator(".pitch-links").innerText());
     expect((await p.locator('.pitch-links a[href="/1NEON/"]').count()) === 1 && (await p.locator('.pitch-links a[target="_blank"]').count()) === 1, "portal does not point at 1NEON, or schedule does not open a new tab");
     expect(!(await p.locator(".hero .tagline").isVisible()), "Sentinel's first screen still shows the slogan; it lives in the footer");
@@ -431,14 +431,14 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
 
 // Sentinel's first screen: the block sits equally far from the bar and from the bottom of the screen at phone widths, the three ways in
 // are evenly spaced and centered on the button, and each has a 44px tap area
-check("browser", "home: Sentinel's first screen is centered between the bar and the screen's foot, and its three links are on one line, left-aligned with the button, and 44px to tap", async () => {
+check("browser", "home: Sentinel's first screen is centered between the bar and the screen's foot, and its three links are on one line, left-aligned with the input, and 44px to tap", async () => {
   for (const [width, height] of [[375, 667], [390, 844], [430, 932]]) {
     const { page, context, errors } = await open({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true });
     try {
       await page.waitForLoadState("load");
       const m = await page.evaluate(() => {
         const rect = (e) => e.getBoundingClientRect();
-        const bar = rect(document.querySelector(".n1-bar")), pane = rect(document.querySelector(".hero-pane")), btn = rect(document.querySelector(".pitch-actions .btn"));
+        const bar = rect(document.querySelector(".n1-bar")), pane = rect(document.querySelector(".hero-pane")), btn = rect(document.querySelector(".pitch-ask input"));
         const links = [...document.querySelectorAll(".pitch-links a")];
         const boxes = links.map(rect);
         return { above: pane.top - bar.bottom, below: innerHeight - pane.bottom,
@@ -447,7 +447,7 @@ check("browser", "home: Sentinel's first screen is centered between the bar and 
       });
       expect(Math.abs(m.above - m.below) < 0.05, `${width}: the block is not centered between the bar and the screen's foot`, m);
       expect(m.rows === 1, `${width}: the three links are not on one line`, m);
-      expect(Math.abs(m.left - m.buttonLeft) < 0.5, `${width}: the links do not share the button's left edge`, m);
+      expect(Math.abs(m.left - m.buttonLeft) < 0.5, `${width}: the links do not share the input's left edge`, m);
       expect(m.hit.every(([w, h]) => w >= 44 && h >= 44), `${width}: a link's tap area is under 44px`, m.hit);
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }

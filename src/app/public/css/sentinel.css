@@ -116,14 +116,8 @@
  *      so only Sentinel shows the pitch (the hero is the first screen, and the only place Matrix lives) ---- */
 :root[data-site-style="matrix"] .pitch { display: none; }
 :root[data-site-style="sentinel"] .landing-line { display: none; }
-/* Without JavaScript the page carries no look (js/theme.js sets it), so the pitch is laid out plainly: the buttons apart, and each service's name above its line */
-:root:not([data-site-style]) .pitch-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0; }
-:root:not([data-site-style]) .pitch-actions .btn { margin: 0; text-decoration: none; }
-:root:not([data-site-style]) .pitch-actions a.btn.ext { color: #00FF41; font-weight: 500; }
+/* Without JavaScript the page carries no look (js/theme.js sets it), so the pitch is laid out plainly */
 :root:not([data-site-style]) .landing-line { display: none; }
-/* The three ways in keep their gaps, and read on the dark ground (the brand green is for the light one). The rain's buttons do nothing without a script */
-:root:not([data-site-style]) .pitch-reach { margin: var(--sp-4) 0 var(--sp-5); font-size: var(--fs-ui); color: var(--muted); }
-:root:not([data-site-style]) .pitch-reach a { color: var(--glow); }
 :root:not([data-site-style]) .rainctl { display: none; }
 /* The block is centered in the first screen: the room from the bar to the block and from the block to the bottom of the small viewport (js/viewport.js holds it at the small
  * viewport's height on a phone, so its toolbars never move the block; 100svh until it runs) are equal, because the same --hero-gap sits at both ends of the space the bar leaves. 64px is the bar's height */
@@ -132,28 +126,12 @@
 @media (pointer: coarse) { :root[data-site-style="sentinel"] .hero { --hero-gap: 64px; } }
 :root[data-site-style="sentinel"] .hero-pane { width: 100%; max-width: 1152px; padding: 0; display: flex; flex-direction: column; align-items: flex-start; }
 :root[data-site-style="sentinel"] .hero-pane .brand { margin: 0 0 var(--sp-4); font-size: var(--fs-3xl); }
-:root[data-site-style="sentinel"] .pitch-title { margin: 0 0 var(--sp-4); max-width: 15em; font: 600 clamp(34px, 5vw, 62px)/1.04 var(--sans); letter-spacing: -.028em; color: var(--ink); }
-:root[data-site-style="sentinel"] .pitch-lead { margin: 0 0 24px; max-width: 62ch; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.55; color: var(--ink-soft); }
-/* The booking button and the three ways in under it are one column: the words are centered as a group on the button's middle, whatever its width */
-:root[data-site-style="sentinel"] .pitch-cta { display: flex; flex-direction: column; align-items: stretch; width: fit-content; max-width: 100%; }
-:root[data-site-style="sentinel"] .pitch-actions { display: flex; margin: 0; }
-:root[data-site-style="sentinel"] .pitch-actions .btn { flex: 1 1 auto; justify-content: center; margin: 0; text-decoration: none; min-width: calc(var(--sp-7) * 5); }
-/* Book a call leaves for the booking page, so it ends in the outbound arrow; the button keeps its own weight and colors */
-:root[data-site-style="sentinel"] .pitch-actions a.btn.ext, :root[data-site-style="sentinel"] .pitch-actions a.btn.ext:hover { color: var(--paper); font-weight: 500; }
-:root[data-site-style="sentinel"] .pitch-reach { display: flex; justify-content: center; align-items: baseline; gap: var(--sp-6); margin: var(--sp-4) 0 0; font-size: var(--fs-ui); line-height: 1.5; color: var(--muted-ink); }
-/* Each word's tap area reaches 44px tall by an invisible box around it, so the words keep their place; the gap is wider than what the boxes add on both sides */
-:root[data-site-style="sentinel"] .pitch-reach a { position: relative; }
-:root[data-site-style="sentinel"] .pitch-reach a::before { content: ""; position: absolute; inset: -.9em -1em; }
 :root[data-site-style="sentinel"] .hero-pane .tagline { margin: var(--sp-5) 0 0; max-width: none; font-size: var(--fs-ui); text-align: left; }
 /* The slogan stays on the Matrix landing and in the footer; Sentinel's first screen stays the offer and the way in */
 :root[data-site-style="sentinel"] .hero-pane .tagline { display: none; }
-@media (max-width: 520px) {
-  :root[data-site-style="sentinel"] .pitch-cta { width: 100%; }
-}
-
 /* ---- Hero concept "engineering for": one lowercase line under the wordmark whose last word turns through the people neon1 works for, and stops on "you", where a
  * single line opens to say what you need (js/hero-for.js). The slot is a grid that holds every word in one cell, so it is as wide as the longest word and the line never
- * reflows; the words fade by opacity only. The input's room is held from the start, so the block stays centered in the first screen. ?hero=b (preview) drops the button ---- */
+ * reflows; the words fade by opacity only. The input's room is held from the start, so the block stays centered in the first screen. ---- */
 :root[data-site-style="sentinel"] .pitch-for { display: flex; flex-wrap: wrap; column-gap: .28em; margin: 0 0 var(--sp-5); font: 600 clamp(30px, 6.4vw, 56px)/1.12 var(--sans); letter-spacing: -.028em; color: var(--ink); text-transform: lowercase; }
 :root[data-site-style="sentinel"] .pf-slot { display: inline-grid; }
 :root[data-site-style="sentinel"] .pf-w { grid-area: 1 / 1; opacity: 0; white-space: nowrap; }
@@ -164,16 +142,14 @@
 :root[data-site-style="sentinel"] .pitch-ask { display: block; width: min(100%, 30rem); min-height: 52px; margin: 0 0 var(--sp-5); }
 :root[data-site-style="sentinel"] .pitch-ask { opacity: 1; transition: opacity .5s ease; }
 :root[data-site-style="sentinel"] .pitch-ask.waiting { opacity: 0; pointer-events: none; }
-:root[data-site-style="sentinel"] .pitch-ask input { box-sizing: border-box; width: 100%; height: 52px; padding: 0 var(--sp-4); font: 400 1rem/1 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--ctl-line); border-radius: 10px; }
+:root[data-site-style="sentinel"] .pitch-ask input { box-sizing: border-box; width: 100%; height: 52px; padding: 0 var(--sp-4); font: 400 var(--fs-base)/1 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--ctl-line); border-radius: 10px; }
 :root[data-site-style="sentinel"] .pitch-ask input::placeholder { color: var(--muted-ink); opacity: 1; }
 :root[data-site-style="sentinel"] .pitch-ask input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 /* email, schedule, and portal: one set of words, backslashes between them in the muted color; each word's tap area reaches 44px */
-:root[data-site-style="sentinel"] .pitch-links { display: flex; align-items: baseline; gap: var(--sp-3); margin: var(--sp-4) 0 0; font-size: var(--fs-ui); line-height: 1.5; color: var(--muted-ink); }
+:root[data-site-style="sentinel"] .pitch-links { display: flex; align-items: baseline; gap: var(--sp-3); margin: 0; font-size: var(--fs-ui); line-height: 1.5; color: var(--muted-ink); }
 :root[data-site-style="sentinel"] .pitch-links a { position: relative; color: var(--brand); font-weight: 500; text-decoration: none; }
 :root[data-site-style="sentinel"] .pitch-links a:hover { text-decoration: underline; text-underline-offset: .2em; }
 :root[data-site-style="sentinel"] .pitch-links a::before { content: ""; position: absolute; inset: -.9em -.6em; }
 :root[data-site-style="sentinel"] .pitch-links .sep { color: var(--muted-ink); }
-:root[data-site-style="sentinel"][data-hero="b"] .pitch-actions { display: none; }
-:root[data-site-style="sentinel"][data-hero="b"] .pitch-links { margin-top: 0; }
 :root[data-site-style="matrix"] .pitch-links, :root:not([data-site-style]) .pitch-links { display: none; }
 @media (prefers-reduced-motion: reduce) { :root[data-site-style="sentinel"] .pitch-ask, :root[data-site-style="sentinel"] .pitch-for .pf-you { transition: none; } }
