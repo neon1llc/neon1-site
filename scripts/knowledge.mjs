@@ -12,6 +12,7 @@
 // scripts/releases.sh, adds /knowledge/releases/: every product's releases from its changelog (scripts/releases-lib.mjs).
 
 import { readFileSync, readdirSync, existsSync } from "node:fs"
+import { place, sagaStrip } from "./saga-strip.mjs"
 import { sheetBody, letterLogo, kindOf, footText, INITIALED } from "./doc-page.mjs"
 import { sheetCss } from "./sheet-css.mjs"
 import { join } from "node:path"
@@ -238,7 +239,6 @@ ${groups}
 }
 
 
-// A fact on its own line starts with a capital, as "year not yet confirmed" does mid-sentence elsewhere
 // The first sentence of a summary, for the line a Read next card carries under its title
 const firstSentence = (text) => /^.+?[.!?](?=\s|$)/.exec(text)?.[0] ?? text
 
@@ -262,22 +262,34 @@ const endsWithLink = (html) => {
   return end > 0 && /<a\b/.test(html.slice(start, end))
 }
 
+// A fact on its own line starts with a capital, as "year not yet confirmed" does mid-sentence elsewhere
 const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1)
 
 // A dated log (neon1's History) reads as one vertical timeline, the line and dots the home page's process steps used:
 // each When / What happened / Record table row becomes one entry, with its record linked beneath it. The year headings
 // sit on the same line as larger marks and keep their ids, so the page index still jumps to them
 const TIMELINES = new Set(["company-history"])
-const cellsOf = (row) => [...row.matchAll(/<td>([\s\S]*?)<\/td>/g)].map((m) => m[1])
-const asTimeline = (html) => {
+const cellsOf = (row) => [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1])
+// Saga opens with a strip of months drawn from these same rows, from the first one to the document's own month. Its text alternative is
+// the old chart's, trimmed to what the strip shows
+const SAGA_ALT = "neon1 from August 2024 to today, one mark for each dated entry below. Free work and teaching until neon1 LLC was formed on July 24, 2025. Since then, first clients and the first site, two subcontracted AI and cloud engagements, and from November 2026 the client portal, Neo, the public corpus, and infrastructure as code."
+const asTimeline = (html, d) => {
+  // Every row of every table, newest first as written, placed on the strip's months
+  const rows = [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => cellsOf(m[1])).filter((c) => c.length >= 2)
+  const placed = place(rows.map(([when, what]) => ({ when, what, mark: /<strong>/.test(what) })))
+  let n = 0
   const lists = html.replace(/<table>[\s\S]*?<\/table>/g, (table) => {
-    const rows = [...table.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => cellsOf(m[1])).filter((c) => c.length >= 2)
-    return `<ol class="kc-timeline">${rows.map(([when, what, rec]) => `<li><p class="kc-tl-when">${when}</p><p class="kc-tl-what">${what}</p>${rec ? `<p class="kc-tl-rec">${rec}</p>` : ""}</li>`).join("")}</ol>`
+    const own = [...table.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => cellsOf(m[1])).filter((c) => c.length >= 2)
+    return `<ol class="kc-timeline">${own.map(([when, what, rec]) => `<li id="${placed[n++].id}"><p class="kc-tl-when">${when}</p><p class="kc-tl-what">${what}</p>${rec ? `<p class="kc-tl-rec">${rec}</p>` : ""}</li>`).join("")}</ol>`
   })
   const marked = lists.replace(/<h2 (id="[^"]*")>([\s\S]*?)<\/h2>(\s*<ol class="kc-timeline">)/g, '<h2 class="kc-tl-year" $1>$2</h2>$3')
   const start = marked.indexOf('<h2 class="kc-tl-year"'), end = marked.lastIndexOf("</ol>")
   if (start < 0 || end < start) return marked
-  return `${marked.slice(0, start)}<div class="kc-tl-run">\n${marked.slice(start, end + 5)}\n</div>${marked.slice(end + 5)}`
+  // The strip runs from the earliest entry to the month the document was last updated, or to its latest entry if that is later
+  const spans = placed.flatMap((e) => [e.from, e.to ?? e.from])
+  const [uy, um] = String(d.data.updated ?? "").split("-").map(Number)
+  const strip = sagaStrip(placed, { origin: Math.floor(Math.min(...spans)), end: Math.max(Math.floor(Math.max(...spans)), uy ? uy * 12 + um - 1 : 0), alt: SAGA_ALT })
+  return `${marked.slice(0, start)}${strip}\n<div class="kc-tl-run">\n${marked.slice(start, end + 5)}\n</div>${marked.slice(end + 5)}`
 }
 
 // One document: where it sits, its title and facts, the PDF, the text, and where to go next
@@ -311,6 +323,10 @@ function docPage(d) {
   if (d.data.example_of && corpus.byId.has(d.data.example_of)) pairs.push(["The blank version", corpus.byId.get(d.data.example_of)])
   const related = (d.data.related ?? []).map((id) => corpus.byId.get(id)).filter((r) => r && !exampleIds.has(r.id) && !pairs.some(([, p]) => p.id === r.id))
 
+  const shelfOf = (r) => corpus.manifest.shelves[r.section].label
+  const asNext = (r) => ({ url: r.url, kicker: shelfOf(r), title: r.title, summary: firstSentence(r.summary) })
+  // A case leads to its service, then the next client case; a service to the case that shows it. What the page already related follows, three cards in all
+  const lead = d.type === "case-study" ? [serviceOf(d), nextCase(d)] : d.data.card_key ? [casesOf(d)[0]] : []
   const next = [
     ...pairs.map(([label, p]) => ({ cls: "kc-pair", url: p.url, kicker: label, title: p.title, summary: firstSentence(p.summary) })),
     ...[...lead, ...related].filter((r, i, all) => r && r.id !== d.id && all.indexOf(r) === i).map(asNext),
@@ -325,10 +341,6 @@ function docPage(d) {
   // until the editor takes it over, and its examples set quiet beside it
   const actions = FILLABLE.has(d.type) && d.pdf ? `
         <div class="kc-actions kc-actions-fill">
-  const shelfOf = (r) => corpus.manifest.shelves[r.section].label
-  const asNext = (r) => ({ url: r.url, kicker: shelfOf(r), title: r.title, summary: firstSentence(r.summary) })
-  // A case leads to its service, then the next client case; a service to the case that shows it. What the page already related follows, three cards in all
-  const lead = d.type === "case-study" ? [serviceOf(d), nextCase(d)] : d.data.card_key ? [casesOf(d)[0]] : []
           <a class="btn btn-primary" href="${d.pdf}" download>${ICON_DOWN}Download PDF</a>
           <div class="kc-actions-quiet">${examplesOf(d).map((e) => `
             <a class="btn btn-ghost kc-example" href="${e.pdf}" target="_blank" rel="noopener">${esc(exampleLabel(d, e))}<span class="kc-sr"> (fictional, opens in a new tab)</span></a>`).join("")}

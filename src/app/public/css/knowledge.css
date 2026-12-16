@@ -477,3 +477,30 @@ body.kc { background: var(--page); }
 .kc-text .kc-tl-rec { margin-top: var(--sp-1); font-size: var(--fs-md); color: var(--muted-ink); }
 /* The day the company was formed is the one bold entry: a larger dot marks it on the line */
 .kc-text .kc-timeline li:has(.kc-tl-what strong)::after { left: calc(var(--tl-x) - 7px); top: 4px; width: 13px; height: 13px; }
+/* An entry a mark of the strip points at is the one lit; it clears the bar when it is jumped to */
+.kc-text .kc-timeline li { scroll-margin-top: calc(64px + var(--sp-4)); }
+.kc-text .kc-timeline li:target .kc-tl-what { margin-inline: calc(var(--sp-2) * -1); padding: var(--sp-1) var(--sp-2); border-radius: 4px; background: rgb(var(--brand-rgb) / .12); }
+
+/* ---- Saga's strip of months (scripts/saga-strip.mjs) ----
+   The drawing is scaled with its svg, so its words (the label and the years) are HTML rows laid out on the same shares: a gap svg's width
+   attribute is where a word starts. Gray is what was there before neon1 LLC, green the work since, as in the landing's drawings */
+.kc-text .kc-strip { margin: var(--sp-5) 0 var(--sp-6); }
+.kc-strip-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.kc-gap { display: block; flex: none; height: 1px; }
+.kc-strip-flag { display: flex; font: 600 var(--fs-xs)/20px var(--mono); letter-spacing: .02em; color: var(--ink); }
+.kc-strip-flag span { padding-left: var(--sp-1); white-space: nowrap; }
+.kc-strip-years { display: flex; margin-top: var(--sp-1); font: var(--fs-xs)/16px var(--mono); color: var(--muted-ink); }
+.kc-yr { flex: none; width: 0; overflow: visible; white-space: nowrap; text-indent: var(--sp-1); }
+.kc-strip :is(.kc-baseline, .kc-mo-tick, .kc-yr-rule, .kc-formed-rule) { fill: none; vector-effect: non-scaling-stroke; }
+.kc-baseline, .kc-mo-tick { stroke: rgb(var(--ink-rgb) / .55); }
+.kc-yr-rule { stroke: rgb(var(--ink-rgb) / .16); }
+.kc-formed-rule { stroke: var(--ink); }
+.kc-hit { fill: transparent; }
+.kc-mk { stroke: var(--paper); stroke-width: 1.5px; vector-effect: non-scaling-stroke; transition: stroke var(--t-fast) var(--ease); }
+.kc-mark.is-before .kc-mk { fill: rgb(var(--ink-rgb) / .5); }
+.kc-mark.is-after .kc-mk { fill: var(--brand); }
+.kc-mark.is-mark .kc-mk { fill: var(--ink); }
+.kc-mark:hover .kc-mk { stroke: var(--ink); }
+.kc :is(.kc-mark:focus-visible) { outline: 2px solid var(--brand); outline-offset: 1px; border-radius: 0; }
+.kc-mark:focus-visible .kc-mk { stroke: var(--ink); }
+@media (forced-colors: active) { .kc-mark .kc-mk { fill: CanvasText; stroke: Canvas; } .kc-mark.is-before .kc-mk { fill: GrayText; } .kc-formed-rule, .kc-baseline, .kc-mo-tick { stroke: CanvasText; } }

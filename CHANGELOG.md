@@ -6,6 +6,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Added
 - A Knowledge Center case study opens with its drawn result under the title (one figure for the landing and the page), and ends with Ask about something similar when its last line has no link. Read next gives every page a line on why to open each card; a case offers its service, then the next client case, and a service offers the case that shows it first.
+- Saga's chart is a strip of months from the page's own dated rows, one mark for each entry (a bar for a range), gray before neon1 LLC and green after; a mark opens its entry. Saga's timeline list, which had emptied, is back.
 - Each client case leads with its result, drawn to scale (from the corpus's `figure` fields), in two columns from 641px and a sideways row with arrows and dots on a phone; the card shows only needs and execute, and the opened study ends with Ask about something similar.
 - On a Knowledge Center or blog page Neo's first starting question is about that page: the key points of a guide or post, or what a case study's project changed.
 - The Sentinel first screen says "engineering for" and a word that turns through small businesses, teams, offices, teachers, students, parents, and families, ending on "you", where a line opens to say what you need and stays open. Enter takes it to the contact form's message in one history step. Email, schedule, and portal sit in one row under it, and the Book a call button is gone.

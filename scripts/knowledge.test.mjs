@@ -8,6 +8,7 @@ import { tmpdir } from "node:os"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { TASK_PATHS, singleH1, classifyLinks, classifyPdfLinks, catalogFacts, labelCells, keepFields, fillNote, FILL_NOTE, load } from "./knowledge-lib.mjs"
+import { parseWhen, place, sagaStrip } from "./saga-strip.mjs"
 import { prepare, search, stem, SYNONYMS, normalize } from "../src/app/public/js/knowledge-search-core.js"
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -357,4 +358,21 @@ test("a table of three or more columns names each cell's column for the phone's 
   assert.equal(labelCells(t2), t2)
   const cmp = t3.replace("<table>", '<table class="compare">')
   assert.equal(labelCells(cmp), cmp)
+})
+
+// Saga's strip of months: the When column's wording places each entry, and marks that would touch stack upward
+test("saga strip places dates, ranges, and months, and stacks touching marks", () => {
+  const o = 2024 * 12 + 7
+  assert.equal(parseWhen("August 2024 to July 2025").from, o)
+  assert.equal(parseWhen("<strong>August 2024 to July 2025</strong>").to, 2025 * 12 + 7)
+  assert.equal(parseWhen("September to October 2026").to, 2026 * 12 + 10)
+  assert.equal(parseWhen("November 2025").from, 2025 * 12 + 10.5)
+  assert.throws(() => parseWhen("Spring 2026"), /cannot place/)
+  const rows = [["July 24, 2025", "Formed", true], ["November 10, 2026", "A"], ["November 10, 2026", "B"]].map(([when, what, mark]) => ({ when, what, mark }))
+  const placed = place(rows)
+  assert.deepEqual(placed.map((p) => p.id), ["saga-2025-07-24", "saga-2026-11-10", "saga-2026-11-10-2"])
+  const svg = sagaStrip(placed, { origin: o, end: 2026 * 12 + 11, alt: "alt" })
+  const ys = [...svg.matchAll(/<circle class="kc-mk" cx="([\d.]+)" cy="([\d.]+)"/g)].map((m) => +m[2])
+  assert.notEqual(ys[1], ys[2], "two entries on one day do not share a lane")
+  assert.match(svg, /neon1 LLC formed/)
 })
