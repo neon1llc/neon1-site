@@ -72,6 +72,9 @@
    (ink-green on the light looks, pure black on the dark ones and wherever a surface sets it). */
 :root { --deep-shadow-rgb: var(--ink-shadow-rgb); --lift-deep: 0 2px 4px rgb(var(--deep-shadow-rgb) / .15), 0 12px 20px -8px rgb(var(--deep-shadow-rgb) / .35); }
 :root:is([data-site-theme="matrix"], [data-theme="matrix"]) { --deep-shadow-rgb: 0 0 0; --lift-deep: 0 3px 5px rgb(0 0 0 / .82), 0 12px 20px -7px rgb(0 0 0 / .98); }
+/* Sentinel softens the menu's back shadow: closer, fainter and more spread than the Matrix one above, which stays as it is. Light keeps the ink-green; dark uses black */
+:root:is([data-site-style="sentinel"], [data-style="sentinel"]) { --lift-deep: 0 1px 2px rgb(var(--deep-shadow-rgb) / .06), 0 6px 18px -6px rgb(var(--deep-shadow-rgb) / .16); }
+:root:is([data-site-style="sentinel"], [data-style="sentinel"]):is([data-site-theme="matrix"], [data-theme="matrix"]) { --deep-shadow-rgb: 0 0 0; --lift-deep: 0 1px 3px rgb(0 0 0 / .3), 0 6px 22px -8px rgb(0 0 0 / .55); }
 @media (prefers-color-scheme: dark) { :root[data-theme="device"] { --lift-1: inset 0 1px 0 rgb(242 244 242 / .06), 0 8px 18px -8px rgb(0 0 0 / .8), 0 22px 40px -20px rgb(0 0 0 / .9);
   --lift-2: inset 0 1px 0 rgb(242 244 242 / .09), 0 12px 24px -8px rgb(0 0 0 / .85), 0 30px 52px -22px rgb(0 0 0 / .95); } }
 /* The Matrix look lights a dark card's edge in neon */
