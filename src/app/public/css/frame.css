@@ -292,7 +292,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
  * The top padding is set so the links read centered between the logo row and the screen's bottom edge:
  * the first link is lowercase with no tall letters and the last has descenders, so equal boxes look low */
 .menu { position: fixed; inset: 0 auto auto 0; z-index: 7; display: grid; box-sizing: border-box; block-size: 100dvh; inline-size: 100%; overflow-y: auto; overscroll-behavior: contain;
-  padding: calc(64px + env(safe-area-inset-top)) 16px calc(clamp(16px, 5dvh, 48px) + env(safe-area-inset-bottom)); background: rgb(13,2,8); } /* opaque, with no backdrop blur to redraw under every frame of the fade */
+  padding: calc(64px + env(safe-area-inset-top)) var(--sp-4) calc(clamp(16px, 5dvh, 48px) + env(safe-area-inset-bottom)); background: rgb(13,2,8); } /* opaque, with no backdrop blur to redraw under every frame of the fade */
 .menu[hidden] { display: none; }
 /* Opening fades the overlay in, then each link takes its place in a short stagger; the divider rules draw out from the middle. Closing fades the
  * whole overlay out, a little quicker (js/frame.js waits). One curve (--ease) and these lengths, the same tokens 1NEON's menu uses.
@@ -313,7 +313,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .menu.shown:not(.closing), .menu.shown li, .menu.shown :is(.m-first, .m-split)::before { animation: none; }
 /* Less motion: nothing moves or fades, the menu is simply there */
 @media (prefers-reduced-motion: reduce) { .menu:not([hidden]), .menu:not([hidden]) li, .menu:not([hidden]) :is(.m-first, .m-split)::before, .menu.closing { animation: none; } }
-.menu ul { list-style: none; margin: auto; padding: 0; display: grid; gap: 18px; text-align: center; }
+.menu ul { list-style: none; margin: auto; padding: 0; display: grid; gap: var(--sp-4); text-align: center; }
 /* Menu links in the logo's neon, glowing brighter under a finger or focus */
 .menu a { font: 500 clamp(24px, 4vw, 40px) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); text-decoration: none; transition: color var(--menu-t-row, .18s) var(--ease), text-shadow var(--menu-t-row, .18s) var(--ease); }
 /* The menu's items say where they go: a section of the home page takes the > its heading has (the heading's own accent, so it
@@ -326,8 +326,13 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
  * half the x-height (.2917em of the label) when the label is all lowercase, half the cap height (.375em) when it has a capital */
 .menu .arr.arr-mixed { --arr-xc: .4818em; } /* the arrow is as big as the one after book a call (.7em wide), the same bold stroke */
 .menu .mp { width: .9em; height: .9em; margin-right: .4em; align-self: center; flex: none; }
-.menu .m-first, .menu .m-split { position: relative; margin-top: 20px; }
-.menu .m-first::before, .menu .m-split::before { content: ""; position: absolute; top: -19px; left: 50%; width: 56px; margin-left: -28px; border-top: 1.5px solid rgb(var(--neon-rgb) / .4); }
+/* The label itself is what centers: whatever a row hangs beside it (the leading chevron or ring mark, the trailing arrow) is matched by an empty
+   spacer of the same width on the other side, so the words sit on the screen's middle line and the marks hang outside them */
+.menu a:is(:has(> .arr-next), .ext)::before { content: ""; flex: none; width: calc(.7em + .18em); }
+.menu a:has(> .mp)::before { order: 2; width: calc(.9em + .4em - .7em - .18em); }
+:root:not([data-site-style="sentinel"]) .menu a:has(> .pr)::before { content: ""; order: 2; flex: none; width: calc(.7ex + .3em); }
+.menu .m-first, .menu .m-split { position: relative; margin-top: var(--sp-5); }
+.menu .m-first::before, .menu .m-split::before { content: ""; position: absolute; top: calc((var(--sp-4) + var(--sp-5)) / -2); left: 50%; width: 56px; margin-left: -28px; border-top: 1.5px solid rgb(var(--neon-rgb) / .4); }
 .n1-bar.light ~ .menu .m-first::before, .n1-bar.light ~ .menu .m-split::before { border-top-color: rgb(var(--brand-rgb) / .45); } /* the rule takes the link color of its theme, not the list's */
 .menu a:hover, .menu a:focus-visible { color: #e9ffee; text-shadow: 0 0 14px rgb(var(--neon-rgb) / .75); }
 /* Over the light page (and on light pages such as the Knowledge Center) the menu takes the light theme:

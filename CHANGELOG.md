@@ -22,6 +22,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Changed
 - The Sentinel first screen's one button is Book a call, which opens the booking page in a new tab; Email, Portal, and Work sit on one line under it. The call link and the portal sign-up stay in the bar, the contact section, and the footer.
+- The phone menu's links arrive one after another and its dividers draw in, in the same timing as 1NEON's menu. Every label now sits on the middle line, with arrows and marks hanging outside it, and the gaps above a phone's width follow the spacing scale.
 - The contact form's topics are the seven services by their full names, in the Services order. AI joins Cloud and DevOps, and Devices joins Networks.
 - "Preview PDF" reads "Preview". Printed documents carry the site's stacked dark green logo.
 - The service cards, products rows, about paragraphs, and contact facts are written from their Knowledge Center pages (fields in neon1-corpus), and `make check` fails if they drift, as it does for the case studies. A products row keeps the version already on the page.

@@ -112,6 +112,9 @@
   :root[data-site-style="sentinel"] .menu a[href="/knowledge/"] .arr,
   :root[data-site-style="sentinel"] .menu a[href="/blog/"] .arr,
   :root[data-site-style="sentinel"] .menu a[href="/1NEON/"] .arr { display: none; }
+  /* ...and with no arrow hanging there, the label needs no spacer for it (the ring mark, still shown, keeps its own) */
+  :root[data-site-style="sentinel"] .menu :is(a[href="/knowledge/"], a[href="/blog/"])::before { content: none; }
+  :root[data-site-style="sentinel"] .menu a[href="/1NEON/"]::before { width: calc(.9em + .4em); }
 }
 
 /* ---- The landing says what neon1 is, does, and for whom, with the next step. Matrix keeps the wordmark and slogan on the rain,
