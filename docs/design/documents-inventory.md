@@ -65,7 +65,6 @@ All 60 Knowledge Center PDFs, and the on-page sheets of the 16 forms and templat
 | Surface | Where | Why not yet |
 |---|---|---|
 | Knowledge Center reading pages (the web view of guides, policies, case studies, pages) | `src/app/public/shared/doc.css` | A site design change: the web view follows the site's design system, and moving it to the Field Guide is a separate review across every site page |
-| 1NEON proposal, invoice, and Word file | neon1-1NEON `Proposal.tsx`, `.pp-*` in `app.css`, `lib/docx.ts` | Next step: needs its own release of 1NEON, and the Word file matches heads by their text |
-| Emails | Their own templates, outside this pipeline | Email clients drop most of this layout; they keep the logo and the one green |
+| Emails | 1NEON `lib/factmail.ts`, neon1-notify `lambda/email.mjs` | Email apps drop most of this layout. They share one shape instead, described under Email in 1NEON's `docs/DESIGN.md` |
 | Agreements' key terms cover page | corpus templates | Restates legal terms, so it waits on the lawyer list |
 | Signed and filed records | wherever they are kept | Never restyled: a historical record keeps the look it was signed in |

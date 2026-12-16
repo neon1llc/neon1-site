@@ -84,7 +84,7 @@ How much of the Field Guide a document shows depends on what it is for, set by `
 | Read | guide, page, faq, comparison, standard, example | The corner sweep beside the title |
 | Quiet | template, policy, and anything else | Nothing past the letterhead: agreements, policies, and templates read as the serious documents they are |
 
-On paper the green is one token, `#246F38`: Sentinel's light accent and the logo's color. KC PDFs and pages (`print.css`), the 1NEON proposal and invoice (`--pp-green`), and the Word file use it for heads, rules, labels, and figures alike. The older `#035704` and the bright `#00A651` rule are retired from documents; one green keeps a page, its PDF, and the logo on it matching.
+On paper the green is one token, `#246F38`: Sentinel's light accent and the logo's color. KC PDFs and pages (`print.css`), 1NEON's sheet (`--sh-green`), and the Word files use it for heads, rules, labels, and figures alike. The older `#035704` and the bright `#00A651` rule are retired from documents; one green keeps a page, its PDF, and the logo on it matching.
 
 ## Print
 
@@ -109,9 +109,7 @@ Before either paginator changes, print a document both ways and compare page cou
 
 ## 1NEON
 
-Not yet on the Field Guide: the proposal, invoice, and Word file still use the earlier look below. Moving them is the next step of the rollout (see the inventory in `docs/design/documents-inventory.md`).
-
-The proposal (`Proposal.tsx`, `.pp-*` in `app.css`), the invoice, and the Word file (`lib/docx.ts`) follow this page: `.pp-bar` is a section head, not a band, and their tables are open with a green head rule. The Word file keeps each head's text exactly as the screen shows it, because `docx.ts` matches heads by that text.
+The proposal, quote, invoice, status report, and closeout record are drawn on one sheet in neon1-1NEON: `components/Sheet.tsx` and `styles/sheet.css`, which redraw this page's rules for the screen and for paper (points in print, the same names). The sheet is white paper with dark ink in all four looks. `lib/pagerule.ts` is the only place a print page rule is written, and `npm run layout:print` prints one of each kind and fails on a blank page. The Word files (`lib/docx.ts`) use the same order, green, and open tables.
 
 ## Legal text
 
