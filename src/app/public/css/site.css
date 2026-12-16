@@ -604,7 +604,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 }
 /* Dots above the row and arrows under it: the work cards' row has its arrows under it too, and dots here tell the two rows apart */
 .shots-dots { position: relative; z-index: 1; display: flex; justify-content: center; gap: var(--sp-1); margin: 0 auto var(--sp-1); }
-.shots-nav { position: relative; z-index: 1; margin: calc(-1 * var(--sp-3)) auto 0; }
+.shots-nav { position: relative; z-index: 1; display: flex; justify-content: center; gap: var(--sp-2); margin: calc(-1 * var(--sp-3)) auto 0; }
 .shots-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .shots-track[data-live] .shot.is-current { cursor: zoom-in; }
 /* A 24px target around an 8px dot; the current one is a longer bar, so it isn't told by color alone */
@@ -637,13 +637,13 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* Under the cards: the other work, an always visible list. One ruled line per piece: its title, then the dates and kind at the right (under it on a phone).
    After Stripe's customer stories (the number first) and the dated one-line rows of Linear's and Vercel's changelogs */
 .other { margin-top: var(--sp-6); }
-.o-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.o-list { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-5); list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 /* The row's whole width opens the link: its title link stretches over the row */
-.o-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-1) var(--sp-5); min-height: 44px; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+.o-row { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; row-gap: var(--sp-1); min-height: 44px; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
 .o-row a { justify-self: start; font-size: var(--fs-base); line-height: 1.4; }
 .o-row a::after { content: ""; position: absolute; inset: 0; }
 .o-meta { font: 500 var(--fs-ui)/1.4 var(--mono); color: var(--muted); text-align: right; }
-@media (max-width: 860px) { .o-row { grid-template-columns: minmax(0, 1fr); padding: var(--sp-3) 0; } .o-meta { text-align: left; } }
+@media (max-width: 860px) { .o-list { grid-template-columns: minmax(0, 1fr); } .o-row { padding: var(--sp-3) 0; } .o-meta { text-align: left; } }
 .o-all { margin: var(--sp-2) 0 0; }
 .o-all a { display: inline-flex; align-items: center; min-height: 44px; }
 

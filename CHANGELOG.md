@@ -24,6 +24,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- Fixed: the buttons under the 1NEON screens are centered with a gap between them again, and the other work list's dates share one column.
 - The word strip measures the loaded face: it asks for the font itself and measures again when fonts finish loading (a canvas does not wait for a web font, so the letters' side bearings could be those of the fallback face).
 - Fixed: the word strip did not settle centered after a swipe, a drag, or an arrow key (scroll snapping measured the shifted, scaled neighbor boxes): each word is now drawn by a span inside the snapping box, and the box itself never moves. With scripts off the landing no longer scrolls sideways (the strip clips its row and shows "you").
 - Contact is left aligned like the other sections: ways to reach me first as ruled rows (send a message, book a call, email, call or text, outline a project), the facts beside them from 1001px, one fact to a line. The 30-day sentence is left to the free-accounts guide.
