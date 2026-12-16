@@ -179,6 +179,7 @@
 /* email, schedule, and portal: one set of words, backslashes between them in the muted color; each word's tap area reaches 44px */
 :root[data-site-style="sentinel"] .pitch-links { display: flex; align-items: baseline; gap: var(--sp-3); font-size: var(--fs-ui); line-height: 1.5; color: var(--muted-ink); }
 :root[data-site-style="sentinel"] .pitch-links a { position: relative; color: var(--brand); font-weight: 500; text-decoration: none; }
+:root[data-site-style="sentinel"] .pitch-links a.ext { font-weight: 700; } /* the two that leave the page (email, schedule) are bolder than portal */
 :root[data-site-style="sentinel"] .pitch-links a:hover { text-decoration: underline; text-underline-offset: .2em; }
 :root[data-site-style="sentinel"] .pitch-links a::before { content: ""; position: absolute; inset: -1.25em -.6em; }
 :root[data-site-style="sentinel"] .pitch-links .sep { color: var(--muted-ink); }

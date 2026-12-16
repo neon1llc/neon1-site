@@ -400,7 +400,7 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
     expect((await p.evaluate(() => document.documentElement.dataset.siteStyle)) === "sentinel", "a fresh visitor does not get Sentinel");
     const text = await p.locator(".pitch").innerText();
     // The line turns through who the work is for and ends on "you"; a screen reader gets the whole sentence once, and the visual line is hidden from it
-    expect(/engineering for students, parents, teachers, families, small businesses, teams, offices, and you/.test(text), "the first screen doesn't carry the whole 'engineering for' sentence for a screen reader", text);
+    expect(/engineering for small businesses, teams, offices, teachers, students, parents, families, and you/.test(text), "the first screen doesn't carry the whole 'engineering for' sentence for a screen reader", text);
     expect((await p.locator(".pitch-for .pf-lead").getAttribute("aria-hidden")) === "true" && (await p.locator(".pitch-for .pf-w:not([aria-hidden=true])").count()) === 0 && !(await p.locator(".pitch [aria-live]").count()), "the words are read twice, or announce themselves");
     expect((await p.locator(".pf-strip").getAttribute("role")) === "group" && (await p.locator(".pf-strip").getAttribute("tabindex")) === "0" && /arrow keys/.test(await p.locator(".pf-strip").getAttribute("aria-label")), "the word strip is not a named, focusable group that says how to move it");
     expect((await p.locator(".pitch-proof").count()) === 0 && !/→|\d+ (min|hours|days)/.test(text), "the first screen shows figures; it carries none", text);
@@ -482,7 +482,7 @@ check("browser", "home: Sentinel's first screen is centered by ink between the b
 // The first screen's word strip: a focusable group that the arrow keys move a word at a time, each word centered (1px) with words on both sides, round through "you" to "students" and on;
 // the whole sentence is for a screen reader and the words in the strip are hidden from it
 check("browser", "home: the word strip moves a word with each arrow key, centered, with words on both sides, round through you to students and on (phone and wide)", async () => {
-  const WORDS = ["students", "parents", "teachers", "families", "small businesses", "teams", "offices", "you"];
+  const WORDS = ["small businesses", "teams", "offices", "teachers", "students", "parents", "families", "you"];
   for (const [width, height, touch] of [[390, 844, true], [1440, 900, false]]) {
     const { page, context, errors } = await open({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: touch });
     try {
