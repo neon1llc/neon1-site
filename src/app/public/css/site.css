@@ -684,7 +684,6 @@ a.way.ext:focus-visible { outline-offset: -2px; }
   .stop::before, .stop:nth-child(2n)::before, .stop:nth-child(4n)::before { top: calc(var(--art-h) + var(--sp-2)); bottom: calc(var(--sp-2) - var(--sp-5)); left: calc(var(--art-w) / 2 - .5px); right: auto; width: 1px; height: auto; }
   .stop:last-child::before { display: none; }
 }
-}
 .svc-foot { margin-top: var(--sp-5); margin-bottom: var(--sp-4); max-width: none; }
 /* A case study's highlight facts, at the top of its opened panel */
 .case-body .case-facts { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); margin: var(--sp-3) 0 0; padding: 0; list-style: none; }
