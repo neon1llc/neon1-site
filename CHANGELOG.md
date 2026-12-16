@@ -34,6 +34,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The menu draws a thin line in the theme's accent (Sentinel green, Matrix neon) between its groups, as wide as the cards and centered in the gap, so the sections, the places elsewhere on neon1, and booking a call read as three sets. The cards do not move.
 - The Sentinel menu's cards have a softer back shadow, closer to the card, fainter and more spread, in both light and dark. Matrix keeps its deep shadow.
 - On a phone the services wheel stands on a base: the round arrow button under it is now a box with a service card's surface, corners and shadow at the width of the cards, its top fading into the wheel's fade, and the arrow that opens and closes the services sits in it.
+- The services shutter reports its state at the tap: `aria-expanded` and the label change at once, not when the motion ends.
 - The contact form's topics are the seven services by their full names, in the Services order. AI joins Cloud and DevOps, and Devices joins Networks.
 - "Preview PDF" reads "Preview". Printed documents carry the site's stacked dark green logo.
 - The service cards, products rows, about paragraphs, and contact facts are written from their Knowledge Center pages (fields in neon1-corpus), and `make check` fails if they drift, as it does for the case studies. A products row keeps the version already on the page.

@@ -18,7 +18,7 @@ function wheel(grid, cards) {
   row.className = "svc-turn-row";
   row.innerHTML = '<button class="svc-turn" type="button" aria-controls="' + grid.id + '"><span class="arr" aria-hidden="true"></span></button>';
   const turn = row.firstChild;
-  const label = () => { const open = mode === "list"; turn.setAttribute("aria-expanded", String(open)); turn.setAttribute("aria-label", open ? "Roll the services back up" : "Show all services as a list"); };
+  const label = (open = mode === "list") => { turn.setAttribute("aria-expanded", String(open)); turn.setAttribute("aria-label", open ? "Roll the services back up" : "Show all services as a list"); };
   const point = (deg) => turn.style.setProperty("--turn", deg + "deg");
 
   // Where a card sits on the drum at an angle from the front: down the face, leaning back, smaller and dimmer
@@ -99,6 +99,7 @@ function wheel(grid, cards) {
   // the belt out over its top, last service first, until the first service hangs at the top under the bar
   async function unroll() {
     mode = "busy"; halt(); dragged = false; hands = false;
+    label(true); // the state is the list from the tap; the motion follows on its own
     grid.setAttribute("data-svc-busy", "");
     const end = (n - 1) * step, from = angle, to = end + Math.floor((from - end) / 360 + 1e-6) * 360, by = from - to;
     const t1 = by < 0.5 ? 0 : (2 * by / V) * 1000; // even speed-up, so the drum reaches the belt's speed as the belt starts
@@ -116,6 +117,7 @@ function wheel(grid, cards) {
   // speed when the last card is on carries it once round to a stop on the first service
   async function rollUp() {
     mode = "busy"; hands = false;
+    label(false);
     const list = lay(), m0 = list.cards[0].mid, y0 = scrollY, y1 = Math.max(0, y0 + section.getBoundingClientRect().top - barH());
     await run(T, (p) => { const e = smooth(p); point(270 + 180 * e); follow(lerp(y0, y1, e)); belt(list, (n - 1) * p ** K, lerp(m0, H / 2, e)); });
     clear(); grid.style.height = ""; grid.removeAttribute("data-svc-busy");

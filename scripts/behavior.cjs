@@ -752,7 +752,11 @@ check("browser", "services: on a phone the cards are a wheel with the first serv
     await page.waitForTimeout(600);
     // Unroll: the list, in order, the first card under the bar
     await page.locator(".svc-turn").tap();
-    await page.waitForTimeout(3200);
+    // The state is the list from the tap, not from the end of the motion: aria-expanded and the label turn at once, and the arrow starts to turn
+    await page.waitForTimeout(100);
+    const early = await page.evaluate(() => { const t = document.querySelector(".svc-turn"); return { open: t.getAttribute("aria-expanded"), label: t.getAttribute("aria-label"), rot: parseFloat(getComputedStyle(t.querySelector(".arr")).rotate) }; });
+    expect(early.open === "true" && early.label === "Roll the services back up" && early.rot > 90, "aria-expanded, the label or the arrow did not change within 100ms of the tap that opens the list", early);
+    await page.waitForTimeout(3100);
     s = await state();
     expect(s.live === "list" && s.open === "true", "the arrow did not unroll the list", s.live);
     expect(s.cards.every((c, i) => i === 0 || c.top >= s.cards[i - 1].bottom - 1), "the unrolled cards overlap or are out of order", s.cards.map((c) => [c.top, c.bottom]));
@@ -760,7 +764,10 @@ check("browser", "services: on a phone the cards are a wheel with the first serv
     // Roll back: the page returns to the section and the wheel stops on the first service
     await page.locator(".svc-turn").scrollIntoViewIfNeeded();
     await page.locator(".svc-turn").tap();
-    await page.waitForTimeout(5200);
+    await page.waitForTimeout(100);
+    const early2 = await page.evaluate(() => { const t = document.querySelector(".svc-turn"); return { open: t.getAttribute("aria-expanded"), label: t.getAttribute("aria-label"), rot: parseFloat(getComputedStyle(t.querySelector(".arr")).rotate) }; });
+    expect(early2.open === "false" && early2.label === "Show all services as a list" && early2.rot > 270, "aria-expanded, the label or the arrow did not change within 100ms of the tap that closes the list", early2);
+    await page.waitForTimeout(5100);
     s = await state();
     expect(s.live === "wheel" && s.open === "false", "the arrow did not roll the wheel back", s.live);
     expect(Math.abs(s.section - s.bar) < 24, "the page did not return to the services heading", [s.section, s.bar]);
