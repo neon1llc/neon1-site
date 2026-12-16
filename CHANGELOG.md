@@ -13,7 +13,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - On phones the page no longer jumps when the browser's toolbars hide or come back during a scroll.
 - A 1NEON screen opens across the whole page from a press, Enter, or the new button between the arrows: swipe or arrow between the five, double press or pinch to zoom, and Esc, Back, close, or a press to leave.
 - `docs/design/motion.md`: 22 group-motion patterns with sources, browser support, and five phone studies.
-- Under services, "Start wherever you are": four situations and the usual first engagement from each, with a link to the new Ways to engage page in the Knowledge Center. Contact links it too.
+- Under services, "Start wherever you are": four situations, each a small drawing of what you have (gray) and what the work adds (green) on a thin rail, with the usual first engagement as a link into the new Ways to engage page in the Knowledge Center. Contact links it too.
 - Each client case study names how the engagement ran and opens with its highlight facts.
 - The Knowledge Center on a phone shows the first three cards of a long shelf, with an "All" button for the rest.
 - A "built" section shows 1NEON beside a real project screen from a made-up client, then the tools and guides on GitHub.

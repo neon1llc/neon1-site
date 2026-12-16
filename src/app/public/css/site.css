@@ -631,16 +631,53 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .case-body .svc-line { font-size: var(--fs-lg); color: var(--ink); margin-top: var(--sp-2); }
 .svc-next { margin: var(--sp-2) 0 var(--sp-1); font-size: var(--fs-ui); }
 .case-body .svc-next { margin-top: 24px; font-size: var(--fs-base); }
-/* Start wherever you are: four situations and the usual first engagement from each, as ruled rows rather than more cards.
-   The idea is Softeq's "we take over at any development phase"; the content is neon1's own ways to engage */
-.start { margin-top: var(--sp-6); }
-.start h3 { margin: 0 0 var(--sp-3); font-size: var(--fs-xl); }
-.start-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-5); margin: 0; }
-.start-list div { padding-top: var(--sp-3); border-top: 1px solid var(--brand); }
-.start-list dt { margin: 0 0 var(--sp-1); font-weight: 600; font-size: var(--fs-md); line-height: 1.3; color: var(--ink); }
-.start-list dd { margin: 0; color: var(--muted); font-size: var(--fs-base); line-height: 1.5; }
-@media (max-width: 1100px) { .start-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .start-list { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); } }
+/* Start wherever you are: four situations, each a small drawing of the same three parts and the usual first engagement from it.
+   Gray is what the visitor has, green is what the work adds; both are drawn at rest, so nothing waits on a script. The idea is Softeq's
+   "we take over at any development phase"; the content is neon1's own ways to engage; the joined stops are GOV.UK's step by step navigation. */
+.start { --start-bg: var(--paper); --start-have: color-mix(in srgb, var(--ink) 55%, var(--start-bg)); /* opaque, so a line meeting a block does not double up */ --art-w: 96px; --art-h: calc(var(--art-w) * 56 / 96); margin-top: var(--sp-6); }
+.start h3 { margin: 0 0 var(--sp-4); font-size: var(--fs-xl); }
+.start-list { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-5); margin: 0; padding: 0; list-style: none; }
+.stop { position: relative; min-width: 0; }
+/* The rail: one thin line through the middle of the drawings, joined across the gap to the next stop and ending at the row's last */
+.stop::before { content: ""; position: absolute; top: calc(var(--art-h) / 2 - .5px); left: 0; right: calc(-1 * var(--sp-5)); height: 1px; background: var(--line); }
+.stop:nth-child(4n)::before { right: 0; }
+/* The drawing sits on a page-colored patch (a shadow, so it adds no layout) so the rail never crosses a stroke */
+.stop-art { position: relative; z-index: 1; display: block; width: var(--art-w); height: var(--art-h); margin: 0 0 var(--sp-3); overflow: visible;
+  background: var(--start-bg); box-shadow: 0 0 0 var(--sp-2) var(--start-bg); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.stop-art :is(rect, path) { vector-effect: non-scaling-stroke; }
+.stop-art .have { stroke: var(--start-have); transition: stroke var(--t-base) var(--ease); }
+.stop-art rect.have { fill: rgb(var(--ink-rgb) / .07); }
+.stop-art .dash { stroke-dasharray: 4 4; }
+.stop-art .add { stroke: var(--brand); stroke-dasharray: 1; }
+.stop-art .add.fill { fill: rgb(var(--brand-rgb) / .2); }
+.stop-art .patch { fill: var(--start-bg); stroke: none; }
+.stop-words h4 { margin: 0; font: 600 var(--fs-md)/1.3 var(--sans); color: var(--ink); }
+.stop-step, .stop-get { margin: var(--sp-1) 0 0; }
+.stop-step { font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
+.stop-get { color: var(--muted); font-size: var(--fs-ui); line-height: 1.5; }
+/* The whole stop is the link: one tab stop, and the ring goes around the stop */
+.stop-step a { color: var(--brand); text-decoration: underline; }
+.stop-step a::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: 6px; }
+.stop-step a:focus-visible { outline: none; }
+.stop-step a:focus-visible::after { outline: 2px solid var(--brand); outline-offset: var(--sp-2); }
+.stop:is(:hover, :focus-within) .have { stroke: color-mix(in srgb, var(--ink) 80%, var(--start-bg)); }
+/* The green draws itself when the stop first shows and again on hover or focus (js/start.js). Before the first draw it is hidden only while
+   the script is waiting for the stop to come into view; the end state is the resting state */
+.stop.wait .add { opacity: 0; }
+.stop.draw .add { animation: start-draw var(--t-open) var(--ease-open) both; }
+.stop.draw .add.late { animation-duration: calc(var(--t-open) * .6); animation-delay: calc(var(--t-open) * .4); }
+@keyframes start-draw { from { stroke-dashoffset: 1; opacity: 0; fill-opacity: 0; } 4% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; fill-opacity: 1; } }
+@media (max-width: 1100px) { .start-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--sp-6); } .stop:nth-child(4n)::before { right: calc(-1 * var(--sp-5)); } .stop:nth-child(2n)::before { right: 0; } }
+/* A phone: the drawing at the left, the words to its right, and the rail runs down through the drawings' centers from the first to the last */
+@media (max-width: 640px) {
+  .start { --art-w: 72px; }
+  .start-list { grid-template-columns: minmax(0, 1fr); row-gap: var(--sp-5); }
+  .stop { display: grid; grid-template-columns: var(--art-w) minmax(0, 1fr); column-gap: var(--sp-4); align-items: start; min-height: 44px; }
+  .stop-art { margin: 0; }
+  .stop::before, .stop:nth-child(2n)::before, .stop:nth-child(4n)::before { top: 0; bottom: calc(-1 * var(--sp-5)); left: calc(var(--art-w) / 2 - .5px); right: auto; width: 1px; height: auto; }
+  .stop:first-child::before { top: calc(var(--art-h) / 2); }
+  .stop:last-child::before { bottom: auto; height: calc(var(--art-h) / 2); }
+}
 .svc-foot { margin-top: var(--sp-5); margin-bottom: var(--sp-4); max-width: none; }
 /* A case study's highlight facts, at the top of its opened panel */
 .case-body .case-facts { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); margin: var(--sp-3) 0 0; padding: 0; list-style: none; }

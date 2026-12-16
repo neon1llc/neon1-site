@@ -563,15 +563,23 @@ check("browser", "home: the page rests wherever a scroll leaves it, nothing wait
 });
 
 // ---- Start wherever you are: four situations under services, and client cases that say how they ran ----
-check("browser", "start: four situations in one column on a phone, two mid, four wide, with links to Ways to engage, pricing and contact; each client case names its engagement and opens with its facts", async () => {
+check("browser", "start: four drawn situations in one column on a phone, two mid, four wide, each one link to Ways to engage covering the whole stop, the rail through the drawings' centers, pricing under them; each client case names its engagement and opens with its facts", async () => {
   for (const [w, cols] of [[390, 1], [900, 2], [1366, 4]]) {
     const { page, context, errors } = await open({ viewport: { width: w, height: 900 } });
     try {
       await page.locator(".start").scrollIntoViewIfNeeded();
-      const s = await page.evaluate(() => { const rows = [...document.querySelectorAll(".start-list > div")]; return { n: rows.length, cols: new Set(rows.map((r) => Math.round(r.getBoundingClientRect().left))).size,
-        links: [...document.querySelectorAll(".svc-foot a")].map((a) => a.getAttribute("href")), wide: document.documentElement.scrollWidth > innerWidth }; });
-      expect(s.n === 4 && s.cols === cols && !s.wide, `at ${w}px the four situations are not in ${cols} column(s)`, s);
-      expect(s.links.includes("/knowledge/engagement/ways-to-engage/") && s.links.includes("/knowledge/engagement/pricing/") && s.links.includes("/#contact"), "the links under the situations are missing", s);
+      await page.waitForTimeout(1800); // the drawings play once, after the block's own fade
+      const s = await page.evaluate(() => { const rows = [...document.querySelectorAll(".start-list > .stop")];
+        const rail = rows.map((r) => { const q = getComputedStyle(r, "::before"), b = r.getBoundingClientRect(), art = r.querySelector(".stop-art").getBoundingClientRect();
+          return innerWidth <= 640 ? Math.abs(b.left + parseFloat(q.left) + .5 - (art.left + art.right) / 2) : Math.abs(b.top + parseFloat(q.top) + .5 - (art.top + art.bottom) / 2); });
+        return { n: rows.length, cols: new Set(rows.map((r) => Math.round(r.getBoundingClientRect().left))).size, art: rows.every((r) => r.querySelector(".stop-art path.add, .stop-art rect.add")),
+          hrefs: rows.map((r) => [...r.querySelectorAll("a")].map((a) => a.getAttribute("href"))), cover: rows.map((r) => { const b = r.getBoundingClientRect(), c = getComputedStyle(r.querySelector("a"), "::after"); return c.position === "absolute" && b.height >= 44; }),
+          shown: rows.every((r) => !r.classList.contains("wait")), rail: Math.max(...rail),
+          links: [...document.querySelectorAll(".svc-foot a")].map((a) => a.getAttribute("href")), wide: document.documentElement.scrollWidth > innerWidth }; });
+      expect(s.n === 4 && s.cols === cols && s.art && !s.wide, `at ${w}px the four drawn situations are not in ${cols} column(s)`, s);
+      expect(s.hrefs.every((h) => h.length === 1 && h[0].startsWith("/knowledge/engagement/ways-to-engage/#")) && s.cover.every(Boolean), "a stop does not have one link covering all of it", s);
+      expect(s.shown && s.rail < .6, "a drawing is still hidden after it played, or the rail is off the drawings' centers", s);
+      expect(s.links.length === 1 && s.links[0] === "/knowledge/engagement/pricing/", "the line under the situations is not the pricing link alone", s);
       if (w === 1366) {
         const roles = await page.$$eval("#cases .case .role", (all) => all.map((r) => r.textContent));
         expect(roles.length >= 4 && roles.every((r) => / · /.test(r)), "a client case does not name its engagement", roles);
