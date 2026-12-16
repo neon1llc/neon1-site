@@ -222,6 +222,7 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
   .case-ctl .shots-dots { margin: 0; }
   /* A 44px target around the same 8px dot: the dot shows through the padding box, so only the hit area grows */
   .case-ctl .shots-dot { border-block-width: 18px; }
+  .case-ctl .shots-dot[aria-current="true"] { border-radius: 12px / 22px; }
   .case-ctl .chip:disabled { opacity: .35; cursor: default; pointer-events: none; }
 }
 
