@@ -430,13 +430,13 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
 
 // The first screen's gaps by INK: a screenshot of the page with its fixed layers hidden except the bar, then the first and last rows with anything drawn between the bar's
 // bottom line and the hero's bottom line. Boxes can be centered while the letters are not (a line box has room above and below the ink); the eye reads the letters
-async function inkGaps(page) {
+async function inkGaps(page, threshold = 90) {
   const lines = await page.evaluate(() => {
     for (const e of document.querySelectorAll("*")) if (!e.closest(".n1-bar") && getComputedStyle(e).position === "fixed") e.style.visibility = "hidden";
     return { bar: document.querySelector(".n1-bar").getBoundingClientRect().bottom, hero: document.querySelector(".hero").getBoundingClientRect().bottom };
   });
   const png = (await page.screenshot()).toString("base64");
-  return page.evaluate(async ([b64, bar, hero]) => {
+  return page.evaluate(async ([b64, bar, hero, limit]) => {
     const img = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "image/png" }));
     const canvas = new OffscreenCanvas(img.width, img.height), g = canvas.getContext("2d");
     g.drawImage(img, 0, 0);
@@ -446,11 +446,11 @@ async function inkGaps(page) {
     let first = -1, last = -1;
     for (let y = Math.ceil((bar + 2) * k); y < Math.floor((hero - 2) * k); y++) {
       let hit = false;
-      for (let x = Math.round(8 * k); x < img.width - Math.round(8 * k) && !hit; x++) { const i = at(x, y); hit = Math.abs(d[i] - ref[0]) + Math.abs(d[i + 1] - ref[1]) + Math.abs(d[i + 2] - ref[2]) > 90; }
+      for (let x = Math.round(8 * k); x < img.width - Math.round(8 * k) && !hit; x++) { const i = at(x, y); hit = Math.abs(d[i] - ref[0]) + Math.abs(d[i + 1] - ref[1]) + Math.abs(d[i + 2] - ref[2]) > limit; }
       if (hit) { if (first < 0) first = y; last = y; }
     }
     return { above: first / k - bar, below: hero - (last + 1) / k };
-  }, [png, lines.bar, lines.hero]);
+  }, [png, lines.bar, lines.hero, threshold]);
 }
 
 // Sentinel's first screen: the letters sit equally far (to 2px, which is the glyphs' overshoot and the rounding of a screenshot) from the bar and from the foot of the hero, at phone widths with the box open, and the three ways in
@@ -843,8 +843,8 @@ check("browser", "matrix: the first screen's wordmark and slogan are centered by
     try {
       await page.waitForLoadState("load");
       await page.waitForTimeout(900);
-      const g = await inkGaps(page);
-      expect(Math.abs(g.above - g.below) <= 3, `${width}: Matrix's first screen is not centered by ink`, g);
+      const g = await inkGaps(page, 150); // the wordmark's glow is not ink: the letters are
+      expect(Math.abs(g.above - g.below) <= 0.5, `${width}: Matrix's first screen is not centered by ink`, g);
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
   }

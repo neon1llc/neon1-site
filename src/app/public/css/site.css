@@ -53,8 +53,10 @@ a.card { text-decoration: none; }
   letter-spacing: .06em; margin: 0; color: var(--neon);
   text-shadow: 0 0 8px rgb(var(--neon-rgb) / .65), 0 0 20px rgb(var(--glow-rgb) / .35); }
 .tagline { font: clamp(13px, 1.6vw, 16px)/1.6 var(--mono);
-  color: var(--neon); opacity: .78; margin: 18px auto 0; max-width: 560px; }
+  color: var(--neon); opacity: .78; margin: 18px auto -.26em; max-width: 560px; }
 
+
+@media (max-width: 400px) { :root[data-site-style="matrix"] .hero-pane { padding-inline: 16px; } }
 
 /* The rain's controls show once the rain script is running (js/matrix-effects.js), not before: they do nothing until then */
 :root[data-site-style="matrix"] .rainctl:not(.on) { visibility: hidden; }
@@ -221,11 +223,17 @@ html.case-lock { overflow: hidden; }
 @media (max-width: 640px) { .case-layer { inset: 64px 0 0; } .case-panel { inset: 0; border-radius: 0; border: 0; } }
 @media (max-width: 640px) { .case-body { padding: var(--sp-5); } .case-body h3 { font-size: var(--fs-2xl); } }
 
-/* Room around the wordmark and slogan comes from the shared .glass-pane */
+/* Room around the wordmark and slogan comes from the shared .glass-pane. The boxes end at the letters, so that room is equal above and below by ink: JetBrains Mono's
+ * ink starts .13em inside the wordmark's line (cap 0.730, descender 0.010, ascent 1.020, descent 0.300, line-height 1) and ends .26em before the slogan's line
+ * does (ascender 0.777, descender 0.180, line-height 1.6), the same in WebKit and Chromium. On a phone the pane's side room is smaller so the slogan stays one line at 320px */
 /* The 1.3x "neon" adds .3em of empty line space above the letters; pull it back so the pane looks balanced */
-.hero-pane .brand { margin-top: -.3em; }
-/* On a phone the wordmark is 29px and the block sits about a pixel high by ink (the slogan's descenders and line gap are below the last letters): measured in WebKit and Chromium */
-@media (max-width: 690px) { :root[data-site-style="matrix"] .hero-pane .brand { margin-top: calc(-.3em + 1px); } }
+.hero-pane .brand { margin-top: -.385em; }
+/* Where the browser trims a line's empty space (text-box), the wordmark's box ends at the letters' top (the 1's cap) and baseline and the slogan's at its baseline, with the
+ * slogan's descenders (.18em) hanging below: the same ink room in every engine, where the em offsets above (measured) are off by a pixel in Chromium, which rounds a font's line metrics */
+@supports (text-box: trim-both cap alphabetic) {
+  .hero-pane .brand { text-box: trim-both cap alphabetic; margin: 0 0 .385em; }
+  .hero-pane .tagline { text-box: trim-both cap alphabetic; margin: 18px auto .18em; }
+}
 
 /* Views: each section is a "view". Motion (js/motion) runs the entrances; without JS everything is visible */
 .motion-ready .view h2, .motion-ready .view .reveal-on { opacity: 0; }
