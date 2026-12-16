@@ -7,7 +7,8 @@
 # safe is that every word is written into the HTML at build time: search engines, link previews, and readers
 # without JavaScript get whole pages, and the CSP never needs an outside origin. This guards both halves:
 # no page script may name a place corpus content lives, and every built Knowledge Center and blog page must
-# carry its own heading and text in the HTML.
+# carry its own heading and text in the HTML. It also fails on a stylesheet with an unpaired brace, which a browser
+# answers by silently dropping the next rule.
 
 import json
 import pathlib
@@ -30,6 +31,24 @@ EXT_LINK = re.compile(r'<a\b[^>]*\bclass="[^"]*\bext\b[^"]*"[^>]*>')
 LEAVES = re.compile(r'href="(?:https?:|/1NEON)')
 JSON_LD = re.compile(r'<script\s+type=["\']application/ld\+json["\'][^>]*>(.*?)</script\s*>', re.I | re.S)
 MOVED = '<title>Moved · neon1</title>'
+
+# What can hold a brace without opening or closing a block, in a stylesheet
+CSS_SKIP = re.compile(r"/\*.*?\*/|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'", re.S)
+
+
+def unpaired_brace(css):
+    """The line of the first brace with no partner, or None."""
+    css = CSS_SKIP.sub(lambda m: "\n" * m.group(0).count("\n"), css)
+    opened = []
+    for n, line in enumerate(css.splitlines(), 1):
+        for c in line:
+            if c == "{":
+                opened.append(n)
+            elif c == "}":
+                if not opened:
+                    return n
+                opened.pop()
+    return opened[-1] if opened else None
 
 
 def check_json_ld(page, html, problems):
@@ -71,6 +90,12 @@ def main():
             for n, line in enumerate(f.read_text().splitlines(), 1):
                 if FORBIDDEN.search(line):
                     problems.append(f"{f.relative_to(root)}:{n} names a corpus source; corpus words must be built into the HTML")
+
+    # Stylesheets: every brace has its partner
+    for f in sorted(root.rglob("*.css")):
+        n = unpaired_brace(f.read_text())
+        if n:
+            problems.append(f"{f.relative_to(root)}:{n} has a brace with no partner, so browsers drop the rule after it")
 
     # Built pages: each must exist and carry its heading and text
     pages = sorted((root / "knowledge").rglob("index.html")) + sorted((root / "blog").rglob("index.html"))

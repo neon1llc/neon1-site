@@ -363,7 +363,6 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
   .menu ul { inline-size: 100%; }
   .menu a { min-block-size: clamp(44px, 6.2dvh, 56px); }
 }
-}
 
 /* ---- Light surface: everything inside .awake reads dark green and ink on paper ---- */
 .awake { position: relative; z-index: 2; color: var(--text);
