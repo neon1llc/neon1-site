@@ -1769,27 +1769,51 @@ check("browser", "touch: the bar's switches and menu button, the case open and c
   } finally { await context.close(); }
 });
 
-// The menu's panes, in each of its three styles (Stack, Settle, Depth; dev picks one with ?menu=): every link is a 44px target a finger lands on,
-// the panes sit one spacing step apart (8px, 16px between groups), no pane or label leaves the screen or its card, and each ends fully opaque
-for (const style of ["stack", "settle", "depth"]) {
-  check("browser", `menu: the ${style} panes are 44px targets, on the spacing scale, inside the screen and opaque once settled (phone)`, async () => {
-    const { page, context, errors } = await open({ reducedMotion: "no-preference", ...PHONE }, "/?menu=" + style);
+// The menu's cards, in all four looks (Sentinel and Matrix, light and dark): every link is a 44px target a finger lands on, the cards sit one spacing
+// step apart (8px, 16px between groups), no card or label leaves the screen or its card, each ends fully opaque, Matrix cards are off-black in both
+// modes (never the light surface), and text and icons clear AA (4.5 and 3) over both ends of the card's gradient in rest, hover and focus
+for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matrix", "light"], ["matrix", "dark"]]) {
+  check("browser", `menu: the cards are 44px targets on the spacing scale, opaque, and AA in rest, hover and focus (${style}, ${mode}, phone)`, async () => {
+    const { page, context, errors } = await open({ reducedMotion: "no-preference", ...PHONE });
     try {
-      await page.waitForLoadState("load"); await page.waitForTimeout(800);
+      await page.evaluate(([s, m]) => { try { localStorage.setItem("neon1.style", s); localStorage.setItem("neon1.mode", m); } catch {} }, [style, mode]);
+      await page.reload({ waitUntil: "load" }); await page.waitForTimeout(1000);
       await page.evaluate(() => document.getElementById("menuBtn").click()); await page.waitForTimeout(1300);
       const m = await page.evaluate(() => {
         const R = (e) => e.getBoundingClientRect(), lis = [...document.querySelectorAll("#menu li")];
         const rects = lis.map(R), gaps = rects.slice(1).map((r, i) => Math.round((r.top - rects[i].bottom) * 100) / 100);
-        const hit = lis.map((li) => { const a = li.querySelector("a"), r = R(a), x = r.left + r.width / 2, y = r.top + r.height / 2; const h = document.elementFromPoint(x, y); return { h: r.height, w: r.width, on: !!h && a.contains(h), inView: r.top >= 0 || true }; });
+        const hit = lis.map((li) => { const a = li.querySelector("a"), r = R(a); return { h: r.height, w: r.width }; });
         const out = rects.filter((r) => r.left < -0.5 || r.right > innerWidth + 0.5).length;
         const labels = lis.every((li) => { const rg = document.createRange(); rg.selectNodeContents(li.querySelector("a")); const l = R(li); return [...rg.getClientRects()].every((q) => q.left >= l.left - 0.5 && q.right <= l.right + 0.5 && q.top >= l.top - 0.5 && q.bottom <= l.bottom + 0.5); });
-        return { gaps, hit, out, labels, minOpacity: Math.min(...lis.map((li) => +getComputedStyle(li).opacity)), style: document.documentElement.getAttribute("data-menu") };
+        const rgb = (v) => { const t = document.createElement("i"); t.style.color = v; document.body.append(t); const c = getComputedStyle(t).color.match(/[\d.]+/g).slice(0, 3).map(Number); t.remove(); return c; };
+        const L = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+        const ratio = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+        const li0 = lis[0], top = rgb(getComputedStyle(li0).getPropertyValue("--card-top").trim()), bottom = rgb(getComputedStyle(li0).getPropertyValue("--card-bottom").trim());
+        const worst = (fg) => Math.min(ratio(fg, top), ratio(fg, bottom));
+        const rows = lis.map((li) => { const a = li.querySelector("a"), cs = getComputedStyle(a); const pr = li.querySelector(".pr"), ar = li.querySelector(".arr"), mp = li.querySelector(".mp"); const icon = (e) => e && getComputedStyle(e).display !== "none" ? worst(rgb(getComputedStyle(e).color)) * (1) : null; return { text: worst(rgb(cs.color)), pr: icon(pr), arr: icon(ar), mp: icon(mp) }; });
+        return { gaps, hit, out, labels, minOpacity: Math.min(...lis.map((li) => +getComputedStyle(li).opacity)), top, bottom, rows, ratioLight: Math.max(L(top), L(bottom)) };
       });
-      expect(m.hit.every((h) => h.h >= 44 && h.w >= 44), "a pane is under 44px", m.hit.map((h) => [h.h, h.w]));
-      expect(m.gaps.every((g) => g === 8 || g === 16), "the panes are not one spacing step (8px) or two (16px) apart", m.gaps);
-      expect(m.out === 0, "a pane leaves the screen sideways", m);
-      expect(m.labels, "a label shows outside its pane", m);
-      expect(m.minOpacity === 1, "a pane did not end fully opaque", m.minOpacity);
+      expect(m.hit.every((h) => h.h >= 44 && h.w >= 44), "a card is under 44px", m.hit.map((h) => [h.h, h.w]));
+      expect(m.gaps.every((g) => g === 8 || g === 16), "the cards are not one spacing step (8px) or two (16px) apart", m.gaps);
+      expect(m.out === 0, "a card leaves the screen sideways", m);
+      expect(m.labels, "a label shows outside its card", m);
+      expect(m.minOpacity === 1, "a card did not end fully opaque", m.minOpacity);
+      if (style === "matrix") expect(m.ratioLight < 0.05, "a Matrix card is not off-black (the light surface leaked in)", { top: m.top, bottom: m.bottom });
+      expect(m.rows.every((r) => r.text >= 4.5), "a label is under 4.5:1 at rest", m.rows.map((r) => r.text));
+      expect(m.rows.every((r) => [r.pr, r.arr, r.mp].every((v) => v === null || v >= 3)), "an icon is under 3:1 at rest", m.rows);
+      // Hover and keyboard focus each take a colour and a border; the colour holds AA over both ends of the gradient
+      for (const how of ["hover", "focus"]) {
+        const link = page.locator("#menu li a").nth(1);
+        if (how === "hover") await link.hover(); else { await page.mouse.move(1, 1); await page.keyboard.press("Tab"); await link.focus(); }
+        await page.waitForTimeout(250);
+        const v = await page.evaluate(() => {
+          const a = document.querySelectorAll("#menu li a")[1], li = a.parentElement, t = document.createElement("i"); const get = (c) => { t.style.color = c; document.body.append(t); const r = getComputedStyle(t).color.match(/[\d.]+/g).slice(0, 3).map(Number); t.remove(); return r; };
+          const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }, L = (c) => 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]), ratio = (p, q) => { const x = L(p), y = L(q); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          const fg = get(getComputedStyle(a).color), top = get(getComputedStyle(li).getPropertyValue("--card-top").trim()), bottom = get(getComputedStyle(li).getPropertyValue("--card-bottom").trim());
+          return { r: Math.min(ratio(fg, top), ratio(fg, bottom)), border: getComputedStyle(li).borderTopColor };
+        });
+        expect(v.r >= 4.5, `a label is under 4.5:1 on ${how}`, v);
+      }
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
   });
