@@ -48,7 +48,7 @@
 .n1chat-title .n1chat-mark { width: 18px; height: 18px; }
 .n1chat-tools { display: flex; gap: var(--sp-1); }
 .n1chat-tool { font: var(--fs-xs) var(--mono); color: var(--muted); background: transparent; border: 1px solid var(--soft);
-  border-radius: var(--glass-r); padding: var(--sp-1) var(--sp-2); cursor: pointer; }
+  border-radius: var(--r-sm, 10px); padding: var(--sp-1) var(--sp-2); cursor: pointer; }
 .n1chat-tool:hover { color: var(--accent); border-color: var(--line); }
 
 /* ---- The conversation: visitor on the right, Neo on the left ---- */
@@ -74,7 +74,7 @@
 .n1chat-chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
 .n1chat-chips[hidden] { display: none; }
 .n1chat-chip { font: var(--fs-xs) var(--sans); color: var(--accent); background: transparent; border: 1px solid var(--line);
-  border-radius: 999px; padding: var(--sp-1) var(--sp-2); cursor: pointer; text-align: left; }
+  border-radius: var(--r-pill, 99px); padding: var(--sp-1) var(--sp-2); cursor: pointer; text-align: left; }
 .n1chat-chip:hover { background: var(--you); }
 
 /* Three dots while Neo writes */
@@ -90,13 +90,13 @@
 .n1chat-form:has(+ .n1chat-note:not([hidden])) { padding-bottom: var(--sp-2); }
 .n1chat-input { flex: 1 1 auto; min-width: 0; width: 100%; min-height: 40px; max-height: 160px; height: auto; field-sizing: content; overflow-y: hidden;
   resize: none; font: var(--fs-ui)/1.4 var(--sans); color: var(--fg); background: var(--field);
-  border: 1px solid var(--soft); border-radius: var(--glass-r); padding: var(--sp-2) var(--sp-2); }
+  border: 1px solid var(--soft); border-radius: var(--r-sm, 10px); padding: var(--sp-2) var(--sp-2); }
 .n1chat-input::placeholder { color: var(--muted); }
 /* Phones zoom the page in on any field under 16px when it takes focus; at 16px they only raise the
  * keyboard. Touch screens only, so desktops keep the smaller box text. Pinch zoom stays available */
 @media (pointer: coarse) { .n1chat-input { font-size: var(--fs-base); } }
 .n1chat-send { font: 500 var(--fs-sm) var(--mono); color: var(--accent-ink); background: var(--accent); border: 0;
-  border-radius: var(--glass-r); padding: 0 var(--sp-3); cursor: pointer; }
+  border-radius: var(--r-sm, 10px); padding: 0 var(--sp-3); cursor: pointer; }
 .n1chat-send:disabled { opacity: .5; cursor: wait; }
 /* The reminder by the box (nothing private, and a link to the policy), then the route to a person */
 .n1chat-note { margin: 0; padding: 0 var(--sp-3) var(--sp-0); font-size: var(--fs-xs); color: var(--muted); }
@@ -192,7 +192,17 @@ body.case-open .n1chat, body.case-open .n1chat-launch, body.white-rabbit-on .n1c
 .n1chat-tab-person .n1chat-mark { width: 1em; height: 1em; }
 .n1chat.n1chat-person .n1chat-head { box-shadow: inset 0 -2px 0 var(--accent); }
 
-/* Keep every panel control easy to tap on touch screens, including while the keyboard is open */
-@media (pointer: coarse) {
+/* Every control in the panel has a 44 by 44 hit area on a touch screen or a phone, and the visible parts stay as they are: a control short of 44
+   either way grows an invisible ::before (the ::after is the link arrow) out to 44, centered on itself (the min() is 0 when it is already 44 or more). The tabs, the tools,
+   and the bug and feedback links are spaced so no two areas overlap. Links inside a sentence ("Privacy", "chat, book, email, or call") are
+   exempt as WCAG 2.2 (2.5.8) allows, since a 44px area on each would overlap its neighbors */
+@media (pointer: coarse), (max-width: 700px) {
   .n1chat-tool, .n1chat-tab, .n1chat-chip, .n1chat-send, .n1chat-input { min-block-size: 44px; }
+  .n1chat-tool, .n1chat-tab, .n1chat-buglink, .n1chat-extra :is(button, a[href], [role="button"]) { position: relative; }
+  .n1chat-tool::before, .n1chat-tab::before, .n1chat-buglink::before, .n1chat-extra :is(button, a[href], [role="button"])::before {
+    content: ""; position: absolute; inset: min(0px, calc((100% - 44px) / 2)); }
+  /* A tab is 44 wide by itself (its name, and the underline under it, stay as wide as the word), so the names sit 44 apart at most and nothing overlaps */
+  .n1chat-tab { min-inline-size: 44px; justify-content: center; }
+  .n1chat-tablist { gap: 0; }
+  .n1chat-tools { gap: var(--sp-2); }
 }

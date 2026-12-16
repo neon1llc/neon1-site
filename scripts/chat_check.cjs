@@ -49,7 +49,7 @@ function serve() {
 }
 
 // The portal's way of mounting the window, on a bare page with the shared styles
-const PORTAL = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>portal stand-in</title>
+const PORTAL = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>portal stand-in</title>
 <link rel="stylesheet" href="/shared/neon1.css"><link rel="stylesheet" href="/shared/chat.css">
 <style>:root{--glass-r:10px}body{margin:0;min-height:100vh;background:#f2f4f2}</style></head>
 <body><div id="root"><main><h1>Projects</h1><button id="outside-action" type="button" style="position:fixed;top:10px;left:10px;z-index:20" onclick="window.actionClicks = (window.actionClicks || 0) + 1">Outside action</button></main></div>
@@ -551,6 +551,54 @@ let base;
     await page.waitForTimeout(600);
     assert.ok(usableClosed(await state(page)));
     assert.deepEqual(errors.filter((e) => /chat/i.test(e)), []);
+    await ctx.close();
+  });
+
+  // Every control in the window is 44 by 44 on a phone, by its own box or an invisible one, and no two areas overlap
+  await check("on a phone every control in Neo, tabs and a host's small buttons included, has a 44 by 44 hit area that no neighbor shares", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    await page.route("**/portal.html", (r) => r.fulfill({ contentType: "text/html", body: PORTAL }));
+    stub(page);
+    await page.goto(`${base}/portal.html`);
+    await page.waitForFunction(() => window.ready);
+    await page.evaluate(() => {
+      const tab = window.widget.addTab({ id: "pradeep", label: "neon1", hint: "Replies by email", launcher: { aria: "Ask" } });
+      // What 1NEON puts in its tab: small edit buttons side by side, and a row that is a button
+      tab.el.innerHTML = '<div style="display:flex;gap:24px;padding:8px"><button type="button">edit</button><button type="button" style="padding:0;width:21px;height:21px">x</button></div><button type="button" style="display:block;width:100%;height:38.7px;margin-top:8px">talk row</button>';
+    });
+    await open(page);
+    const measure = () => page.evaluate(() => {
+      const panel = document.querySelector(".n1chat");
+      const boxes = [], bad = [];
+      for (const e of panel.querySelectorAll("button, a[href], [role=tab], textarea")) {
+        if (e.closest("[hidden]") || !e.getClientRects().length) continue;
+        if (e.matches(".n1chat-log a, .n1chat-note a, .n1chat-human a")) continue; // a link inside a sentence
+        const r = e.getBoundingClientRect(), W = Math.max(r.width, 44), H = Math.max(r.height, 44), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const grown = r.width < 44 || r.height < 44;
+        const pts = grown ? [[cx - W / 2 + 1, cy - H / 2 + 1], [cx + W / 2 - 1, cy - H / 2 + 1], [cx - W / 2 + 1, cy + H / 2 - 1], [cx + W / 2 - 1, cy + H / 2 - 1]] : [[cx, cy]];
+        for (const [x, y] of pts) { const t = document.elementFromPoint(x, y); if (!(t && (t === e || e.contains(t)))) bad.push(`${e.className || e.tagName} ${e.textContent.trim().slice(0, 12)} at ${Math.round(x)},${Math.round(y)}`); }
+        boxes.push({ n: `${e.className || e.tagName} ${e.textContent.trim().slice(0, 12)}`, l: cx - W / 2, r: cx + W / 2, t: cy - H / 2, b: cy + H / 2 });
+      }
+      const overlaps = [];
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], c = boxes[j];
+        if (Math.min(a.r, c.r) - Math.max(a.l, c.l) > 0.5 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 0.5) overlaps.push(`${a.n} and ${c.n}`);
+      }
+      return { count: boxes.length, bad, overlaps };
+    });
+    for (const view of ["neo", "pradeep"]) {
+      await page.evaluate((v) => window.widget.show(v === "neo" ? "neo" : "pradeep"), view);
+      await page.waitForTimeout(300);
+      const m = await measure();
+      assert.ok(m.count >= 6, `${view}: only ${m.count} controls found`);
+      assert.deepEqual(m.bad, [], `${view}: a corner of a 44px area is another element: ${m.bad.join('; ')}`);
+      assert.deepEqual(m.overlaps, [], `${view}: two 44px areas overlap: ${m.overlaps.join('; ')}`);
+    }
+    // Corners: the window is on the 8px pane step, the field, send and tools on the 10px control step, the chips are pills
+    await page.evaluate(() => window.widget.show("neo"));
+    const radii = await page.evaluate(() => Object.fromEntries([".n1chat", ".n1chat-input", ".n1chat-send", ".n1chat-tool", ".n1chat-chip"].map((q) => [q, getComputedStyle(document.querySelector(q)).borderTopLeftRadius])));
+    assert.deepEqual(radii, { ".n1chat": "8px", ".n1chat-input": "10px", ".n1chat-send": "10px", ".n1chat-tool": "10px", ".n1chat-chip": "99px" });
     await ctx.close();
   });
 
