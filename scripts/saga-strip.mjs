@@ -2,7 +2,8 @@
 // One mark for each entry at its date, a range as a bar, years under the strip, and "neon1 LLC formed" the one labeled point. Gray is what
 // was there before neon1 LLC was formed, green is the work since, as in the landing's drawings (DESIGN.md, Depth). Marks that would touch
 // stack upward. Every size is an svg attribute, since the page's policy allows no inline style, and the words (the label and the years) are
-// HTML laid out on the same percentages, so they stay 12px however narrow the strip is drawn. Nothing waits on a script.
+// HTML laid out on the same percentages, so they stay 12px however narrow the strip is drawn. Nothing waits on a script. Assistive
+// technology gets one image with the text alternative; the marks stay out of the tab order, since the list below says the same.
 
 import { esc } from "./knowledge-lib.mjs"
 
@@ -10,14 +11,14 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 const MON = `(${MONTHS.join("|")})`
 const at = (name) => MONTHS.indexOf(name)
 
-// Where an entry sits, in months since year 0 (March 2026 = 2026 * 12 + 2): a day is its place in the month, a month alone is its middle,
+// Where an entry sits, in months since year 0 (March 2026 = 2026 * 12 + 2): a day is its place in the month (and `half`, the middle of the half-month it falls in, where the strip draws it), a month alone is its middle,
 // and a range runs from the start of its first month to the end of its last. The When column's own wording, so a new shape fails the build
 export function parseWhen(when) {
   const t = String(when).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()
   let m
   if ((m = new RegExp(`^${MON} (\\d{1,2}), (\\d{4})$`).exec(t))) {
     const days = new Date(Date.UTC(+m[3], at(m[1]) + 1, 0)).getUTCDate()
-    return { from: +m[3] * 12 + at(m[1]) + (+m[2] - 0.5) / days, to: null, id: `${m[3]}-${String(at(m[1]) + 1).padStart(2, "0")}-${String(m[2]).padStart(2, "0")}` }
+    return { from: +m[3] * 12 + at(m[1]) + (+m[2] - 0.5) / days, to: null, half: +m[3] * 12 + at(m[1]) + (+m[2] <= 15 ? 0.25 : 0.75), id: `${m[3]}-${String(at(m[1]) + 1).padStart(2, "0")}-${String(m[2]).padStart(2, "0")}` }
   }
   if ((m = new RegExp(`^${MON} (\\d{4})$`).exec(t))) return { from: +m[2] * 12 + at(m[1]) + 0.5, to: null, id: `${m[2]}-${String(at(m[1]) + 1).padStart(2, "0")}` }
   if ((m = new RegExp(`^${MON} to ${MON} (\\d{4})$`).exec(t))) return { from: +m[3] * 12 + at(m[1]), to: +m[3] * 12 + at(m[2]) + 1, id: `${m[3]}-${String(at(m[1]) + 1).padStart(2, "0")}` }
@@ -49,6 +50,14 @@ export function sagaStrip(placed, { origin, end, alt }) {
   const W = months * PM
   const marks = placed.map((m) => ({ ...m, x0: (m.from - origin) * PM, x1: m.to === null ? null : (m.to - origin) * PM }))
   const formed = marks.find((m) => m.mark)
+  // A single day is drawn in its half-month's column (days 1 to 15, 16 to the end), so stacks stand straight on an even grid; ranges and
+  // the formed mark keep their exact dates. A column that falls on the formed line moves just clear of it
+  for (const m of marks) {
+    if (m.x1 !== null || m.mark || m.half === undefined) continue
+    m.x0 = (m.half - origin) * PM
+    const clear = R + 3
+    if (Math.abs(m.x0 - formed.x0) < clear) m.x0 = formed.x0 + (m.x0 < formed.x0 ? -clear : clear)
+  }
   if (!formed) throw new Error("saga: no entry is marked (neon1 LLC formed) for the strip")
   // Ranges first, so they sit on the baseline; then points by date. Each takes the lowest lane with room
   const order = [...marks.filter((m) => m.x1 !== null).sort((a, b) => a.x0 - b.x0), ...marks.filter((m) => m.x1 === null).sort((a, b) => a.x0 - b.x0)]
@@ -85,7 +94,7 @@ export function sagaStrip(placed, { origin, end, alt }) {
       : `<rect class="kc-mk" x="${f(m.x0)}" y="${f(y - R)}" width="${f(Math.max(m.x1 - m.x0, 2 * R))}" height="${2 * R}" rx="${R}"/>`
     // The press target is the mark's own lane and a little to each side, so a thin bar or a lone point still takes a finger
     const hx = f(m.a - GAP / 2), hw = f(m.b - m.a + GAP)
-    return `<a class="kc-mark ${era}" href="#${m.id}" aria-label="${label}"><title>${label}</title><rect class="kc-hit" x="${hx}" y="${f(y - PITCH / 2)}" width="${hw}" height="${PITCH}"/>${body}</a>`
+    return `<a class="kc-mark ${era}" href="#${m.id}" tabindex="-1"><title>${label}</title><rect class="kc-hit" x="${hx}" y="${f(y - PITCH / 2)}" width="${hw}" height="${PITCH}"/>${body}</a>`
   })
   // The label's x and the year labels' x, as shares of the strip, which the HTML rows below and above use for their gaps
   const years = []
@@ -93,10 +102,9 @@ export function sagaStrip(placed, { origin, end, alt }) {
   const gap = (w) => `<svg class="kc-gap" width="${w}%" height="1" aria-hidden="true" focusable="false"></svg>`
   const yearRow = years.map((y, i) => `<span class="kc-yr">${y.y}</span>${i < years.length - 1 ? gap(pct(years[i + 1].x - y.x)) : ""}`).join("")
   const flagRule = `<path class="kc-formed-rule" d="M${f(formed.x0)} ${TOP}V${H - BASE}"/>`
-  return `<figure class="kc-strip" aria-describedby="saga-alt">
-<p class="kc-sr" id="saga-alt">${esc(alt)}</p>
+  return `<figure class="kc-strip">
 <div class="kc-strip-flag" aria-hidden="true">${gap(pct(formed.x0))}<span>neon1 LLC formed</span></div>
-<svg class="kc-strip-svg" viewBox="0 0 ${f(W)} ${H}" role="group" aria-label="One mark for each dated entry below. A mark opens its entry.">${ticks.join("")}<path class="kc-baseline" d="M0 ${H - 1}H${f(W)}"/>${flagRule}${shapes.join("")}</svg>
+<svg class="kc-strip-svg" viewBox="0 0 ${f(W)} ${H}" role="img" aria-label="${esc(alt)}">${ticks.join("")}<path class="kc-baseline" d="M0 ${H - 1}H${f(W)}"/>${flagRule}${shapes.join("")}</svg>
 <div class="kc-strip-years" aria-hidden="true">${yearRow}</div>
 </figure>`
 }

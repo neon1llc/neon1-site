@@ -498,12 +498,12 @@ body.kc { background: var(--page); }
 .kc-baseline, .kc-mo-tick { stroke: rgb(var(--ink-rgb) / .55); }
 .kc-yr-rule { stroke: rgb(var(--ink-rgb) / .16); }
 .kc-formed-rule { stroke: var(--ink); }
+/* A mark is about 5px on a phone, too small to tap; touch uses the list under it */
+@media (pointer: coarse) { .kc-mark { pointer-events: none; } }
 .kc-hit { fill: transparent; }
 .kc-mk { stroke: var(--paper); stroke-width: 1.5px; vector-effect: non-scaling-stroke; transition: stroke var(--t-fast) var(--ease); }
 .kc-mark.is-before .kc-mk { fill: rgb(var(--ink-rgb) / .5); }
 .kc-mark.is-after .kc-mk { fill: var(--brand); }
 .kc-mark.is-mark .kc-mk { fill: var(--ink); }
 .kc-mark:hover .kc-mk { stroke: var(--ink); }
-.kc :is(.kc-mark:focus-visible) { outline: 2px solid var(--brand); outline-offset: 1px; border-radius: 0; }
-.kc-mark:focus-visible .kc-mk { stroke: var(--ink); }
 @media (forced-colors: active) { .kc-mark .kc-mk { fill: CanvasText; stroke: Canvas; } .kc-mark.is-before .kc-mk { fill: GrayText; } .kc-formed-rule, .kc-baseline, .kc-mo-tick { stroke: CanvasText; } }
