@@ -143,7 +143,7 @@ body.kc { background: var(--page); }
 .kc-card-title { font: 650 var(--fs-base)/1.3 var(--sans); color: var(--ink); }
 .kc-card-summary { font-size: var(--fs-ui); line-height: 1.5; color: var(--muted); }
 .kc-kicker { font: 600 var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mark); }
-.kc-tags { display: flex; gap: var(--sp-1); margin-top: auto; padding-top: var(--sp-1); }
+.kc-tags { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: auto; padding-top: var(--sp-1); }
 .kc-tags span { padding: var(--sp-0) var(--sp-2); border-radius: 4px; background: rgb(var(--brand-rgb) / .1); font: var(--fs-xs) var(--mono); color: var(--brand); }
 /* A Read next card says why to open it: the document's first sentence, three lines at most */
 .kc-next .kc-card-summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -339,6 +339,9 @@ body.kc { background: var(--page); }
   .kc-card .kc-card-title { font-size: var(--fs-md); }
   .kc-card .kc-card-summary { grid-column: 1 / -1; font-size: var(--fs-sm); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .kc-card .kc-tags { grid-column: 2; grid-row: 1; margin: 0; padding: 0; align-self: start; }
+  /* A client case's result and its PDF mark are too wide to sit beside the title, so they take their own line under the summary */
+  .kc-card a:has(.kc-tags span + span) > .kc-card-title { grid-column: 1 / -1; }
+  .kc-card .kc-tags:has(span + span) { grid-column: 1 / -1; grid-row: auto; padding-top: var(--sp-1); }
   /* A post's card reads title, then its date and kind on one line under it, then the summary (the kicker was a narrow column beside the title) */
   .kc-card a:has(> .kc-kicker) > :is(.kc-card-title, .kc-kicker) { grid-column: 1 / -1; }
   .kc-card a:has(> .kc-kicker) > .kc-card-title { grid-row: 1; }

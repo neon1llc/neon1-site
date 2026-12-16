@@ -68,8 +68,8 @@ const page = ({ extraScripts = [], extraStyles = [], ...opts }) => page_(frame, 
 // A document as a small card: title, summary, and whether it has a PDF. The shelf heading already
 // names the type, so the card doesn't repeat it; a case study (or an example shown beside them) leads with its
 // kind, such as "Partner engagement", so one kind of work is never mistaken for another. Search reads
-// search-index.json, not the cards
-const card = (d) => cardOf({ url: d.url, kicker: d.data.kind_label ? esc(d.data.kind_label) : "", title: d.title, summary: d.summary, tags: d.pdf ? ["PDF"] : [] })
+// search-index.json, not the cards. A client case also shows its headline result (stat_key) before the PDF mark
+const card = (d) => cardOf({ url: d.url, kicker: d.data.kind_label ? esc(d.data.kind_label) : "", title: d.title, summary: d.summary, tags: [...(CLIENT_KINDS.has(d.data.kind) && d.data.stat_key ? [d.data.stat_key] : []), ...(d.pdf ? ["PDF"] : [])] })
 
 // Case studies by kind: client work (neon1's own engagements, then partner work) leads the shelf, and the other
 // work (founder experience, community education, and independent demonstrations, which live on other shelves
