@@ -648,3 +648,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* The service a link brought you to, marked for a moment */
 .svc.is-target { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; }
 
+
+/* The landing's links row weights are the same tokens in every look (Matrix does not show the row, so its weights only keep the two looks from drifting) */
+.pitch-links a { font-weight: var(--weight-link); }
+.pitch-links a.ext { font-weight: var(--weight-link-strong); }

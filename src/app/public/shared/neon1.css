@@ -10,6 +10,9 @@
 
 /* Brand tokens: the Matrix code palette (dark layer), brand greens, and the type */
 :root {
+  /* Weights shared by every look: the links in the landing's row that leave the page are the stronger */
+  --weight-link: 500;
+  --weight-link-strong: 700;
   --void: #0D0208;
   --deep: #003B00;
   --mid: #008F11;

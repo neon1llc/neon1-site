@@ -51,6 +51,23 @@
     strip.style.removeProperty("--strip-w");
     const f = parseFloat(getComputedStyle(line).fontSize), L = parseFloat(getComputedStyle(strip).fontSize);
     small = f / L;
+    // The gap between two words' letters is the same for every pair, not the gap between their boxes: each word's letters start and end a little inside its box (the side bearings of its first and
+    // last letter), so each word's left margin makes up the difference. The bearings are read off the drawn letters (a canvas does not say where a glyph's ink is, in every engine), at a size
+    // between the middle word's and a neighbor's
+    const cs0 = getComputedStyle(items[0]), SZ = 200, cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+    cx.font = `${cs0.fontWeight} ${SZ}px ${cs0.fontFamily}`;
+    const bear = items.slice(0, N).map((w) => {
+      const text = w.textContent.trim(), adv = cx.measureText(text).width, pad = 40;
+      cv.width = Math.ceil(adv) + 2 * pad; cv.height = 2 * SZ;
+      cx.font = `${cs0.fontWeight} ${SZ}px ${cs0.fontFamily}`; cx.fillStyle = "#000"; cx.textBaseline = "alphabetic";
+      cx.fillText(text, pad, SZ * 1.3);
+      const d = cx.getImageData(0, 0, cv.width, cv.height).data;
+      let lo = -1, hi = -1;
+      for (let x = 0; x < cv.width; x++) { let hit = false; for (let y = 0; y < cv.height && !hit; y++) hit = d[(y * cv.width + x) * 4 + 3] > 96; if (hit) { if (lo < 0) lo = x; hi = x + 1; } }
+      return lo < 0 ? { l: 0, r: 0 } : { l: Math.max(0, lo - pad) / SZ, r: Math.max(0, pad + adv - hi) / SZ };
+    });
+    const mean = (1 + small) / 2, inkAvg = bear.reduce((a, b) => a + b.l + b.r, 0) / N * mean;
+    items.forEach((w, i) => { const a = bear[(i + N - 1) % N], b = bear[i % N]; w.style.marginLeft = ((inkAvg - (a.r + b.l) * mean) * L).toFixed(2) + "px"; });
     const widths = items.slice(0, N).map((w) => w.offsetWidth);
     ref = widths.slice().sort((a, b) => a - b)[N >> 1] || 0;
     reach = 0.9 * Math.min(...items.slice(0, N + 1).map((w, i, all) => (i < N ? (w.offsetWidth + all[i + 1].offsetWidth) / 2 : Infinity)));
