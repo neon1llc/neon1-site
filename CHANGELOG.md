@@ -64,6 +64,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
 
 ### Fixed
+- On Saga, the timeline's year headings and entries start at the page's text edge, as every other heading does (they sat 6px in); the line, dots, and text keep their places.
 - The Sentinel first screen on a phone sits centered between the bar and the bottom of the screen, with equal space above and below.
 - Forward to a link's entry returns to that section, even when Back was pressed while the page was still scrolling to it.
 - In printed forms, a checklist item that is only a line to write on keeps the line level with its box and inside the margin.
