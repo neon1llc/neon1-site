@@ -21,7 +21,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
-- The Sentinel landing's contact row under Discuss a project is email only; the call link and the portal sign-up stay in the bar, the contact section, and the footer.
+- The Sentinel first screen's one button is Book a call, which opens the booking page in a new tab; Email, Portal, and Work sit on one line under it. The call link and the portal sign-up stay in the bar, the contact section, and the footer.
 - The contact form's topics are the seven services by their full names, in the Services order. AI joins Cloud and DevOps, and Devices joins Networks.
 - "Preview PDF" reads "Preview". Printed documents carry the site's stacked dark green logo.
 - The service cards, products rows, about paragraphs, and contact facts are written from their Knowledge Center pages (fields in neon1-corpus), and `make check` fails if they drift, as it does for the case studies. A products row keeps the version already on the page.
@@ -61,6 +61,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
 
 ### Fixed
+- The Sentinel first screen on a phone sits centered between the bar and the bottom of the screen, with equal space above and below.
+- Forward to a link's entry returns to that section, even when Back was pressed while the page was still scrolling to it.
 - In printed forms, a checklist item that is only a line to write on keeps the line level with its box and inside the margin.
 - On forms and templates, a second line to write on printed as a horizontal rule. It is a line under its field again, on the page and in the PDF.
 - The Sentinel landing's bar sat 4px right of every other page's, because the look switch's offset assumed a 20px gap.
