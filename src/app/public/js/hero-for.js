@@ -81,7 +81,14 @@
   };
   fit();
   addEventListener("resize", fit);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  // The word measures (widths, and the letters' side bearings read off a canvas) are of the loaded face, not of the face shown while it loads: a canvas does not wait for a web font, and
+  // "ready" can come before the font was asked for. So the face is asked for here, and the strip is measured again whenever fonts finish loading
+  if (document.fonts) {
+    const cs = getComputedStyle(items[0]);
+    if (document.fonts.load) document.fonts.load(`${cs.fontWeight} 200px ${cs.fontFamily}`, "engineering").then(fit, () => {});
+    if (document.fonts.ready) document.fonts.ready.then(fit);
+    document.fonts.addEventListener && document.fonts.addEventListener("loadingdone", fit);
+  }
 
   // Rest in the middle copy: when it has stopped moving and nothing is holding it, a word in the first or last copy is moved to the same word in the middle (the picture is the same)
   let held = false, timer = 0, auto = 0, landed = false, resume = 0;

@@ -998,6 +998,8 @@ check("browser", "home: the strip's gaps either side of the middle word are the 
     const { page, context, errors } = await open({ viewport: { width, height }, deviceScaleFactor: 4, hasTouch: touch, isMobile: touch, reducedMotion: "reduce", init: () => { try { localStorage.setItem("neon1.style", "sentinel"); } catch {} } });
     try {
       await page.waitForLoadState("load");
+      await page.evaluate(() => document.fonts.load('600 200px Figtree', "engineering you"));
+      await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(600);
       await page.evaluate(() => { for (const e of document.querySelectorAll("*")) if (!e.closest(".n1-bar") && getComputedStyle(e).position === "fixed") e.style.visibility = "hidden"; });
       await page.focus("#pfStrip");
