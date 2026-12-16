@@ -49,8 +49,8 @@
 /* Cards stand off their sheet */
 :root[data-depth] :is(.svc, .case) { box-shadow: var(--lift-1); }
 @media (hover: hover) { :root[data-depth] :is(.svc, .case) { transition: box-shadow var(--t-base) var(--ease); } :root[data-depth] :is(.svc, .case):hover { box-shadow: var(--lift-2); } }
-/* The sideways row clips what falls outside it, so it keeps room for the shadow */
-:root[data-depth] .cases { padding-bottom: var(--sp-6); margin-bottom: calc(-1 * var(--sp-4)); }
+/* The phone's sideways row clips what falls outside it, so it keeps room for the shadow */
+@media (max-width: 640px) { :root[data-depth] .cases { padding-bottom: var(--sp-6); margin-bottom: calc(-1 * var(--sp-4)); } }
 :root[data-depth] :is(.portrait, .portal-shot) img { box-shadow: var(--lift-1); }
 @media (prefers-reduced-motion: reduce) { :root[data-depth] :is(.svc, .case) { transition: none; } }
 @media (forced-colors: active), print { :root[data-depth] .view::before, :root[data-depth] .view::after, :root[data-depth] .view > h2::after { display: none; } }

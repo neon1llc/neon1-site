@@ -591,6 +591,58 @@ check("browser", "start: four drawn situations in one column on a phone, two mid
   }
 });
 
+// ---- Work: each client case leads with its result, drawn; two columns where they fit, a sideways row with arrows and dots on a phone ----
+check("browser", "work: the four cases show their figures to scale on one grid in two columns, and other work is four ruled one-line rows", async () => {
+  const { page, context, errors } = await open({ viewport: { width: 1366, height: 900 } });
+  try {
+    await page.locator("#cases").scrollIntoViewIfNeeded();
+    const m = await page.evaluate(() => {
+      const rail = document.getElementById("cases"), cards = [...rail.querySelectorAll(".case")], r = (e) => e.getBoundingClientRect();
+      const fig = cards.map((c) => ({ h: r(c.querySelector(".case-fig")).height, track: r(c.querySelector(".fig-track")).left - r(c).left, v: r(c.querySelector(".fig-v")).width,
+        bars: [...c.querySelectorAll(".fig-bar")].map((b) => r(b).width), full: r(c.querySelector(".fig-track")).width, stat: getComputedStyle(c.querySelector(".stat")).display, top: r(c.querySelector("h3")).top, glance: r(c.querySelector(".glance")).top }));
+      return { n: cards.length, cols: new Set(cards.map((c) => Math.round(r(c).left))).size, scrolls: rail.scrollWidth > rail.clientWidth + 1, tab: rail.hasAttribute("tabindex"), mask: getComputedStyle(rail).maskImage,
+        ctl: getComputedStyle(document.querySelector(".case-ctl")).display, fig, wide: document.documentElement.scrollWidth > innerWidth,
+        rows: [...document.querySelectorAll(".o-row")].map((e) => r(e).height), head: document.querySelector(".sub-h").textContent, all: document.querySelector(".o-all a").getAttribute("href") };
+    });
+    expect(m.n === 4 && m.cols === 2 && !m.scrolls && !m.tab && m.mask === "none" && m.ctl === "none" && !m.wide, "the cases are not four in two columns with no sideways scroll, fade, or controls", m);
+    expect(m.fig.every((f) => Math.abs(f.h - m.fig[0].h) < 0.5 && Math.abs(f.track - m.fig[0].track) < 0.5 && Math.abs(f.v - m.fig[0].v) < 0.5 && f.stat === "none"), "the figures differ in height or where their tracks start, or a card still shows its stat line", m.fig);
+    expect(Math.abs(m.fig[0].top - m.fig[1].top) < 0.5 && Math.abs(m.fig[0].glance - m.fig[1].glance) < 0.5 && Math.abs(m.fig[2].top - m.fig[3].top) < 0.5, "titles or needs do not line up across a row", m.fig);
+    for (const [i, share] of [[0, 14 / 300], [1, 3.4 / 62.4]]) {
+      const [a, b] = m.fig[i].bars;
+      expect(Math.abs(a - m.fig[i].full) < 0.5 && Math.abs(b / a - share) < 0.002 && b >= 3, `card ${i}'s bars are not drawn to scale`, m.fig[i]);
+    }
+    expect(m.rows.length >= 4 && m.rows.every((h) => h >= 44 && h < 60) && m.head === "Other work" && m.all === "/knowledge/#case-studies", "other work is not rows of at least 44px, one line each, ending in All case studies", m);
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
+check("browser", "work: on a phone the cases are one sideways row from the 24px gutter to the gutter, with previous, four dots, and next that follow it", async () => {
+  const { page, context, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  try {
+    await page.locator("#cases").scrollIntoViewIfNeeded();
+    const state = () => page.evaluate(() => {
+      const rail = document.getElementById("cases"), cards = [...rail.querySelectorAll(".case")], r = (e) => e.getBoundingClientRect(), c = document.querySelector(".case-ctl");
+      const dots = [...c.querySelectorAll(".shots-dot")];
+      return { scrolls: rail.scrollWidth > rail.clientWidth + 1, tab: rail.getAttribute("tabindex"), n: dots.length, cur: dots.findIndex((d) => d.getAttribute("aria-current") === "true"),
+        prev: c.querySelector('[data-rail="-1"]').disabled, next: c.querySelector('[data-rail="1"]').disabled, first: r(cards[0]).left, lastRight: r(cards[3]).right, peek: r(cards[1]).left < innerWidth,
+        step: cards[1].offsetLeft - cards[0].offsetLeft, left: rail.scrollLeft, w: r(cards[0]).width, mask: getComputedStyle(rail).maskImage, wide: document.documentElement.scrollWidth > innerWidth, ctl: r(c).height, dotH: r(dots[0]).height };
+    });
+    const a = await state();
+    expect(a.scrolls && a.tab === "0" && a.n === 4 && a.cur === 0 && a.prev && !a.next && Math.abs(a.first - 24) < 0.5 && a.peek && a.mask === "none" && !a.wide && a.ctl >= 44 && a.dotH >= 44, "the phone row does not start on the gutter with the next card peeking, the first dot, and a disabled Previous", a);
+    await page.locator('.case-ctl [data-rail="1"]').click();
+    await polled(page, () => document.querySelector('.case-ctl [aria-current="true"]') === document.querySelectorAll(".case-ctl .shots-dot")[1]);
+    await page.waitForTimeout(400);
+    const b = await state();
+    expect(Math.abs(b.left - b.step) < 1 && !b.prev && !b.next && b.cur === 1, "Next did not move by the distance between two cards' left edges", b);
+    await page.locator('.case-ctl .shots-dot').nth(3).click();
+    await polled(page, () => document.querySelector('.case-ctl [data-rail="1"]').disabled);
+    await page.waitForTimeout(400);
+    const c = await state();
+    expect(c.cur === 3 && c.next && !c.prev && Math.abs(c.lastRight - (390 - 24)) < 0.5, "the last card does not end on the right gutter with Next disabled", c);
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
 // ---- The landing's 1NEON screens: one row that snaps to a screen, dims the rest, and never ends ----
 check("browser", "1NEON screens: five in a row, one at full strength, Next and Previous wrap past both ends, a dot goes straight to its screen, and each move is announced", async () => {
   const { page, context, errors } = await open();
@@ -602,7 +654,7 @@ check("browser", "1NEON screens: five in a row, one at full strength, Next and P
       const cur = all.findIndex((s) => s.classList.contains("is-current"));
       const off = all.map((s) => { const r = s.getBoundingClientRect(); return Math.round(r.left + r.width / 2 - mid); });
       return { n: all.length, cur, centered: Math.abs(off[cur]) < 3, left: off.filter((x) => x < -10).length, right: off.filter((x) => x > 10).length,
-        dim: all.filter((s, i) => i !== cur && +getComputedStyle(s).opacity < 0.7).length, dot: [...document.querySelectorAll(".shots-dot")].findIndex((d) => d.getAttribute("aria-current") === "true"),
+        dim: all.filter((s, i) => i !== cur && +getComputedStyle(s).opacity < 0.7).length, dot: [...document.querySelectorAll(".shots .shots-dot")].findIndex((d) => d.getAttribute("aria-current") === "true"),
         said: document.querySelector(".shots-status").textContent, wide: document.documentElement.scrollWidth > innerWidth };
     });
     const at = async (i, what) => { await polled(page, (k) => document.querySelectorAll(".shots-track > *")[k].classList.contains("is-current"), i); await page.waitForTimeout(900);
@@ -614,7 +666,7 @@ check("browser", "1NEON screens: five in a row, one at full strength, Next and P
     expect(/Files, 5 of 5/.test(last.said), "the move was not announced", last);
     await page.locator('[data-shots="1"]').click();
     await at(0, "Next from the last screen did not reach the first");
-    await page.locator(".shots-dot").nth(2).click();
+    await page.locator(".shots .shots-dot").nth(2).click();
     await at(2, "a dot did not go to its screen");
     await page.locator('[data-shots="1"]').click(); await page.locator('[data-shots="1"]').click();
     await at(4, "two quick presses did not move two screens");
@@ -627,11 +679,11 @@ check("browser", "1NEON screens: the row and its controls fit between the bar an
   for (const [width, height] of [[844, 390], [390, 844], [915, 412], [1024, 768], [1366, 900]]) {
     const { page, context } = await open({ viewport: { width, height }, hasTouch: width < 1000, isMobile: width < 1000 });
     try {
-      await page.evaluate(() => document.querySelector(".shots-dots").scrollIntoView({ block: "start", behavior: "instant" }));
+      await page.evaluate(() => document.querySelector(".shots .shots-dots").scrollIntoView({ block: "start", behavior: "instant" }));
       await page.waitForTimeout(500);
       const m = await page.evaluate(() => {
         const R = (s) => document.querySelector(s).getBoundingClientRect();
-        return { block: R(".shots-nav").bottom - R(".shots-dots").top, room: innerHeight - R(".n1-bar").bottom, dots: R(".shots-dots").bottom, row: R(".shots-track").top, arrows: R(".shots-nav").top, shot: R(".shot.is-current").bottom };
+        return { block: R(".shots-nav").bottom - R(".shots .shots-dots").top, room: innerHeight - R(".n1-bar").bottom, dots: R(".shots .shots-dots").bottom, row: R(".shots-track").top, arrows: R(".shots-nav").top, shot: R(".shot.is-current").bottom };
       });
       expect(m.block <= m.room, `the row is taller than the room under the bar at ${width}x${height}`, m);
       expect(m.dots <= m.row + 1 && m.arrows >= m.shot - 1, `the dots are not above the row with the arrows below it at ${width}x${height}`, m);

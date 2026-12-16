@@ -145,29 +145,85 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 .awake .rows, .awake .row { border-color: rgb(var(--ink-rgb) / .12); }
 .row h3 { font-size: var(--fs-lg); }
 
-/* Case study cards: one row of equal cards that fades into both screen edges */
-/* 100vw counts a classic scrollbar, so --sbw (js/viewport.js) keeps the row from widening the page */
-.rail-wrap { position: relative; margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); }
-.cases { display: flex; gap: var(--sp-5); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
-  padding: 4px max(24px, calc(50vw - 576px)) 8px; scroll-padding-inline: max(24px, calc(50vw - 576px)); scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent); }
-.cases::-webkit-scrollbar { display: none; }
-.cases:focus-visible { outline-offset: -2px; }
-.case { flex: 0 0 clamp(290px, 31vw, 392px); scroll-snap-align: start; }
+/* Case study cards: two equal columns where all four fit, and a sideways row on a phone (below) */
+.rail-wrap { position: relative; }
+.cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
 
-/* Previous and next buttons, kept on phones too, so the cards never need a swipe */
-/* The previous and next buttons sit centered on the page at every width, as on a phone, instead of at the rail's right end where nothing lines up */
-.rail-nav { display: flex; gap: 8px; justify-content: center; max-width: 1152px; margin: var(--sp-2) auto 0; padding: 0 24px; }
-@media (max-width: 640px) { .case { flex-basis: 82vw; } }
+/* Card face, by flex order: the label and open arrow, the figure, the title, role, and the need and the work. The markup keeps the
+   title and role first, so a reader without the figure meets them in that order */
+.case { background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: 6px; padding: var(--pad-card); display: flex; flex-direction: column; }
+.case > .idx { order: 1; min-height: calc(46px - var(--pad-card)); display: flex; align-items: center; margin: 0; padding-right: var(--sp-6); font: 500 var(--fs-xs) var(--mono); color: var(--glow); }
+.case > .case-fig, .case > .stat { order: 2; }
+.case > h3 { order: 3; font: 600 var(--fs-xl)/1.25 var(--sans); letter-spacing: -.015em; margin: var(--sp-5) 0 0; color: var(--ink); }
+.case > .role { order: 4; margin: var(--sp-1) 0 0; font: 500 var(--fs-sm)/1.4 var(--mono); color: var(--muted-ink); }
+.case > .glance { order: 5; margin: var(--sp-3) 0 0; }
+/* A card from an older corpus release has no figure and keeps its stat line, pinned to the foot */
+.case > .stat { margin: auto 0 0; padding-top: var(--sp-3); border-top: 1px solid rgb(var(--ink-rgb) / .1); font: var(--fs-sm) var(--mono); color: var(--muted-ink); }
+.case > .stat b { color: var(--brand); font-weight: 600; }
+/* The opened panel clones the stat line from the card, so it stays in the markup and only the card's copy goes */
+.case.has-fig > .stat { display: none; }
 
-/* Card face: label, title, NEON rows, and a stat pinned to the bottom */
-.case { background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: 6px; padding: var(--sp-5); display: flex; flex-direction: column; }
-.case .idx { margin: 0 0 var(--sp-3); font: 500 var(--fs-xs) var(--mono); color: var(--glow); }
-.case h3 { font: 600 var(--fs-xl)/1.25 var(--sans); letter-spacing: -.015em; margin: 0 0 12px; color: var(--ink); }
-.case p { margin: 0 0 14px; color: var(--muted); font-size: var(--fs-md); line-height: 1.55; }
-.case .stat { margin: auto 0 0; padding-top: 12px; border-top: 1px solid rgb(var(--ink-rgb) / .1); font: var(--fs-sm) var(--mono); color: var(--muted); }
-.case .stat b { color: var(--brand); font-weight: 600; }
+/* The figure: the result, before then after, on tracks that start at one x in every card. An amount is a bar drawn to scale (its width is
+   the svg's own attribute); a word is a block. Sizes are the figure's own: the track, the bar, and the block */
+.case-fig { --fig-bar: 10px; --fig-block: 28px; --fig-v: calc(var(--fs-2xl) * 5.2); order: 2; margin: var(--sp-4) 0 0; }
+.fig-label { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); line-height: 1.4; color: var(--muted-ink); }
+.fig-row { display: grid; grid-template-columns: var(--fig-v) minmax(0, 1fr); gap: var(--sp-3); align-items: center; min-height: var(--sp-6); }
+.fig-row + .fig-row { margin-top: var(--sp-1); }
+.fig-v { font-size: var(--fs-ui); line-height: 1.2; color: var(--muted-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fig-row.is-after .fig-v { font-size: var(--fs-2xl); font-weight: 600; letter-spacing: -.01em; color: var(--brand); }
+.fig-track { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; min-height: var(--fig-block); }
+/* Three word blocks need about 170px of track and the value beside them 137px more, which a card narrower than about 820px of page cannot give, so the value sits
+   over its track there (every track then starts at the card's own edge) */
+@media (max-width: 820px) {
+  .fig-row { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); min-height: 0; }
+  .fig-row + .fig-row { margin-top: var(--sp-2); }
+  .fig-track { align-items: flex-start; }
+}
+.fig-bar { display: block; flex: none; height: var(--fig-bar); min-width: 3px; border-radius: 2px; background: rgb(var(--ink-rgb) / .22); }
+.fig-row.is-after .fig-bar { background: var(--brand); }
+.fig-block { flex: 1 1 0; min-width: 0; display: grid; place-items: center; box-sizing: border-box; height: var(--fig-block); padding: 0 var(--sp-1); border: 1px solid rgb(var(--ink-rgb) / .45); border-radius: 4px;
+  font-size: var(--fs-xs); line-height: 1; color: var(--muted-ink); text-align: center; white-space: nowrap; }
+.fig-row.is-after .fig-block { border-color: var(--brand); background: rgb(var(--brand-rgb) / .1); color: var(--ink); }
+/* The first time a figure is seen, the before bar fills and then the after bar. js/views.js marks a figure data-fig when it takes charge and "in" when
+   it is seen; without it, or with motion off (--t-open is 0s), every bar is already full */
+.case-fig[data-fig] .fig-bar { transform: scaleX(0); transform-origin: left center; transition: transform var(--t-open) var(--ease-open); }
+.case-fig[data-fig="in"] .fig-bar { transform: none; }
+.case-fig[data-fig="in"] .is-after .fig-bar { transition-delay: var(--t-open); }
+@media (forced-colors: active) { .fig-bar { background: CanvasText; } .fig-row.is-before .fig-bar { background: GrayText; } }
+
+/* Where the browser can share the cards' rows, the two cards of a row align their figures, titles, roles, and needs; otherwise each is its own column */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 641px) {
+    .case { display: grid; grid-row: span 5; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 0; align-content: start; }
+    .case > .idx { grid-row: 1; }
+    .case > .case-fig, .case > .stat { grid-row: 2; }
+    .case > h3 { grid-row: 3; }
+    .case > .role { grid-row: 4; }
+    .case > .glance { grid-row: 5; }
+    .case > .stat { align-self: end; }
+  }
+}
+
+/* A phone: one sideways row, each card 82vw with the next peeking, bleeding to both screen edges with the page's own gutter at each end.
+   Its focus stop and the line of arrows and dots come from js/views.js */
+@media (max-width: 640px) {
+  .rail-wrap { margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); }
+  .cases { display: flex; gap: var(--sp-4); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+    padding: var(--sp-1) var(--sp-5) var(--sp-2); scroll-padding-inline: var(--sp-5); scrollbar-width: none; }
+  .cases::-webkit-scrollbar { display: none; }
+  .cases:focus-visible { outline-offset: -2px; }
+  .case { flex: 0 0 82vw; scroll-snap-align: start; }
+}
+
+/* Previous, the dots, and next on one centered line: the 1NEON screens' own controls (.chip.arrow, .shots-dots), only on a phone, where the row scrolls */
+.case-ctl { display: none; }
+@media (max-width: 640px) {
+  .case-ctl:not([hidden]) { display: flex; justify-content: center; align-items: center; gap: var(--sp-2); }
+  .case-ctl .shots-dots { margin: 0; }
+  /* A 44px target around the same 8px dot: the dot shows through the padding box, so only the hit area grows */
+  .case-ctl .shots-dot { border-block-width: 18px; }
+  .case-ctl .chip:disabled { opacity: .35; cursor: default; pointer-events: none; }
+}
 
 /* Questions: native disclosure, ruled rows */
 .faq { border-top: 1px solid rgb(var(--ink-rgb) / .12); }
@@ -178,9 +234,9 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 .faq summary::after { position: absolute; right: 0; top: calc(20px + .675 * var(--fs-xl) - .4em); }
 .faq details p { margin: calc(-1 * var(--sp-1)) 0 var(--sp-5); max-width: 720px; color: var(--muted); }
 
-.glance { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-2); margin: 0 0 var(--sp-3); font-size: var(--fs-ui); line-height: 1.4; }
+.glance { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-2); margin: 0; font-size: var(--fs-ui); line-height: 1.4; }
 .glance dt { font: 700 var(--fs-sm)/1.5 var(--mono); color: var(--brand); }
-.glance dd { margin: 0; color: var(--muted); }
+.glance dd { margin: 0; color: var(--muted-ink); }
 
 /* Read-more link on each card */
 /* Whole card opens its case study; the corner arrow opens it, the panel arrow closes it */
@@ -578,11 +634,18 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 @media (max-height: 480px) { .sv-slide { --fit: min(100vw - var(--sp-7) * 2, (100dvh - var(--sp-4) * 2) * 5 / 3); } .sv-name { display: none; } .sv-bar { justify-content: space-between; inset: auto var(--sp-2) calc(50% - 22px); } }
 .sv-name { min-width: 14ch; margin: 0; font: var(--fs-sm) var(--mono); color: var(--ink-soft); text-align: center; }
 @media print { .shots-track { flex-wrap: wrap; overflow: visible; padding-inline: 0; } .shots-nav, .shots-dots { display: none; } .shots-track[data-live] .shot { opacity: 1; animation: none; } }
-/* Under the case studies: the next step after the proof */
-.also-line, .start-line { margin: clamp(0px, 1vh, 8px) 0 0; max-width: none; }
-/* A case card's role and years, above its glance */
-.case .role { margin: calc(-1 * var(--sp-1)) 0 var(--sp-3); font: 500 var(--fs-sm)/1.4 var(--mono); color: var(--muted); }
-
+/* Under the cards: the other work, an always visible list. One ruled line per piece: its title, then the dates and kind at the right (under it on a phone).
+   After Stripe's customer stories (the number first) and the dated one-line rows of Linear's and Vercel's changelogs */
+.other { margin-top: var(--sp-6); }
+.o-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+/* The row's whole width opens the link: its title link stretches over the row */
+.o-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-1) var(--sp-5); min-height: 44px; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+.o-row a { justify-self: start; font-size: var(--fs-base); line-height: 1.4; }
+.o-row a::after { content: ""; position: absolute; inset: 0; }
+.o-meta { font: 500 var(--fs-ui)/1.4 var(--mono); color: var(--muted-ink); text-align: right; }
+@media (max-width: 860px) { .o-row { grid-template-columns: minmax(0, 1fr); padding: var(--sp-3) 0; } .o-meta { text-align: left; } }
+.o-all { margin: var(--sp-2) 0 0; }
+.o-all a { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* Invitations to start a free 1NEON account stay hidden until js/signup.js hears sign-up is open */
 [data-signup][hidden] { display: none !important; }
@@ -684,6 +747,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
   .stop::before, .stop:nth-child(2n)::before, .stop:nth-child(4n)::before { top: calc(var(--art-h) + var(--sp-2)); bottom: calc(var(--sp-2) - var(--sp-5)); left: calc(var(--art-w) / 2 - .5px); right: auto; width: 1px; height: auto; }
   .stop:last-child::before { display: none; }
 }
+.sub-h { margin: 0 0 var(--sp-3); font-size: var(--fs-xl); }
 .svc-foot { margin-top: var(--sp-5); margin-bottom: var(--sp-4); max-width: none; }
 /* A case study's highlight facts, at the top of its opened panel */
 .case-body .case-facts { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); margin: var(--sp-3) 0 0; padding: 0; list-style: none; }

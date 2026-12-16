@@ -16,14 +16,57 @@
   "use strict";
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
-  // ---- Cards: previous and next buttons ----
-  // Wired before the Motion check, so they work with reduced motion or without Motion too.
-  // Each press moves one card width plus the gap; reduced motion jumps instead of gliding
+  // ---- Cases: the sideways row on a phone, and each figure drawn once ----
+  // Wired before the Motion check, so they work with reduced motion or without Motion too. From 641px the four cards sit in two columns and
+  // nothing scrolls; below it they are one sideways row, which takes a focus stop and a name for it, a line of previous, dots, and next
+  // under it, and Previous or Next moves to the neighboring card's own snap position (so a gap or card width that changes needs no number here)
   const rail = document.getElementById("cases");
+  const sideways = () => !!rail && rail.scrollWidth > rail.clientWidth + 1;
   if (rail) {
-    const step = () => rail.querySelector(".case").getBoundingClientRect().width + 20;
-    document.querySelectorAll("[data-rail]").forEach((b) =>
-      b.addEventListener("click", () => rail.scrollBy({ left: step() * +b.dataset.rail, behavior: reduce.matches ? "auto" : "smooth" })));
+    const cards = [...rail.querySelectorAll(".case")], n = cards.length;
+    const ctl = document.querySelector(".case-ctl"), dots = ctl?.querySelector(".shots-dots");
+    const phone = matchMedia("(max-width: 640px)");
+    const snap = (card) => Math.max(0, Math.min(rail.scrollWidth - rail.clientWidth, card.offsetLeft - (parseFloat(getComputedStyle(rail).scrollPaddingInlineStart) || 0)));
+    // The card at the row's start: the last one once the row can go no further, since it never reaches the start
+    const at = () => {
+      if (rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 1) return n - 1;
+      return cards.reduce((best, c, i) => (Math.abs(snap(c) - rail.scrollLeft) < Math.abs(snap(cards[best]) - rail.scrollLeft) ? i : best), 0);
+    };
+    const go = (i) => rail.scrollTo({ left: snap(cards[i]), behavior: reduce.matches ? "auto" : "smooth" });
+    const place = () => {
+      if (phone.matches) { rail.tabIndex = 0; rail.setAttribute("aria-label", "Client work case studies, scroll sideways"); }
+      else { rail.removeAttribute("tabindex"); rail.removeAttribute("aria-label"); }
+      if (!ctl) return;
+      const i = at(), prev = ctl.querySelector('[data-rail="-1"]'), next = ctl.querySelector('[data-rail="1"]');
+      prev.disabled = i === 0; next.disabled = i === n - 1;
+      [...dots.children].forEach((d, k) => { if (k === i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
+    };
+    if (ctl) {
+      cards.forEach((c, i) => {
+        const d = document.createElement("button");
+        d.type = "button"; d.className = "shots-dot"; d.setAttribute("aria-label", `${c.querySelector("h3").textContent}, ${i + 1} of ${n}`);
+        d.addEventListener("click", () => go(i));
+        dots.append(d);
+      });
+      ctl.querySelectorAll("[data-rail]").forEach((b) => b.addEventListener("click", () => go(Math.max(0, Math.min(n - 1, at() + +b.dataset.rail)))));
+      ctl.hidden = false;
+    }
+    let frame = 0;
+    rail.addEventListener("scroll", () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; place(); }); }, { passive: true });
+    phone.addEventListener("change", place);
+    new ResizeObserver(place).observe(rail);
+    place();
+  }
+  // A figure's bars start empty and fill, the before bar and then the after bar, the first time its card is seen. Armed here, so
+  // without script, without IntersectionObserver, or with less motion, every bar is full. The card may still be fading in (css/site.css .reveal-on), so it waits for that
+  if ("IntersectionObserver" in window && !reduce.matches && document.documentElement.dataset.motion !== "off") {
+    const seen = new IntersectionObserver((all) => all.forEach((e) => {
+      if (!e.isIntersecting) return;
+      seen.unobserve(e.target);
+      const card = e.target.closest(".case"), t0 = performance.now();
+      (function look() { if (+getComputedStyle(card).opacity >= .95 || performance.now() - t0 > 3000) e.target.dataset.fig = "in"; else requestAnimationFrame(look); })();
+    }), { threshold: .6 });
+    document.querySelectorAll(".case-fig").forEach((f) => { f.dataset.fig = ""; seen.observe(f); });
   }
 
   // ---- Services: a link to one service marks its card for a moment (the link handler below brings it into sight) ----
@@ -55,16 +98,28 @@
     return el && el.matches(".case") ? el : null;
   };
 
-  // Sideways to the card, to the same place a snap would put it, then mark and focus it
-  function slide(card, focus = true) {
-    const pad = parseFloat(getComputedStyle(rail).scrollPaddingInlineStart) || 0;
-    const left = rail.scrollLeft + card.getBoundingClientRect().left - rail.getBoundingClientRect().left - pad;
-    rail.scrollTo({ left, behavior: native() });
-    rail.querySelectorAll(".case.is-target").forEach((c) => c.classList.remove("is-target"));
+  // Marks the card and moves focus to its open button
+  function mark(card, focus) {
+    document.querySelectorAll(".case.is-target").forEach((c) => c.classList.remove("is-target"));
     card.classList.add("is-target");
     if (focus) card.querySelector("[data-case]").focus({ preventScroll: true });
   }
-  const reveal = (card) => { toView(card.closest(".view")); slide(card); };
+  // On a phone the row slides sideways to the card, to the same place a snap would put it
+  function slide(card, focus = true) {
+    if (sideways()) {
+      const pad = parseFloat(getComputedStyle(rail).scrollPaddingInlineStart) || 0;
+      const left = rail.scrollLeft + card.getBoundingClientRect().left - rail.getBoundingClientRect().left - pad;
+      rail.scrollTo({ left, behavior: native() });
+    }
+    mark(card, focus);
+  }
+  // Wider, all four cards are on the page, so the card only needs to come into sight below the bar (64px, and some air)
+  const reveal = (card) => {
+    if (sideways()) { toView(card.closest(".view")); slide(card); return; }
+    const top = card.getBoundingClientRect().top;
+    if (top < 80 || card.getBoundingClientRect().bottom > innerHeight) toY(Math.max(0, scrollY + top - 80));
+    mark(card, true);
+  };
   // True while the page's own steered move is running (set by the steering below); a native smooth scroll is told by its position
   let steering = () => false;
   // Calls back once the page and the card row have stopped moving: still for 120ms, and no steered move running

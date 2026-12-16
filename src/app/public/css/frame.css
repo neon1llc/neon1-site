@@ -159,7 +159,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .chip { font: var(--fs-xs) var(--mono); color: var(--muted); background: var(--panel); border: 1px solid var(--line);
   border-radius: 99px; padding: 6px 12px; cursor: pointer; }
 .chip:hover, .chip[aria-pressed="true"] { color: var(--glow); border-color: rgb(var(--glow-rgb) / .45); }
-/* A square arrow chip: the case-study rail's previous and next, and the tour's back-to-top */
+/* A square arrow chip: the previous and next of the case cards and the 1NEON screens, and the tour's back-to-top */
 .chip.arrow { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: var(--sp-2) 0; font-size: var(--fs-md); text-decoration: none; }
 
 /* ---- Top bar: clear over the rain, frosted light once the page is light ---- */

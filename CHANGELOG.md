@@ -5,8 +5,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 ### Added
+- Each client case leads with its result, drawn to scale (from the corpus's `figure` fields), in two columns from 641px and a sideways row with arrows and dots on a phone; the card shows only needs and execute, and the opened study ends with Ask about something similar.
 - The Sentinel first screen says "engineering for" and a word that turns through small businesses, teams, offices, teachers, students, parents, and families, ending on "you", where a line opens to say what you need and stays open. Enter takes it to the contact form's message in one history step. Email, schedule, and portal sit in one row under it, and the Book a call button is gone.
-- Under the four client cases, an other work list (folded) names community education and the work before neon1, each with its dates and a line, and opens its Knowledge Center case study. The rows come from the corpus (`corpus:other-work`).
+- Under the four client cases, an other work list names community education and the work before neon1, each row a title with its dates and kind, and opens its Knowledge Center case study. The rows come from the corpus (`corpus:other-work`).
 - Knowledge Center forms and templates are their printed pages, on the page: the letterhead, footers, and page breaks of the PDF, scaled to the screen and zoomable. Write on any of it, the title and dates included, format it, and add or remove headings, list and checklist items, fields, tables, rows, and columns; the pages reflow as you write. A draft stays in the browser. Save as PDF saves exactly those pages, through the browser's own Save as PDF, so nothing leaves the device. Preview shows them without the editing marks; Blank PDF stays a click away.
 - Example buttons show a filled-in example's pages in place of yours, with a way back. The separate example pages are gone, and their old addresses open the example PDF.
 - On a phone the seven service cards are a wheel you spin with a finger. The arrow under it unrolls the wheel into the full list like a shade and winds it back up to the first service. Reduced motion and short or wide screens show the plain list.
@@ -24,6 +25,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Changed
 - Contact is left aligned like the other sections: ways to reach me first as ruled rows (send a message, book a call, email, call or text, outline a project), the facts beside them from 1001px, one fact to a line. The 30-day sentence is left to the free-accounts guide.
 - The gap between the middle word's letters and a neighbor's is the same on both sides for every word by ink, not by box: each word's margin makes up for the side bearings of its first and last letter, read off the drawn letters (so it holds in WebKit and Chromium); the links row's weights are tokens (`--weight-link`, `--weight-link-strong`) shared by every look.
+- The Smaller work and Facing something similar lines under the cases are gone, and the cases no longer fade at the row's edges.
 - The word strip is softer: 1.2s ease-in-out glide, 2.4s on each word, 3 times that on "you", then it goes on; sizes and fade ease with distance, and the gap either side of the middle word is the same.
 - On the Sentinel first screen the room between the strip and the links (or the box to say what you need, and between that box and the links) is the same, by the letters, as the room between "neon1" and "engineering for": 24px and .17 of the line's size, 27 to 34px.
 - In the Sentinel first screen's row, "email" and "schedule", the two links that leave the page, are bold; "portal" stays regular.
