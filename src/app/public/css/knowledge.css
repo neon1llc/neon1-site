@@ -124,7 +124,9 @@ body.kc { background: var(--page); }
 .kc-shelf-head :is(h2, h3) { margin: 0 0 var(--sp-3); font: 700 var(--fs-xl) var(--sans); color: var(--brand); }
 .kc-shelf-desc p { margin: 0; color: var(--muted); font-size: var(--fs-md); }
 .kc-shelf-head > .kc-shelf-desc { margin: 0; color: var(--muted); font-size: var(--fs-md); }
-.kc-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+.kc-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+/* auto-fit lets one or two cards fill the row (up to three columns); a lone card keeps a readable width */
+.kc-cards > li:only-child { max-width: 560px; }
 /* Phones: a long shelf shows three cards and an "All" button for the rest (js/knowledge-groups.js); wider
    screens and pages without scripts show every card */
 .kc-all { display: none; }
