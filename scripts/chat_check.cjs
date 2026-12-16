@@ -580,11 +580,11 @@ let base;
       return { out, lines };
     };
     const rest = ["How does a project work?", "What is 1NEON?", "When are you available?"];
-    assert.deepEqual((await chips(browser, "/g.html")).out, ["What should I know about Backups you can trust?", ...rest]);
+    assert.deepEqual((await chips(browser, "/g.html")).out, ['What are the key points of "Backups you can trust"?', ...rest]);
     const c320 = await chips(browser, "/c.html", 320);
-    assert.deepEqual(c320.out, ["What was done in Permission-aware document assistant?", ...rest]);
+    assert.deepEqual(c320.out, ["What did the Permission-aware document assistant project change?", ...rest]);
     assert.ok(c320.lines <= 2, `the page question wraps to ${c320.lines} lines at 320px`);
-    assert.equal((await chips(browser, "/q.html")).out[0], "What should I know about Do you need a BAA?", "a title's own question mark is doubled");
+    assert.equal((await chips(browser, "/q.html")).out[0], 'What are the key points of "Do you need a BAA?"?', "a title's own question mark is lost");
     assert.deepEqual((await chips(browser, "/h.html")).out, ["What does neon1 do?", ...rest]);
     assert.deepEqual((await chips(browser, "/long.html")).out, ["What does neon1 do?", ...rest]);
     // 1NEON mounts the window without suggestions
