@@ -377,6 +377,6 @@ test("saga strip places dates, ranges, and months, and stacks touching marks", (
   assert.equal(dots[2].x, dots[3].x, "days in one half-month share a column")
   assert.notEqual(dots[2].x, dots[4].x, "the second half of the month is the next column")
   assert.notEqual(dots[2].y, dots[3].y, "entries in one column stack")
-  assert.ok(dots[1].x - dots[1].r - (dots[0].x + dots[0].r) > 1, "a column beside the formed line does not touch it")
+  assert.ok(Math.hypot(dots[1].x - dots[0].x, dots[1].y - dots[0].y) > dots[0].r + dots[1].r + 1, "a column beside the formed line does not touch it")
   assert.match(svg, /neon1 LLC formed/)
 })

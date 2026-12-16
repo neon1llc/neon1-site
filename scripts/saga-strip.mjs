@@ -63,8 +63,9 @@ export function sagaStrip(placed, { origin, end, alt }) {
   const order = [...marks.filter((m) => m.x1 !== null).sort((a, b) => a.x0 - b.x0), ...marks.filter((m) => m.x1 === null).sort((a, b) => a.x0 - b.x0)]
   const lanes = []
   for (const m of order) {
-    const a = m.x1 === null ? m.x0 - R : m.x0
-    const b = m.x1 === null ? m.x0 + R : Math.max(m.x1, m.x0 + 2 * R)
+    const r = m.mark ? R + 1 : R
+    const a = m.x1 === null ? m.x0 - r : m.x0
+    const b = m.x1 === null ? m.x0 + r : Math.max(m.x1, m.x0 + 2 * R)
     let lane = lanes.findIndex((taken) => taken.every(([c, d]) => b + GAP <= c || a - GAP >= d))
     if (lane < 0) lane = lanes.push([]) - 1
     lanes[lane].push([a, b])
