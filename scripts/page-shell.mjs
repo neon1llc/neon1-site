@@ -62,6 +62,8 @@ export function page(frame, { title, description, path, main, kind, ld, current,
   <meta name="theme-color" content="#F2F4F2" />
   <!-- Light or dark, set before the first paint so a dark page never flashes white -->
   <script src="/js/theme.js"></script>
+  <!-- What Matrix needs on the first paint, before any other sheet (css/first.css) -->
+  <link rel="stylesheet" href="/css/first.css" />
   <link rel="canonical" href="${url}" />
   <meta property="og:type" content="${kind === "doc" ? "article" : "website"}" />
   <meta property="og:site_name" content="neon1" />

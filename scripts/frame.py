@@ -71,6 +71,18 @@ def main():
                 page.write_text(new)
                 print(f"frame: updated {page.name}")
 
+    # Every page that sets the look (loads /js/theme.js) and has stylesheets links /css/first.css after it and before any other sheet,
+    # so Matrix's dark ground is there on the first paint whatever arrives late. Every page under the site, not a sample
+    sheet = re.compile(r'<link rel="stylesheet" href="([^"]+)"')
+    for page in sorted(root.rglob("*.html")):
+        text = page.read_text()
+        if '<script src="/js/theme.js"></script>' not in text:
+            continue
+        sheets = sheet.findall(text)
+        name = page.relative_to(root)
+        if sheets and (sheets[0] != "/css/first.css" or text.index("/js/theme.js") > text.index("/css/first.css")):
+            problems.append(f"{name}: /css/first.css is not the first stylesheet, right after /js/theme.js")
+
     # Sync can fill in changed blocks but not place a missing one
     missing = [p for p in problems if "missing" in p]
     if mode == "check" and problems or missing:

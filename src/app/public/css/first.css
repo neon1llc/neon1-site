@@ -1,6 +1,37 @@
-/* src/app/public/css/first.css - What Matrix needs on the first paint, in its own small file at the top of the head: the CSP
- * blocks inline styles, and the page's ground otherwise comes from css/frame.css (body) and its dark color scheme, which can arrive
- * after the rest on a slow connection. Until then the browser's own light canvas showed through the rain's veil as a gray page.
- * Once the body has its ground (body.woke) the page's own rules take over, so nothing changes when the full styles arrive.
- * The value is --void in shared/neon1.css. */
-:root[data-site-style="matrix"]:not(:has(body.woke)) { background: #0D0208; color-scheme: dark; }
+/* src/app/public/css/first.css - What every page needs on the first paint, in its own small file right after js/theme.js and before every other sheet:
+ * the CSP blocks inline styles, so the ground and the top bar cannot ride in the page. The full rules are in shared/neon1.css (the bar's frame),
+ * css/frame.css (its colors and links), css/sentinel.css, and the page's own sheets; each sheet's rule for the same thing comes later and wins,
+ * so nothing here changes when they arrive. The colors repeat the looks' tokens (providence and awake: paper #F2F4F2; desert-of-the-real
+ * and plugged: #0F0A0D; the landing's rain: --void #0D0208), as a sheet that is not loaded yet cannot supply them.
+ * Without this the browser's own light canvas showed through the rain's veil as a gray page, and the bar's links stood in a plain list. */
+
+/* The page's ground, for the look js/theme.js set on <html> */
+:where(:root[data-site-look="providence"], :root[data-site-look="awake"]) { background: #F2F4F2; color-scheme: light; }
+:where(:root[data-site-look="desert-of-the-real"], :root[data-site-look="plugged"]) { background: #0F0A0D; color-scheme: dark; }
+/* The landing in Matrix is the rain's black in both modes, until its body has its own ground (body.woke) */
+:where(:root[data-pace="index"][data-site-style="matrix"]:not(:has(body.woke))) { background: #0D0208; color-scheme: dark; }
+
+/* The bar: fixed, 64px, the logo at the left on the content's line (shared/neon1.css), and nothing else until css/frame.css lays out its links, switches, and menu button.
+ * :where() keeps the hiding at no specificity, so any rule frame.css gives those items wins */
+.n1-bar { position: fixed; left: 0; right: 0; top: 0; height: 64px; z-index: 8; padding-top: env(safe-area-inset-top); box-sizing: content-box; }
+.n1-inner { max-width: 1200px; height: 64px; margin: 0 auto; display: flex; align-items: center; gap: 1rem; padding: 0 max(1.5rem, env(safe-area-inset-right)) 0 max(1.5rem, env(safe-area-inset-left)); }
+:where(.n1-inner > :not(.n1-logo)) { display: none; }
+.n1-logo { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .75rem; margin-left: -.75rem; border-radius: 8px; text-decoration: none; font: 700 .8125rem "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; }
+.n1-logo svg { width: 26px; height: 26px; }
+
+/* The bar's color and its line below, as each look paints it (css/frame.css, css/sentinel.css). The look is matched inside :where(), so these rest below
+ * every rule those sheets give the bar (when it turns light as the page scrolls, for one) and only stand in until they arrive */
+:where(:root[data-site-look="providence"]) .n1-bar { background: rgb(242 244 242 / .94); box-shadow: 0 1px 0 rgb(24 39 29 / .12); }
+:where(:root[data-site-look="providence"]) .n1-bar .n1-logo { color: #246F38; }
+:where(:root[data-site-look="desert-of-the-real"]) .n1-bar { background: rgb(15 10 13 / .94); box-shadow: 0 1px 0 rgb(242 244 242 / .12); }
+:where(:root[data-site-look="desert-of-the-real"]) .n1-bar .n1-logo { color: #79CF91; }
+:where(:root[data-site-look="awake"]) .n1-bar { background: rgb(242 244 242 / .8); box-shadow: 0 1px 0 rgb(18 36 26 / .08); }
+:where(:root[data-site-look="awake"]) .n1-bar .n1-logo { color: #035704; }
+:where(:root[data-site-look="plugged"]) .n1-bar { background: rgb(15 10 13 / .8); box-shadow: 0 1px 0 rgb(237 241 237 / .08); }
+:where(:root[data-site-look="plugged"]) .n1-bar .n1-logo { color: #6CFFA8; }
+/* The landing's bar over the rain is the glass one in Matrix, and the light one in Sentinel */
+:where(:root[data-pace="index"][data-site-style="matrix"]) .n1-bar { background: rgb(13 2 8 / .4); box-shadow: 0 1px 0 rgb(108 255 168 / .14); }
+:where(:root[data-pace="index"][data-site-style="matrix"]) .n1-bar .n1-logo { color: #6CFFA8; }
+
+/* The skip link rests above the screen until it is focused (css/frame.css), not in the page as a plain link */
+:where(.skip:not(:focus)) { position: fixed; left: 12px; top: -64px; }

@@ -862,8 +862,11 @@ check("browser", "matrix: the first paint is near-black with the full stylesheet
         await page.addInitScript(([m]) => { try { localStorage.setItem("neon1.style", "matrix"); localStorage.setItem("neon1.mode", m); } catch {} }, [mode]);
         await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
         await page.waitForTimeout(400);
-        const got = await page.evaluate(() => { const c = getComputedStyle(document.documentElement); return { bg: c.backgroundColor, scheme: c.colorScheme, style: document.documentElement.dataset.siteStyle }; });
+        const got = await page.evaluate(() => { const c = getComputedStyle(document.documentElement); const bar = getComputedStyle(document.querySelector(".n1-bar")), skip = document.querySelector(".skip").getBoundingClientRect();
+          return { bg: c.backgroundColor, scheme: c.colorScheme, style: document.documentElement.dataset.siteStyle, barBg: bar.backgroundColor, barH: Math.round(document.querySelector(".n1-bar").getBoundingClientRect().height), skipBottom: Math.round(skip.bottom) }; });
         expect(got.style === "matrix" && got.bg === "rgb(13, 2, 8)" && /dark/.test(got.scheme), `Matrix is not near-black on the first paint with ${what} missing (${mode})`, got);
+        // The bar is its glass self at 64px and the skip link is off screen, before css/frame.css arrives
+        expect(got.barBg === "rgba(13, 2, 8, 0.4)" && got.barH === 64 && got.skipBottom <= 0, `the bar is not right on the first paint with ${what} missing (${mode})`, got);
       } finally { await context.close(); }
     }
   }
