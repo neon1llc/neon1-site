@@ -23,6 +23,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- Fixed: the word strip did not settle centered after a swipe, a drag, or an arrow key (scroll snapping measured the shifted, scaled neighbor boxes): each word is now drawn by a span inside the snapping box, and the box itself never moves. With scripts off the landing no longer scrolls sideways (the strip clips its row and shows "you").
 - Contact is left aligned like the other sections: ways to reach me first as ruled rows (send a message, book a call, email, call or text, outline a project), the facts beside them from 1001px, one fact to a line. The 30-day sentence is left to the free-accounts guide.
 - The gap between the middle word's letters and a neighbor's is the same on both sides for every word by ink, not by box: each word's margin makes up for the side bearings of its first and last letter, read off the drawn letters (so it holds in WebKit and Chromium); the links row's weights are tokens (`--weight-link`, `--weight-link-strong`) shared by every look.
 - The Smaller work and Facing something similar lines under the cases are gone, and the cases no longer fade at the row's edges.

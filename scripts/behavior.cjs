@@ -960,6 +960,80 @@ async function pitchInk(page, sel, x0, x1) {
     return { top: first / k, bottom: (last + 1) / k };
   }, [blank, one, y0, y1, x0, x1]);
 }
+// The ink of one strip word, left and right, with the strip's fade and the other words hidden: where its letters start and end across the screen
+async function wordInk(page, index, width) {
+  const shot = async (show) => (await page.evaluate(([show]) => {
+    document.querySelectorAll(".hero-pane .brand, .pf-lead, .pf-strip, .pitch-links, #pitchAskWrap").forEach((e) => { e.style.visibility = "hidden"; });
+    document.querySelectorAll(".pf-w").forEach((e, i) => { e.style.visibility = i === show ? "visible" : "hidden"; e.firstChild.style.opacity = "1"; });
+  }, [show]), (await page.screenshot()).toString("base64"));
+  const blank = await shot(-1), one = await shot(index);
+  const y = await page.evaluate(() => { const r = document.getElementById("pfStrip").getBoundingClientRect(); return [r.top, r.bottom]; });
+  return page.evaluate(async ([a, b, y0, y1, w]) => {
+    const dec = async (x) => { const img = await createImageBitmap(new Blob([Uint8Array.from(atob(x), (c) => c.charCodeAt(0))], { type: "image/png" })); const c = new OffscreenCanvas(img.width, img.height), g = c.getContext("2d"); g.drawImage(img, 0, 0); return { w: img.width, d: g.getImageData(0, 0, img.width, img.height).data }; };
+    const A = await dec(a), B = await dec(b), k = A.w / innerWidth;
+    let l = -1, r = -1;
+    for (let x = 0; x < Math.floor(w * k); x++) {
+      let hit = false;
+      for (let y = Math.floor(y0 * k); y < Math.floor(y1 * k) && !hit; y++) { const i = (y * A.w + x) * 4; hit = Math.abs(A.d[i] - B.d[i]) + Math.abs(A.d[i + 1] - B.d[i + 1]) + Math.abs(A.d[i + 2] - B.d[i + 2]) > 150; }
+      if (hit) { if (l < 0) l = x; r = x; }
+    }
+    return l < 0 ? null : { l: l / k, r: (r + 1) / k };
+  }, [blank, one, y[0], y[1], width]);
+}
+// With scripts off nothing sets the look, so the first screen's rules for the strip do not apply; the page must still fit the screen (the words are one long row) and show "you"
+check("browser", "home: with scripts off the landing fits the screen at 320, 390 and 1440 and the line reads engineering for you", async () => {
+  for (const [width, height] of [[320, 568], [390, 844], [1440, 900]]) {
+    const { page, context } = await open({ viewport: { width, height }, javaScriptEnabled: false });
+    try {
+      await page.waitForLoadState("load");
+      const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, bw: document.body.scrollWidth, iw: innerWidth, words: [...document.querySelectorAll(".pitch-for .pf-w")].filter((w) => w.getBoundingClientRect().width > 0).map((w) => w.textContent.trim()) }));
+      expect(m.sw <= m.iw && m.bw <= m.iw, `${width}: scripts off, the page is ${m.sw}px wide in a ${m.iw}px screen`, m);
+      expect(m.words.length === 1 && m.words[0] === "you", `${width}: scripts off, the line shows only "you"`, m);
+    } finally { await context.close(); }
+  }
+});
+
+check("browser", "home: the strip's gaps either side of the middle word are the same by ink for every word (1px), and a key press settles it centered with motion on (phone and wide)", async () => {
+  for (const [width, height, touch] of [[390, 844, true], [1440, 900, false]]) {
+    const { page, context, errors } = await open({ viewport: { width, height }, deviceScaleFactor: 4, hasTouch: touch, isMobile: touch, reducedMotion: "reduce", init: () => { try { localStorage.setItem("neon1.style", "sentinel"); } catch {} } });
+    try {
+      await page.waitForLoadState("load");
+      await page.waitForTimeout(600);
+      await page.evaluate(() => { for (const e of document.querySelectorAll("*")) if (!e.closest(".n1-bar") && getComputedStyle(e).position === "fixed") e.style.visibility = "hidden"; });
+      await page.focus("#pfStrip");
+      const mid = () => page.evaluate(() => { const s = document.getElementById("pfStrip"), r = s.getBoundingClientRect(), c = r.left + r.width / 2, ws = [...s.querySelectorAll(".pf-w")]; let b = null; ws.forEach((w, i) => { const q = w.getBoundingClientRect(), d = Math.abs(q.left + q.width / 2 - c); if (!b || d < b.d) b = { d, i, t: w.textContent.trim() }; }); return b; });
+      const seen = new Set();
+      for (let k = 0; k < 8; k++) {
+        const cur = await mid();
+        seen.add(cur.t);
+        const [left, me, right] = [await wordInk(page, cur.i - 1, width), await wordInk(page, cur.i, width), await wordInk(page, cur.i + 1, width)];
+        const gl = me.l - left.r, gr = right.l - me.r;
+        expect(Math.abs(gl - gr) <= 1, `${width}: around "${cur.t}" the gap is ${gl.toFixed(2)}px on the left and ${gr.toFixed(2)}px on the right (tolerance 1px)`, { gl, gr });
+        await page.evaluate(() => { document.querySelectorAll(".hero-pane .brand, .pf-lead, .pf-strip, .pitch-links, #pitchAskWrap, .pf-w").forEach((e) => { e.style.visibility = ""; }); });
+        await page.focus("#pfStrip");
+        await page.keyboard.press("ArrowRight");
+        await page.waitForTimeout(250);
+      }
+      expect(seen.size === 8, `${width}: every word was the middle word`, [...seen]);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+    // with motion on, a press of a key (and a swipe's end) settles the next word centered, as it does without
+    const m = await open({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: "no-preference", init: () => { try { localStorage.setItem("neon1.style", "sentinel"); } catch {} } });
+    try {
+      await m.page.waitForLoadState("load");
+      await m.page.waitForTimeout(500);
+      await m.page.focus("#pfStrip");
+      const off = () => m.page.evaluate(() => { const s = document.getElementById("pfStrip"), r = s.getBoundingClientRect(), c = r.left + r.width / 2; let b = 1e9; for (const w of s.querySelectorAll(".pf-w")) { const q = w.getBoundingClientRect(); b = Math.min(b, Math.abs(q.left + q.width / 2 - c)); } return b; });
+      for (const key of ["ArrowRight", "ArrowRight", "ArrowLeft"]) {
+        await m.page.keyboard.press(key);
+        await m.page.waitForTimeout(850);
+        const o = await off();
+        expect(o < 1, `${width}: after ${key} with motion the nearest word is ${o.toFixed(2)}px off the middle, not centered`, o);
+      }
+    } finally { await m.context.close(); }
+  }
+});
+
 check("browser", "home: Sentinel's pitch has one room between its parts by ink: neon1 to engineering for, strip to links, strip to box, box to links (320 to 1440, box closed and open)", async () => {
   for (const [width, height, touch] of [[320, 568, true], [390, 844, true], [430, 932, true], [1024, 768, false], [1440, 900, false]]) {
     for (const isOpen of [false, true]) {

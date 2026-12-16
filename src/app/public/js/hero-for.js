@@ -9,6 +9,7 @@
   const track = strip.querySelector(".pf-track"), lead = line.querySelector(".pf-lead");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const base = [...track.children], N = base.length, last = N - 1;
+  base.forEach((w) => { const t = document.createElement("span"); t.className = "pf-t"; t.textContent = w.textContent; w.textContent = ""; w.appendChild(t); });
   // The words three times over: scrolling rests in the middle copy and is moved back to it from the others, so the row has no end
   for (let k = 0; k < 2; k++) base.forEach((w) => track.appendChild(w.cloneNode(true)));
   const items = [...track.children];
@@ -35,8 +36,8 @@
       // word. A scaled word shrinks about its own middle, which would leave its near edge away from the middle word by the part it lost: it is moved in by that part, so the near edges stay where the boxes put them
       const ease = (x) => x * x * (3 - 2 * x);
       const t = ease(Math.min(1, off / reach)), sc = 1 - (1 - small) * t, mid_ = w.offsetLeft + w.offsetWidth / 2;
-      w.style.transform = `translateX(${((mid_ < c ? 1 : -1) * (1 - sc) * w.offsetWidth / 2).toFixed(2)}px) scale(${sc.toFixed(4)})`;
-      w.style.opacity = String(+(1 - 0.8 * ease(Math.min(1, off / half))).toFixed(3));
+      w.firstChild.style.transform = `translateX(${((mid_ < c ? 1 : -1) * (1 - sc) * w.offsetWidth / 2).toFixed(2)}px) scale(${sc.toFixed(4)})`;
+      w.firstChild.style.opacity = String(+(1 - 0.8 * ease(Math.min(1, off / half))).toFixed(3));
     }
   };
   let raf = 0;

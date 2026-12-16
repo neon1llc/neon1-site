@@ -164,8 +164,13 @@
 :root[data-site-style="sentinel"] .pitch-for.on .pf-strip { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%); }
 :root[data-site-style="sentinel"] .pf-strip.dragging { cursor: grabbing; scroll-snap-type: none; }
 :root[data-site-style="sentinel"] .pitch-for:has(.pf-strip:focus-visible) { outline: 2px solid var(--brand); outline-offset: 6px; border-radius: 6px; }
+/* Without a script nothing says which look it is, so the rules above do not apply: the line still stays inside the screen. The words are one long row, so the strip clips it, and until the script turns the strip on (.on) only "you" is shown */
+.pitch-for .pf-strip { max-width: 100%; overflow: hidden; }
+.pitch-for:not(.on) .pf-w:not(.pf-you) { display: none; }
 :root[data-site-style="sentinel"] .pf-track { position: relative; display: flex; width: max-content; }
-:root[data-site-style="sentinel"] .pf-w { flex: none; box-sizing: content-box; padding-inline: .35em; white-space: nowrap; scroll-snap-align: center; transform-origin: 50% .91em; }
+:root[data-site-style="sentinel"] .pf-w { flex: none; box-sizing: content-box; padding-inline: .35em; white-space: nowrap; scroll-snap-align: center; }
+/* The word is drawn by a span inside the snapping box: the box does not move or scale (scroll snapping measures a box after its transform, so a scaled or shifted box would settle off center), the span does */
+:root[data-site-style="sentinel"] .pf-t { display: block; transform-origin: 50% .91em; }
 /* Where the browser trims a line's empty space, every box in the pitch ends on its letters, so the room between two parts is the same ink-to-ink in every engine (which round a font's line metrics
  * differently): the wordmark's box ends at its baseline, "engineering for" starts at its ascender (.747em of Figtree, where the cap height is .700em), the strip's words span the cap height to the baseline
  * and the strip's box adds the line's own descender below (.200em, for "p", "y", "g"), whatever word is in the middle, and the links start at their ascender (above). --gap sits between each of them */
@@ -177,7 +182,7 @@
   :root[data-site-style="sentinel"] .pitch-for.inline .pf-strip { margin-top: calc(.747 * var(--f) - .91 * var(--L)); }
   :root[data-site-style="sentinel"] .pf-strip { padding-block: calc(.21 * var(--L)) calc(.2 * var(--L)); }
   :root[data-site-style="sentinel"] .pitch-for:not(.inline) .pf-strip { margin-top: calc(var(--gap) - .163 * var(--L)); } /* "engineering for" to the strip's tallest letters is the same --gap */
-  :root[data-site-style="sentinel"] .pf-w { text-box: trim-both cap alphabetic; transform-origin: 50% .7em; }
+  :root[data-site-style="sentinel"] .pf-t { text-box: trim-both cap alphabetic; transform-origin: 50% .7em; }
 }
 /* Without the script only "you" shows, in brand green; with it every word does, the middle one black (js/hero-for.js sets each word's size and fade) */
 :root[data-site-style="sentinel"] .pitch-for:not(.on) .pf-w:not(.pf-you) { display: none; }
