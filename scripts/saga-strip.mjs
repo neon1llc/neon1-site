@@ -3,7 +3,8 @@
 // was there before neon1 LLC was formed, green is the work since, as in the landing's drawings (DESIGN.md, Depth). Marks that would touch
 // stack upward. Every size is an svg attribute, since the page's policy allows no inline style, and the words (the label and the years) are
 // HTML laid out on the same percentages, so they stay 12px however narrow the strip is drawn. Nothing waits on a script. Assistive
-// technology gets one image with the text alternative; the marks stay out of the tab order, since the list below says the same.
+// technology gets one image (an empty element carrying the text alternative) and the whole svg is hidden from it: axe's nested-interactive
+// flags links inside an image or a hidden group even at tabindex -1, and the list below says the same as the marks.
 
 import { esc } from "./knowledge-lib.mjs"
 
@@ -104,8 +105,9 @@ export function sagaStrip(placed, { origin, end, alt }) {
   const yearRow = years.map((y, i) => `<span class="kc-yr">${y.y}</span>${i < years.length - 1 ? gap(pct(years[i + 1].x - y.x)) : ""}`).join("")
   const flagRule = `<path class="kc-formed-rule" d="M${f(formed.x0)} ${TOP}V${H - BASE}"/>`
   return `<figure class="kc-strip">
+<span class="kc-sr" role="img" aria-label="${esc(alt)}"></span>
 <div class="kc-strip-flag" aria-hidden="true">${gap(pct(formed.x0))}<span>neon1 LLC formed</span></div>
-<svg class="kc-strip-svg" viewBox="0 0 ${f(W)} ${H}" role="img" aria-label="${esc(alt)}">${ticks.join("")}<path class="kc-baseline" d="M0 ${H - 1}H${f(W)}"/>${flagRule}${shapes.join("")}</svg>
+<svg class="kc-strip-svg" viewBox="0 0 ${f(W)} ${H}" aria-hidden="true">${ticks.join("")}<path class="kc-baseline" d="M0 ${H - 1}H${f(W)}"/>${flagRule}${shapes.join("")}</svg>
 <div class="kc-strip-years" aria-hidden="true">${yearRow}</div>
 </figure>`
 }
