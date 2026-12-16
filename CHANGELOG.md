@@ -6,6 +6,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Added
 - Each client case leads with its result, drawn to scale (from the corpus's `figure` fields), in two columns from 641px and a sideways row with arrows and dots on a phone; the card shows only needs and execute, and the opened study ends with Ask about something similar.
+- On a Knowledge Center or blog page Neo's first starting question is about that page: "What should I know about" its title, or "What was done in" for a case study.
 - The Sentinel first screen says "engineering for" and a word that turns through small businesses, teams, offices, teachers, students, parents, and families, ending on "you", where a line opens to say what you need and stays open. Enter takes it to the contact form's message in one history step. Email, schedule, and portal sit in one row under it, and the Book a call button is gone.
 - Under the four client cases, an other work list names community education and the work before neon1, each row a title with its dates and kind, and opens its Knowledge Center case study. The rows come from the corpus (`corpus:other-work`).
 - Knowledge Center forms and templates are their printed pages, on the page: the letterhead, footers, and page breaks of the PDF, scaled to the screen and zoomable. Write on any of it, the title and dates included, format it, and add or remove headings, list and checklist items, fields, tables, rows, and columns; the pages reflow as you write. A draft stays in the browser. Save as PDF saves exactly those pages, through the browser's own Save as PDF, so nothing leaves the device. Preview shows them without the editing marks; Blank PDF stays a click away.
@@ -78,6 +79,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Fixed
 - A stray brace in css/frame.css had dropped the light surface's colors, so Matrix in light mode showed pale green text on a pale page. `make static` now fails on a stylesheet with an unpaired brace.
+- Every control in Neo's window, its tabs, tools, and the bug and feedback links included, has a 44 by 44 pixel tap area on a phone with nothing moved, and its corners sit on the 8 and 10 pixel steps.
 - Switching to the business look from Matrix with the page open no longer leaves the word strip clipped to one word: the strip is measured again when it is shown (and when a page comes back from the back-forward cache) and starts over with the box shut; the browser bar's tag is replaced on every switch so the tint follows.
 - On a phone, Neo's round button slides below the screen edge while any page scrolls down and comes back on scroll up or near the top, so it no longer covers the words being read. It holds still while Neo is open, a badge shows, or it has keyboard focus. The form pages' own version of this is now this one.
 - The footer's divider, theme choice, and report bug and feedback links end on the bar's inner right edge, like the rest of the footer (they ended 24 to 98px past it on a wide desktop), and the divider starts at the left edge.

@@ -160,8 +160,10 @@ function render(target, text) {
  * Mount Neo. `light` says whether the page around it is in its light ("awake") look; it's
  * checked on scroll and whenever an element in `watch` changes, so Neo follows the page.
  * `className` lets a host page place the window; "n1chat-right" anchors it bottom-right.
+ * `suggest` is a list that replaces the first starting questions (a page's own, as js/neo.js asks); an empty
+ * or too long one keeps the default at its place.
  */
-export function chat({ root = document.body, endpoint = ENDPOINT, className = "", light = () => false, watch = [] } = {}) {
+export function chat({ root = document.body, endpoint = ENDPOINT, className = "", light = () => false, watch = [], suggest = [] } = {}) {
   // Answered turns only, as whole question and answer pairs, each already within the contract
   const history = [];
 
@@ -193,7 +195,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
 
   // Suggested questions, shown until the first question is asked
   const chips = el("div", "n1chat-chips");
-  for (const q of SUGGESTIONS) {
+  const starts = SUGGESTIONS.map((q, i) => (typeof suggest[i] === "string" && suggest[i].trim() && suggest[i].trim().length <= LIMITS.chars ? suggest[i].trim() : q));
+  for (const q of starts) {
     const chip = el("button", "n1chat-chip", q, { type: "button" });
     chip.addEventListener("click", () => ask(q));
     chips.append(chip);

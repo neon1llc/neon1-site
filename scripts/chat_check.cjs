@@ -554,9 +554,47 @@ let base;
     await ctx.close();
   });
 
+  // A document page asks about itself first; every other page, and 1NEON, keeps the four standard questions
+  await check("on a document page the first starting question is about the page, from its h1 and its breadcrumb; other pages keep the four", async () => {
+    const doc = (section, title) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>doc</title>
+<link rel="stylesheet" href="/shared/neon1.css"><link rel="stylesheet" href="/shared/chat.css"><style>:root{--glass-r:8px}body{margin:0;min-height:100vh}</style></head>
+<body>${section ? `<nav class="kc-crumbs" aria-label="Breadcrumb"><a href="/knowledge/">Knowledge center</a><span aria-hidden="true">/</span><a href="/knowledge/x/">${section}</a></nav>` : ""}<h1 style="overflow-wrap:anywhere">${title}</h1><script type="module" src="/js/neo.js"></script></body></html>`;
+    const pages = {
+      "/g.html": doc("Guides", "Backups you can trust"),
+      "/c.html": doc("Case studies", "Permission-aware document assistant"),
+      "/h.html": doc("", "Knowledge center"),
+      "/long.html": doc("Guides", "L".repeat(1250)),
+    };
+    const chips = async (browser, url, width = 390) => {
+      const ctx = await browser.newContext({ viewport: { width, height: 800 }, hasTouch: true, isMobile: true });
+      const page = await ctx.newPage();
+      for (const [u, body] of Object.entries(pages)) await page.route(`**${u}`, (r) => r.fulfill({ contentType: "text/html", body }));
+      stub(page);
+      await page.goto(`${base}${url}`);
+      await page.waitForSelector(sel.launch);
+      await open(page);
+      const out = await page.$$eval(".n1chat-chip", (c) => c.map((x) => x.textContent));
+      const lines = await page.$eval(".n1chat-chip", (c) => { const r = document.createRange(); r.selectNodeContents(c); return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size; });
+      await ctx.close();
+      return { out, lines };
+    };
+    const rest = ["How does a project work?", "What is 1NEON?", "When are you available?"];
+    assert.deepEqual((await chips(browser, "/g.html")).out, ["What should I know about Backups you can trust?", ...rest]);
+    const c320 = await chips(browser, "/c.html", 320);
+    assert.deepEqual(c320.out, ["What was done in Permission-aware document assistant?", ...rest]);
+    assert.ok(c320.lines <= 2, `the page question wraps to ${c320.lines} lines at 320px`);
+    assert.deepEqual((await chips(browser, "/h.html")).out, ["What does neon1 do?", ...rest]);
+    assert.deepEqual((await chips(browser, "/long.html")).out, ["What does neon1 do?", ...rest]);
+    // 1NEON mounts the window without suggestions
+    const { ctx, page } = await portal(browser);
+    await open(page);
+    assert.deepEqual(await page.$$eval(".n1chat-chip", (c) => c.map((x) => x.textContent)), ["What does neon1 do?", ...rest]);
+    await ctx.close();
+  });
+
   // Every control in the window is 44 by 44 on a phone, by its own box or an invisible one, and no two areas overlap
   await check("on a phone every control in Neo, tabs and a host's small buttons included, has a 44 by 44 hit area that no neighbor shares", async () => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
     const page = await ctx.newPage();
     await page.route("**/portal.html", (r) => r.fulfill({ contentType: "text/html", body: PORTAL }));
     stub(page);
@@ -565,7 +603,7 @@ let base;
     await page.evaluate(() => {
       const tab = window.widget.addTab({ id: "pradeep", label: "neon1", hint: "Replies by email", launcher: { aria: "Ask" } });
       // What 1NEON puts in its tab: small edit buttons side by side, and a row that is a button
-      tab.el.innerHTML = '<div style="display:flex;gap:24px;padding:8px"><button type="button">edit</button><button type="button" style="padding:0;width:21px;height:21px">x</button></div><button type="button" style="display:block;width:100%;height:38.7px;margin-top:8px">talk row</button>';
+      tab.el.innerHTML = '<div style="display:flex;gap:24px;padding:8px"><button type="button">edit</button><button type="button" style="padding:0;width:21px;height:21px">x</button></div><button type="button" style="display:block;width:100%;height:38.7px;margin-top:16px;box-sizing:border-box">talk row</button>';
     });
     await open(page);
     const measure = () => page.evaluate(() => {
@@ -577,7 +615,7 @@ let base;
         const r = e.getBoundingClientRect(), W = Math.max(r.width, 44), H = Math.max(r.height, 44), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         const grown = r.width < 44 || r.height < 44;
         const pts = grown ? [[cx - W / 2 + 1, cy - H / 2 + 1], [cx + W / 2 - 1, cy - H / 2 + 1], [cx - W / 2 + 1, cy + H / 2 - 1], [cx + W / 2 - 1, cy + H / 2 - 1]] : [[cx, cy]];
-        for (const [x, y] of pts) { const t = document.elementFromPoint(x, y); if (!(t && (t === e || e.contains(t)))) bad.push(`${e.className || e.tagName} ${e.textContent.trim().slice(0, 12)} at ${Math.round(x)},${Math.round(y)}`); }
+        for (const [x, y] of pts) { const t = document.elementFromPoint(x, y); if (!(t && (t === e || e.contains(t)))) bad.push(`${e.className || e.tagName} ${e.textContent.trim().slice(0, 12)} at ${Math.round(x)},${Math.round(y)} hits ${t && (t.className || t.tagName)} (box ${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}x${Math.round(r.height)})`); }
         boxes.push({ n: `${e.className || e.tagName} ${e.textContent.trim().slice(0, 12)}`, l: cx - W / 2, r: cx + W / 2, t: cy - H / 2, b: cy + H / 2 });
       }
       const overlaps = [];

@@ -74,7 +74,7 @@
 .n1chat-chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
 .n1chat-chips[hidden] { display: none; }
 .n1chat-chip { font: var(--fs-xs) var(--sans); color: var(--accent); background: transparent; border: 1px solid var(--line);
-  border-radius: var(--r-pill, 99px); padding: var(--sp-1) var(--sp-2); cursor: pointer; text-align: left; }
+  border-radius: var(--r-pill, 99px); padding: var(--sp-1) var(--sp-2); cursor: pointer; text-align: left; max-width: 100%; text-wrap: balance; overflow-wrap: anywhere; }
 .n1chat-chip:hover { background: var(--you); }
 
 /* Three dots while Neo writes */
