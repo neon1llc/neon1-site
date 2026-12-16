@@ -140,7 +140,24 @@ export function staticChecks(html) {
 }
 
 export function pageBody(doc, corpus) {
-  return bindExtArrows(staticChecks(classifyLinks(relink(formFields(singleH1(doc.html, doc.title)), doc, corpus))))
+  return labelCells(bindExtArrows(staticChecks(classifyLinks(relink(formFields(singleH1(doc.html, doc.title)), doc, corpus)))))
+}
+
+// A table of three or more columns stacks each row on a phone (css/knowledge.css): the first cell is the row's title and every other
+// cell carries its column's name, written here since a stylesheet cannot read it. Comparison tables draw their own phone layout
+export function labelCells(html) {
+  return html.replace(/<table(?![^>]*\bcompare\b)[^>]*>[\s\S]*?<\/table>/g, (table) => {
+    const head = /<thead[^>]*>([\s\S]*?)<\/thead>/.exec(table)
+    if (!head) return table
+    const heads = [...head[1].matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)]
+      .map((m) => m[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/\s+/g, " ").trim())
+    if (heads.length < 3) return table
+    return table.replace(/<tr\b[^>]*>[\s\S]*?<\/tr>/g, (row) => {
+      if (/<th\b/.test(row)) return row
+      let i = -1
+      return row.replace(/<td\b([^>]*)>/g, (whole, attrs) => (++i > 0 && heads[i] ? `<td${attrs} data-label="${esc(heads[i])}">` : whole))
+    })
+  })
 }
 
 // Counts and the PDF claim, read from the documents so no sentence can say more than the manifest does

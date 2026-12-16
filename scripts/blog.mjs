@@ -10,7 +10,7 @@
 
 import { readFileSync } from "node:fs"
 import { join, posix } from "node:path"
-import { load, slugOf, singleH1, classifyLinks, bindExtArrows, staticChecks, esc, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
+import { load, slugOf, singleH1, classifyLinks, bindExtArrows, staticChecks, labelCells, esc, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
 import { homeFrame, page as page_, ORG, WEBSITE, AUTHOR, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
@@ -63,7 +63,7 @@ function relink(html, doc, { absolute = false } = {}) {
     return `href="${url}${hash ? `#${hash}` : ""}"`
   })
 }
-const bodyOf = (p) => bindExtArrows(staticChecks(classifyLinks(relink(singleH1(p.html, p.title), p))))
+const bodyOf = (p) => labelCells(bindExtArrows(staticChecks(classifyLinks(relink(singleH1(p.html, p.title), p)))))
 // The short version's sentences, linked the same way as the text
 const shortOf = (p) => (p.shortHtml ?? []).map((h) => bindExtArrows(classifyLinks(relink(h, p))))
 // The same sentences as plain text, for structured data (a jump to one of the post's own sections is left out)
