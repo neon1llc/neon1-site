@@ -118,6 +118,8 @@ The phone and tablet menu (the overlay at 1040px and under) is a column of separ
 
 Palette: a card is a vertical gradient from `--card-top` to `--card-bottom` (lit at the top), a 1px border in the brand color at .28 (full on hover and focus), and the deep shadow `--lift-deep` (a contact shadow and a long one, in `--deep-shadow-rgb`; pure black on dark looks). Matrix is always off-black with the rain's green (`--neon` text, `--mark` chevrons), whatever the mode, because the menu sits over the rain: the light mode's `--surface` is white, and the menu once read it. Sentinel uses its own surface and ink, the accent on hover and focus. Text holds 4.5:1 and icons 3:1 over both ends of the gradient in rest, hover, focus and current (measured from rendered pixels: labels 14 to 15.5 at rest, 5.9 to 17 on hover or focus). `--card-top`, `--card-bottom`, `--lift-deep` and `--deep-shadow-rgb` are the only additions to the scale.
 
+Between the groups (the section links, the places elsewhere on neon1, booking a call) sits a line 2px thick (`--sp-0`) in the theme's accent at .7 (`--brand-rgb`: Sentinel green, Matrix neon), as wide as the cards' outer edges and centered in the 16px gap. It is a `::before` on each group's first card, so it adds no layout and the cards stay where they were; it measures 3.4:1 against the Sentinel light scrim, 5.4 to 7.9 on the others.
+
 Prior art studied: the concept boards of 2026-12-15 (a stack of separate cards from the top right corner, a floating panel, and panes turning up out of a blurred scrim); only the first was kept.
 
 ## What this was built from

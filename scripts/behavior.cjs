@@ -1867,6 +1867,16 @@ for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matr
       expect(m.out === 0, "a card leaves the screen sideways", m);
       expect(m.labels, "a label shows outside its card", m);
       expect(m.minOpacity === 1, "a card did not end fully opaque", m.minOpacity);
+      // The rule between the groups: on the first card of each later group, as wide as the cards (the 1px borders included), 2px (--sp-0) thick, centered in the 16px gap, in the theme's accent
+      const rule = await page.evaluate(() => [...document.querySelectorAll("#menu li.m-first, #menu li.m-split")].map((li) => {
+        const cs = getComputedStyle(li, "::before"), r = li.getBoundingClientRect(), prev = li.previousElementSibling.getBoundingClientRect(), br = parseFloat(getComputedStyle(li).borderTopWidth);
+        const top = parseFloat(cs.top), h = parseFloat(cs.height), w = parseFloat(cs.width);
+        // The pseudo-element's box in page space: the padding box starts one border in
+        const boxTop = r.top + br + top, boxLeft = r.left + br + parseFloat(cs.left);
+        return { content: cs.content, pos: cs.position, h, w: Math.round(w * 100) / 100, cardW: Math.round(r.width * 100) / 100, leftEdge: Math.round((boxLeft - r.left) * 100) / 100, centerOffset: Math.round(((boxTop + h / 2) - (prev.bottom + r.top) / 2) * 100) / 100, bg: cs.backgroundColor };
+      }));
+      expect(rule.length === 2, "the menu does not have two group rules", rule);
+      expect(rule.every((x) => x.content !== "none" && x.pos === "absolute" && x.h === 2 && x.w === x.cardW && x.leftEdge === 0 && x.centerOffset === 0), "a group rule is not 2px, card-wide and centered in its gap", rule);
       if (style === "matrix") expect(m.ratioLight < 0.05, "a Matrix card is not off-black (the light surface leaked in)", { top: m.top, bottom: m.bottom });
       expect(m.rows.every((r) => r.text >= 4.5), "a label is under 4.5:1 at rest", m.rows.map((r) => r.text));
       expect(m.rows.every((r) => [r.pr, r.arr, r.mp].every((v) => v === null || v >= 3)), "an icon is under 3:1 at rest", m.rows);

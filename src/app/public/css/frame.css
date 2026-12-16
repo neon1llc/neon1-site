@@ -307,7 +307,10 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .menu li:nth-child(1) { --i: 1; } .menu li:nth-child(2) { --i: 2; } .menu li:nth-child(3) { --i: 3; } .menu li:nth-child(4) { --i: 4; } .menu li:nth-child(5) { --i: 5; }
 .menu li:nth-child(6) { --i: 6; } .menu li:nth-child(7) { --i: 7; } .menu li:nth-child(8) { --i: 8; } .menu li:nth-child(9) { --i: 9; }
 .menu li:nth-child(even) { --angle: -6deg; }
-.menu .m-first, .menu .m-split { margin-top: var(--sp-2); }
+.menu .m-first, .menu .m-split { margin-top: var(--sp-2); position: relative; }
+/* A rule in the theme's accent (Sentinel green, Matrix neon) between the groups, as wide as the cards and centered in the two-step gap: drawn on the
+ * first card of the next group, above it, so it adds no layout and no card moves. The -1px insets, and the 1px in the top offset, reach the card's outer edges past its 1px border (an absolute box sits in the padding box) */
+.menu .m-first::before, .menu .m-split::before { content: ""; position: absolute; inset-inline: -1px; inset-block-start: calc(-1 * var(--sp-2) - var(--sp-0) / 2 - 1px); block-size: var(--sp-0); background: rgb(var(--brand-rgb) / .7); pointer-events: none; }
 @keyframes menu-in { from { opacity: 0; } }
 @keyframes menu-out { to { opacity: 0; } }
 @keyframes menu-stack { from { opacity: 0; transform: translateY(-22px) rotate(var(--angle, 6deg)); } }
