@@ -1,4 +1,4 @@
-// scripts/menu-style.test.cjs - The phone menu's dev-only motion switch is off on neon1.tech and every other host but dev and local runs.
+// scripts/menu-style.test.cjs - The menu's dev-only style switch is off on neon1.tech and every other host but dev and local runs.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,12 +14,12 @@ test('the switch is on for the dev host and local runs', () => {
   for (const host of ['dev.neon1.tech', 'localhost', '127.0.0.1', 'a.localhost']) assert.equal(menuSwitchAllowed(host), true, host);
 });
 
-test('the live site always draws, whatever the address says', () => {
-  assert.equal(chooseMenuStyle(false, '?menu=curtain', 'plain'), 'draw');
+test('the live site always stacks, whatever the address says', () => {
+  assert.equal(chooseMenuStyle(false, '?menu=depth', 'settle'), 'stack');
 });
 
-test('the address wins, then the tab, then Draw', () => {
-  assert.equal(chooseMenuStyle(true, '?menu=plain', 'curtain'), 'plain');
-  assert.equal(chooseMenuStyle(true, '', 'curtain'), 'curtain');
-  assert.equal(chooseMenuStyle(true, '?menu=nope', 'bad'), 'draw');
+test('the address wins, then the tab, then Stack', () => {
+  assert.equal(chooseMenuStyle(true, '?menu=settle', 'depth'), 'settle');
+  assert.equal(chooseMenuStyle(true, '', 'depth'), 'depth');
+  assert.equal(chooseMenuStyle(true, '?menu=nope', 'bad'), 'stack');
 });

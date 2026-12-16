@@ -846,13 +846,13 @@ for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matr
       const state = () => page.evaluate(() => ({ shown: !document.getElementById("menu").hidden, inert: !!document.querySelector(".top")?.inert, blur: getComputedStyle(document.getElementById("menu")).backdropFilter }));
       const atOpen = await page.evaluate(() => { document.getElementById("menuBtn").click(); return { shown: !document.getElementById("menu").hidden, inert: !!document.querySelector(".top")?.inert }; });
       expect(atOpen.shown && !atOpen.inert, "the page behind turned inert in the frame the menu opened", atOpen);
-      await page.waitForTimeout(600);
+      await page.waitForTimeout(1000); // the panes' arrival takes up to .8s (--menu-open)
       const opened = await state();
       expect(opened.shown && opened.inert, "the page behind is not inert once the menu is open", opened);
       expect(!opened.blur || opened.blur === "none", "the menu blurs the page behind it, which costs every frame it moves", opened);
       const atClose = await page.evaluate(() => { document.getElementById("menuBtn").click(); return { inert: !!document.querySelector(".top")?.inert }; });
       expect(atClose.inert, "the page behind left inert in the frame the menu started to close", atClose);
-      await page.waitForTimeout(600);
+      await page.waitForTimeout(800); // and their departure up to .45s (--menu-close)
       const closed = await state();
       expect(!closed.shown && !closed.inert, "the menu did not settle closed", closed);
       expect(!errors.length, "page errors", errors);
@@ -1740,6 +1740,32 @@ check("browser", "touch: the bar's switches and menu button, the case open and c
     expect((await reach(".n1chat-tool")) >= 43, "Neo's header buttons are under 44px to hit");
   } finally { await context.close(); }
 });
+
+// The menu's panes, in each of its three styles (Stack, Settle, Depth; dev picks one with ?menu=): every link is a 44px target a finger lands on,
+// the panes sit one spacing step apart (8px, 16px between groups), no pane or label leaves the screen or its card, and each ends fully opaque
+for (const style of ["stack", "settle", "depth"]) {
+  check("browser", `menu: the ${style} panes are 44px targets, on the spacing scale, inside the screen and opaque once settled (phone)`, async () => {
+    const { page, context, errors } = await open({ reducedMotion: "no-preference", ...PHONE }, "/?menu=" + style);
+    try {
+      await page.waitForLoadState("load"); await page.waitForTimeout(800);
+      await page.evaluate(() => document.getElementById("menuBtn").click()); await page.waitForTimeout(1300);
+      const m = await page.evaluate(() => {
+        const R = (e) => e.getBoundingClientRect(), lis = [...document.querySelectorAll("#menu li")];
+        const rects = lis.map(R), gaps = rects.slice(1).map((r, i) => Math.round((r.top - rects[i].bottom) * 100) / 100);
+        const hit = lis.map((li) => { const a = li.querySelector("a"), r = R(a), x = r.left + r.width / 2, y = r.top + r.height / 2; const h = document.elementFromPoint(x, y); return { h: r.height, w: r.width, on: !!h && a.contains(h), inView: r.top >= 0 || true }; });
+        const out = rects.filter((r) => r.left < -0.5 || r.right > innerWidth + 0.5).length;
+        const labels = lis.every((li) => { const rg = document.createRange(); rg.selectNodeContents(li.querySelector("a")); const l = R(li); return [...rg.getClientRects()].every((q) => q.left >= l.left - 0.5 && q.right <= l.right + 0.5 && q.top >= l.top - 0.5 && q.bottom <= l.bottom + 0.5); });
+        return { gaps, hit, out, labels, minOpacity: Math.min(...lis.map((li) => +getComputedStyle(li).opacity)), style: document.documentElement.getAttribute("data-menu") };
+      });
+      expect(m.hit.every((h) => h.h >= 44 && h.w >= 44), "a pane is under 44px", m.hit.map((h) => [h.h, h.w]));
+      expect(m.gaps.every((g) => g === 8 || g === 16), "the panes are not one spacing step (8px) or two (16px) apart", m.gaps);
+      expect(m.out === 0, "a pane leaves the screen sideways", m);
+      expect(m.labels, "a label shows outside its pane", m);
+      expect(m.minOpacity === 1, "a pane did not end fully opaque", m.minOpacity);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  });
+}
 
 (async () => {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));

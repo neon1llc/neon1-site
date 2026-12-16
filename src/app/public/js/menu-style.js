@@ -1,8 +1,8 @@
-// src/app/public/js/menu-style.js - Dev only: try the phone menu's other ways of opening (Plain, Curtain) beside the default, Draw.
-// ?menu=plain|curtain|draw sets it and is kept in this browser (localStorage and sessionStorage), so a sign-in redirect or a new tab keeps it. Only the dev host and local runs honour it; on any other host
-// (neon1.tech included) the choice is ignored and cleared, so the live site always draws.
+// src/app/public/js/menu-style.js - Dev only: try the menu's other ways of opening (Settle, Depth) beside the default, Stack.
+// ?menu=stack|settle|depth sets it and is kept in this browser (localStorage and sessionStorage), so a sign-in redirect or a new tab keeps it. Only the dev host and local runs honour it; on any other host
+// (neon1.tech included) the choice is ignored and cleared, so the live site always stacks.
 
-export const MENU_STYLES = ["draw", "plain", "curtain"];
+export const MENU_STYLES = ["stack", "settle", "depth"];
 const KEY = "dev-menu-style";
 
 export function menuSwitchAllowed(host) {
@@ -10,15 +10,15 @@ export function menuSwitchAllowed(host) {
 }
 
 export function chooseMenuStyle(allowed, search, stored) {
-  if (!allowed) return "draw";
+  if (!allowed) return "stack";
   const asked = new URLSearchParams(search).get("menu");
   for (const v of [asked, stored]) if (MENU_STYLES.includes(v)) return v;
-  return "draw";
+  return "stack";
 }
 
 function set(style) {
   const root = document.documentElement;
-  if (style === "draw") root.removeAttribute("data-menu"); else root.setAttribute("data-menu", style);
+  if (style === "stack") root.removeAttribute("data-menu"); else root.setAttribute("data-menu", style);
   for (const store of [() => localStorage, () => sessionStorage]) try { store().setItem(KEY, style); } catch { /* storage off: the choice lasts until reload */ }
 }
 
@@ -31,10 +31,10 @@ export function startMenuStyle(menu) {
   set(chooseMenuStyle(true, location.search, stored));
   if (!menu) return;
   const group = document.createElement("div");
-  group.className = "menu-style-switch"; group.setAttribute("role", "group"); group.setAttribute("aria-label", "Menu motion (dev only)");
+  group.className = "menu-style-switch"; group.setAttribute("role", "group"); group.setAttribute("aria-label", "Menu style (dev only)");
   const name = document.createElement("span");
   name.className = "menu-style-name"; name.setAttribute("aria-live", "polite");
-  const say = () => { name.textContent = "motion: " + (document.documentElement.getAttribute("data-menu") || "draw"); };
+  const say = () => { name.textContent = "menu: " + (document.documentElement.getAttribute("data-menu") || "stack"); };
   group.append(name);
   for (const s of MENU_STYLES) {
     const b = document.createElement("button");
@@ -42,7 +42,7 @@ export function startMenuStyle(menu) {
     b.addEventListener("click", () => { set(s); say(); for (const x of group.querySelectorAll("button")) x.setAttribute("aria-pressed", String(x.textContent === s)); });
     group.append(b);
   }
-  const now = document.documentElement.getAttribute("data-menu") || "draw";
+  const now = document.documentElement.getAttribute("data-menu") || "stack";
   for (const x of group.querySelectorAll("button")) x.setAttribute("aria-pressed", String(x.textContent === now));
   say();
   menu.append(group);

@@ -291,90 +291,98 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
  * it fits and let it start at the top when it doesn't, so no height breakpoint decides (1024x600, zoom).
  * The top padding is set so the links read centered between the logo row and the screen's bottom edge:
  * the first link is lowercase with no tall letters and the last has descenders, so equal boxes look low */
-.menu { position: fixed; inset: 0 auto auto 0; z-index: 7; display: grid; box-sizing: border-box; block-size: 100dvh; inline-size: 100%; overflow-y: auto; overscroll-behavior: contain;
-  padding: calc(64px + env(safe-area-inset-top)) var(--sp-4) calc(clamp(16px, 5dvh, 48px) + env(safe-area-inset-bottom)); background: rgb(13,2,8); } /* opaque, with no backdrop blur to redraw under every frame of the fade */
+.menu { position: fixed; inset: 0 auto auto 0; z-index: 7; display: grid; box-sizing: border-box; block-size: 100dvh; inline-size: 100%; overflow: hidden auto; overscroll-behavior: contain;
+  padding: calc(64px + env(safe-area-inset-top)) var(--sp-4) calc(clamp(16px, 5dvh, 48px) + env(safe-area-inset-bottom)); background: transparent; }
 .menu[hidden] { display: none; }
-/* Opening fades the overlay in, then each link takes its place in a short stagger; the divider rules draw out from the middle. Closing fades the
- * whole overlay out, a little quicker (js/frame.js waits). One curve (--ease) and these lengths, the same tokens 1NEON's menu uses.
- * The > and arrows beside a link never move on their own: they travel with the label, so they read as part of it */
-:root { --menu-t: 220ms; --menu-t-out: 180ms; --menu-t-row: 180ms; --menu-step: 16ms; --menu-shift: 8px; }
-.menu:not([hidden]) { animation: menu-in var(--menu-t) var(--ease) both; }
-.menu:not([hidden]) li { animation: menu-rise var(--menu-t-row) var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 8) * var(--menu-step)); }
-.menu:not([hidden]) :is(.m-first, .m-split)::before { transform-origin: center; animation: menu-rule var(--menu-t-row) var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 8) * var(--menu-step)); }
-.menu.closing { animation: menu-out var(--menu-t-out) var(--ease) both; pointer-events: none; }
+/* The menu is a column of separate panes over a scrim, each its own card. Stack, Settle and Depth (js/menu-style.js picks one on dev; Stack is
+ * the default everywhere else) differ in how the panes arrive and leave: Stack swings each in from the top right corner, alternating its tilt;
+ * Settle fades and drops them into a floating panel, centered; Depth turns them up out of the scrim's blur. A close plays the same motion
+ * backwards, last pane first, a little quicker (js/frame.js waits --menu-close). The bar's logo and button are not in the menu and never move;
+ * each pane takes its mark and arrow with it, so a label never shows outside its card */
+:root { --menu-ease: var(--ease-open); --menu-t: .4s; --menu-t-out: .25s; --menu-step: 45ms; --menu-step-out: 20ms; --menu-open: 800ms; --menu-close: 440ms; --menu-rm: 120ms; --menu-scrim: .25s; --menu-scrim-out: .25s; --menu-scrim-delay: 0s; }
+.menu::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgb(var(--page-rgb) / .9); }
+.menu ul { list-style: none; margin: 0 0 auto auto; padding: 0; display: grid; gap: var(--sp-2); inline-size: min(440px, 100%); }
+.menu li { transform-origin: top right; background: var(--surface, var(--page)); border: 1px solid var(--line); border-radius: var(--glass-r); }
 .menu li:nth-child(1) { --i: 1; } .menu li:nth-child(2) { --i: 2; } .menu li:nth-child(3) { --i: 3; } .menu li:nth-child(4) { --i: 4; } .menu li:nth-child(5) { --i: 5; }
 .menu li:nth-child(6) { --i: 6; } .menu li:nth-child(7) { --i: 7; } .menu li:nth-child(8) { --i: 8; } .menu li:nth-child(9) { --i: 9; }
+.menu li:nth-child(even) { --angle: -6deg; }
+.menu .m-first, .menu .m-split { margin-top: var(--sp-2); }
 @keyframes menu-in { from { opacity: 0; } }
-@keyframes menu-rise { from { transform: translateY(var(--menu-shift)); opacity: 0; } }
-@keyframes menu-rule { from { transform: scaleX(0); } }
 @keyframes menu-out { to { opacity: 0; } }
+@keyframes menu-stack { from { opacity: 0; transform: translateY(-22px) rotate(var(--angle, 6deg)); } }
+@keyframes menu-stack-out { to { opacity: 0; transform: translateY(-22px) rotate(var(--angle, 6deg)); } }
+@keyframes menu-settle { from { opacity: 0; transform: translateY(-14px) rotate(-7deg); } }
+@keyframes menu-settle-out { to { opacity: 0; transform: translateY(-14px) rotate(-7deg); } }
+@keyframes menu-depth { from { opacity: .1; background-color: color-mix(in srgb, var(--surface, var(--page)) 20%, transparent);
+  transform: translate3d(calc(var(--i, 0) * 18px), calc(var(--i, 0) * -10px), 0) rotateZ(calc(-7deg + var(--i, 0) * 2.4deg)) rotateX(34deg) scale(.9); } }
+@keyframes menu-depth-out { to { opacity: .1; background-color: color-mix(in srgb, var(--surface, var(--page)) 20%, transparent);
+  transform: translate3d(calc(var(--i, 0) * 18px), calc(var(--i, 0) * -10px), 0) rotateZ(calc(-7deg + var(--i, 0) * 2.4deg)) rotateX(34deg) scale(.9); } }
+.menu:not([hidden])::before { animation: menu-in var(--menu-scrim) linear both; }
+.menu.closing:not([hidden])::before { animation: menu-out var(--menu-scrim-out) linear var(--menu-scrim-delay) both; }
+.menu.closing { pointer-events: none; }
+.menu:not([hidden]) li { animation: menu-stack var(--menu-t) var(--menu-ease) backwards; animation-delay: calc(var(--i, 0) * var(--menu-step)); }
+.menu.closing:not([hidden]) li { animation: menu-stack-out var(--menu-t-out) ease-in both; animation-delay: calc((9 - var(--i, 0)) * var(--menu-step-out)); }
+/* Settle: a floating panel in the middle, its panes fading and dropping into place */
+html[data-menu="settle"] { --menu-t: .36s; --menu-t-out: .22s; --menu-open: 760ms; --menu-close: 420ms; --menu-rm: 80ms; }
+html[data-menu="settle"] .menu ul { margin: auto; inline-size: min(440px, 92vw); padding: var(--sp-3); border: 1px solid var(--line); border-radius: calc(var(--glass-r) + var(--sp-3)); background: var(--surface, var(--page)); box-shadow: var(--lift-1, none); }
+html[data-menu="settle"] .menu li { background: rgb(var(--ink-rgb) / .06); }
+html[data-menu="settle"] .menu:not([hidden]) ul { animation: menu-in var(--menu-scrim) linear both; }
+html[data-menu="settle"] .menu.closing:not([hidden]) ul { animation: menu-out var(--menu-scrim-out) linear .12s both; }
+html[data-menu="settle"] .menu:not([hidden]) li { animation: menu-settle var(--menu-t) ease-out backwards; animation-delay: calc(var(--i, 0) * var(--menu-step)); }
+html[data-menu="settle"] .menu.closing:not([hidden]) li { animation: menu-settle-out var(--menu-t-out) ease-in both; animation-delay: calc((9 - var(--i, 0)) * var(--menu-step-out)); }
+/* Depth: a blurred scrim, and panes that turn up out of the depth in perspective and settle flat and opaque; closing sends them back before the scrim clears */
+html[data-menu="depth"] { --menu-t: .6s; --menu-t-out: .4s; --menu-step: 40ms; --menu-open: 920ms; --menu-close: 620ms; --menu-rm: 160ms; --menu-ease: cubic-bezier(.2, .85, .2, 1); --menu-scrim: .5s; --menu-scrim-out: .3s; --menu-scrim-delay: .3s; }
+html[data-menu="depth"] .menu::before { background: rgb(var(--page-rgb) / .78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html[data-menu="depth"] .menu ul { perspective: 1400px; perspective-origin: 100% 0; }
+html[data-menu="depth"] .menu:not([hidden]) li { animation: menu-depth var(--menu-t) var(--menu-ease) backwards; animation-delay: calc(var(--i, 0) * var(--menu-step)); }
+html[data-menu="depth"] .menu.closing:not([hidden]) li { animation: menu-depth-out var(--menu-t-out) ease-in both; animation-delay: calc((9 - var(--i, 0)) * var(--menu-step-out)); }
+/* Less motion: no panes travel; the scrim and each pane fade in once, as long as that option's --menu-rm (Settle 80ms, Stack 120ms, Depth 160ms), and a close is at once.
+ * With the app's motion setting off (html[data-motion="off"]) nothing animates at all, and every pane is at full opacity */
+@media (prefers-reduced-motion: reduce) {
+  :root:root .menu:not([hidden]) li, :root:root .menu:not([hidden])::before, :root:root .menu:not([hidden]) ul { animation: menu-in var(--menu-rm) linear both; animation-delay: 0s; }
+}
+:root[data-motion="off"] .menu, :root[data-motion="off"] .menu::before, :root[data-motion="off"] .menu ul, :root[data-motion="off"] .menu li { animation: none !important; }
 /* Once the entrance has played, js/frame.js marks the menu .shown and the animations are dropped: a screenshot or any restyle
  * would otherwise restart them at their first frame */
-.menu.shown:not(.closing), .menu.shown li, .menu.shown :is(.m-first, .m-split)::before { animation: none; }
-/* Less motion: nothing moves or fades, the menu is simply there */
-/* Less motion: nothing moves or wipes; the overlay and its rules fade in once, and closing is at once. Dev only (js/menu-style.js) sets the fade's length per option: --menu-rm */
-:root { --menu-rm: 120ms; }
-@media (prefers-reduced-motion: reduce) { .menu:not([hidden]) { animation: menu-in var(--menu-rm) linear both; } .menu:not([hidden]) li, .menu.closing { animation: none; } .menu:not([hidden]) :is(.m-first, .m-split)::before { transform: none; animation: menu-in var(--menu-rm) linear backwards; animation-delay: 0s; } }
-/* Dev only (js/menu-style.js): two other ways to open, picked by html[data-menu]. Draw, above, is the default.
- * Plain: one fade of the overlay and its links, 180ms, no stagger, no drawn rules.
- * Curtain: the overlay wipes down over 280ms with the links already in place; the bar and its button stay still. */
-@keyframes menu-wipe { from { clip-path: inset(0 0 100% 0); } }
-html[data-menu="plain"] { --menu-t: 180ms; --menu-t-out: 180ms; --menu-step: 0ms; --menu-shift: 0px; --menu-rm: 80ms; }
-html[data-menu="curtain"] { --menu-t: 280ms; --menu-t-out: 220ms; --menu-step: 0ms; --menu-shift: 0px; --menu-rm: 160ms; }
-html[data-menu] .menu:not([hidden]) :is(.m-first, .m-split)::before { animation: none; }
-html[data-menu="curtain"] .menu:not([hidden]) { animation: menu-wipe var(--menu-t) var(--ease) both; }
-html[data-menu="curtain"] .menu:not([hidden]) li { animation: none; }
-html[data-menu="curtain"] .menu.closing:not([hidden]) { animation: menu-out var(--menu-t-out) var(--ease) both; }
-@media (prefers-reduced-motion: reduce) { html[data-menu] .menu:not([hidden]) { animation: menu-in var(--menu-rm) linear both; } html[data-menu] .menu:not([hidden]) li, html[data-menu] .menu.closing { animation: none; } html[data-menu] .menu:not([hidden]) :is(.m-first, .m-split)::before { animation: menu-in var(--menu-rm) linear backwards; } }
-.menu-style-switch { position: absolute; left: 0; right: 0; bottom: var(--sp-3); display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-1); font: 500 var(--fs-xs) var(--mono); }
+:root .menu.shown:not(.closing), :root .menu.shown:not(.closing)::before, :root .menu.shown:not(.closing) ul, :root .menu.shown:not(.closing) li { animation: none; }
+.menu-style-switch { position: fixed; left: var(--sp-4); right: var(--sp-4); bottom: calc(var(--sp-3) + env(safe-area-inset-bottom)); z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-1); padding: var(--sp-1); border-radius: var(--glass-r); background: rgb(var(--page-rgb) / .92); font: 500 var(--fs-xs) var(--mono); }
 .menu-style-switch button { all: unset; cursor: pointer; padding: 0 var(--sp-2); min-height: var(--sp-5); display: inline-flex; align-items: center; border: 1px solid currentColor; border-radius: 999px; color: var(--neon); opacity: .7; }
 .menu-style-switch button[aria-pressed="true"] { opacity: 1; font-weight: 700; background: color-mix(in srgb, currentColor 16%, transparent); }
 .menu-style-name { flex-basis: 100%; text-align: center; font-weight: 700; color: var(--neon); }
 .menu-style-switch button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.menu ul { list-style: none; margin: auto; padding: 0; display: grid; gap: var(--sp-4); text-align: center; }
 /* Menu links in the logo's neon, glowing brighter under a finger or focus */
-.menu a { font: 500 clamp(24px, 4vw, 40px) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); text-decoration: none; transition: color var(--menu-t-row, .18s) var(--ease), text-shadow var(--menu-t-row, .18s) var(--ease); }
+.menu a { font: 500 var(--fs-lg) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); text-decoration: none; transition: color var(--menu-t-row, .18s) var(--ease), text-shadow var(--menu-t-row, .18s) var(--ease); }
 /* The menu's items say where they go: a section of the home page takes the > its heading has (the heading's own accent, so it
    follows the theme), a page elsewhere on neon1 the shared right arrow in the text's color, another site the outbound arrow */
-.menu a { display: inline-flex; align-items: baseline; justify-content: center; }
+.menu a { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-1); box-sizing: border-box; min-block-size: 3.5rem; padding: var(--sp-2) var(--sp-4); border-radius: inherit; text-align: left; }
 .menu .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.4;
   stroke-linecap: round; stroke-linejoin: round; color: var(--mark); opacity: .9; }
-.menu .arr { margin-left: .4em; font-size: .74em; --arr-xc: .3692em; }
+.menu .arr { margin-left: auto; font-size: .74em; --arr-xc: .3692em; }
 /* The arrow is drawn at .74 of the label's size, and --arr-xc is in the arrow's own em, so the centre lands where it should in the label's:
  * half the x-height (.2917em of the label) when the label is all lowercase, half the cap height (.375em) when it has a capital */
 .menu .arr.arr-mixed { --arr-xc: .4818em; } /* the arrow is as big as the one after book a call (.7em wide), the same bold stroke */
 .menu .mp { width: .9em; height: .9em; margin-right: .4em; align-self: center; flex: none; }
 /* The label itself is what centers: whatever a row hangs beside it (the leading chevron or ring mark, the trailing arrow) is matched by an empty
    spacer of the same width on the other side, so the words sit on the screen's middle line and the marks hang outside them */
-.menu a:is(:has(> .arr-next), .ext)::before { content: ""; flex: none; width: calc(.7em + .18em); }
-.menu a:has(> .mp)::before { order: 2; width: calc(.9em + .4em - .7em - .18em); }
-:root:not([data-site-style="sentinel"]) .menu a:has(> .pr)::before { content: ""; order: 2; flex: none; width: calc(.7ex + .3em); }
-.menu .m-first, .menu .m-split { position: relative; margin-top: var(--sp-5); }
-.menu .m-first::before, .menu .m-split::before { content: ""; position: absolute; top: calc((var(--sp-4) + var(--sp-5)) / -2); left: 50%; width: 56px; margin-left: -28px; border-top: 1.5px solid rgb(var(--neon-rgb) / .4); }
-.n1-bar.light ~ .menu .m-first::before, .n1-bar.light ~ .menu .m-split::before { border-top-color: rgb(var(--brand-rgb) / .45); } /* the rule takes the link color of its theme, not the list's */
 .menu a:hover, .menu a:focus-visible { color: #e9ffee; text-shadow: 0 0 14px rgb(var(--neon-rgb) / .75); }
 /* Over the light page (and on light pages such as the Knowledge Center) the menu takes the light theme:
    paper behind, dark green links, and the bar keeps its own light look with the menu under it */
-.n1-bar.light ~ .menu { background: var(--paper); }
 .n1-bar.light ~ .menu a { color: var(--brand); text-shadow: none; }
 .n1-bar.light ~ .menu a:hover, .n1-bar.light ~ .menu a:focus-visible { color: var(--ink); text-shadow: none; text-decoration: underline; text-underline-offset: 6px; }
 /* The Matrix rain landing keeps its own dark surface in either mode, so its open menu follows the rain rather than the light bar */
 :root[data-site-style="matrix"][data-rain-screen] .menu {
   --paper: #0F0A0D; --page: #0F0A0D; --page-rgb: 15 10 13;
   --ink: #E9FFEE; --ink-rgb: 237 241 237; --brand: #6CFFA8; --brand-rgb: 108 255 168; --mark: #00B84F; --neon: #6CFFA8;
-  background: var(--page);
 }
 :root[data-site-style="matrix"][data-rain-screen] .n1-bar.light.menu-open { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; }
 :root[data-site-style="matrix"][data-rain-screen] .menu a { color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); }
 :root[data-site-style="matrix"][data-rain-screen] .menu a:is(:hover, :focus-visible) { color: #e9ffee; text-shadow: 0 0 14px rgb(var(--neon-rgb) / .75); text-decoration: none; }
 /* The phone menu occupies only the visible space below the fixed bar, so its list centers between the real bounds */
 @media (max-width: 700px) {
-  .menu { inset-block: calc(64px + env(safe-area-inset-top)) 0; block-size: auto; padding-block: clamp(12px, 2.5dvh, 24px) calc(clamp(12px, 2.5dvh, 24px) + env(safe-area-inset-bottom));
-    background: var(--page); backdrop-filter: none; }
-  .menu ul { gap: clamp(8px, 1.5dvh, 16px); }
-  .menu a { font-size: clamp(24px, 4.4dvh, 38px); }
-  .menu .m-first, .menu .m-split { margin-top: clamp(12px, 2.2dvh, 22px); }
-  .menu .m-first::before, .menu .m-split::before { top: calc(1px - clamp(12px, 2.2dvh, 22px)); }
+  .menu { inset-block: calc(64px + env(safe-area-inset-top)) 0; block-size: auto; padding-block: clamp(12px, 2.5dvh, 24px) calc(clamp(12px, 2.5dvh, 24px) + env(safe-area-inset-bottom)); }
+  .menu ul, html[data-menu="settle"] .menu ul { inline-size: 100%; }
+  .menu a { min-block-size: clamp(44px, 6.2dvh, 56px); }
+}
 }
 
 /* ---- Light surface: everything inside .awake reads dark green and ink on paper ---- */
@@ -414,7 +422,7 @@ a.ext:hover .ext-end::after, a.ext:focus-visible .ext-end::after, a.ext:hover::a
 a.ext:hover { color: var(--brand); }
 /* An in-site link that leads somewhere (a menu link to another page) ends in the same light arrow the outbound
    links have, the same size and stroke at the text's size, turned to point right (the outbound arrow turned an eighth of a turn clockwise). The heavy arrow stays on what expands or moves: dropdowns and the case cards' previous and next */
-.menu .arr.arr-next { clip-path: none; font-size: 1em; top: 0; margin-left: .18em; vertical-align: .02em; width: .7em; height: .7em; rotate: 45deg;
+.menu .arr.arr-next { clip-path: none; font-size: 1em; top: 0; margin-left: auto; vertical-align: .02em; width: .7em; height: .7em; rotate: 45deg;
   background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; }
 @media (prefers-reduced-motion: reduce) { a.ext::after, a.ext .ext-end::after { transition: none; } }
 /* Outbound links in the footer and phone menu keep those places' own colours and weight; only the arrow is added */
@@ -447,7 +455,6 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
   button.open::after { content: ""; position: absolute; inset: -4px; }
   .case-close::after { content: ""; position: absolute; inset: -5px; }
   .n1chat-tool::after { content: ""; position: absolute; inset: -11px 0; }
-  .menu a::after { content: ""; position: absolute; inset: -6px -8px; }
   main .fold > summary { padding-block: 12px; }
   .foot li a { position: relative; }
   .foot li a::after { content: ""; position: absolute; inset: -11px -4px; }

@@ -95,9 +95,11 @@ import { startMenuStyle } from "./menu-style.js";
   // its own two elements, which costs nothing), since it sits above the menu
   let fading = 0, settling = 0, turn = 0;
   const chatAway = (away) => document.querySelectorAll(".n1chat, .n1chat-launch").forEach((el) => el.classList.toggle("under-menu", away));
+  // How long this option's motion takes (css/frame.css, --menu-open and --menu-close, in ms), so the page waits exactly as long as the panes move
+  const ms = (name, fallback) => { const v = getComputedStyle(menu).getPropertyValue(name).trim(); return v.endsWith("ms") ? parseFloat(v) : fallback; };
   function setMenu(open, restore = true) {
     clearTimeout(fading); clearTimeout(settling);
-    const moving = !still.matches;
+    const moving = !still.matches && document.documentElement.dataset.motion !== "off";
     // The entrance plays again on the next open. A close leaves "shown" on: dropping it would replay the links' rise as the fade starts
     if (open) menu.classList.remove("shown");
     menu.classList.toggle("closing", !open && !menu.hidden && moving);
@@ -121,15 +123,15 @@ import { startMenuStyle } from "./menu-style.js";
       if (!open) { menu.hidden = true; menu.classList.remove("closing"); chatAway(false); }
       document.dispatchEvent(new CustomEvent("n1:menu", { detail: { open } }));
     };
-    if (open && moving) settling = setTimeout(settle, 380); // the links' rise (.36s) is over
-    else if (closing) fading = setTimeout(settle, 220); // the fade out (.22s) is over
+    if (open && moving) settling = setTimeout(settle, ms("--menu-open", 800)); // the panes' arrival is over
+    else if (closing) fading = setTimeout(settle, ms("--menu-close", 440)); // the panes' departure is over
     else settle();
     if (open) menu.querySelector("a").focus(); else if (restore) menuBtn.focus({ preventScroll: true });
   }
   if (menu && menuBtn) {
     startMenuStyle(menu);
     // The last link has arrived: drop the entrance animations so a screenshot or restyle can't replay them from the first frame
-    menu.addEventListener("animationend", (e) => { if (e.target === (document.documentElement.dataset.menu === "curtain" ? menu : menu.querySelector("li:last-child")) && !menu.hidden && !menu.classList.contains("closing")) menu.classList.add("shown"); });
+    menu.addEventListener("animationend", (e) => { if (e.target === menu.querySelector("li:last-child") && !menu.hidden && !menu.classList.contains("closing")) menu.classList.add("shown"); });
     menuBtn.addEventListener("click", () => setMenu(menu.hidden));
     menu.addEventListener("click", (e) => {
       const a = e.target.closest("a");
