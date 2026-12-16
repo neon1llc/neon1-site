@@ -376,7 +376,7 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 .ways { border-top: 1px solid rgb(var(--ink-rgb) / .12); }
 .way { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--sp-3); min-height: 56px; padding: var(--sp-3) 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); text-decoration: none; }
 .way-t { font: 700 var(--fs-lg)/1.4 var(--sans); color: var(--brand); }
-.way-h { grid-column: 1; font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); }
+.way-h { grid-column: 1; font-size: var(--fs-sm); font-weight: 400; line-height: 1.4; color: var(--muted); }
 /* The outbound arrow takes the right-hand column, centred on the title's line, where the fold's arrow sits. It is drawn a little larger than
    its text arrow so its ink matches the fold arrow's height, and sits as low as that one (which is centred on the x-height, not the line); the negative margin puts the ink's right edge, not the box's, on the column's edge */
 a.way.ext::after { grid-column: 2; grid-row: 1; align-self: center; width: calc(var(--arr-fs) * 1.15); height: calc(var(--arr-fs) * 1.15); margin: 0 calc(var(--arr-fs) * -.21) 0 0; vertical-align: baseline; translate: 0 calc(var(--arr-fs) * .07); }
@@ -387,7 +387,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* The sign-up row has two links, so it is not one target; its title is an ordinary in-site link */
 .way[data-signup] .way-t { grid-column: 1; width: fit-content; }
 .way[data-signup] .way-h a { font-weight: inherit; }
-@media (pointer: coarse) { .way[data-signup] .way-t { min-height: 44px; display: inline-flex; align-items: center; } .way-h a { display: inline-block; padding-block: var(--sp-2); margin-block: calc(var(--sp-2) * -1); } }
+@media (pointer: coarse) { .way[data-signup] .way-t { position: relative; } .way[data-signup] .way-t::after { content: ""; position: absolute; inset: -12px 0 -7px; } .way-h a { display: inline-block; padding-block: var(--sp-2); margin-block: calc(var(--sp-2) * -1); } }
 
 /* ---- Engagement fit: where, when, what size, and the first call, one fact to a line ---- */
 .fit { margin: 0; display: grid; align-content: start; border-top: 1px solid rgb(var(--ink-rgb) / .12); }
