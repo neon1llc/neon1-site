@@ -72,6 +72,9 @@
       if (biz) meta.content = BAR[look];
       else if (meta.dataset.awake.toUpperCase() === "#F2F4F2") meta.content = dark(look) ? "#0F0A0D" : meta.dataset.awake;
       else meta.content = meta.dataset.awake;
+      // Some phones keep the tint they first read when only the tag's value changes: a fresh tag with the new value makes the bar follow every switch, not only the first paint
+      if (meta.dataset.tinted) { const fresh = meta.cloneNode(true); meta.replaceWith(fresh); }
+      document.querySelector('meta[name="theme-color"]').dataset.tinted = "1";
     }
     document.dispatchEvent(new CustomEvent("n1:theme", { detail: { theme: root.dataset.siteTheme, look, style: root.dataset.siteStyle } }));
   }

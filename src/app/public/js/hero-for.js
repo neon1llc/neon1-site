@@ -154,6 +154,28 @@
   else { go(N, false); look(); begin(1200); }
   reduce.addEventListener("change", () => { if (reduced()) stopAuto(); else begin(DWELL); });
 
+  // The strip is measured where it is shown. Under the Matrix look the whole pitch is not displayed, so the strip has no size and a first measure there is empty: when it comes into view (a
+  // switch to the business look, or a page restored from the browser's back-forward cache) it is measured again and the whole run starts over, as on a first visit: the words from the
+  // start, the box shut, no word chosen, nothing held, the clock new
+  let shown = strip.clientWidth > 0;
+  const restart = () => {
+    stopAuto(); stopGlide(); clearTimeout(resume); clearTimeout(timer);
+    held = false; landed = false; typed = 0; drag = null;
+    wrap.classList.remove("is-open"); line.classList.remove("landed");
+    input.value = ""; if (document.activeElement === input) input.blur();
+    fit();
+    if (reduced()) { go(N + last, false); landed = true; open(); }
+    else { go(N, false); look(); begin(1200); }
+  };
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(() => {
+      const now = strip.clientWidth > 0;
+      if (now && !shown) restart();
+      shown = now;
+    }).observe(strip);
+  }
+  addEventListener("pageshow", (e) => { if (e.persisted && strip.clientWidth > 0) restart(); });
+
   // Typing in the box holds it a moment; leaving the box lets it go on. A person who reaches the box before the words have come to "you" gets "you" and the box at once
   input.addEventListener("input", () => { typed = performance.now(); });
   input.addEventListener("blur", () => { if (!held) begin(BACK); });

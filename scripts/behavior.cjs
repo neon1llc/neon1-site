@@ -884,6 +884,51 @@ check("browser", "home: Sentinel's pitch has one room between its parts by ink: 
   }
 });
 
+// The look can change with the page open: Matrix saved, page reloaded, then Sentinel chosen, the strip (which had no size while the pitch was not shown) is measured again and runs from the start; and
+// the browser bar's tint, the page's ground, and its color scheme follow every switch (the first paint matches what is saved)
+check("browser", "home: switching looks with the page open: the strip is measured and starts over, the bar's tint and ground follow, through Matrix, Sentinel, light and dark, and a restored page", async () => {
+  for (const [width, height, touch] of [[390, 844, true], [1440, 900, false]]) {
+    for (const mode of ["light", "dark"]) {
+      const { page, context, errors } = await open({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: "no-preference", init: (m) => { if (!sessionStorage.seeded) { sessionStorage.seeded = "1"; try { localStorage.setItem("neon1.style", "matrix"); localStorage.setItem("neon1.mode", m); } catch {} } }, initArg: mode });
+      try {
+        await page.waitForLoadState("load");
+        const snap = () => page.evaluate(() => { const s = document.getElementById("pfStrip"), r = s.getBoundingClientRect(), c = r.left + r.width / 2, ws = [...s.querySelectorAll(".pf-w")]; let near = null; for (const w of ws) { const q = w.getBoundingClientRect(), m = Math.abs(q.left + q.width / 2 - c); if (!near || m < near.m) near = { m, t: w.textContent.trim(), i: ws.indexOf(w) }; } const left = ws.some((w) => { const q = w.getBoundingClientRect(); return q.right <= c - 20 && q.width > 0 && q.right > r.left; }), right = ws.some((w) => { const q = w.getBoundingClientRect(); return q.left >= c + 20 && q.left < r.right; }); return { look: document.documentElement.dataset.siteLook, w: Math.round(r.width), open: document.getElementById("pitchAskWrap").classList.contains("is-open"), left, right, scroll: s.scrollLeft, word: near && near.t, html: getComputedStyle(document.documentElement).backgroundColor, scheme: getComputedStyle(document.documentElement).colorScheme, meta: document.querySelector('meta[name="theme-color"]').content, metas: document.querySelectorAll('meta[name="theme-color"]').length }; });
+        const want = { providence: ["rgb(242, 244, 242)", "light", "#F5F8F4"], "desert-of-the-real": ["rgb(15, 10, 13)", "dark", "#121A14"] };
+        const to = async (what) => { await page.evaluate((what) => document.querySelector(`[data-look="${what}"]`).click(), what); await page.waitForTimeout(500); };
+        let a = await snap();
+        expect(a.look === (mode === "dark" ? "plugged" : "awake"), `${width} ${mode}: not on Matrix at the start`, a);
+        const sentinel = mode === "dark" ? "desert-of-the-real" : "providence";
+        for (const round of [1, 2]) {
+          await to("sentinel");
+          a = await snap();
+          expect(a.look === sentinel, `${width} ${mode} round ${round}: look`, a);
+          expect(a.w > 200 && a.left && a.right && !a.open, `${width} ${mode} round ${round}: after the switch the strip has its width, words on both sides, and the box shut`, a);
+          expect(a.html === want[sentinel][0] && a.scheme === want[sentinel][1] && a.meta === want[sentinel][2] && a.metas === 1, `${width} ${mode} round ${round}: ground, scheme and bar tint are Sentinel's`, a);
+          await page.waitForTimeout(3200);
+          const b = await snap();
+          expect(b.scroll !== a.scroll || b.word !== a.word, `${width} ${mode} round ${round}: the strip glides on its own`, { a, b });
+          await to("matrix");
+          const m = await snap();
+          expect(m.look === (mode === "dark" ? "plugged" : "awake") && m.meta === "#0D0208" && m.scheme === "dark", `${width} ${mode} round ${round}: Matrix's ground and tint come back`, m);
+        }
+        await to("sentinel");
+        // light and dark with the strip mid-turn: the width and the words stay, only the colors change
+        const before = await snap();
+        await page.evaluate(() => document.querySelector(".theme-sw:not(.style-sw)").click());
+        await page.waitForTimeout(400);
+        const flip = await snap(), other = mode === "dark" ? "providence" : "desert-of-the-real";
+        expect(flip.look === other && flip.w === before.w && flip.left && flip.right && flip.html === want[other][0] && flip.meta === want[other][2], `${width} ${mode}: the light and dark switch keeps the strip and moves the ground and tint`, { before, flip });
+        // a page restored from the back-forward cache starts the run over
+        await page.evaluate(() => { document.getElementById("pitchAskWrap").classList.add("is-open"); dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); });
+        await page.waitForTimeout(300);
+        const back = await snap();
+        expect(!back.open && back.w > 200 && back.left && back.right, `${width} ${mode}: a restored page starts the strip over with the box shut`, back);
+        expect(!errors.length, "page errors", errors);
+      } finally { await context.close(); }
+    }
+  }
+});
+
 // Matrix's wordmark and slogan are centered by ink in the room between the bar and the screen's foot (the space above and below the letters match)
 check("browser", "matrix: the first screen's wordmark and slogan are centered by ink between the bar and the foot (phone and wide)", async () => {
   for (const [width, height, touch] of [[390, 844, true], [430, 932, true], [1440, 900, false]]) {
