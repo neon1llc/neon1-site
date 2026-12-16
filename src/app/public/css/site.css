@@ -155,10 +155,10 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 .case > .idx { order: 1; min-height: calc(46px - var(--pad-card)); display: flex; align-items: center; margin: 0; padding-right: var(--sp-6); font: 500 var(--fs-xs) var(--mono); color: var(--glow); }
 .case > .case-fig, .case > .stat { order: 2; }
 .case > h3 { order: 3; font: 600 var(--fs-xl)/1.25 var(--sans); letter-spacing: -.015em; margin: var(--sp-5) 0 0; color: var(--ink); }
-.case > .role { order: 4; margin: var(--sp-1) 0 0; font: 500 var(--fs-sm)/1.4 var(--mono); color: var(--muted-ink); }
+.case > .role { order: 4; margin: var(--sp-1) 0 0; font: 500 var(--fs-sm)/1.4 var(--mono); color: var(--muted); }
 .case > .glance { order: 5; margin: var(--sp-3) 0 0; }
 /* A card from an older corpus release has no figure and keeps its stat line, pinned to the foot */
-.case > .stat { margin: auto 0 0; padding-top: var(--sp-3); border-top: 1px solid rgb(var(--ink-rgb) / .1); font: var(--fs-sm) var(--mono); color: var(--muted-ink); }
+.case > .stat { margin: auto 0 0; padding-top: var(--sp-3); border-top: 1px solid rgb(var(--ink-rgb) / .1); font: var(--fs-sm) var(--mono); color: var(--muted); }
 .case > .stat b { color: var(--brand); font-weight: 600; }
 /* The opened panel clones the stat line from the card, so it stays in the markup and only the card's copy goes */
 .case.has-fig > .stat { display: none; }
@@ -166,10 +166,10 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 /* The figure: the result, before then after, on tracks that start at one x in every card. An amount is a bar drawn to scale (its width is
    the svg's own attribute); a word is a block. Sizes are the figure's own: the track, the bar, and the block */
 .case-fig { --fig-bar: 10px; --fig-block: 28px; --fig-v: calc(var(--fs-2xl) * 5.2); order: 2; margin: var(--sp-4) 0 0; }
-.fig-label { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); line-height: 1.4; color: var(--muted-ink); }
+.fig-label { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); }
 .fig-row { display: grid; grid-template-columns: var(--fig-v) minmax(0, 1fr); gap: var(--sp-3); align-items: center; min-height: var(--sp-6); }
 .fig-row + .fig-row { margin-top: var(--sp-1); }
-.fig-v { font-size: var(--fs-ui); line-height: 1.2; color: var(--muted-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fig-v { font-size: var(--fs-ui); line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fig-row.is-after .fig-v { font-size: var(--fs-2xl); font-weight: 600; letter-spacing: -.01em; color: var(--brand); }
 .fig-track { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; min-height: var(--fig-block); }
 /* Three word blocks need about 170px of track and the value beside them 137px more, which a card narrower than about 820px of page cannot give, so the value sits
@@ -182,7 +182,7 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 .fig-bar { display: block; flex: none; height: var(--fig-bar); min-width: 3px; border-radius: 2px; background: rgb(var(--ink-rgb) / .22); }
 .fig-row.is-after .fig-bar { background: var(--brand); }
 .fig-block { flex: 1 1 0; min-width: 0; display: grid; place-items: center; box-sizing: border-box; height: var(--fig-block); padding: 0 var(--sp-1); border: 1px solid rgb(var(--ink-rgb) / .45); border-radius: 4px;
-  font-size: var(--fs-xs); line-height: 1; color: var(--muted-ink); text-align: center; white-space: nowrap; }
+  font-size: var(--fs-xs); line-height: 1; color: var(--muted); text-align: center; white-space: nowrap; }
 .fig-row.is-after .fig-block { border-color: var(--brand); background: rgb(var(--brand-rgb) / .1); color: var(--ink); }
 /* The first time a figure is seen, the before bar fills and then the after bar. js/views.js marks a figure data-fig when it takes charge and "in" when
    it is seen; without it, or with motion off (--t-open is 0s), every bar is already full */
@@ -236,7 +236,7 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 
 .glance { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-2); margin: 0; font-size: var(--fs-ui); line-height: 1.4; }
 .glance dt { font: 700 var(--fs-sm)/1.5 var(--mono); color: var(--brand); }
-.glance dd { margin: 0; color: var(--muted-ink); }
+.glance dd { margin: 0; color: var(--muted); }
 
 /* Read-more link on each card */
 /* Whole card opens its case study; the corner arrow opens it, the panel arrow closes it */
@@ -642,7 +642,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .o-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-1) var(--sp-5); min-height: 44px; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
 .o-row a { justify-self: start; font-size: var(--fs-base); line-height: 1.4; }
 .o-row a::after { content: ""; position: absolute; inset: 0; }
-.o-meta { font: 500 var(--fs-ui)/1.4 var(--mono); color: var(--muted-ink); text-align: right; }
+.o-meta { font: 500 var(--fs-ui)/1.4 var(--mono); color: var(--muted); text-align: right; }
 @media (max-width: 860px) { .o-row { grid-template-columns: minmax(0, 1fr); padding: var(--sp-3) 0; } .o-meta { text-align: left; } }
 .o-all { margin: var(--sp-2) 0 0; }
 .o-all a { display: inline-flex; align-items: center; min-height: 44px; }
