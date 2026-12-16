@@ -166,6 +166,19 @@
 :root[data-site-style="sentinel"] .pitch-for:has(.pf-strip:focus-visible) { outline: 2px solid var(--brand); outline-offset: 6px; border-radius: 6px; }
 :root[data-site-style="sentinel"] .pf-track { position: relative; display: flex; width: max-content; }
 :root[data-site-style="sentinel"] .pf-w { flex: none; box-sizing: content-box; padding-inline: .35em; white-space: nowrap; scroll-snap-align: center; transform-origin: 50% .91em; }
+/* Where the browser trims a line's empty space, every box in the pitch ends on its letters, so the room between two parts is the same ink-to-ink in every engine (which round a font's line metrics
+ * differently): the wordmark's box ends at its baseline, "engineering for" starts at its ascender (.747em of Figtree, where the cap height is .700em), the strip's words span the cap height to the baseline
+ * and the strip's box adds the line's own descender below (.200em, for "p", "y", "g"), whatever word is in the middle, and the links start at their ascender (above). --gap sits between each of them */
+@supports (text-box: trim-both cap alphabetic) {
+  :root[data-site-style="sentinel"] .hero-pane .brand { margin-bottom: 0; }
+  :root[data-site-style="sentinel"] .pitch { padding-top: var(--gap); }
+  :root[data-site-style="sentinel"] .pitch-for:not(.inline) { text-box: trim-start cap alphabetic; padding-top: .047em; }
+  :root[data-site-style="sentinel"] .pitch-for.inline .pf-lead { text-box: trim-start cap alphabetic; padding-top: .047em; }
+  :root[data-site-style="sentinel"] .pitch-for.inline .pf-strip { margin-top: calc(.747 * var(--f) - .91 * var(--L)); }
+  :root[data-site-style="sentinel"] .pf-strip { padding-block: calc(.21 * var(--L)) calc(.2 * var(--L)); }
+  :root[data-site-style="sentinel"] .pitch-for:not(.inline) .pf-strip { margin-top: calc(var(--gap) - .163 * var(--L)); } /* "engineering for" to the strip's tallest letters is the same --gap */
+  :root[data-site-style="sentinel"] .pf-w { text-box: trim-both cap alphabetic; transform-origin: 50% .7em; }
+}
 /* Without the script only "you" shows, in brand green; with it every word does, the middle one black (js/hero-for.js sets each word's size and fade) */
 :root[data-site-style="sentinel"] .pitch-for:not(.on) .pf-w:not(.pf-you) { display: none; }
 :root[data-site-style="sentinel"] .pf-you { color: var(--brand); }

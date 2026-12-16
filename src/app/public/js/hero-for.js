@@ -25,14 +25,18 @@
 
   // Each word's size and fade follow its distance from the middle: the middle word is --L and black, and the farther a word is the smaller (down to today's size, --f, at the
   // next word's distance) and the fainter, to a fifth of full at the strip's ends. How many words show is the strip's width
-  let small = 0.77, ref = 0;
+  let small = 0.77, ref = 0, reach = 1;
   const look = () => {
     const half = strip.clientWidth / 2, c = strip.scrollLeft + half;
     for (const w of items) {
       const off = Math.abs(w.offsetLeft + w.offsetWidth / 2 - c);
-      const t = Math.min(1, off / (w.offsetWidth / 2 + ref / 2));
-      w.style.transform = `scale(${(1 - (1 - small) * t).toFixed(4)})`;
-      w.style.opacity = String(+(1 - 0.8 * Math.min(1, Math.pow(off / half, 0.7))).toFixed(3));
+      // Both follow a smoothstep of the distance (no slope at the middle or at the far end), so a word eases into the middle's size and black. The ramp ends at the nearest a neighbor
+      // ever rests (reach), so every neighbor of the middle word is at today's size, and the gap between the middle word's letters and a neighbor's is the same on both sides for every
+      // word. A scaled word shrinks about its own middle, which would leave its near edge away from the middle word by the part it lost: it is moved in by that part, so the near edges stay where the boxes put them
+      const ease = (x) => x * x * (3 - 2 * x);
+      const t = ease(Math.min(1, off / reach)), sc = 1 - (1 - small) * t, mid_ = w.offsetLeft + w.offsetWidth / 2;
+      w.style.transform = `translateX(${((mid_ < c ? 1 : -1) * (1 - sc) * w.offsetWidth / 2).toFixed(2)}px) scale(${sc.toFixed(4)})`;
+      w.style.opacity = String(+(1 - 0.8 * ease(Math.min(1, off / half))).toFixed(3));
     }
   };
   let raf = 0;
@@ -49,6 +53,7 @@
     small = f / L;
     const widths = items.slice(0, N).map((w) => w.offsetWidth);
     ref = widths.slice().sort((a, b) => a - b)[N >> 1] || 0;
+    reach = 0.9 * Math.min(...items.slice(0, N + 1).map((w, i, all) => (i < N ? (w.offsetWidth + all[i + 1].offsetWidth) / 2 : Infinity)));
     const peek = 1.6 * L * small, want = Math.max(...widths) + 2 * peek, gap = 0.3 * f;
     if (lead.offsetWidth + gap + want <= room()) { line.classList.add("inline"); strip.style.setProperty("--strip-w", Math.round(want) + "px"); }
     else strip.style.setProperty("--strip-w", Math.floor(room()) + "px");
@@ -72,20 +77,35 @@
 
   // On its own: one word at a time, a pause on each, round and round (the first time it reaches "you" the box to say what you need opens, and stays open). It waits while a finger or a
   // pointer is down, and while someone is typing in the box, and takes up again about a second after they let go or stop
-  const DWELL = 1500, BACK = 1000;
+  const DWELL = 2400, GLIDE = 1200, BACK = 1000, YOU_DWELL = 3 * DWELL; // the strip holds on "you" three times as long as on the others, then goes on
   let typed = 0;
   const stopAuto = () => { clearTimeout(auto); auto = 0; };
   const busy = () => held || (document.activeElement === input && performance.now() - typed < BACK);
+  // The glide between words is ours, not the platform's smooth scroll (which has no duration to set): scrollLeft follows an ease-in-out over GLIDE, with snapping off meanwhile
+  let glideId = 0;
+  const glide = (i, done) => {
+    cancelAnimationFrame(glideId);
+    const from = strip.scrollLeft, to = leftFor(i), t0 = performance.now();
+    strip.classList.add("dragging");
+    const step = (now) => {
+      const x = Math.min(1, (now - t0) / GLIDE), e = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+      strip.scrollLeft = from + (to - from) * e;
+      if (x < 1) glideId = requestAnimationFrame(step);
+      else { glideId = 0; strip.classList.remove("dragging"); if (done) done(); }
+    };
+    glideId = requestAnimationFrame(step);
+  };
+  const stopGlide = () => { if (glideId) { cancelAnimationFrame(glideId); glideId = 0; strip.classList.remove("dragging"); } };
   const tick = () => {
     auto = 0;
     if (busy()) { auto = setTimeout(tick, 300); return; }
     const i = nearest(), at = i % N;
-    if (at === last && !landed) { landed = true; open(); auto = setTimeout(tick, DWELL); return; }
-    go(i + 1, true);
-    auto = setTimeout(tick, DWELL);
+    if (reduced()) return;
+    glide(i + 1, () => { if (!landed && (nearest() % N) === last) { landed = true; open(); } });
+    auto = setTimeout(tick, GLIDE + ((i + 1) % N === last ? YOU_DWELL : DWELL));
   };
   const begin = (ms) => { stopAuto(); if (!reduced()) auto = setTimeout(tick, ms); };
-  const hold = () => { held = true; stopAuto(); clearTimeout(resume); };
+  const hold = () => { held = true; stopGlide(); stopAuto(); clearTimeout(resume); };
   const release = () => { held = false; clearTimeout(resume); resume = setTimeout(() => begin(0), BACK); };
   strip.addEventListener("touchstart", hold, { passive: true });
   strip.addEventListener("touchend", release, { passive: true });

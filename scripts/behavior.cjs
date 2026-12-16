@@ -836,6 +836,54 @@ check("browser", "knowledge: after every All button, links still take taps (phon
   } finally { await context.close(); }
 });
 
+// The room between the parts of Sentinel's pitch is the same by ink: from the bottom of "neon1" to the top of "engineering for" (A), and from the bottom of the strip's letters (the line's own descender depth when a
+// word with a "p" or "y" is in the middle) to the links, or to the box to say what you need and from that box to the links. Chromium rounds each text run's baseline to a whole pixel, so it is held to 1px, not 0.5
+async function pitchInk(page, sel, x0, x1) {
+  const shot = async (show) => (await page.evaluate((show) => {
+    document.querySelectorAll(".hero-pane .brand, .pf-lead, .pf-strip, .pitch-links").forEach((e) => { e.style.visibility = "hidden"; });
+    document.querySelectorAll(show).forEach((e) => { e.style.visibility = "visible"; });
+  }, show), (await page.screenshot()).toString("base64"));
+  const blank = await shot("#none"), one = await shot(sel);
+  const [y0, y1] = await page.evaluate(() => [document.querySelector(".n1-bar").getBoundingClientRect().bottom, document.querySelector(".hero").getBoundingClientRect().bottom]);
+  return page.evaluate(async ([a, b, y0, y1, x0, x1]) => {
+    const dec = async (x) => { const img = await createImageBitmap(new Blob([Uint8Array.from(atob(x), (c) => c.charCodeAt(0))], { type: "image/png" })); const c = new OffscreenCanvas(img.width, img.height), g = c.getContext("2d"); g.drawImage(img, 0, 0); return { w: img.width, d: g.getImageData(0, 0, img.width, img.height).data }; };
+    const A = await dec(a), B = await dec(b), k = A.w / innerWidth;
+    let first = -1, last = -1;
+    for (let y = Math.ceil(y0 * k); y < Math.floor(y1 * k); y++) {
+      let hit = false;
+      for (let x = Math.floor(x0 * k); x < Math.floor(x1 * k) && !hit; x++) { const i = (y * A.w + x) * 4; hit = Math.abs(A.d[i] - B.d[i]) + Math.abs(A.d[i + 1] - B.d[i + 1]) + Math.abs(A.d[i + 2] - B.d[i + 2]) > 150; }
+      if (hit) { if (first < 0) first = y; last = y; }
+    }
+    return { top: first / k, bottom: (last + 1) / k };
+  }, [blank, one, y0, y1, x0, x1]);
+}
+check("browser", "home: Sentinel's pitch has one room between its parts by ink: neon1 to engineering for, strip to links, strip to box, box to links (320 to 1440, box closed and open)", async () => {
+  for (const [width, height, touch] of [[320, 568, true], [390, 844, true], [430, 932, true], [1024, 768, false], [1440, 900, false]]) {
+    for (const isOpen of [false, true]) {
+      const { page, context, errors } = await open({ viewport: { width, height }, deviceScaleFactor: 4, hasTouch: touch, isMobile: touch, reducedMotion: isOpen ? "reduce" : "no-preference", init: () => { try { localStorage.setItem("neon1.style", "sentinel"); } catch {} } });
+      try {
+        await page.waitForLoadState("load");
+        await page.waitForTimeout(600);
+        const word = isOpen ? "you" : "parents";
+        if (!isOpen) {
+          await page.focus("#pfStrip");
+          for (let i = 0; i < 14 && (await page.evaluate(() => { const s = document.getElementById("pfStrip"), r = s.getBoundingClientRect(), c = r.left + r.width / 2; let b = null; for (const el of s.querySelector(".pf-track").children) { const q = el.getBoundingClientRect(), m = q.left + q.width / 2; if (!b || Math.abs(m - c) < Math.abs(b.m - c)) b = { m, t: el.textContent.trim() }; } return b.t; })) !== word; i++) { await page.keyboard.press("ArrowRight"); await page.waitForTimeout(550); }
+          await page.evaluate(() => { const ev = new Event("touchstart"); ev.touches = []; document.getElementById("pfStrip").dispatchEvent(ev); });
+          await page.waitForTimeout(700);
+        } else await page.waitForTimeout(400);
+        const cur = await page.evaluate(() => { const s = document.getElementById("pfStrip"), r = s.getBoundingClientRect(), c = r.left + r.width / 2; let b = null; for (const el of s.querySelector(".pf-track").children) { const q = el.getBoundingClientRect(), m = q.left + q.width / 2; if (!b || Math.abs(m - c) < Math.abs(b.m - c)) b = { m, l: q.left, r: q.right, t: el.textContent.trim() }; } const i = document.getElementById("pitchAskIn").getBoundingClientRect(); return { ...b, inp: [i.top, i.bottom] }; });
+        await page.evaluate(() => { for (const e of document.querySelectorAll("*")) if (!e.closest(".n1-bar") && getComputedStyle(e).position === "fixed") e.style.visibility = "hidden"; });
+        expect(cur.t === word, `${width}: the strip is not on ${word}`, cur);
+        const brand = await pitchInk(page, ".hero-pane .brand", 0, width), lead = await pitchInk(page, ".pf-lead", 0, width), strip = await pitchInk(page, ".pf-strip", cur.l, cur.r), links = await pitchInk(page, ".pitch-links", 0, width);
+        const A = lead.top - brand.bottom;
+        const gaps = isOpen ? { "strip to box": cur.inp[0] - strip.bottom, "box to links": links.top - cur.inp[1] } : { "strip to links": links.top - strip.bottom };
+        for (const [name, g] of Object.entries(gaps)) expect(Math.abs(g - A) <= 1, `${width} ${isOpen ? "open" : "closed"}: ${name} is ${g.toFixed(2)}px, not the ${A.toFixed(2)}px between neon1 and engineering for`, { A, gaps });
+        expect(!errors.length, "page errors", errors);
+      } finally { await context.close(); }
+    }
+  }
+});
+
 // Matrix's wordmark and slogan are centered by ink in the room between the bar and the screen's foot (the space above and below the letters match)
 check("browser", "matrix: the first screen's wordmark and slogan are centered by ink between the bar and the foot (phone and wide)", async () => {
   for (const [width, height, touch] of [[390, 844, true], [430, 932, true], [1440, 900, false]]) {
