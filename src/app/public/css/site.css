@@ -639,17 +639,21 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .start-list { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-5); margin: 0; padding: 0; list-style: none; }
 .stop { position: relative; min-width: 0; }
 /* The rail: one thin line through the middle of the drawings, joined across the gap to the next stop and ending at the row's last */
-.stop::before { content: ""; position: absolute; top: calc(var(--art-h) / 2 - .5px); left: 0; right: calc(-1 * var(--sp-5)); height: 1px; background: var(--line); }
-.stop:nth-child(4n)::before { right: 0; }
+.stop::before { content: ""; position: absolute; top: calc(var(--art-h) / 2 - .5px); left: 0; right: calc(-1 * var(--sp-5)); height: 1px; background: rgb(var(--ink-rgb) / .2); }
+/* The last stop of a row ends its rail at its own drawing, which covers the rest */
+.stop:nth-child(4n)::before { right: auto; width: calc(var(--art-w) / 2); }
 /* The drawing sits on a page-colored patch (a shadow, so it adds no layout) so the rail never crosses a stroke */
 .stop-art { position: relative; z-index: 1; display: block; width: var(--art-w); height: var(--art-h); margin: 0 0 var(--sp-3); overflow: visible;
   background: var(--start-bg); box-shadow: 0 0 0 var(--sp-2) var(--start-bg); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .stop-art :is(rect, path) { vector-effect: non-scaling-stroke; }
 .stop-art .have { stroke: var(--start-have); transition: stroke var(--t-base) var(--ease); }
 .stop-art rect.have { fill: rgb(var(--ink-rgb) / .07); }
-.stop-art .dash { stroke-dasharray: 4 4; }
+.stop-art .dash { stroke-dasharray: 3 2; stroke-linecap: butt; } /* butt, so the 2px gaps are not eaten by round caps */
 .stop-art .add { stroke: var(--brand); stroke-dasharray: 1; }
 .stop-art .add.fill { fill: rgb(var(--brand-rgb) / .2); }
+.stop-art .add.thick { stroke-width: 2.5; }
+.stop-art .add.thin, .stop-art .add.page { stroke-width: 1.5; }
+.stop-art .add.page { fill: var(--start-bg); }
 .stop-art .patch { fill: var(--start-bg); stroke: none; }
 .stop-words h4 { margin: 0; font: 600 var(--fs-md)/1.3 var(--sans); color: var(--ink); }
 .stop-step, .stop-get { margin: var(--sp-1) 0 0; }
@@ -665,18 +669,21 @@ a.way.ext:focus-visible { outline-offset: -2px; }
    the script is waiting for the stop to come into view; the end state is the resting state */
 .stop.wait .add { opacity: 0; }
 .stop.draw .add { animation: start-draw var(--t-open) var(--ease-open) both; }
+.stop.draw .add.mid { animation-duration: calc(var(--t-open) * .8); animation-delay: calc(var(--t-open) * .2); }
 .stop.draw .add.late { animation-duration: calc(var(--t-open) * .6); animation-delay: calc(var(--t-open) * .4); }
 @keyframes start-draw { from { stroke-dashoffset: 1; opacity: 0; fill-opacity: 0; } 4% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; fill-opacity: 1; } }
-@media (max-width: 1100px) { .start-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--sp-6); } .stop:nth-child(4n)::before { right: calc(-1 * var(--sp-5)); } .stop:nth-child(2n)::before { right: 0; } }
+@media (max-width: 1100px) { .start-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--sp-6); } .stop:nth-child(4n)::before { right: calc(-1 * var(--sp-5)); width: auto; } .stop:nth-child(2n)::before { right: auto; width: calc(var(--art-w) / 2); } }
+@media (min-width: 1001px) { .start { --art-w: 112px; } }
 /* A phone: the drawing at the left, the words to its right, and the rail runs down through the drawings' centers from the first to the last */
 @media (max-width: 640px) {
   .start { --art-w: 72px; }
   .start-list { grid-template-columns: minmax(0, 1fr); row-gap: var(--sp-5); }
   .stop { display: grid; grid-template-columns: var(--art-w) minmax(0, 1fr); column-gap: var(--sp-4); align-items: start; min-height: 44px; }
   .stop-art { margin: 0; }
-  .stop::before, .stop:nth-child(2n)::before, .stop:nth-child(4n)::before { top: 0; bottom: calc(-1 * var(--sp-5)); left: calc(var(--art-w) / 2 - .5px); right: auto; width: 1px; height: auto; }
-  .stop:first-child::before { top: calc(var(--art-h) / 2); }
-  .stop:last-child::before { bottom: auto; height: calc(var(--art-h) / 2); }
+  /* Each rail piece starts 8px under its own drawing and ends 8px above the next one's, the same at both ends */
+  .stop::before, .stop:nth-child(2n)::before, .stop:nth-child(4n)::before { top: calc(var(--art-h) + var(--sp-2)); bottom: calc(var(--sp-2) - var(--sp-5)); left: calc(var(--art-w) / 2 - .5px); right: auto; width: 1px; height: auto; }
+  .stop:last-child::before { display: none; }
+}
 }
 .svc-foot { margin-top: var(--sp-5); margin-bottom: var(--sp-4); max-width: none; }
 /* A case study's highlight facts, at the top of its opened panel */
