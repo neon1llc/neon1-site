@@ -90,6 +90,7 @@ Reversible actions happen at once and offer undo. Destructive or outward actions
 
 - The first tap into a field must not scroll the page away, zoom, or leave a fixed bar covering it. Text fields are 16px or larger on touch.
 - While typing, fixed chrome (bar, Neo launcher) fades out and stays out (`n1-typing`).
+- Neo's round button tucks below the screen edge while a page scrolls down and returns on scroll up (`n1chat-tucked`, one rule in `shared/chat.js`). It must never sit on words being read; check a page's top at 390px for any line behind it at rest.
 - Touch targets reach 44 by 44 for primary controls. Check with a 390px coarse pointer.
 - Nothing needs hover. Long-press must not reveal preview copies of hidden content.
 - A board is one surface the finger pans in any direction at once, like a map: on a phone it scrolls both ways inside itself, no taller than the section area, with no column snapping.

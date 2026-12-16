@@ -236,9 +236,9 @@
 @media (prefers-reduced-motion: reduce) { .n1-fold > summary::after { transition: none; } }
 :root[data-motion="off"] .n1-fold > summary::after { transition: none; }
 
-/* Typing on a touch screen: the bar and Neo's button fade out and stay out (js/viewport.js sets the class) rather than blinking in and out as the phone pans between fields */
+/* Typing on a touch screen: the bar and Neo's button fade out and stay out (js/viewport.js sets the class; the button's own fade is in shared/chat.css) rather than blinking in and out as the phone pans between fields */
 @media (pointer: coarse) {
-  .n1-bar, .n1chat-launch { transition: opacity var(--t-base) var(--ease); }
+  .n1-bar { transition: opacity var(--t-base) var(--ease); }
   :root.n1-typing .n1-bar, :root.n1-typing .n1chat-launch { opacity: 0; pointer-events: none; }
 }
 

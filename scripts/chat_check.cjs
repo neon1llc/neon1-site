@@ -59,6 +59,17 @@ window.widget = chat({ className: "n1chat-portal n1chat-right", light: () => !do
 window.ready = true;
 </script></body></html>`;
 
+// 1NEON scrolls inside a container, not the page: a stand-in for that, with a small scroller inside it
+const SCROLLER = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>scroller stand-in</title>
+<link rel="stylesheet" href="/shared/neon1.css"><link rel="stylesheet" href="/shared/chat.css">
+<style>:root{--glass-r:10px}html,body{height:100%;margin:0;overflow:hidden}#sc{position:absolute;inset:0;overflow-y:auto}#side{height:200px;overflow:auto}#side div{height:900px}#long{height:4000px}</style></head>
+<body><div id="sc"><div id="side"><div>a code block</div></div><div id="long"></div></div>
+<script type="module">
+import { chat } from "/shared/chat.js";
+window.widget = chat({ className: "n1chat-right" });
+window.ready = true;
+</script></body></html>`;
+
 // ---- The stub API: every request waits until the test answers it ----
 
 function stub(page) {
@@ -540,6 +551,48 @@ let base;
     await page.waitForTimeout(600);
     assert.ok(usableClosed(await state(page)));
     assert.deepEqual(errors.filter((e) => /chat/i.test(e)), []);
+    await ctx.close();
+  });
+
+  // Neo steps below the screen edge while a phone scrolls down and returns on any scroll up, whichever element scrolls
+  await check("on a phone the button tucks on scroll down, returns on scroll up, and holds still for a shake, a small scroller, and keyboard focus", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    await page.route("**/scroller.html", (r) => r.fulfill({ contentType: "text/html", body: SCROLLER }));
+    stub(page);
+    await page.goto(`${base}/scroller.html`);
+    await page.waitForFunction(() => window.ready);
+    const tucked = () => page.$eval(sel.launch, (l) => l.classList.contains("n1chat-tucked"));
+    const wheel = async (x, y, dy, steps) => {
+      await page.mouse.move(x, y);
+      for (let i = 0; i < steps; i++) { await page.mouse.wheel(0, dy / steps); await page.waitForTimeout(30); }
+      await page.waitForTimeout(400);
+    };
+    assert.equal(await tucked(), false, "tucked at rest");
+    await wheel(200, 500, 600, 10);
+    assert.equal(await tucked(), true, "not tucked after scrolling down");
+    const box = await page.$eval(sel.launch, (l) => { const r = l.getBoundingClientRect(); return { top: r.top, op: getComputedStyle(l).opacity, pe: getComputedStyle(l).pointerEvents }; });
+    assert.ok(box.top >= 844 && box.op === "0" && box.pe === "none", `tucked button is not below the edge, clear, and inert: ${JSON.stringify(box)}`);
+    await wheel(200, 500, -10, 1);
+    assert.equal(await tucked(), true, "a 10px shake up brought it back");
+    await wheel(200, 500, -120, 6);
+    assert.equal(await tucked(), false, "not back after scrolling up");
+    await wheel(200, 500, 600, 10);
+    // The small scroller inside the page is not the page
+    await page.$eval("#sc", (s) => s.scrollTo(0, 0));
+    await page.waitForTimeout(400);
+    assert.equal(await tucked(), false, "still tucked at the top");
+    await wheel(100, 100, 400, 8);
+    assert.equal(await tucked(), false, "a small inner scroller tucked it");
+    // Focus from the keyboard brings it back
+    await page.$eval("#sc", (s) => s.scrollTo(0, 100));
+    await wheel(200, 500, 600, 10);
+    assert.equal(await tucked(), true);
+    await page.keyboard.press("Shift");
+    await page.$eval(sel.launch, (l) => l.focus());
+    await page.waitForTimeout(400);
+    assert.equal(await page.$eval(sel.launch, (l) => l.matches(":focus-visible")), true, "focus is not visible");
+    assert.equal(await tucked(), false, "tucked while it has keyboard focus");
     await ctx.close();
   });
 

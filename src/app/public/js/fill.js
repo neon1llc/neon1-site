@@ -229,17 +229,6 @@ if (sheet && body && actions) {
   vv?.addEventListener("scroll", lift);
   docked.addEventListener("change", lift);
   lift();
-  // Neo's launcher slides away while the page scrolls down over the form and comes back on any scroll up, as a
-  // floating button does in Material's hide-on-scroll pattern, so it never sits on the fields being read
-  let lastY = scrollY;
-  addEventListener("scroll", () => {
-    const y = scrollY;
-    if (Math.abs(y - lastY) < 8) return;
-    const r = (shown === sheet ? wrap : shown.closest(".kc-sheet-wrap") ?? wrap).getBoundingClientRect();
-    const end = y + innerHeight >= document.documentElement.scrollHeight - 8;
-    document.documentElement.classList.toggle("kc-tuck", y > lastY && !end && r.top < innerHeight - 96 && r.bottom > innerHeight - 96);
-    lastY = y;
-  }, { passive: true });
 
   // ---- The actions: download the pages, see an example, start over. The page is the document and always takes
   // writing, so there's no preview to switch to; untouched, it downloads as the blank ----

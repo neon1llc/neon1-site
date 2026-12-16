@@ -282,6 +282,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     launchLabel.textContent = named ? "" : launchText;
     launcher.classList.toggle("n1chat-only-mark", Boolean(named));
     launcher.setAttribute("aria-label", `${named ? named.launcher?.aria ?? launchAria : launchAria}${n > 0 ? `, ${n} new` : ""}`);
+    settleTuck();
   }
   function addTab({ id, label, hint, launcher: spec, onselect }) {
     // With more than one conversation the head is one neon1 mark, then the names as tabs; the selected
@@ -425,7 +426,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   launcher.addEventListener("click", () => open(true));
   close.addEventListener("click", () => open(false));
   // Tabs hear when the window opens or closes (it is hidden at the start of each fold's end and shown at each open)
-  new MutationObserver(tell).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
+  new MutationObserver(() => { tell(); settleTuck(); }).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
   panel.addEventListener("keydown", (e) => {
     if (e.key === "Escape") return open(false);
     // On a narrow screen the window covers the page, so it behaves as a modal there: Tab and Shift+Tab
@@ -454,6 +455,53 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   narrow.addEventListener?.("change", modality);
   // Turning motion off midway ends the animation at once rather than waiting out the timer
   motion.addEventListener?.("change", () => finish?.());
+
+  // ---- Tuck: on a phone the button slides below the screen edge while a page scrolls down, so it never sits on the
+  // words being read, and returns on any scroll up (Material's floating button pattern, Safari's own toolbar) ----
+
+  // Travel before the direction changes, the zone at the top where the button always shows, and the least scroll
+  // range worth hiding it for. Each scrolling element is tracked by itself, so 1NEON's inner scroller works
+  const TUCK = { travel: 16, top: 64, range: 96 };
+  const phone = matchMedia("(max-width: 700px), (hover: none)");
+  const scrollers = new WeakMap();
+  let tuckWant = false, quietUntil = 0;
+  // Never tucked while the window is open, the button has keyboard focus, or a new-message badge shows on it
+  const tuckApply = () => {
+    const held = !panel.hidden || launcher.matches(":focus-visible") || Boolean(launcher.querySelector(".n1chat-badge"));
+    launcher.classList.toggle("n1chat-tucked", tuckWant && !held && phone.matches);
+  };
+  // Focus changes settle a frame later, when :focus-visible has its answer
+  function settleTuck() { tuckApply(); requestAnimationFrame(tuckApply); }
+  document.addEventListener("scroll", (e) => {
+    if (!phone.matches) return;
+    const el = e.target === document ? document.scrollingElement : e.target;
+    if (!(el instanceof Element) || panel.contains(el) || el.matches("textarea, input")) return;
+    const page = el === document.scrollingElement;
+    // A code block or a table scrolling inside the page is not the page
+    if (!page && (el.clientHeight < innerHeight / 2 || el.clientWidth < innerWidth / 2)) return;
+    const range = el.scrollHeight - el.clientHeight;
+    // The rubber band past either end is not travel
+    const y = Math.min(Math.max(el.scrollTop, 0), range);
+    const s = scrollers.get(el) ?? { ref: y, dir: 0 };
+    scrollers.set(el, s);
+    // A resize, a rotation, or the keyboard opening moves the page without the reader: take the new place as the start
+    if (performance.now() < quietUntil) { s.ref = y; return; }
+    const d = y - s.ref;
+    if (d && Math.sign(d) === s.dir) s.ref = y;
+    else if (Math.abs(d) >= TUCK.travel) { s.dir = Math.sign(d); s.ref = y; }
+    tuckWant = s.dir === 1 && y > TUCK.top && range > TUCK.range;
+    tuckApply();
+  }, { capture: true, passive: true });
+  scrollers.set(document.scrollingElement, { ref: scrollY, dir: 0 });
+  const quiet = (ms) => { quietUntil = performance.now() + ms; };
+  let wide = innerWidth, high = visualViewport?.height ?? innerHeight;
+  addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; quiet(400); } });
+  // Toolbars sliding away change the height by tens of pixels; a keyboard by hundreds
+  visualViewport?.addEventListener("resize", () => { if (Math.abs(visualViewport.height - high) > 120) quiet(600); high = visualViewport.height; });
+  document.addEventListener("focusin", (e) => { if (e.target instanceof Element && e.target.matches("input, textarea, select, [contenteditable]")) quiet(600); });
+  launcher.addEventListener("focusin", settleTuck);
+  launcher.addEventListener("focusout", settleTuck);
+  phone.addEventListener?.("change", () => { tuckWant = false; tuckApply(); });
 
   // ---- One request at a time, owned by one conversation ----
 

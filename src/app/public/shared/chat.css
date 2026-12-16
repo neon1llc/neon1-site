@@ -10,7 +10,7 @@
 .n1chat-launch { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: var(--n1chat-bottom, max(16px, env(safe-area-inset-bottom))); z-index: 10; display: inline-flex; align-items: center;
   height: 48px; min-width: 48px; padding: 0 var(--sp-3); border-radius: 24px; cursor: pointer;
   font: 500 var(--fs-sm) var(--mono); letter-spacing: .02em; color: var(--neon); background: transparent;
-  border: 1px solid var(--neon); transition: background-color .25s, color .25s, border-color .25s, box-shadow .25s; }
+  border: 1px solid var(--neon); transition: background-color .25s, color .25s, border-color .25s, box-shadow .25s, translate var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
 .n1chat-launch:hover { background: rgb(var(--neon-rgb) / .08); }
 .n1chat-launch .n1chat-mark { width: 22px; height: 22px; flex: none; }
 .n1chat-label { max-width: 0; opacity: 0; margin-left: 0; overflow: hidden; white-space: nowrap;
@@ -23,6 +23,9 @@
 /* On a phone the launcher stays the round mark: its label opening to "ask Neo" covered page text such as a download link */
 @media (max-width: 700px), (hover: none) {
   .n1chat-launch:hover .n1chat-label, .n1chat-launch:focus-visible .n1chat-label, .n1chat-launch.n1chat-peek .n1chat-label { max-width: 0; opacity: 0; margin-left: 0; }
+  /* Scrolling down tucks the button below the screen edge, so it never sits on the words being read; any scroll up, the top of the page,
+     keyboard focus, an open window, or a new-message badge brings it back (shared/chat.js). Still in the tab order: focus untucks it */
+  .n1chat-launch.n1chat-tucked { translate: 0 calc(100% + var(--n1chat-bottom, max(16px, env(safe-area-inset-bottom))) + var(--sp-2)); opacity: 0; pointer-events: none; }
 }
 .n1chat-hidden { display: none; }
 

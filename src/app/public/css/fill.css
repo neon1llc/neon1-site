@@ -253,9 +253,6 @@ html.kc-printing .kc-sheet input.blank:not(.blank-line) { --reach: 0px; }
   .kc-tools:not(.is-writing) { visibility: hidden; translate: 0 100%; }
   /* Neo's launcher steps aside while the toolbar holds the foot of the screen */
   :root.kc-writing .n1chat-launch { visibility: hidden; }
-  /* and slides away while the page scrolls down over the form, back on any scroll up (js/fill.js) */
-  :root:has(.kc-actions-fill) .n1chat-launch { transition: translate var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
-  :root.kc-tuck .n1chat-launch { translate: 0 calc(100% + 24px); opacity: 0; pointer-events: none; }
   .kc-tools::-webkit-scrollbar { display: none; }
   .kc-tools-sep { flex: none; }
   .kc-tool { flex: none; }
