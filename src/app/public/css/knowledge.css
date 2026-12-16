@@ -320,6 +320,10 @@ body.kc { background: var(--page); }
   .kc-card .kc-card-title { font-size: var(--fs-md); }
   .kc-card .kc-card-summary { grid-column: 1 / -1; font-size: var(--fs-sm); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .kc-card .kc-tags { grid-column: 2; grid-row: 1; margin: 0; padding: 0; align-self: start; }
+  /* A post's card reads title, then its date and kind on one line under it, then the summary (the kicker was a narrow column beside the title) */
+  .kc-card a:has(> .kc-kicker) > :is(.kc-card-title, .kc-kicker) { grid-column: 1 / -1; }
+  .kc-card a:has(> .kc-kicker) > .kc-card-title { grid-row: 1; }
+  .kc-card a:has(> .kc-kicker) > .kc-kicker { grid-row: 2; }
 }
 
 @media print {
