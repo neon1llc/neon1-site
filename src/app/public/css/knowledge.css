@@ -333,15 +333,14 @@ body.kc { background: var(--page); }
   .kc-band-inner { --band-y: var(--sp-6); }
   .kc-text { font-size: var(--fs-base); }
   .kc-text .blank { min-width: 8em; }
-  /* Phones list many cards, so each one is tighter: two lines of summary, the PDF tag beside the title */
+  /* Phones list many cards, so each one is tighter: two lines of summary */
   .kc-cards { gap: var(--sp-2); }
   .kc-card a { padding: var(--sp-3) var(--sp-3); gap: var(--sp-1); display: grid; grid-template-columns: 1fr auto; column-gap: var(--sp-2); }
   .kc-card .kc-card-title { font-size: var(--fs-md); }
   .kc-card .kc-card-summary { grid-column: 1 / -1; font-size: var(--fs-sm); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .kc-card .kc-tags { grid-column: 2; grid-row: 1; margin: 0; padding: 0; align-self: start; }
-  /* A client case's result and its PDF mark are too wide to sit beside the title, so they take their own line under the summary */
-  .kc-card a:has(.kc-tags span + span) > .kc-card-title { grid-column: 1 / -1; }
-  .kc-card .kc-tags:has(span + span) { grid-column: 1 / -1; grid-row: auto; padding-top: var(--sp-1); }
+  /* Tags (a client case's result, the PDF mark) take their own line under the summary, so a title never runs under them at any width */
+  .kc-card a:has(.kc-tags) > .kc-card-title { grid-column: 1 / -1; }
+  .kc-card .kc-tags { grid-column: 1 / -1; margin: 0; padding-top: var(--sp-1); }
   /* A post's card reads title, then its date and kind on one line under it, then the summary (the kicker was a narrow column beside the title) */
   .kc-card a:has(> .kc-kicker) > :is(.kc-card-title, .kc-kicker) { grid-column: 1 / -1; }
   .kc-card a:has(> .kc-kicker) > .kc-card-title { grid-row: 1; }
@@ -498,9 +497,9 @@ body.kc { background: var(--page); }
 .kc-baseline, .kc-mo-tick { stroke: rgb(var(--ink-rgb) / .55); }
 .kc-yr-rule { stroke: rgb(var(--ink-rgb) / .16); }
 .kc-formed-rule { stroke: var(--ink); }
+.kc-hit { fill: transparent; }
 /* A mark is about 5px on a phone, too small to tap; touch uses the list under it */
 @media (pointer: coarse) { .kc-mark { pointer-events: none; } }
-.kc-hit { fill: transparent; }
 .kc-mk { stroke: var(--paper); stroke-width: 1.5px; vector-effect: non-scaling-stroke; transition: stroke var(--t-fast) var(--ease); }
 .kc-mark.is-before .kc-mk { fill: rgb(var(--ink-rgb) / .5); }
 .kc-mark.is-after .kc-mk { fill: var(--brand); }
