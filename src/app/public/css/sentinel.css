@@ -143,8 +143,11 @@
 @supports (text-box: trim-both cap alphabetic) {
   :root[data-site-style="sentinel"] .hero-pane { --tb-brand-top: 0em; --tb-brand-bottom: 0em; --tb-links-top: 0em; --tb-links-bottom: 0em; }
   :root[data-site-style="sentinel"] .hero-pane .brand { text-box: trim-both cap alphabetic; }
-  /* The links row is a flex container, which has no lines of its own to trim, so each item is trimmed: to the cap height above and the descent below, which holds the descender of "portal" and the backslash, so the whole of the ink is what is centered */
-  :root[data-site-style="sentinel"] .pitch-links > * { text-box: trim-both cap text; }
+  /* The links row is a flex container, which has no lines of its own to trim, so each item is trimmed (to cap height and baseline). Figtree's letters then reach past
+     those edges by fixed amounts, which are its glyph bounds in em (measured at 1000px with the font's own outlines, the same in WebKit and Chromium): "l", "d", and "h" rise
+     .747em where the cap height is .700em, and "p" and the backslash fall .200em below the baseline. The row's padding puts its box on the ink, so the whole of the ink is what is centered */
+  :root[data-site-style="sentinel"] .pitch-links > * { text-box: trim-both cap alphabetic; }
+  :root[data-site-style="sentinel"] .pitch-links { padding-block: .047em .2em; }
 }
 :root[data-site-style="sentinel"] .pitch-for { --drum-r: 3.6em; display: block; font: 600 clamp(30px, 6.4vw, 56px)/1.12 var(--sans); letter-spacing: -.028em; color: var(--ink); text-transform: lowercase; }
 :root[data-site-style="sentinel"] .pf-slot { display: inline-block; vertical-align: baseline; padding-block: 1.3em; margin-block: -1.3em; transition: margin-block-end var(--t-slow) var(--ease-open); -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 78%, transparent 100%); }
