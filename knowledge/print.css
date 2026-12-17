@@ -610,8 +610,9 @@ body.fillable p {
   margin-bottom: 2pt;
 }
 
+/* Far enough apart for each box to be 24px to press on the page (css/fill.css) */
 body.fillable li.task {
-  margin: 4pt 0;
+  margin: 5pt 0;
 }
 
 /* A blank on its own line is a full-width line to write on (forms-lib marks it; one inside a sentence stays inline) */

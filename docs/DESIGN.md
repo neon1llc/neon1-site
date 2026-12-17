@@ -98,7 +98,7 @@ A link that stays in the product is underlined thinly at 55% of its color and ta
 2. If the scale really lacks a step, add it here, in `shared/neon1.css`, and say why in the commit.
 3. A one-off size gets a comment on that line naming the reason. A reviewer should be able to find every exception by searching for the comment.
 
-One standing exception: a Knowledge Center form or template page draws its printed pages (`.kc-sheet`, `knowledge/sheet.css` and `css/fill.css`), set in points and inches so the page you write on is the PDF you save. Its sizes are print measures (8pt reads as 10.7px), not screen steps, so a measured audit's off-token findings inside `.kc-sheet` are expected.
+One standing exception: a Knowledge Center form or template page draws its printed pages (`.kc-sheet`, `knowledge/sheet.css` and `css/fill.css`), set in points and inches so the page you write on is the PDF you save. Its sizes are print measures (8pt reads as 10.7px), not screen steps, so a measured audit's off-token findings inside `.kc-sheet` are expected. Its boxes to tick are 24px to press at any size, and its fields are more; a blank inside a sentence is as tall as its line (WCAG 2.2, 2.5.8, inline), and on a phone those lines are set further apart.
 
 ## Depth
 
