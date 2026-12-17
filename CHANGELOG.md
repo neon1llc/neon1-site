@@ -26,6 +26,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- A page opened at a section or restored no longer pulls a scroll back that the page did not start (a tap on a phone browser's top bar, a script) after its first second and a half; the return to the remembered spot stands down
 - Fixed: turning motion off while the page is open shows the result bars and start drawings complete, and the bug and feedback pages no longer hang when the form gate answers without a difficulty.
 - Fixed: a resize that arrives before the scroll event of a jump to the top (a tap on a phone's status bar, with the toolbar changing the window's height) no longer puts the page back in the view it was leaving: the steering takes the page where it is drawn before it keeps the position inside a view.
 - Fixed: the tip of a letter in the strip (the "y" of "you") could be clipped: the strip clips at its padding box, so it now has a tenth of the line's size more room above and below, taken back out of its margins so nothing moves. The scan for the words' side bearings also has the line's letter-spacing.

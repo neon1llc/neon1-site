@@ -1091,6 +1091,49 @@ check("browser", "home: Sentinel's pitch has one room between its parts by ink: 
 
 // The look can change with the page open: Matrix saved, page reloaded, then Sentinel chosen, the strip (which had no size while the pitch was not shown) is measured again and runs from the start; and
 // the browser bar's tint, the page's ground, and its color scheme follow every switch (the first paint matches what is saved)
+check("browser", "home: no letter of the strip touches its top or bottom edge, for every word in the middle, at 390 and 1440 (a letter's tip cut off by the strip's clip)", async () => {
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    const { page, context } = await open({ viewport: { width, height }, deviceScaleFactor: 2, reducedMotion: "reduce" });
+    try {
+      await page.waitForLoadState("load");
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(1200);
+      const seen = [];
+      for (let k = 0; k < 8; k++) {
+        await page.waitForTimeout(700);
+        const info = await page.evaluate(() => { const s = document.getElementById("pfStrip"); s.scrollIntoView({ block: "center" }); const r = s.getBoundingClientRect(), c = r.left + r.width / 2; let best = null; for (const t of s.querySelectorAll(".pf-w")) { const q = t.getBoundingClientRect(), d = Math.abs(q.left + q.width / 2 - c); if (!best || d < best.d) best = { d, t: t.textContent.trim() }; } return { x: r.left, y: r.top, w: r.width, h: r.height, t: best.t }; });
+        await page.waitForTimeout(250);
+        const buf = await page.screenshot({ clip: { x: info.x, y: info.y, width: info.w, height: info.h } });
+        // rows 0 and last of the picture are the strip's own clip edges; a pixel unlike the ground (the most common color) is ink
+        const ink = await page.evaluate(async (b64) => { const im = new Image(); im.src = "data:image/png;base64," + b64; await im.decode(); const cv = document.createElement("canvas"); cv.width = im.width; cv.height = im.height; const x = cv.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, im.width, im.height).data; const cnt = {}; for (let i = 0; i < d.length; i += 28) { const kk = d[i] + "," + d[i + 1] + "," + d[i + 2]; cnt[kk] = (cnt[kk] || 0) + 1; } const bg = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0].split(",").map(Number); const row = (y) => { let n = 0; for (let X = 0; X < im.width; X++) { const i = (y * im.width + X) * 4; if (Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]) > 60) n++; } return n; }; return { top: row(0), bottom: row(im.height - 1) }; }, buf.toString("base64"));
+        seen.push(info.t);
+        expect(ink.top === 0 && ink.bottom === 0, `${width}: "${info.t}" in the middle has ink at the strip's clip edge (top ${ink.top} px, bottom ${ink.bottom} px), so a letter's tip is cut`, { info, ink });
+        // the focus ring is not ink: the strip is left before the next look
+        await page.focus("#pfStrip"); await page.keyboard.press("ArrowRight");
+        await page.evaluate(() => document.activeElement && document.activeElement.blur());
+      }
+      expect(new Set(seen).size === 8, `${width}: every word took its turn in the middle`, seen);
+    } finally { await context.close(); }
+  }
+});
+
+check("browser", "home: a scroll to the top the page did not start itself sticks in the first seconds, even as the browser's toolbar changes the window's height (a tap on the top bar of a phone's browser)", async () => {
+  const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" }, "/#work");
+  try {
+    await page.waitForLoadState("load");
+    // the first four seconds are when the page puts itself back on the remembered spot after a browser's own reset; the timeline is the one that showed it on a phone's WebKit
+    await page.waitForFunction(() => performance.now() > 2900);
+    const there = await page.evaluate(() => Math.round(scrollY)); // opened at #work: the page rests there
+    await page.waitForTimeout(250);
+    const early = await page.evaluate(() => { scrollTo(0, 0); return performance.now() < 3500; });
+    for (const h of [778, 844, 778, 844]) { await page.setViewportSize({ width: 390, height: h }); await page.waitForTimeout(60); }
+    await page.waitForTimeout(500);
+    const y = await page.evaluate(() => Math.round(scrollY));
+    expect(there > 100, `opened at #work the page rests below the top`, { there });
+    expect(!early || y <= 2, `scrolled to the top, the page was put back at ${y}px by the return-to-remembered-spot routine`, { y, early });
+  } finally { await context.close(); }
+});
+
 check("browser", "home: switching looks with the page open: the strip is measured and starts over, the bar's tint and ground follow, through Matrix, Sentinel, light and dark, and a restored page", async () => {
   for (const [width, height, touch] of [[390, 844, true], [1440, 900, false]]) {
     for (const mode of ["light", "dark"]) {

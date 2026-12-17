@@ -521,6 +521,8 @@
     }
   }
   addEventListener("scroll", () => {
+    // A scroll the landing did not start (a tap on the browser's top bar, a script), after the first moments, is the visitor's: the landing stands down
+    if (!putting && performance.now() - shownAt0 > 1500) touched = true;
     if (!settling && !pullDir && !landing()) showVisible();
     // Opened at a #section: the browser's own jump to it, which can come late, is put back on the view's top
     if (landing()) { land(); return; }
@@ -625,10 +627,11 @@
 
   // Fonts can change heights after the first paint, so land again until the visitor scrolls
   // The first few seconds of a visit opened at a #section or restored, until the visitor scrolls, clicks, or types
-  let touched = false;
+  const shownAt0 = performance.now();
+  let touched = false, putting = 0;
   for (const ev of ["pointerdown", "keydown", "touchstart", "wheel", "popstate", "hashchange"]) addEventListener(ev, () => { touched = true; }, { capture: true, once: true });
   const landing = () => wantsLanding && !lastInput && !touched && !settling && performance.now() < 4000 && Math.abs(scrollY - aim()) > 2;
-  const land = () => { if (wantsLanding && !lastInput && !touched && !settling) { scrollTo(0, aim()); sync(); } };
+  const land = () => { if (wantsLanding && !lastInput && !touched && !settling) { putting++; scrollTo(0, aim()); sync(); setTimeout(() => { putting--; }, 120); } };
   land();
   // The layout can still move in the first moments (fonts, images, entrances) while the page's total size stays the same, which the
   // observer below never hears; so the landing is repeated every frame for the first two seconds, until the visitor touches the page
@@ -641,6 +644,9 @@
   // put back on that view's remembered spot
   let hands = true, shownAt = performance.now();
   for (const ev of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(ev, () => { hands = false; }, { capture: true, passive: true });
+  // A scroll this did not start (a tap on the browser's top bar, a script, a key) is the visitor's or the browser's to make: after the page has settled for a moment, it stands down for good.
+  // Its own puts are marked, and the browser's first moves after the page is shown (a reset or restore) are the ones it is here to undo
+  addEventListener("scroll", () => { if (hands && !putting && performance.now() - shownAt > 1500) hands = false; }, { passive: true });
   const expected = () => {
     const m = spotNow(), i = m ? (m.v ? views.findIndex((v) => v.id === m.v) : m.i) : -1;
     if (m && i >= 0 && (i > 0 || m.dy > 2)) return { i, y: Math.min(range(i)[0] + m.dy, maxY()) };
@@ -652,7 +658,7 @@
     if (!hands || off || settling || pullDir || fingers || performance.now() - shownAt > 4000) return;
     if (document.body.classList.contains("case-open") || document.body.classList.contains("n1chat-open")) return;
     const e = expected();
-    if (e && indexAt(scrollY) !== e.i) { scrollTo(0, e.y); sync(); }
+    if (e && indexAt(scrollY) !== e.i) { putting++; scrollTo(0, e.y); sync(); setTimeout(() => { putting--; }, 120); }
   };
   addEventListener("pageshow", (ev) => {
     if (ev.persisted && window.n1Entry) here = n1Entry.id(); // shown again from the browser's cache: the same as coming back
