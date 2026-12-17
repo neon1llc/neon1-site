@@ -5,6 +5,8 @@
 /* ---- The pages: Letter sheets at print size, scaled to fit the column, on the page's own background ---- */
 /* contain: inline-size keeps the print-width sheet from widening the column; the scale fits it in */
 .kc-sheet-wrap { position: relative; min-width: 0; margin: var(--sp-4) 0 var(--sp-5); overflow: clip; overflow-clip-margin: var(--sp-2); contain: inline-size; }
+/* With scripts off nothing scales the sheet (js/sheet-fit.js), so it scrolls sideways in its own frame instead of being cut */
+@media (scripting: none) { .kc-sheet-wrap { overflow: auto hidden; } }
 .kc-sheet-wrap .kc-sheet {
   --fit: 1;
   position: relative;
