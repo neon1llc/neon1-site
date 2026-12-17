@@ -90,6 +90,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
 
 ### Fixed
+- On this page marks the section on screen when a page settles without a scroll, as a form does while its sheet becomes writable. It could keep the mark it had before.
 - A section chosen from On this page lands with its title 14px under the bar, as on the Knowledge Center's index: the list closes first instead of docking over the title, the jump counts a phone browser's own bar, and forms and templates do the same.
 - With JavaScript off, a Knowledge Center form or template scrolls sideways on a phone instead of losing its right half.
 - On a phone, the line you type in a Knowledge Center form stays above the toolbar. From the third new line on it was hidden behind it.

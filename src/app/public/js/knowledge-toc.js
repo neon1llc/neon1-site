@@ -141,6 +141,9 @@ if (heads.length) {
   };
   addEventListener("scroll", update, { passive: true });
   addEventListener("resize", update);
+  // The page settling (fonts, or a form's sheet turning into its editor) moves the headings without a scroll
+  if (window.ResizeObserver) new ResizeObserver(update).observe(document.querySelector(".kc-doc") ?? document.body);
+  document.addEventListener("kc:content", update);
   // Choosing a section closes the list, docked or still in the page, before the browser measures the jump: left open, it docked
   // over the title it had just landed on
   fold?.addEventListener("click", (e) => { if (e.target.closest("a")) fold.open = false; });
