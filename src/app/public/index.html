@@ -716,7 +716,9 @@
     <p class="white-rabbit-how" id="whiteRabbitHow" tabindex="-1">Scroll down or press the down arrow to follow it. Up goes back. Esc leaves.</p>
   </div>
 
-  <!-- Deferred scripts run in order, so Motion loads before the views and case studies -->
+  <!-- Deferred scripts run in order, so Motion loads before the views and case studies. The shared frame (the menu, the footer year) needs none of them, so it is first: the menu
+       answers as soon as its button shows, not after Motion and the views have downloaded on a slow phone -->
+  <script type="module" src="/js/frame.js"></script>
   <script src="/js/motion-11.18.2.min.js" defer></script>
   <script defer src="/js/views.js"></script>
   <script type="module" src="/js/pace.js"></script>
@@ -726,8 +728,7 @@
   <script type="module" src="/js/svc-motion.js"></script>
   <script type="module" src="/js/start.js"></script>
 
-  <!-- The shared frame (menu, footer year, 1NEON fade), then rain, wordmark, chat, and the white rabbit -->
-  <script type="module" src="/js/frame.js"></script>
+  <!-- Rain, wordmark, chat, and the white rabbit (the shared frame, js/frame.js, is first in the list above) -->
     <script type="module" src="/js/page.js"></script>
   <script type="module" src="/js/contact.js"></script>
   <script type="module" src="/js/signup.js"></script>
