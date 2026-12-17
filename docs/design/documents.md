@@ -22,7 +22,7 @@ The edition and its month live in the footer, not on the face: a reader checks t
 
 Every block on a Knowledge Center, blog, report-a-bug, or feedback page sits on the bar's 24px side gutter (`--sp-5`) at every width under 1200px, so a card's edge, a heading, and the footer line up. A card pads inside its edge. A table wider than the screen scrolls inside its own box, whose edge is on the gutter. The printed pages of a form or template keep their own scaling.
 
-Under 640px a table of three or more columns (not a comparison) stacks: each row's first cell is its title, and the other cells sit under it with their column name as a small label, from `data-label` attributes the generator writes (`labelCells` in `scripts/knowledge-lib.mjs`). Two-column tables stay tables and scroll if they must.
+Under 640px a table of three or more columns (not a comparison) becomes a card for each row: the first cell is its title, a column that describes the row (best for, what it covers) follows as plain text, and every other cell runs on from its column's name. The generator writes both as `data-label` and `data-plain` (`labelCells` in `scripts/knowledge-lib.mjs`). Labels in capitals over each value were tried and read as noise. More than about seven rows of one table: sort them into groups under headings, so On this page can jump to each. Two-column tables stay tables and scroll if they must.
 
 ## Types
 

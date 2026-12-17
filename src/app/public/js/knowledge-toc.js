@@ -141,8 +141,9 @@ if (heads.length) {
   };
   addEventListener("scroll", update, { passive: true });
   addEventListener("resize", update);
-  // Choosing a section from the docked bar closes it
-  fold?.addEventListener("click", (e) => { if (e.target.closest("a") && fold.classList.contains("docked")) fold.open = false; });
+  // Choosing a section closes the list, docked or still in the page, before the browser measures the jump: left open, it docked
+  // over the title it had just landed on
+  fold?.addEventListener("click", (e) => { if (e.target.closest("a")) fold.open = false; });
   update();
 }
 

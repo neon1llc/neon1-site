@@ -87,7 +87,9 @@ body.kc { background: var(--page); }
 /* ---- Featured row and the two groups ---- */
 .kc-body { --kc-gap: var(--sp-7); } /* the one gap: the line above the bar to the bar, and the bar, group bands, shelf titles and cards from each other */
 #kc-browse { overflow-x: clip; }
-.kc-group { padding-top: var(--kc-gap); scroll-margin-top: 108px; }
+/* A link to a group lands its band at the bar's foot, and one to a shelf its title 14px under it, as js/knowledge-groups.js does: the padding
+   above each is most of the bar's height, so little margin is left to add */
+.kc-group { padding-top: var(--kc-gap); scroll-margin-top: -10px; }
 .kc-group[hidden] { display: none; }
 /* A group's heading is a band edge to edge, square, with a brand line above and below and nothing at the sides. Its text sits on the same
  * left edge as the shelf headings and cards, and is larger and heavier than they are. It scrolls with the page: the "On this page" bar names
@@ -106,7 +108,7 @@ body.kc { background: var(--page); }
 
 /* ---- Shelves and cards ---- */
 .kc-body { max-width: 1040px; margin: 0 auto; padding: 0 var(--sp-5) var(--sp-7); }
-.kc-shelf { --shelf-pt: var(--kc-gap); padding-top: var(--shelf-pt); scroll-margin-top: 120px; }
+.kc-shelf { --shelf-pt: var(--kc-gap); padding-top: var(--shelf-pt); scroll-margin-top: 4px; }
 .kc-shelf[hidden] { display: none; }
 /* Developer standards: a closed fold at the end of their shelf, opened by a click or a search */
 .kc-fold { margin-top: var(--sp-4); }
@@ -218,7 +220,10 @@ body.kc { background: var(--page); }
 .kc-toc-fold.settling.bleed { margin-left: var(--bleed-l, 0); margin-right: var(--bleed-r, 0); border-radius: 0; border-color: transparent transparent var(--line);
   background: rgb(var(--surface-rgb) / .94); box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
 @media (prefers-reduced-motion: reduce) { .kc-toc-fold.docked, .kc-toc-fold.settling, .kc-toc a { transition: none; } }
-@media (max-width: 1139px) { .has-toc .kc-text h2, .kc-text h2 { scroll-margin-top: 64px; } }
+/* A section link lands its title 14px under what is stuck above it, as the index page does (js/knowledge-groups.js): the top bar, and on
+   narrower screens the docked index too. The page's scroll-padding already clears the bar by 8px */
+.kc-doc [id] { scroll-margin-top: 6px; }
+@media (max-width: 1139px) { .has-toc .kc-doc [id] { scroll-margin-top: 51px; } } /* the docked index is 45px tall */
 /* Every Knowledge Center and blog page starts its words at one left edge: the band's (1040px box, its 24px padding), so a reader's eye
    finds the same line on the index, on a document with the index beside it, and on one without (1440px: 224px) */
 @media (min-width: 1140px) {
@@ -233,7 +238,7 @@ body.kc { background: var(--page); }
 
 /* The document's own text */
 .kc-text { padding-top: var(--sp-3); font-size: var(--fs-base); line-height: 1.7; color: var(--ink); }
-.kc-text h2 { margin: var(--sp-6) 0 var(--sp-3); padding-bottom: var(--sp-1); border-bottom: 1.5px solid var(--glow); font: 700 var(--fs-xl)/1.3 var(--sans); color: var(--brand); scroll-margin-top: 90px; }
+.kc-text h2 { margin: var(--sp-6) 0 var(--sp-3); padding-bottom: var(--sp-1); border-bottom: 1.5px solid var(--glow); font: 700 var(--fs-xl)/1.3 var(--sans); color: var(--brand); }
 .kc-text h3 { margin: var(--sp-5) 0 var(--sp-2); font: 700 var(--fs-lg) var(--sans); color: var(--deep); }
 .kc-text p { margin: 0 0 var(--sp-3); }
 /* A line of reading holds about 75 characters (56ch in Figtree, whose zero is wide: the 68ch the audit named still gave 90); tables, code,
@@ -267,18 +272,23 @@ body.kc { background: var(--page); }
       linear-gradient(to left, rgb(var(--brand-rgb) / .22), transparent) right / var(--sp-3) 100% no-repeat scroll;
   }
 }
-/* Under 640px a table the generator labeled (three or more columns, scripts/knowledge-lib.mjs labelCells) stacks: the first cell is the row's
-   title, and each other cell sits under it with its column's name above. The head row is hidden by clipping, as .kc-sr is, so it is still read */
+/* Under 640px a table the generator labeled (three or more columns, scripts/knowledge-lib.mjs labelCells) becomes a card for each row. The
+   first cell is its title; what describes the row follows as plain text (data-plain); every other cell runs on from its column's name. A column
+   of capital labels, one over each value, was read as noise. The head row and the plain cells' names are clipped, as .kc-sr is, so both are still read */
 @media (max-width: 639px) {
-  .kc-text table:has(td[data-label]) { display: block; overflow: visible; background: none; }
-  .kc-text table:has(td[data-label]) :is(tbody, tr, td) { display: block; }
-  .kc-text table:has(td[data-label]) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .kc-text table:has(td[data-label]) tr { padding: var(--sp-3) 0; border-bottom: 1px solid rgb(var(--brand-rgb) / .18); }
-  .kc-text table:has(td[data-label]) tr:first-child { border-top: 1.5px solid var(--brand); }
+  .kc-text table:has(td[data-label]) { overflow: visible; background: none; }
+  .kc-text table:has(td[data-label]) :is(tr, td) { display: block; }
+  .kc-text table:has(td[data-label]) tbody { display: grid; gap: var(--sp-3); }
+  .kc-text table:has(td[data-label]) thead, .kc-text td[data-plain]::before { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .kc-text table:has(td[data-label]) tbody tr { padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--glass-r); background: var(--panel); line-height: 1.5; }
   .kc-text table:has(td[data-label]) tbody tr:nth-child(n) td { min-width: 0; padding: 0; border: 0; background: none; }
   .kc-text table:has(td[data-label]) td:first-child { font: 650 var(--fs-base)/1.3 var(--sans); color: var(--ink); }
-  .kc-text table:has(td[data-label]) td[data-label] { margin-top: var(--sp-2); }
-  .kc-text table:has(td[data-label]) td[data-label]::before { content: attr(data-label); display: block; font: 600 var(--fs-xs) var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--brand); }
+  /* Links in a title are its examples, so they stay lighter than the name */
+  .kc-text table:has(td[data-label]) td:first-child a { font-weight: 500; }
+  .kc-text table:has(td[data-label]) td:first-child strong { font-weight: inherit; color: inherit; }
+  .kc-text table:has(td[data-label]) tbody tr:nth-child(n) td[data-label] { margin-top: var(--sp-2); }
+  .kc-text table:has(td[data-label]) tbody tr:nth-child(n) td:first-child + td[data-plain] { margin-top: var(--sp-1); }
+  .kc-text td[data-label]::before { content: attr(data-label); margin-right: var(--sp-2); font-weight: 600; color: var(--muted); }
 }
 .lc { text-transform: none; } /* neon1 keeps its lowercase inside labels set in capitals (scripts/page-shell.mjs) */
 .kc-text th { padding: var(--sp-2) var(--sp-2); border-bottom: 1.5px solid var(--brand); text-align: left; font: 600 var(--fs-xs) var(--mono); letter-spacing: .04em;

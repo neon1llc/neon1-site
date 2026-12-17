@@ -484,6 +484,9 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // On a phone turned sideways the button is a seventh of the screen's height, so a link or a button under it counts too.
   // Cards and other tall links do not: the button covers a corner of those, not their words
   const SIDEWAYS = 480, SMALL = 64;
+  // On a phone a document's words run the width of the screen, so past the top of the page the button stays off them too, whichever
+  // way the page scrolls: it is there at the top and again once the text ends. A new message still brings it back
+  const READING = ".kc-text";
   const CLEAR = 8, CLEAR_MS = 200;
   let clearSince = 0, clearTimer = 0, fieldFrame = 0;
   // Where the button rests, from its computed place and size: its rect moves while it is tucked or in transition
@@ -509,10 +512,11 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (!panel.hidden) return tuckApply();
     const box = restingBox();
     const sideways = phone.matches && innerHeight < SIDEWAYS;
-    const over = box && [...document.querySelectorAll(sideways ? `${FIELDS}, a[href], button` : FIELDS)].some((f) => {
+    const reading = phone.matches && scrollY > TUCK.top && !launcher.querySelector(".n1chat-badge");
+    const over = box && [...document.querySelectorAll([FIELDS, sideways && "a[href], button", reading && READING].filter(Boolean).join(", "))].some((f) => {
       const r = f.getBoundingClientRect();
       if (r.left >= box.r || r.right <= box.l || r.top >= box.b || r.bottom <= box.t) return false;
-      if (f === launcher || (!f.matches(FIELDS) && r.height > SMALL)) return false;
+      if (f === launcher || (!f.matches(`${FIELDS}, ${READING}`) && r.height > SMALL)) return false;
       return visibleField(f);
     });
     if (over) { clearSince = 0; tuckField = true; }

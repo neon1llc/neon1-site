@@ -124,7 +124,8 @@
 
 /* ---- Base: box model, anchor scrolling clear of the bar, links, and focus rings ---- */
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* A link to a part of the page lands it under the bar, which a phone's browser can push down by its own (the safe area) */
+html { scroll-behavior: smooth; scroll-padding-top: calc(72px + env(safe-area-inset-top, 0px)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--void); color: var(--text); font: var(--fs-base)/1.65 var(--sans); }
 body.woke { background-color: var(--page); }
 /* Arriving at a section: blank paper until the page has landed on it (js/viewport.js sets this, js/views.js clears it) */

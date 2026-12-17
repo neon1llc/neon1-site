@@ -66,7 +66,8 @@
   const fragmentY = () => {
     const id = decodeURIComponent(location.hash.slice(1)).split("?")[0], el = id && document.getElementById(id);
     if (!el) return 0;
-    return Math.round(el.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0));
+    const px = (v) => parseFloat(v) || 0;
+    return Math.round(el.getBoundingClientRect().top + scrollY - px(getComputedStyle(root).scrollPaddingTop) - px(getComputedStyle(el).scrollMarginTop));
   };
   const arrive = (m) => { spec = m; since = performance.now(); moved = false; land(); };
   addEventListener("pageshow", (e) => {

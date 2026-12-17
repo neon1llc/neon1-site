@@ -26,6 +26,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- On a phone, a Knowledge Center table of three or more columns reads as a card for each row: the name, what it is for as plain text, then each other fact run on from its label. It was a column of capital labels, one over each value.
+- On a phone, Neo's button stays off a document's words past the top of the page, whichever way it scrolls. It shows at the top and once the text ends.
 - On a slow phone connection the landing's menu answers a tap as soon as its button shows: the shared frame script loads first instead of behind Motion and the views (opened 2.7 s late at 400 kbps)
 - A page opened at a section or restored no longer pulls a scroll back that the page did not start (a tap on a phone browser's top bar, a script) after its first second and a half; the return to the remembered spot stands down
 - Fixed: turning motion off while the page is open shows the result bars and start drawings complete, and the bug and feedback pages no longer hang when the form gate answers without a difficulty.
@@ -88,6 +90,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
 
 ### Fixed
+- A section chosen from On this page lands with its title 14px under the bar, as on the Knowledge Center's index: the list closes first instead of docking over the title, the jump counts a phone browser's own bar, and forms and templates do the same.
 - With JavaScript off, a Knowledge Center form or template scrolls sideways on a phone instead of losing its right half.
 - On a phone, the line you type in a Knowledge Center form stays above the toolbar. From the third new line on it was hidden behind it.
 - Neo's round button no longer covers a field at any size: on a phone turned sideways it was on the left end of the first screen's "Describe what you need" box. It slides away while a field is under it, or a link on a sideways phone, and returns a moment after.

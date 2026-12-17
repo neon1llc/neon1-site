@@ -350,10 +350,10 @@ test("a \"____\" line under a field or a lead-in is one more line to write on, n
 })
 
 
-test("a table of three or more columns names each cell's column for the phone's stacked rows; two columns and comparisons stay as they are", () => {
+test("a table of three or more columns names each cell's column for the phone's cards, and marks the ones that describe the row; two columns and comparisons stay as they are", () => {
   const t3 = "<table><thead><tr><th>Service</th><th>What it covers</th><th>Call when &amp; so</th></tr></thead><tbody><tr><td>A</td><td>b</td><td>c</td></tr></tbody></table>"
   const out = labelCells(t3)
-  assert.ok(out.includes('<td>A</td><td data-label="What it covers">b</td><td data-label="Call when &amp; so">c</td>'))
+  assert.ok(out.includes('<td>A</td><td data-label="What it covers" data-plain>b</td><td data-label="Call when &amp; so">c</td>'))
   const t2 = "<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>"
   assert.equal(labelCells(t2), t2)
   const cmp = t3.replace("<table>", '<table class="compare">')

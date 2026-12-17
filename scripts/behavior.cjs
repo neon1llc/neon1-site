@@ -1535,6 +1535,40 @@ for (const [label, options] of [["wide", {}], ["phone", PHONE]]) {
     } finally { await context.close(); }
   });
 
+  check("browser", `jump: a section chosen from On this page lands with its title under the bar (${label})`, async () => {
+    // A document, and a form, whose headings sit in the printed sheet. From the top, where the list is still in the page, and from
+    // further down, where it is docked. A phone browser's own bar pushes the site's down (the safe area), which only Chromium can stand in for
+    const { page, context, errors } = await open({ reducedMotion: "reduce", ...options }, "/knowledge/landscape/where-else-to-get-help/");
+    try {
+      if (context.browser().browserType().name() === "chromium" && options.isMobile) {
+        const cdp = await context.newCDPSession(page);
+        await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 116, topMax: 116 } });
+      }
+      for (const url of ["/knowledge/landscape/where-else-to-get-help/", "/knowledge/forms/intake/"]) {
+        await page.goto(new URL(url, page.url()).href);
+        await page.waitForTimeout(1200);
+        for (const from of [0, 900]) {
+          const got = await page.evaluate(async ({ from, phone }) => {
+            const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+            scrollTo({ top: from, behavior: "instant" });
+            await wait(300);
+            const fold = document.querySelector(".kc-toc-fold");
+            if (phone) fold.open = true;
+            await wait(100);
+            const a = document.querySelectorAll(`${phone ? ".kc-toc-fold" : ".kc-toc-side"} a[href^='#']`)[1];
+            a.click();
+            await wait(500);
+            const head = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+            const over = fold.classList.contains("docked") ? fold : document.querySelector(".n1-bar");
+            return { gap: Math.round(head.getBoundingClientRect().top - over.getBoundingClientRect().bottom), open: phone && fold.open };
+          }, { from, phone: Boolean(options.isMobile) });
+          expect(got.gap >= 8 && got.gap <= 24 && !got.open, "the title did not land just under the bar", { url, from, ...got });
+        }
+      }
+      expect(!realErrors(errors).length, "page errors", errors);
+    } finally { await context.close(); }
+  });
+
   check("browser", `back: On this page's jump is its own entry; Back and Forward move between the two spots (${label})`, async () => {
     const { page, context, errors } = await open({ reducedMotion: "no-preference", ...options }, "/knowledge/engagement/services/");
     try {

@@ -144,7 +144,9 @@ export function pageBody(doc, corpus) {
 }
 
 // A table of three or more columns stacks each row on a phone (css/knowledge.css): the first cell is the row's title and every other
-// cell carries its column's name, written here since a stylesheet cannot read it. Comparison tables draw their own phone layout
+// cell carries its column's name, written here since a stylesheet cannot read it. Comparison tables draw their own phone layout.
+// A column that only describes the row (best for, what it covers) is marked data-plain: under the title its value says so by itself
+const PLAIN = /^(best for|who|kind|work|document|what i did|what it(['\u2019]s for| covers| keeps| means| did| holds| does\b.*))$/i
 export function labelCells(html) {
   return html.replace(/<table(?![^>]*\bcompare\b)[^>]*>[\s\S]*?<\/table>/g, (table) => {
     const head = /<thead[^>]*>([\s\S]*?)<\/thead>/.exec(table)
@@ -155,7 +157,7 @@ export function labelCells(html) {
     return table.replace(/<tr\b[^>]*>[\s\S]*?<\/tr>/g, (row) => {
       if (/<th\b/.test(row)) return row
       let i = -1
-      return row.replace(/<td\b([^>]*)>/g, (whole, attrs) => (++i > 0 && heads[i] ? `<td${attrs} data-label="${esc(heads[i])}">` : whole))
+      return row.replace(/<td\b([^>]*)>/g, (whole, attrs) => (++i > 0 && heads[i] ? `<td${attrs} data-label="${esc(heads[i])}"${PLAIN.test(heads[i]) ? " data-plain" : ""}>` : whole))
     })
   })
 }
