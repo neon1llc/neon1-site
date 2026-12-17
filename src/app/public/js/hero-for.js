@@ -60,6 +60,10 @@
     const track = (parseFloat(cs0.letterSpacing) || 0) / (parseFloat(cs0.fontSize) || 1) * SZ;
     const setFace = () => { cx.font = `${cs0.fontWeight} ${SZ}px ${cs0.fontFamily}`; if ("letterSpacing" in cx) cx.letterSpacing = track + "px"; };
     setFace();
+    const sz0 = parseFloat(cs0.fontSize) || 1, ruler = document.createElement("span");
+    ruler.style.cssText = "position:absolute;visibility:hidden;white-space:pre;left:0;top:0;font:" + cs0.fontWeight + " " + cs0.fontSize + " " + cs0.fontFamily + ";letter-spacing:" + cs0.letterSpacing + ";font-kerning:" + cs0.fontKerning;
+    line.appendChild(ruler);
+    const measureLast = (t) => { if (t.length < 2) return null; ruler.textContent = t; const a = ruler.getBoundingClientRect().width; ruler.textContent = t.slice(0, -1); return a - ruler.getBoundingClientRect().width; };
     const bear = items.slice(0, N).map((w) => {
       const text = w.textContent.trim(), adv = cx.measureText(text).width, pad = 40;
       cv.width = Math.ceil(adv) + 2 * pad; cv.height = 2 * SZ;
@@ -68,8 +72,12 @@
       const d = cx.getImageData(0, 0, cv.width, cv.height).data;
       let lo = -1, hi = -1;
       for (let x = 0; x < cv.width; x++) { let hit = false; for (let y = 0; y < cv.height && !hit; y++) hit = d[(y * cv.width + x) * 4 + 3] > 96; if (hit) { if (lo < 0) lo = x; hi = x + 1; } }
-      return lo < 0 ? { l: 0, r: 0 } : { l: Math.max(0, lo - pad) / SZ, r: Math.max(0, pad + adv - hi) / SZ };
+      // Some engines (Chromium on Linux, with no subpixel text positioning) round each letter's advance to the page's pixel grid, so the end of the drawn word sits up to half a pixel off from
+      // where the scan's unrounded advances put it. The last letter's advance as the page lays it out is read off a hidden copy of the word, and the difference is added to the end bearing
+      const gl = measureLast(text), dr = gl === null ? 0 : (gl - (adv - cx.measureText(text.slice(0, -1)).width) * sz0 / SZ) / sz0;
+      return lo < 0 ? { l: 0, r: 0 } : { l: Math.max(0, lo - pad) / SZ, r: Math.max(0, (pad + adv - hi) / SZ + dr) };
     });
+    ruler.remove();
     strip.dataset.bear = bear.map((b, k) => `${items[k].textContent.trim()} ${b.l.toFixed(4)} ${b.r.toFixed(4)}`).join("; "); // read by the checks
     const mean = (1 + small) / 2, inkAvg = bear.reduce((a, b) => a + b.l + b.r, 0) / N * mean;
     items.forEach((w, i) => { const a = bear[(i + N - 1) % N], b = bear[i % N]; w.style.marginLeft = ((inkAvg - (a.r + b.l) * mean) * L).toFixed(2) + "px"; });
