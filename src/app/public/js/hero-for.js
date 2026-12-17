@@ -56,11 +56,14 @@
     // last letter), so each word's left margin makes up the difference. The bearings are read off the drawn letters (a canvas does not say where a glyph's ink is, in every engine), at a size
     // between the middle word's and a neighbor's
     const cs0 = getComputedStyle(items[0]), SZ = 200, cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
-    cx.font = `${cs0.fontWeight} ${SZ}px ${cs0.fontFamily}`;
+    // The line's letter-spacing (negative, in em) moves every letter and the end of the box, so the scan has it too, at the scan's size
+    const track = (parseFloat(cs0.letterSpacing) || 0) / (parseFloat(cs0.fontSize) || 1) * SZ;
+    const setFace = () => { cx.font = `${cs0.fontWeight} ${SZ}px ${cs0.fontFamily}`; if ("letterSpacing" in cx) cx.letterSpacing = track + "px"; };
+    setFace();
     const bear = items.slice(0, N).map((w) => {
       const text = w.textContent.trim(), adv = cx.measureText(text).width, pad = 40;
       cv.width = Math.ceil(adv) + 2 * pad; cv.height = 2 * SZ;
-      cx.font = `${cs0.fontWeight} ${SZ}px ${cs0.fontFamily}`; cx.fillStyle = "#000"; cx.textBaseline = "alphabetic";
+      setFace(); cx.fillStyle = "#000"; cx.textBaseline = "alphabetic";
       cx.fillText(text, pad, SZ * 1.3);
       const d = cx.getImageData(0, 0, cv.width, cv.height).data;
       let lo = -1, hi = -1;
