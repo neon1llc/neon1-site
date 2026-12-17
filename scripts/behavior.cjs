@@ -2363,6 +2363,77 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) chec
   } finally { await context.close(); }
 });
 
+// A form always opens whole and ready to write, whatever this browser holds from before; writing is never lost, and a
+// page that can't load its editor says so (js/fill.js, js/sheet-fit.js)
+if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
+  const FORM = "/knowledge/forms/intake/", KEY = "neon1.fill.forms-intake";
+  const ready = (page) => page.waitForSelector(".kc-sheet[data-ready] .kc-editing", { timeout: 15000 });
+  const words = (page) => page.evaluate(() => document.querySelector(".kc-sheet > .doc").innerText.replace(/\s+/g, " ").trim().length);
+  const first = (page) => page.locator(".kc-sheet .f-answer").first();
+
+  check("browser", "a form opens whole and takes writing over any draft: none, cut off, empty, or in an older shape", async () => {
+    let whole = 0;
+    for (const draft of [null, '{"v":3,"doc":', '{"v":3,"doc":{}}', '{"v":3,"doc":{"type":"doc","content":[{"type":"gone"}]}}', '{"v":2,"doc":{"type":"doc","content":[{"type":"paragraph"}]}}']) {
+      const { page, context, errors } = await open({ init: ([k, v]) => { if (v && !sessionStorage.getItem("seeded")) { localStorage.setItem(k, v); sessionStorage.setItem("seeded", "1"); } }, initArg: [KEY, draft] }, FORM);
+      try {
+        await ready(page);
+        const n = await words(page);
+        whole ||= n;
+        expect(n >= whole, "the document lost words", { draft, n, whole });
+        await first(page).click();
+        await page.keyboard.type("Dana Kim");
+        await page.waitForTimeout(500);
+        await page.reload();
+        await ready(page);
+        expect((await first(page).innerText()).includes("Dana Kim"), "writing did not survive a reload", draft);
+        expect(!errors.length, "page errors", errors);
+      } finally { await context.close(); }
+    }
+  });
+
+  check("browser", "a form open in two tabs keeps the newer writing when the untouched tab prints or closes", async () => {
+    const { page, context } = await open({}, FORM);
+    try {
+      await ready(page);
+      const other = await context.newPage();
+      await other.goto(origin + FORM);
+      await ready(other);
+      await first(page).click();
+      await page.keyboard.type("Dana Kim");
+      await page.waitForTimeout(500);
+      await other.evaluate(() => { dispatchEvent(new Event("beforeprint")); dispatchEvent(new Event("afterprint")); });
+      await other.close({ runBeforeUnload: true });
+      await page.waitForTimeout(300);
+      expect((await page.evaluate((k) => localStorage.getItem(k) ?? "", KEY)).includes("Dana Kim"), "the other tab removed the draft");
+    } finally { await context.close(); }
+  });
+
+  check("browser", "a form is back to its screen layout at the first touch when a browser never says printing ended", async () => {
+    const { page, context } = await open({}, FORM);
+    try {
+      await ready(page);
+      await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
+      expect(await page.evaluate(() => document.documentElement.classList.contains("kc-printing")), "the pages were not laid out for paper");
+      await first(page).click();
+      await page.keyboard.type("Dana Kim");
+      expect(!(await page.evaluate(() => /kc-p(rinting|aper)/.test(document.documentElement.className))), "the page stayed in its print layout");
+      expect((await first(page).innerText()).includes("Dana Kim"), "the page took no writing after printing");
+    } finally { await context.close(); }
+  });
+
+  check("browser", "a form whose editor never arrives still shows its pages and offers Reload", async () => {
+    overrides.set("/js/fill.js", () => null);
+    const { page, context } = await open({}, FORM);
+    try {
+      await page.getByRole("button", { name: "Reload" }).waitFor({ timeout: 15000 });
+      expect((await words(page)) > 200, "the printed pages are gone");
+      overrides.delete("/js/fill.js");
+      await page.getByRole("button", { name: "Reload" }).click();
+      await ready(page);
+    } finally { overrides.delete("/js/fill.js"); await context.close(); }
+  });
+}
+
 (async () => {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   origin = `http://127.0.0.1:${server.address().port}`;

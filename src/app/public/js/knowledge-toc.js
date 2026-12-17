@@ -12,9 +12,15 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 // ---- Which section is being read ----
 const links = [...document.querySelectorAll(".kc-toc a[href^='#']")];
 const ids = [...new Set(links.map((a) => decodeURIComponent(a.hash.slice(1))))];
-const heads = ids.map((id) => document.getElementById(id)).filter(Boolean);
-// A form or template written on the page (js/fill.js) redraws its text, headings included, so the same list finds them again
-document.addEventListener("kc:content", () => heads.splice(0, Infinity, ...ids.map((id) => document.getElementById(id)).filter(Boolean)));
+const heads = [];
+// A form or template written on the page (js/fill.js) redraws its text, headings included, so the same list finds them
+// again, and a section its writer took out leaves the list. Once at the start too, for a draft put back before this ran
+const find = () => {
+  heads.splice(0, Infinity, ...ids.map((id) => document.getElementById(id)).filter(Boolean));
+  for (const a of links) a.parentElement.hidden = !document.getElementById(decodeURIComponent(a.hash.slice(1)));
+};
+find();
+document.addEventListener("kc:content", find);
 const label = fold?.querySelector("summary span");
 const count = label?.textContent ?? "";
 

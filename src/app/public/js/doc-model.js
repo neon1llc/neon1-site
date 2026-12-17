@@ -45,6 +45,69 @@ export function fromPage(root) {
   return doc.innerHTML;
 }
 
+// ---- A draft against the document it was written on ----
+const textOf = (n) => n.text ?? (n.content ?? []).map(textOf).join("");
+const isEmpty = (nodes) => !(nodes ?? []).some((n) => textOf(n).trim() || (n.content ?? []).length);
+
+// Every place to write in a document (as the editor's JSON), each under a name that stays the same from one edition to
+// the next: the field's label, the words around a blank, the row and column of a cell, the words of a checklist item.
+// A name used more than once is numbered in order
+function places(doc) {
+  const seen = new Map(), out = new Map();
+  const add = (name, at) => {
+    const key = name.replace(/\s+/g, " ").trim().toLowerCase(), n = (seen.get(key) ?? 0) + 1;
+    seen.set(key, n);
+    out.set(`${key} ${n}`, { name: name.trim(), ...at });
+  };
+  const walk = (n, around, party, cell = "") => {
+    const kids = n.content ?? [];
+    if (n.type === "sign") party = textOf(kids[0] ?? {});
+    if (n.type === "field") {
+      const [label, answer] = kids;
+      if (answer) add(`${party} ${textOf(label ?? {})}`, { filled: !isEmpty(answer.content), get: () => answer.content, set: (v) => { answer.content = v; } });
+    } else if (n.type === "taskItem") add(`task ${textOf(kids[0] ?? {})}`, { filled: !!n.attrs?.checked, get: () => n.attrs?.checked, set: (v) => { n.attrs = { ...n.attrs, checked: v }; } });
+    else if (n.type === "blank") add(`blank ${cell} ${around}`, { filled: !!n.attrs?.value?.trim(), get: () => n.attrs?.value, set: (v) => { n.attrs = { ...n.attrs, value: v }; } });
+    if (n.type === "table") {
+      const heads = (kids[0]?.content ?? []).map(textOf);
+      kids.forEach((row) => (row.content ?? []).forEach((c, i) => walk(c, "", party, `${i ? textOf(row.content[0]) : ""} ${heads[i] ?? ""}`)));
+      return;
+    }
+    const text = ["paragraph", "heading"].includes(n.type) && textOf(n).trim() ? textOf(n) : around;
+    kids.forEach((k, i) => {
+      if (k.type === "check") add(`choice ${cell} ${textOf(kids[i + 1] ?? {})}`, { filled: !!k.attrs?.on, get: () => k.attrs?.on, set: (v) => { k.attrs = { ...k.attrs, on: v }; } });
+      else walk(k, text, party, cell);
+    });
+  };
+  walk(doc, "", "");
+  return out;
+}
+
+// A document without what was written in its places, as one string: two with the same bones differ only in answers
+export function bones(doc) {
+  const bare = structuredClone(doc);
+  for (const p of places(bare).values()) if (p.filled) p.set(Array.isArray(p.get()) ? undefined : typeof p.get() === "boolean" ? false : "");
+  return JSON.stringify(bare);
+}
+
+// Moves what was written in an earlier edition into the document as it is now: { doc, count } with how many answers it
+// had. When some have no place left, doc is null and the draft is best shown as it was; one that can't be shown
+// (readable is false) gets them at the end instead, each under its old label
+export function carry(from, to, readable) {
+  const doc = structuredClone(to), now = places(doc);
+  let count = 0;
+  const left = [];
+  for (const [key, p] of places(from)) {
+    if (!p.filled) continue;
+    count++;
+    const home = now.get(key);
+    if (home) home.set(p.get());
+    else left.push(p);
+  }
+  if (left.length && readable) return { doc: null, count };
+  for (const p of left) doc.content.push({ type: "paragraph", content: [{ type: "text", text: `${p.name}: ${Array.isArray(p.get()) ? textOf({ content: p.get() }) : p.get() === true ? "yes" : p.get()}` }] });
+  return { doc, count };
+}
+
 // ---- What a form is made of, beyond ordinary text ----
 // Global classes, so the page's styles (callout kinds, steps, compare tables) and the PDF keep reading them
 const Classes = Extension.create({
@@ -191,6 +254,79 @@ const Blank = Node.create({
   },
 });
 
+// A choice's box, ticked in place. Boxes in one cell or sentence answer one question, so ticking one clears the rest
+const Check = Node.create({
+  name: "check",
+  group: "inline",
+  inline: true,
+  atom: true,
+  selectable: false,
+  addAttributes: () => ({ on: { default: false, parseHTML: (el) => el.classList.contains("on"), renderHTML: () => ({}) } }),
+  parseHTML: () => [{ tag: "span.check", priority: 60 }],
+  renderHTML: ({ node }) => ["span", { class: node.attrs.on ? "check on" : "check" }],
+  addNodeView: () => ({ node, getPos, editor }) => {
+    const input = make("input", { type: "checkbox", className: "check", checked: node.attrs.on });
+    input.classList.toggle("on", node.attrs.on);
+    input.addEventListener("change", () => {
+      const pos = getPos();
+      if (typeof pos !== "number") return;
+      const { state } = editor.view, $pos = state.doc.resolve(pos), tr = state.tr;
+      $pos.parent.forEach((n, at) => {
+        const here = $pos.start() + at;
+        if (n.type.name === "check" && n.attrs.on !== (here === pos && input.checked)) tr.setNodeMarkup(here, undefined, { on: here === pos && input.checked });
+      });
+      editor.view.dispatch(tr);
+    });
+    requestAnimationFrame(() => {
+      const row = input.closest("tr")?.children[0]?.textContent.trim();
+      const word = input.nextSibling?.textContent?.trim() ?? "";
+      input.setAttribute("aria-label", [row, word].filter(Boolean).join(", ") || "Choice");
+    });
+    return {
+      dom: input,
+      update: (n) => {
+        if (n.type.name !== "check") return false;
+        input.checked = n.attrs.on;
+        input.classList.toggle("on", n.attrs.on);
+        return true;
+      },
+      stopEvent: () => true,
+      ignoreMutation: () => true,
+    };
+  },
+});
+
+// On a phone a table to write in, or of three or more columns, shows each row as a group (css/fill.css .kc-flow), each
+// cell under its column's name, written here since a stylesheet can't read it from another row. A first column with
+// nothing to write in is the row's own name
+const cellNames = (doc) => {
+  const decos = [];
+  doc.descendants((table, at) => {
+    if (table.type.name !== "table") return true;
+    const heads = [];
+    table.firstChild.forEach((c) => heads.push(c.type.name === "tableHeader" ? c.textContent.trim() : ""));
+    const writes = new Set();
+    table.forEach((row) => row.forEach((cell, _, c) => cell.descendants((n) => { if (n.type.name === "blank") writes.add(c); })));
+    if (heads.length < 3 && !writes.size) return false;
+    table.forEach((row, rowAt, r) => {
+      if (r) row.forEach((cell, cellAt, c) => {
+        const pos = at + 1 + rowAt + 1 + cellAt;
+        if (heads[c] && (c || writes.has(0))) decos.push(Decoration.node(pos, pos + cell.nodeSize, { "data-label": heads[c] }));
+      });
+    });
+    return false;
+  });
+  return DecorationSet.create(doc, decos);
+};
+const CellNames = Extension.create({
+  name: "cellNames",
+  addProseMirrorPlugins: () => [new Plugin({
+    key: new PluginKey("cellNames"),
+    state: { init: (_, state) => cellNames(state.doc), apply: (tr, set) => (tr.docChanged ? cellNames(tr.doc) : set) },
+    props: { decorations(state) { return this.getState(state); } },
+  })],
+});
+
 // Enter moves from a label to its answer and from an answer to the next field; an answer drawn over several lines
 // takes a new line instead. Backspace at the start of a field's text never merges it into the one before
 const FieldKeys = Extension.create({
@@ -255,5 +391,5 @@ export const extensions = () => [
   TaskList,
   TaskItem.configure({ nested: true, HTMLAttributes: { class: "task" } }),
   Placeholder.configure({ includeChildren: true, showOnlyCurrent: false, placeholder: ({ node }) => (node.type.name === "fieldLabel" ? "Label" : node.type.name === "signParty" ? "Party" : "") }),
-  Classes, Callout, Signoff, Fields, Field, FieldLabel, FieldAnswer, SignBlocks, Sign, SignParty, Blank, FieldKeys, FocusedAnswer,
+  Classes, Callout, Signoff, Fields, Field, FieldLabel, FieldAnswer, SignBlocks, Sign, SignParty, Blank, Check, CellNames, FieldKeys, FocusedAnswer,
 ];

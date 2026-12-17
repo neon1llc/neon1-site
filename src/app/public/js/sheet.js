@@ -4,6 +4,9 @@
 // each page with its running footer, and scales the whole to fit the screen. Printing the sheet prints exactly these
 // pages, one per sheet of paper, so what's saved as a PDF is what's on the screen.
 //
+// On a phone a Letter page would be too small to read or write on, so there the same document flows at the screen's
+// width and is cut into pages when it's printed (css/fill.css .kc-flow).
+//
 // Pages fall between blocks, never through one: a block that would cross the foot of a page moves to the next, and a
 // heading or an introducing sentence moves with the block after it. How a block moves is the caller's: js/fill.js
 // moves the editor's blocks through its decorations, everything else gets a class and a CSS variable here.
@@ -152,8 +155,20 @@ const moveByClass = (sheet) => (pushes) => {
   for (const [el, px] of pushes) { el.classList.add("kc-push"); el.style.setProperty("--push", `${px}px`); }
 };
 
+// The narrowest frame that shows pages: under it their smallest text would be drawn at under 6px
+const PAGES_FROM = 600;
+
 export function paginate(sheet, { move, gap = sheet.closest(".kc-printing") ? 0 : GAP } = {}) {
   const apply = move ?? moveByClass(sheet);
+  const flow = !sheet.closest(".kc-printing") && sheet.parentElement.clientWidth < PAGES_FROM;
+  sheet.parentElement.classList.toggle("kc-flow", flow);
+  if (flow) {
+    if (current(sheet).size) apply(new Map());
+    sheet.querySelector(":scope > .sheet-pages")?.remove();
+    sheet.style.removeProperty("height");
+    sheet.classList.remove("snug");
+    return;
+  }
   // Set the document a little snugger (print.css body.snug, here .kc-sheet.snug) and keep that only when it saves a
   // page, as the printer does. The printer also tries it when its real page count beats its estimate, which happens
   // here whenever pages break between blocks rather than through them, so this tries it on any document of 2 pages up
@@ -177,6 +192,11 @@ export function paginate(sheet, { move, gap = sheet.closest(".kc-printing") ? 0 
 // Fits the sheet to its frame's width, never larger than print size; pinching zooms the page as usual
 export function fit(sheet) {
   const wrap = sheet.parentElement;
+  if (wrap.classList.contains("kc-flow")) {
+    sheet.style.setProperty("--fit", "1");
+    wrap.style.removeProperty("height");
+    return;
+  }
   const scale = Math.min(1, wrap.clientWidth / PAGE.w);
   sheet.style.setProperty("--fit", String(scale));
   wrap.style.height = `${sheet.offsetHeight * scale}px`;

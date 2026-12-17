@@ -119,9 +119,13 @@ export function signoff(html) {
   })
 }
 
+/** A choice printed as box characters ("☐ Yes ☐ No", a chosen one ☒) as boxes that can be ticked, drawn like a
+ * checklist's. Choices in one cell or sentence are answers to one question (js/doc-model.js Check) */
+export const boxes = (html) => html.replace(/(☐|☒)\s*/g, (m, c) => `<span class="check${c === "☒" ? " on" : ""}" role="img" aria-label="${c === "☒" ? "Chosen" : "Not chosen"}"></span>`)
+
 /** Every field paragraph and signature table in a document's HTML, rebuilt as write-in fields */
 export function formFields(html) {
-  return signoff(lineBlanks(moreLines(html)
+  return signoff(lineBlanks(moreLines(boxes(html))
     .replace(/<table>[\s\S]*?<\/table>/g, (t) => signTable(t) ?? t)
     .replace(/<p>([\s\S]*?)<\/p>/g, (p, inner) => (BLANK.test(inner) ? paragraphFields(inner) ?? p : p))))
 }

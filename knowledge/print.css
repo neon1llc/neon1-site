@@ -667,11 +667,18 @@ li:has(.blank ~ .blank) .blank:not(.blank-line) {
 .f-line + .f-line { margin-top: 4pt; }
 .f-sig .f-line { min-height: 34pt; }
 .f-filled { display: flex; align-items: flex-end; padding-bottom: 2pt; }
-.f-area { margin-top: -6pt; }
+/* An answer under the sentence that asks for it: close to it, and never on another page. The gap is the sentence's and
+   the block's own, since a field pulled up by itself would leave its top edge behind at a page break */
+p:has(+ .fields > .f-area) { margin-bottom: 1pt; break-after: avoid; }
+.fields:has(> .f-area) { margin-top: 1pt; }
 .sign-blocks { display: grid; grid-template-columns: 1fr 1fr; gap: 28pt; margin: 10pt 0 14pt; break-inside: avoid; }
 .sign { display: flex; flex-direction: column; gap: 12pt; }
 .sign-party { margin: 0; font-weight: 800; padding-bottom: 3pt; border-bottom: 1.25pt solid var(--brand); color: var(--ink); }
-/* A blank alone in a cell sits on the row's text line, as one in a sentence does, so a column of them lines up */
-td .blank-line { display: inline-block; min-width: 0.9in; height: 1.05em; vertical-align: -0.25em; }
+/* A whole cell to write in: the row's own rule is its line */
+td .blank-line { min-width: 0.9in; height: 1.4em; border-bottom: 0; }
+/* A choice in a cell or a sentence: the checklist's box, beside its word */
+.check { display: inline-block; position: relative; width: 9pt; height: 9pt; margin: 0 4pt 0 0; border: 1pt solid var(--brand); border-radius: 2.5pt; background: #fff; vertical-align: -1pt; }
+.check ~ .check { margin-left: 12pt; }
+.check.on::after { content: ""; position: absolute; left: 2pt; top: 0; width: 3pt; height: 6pt; border: solid var(--brand); border-width: 0 1.5pt 1.5pt 0; transform: rotate(45deg); }
 .sign .f { flex: none; padding: 0; background: none; }
 .fields > .f-short:only-child { flex: 0 1 2.4in; }

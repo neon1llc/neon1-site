@@ -25,10 +25,15 @@ export const monthYear = (iso) => {
 export const editionLine = (d) => [d.data.edition ? `Edition ${d.data.edition}` : "", monthYear(d.data.updated)].filter(Boolean).join(" · ")
 
 // How much a document's type expresses itself on its first page (docs/design/documents.md, Expression). Forms map
-// their parts; case studies open on a green panel; reading documents carry the corner sweep; agreements, policies,
-// and other templates stay quiet, with nothing on the page but the words and their structure
+// their parts; case studies open on a green panel; reading documents carry the corner sweep; agreements and
+// policies stay quiet, with nothing on the page but the words and their structure
 export const FAMILY = { form: "form", "case-study": "case", guide: "read", page: "read", faq: "read", comparison: "read", standard: "read", example: "read" }
-const familyOf = (d) => FAMILY[d.type] ?? "quiet"
+// A template is filled in like a form, so its parts are numbered like one; an agreement numbers its own clauses. An
+// example is drawn as the document it fills in
+const familyOf = (d, corpus) => {
+  const of = corpus?.byId?.get(d.data.example_of) ?? d
+  return of.type === "template" && !INITIALED.has(of.id) ? "form" : FAMILY[of.type] ?? "quiet"
+}
 
 // The corner sweep: one group of the mark's strokes, quarter circles that straighten into lines, enlarged. Drawn
 // from the logo's own geometry (radii in equal steps, one shared centre), never a picture
@@ -76,7 +81,9 @@ export function pdfBody(d, corpus, absolute = true) {
 export function sheetBody(d, corpus, logo, { absolute = true } = {}) {
   const fillable = FILLABLE.includes(d.type)
   const kind = kindOf(d, corpus)
-  const family = familyOf(d)
+  const family = familyOf(d, corpus)
+  // One date at the top: the document's own Date field when it asks for one there
+  const dated = /<strong>Date:?<\/strong>/.test(d.html.split("<strong>Signature")[0].split("<h2").slice(0, 2).join("<h2"))
   const summary = `<p class="summary">${esc(d.summary)}</p>`
   return `<header class="letterhead fam-${family}">
     <div class="lh-top"><div class="brand">${logo}</div><p class="kind">${esc(kind)}</p></div>
@@ -85,7 +92,7 @@ export function sheetBody(d, corpus, logo, { absolute = true } = {}) {
       ${d.data.audience ? `<p class="for">For ${esc(d.data.audience.charAt(0).toLowerCase() + d.data.audience.slice(1))}</p>` : ""}
       <h1>${esc(d.title)}</h1>
       ${family === "case" ? summary : ""}
-      ${fillable ? '<p class="filled">Filled in <span class="blank"></span></p>' : ""}
+      ${fillable && !dated ? '<p class="filled">Filled in <span class="blank"></span></p>' : ""}
     </div>
     ${family === "case" || family === "read" ? sweep(family === "case" ? 7 : 6, family === "case" ? 11 : 9, family === "case" ? 150 : 96) : ""}
   </header>

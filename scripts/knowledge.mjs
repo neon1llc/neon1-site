@@ -16,7 +16,7 @@ import { place, sagaStrip } from "./saga-strip.mjs"
 import { sheetBody, letterLogo, kindOf, footText, INITIALED } from "./doc-page.mjs"
 import { sheetCss } from "./sheet-css.mjs"
 import { join } from "node:path"
-import { load, caseFigure, pageBody, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, PDF_SECTIONS, searchIndex, esc, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
+import { load, caseFigure, pageBody, labelCells, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, PDF_SECTIONS, searchIndex, esc, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
 import { gather, releasesBody, releasesSections, releasesLd, pinOf, RELEASES_URL } from "./releases-lib.mjs"
 import { linkIndex, checkGithubLinks } from "./release-links.mjs"
 import { releaseItems, docItems, externalItems, feedBody, whatsNewLd, monthLabel, WHATS_NEW_URL } from "./whats-new-lib.mjs"
@@ -385,15 +385,18 @@ function docPage(d) {
     .map((x) => ({ "@type": "Question", name: x.heading, acceptedAnswer: { "@type": "Answer", text: plain(x.html) } }))
   const ld = [article, crumbs([["Knowledge center", `${SITE}${BASE}`], [shelf.label, `${SITE}${BASE}#${d.section}`], [d.title]])]
   const fillable = FILLABLE.has(d.type)
-  return page({ title: `${d.title} · neon1 knowledge center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"] } : {}) })
+  return page({ title: `${d.title} · neon1 knowledge center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"], head: PRELOADS } : {}) })
 }
+// What js/fill.js imports, and what those import, asked for with the page instead of one after another
+const importsOf = (file) => [...readFileSync(new URL(`../src/app/public${file}`, import.meta.url), "utf8").matchAll(/^import .* from "\.\/([^"]+)"/gm)].map((m) => `/js/${m[1]}`)
+const PRELOADS = [...new Set(importsOf("/js/fill.js").flatMap((f) => [f, ...(f.includes("/vendor/") ? [] : importsOf(f))]))].map((f) => `\n  <link rel="modulepreload" href="${f}" />`).join("")
 const FILLABLE = new Set(["form", "template"])
 const LOGO = letterLogo(readFileSync(new URL("../src/app/public/media/neon1-logo-v6-horizontal.svg", import.meta.url), "utf8"))
 // The pages of a document, with what its running footer says (doc-page.mjs footText) and whose initials it asks for
 const sheet = (d) => {
   const foot = footText(d, kindOf(d, corpus))
   return `<div class="kc-sheet${FILLABLE.has(d.type) ? " fillable" : ""}" data-fill="${esc(d.id)}" data-foot-kind="${esc(foot.kind)}" data-foot-doc="${esc(foot.doc)}" data-foot-edition="${esc(foot.edition)}"${INITIALED.has(d.id) ? ` data-initials="${esc(INITIALED.get(d.id))}"` : ""}>
-  ${sheetBody(d, corpus, LOGO, { absolute: false })}
+  ${labelCells(sheetBody(d, corpus, LOGO, { absolute: false }))}
 </div>`
 }
 

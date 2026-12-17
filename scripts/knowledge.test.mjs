@@ -350,6 +350,32 @@ test("a \"____\" line under a field or a lead-in is one more line to write on, n
 })
 
 
+test("box characters become choices that can be ticked, a chosen one kept", async () => {
+  const { formFields } = await import("./forms-lib.mjs")
+  const out = formFields("<table><tbody><tr><td>Logo</td><td>☐ Yes ☒ No</td></tr></tbody></table>")
+  assert.ok(out.includes('<span class="check" role="img" aria-label="Not chosen"></span>Yes <span class="check on" role="img" aria-label="Chosen"></span>No'))
+})
+
+test("a draft from an earlier edition gives its answers to the document as it is now", async () => {
+  const { bones, carry } = await import("../src/app/public/js/doc-model.js")
+  const text = (t) => [{ type: "text", text: t }]
+  const field = (label, answer) => ({ type: "field", content: [{ type: "fieldLabel", content: text(label) }, { type: "fieldAnswer", ...(answer ? { content: text(answer) } : {}) }] })
+  const doc = (...content) => ({ type: "doc", content })
+  const old = doc(field("Project", "Clinic intake"), field("Approver", ""))
+  const now = doc({ type: "paragraph", content: text("A new first line.") }, field("Approver", ""), field("Project", ""))
+  const moved = carry(old, now, true)
+  assert.equal(moved.count, 1)
+  assert.equal(moved.doc.content[2].content[1].content[0].text, "Clinic intake")
+  assert.equal(now.content[2].content[1].content, undefined, "the original is left alone")
+  // An answer whose field is gone: the draft is shown as it was, or, when it can't be, the answer goes at the end
+  const gone = doc(field("Approver", ""))
+  assert.equal(carry(old, gone, true).doc, null)
+  assert.equal(carry(old, gone, false).doc.content.at(-1).content[0].text, "Project: Clinic intake")
+  // Two documents that differ only in answers have the same bones
+  assert.equal(bones(old), bones(doc(field("Project", ""), field("Approver", "Dana"))))
+  assert.notEqual(bones(old), bones(now))
+})
+
 test("a table of three or more columns names each cell's column for the phone's cards, and marks the ones that describe the row; two columns and comparisons stay as they are", () => {
   const t3 = "<table><thead><tr><th>Service</th><th>What it covers</th><th>Call when &amp; so</th></tr></thead><tbody><tr><td>A</td><td>b</td><td>c</td></tr></tbody></table>"
   const out = labelCells(t3)

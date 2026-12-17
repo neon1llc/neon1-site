@@ -13,7 +13,7 @@
 // confirmation.
 
 import { Editor, Extension, Plugin, PluginKey, Decoration, DecorationSet } from "./vendor/tiptap-3.35.2.min.js";
-import { fromPage, extensions } from "./doc-model.js";
+import { fromPage, extensions, carry, bones } from "./doc-model.js";
 import { paginate, fit } from "./sheet.js";
 
 const sheet = document.querySelector(".kc-sheet[data-fill]");
@@ -37,9 +37,10 @@ if (sheet && body && actions) {
   const docId = sheet.dataset.fill;
   const KEY = `neon1.fill.${docId}`;
   const original = fromPage(body);
+  // Which edition of the document a draft was written on, so one from an earlier edition is moved, not shown as it was
+  let rev = 0;
+  for (let i = 0; i < original.length; i++) rev = (rev * 31 + original.charCodeAt(i)) | 0;
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { return null; } };
-  const saved = read();
-  const draft = saved?.v === 3 || saved?.v === 2 ? saved : null;
 
   // ---- The title block: the title and the day it was filled in are written in place ----
   const head = {
@@ -55,7 +56,6 @@ if (sheet && body && actions) {
     el.classList.add("kc-head-field");
     el.setAttribute("role", "textbox");
     el.setAttribute("aria-label", LABELS[k]);
-    if (draft?.head?.[k] != null) el.textContent = draft.head[k];
     // One line each: Enter moves on into the document
     el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); editor.commands.focus("start"); } });
     el.addEventListener("input", () => changed());
@@ -104,10 +104,40 @@ if (sheet && body && actions) {
   const editor = new Editor({
     element: { mount: body },
     injectCSS: false,
-    content: draft?.doc ?? original,
+    content: original,
     editorProps: { scrollMargin: room, scrollThreshold: room, attributes: { class: "doc kc-editing", "aria-label": head.title?.textContent.trim() || "Document", spellcheck: "true" } },
     extensions: [...extensions(), Pages],
   });
+
+  // ---- The draft: what was written here before ----
+  // A draft is shown as it was left when it was written on this edition, or when its writer changed the document's own
+  // text. Otherwise its answers move into the document as it is now. Anything this editor can't read counts only for
+  // the answers in it, so an old or broken draft never leaves the page blank
+  const blank = editor.getJSON();
+  const blankBones = bones(blank);
+  const reads = (doc) => { try { editor.schema.nodeFromJSON(doc).check(); return true; } catch { return false; } };
+  const setDoc = (doc) => editor.chain().setMeta("addToHistory", false).setContent(doc, { emitUpdate: false }).run();
+  const setHead = (values) => { for (const [k, el] of Object.entries(head)) if (el) el.textContent = values?.[k] ?? headOriginal[k]; };
+  const headNow = () => Object.fromEntries(Object.entries(head).filter(([k, el]) => el && el.textContent !== headOriginal[k]).map(([k, el]) => [k, el.textContent]));
+  // Puts a saved draft on the page and says whether anything in it was written
+  const restore = (draft) => {
+    if (!draft?.doc?.content?.length) return false;
+    const readable = reads(draft.doc);
+    const asLeft = readable && (draft.rev === rev || draft.own);
+    const moved = asLeft ? null : carry(draft.doc, blank, readable);
+    const doc = moved ? moved.doc ?? draft.doc : draft.doc;
+    const filled = draft.head?.filled;
+    const values = asLeft ? draft.head : filled ? { filled } : {};
+    if (moved?.doc && !moved.count) return false;
+    setDoc(doc);
+    setHead(values);
+    return true;
+  };
+  let dirty = restore(read());
+
+  const wrap = sheet.parentElement;
+  const unsaved = make("p", { className: "kc-viewing", textContent: "This browser isn\u2019t keeping your writing. Download the PDF before you leave." });
+  unsaved.setAttribute("role", "status");
 
   // ---- Laying out: after each change, when fonts arrive, and when the screen changes size ----
   let shown = sheet;
@@ -137,16 +167,33 @@ if (sheet && body && actions) {
 
   // ---- Saving: the whole document, a moment after each change ----
   let timer = 0;
-  let dirty = !!draft;
-  const headNow = () => Object.fromEntries(Object.entries(head).map(([k, el]) => [k, el?.textContent ?? ""]));
   const write = () => {
     clearTimeout(timer);
+    timer = 0;
     try {
+      const doc = editor.getJSON();
       if (!dirty) localStorage.removeItem(KEY);
-      else localStorage.setItem(KEY, JSON.stringify({ v: 3, doc: editor.getJSON(), head: headNow() }));
-    } catch { /* storage blocked: the page still works, it just won't remember */ }
+      else localStorage.setItem(KEY, JSON.stringify({ v: 4, rev, own: bones(doc) !== blankBones, doc, head: headNow() }));
+      unsaved.remove();
+    } catch {
+      // Storage full or blocked: the page still works, and says what to do before leaving it
+      if (dirty && !unsaved.isConnected) wrap.before(unsaved);
+    }
   };
-  addEventListener("pagehide", write);
+  // Only writing not yet saved is saved on the way out, so a page left open never overwrites newer writing from another
+  addEventListener("pagehide", () => { if (timer) write(); });
+  // The same document written in another tab, or before coming Back to this one, shows here too
+  const follow = () => {
+    if (timer || document.hasFocus() && editor.isFocused) return;
+    const draft = read();
+    if (JSON.stringify(draft?.doc ?? blank) === JSON.stringify(editor.getJSON())) return;
+    dirty = restore(draft);
+    if (!dirty) { setDoc(blank); setHead(); }
+    refresh();
+    layout();
+  };
+  addEventListener("storage", (e) => { if (e.key === KEY) follow(); });
+  addEventListener("pageshow", (e) => { if (e.persisted) { follow(); layout(); } });
 
   // ---- The toolbar: what a word processor offers that a form needs ----
   const P = {
@@ -217,7 +264,6 @@ if (sheet && body && actions) {
     wasInTable = inTable;
   };
   editor.on("transaction", syncTools);
-  const wrap = sheet.parentElement;
   wrap.before(bar);
   syncTools();
   // On narrower screens the toolbar waits at the foot of the screen while writing, above the keyboard if one is open
@@ -263,12 +309,29 @@ if (sheet && body && actions) {
   // Starting over puts the printed document back and offers the draft again for a few seconds, instead of asking first
   let undo = null;
   let undoTimer = 0;
-  const refresh = () => { clear.hidden = !dirty && !undo; };
+  const refresh = () => { clear.hidden = shown !== sheet || (!dirty && !undo); };
   const reset = () => { undo = null; clear.textContent = "Start over"; status.textContent = ""; refresh(); };
+  // A filled-in document carries the day it was filled in, until someone writes another: on its Filled in line, or in
+  // its own Date field when it asks for one
+  const stamp = () => {
+    if (head.filled) {
+      if (!head.filled.textContent.trim() && document.activeElement !== head.filled) head.filled.textContent = today();
+      return;
+    }
+    let found = false;
+    editor.state.doc.descendants((n, pos) => {
+      if (found || n.type.name !== "field") return !found;
+      if (n.firstChild.textContent.trim() !== "Date") return false;
+      found = true;
+      const at = pos + 1 + n.firstChild.nodeSize, { from } = editor.state.selection;
+      if (!n.lastChild.childCount && !(editor.isFocused && from >= at && from <= at + n.lastChild.nodeSize)) editor.view.dispatch(editor.state.tr.insertText(today(), at + 1).setMeta("addToHistory", false).setMeta("preventUpdate", true));
+      return false;
+    });
+  };
   const changed = () => {
+    const first = !dirty;
     dirty = true;
-    // A filled-in document carries the day it was filled in, until someone writes another
-    if (head.filled && !head.filled.textContent.trim() && document.activeElement !== head.filled) head.filled.textContent = today();
+    if (first || head.filled) stamp();
     clearTimeout(timer);
     timer = setTimeout(write, 300);
     if (undo) { clearTimeout(undoTimer); reset(); }
@@ -278,7 +341,6 @@ if (sheet && body && actions) {
   };
   editor.on("update", changed);
   refresh();
-  const setHead = (values) => { for (const [k, el] of Object.entries(head)) if (el) el.textContent = values[k] ?? ""; };
   clear.addEventListener("click", () => {
     clearTimeout(undoTimer);
     if (undo) {
@@ -291,8 +353,8 @@ if (sheet && body && actions) {
       return;
     }
     undo = { doc: editor.getJSON(), head: headNow() };
-    editor.commands.setContent(original, { emitUpdate: false });
-    setHead(headOriginal);
+    editor.commands.setContent(blank, { emitUpdate: false });
+    setHead();
     dirty = false;
     write();
     clear.textContent = "Undo";
@@ -304,9 +366,12 @@ if (sheet && body && actions) {
 
   // ---- Examples: a filled-in example's pages, shown in place of these ----
   let exWrap = null;
+  // The newest press wins, whatever order the examples arrive in
+  let asked = 0;
   const banner = make("p", { className: "kc-viewing" });
   const back = make("button", { type: "button", className: "btn btn-ghost", textContent: "Back to yours" });
   const showOwn = () => {
+    asked++;
     exWrap?.remove();
     exWrap = null;
     banner.remove();
@@ -314,6 +379,7 @@ if (sheet && body && actions) {
     bar.hidden = false;
     shown = sheet;
     for (const a of examples) a.removeAttribute("aria-current");
+    refresh();
     layout();
   };
   back.addEventListener("click", showOwn);
@@ -321,10 +387,12 @@ if (sheet && body && actions) {
     a.removeAttribute("target");
     a.addEventListener("click", async (e) => {
       e.preventDefault();
+      const mine = ++asked;
       try {
         const res = await fetch(a.getAttribute("href").replace(/[^/]+\.pdf$/, "sheet.json"));
         if (!res.ok) throw new Error(String(res.status));
         const { html, title } = await res.json();
+        if (mine !== asked) return;
         exWrap?.remove();
         exWrap = make("div", { className: "kc-sheet-wrap kc-example-wrap" });
         exWrap.innerHTML = html;
@@ -335,10 +403,11 @@ if (sheet && body && actions) {
         exWrap.before(banner);
         shown = exWrap.querySelector(".kc-sheet");
         for (const x of examples) x.toggleAttribute("aria-current", x === a);
+        refresh();
         layout();
         banner.scrollIntoView({ block: "nearest" });
       } catch {
-        location.href = a.getAttribute("href");
+        if (mine === asked) location.href = a.getAttribute("href");
       }
     });
   }
@@ -348,16 +417,20 @@ if (sheet && body && actions) {
   // The pages are laid out for paper first, then kc-paper turns each moved block into a new sheet of paper; laying
   // out again with that on would measure the paper's layout, not the page's (some browsers fire beforeprint twice)
   const root = document.documentElement;
+  // A browser that never says printing ended (some apps' built-in ones) is back at the first touch or key on the page
+  const BACK = ["pointerdown", "keydown"];
   const before = () => {
-    write();
+    if (timer) write();
     root.classList.remove("kc-paper");
     root.classList.add("kc-printing");
     for (const n of path.splice(0)) n.classList.remove("kc-print-path");
     for (let n = shown; n && n !== document.body; n = n.parentElement) { n.classList.add("kc-print-path"); path.push(n); }
     paginate(shown, shown === sheet ? { move, gap: 0 } : { gap: 0 });
     root.classList.add("kc-paper");
+    for (const e of BACK) addEventListener(e, after, { capture: true, once: true });
   };
   const after = () => {
+    for (const e of BACK) removeEventListener(e, after, { capture: true });
     root.classList.remove("kc-printing", "kc-paper");
     for (const n of path.splice(0)) n.classList.remove("kc-print-path");
     layout();
@@ -367,6 +440,10 @@ if (sheet && body && actions) {
   save.addEventListener("click", (e) => {
     e.preventDefault();
     document.title = `neon1 ${head.title?.textContent.trim() || docId}${shown === sheet ? "" : " example"}`;
+    // Laid out for paper here too, for a browser that prints without saying it's about to
+    before();
     window.print();
   });
+  // js/sheet-fit.js watches for this: without it the page says it didn't finish loading
+  sheet.dataset.ready = "";
 }
