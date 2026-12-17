@@ -128,9 +128,12 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
 /* A cell that is all blank takes writing from edge to edge, the cell's own padding inside it, as tall as it prints */
 .kc-sheet .kc-editing td:has(> p > input.blank-line:only-of-type), .kc-sheet .kc-editing td:has(> input.blank-line) { padding: 0; }
 .kc-sheet td input.blank.blank-line { display: block; width: 100%; height: calc(1.4em + 8pt); padding: 4pt 6pt; border-bottom: 0; }
-/* A choice's box is the printed one, taking presses around it too */
-.kc-sheet input.check { appearance: none; box-sizing: border-box; cursor: pointer; }
-.kc-sheet input.check::before { content: ""; position: absolute; inset: -7pt; }
+/* A choice's box is drawn as it prints, in the middle of a control 24px across on any screen; the control's own margins
+   give back what it adds, so the words around it stay where they print */
+.kc-sheet input.check { --box: 9pt; --tap: max(var(--box), calc(24.5px / var(--fit))); --in: calc((var(--tap) - var(--box)) / 2); appearance: none; box-sizing: border-box; width: var(--tap); height: var(--tap); margin: calc(-1 * var(--in)) calc(4pt - var(--in)) calc(-1 * var(--in)) calc(-1 * var(--in)); border: 0; background: none; cursor: pointer; }
+.kc-sheet .check ~ input.check { margin-left: calc(12pt - var(--in)); }
+.kc-sheet input.check::before { content: ""; position: absolute; inset: var(--in); border: 1pt solid var(--brand); border-radius: 2.5pt; background: #fff; }
+.kc-sheet input.check.on::after { left: calc(var(--in) + 3pt); top: calc(var(--in) + 1pt); }
 .kc-sheet input.blank:focus { outline: none; border-bottom-color: #246F38; }
 
 /* Checklists: the printed box is the checkbox */
@@ -166,6 +169,9 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
   /* Its top 4pt reach up into the label's gap (the rows above), so the mist covers them and the label stays on top */
   .kc-sheet .kc-editing .f-answer { background-color: var(--field, rgb(255 255 255 / .5)); box-shadow: inset 0 4pt 0 var(--gap, var(--mist)); }
   .kc-sheet .kc-editing .f-label { position: relative; z-index: 1; }
+  /* So do the blanks on a mist panel: a checklist's, and on a phone a table cell's */
+  .kc-sheet :is(li.task, .callout) input.blank:not(:hover, :focus), .kc-flow .kc-sheet td[data-label] input.blank-line:not(:hover, :focus) { background-color: rgb(255 255 255 / .5); }
+  .kc-sheet :is(li.task, .callout) input.blank:is(:hover, :focus), .kc-flow .kc-sheet td[data-label] input.blank-line:is(:hover, :focus) { background-color: #fff; }
   /* A signature block prints on bare paper, so its answers carry the wash themselves */
   .kc-sheet-wrap:not(.kc-flow) .sign { --field: rgb(36 111 56 / .05); --field-over: rgb(36 111 56 / .08); --field-on: rgb(36 111 56 / .1); --gap: #fff; }
   .kc-sheet .kc-editing.ProseMirror-focused .f-answer.has-focus { box-shadow: inset 0 4pt 0 var(--gap, var(--mist)), inset 0 calc(-2px / var(--fit)) 0 var(--brand); }
@@ -312,14 +318,19 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
 .kc-flow .kc-sheet li.task p { line-height: 1.5; }
 .kc-flow .kc-sheet input.blank:not(.blank-line) { --reach: 8px; min-width: 6em; max-width: 100%; }
 /* Checklists: the box and its row a fingertip tall */
-.kc-flow .kc-sheet li.task { margin: 0; padding: 6px 0 6px 30px; }
-.kc-flow .kc-sheet li.task::before { top: 9px; width: 18px; height: 18px; }
-.kc-flow .kc-sheet li.task:has(input[checked])::after, .kc-flow .kc-sheet li.task[data-checked="true"]::after { left: 6px; top: 11px; width: 6px; height: 11px; }
-.kc-flow .kc-sheet .kc-editing li.task > label { left: -8px; top: 0; width: 36px; height: 36px; }
+.kc-flow .kc-sheet li.task { margin: 0; padding: var(--sp-2) 0 var(--sp-2) var(--sp-6); }
+.kc-flow .kc-sheet li.task::before { top: 11px; width: 18px; height: 18px; }
+.kc-flow .kc-sheet li.task:has(input[checked])::after, .kc-flow .kc-sheet li.task[data-checked="true"]::after { left: 6px; top: 13px; width: 6px; height: 11px; }
+.kc-flow .kc-sheet .kc-editing li.task > label { left: -11px; top: 0; width: 40px; height: 40px; }
 .kc-flow .kc-sheet li.task .blank-line { height: 28px; }
-.kc-flow .kc-sheet .check { width: 18px; height: 18px; margin-right: 8px; vertical-align: -4px; }
-.kc-flow .kc-sheet .check ~ .check { margin-left: 24px; }
-.kc-flow .kc-sheet .check.on::after { left: 5px; top: 1px; width: 6px; height: 11px; }
+.kc-flow .kc-sheet .check { vertical-align: -4px; }
+.kc-flow .kc-sheet span.check { width: 18px; height: 18px; margin-right: var(--sp-2); }
+.kc-flow .kc-sheet .check ~ span.check { margin-left: var(--sp-5); }
+.kc-flow .kc-sheet .check.on::after { width: 6px; height: 11px; }
+.kc-flow .kc-sheet span.check.on::after { left: 5px; top: 1px; }
+.kc-flow .kc-sheet input.check { --box: 18px; --tap: 36px; margin-right: calc(var(--sp-2) - var(--in)); }
+.kc-flow .kc-sheet .check ~ input.check { margin-left: calc(var(--sp-5) - var(--in)); }
+.kc-flow .kc-sheet input.check.on::after { left: calc(var(--in) + 6px); top: calc(var(--in) + 2px); }
 /* A table to write in, or of three or more columns: each row a group, its name over its cells, and each blank cell a
    field under its column's name, two to a line. Any other stays a table */
 .kc-flow .kc-sheet table:has(td[data-label]), .kc-flow .kc-sheet table:has(td[data-label]) tbody { display: block; }
@@ -332,7 +343,6 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
 /* One left over takes the whole line */
 .kc-flow .kc-sheet table:has(td[data-label]) :is(td:first-child:not([data-label]) ~ td:last-child:nth-child(even), td[data-label]:first-child ~ td:last-child:nth-child(odd)):has(.blank-line) { grid-column: 1 / -1; }
 .kc-flow .kc-sheet td[data-label] .blank-line { display: block; width: 100%; min-width: 0; height: 32px; padding: 0 1pt; border-bottom: 0.75pt solid #4f5a53; }
-@media screen { .kc-flow .kc-sheet td[data-label] input.blank-line { background-color: rgb(255 255 255 / .5); } }
 
 /* ---- Printing: only the pages, one to a sheet of paper, at full size and without the gaps between them ---- */
 @media print {
