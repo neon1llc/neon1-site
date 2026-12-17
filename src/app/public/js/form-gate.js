@@ -13,6 +13,8 @@ export function startGate(form) {
       const r = await fetch(`/1NEON/api/form-gate/${form}`, { credentials: "same-origin" });
       if (!r.ok) return undefined;
       const { id, bits, minMs } = await r.json();
+      // An answer that names no difficulty, or one past a moment's work, would keep the page searching for good
+      if (typeof id !== "string" || !(bits >= 0 && bits <= 24) || !(minMs >= 0)) return undefined;
       const born = Date.now();
       const enc = new TextEncoder();
       for (let n = 0; ; n++) {

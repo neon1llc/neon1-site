@@ -1892,6 +1892,36 @@ check("browser", "AS-03: the wheel over a long contact message scrolls the box, 
   } finally { await context.close(); }
 });
 
+// A person can turn motion down while the page is open: nothing may stay hidden waiting for a drawing that won't play
+check("browser", "motion turned off after the page opened shows every result bar and start drawing complete", async () => {
+  const { page, context, errors } = await open({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+  try {
+    const read = () => page.evaluate(() => ({
+      bars: [...document.querySelectorAll(".case-fig .fig-bar")].map((b) => getComputedStyle(b).transform),
+      parts: [...document.querySelectorAll(".stop .add")].map((a) => getComputedStyle(a).opacity),
+    }));
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForTimeout(300);
+    const m = await read();
+    expect(m.bars.length > 0 && m.bars.every((t) => t === "none"), "a result bar is still empty", m.bars);
+    expect(m.parts.length > 0 && m.parts.every((o) => o === "1"), "a start drawing is still hidden", m.parts);
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
+// The gate's answer sets how long the page works: one without a difficulty once kept /report-bug/ searching for good
+check("browser", "report-bug: a form-gate answer with no difficulty in it leaves the page working", async () => {
+  const { page, context } = await open();
+  try {
+    await page.route("**/1NEON/api/form-gate/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    await page.evaluate(() => { location.href = "/report-bug/"; });
+    await page.waitForURL("**/report-bug/");
+    await page.waitForTimeout(800);
+    const alive = await Promise.race([page.evaluate(() => new Promise((ok) => setTimeout(() => ok(true), 50))), new Promise((ok) => setTimeout(() => ok(false), 4000))]);
+    expect(alive, "the page stopped answering");
+  } finally { await context.close(); }
+});
+
 check("browser", "report-bug: a screenshot over the limit is left out with a message naming the file, its size, and the limit", async () => {
   const { page, context, errors } = await open({}, "/report-bug/");
   try {

@@ -473,5 +473,8 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
    it is seen; without it, or with motion off (--t-open is 0s), every bar is already full */
 .case-fig[data-fig] .fig-bar { transform: scaleX(0); transform-origin: left center; transition: transform var(--t-open) var(--ease-open); }
 .case-fig[data-fig="in"] .fig-bar { transform: none; }
+/* Motion turned off while the page is open: a figure not seen yet is already full */
+:root[data-motion="off"] .case-fig[data-fig] .fig-bar { transform: none; }
+@media (prefers-reduced-motion: reduce) { .case-fig[data-fig] .fig-bar { transform: none; } }
 .case-fig[data-fig="in"] .is-after .fig-bar { transition-delay: var(--t-open); }
 @media (forced-colors: active) { .fig-bar { background: CanvasText; } .fig-row.is-before .fig-bar { background: GrayText; } }

@@ -704,6 +704,8 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* The green draws itself when the stop first shows and again on hover or focus (js/start.js). Before the first draw it is hidden only while
    the script is waiting for the stop to come into view; the end state is the resting state */
 .stop.wait .add { opacity: 0; }
+:root[data-motion="off"] .stop.wait .add { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .stop.wait .add { opacity: 1; } }
 .stop.draw .add { animation: start-draw var(--t-open) var(--ease-open) both; }
 .stop.draw .add.mid { animation-duration: calc(var(--t-open) * .8); animation-delay: calc(var(--t-open) * .2); }
 .stop.draw .add.late { animation-duration: calc(var(--t-open) * .6); animation-delay: calc(var(--t-open) * .4); }

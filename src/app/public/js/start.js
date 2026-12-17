@@ -5,12 +5,13 @@
   if (!stops.length) return;
   const root = document.documentElement;
   const play = (s) => { s.classList.remove("wait", "draw"); void s.getBoundingClientRect(); s.classList.add("draw"); };
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches || root.dataset.motion === "off";
+  const less = matchMedia("(prefers-reduced-motion: reduce)");
+  const still = () => less.matches || root.dataset.motion === "off";
   stops.forEach((s) => {
-    s.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !still) play(s); });
-    s.addEventListener("focusin", () => { if (!still && s.matches(":has(:focus-visible)")) play(s); });
+    s.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !still()) play(s); });
+    s.addEventListener("focusin", () => { if (!still() && s.matches(":has(:focus-visible)")) play(s); });
   });
-  if (still || stops[0].getBoundingClientRect().top < innerHeight) return;
+  if (still() || stops[0].getBoundingClientRect().top < innerHeight) return;
   stops.forEach((s) => s.classList.add("wait"));
   // The block's own fade-in (views.js) runs about 450ms after it shows, so the drawing starts after it
   const seen = new IntersectionObserver((hits) => hits.forEach((h) => {
