@@ -963,6 +963,18 @@ async function pitchInk(page, sel, x0, x1) {
     return { top: first / k, bottom: (last + 1) / k };
   }, [blank, one, y0, y1, x0, x1]);
 }
+// What the strip's measures are made of, for a failure message: each word's box, margin and transform, the font in use and whether it is loaded, and the bearings a canvas reads for the three words around the middle one
+async function strip_debug(page, i) {
+  return page.evaluate((i) => {
+    const ws = [...document.querySelectorAll(".pf-w")], cs = getComputedStyle(ws[i].firstChild);
+    const out = { font: cs.fontFamily, weight: cs.fontWeight, size: cs.fontSize, ls: cs.letterSpacing, kern: cs.fontKerning, render: cs.textRendering, loaded: document.fonts.check(`${cs.fontWeight} 20px Figtree`), bear: document.getElementById("pfStrip").dataset.bear, faces: [...document.fonts].map((f) => f.family + ":" + f.status).slice(0, 6), words: [] };
+    for (const j of [i - 1, i, i + 1]) {
+      const w = ws[j], t = w.firstChild, r = w.getBoundingClientRect(), q = t.getBoundingClientRect();
+      out.words.push({ text: w.textContent.trim(), box: [+r.left.toFixed(2), +r.right.toFixed(2)], span: [+q.left.toFixed(2), +q.right.toFixed(2)], margin: w.style.marginLeft, transform: t.style.transform });
+    }
+    return out;
+  }, i);
+}
 // The ink of one strip word, left and right, with the strip's fade and the other words hidden: where its letters start and end across the screen
 async function wordInk(page, index, width) {
   const shot = async (show) => (await page.evaluate(([show]) => {
@@ -996,7 +1008,7 @@ check("browser", "home: with scripts off the landing fits the screen at 320, 390
   }
 });
 
-check("browser", "home: the strip's gaps either side of the middle word are the same by ink for every word (1.5px), and a key press settles it centered with motion on (phone and wide)", async () => {
+check("browser", "home: the strip's gaps either side of the middle word are the same by ink for every word (1px), and a key press settles it centered with motion on (phone and wide)", async () => {
   for (const [width, height, touch] of [[390, 844, true], [1440, 900, false]]) {
     const { page, context, errors } = await open({ viewport: { width, height }, deviceScaleFactor: 4, hasTouch: touch, isMobile: touch, reducedMotion: "reduce", init: () => { try { localStorage.setItem("neon1.style", "sentinel"); } catch {} } });
     try {
@@ -1013,7 +1025,7 @@ check("browser", "home: the strip's gaps either side of the middle word are the 
         seen.add(cur.t);
         const [left, me, right] = [await wordInk(page, cur.i - 1, width), await wordInk(page, cur.i, width), await wordInk(page, cur.i + 1, width)];
         const gl = me.l - left.r, gr = right.l - me.r;
-        expect(Math.abs(gl - gr) <= 1.5, `${width}: around "${cur.t}" the gap is ${gl.toFixed(2)}px on the left and ${gr.toFixed(2)}px on the right (tolerance 1.5px: 1.0px at worst on a Mac, 1.25px at \"you\" on CI's Linux Chromium)`, { gl, gr });
+        expect(Math.abs(gl - gr) <= 1, `${width}: around "${cur.t}" the gap is ${gl.toFixed(2)}px on the left and ${gr.toFixed(2)}px on the right (tolerance 1px)`, { gl, gr, left, me, right, dbg: await strip_debug(page, cur.i) });
         await page.evaluate(() => { document.querySelectorAll(".hero-pane .brand, .pf-lead, .pf-strip, .pitch-links, #pitchAskWrap, .pf-w").forEach((e) => { e.style.visibility = ""; }); });
         await page.focus("#pfStrip");
         await page.keyboard.press("ArrowRight");

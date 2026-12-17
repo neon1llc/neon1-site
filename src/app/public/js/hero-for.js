@@ -67,6 +67,7 @@
       for (let x = 0; x < cv.width; x++) { let hit = false; for (let y = 0; y < cv.height && !hit; y++) hit = d[(y * cv.width + x) * 4 + 3] > 96; if (hit) { if (lo < 0) lo = x; hi = x + 1; } }
       return lo < 0 ? { l: 0, r: 0 } : { l: Math.max(0, lo - pad) / SZ, r: Math.max(0, pad + adv - hi) / SZ };
     });
+    strip.dataset.bear = bear.map((b, k) => `${items[k].textContent.trim()} ${b.l.toFixed(4)} ${b.r.toFixed(4)}`).join("; "); // read by the checks
     const mean = (1 + small) / 2, inkAvg = bear.reduce((a, b) => a + b.l + b.r, 0) / N * mean;
     items.forEach((w, i) => { const a = bear[(i + N - 1) % N], b = bear[i % N]; w.style.marginLeft = ((inkAvg - (a.r + b.l) * mean) * L).toFixed(2) + "px"; });
     const widths = items.slice(0, N).map((w) => w.offsetWidth);
