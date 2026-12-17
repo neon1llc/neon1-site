@@ -27,6 +27,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Changed
 - Fixed: turning motion off while the page is open shows the result bars and start drawings complete, and the bug and feedback pages no longer hang when the form gate answers without a difficulty.
+- Fixed: a resize that arrives before the scroll event of a jump to the top (a tap on a phone's status bar, with the toolbar changing the window's height) no longer puts the page back in the view it was leaving: the steering takes the page where it is drawn before it keeps the position inside a view.
 - Fixed: the tip of a letter in the strip (the "y" of "you") could be clipped: the strip clips at its padding box, so it now has a tenth of the line's size more room above and below, taken back out of its margins so nothing moves. The scan for the words' side bearings also has the line's letter-spacing.
 - Fixed: the buttons under the 1NEON screens are centered with a gap between them again, and the other work list's dates share one column.
 - The word strip measures the loaded face: it asks for the font itself and measures again when fonts finish loading (a canvas does not wait for a web font, so the letters' side bearings could be those of the fallback face).

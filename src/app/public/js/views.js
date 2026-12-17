@@ -542,6 +542,10 @@
   addEventListener("resize", () => {
     if (settling) return;
     if (free) { target = y = scrollY; return; }
+    // The browser may have moved the page since the last scroll event was handled (a tap on the status bar scrolls to the top while the toolbar
+    // changes the window's height, so this resize can come first): the page is where it is drawn, not where the steering last put it, or
+    // it would be put back in the view it was leaving
+    if (!pullDir && Math.abs(scrollY - y) > 2) y = target = scrollY;
     const [top, bottom] = range(indexAt(target));
     target = y = Math.max(top, Math.min(bottom, target));
     rest();
