@@ -2269,6 +2269,32 @@ for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matr
   });
 }
 
+// A form's toolbar holds the foot of a phone's screen while someone writes: the line being typed stays above it, a line
+// pushed onto the next page included (js/fill.js). 508px is an 844px phone with its keyboard open
+if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) check("browser", "on a phone the line being typed in a form stays above the toolbar", async () => {
+  const { page, context, errors } = await open({ viewport: { width: 390, height: 508 }, hasTouch: true, isMobile: true }, "/knowledge/forms/discovery/");
+  try {
+    await page.waitForSelector(".kc-sheet .kc-editing", { timeout: 15000 });
+    const at = () => page.evaluate(() => { const f = [...document.querySelectorAll(".kc-sheet .f-answer")], r = f[Math.floor(f.length / 2)].getBoundingClientRect(); return [r.left + 15, r.top + r.height / 2]; });
+    await page.evaluate(() => { const f = [...document.querySelectorAll(".kc-sheet .f-answer")]; f[Math.floor(f.length / 2)].scrollIntoView({ block: "center", behavior: "instant" }); });
+    await page.waitForTimeout(400);
+    await page.touchscreen.tap(...(await at()));
+    await page.waitForTimeout(300);
+    const over = [];
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.type(`line ${i}`);
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(600);
+      over.push(await page.evaluate(() => {
+        const g = getSelection().getRangeAt(0), n = g.startContainer.nodeType === 1 ? g.startContainer : g.startContainer.parentElement, r = g.getBoundingClientRect();
+        return Math.round((r.height ? r : n.getBoundingClientRect()).bottom - document.querySelector(".kc-tools.is-writing").getBoundingClientRect().top);
+      }));
+    }
+    expect(over.every((d) => d <= 0), "the line being typed is under the toolbar", over);
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
 (async () => {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   origin = `http://127.0.0.1:${server.address().port}`;

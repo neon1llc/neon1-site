@@ -87,6 +87,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
 
 ### Fixed
+- On a phone, the line you type in a Knowledge Center form stays above the toolbar. From the third new line on it was hidden behind it.
 - Neo's round button no longer covers a field at any size: on a phone turned sideways it was on the left end of the first screen's "Describe what you need" box. It slides away while a field is under it, or a link on a sideways phone, and returns a moment after.
 - A stray brace in css/frame.css had dropped the light surface's colors, so Matrix in light mode showed pale green text on a pale page. `make static` now fails on a stylesheet with an unpaired brace.
 - Every control in Neo's window, its tabs, tools, and the bug and feedback links included, has a 44 by 44 pixel tap area on a phone with nothing moved, and its corners sit on the 8 and 10 pixel steps.

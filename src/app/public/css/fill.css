@@ -251,6 +251,8 @@ html.kc-printing .kc-sheet input.blank:not(.blank-line) { --reach: 0px; }
     transition: translate var(--t-fast) var(--ease);
   }
   .kc-tools:not(.is-writing) { visibility: hidden; translate: 0 100%; }
+  /* A field the browser brings into view stops above the toolbar too (js/fill.js does it for the line being typed) */
+  :root.kc-writing { scroll-padding-bottom: calc(var(--sp-7) + var(--sp-4)); }
   /* Neo's launcher steps aside while the toolbar holds the foot of the screen */
   :root.kc-writing .n1chat-launch { visibility: hidden; }
   .kc-tools::-webkit-scrollbar { display: none; }

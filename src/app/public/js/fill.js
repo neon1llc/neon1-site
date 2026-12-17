@@ -90,17 +90,29 @@ if (sheet && body && actions) {
   };
 
   body.replaceChildren();
+  // The line being typed stays clear of what is fixed over the page: the top bar and the docked index or toolbar above,
+  // and on narrower screens the toolbar at the foot. Read at each scroll, since a zoom or a turn of the phone changes them
+  const room = {
+    left: 5, right: 5,
+    get top() {
+      if ((window.visualViewport?.scale ?? 1) > 1.01) return 8;
+      const under = docked.matches ? document.querySelector(".kc-toc-fold.docked > summary") : bar;
+      return 64 + (under?.offsetHeight ?? 0) + 8;
+    },
+    get bottom() { return docked.matches ? bar.getBoundingClientRect().height + 8 : 8; },
+  };
   const editor = new Editor({
     element: { mount: body },
     injectCSS: false,
     content: draft?.doc ?? original,
-    editorProps: { attributes: { class: "doc kc-editing", "aria-label": head.title?.textContent.trim() || "Document", spellcheck: "true" } },
+    editorProps: { scrollMargin: room, scrollThreshold: room, attributes: { class: "doc kc-editing", "aria-label": head.title?.textContent.trim() || "Document", spellcheck: "true" } },
     extensions: [...extensions(), Pages],
   });
 
   // ---- Laying out: after each change, when fonts arrive, and when the screen changes size ----
   let shown = sheet;
   let queued = false;
+  let typed = false;
   // While printing, the pages laid out for paper stay as they are: the printer's own resizes don't redo them
   const layout = () => {
     if (queued || document.documentElement.classList.contains("kc-printing")) return;
@@ -109,6 +121,9 @@ if (sheet && body && actions) {
       queued = false;
       paginate(shown, shown === sheet ? { move } : {});
       fit(shown);
+      // A line pushed onto the next page while it is being typed takes the screen with it
+      if (typed && editor.isFocused) editor.view.dispatch(editor.state.tr.scrollIntoView());
+      typed = false;
       // "On this page" finds its headings again in the redrawn pages
       document.dispatchEvent(new CustomEvent("kc:content"));
     });
@@ -258,6 +273,7 @@ if (sheet && body && actions) {
     timer = setTimeout(write, 300);
     if (undo) { clearTimeout(undoTimer); reset(); }
     refresh();
+    typed = true;
     layout();
   };
   editor.on("update", changed);
