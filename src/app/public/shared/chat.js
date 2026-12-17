@@ -467,15 +467,76 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   const TUCK = { travel: 16, top: 64, range: 96 };
   const phone = matchMedia("(max-width: 700px), (hover: none)");
   const scrollers = new WeakMap();
-  let tuckWant = false, quietUntil = 0;
-  // Never tucked while the window is open, the button has keyboard focus, or a new-message badge shows on it
+  let tuckWant = false, tuckEl = null, quietUntil = 0;
+  // Never tucked while the window is open or the button has keyboard focus. A new-message badge holds it against the scroll,
+  // but not against a field: the button never covers one (below), at any width
+  let tuckField = false;
   const tuckApply = () => {
-    const held = !panel.hidden || launcher.matches(":focus-visible") || Boolean(launcher.querySelector(".n1chat-badge"));
-    launcher.classList.toggle("n1chat-tucked", tuckWant && !held && phone.matches);
+    const held = !panel.hidden || launcher.matches(":focus-visible");
+    const scroll = tuckWant && phone.matches && !launcher.querySelector(".n1chat-badge");
+    launcher.classList.toggle("n1chat-tucked", !held && (scroll || tuckField));
   };
+
+  // The button never sits on a visible field, whatever the width or the scroll: a phone turned sideways puts the landing's
+  // box under it. A field within 8px of the button's resting place tucks it at once; it returns once the place has been
+  // clear for 200ms, so fields passing under during a scroll do not make it flicker
+  const FIELDS = "input, textarea, select, [contenteditable]";
+  const CLEAR = 8, CLEAR_MS = 200;
+  let clearSince = 0, clearTimer = 0, fieldFrame = 0;
+  // Where the button rests, from its computed place and size: its rect moves while it is tucked or in transition
+  function restingBox() {
+    const cs = getComputedStyle(launcher);
+    const w = launcher.offsetWidth, h = launcher.offsetHeight;
+    if (!w || !h) return null;
+    const left = cs.left !== "auto" ? parseFloat(cs.left) : document.documentElement.clientWidth - parseFloat(cs.right) - w;
+    const top = document.documentElement.clientHeight - parseFloat(cs.bottom) - h;
+    return { l: left - CLEAR, t: top - CLEAR, r: left + w + CLEAR, b: top + h + CLEAR };
+  }
+  const visibleField = (f) => {
+    if (f.type === "hidden" || panel.contains(f)) return false;
+    const r = f.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) return false;
+    return f.checkVisibility ? f.checkVisibility({ visibilityProperty: true, opacityProperty: true }) : f.getClientRects().length > 0;
+  };
+  function checkFields() {
+    fieldFrame = 0;
+    clearTimeout(clearTimer);
+    // A page that got shorter, or a new view at its top, has nothing scrolled past: the scroll's hold ends without a scroll event
+    if (tuckWant && (!tuckEl?.isConnected || tuckEl.scrollTop <= TUCK.top || tuckEl.scrollHeight - tuckEl.clientHeight <= TUCK.range)) tuckWant = false;
+    if (!panel.hidden) return tuckApply();
+    const box = restingBox();
+    const over = box && [...document.querySelectorAll(FIELDS)].some((f) => {
+      if (!visibleField(f)) return false;
+      const r = f.getBoundingClientRect();
+      return r.left < box.r && r.right > box.l && r.top < box.b && r.bottom > box.t;
+    });
+    if (over) { clearSince = 0; tuckField = true; }
+    else if (tuckField) {
+      clearSince ||= performance.now();
+      const wait = CLEAR_MS - (performance.now() - clearSince);
+      if (wait <= 0) { tuckField = false; clearSince = 0; }
+      else clearTimer = setTimeout(checkFields, wait + 10);
+    }
+    tuckApply();
+  }
+  const queueFields = () => (fieldFrame ||= requestAnimationFrame(checkFields));
+  addEventListener("resize", queueFields);
+  addEventListener("orientationchange", queueFields);
+  addEventListener("load", queueFields);
+  new ResizeObserver(queueFields).observe(document.body);
+  // A field added, shown, or hidden in place moves nothing else, so the page's size says nothing. Text changes are not fields
+  new MutationObserver((records) => {
+    if (records.some((m) => m.type === "attributes" || [...m.addedNodes, ...m.removedNodes].some((n) => n instanceof Element))) queueFields();
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "open"] });
+  // A field that opens or fades in without the page changing size (the landing's box, once its words have turned to "you") is
+  // seen when its own transition or animation ends
+  document.addEventListener("transitionend", queueFields, true);
+  document.addEventListener("animationend", queueFields, true);
+  queueFields();
   // Focus changes settle a frame later, when :focus-visible has its answer
   function settleTuck() { tuckApply(); requestAnimationFrame(tuckApply); }
   document.addEventListener("scroll", (e) => {
+    queueFields();
     if (!phone.matches) return;
     const el = e.target === document ? document.scrollingElement : e.target;
     if (!(el instanceof Element) || panel.contains(el) || el.matches("textarea, input")) return;
@@ -493,6 +554,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (d && Math.sign(d) === s.dir) s.ref = y;
     else if (Math.abs(d) >= TUCK.travel) { s.dir = Math.sign(d); s.ref = y; }
     tuckWant = s.dir === 1 && y > TUCK.top && range > TUCK.range;
+    if (tuckWant) tuckEl = el;
     tuckApply();
   }, { capture: true, passive: true });
   scrollers.set(document.scrollingElement, { ref: scrollY, dir: 0 });

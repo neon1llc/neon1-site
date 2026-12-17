@@ -647,6 +647,101 @@ let base;
     await ctx.close();
   });
 
+  // The button never covers a visible field, at any width: it tucks at once, returns after 200ms clear, and keyboard focus shows it
+  await check("the button tucks off a field under its corner at any width, holds through fields passing, and returns for keyboard focus", async () => {
+    const tucked = (page) => page.$eval(sel.launch, (l) => l.classList.contains("n1chat-tucked"));
+    // A phone turned sideways: the landing's own box sits under the button, which tucks off it, and returns once the box has left
+    const land = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+    const lp = await land.newPage();
+    stub(lp);
+    await lp.goto(`${base}/`);
+    await lp.waitForSelector(sel.launch, { timeout: 15000 });
+    // The box opens once the first screen's words have turned to "you"; open it now rather than wait for the strip
+    await lp.waitForTimeout(1000);
+    await lp.evaluate(() => document.getElementById("pitchAskWrap").classList.add("is-open"));
+    const overlaps = () => lp.evaluate(() => {
+      const f = document.getElementById("pitchAskIn").getBoundingClientRect(), l = document.querySelector(".n1chat-launch");
+      const cs = getComputedStyle(l), x = parseFloat(cs.left), y = innerHeight - parseFloat(cs.bottom) - l.offsetHeight;
+      return f.height >= 8 && f.left < x + l.offsetWidth + 8 && f.right > x - 8 && f.top < y + l.offsetHeight + 8 && f.bottom > y - 8;
+    });
+    // An iPhone in landscape (844 wide) shows the page in 390 less its toolbars, about 340 high; sizes down that range, until one puts the box under the button
+    let sized = null;
+    for (const [w, h] of [[844, 390], [844, 360], [844, 340], [740, 340], [568, 320]]) {
+      await lp.setViewportSize({ width: w, height: h });
+      await lp.waitForTimeout(1300);
+      if (await overlaps()) { sized = `${w}x${h}`; break; }
+    }
+    assert.ok(sized, "the landing's box is under the button at no landscape phone size");
+    assert.equal(await tucked(lp), true, `the button sits on the landing's box at ${sized}`);
+    // Scrolling down tucks it on its own, as on any phone; a step back up shows it, with the box long gone
+    await lp.evaluate(() => scrollTo(0, 3000));
+    await lp.waitForTimeout(500);
+    for (let i = 0; i < 4; i++) { await lp.evaluate(() => scrollBy(0, -60)); await lp.waitForTimeout(60); }
+    await lp.waitForTimeout(700);
+    assert.equal(await overlaps(), false, "the box is still under the button after scrolling away");
+    assert.equal(await tucked(lp), false, "the button did not return once the box was gone");
+    await land.close();
+
+    // A desktop window 800 wide with a mouse, Neo at the right as 1NEON has it: a field under the corner tucks it, and a keyboard user can still reach it
+    const ctx = await browser.newContext({ viewport: { width: 800, height: 600 } });
+    const page = await ctx.newPage();
+    await page.route("**/portal.html", (r) => r.fulfill({ contentType: "text/html", body: PORTAL }));
+    stub(page);
+    await page.goto(`${base}/portal.html`);
+    await page.waitForFunction(() => window.ready);
+    await page.evaluate(() => {
+      const f = document.createElement("input");
+      f.id = "under"; f.style.cssText = "position:fixed;right:20px;bottom:20px;width:200px;height:30px";
+      document.body.append(f);
+    });
+    await page.waitForTimeout(300);
+    assert.equal(await tucked(page), true, "a field under the corner did not tuck the button at 800px");
+    await page.evaluate(() => { document.getElementById("under").style.display = "none"; window.dispatchEvent(new Event("resize")); });
+    await page.waitForTimeout(100);
+    assert.equal(await tucked(page), true, "it came back before the place had been clear for 200ms");
+    await page.waitForTimeout(500);
+    assert.equal(await tucked(page), false, "it did not come back once the field was gone");
+    await page.evaluate(() => { document.getElementById("under").style.display = ""; window.dispatchEvent(new Event("resize")); });
+    await page.waitForTimeout(300);
+    assert.equal(await tucked(page), true);
+    await page.keyboard.press("Shift");
+    await page.$eval(sel.launch, (l) => l.focus());
+    await page.waitForTimeout(300);
+    assert.equal(await tucked(page), false, "keyboard focus did not show it over the field");
+    await ctx.close();
+
+    // Fields passing under during a scroll up do not make it flicker: one tuck, and one return at the end
+    const pass = await browser.newContext({ viewport: { width: 800, height: 600 } });
+    const pp = await pass.newPage();
+    stub(pp);
+    await pp.route("**/pass.html", (r) => r.fulfill({ contentType: "text/html", body: PORTAL.replace("<main>", `<main><div style="height:4000px;position:relative">${Array.from({ length: 30 }, (_, i) => `<input style="position:absolute;right:20px;top:${i * 130}px;width:200px;height:50px">`).join("")}</div>`) }));
+    await pp.goto(`${base}/pass.html`);
+    await pp.waitForFunction(() => window.ready);
+    await pp.evaluate(() => { window.flips = 0; new MutationObserver(() => window.flips++).observe(document.querySelector(".n1chat-launch"), { attributes: true, attributeFilter: ["class"] }); scrollTo(0, 3000); });
+    await pp.waitForTimeout(400);
+    await pp.evaluate(() => { window.flips = 0; });
+    for (let i = 0; i < 90; i++) { await pp.evaluate(() => scrollBy(0, -25)); await pp.waitForTimeout(16); }
+    await pp.waitForTimeout(500);
+    const flips = await pp.evaluate(() => window.flips);
+    assert.ok(flips <= 3, `the class changed ${flips} times while fields passed under`);
+    await pass.close();
+
+    // A page that gets shorter while the button is tucked has nothing left to scroll: the button comes back on its own
+    const short = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const sp = await short.newPage();
+    stub(sp);
+    await sp.route("**/short.html", (r) => r.fulfill({ contentType: "text/html", body: PORTAL.replace("<main>", `<main><div id="tall" style="height:4000px"></div>`) }));
+    await sp.goto(`${base}/short.html`);
+    await sp.waitForFunction(() => window.ready);
+    await sp.evaluate(() => scrollTo(0, 1500));
+    await sp.waitForTimeout(400);
+    assert.equal(await tucked(sp), true, "scrolling down did not tuck the button");
+    await sp.evaluate(() => { document.getElementById("tall").style.height = "100px"; });
+    await sp.waitForTimeout(400);
+    assert.equal(await tucked(sp), false, "the button stayed away on a page with nothing left to scroll");
+    await short.close();
+  });
+
   // Neo steps below the screen edge while a phone scrolls down and returns on any scroll up, whichever element scrolls
   await check("on a phone the button tucks on scroll down, returns on scroll up, and holds still for a shake, a small scroller, and keyboard focus", async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

@@ -23,11 +23,12 @@
 /* On a phone the launcher stays the round mark: its label opening to "ask Neo" covered page text such as a download link */
 @media (max-width: 700px), (hover: none) {
   .n1chat-launch:hover .n1chat-label, .n1chat-launch:focus-visible .n1chat-label, .n1chat-launch.n1chat-peek .n1chat-label { max-width: 0; opacity: 0; margin-left: 0; }
-  /* Scrolling down tucks the button below the screen edge, so it never sits on the words being read; any scroll up, the top of the page,
-     keyboard focus, an open window, or a new-message badge brings it back (shared/chat.js). Still in the tab order: focus untucks it */
-  .n1chat-launch.n1chat-tucked { translate: 0 calc(100% + var(--n1chat-bottom, max(16px, env(safe-area-inset-bottom))) + var(--sp-2)); opacity: 0; pointer-events: none; }
 }
 .n1chat-hidden { display: none; }
+
+/* Tucked: the button slides below the screen edge, clear and inert, so it never sits on the words being read (a phone scrolling down) or on a
+   field (any width; shared/chat.js). It stays in the tab order: keyboard focus untucks it. Reduced motion and data-motion="off" end the slide at once (--t-base is 0s) */
+.n1chat-launch.n1chat-tucked { translate: 0 calc(100% + var(--n1chat-bottom, max(16px, env(safe-area-inset-bottom))) + var(--sp-2)); opacity: 0; pointer-events: none; }
 
 /* ---- The window: colors are variables, so the light look only swaps the palette ---- */
 .n1chat { --bg: rgb(13, 2, 8); --fg: #d8f5e1; --line: rgb(var(--neon-rgb) / .45); --soft: rgb(var(--neon-rgb) / .2);
