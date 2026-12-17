@@ -26,6 +26,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- The 1NEON screens under products show 1NEON as it is now, with a project's Work board in place of the projects list.
 - On a phone, a Knowledge Center table of three or more columns reads as a card for each row: the name, what it is for as plain text, then each other fact run on from its label. It was a column of capital labels, one over each value.
 - On a phone, Neo's button stays off a document's words past the top of the page, whichever way it scrolls. It shows at the top and once the text ends.
 - On a slow phone connection the landing's menu answers a tap as soon as its button shows: the shared frame script loads first instead of behind Motion and the views (opened 2.7 s late at 400 kbps)

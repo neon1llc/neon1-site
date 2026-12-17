@@ -388,44 +388,44 @@
       "sha256": "50ecb1d5f133b03f76009c22d57ecf5f5b50b4778841e1ed09ce3504d0984380",
       "asset": "tiptap-bundle"
     },
-    "media/1neon-files-dark-5.webp": {
-      "sha256": "5e4af90d7daa38b07ebb21e451c34f02cb31dc0635cda653e1a924cfa8b8dea7",
+    "media/1neon-files-dark-6.webp": {
+      "sha256": "0a9e07acf53dc3c123603fd5560213675de615699403a48ed129352de606774c",
       "asset": "portal-screens"
     },
-    "media/1neon-files-light-5.webp": {
-      "sha256": "06bb1a3e78a49e723446a6f0e3d991a8004220afba6244b116d336015c899779",
+    "media/1neon-files-light-6.webp": {
+      "sha256": "8d205df809f8cab3c7aceca2c5f834d320cb64d1a9390920ed15cf84dd1d406b",
       "asset": "portal-screens"
     },
-    "media/1neon-home-dark-4.webp": {
-      "sha256": "3472b6ada9ee587c6b4d7d8a57d9f2269b2eddff24720b1053b7178942f3d2d7",
+    "media/1neon-home-dark-5.webp": {
+      "sha256": "3710b3eddf63e7897b48bd235eee1208861f30e5d5f345a3fef5575166f50897",
       "asset": "portal-screens"
     },
-    "media/1neon-home-light-4.webp": {
-      "sha256": "def4159262e40ba680847b123c2a1871e55d2b46679885bd9701203d2b43f25f",
+    "media/1neon-home-light-5.webp": {
+      "sha256": "d5a0ec1664f01f14546e1423666422ef1ca5874d429556086c6590430bcc72c3",
       "asset": "portal-screens"
     },
-    "media/1neon-project-dark-4.webp": {
-      "sha256": "e558fa34f3d39851d1f46a955cd096c8330f0613340124268bc01bb564848d6d",
+    "media/1neon-project-dark-5.webp": {
+      "sha256": "bb183e30319163d0466e08f48538e673422f79122cd4db3d4bf1c3f2409decfe",
       "asset": "portal-screens"
     },
-    "media/1neon-project-light-4.webp": {
-      "sha256": "13d0a238311685bea6d6419c656796ed0825237be775be9db712a7605ad27cfe",
+    "media/1neon-project-light-5.webp": {
+      "sha256": "85665ba146fbe33f423f3d7dd89765928ced1477fab3d825a952f2bcfd760047",
       "asset": "portal-screens"
     },
-    "media/1neon-projects-dark-4.webp": {
-      "sha256": "db59c521990c744b76bbca19011ee57492da3553e804bd5bfdaab56576f2dcc2",
+    "media/1neon-updates-dark-5.webp": {
+      "sha256": "fff90df8440a8d9281c1b3a8e9f42c40b6e09be1b8c02b6c819dbf82d342f887",
       "asset": "portal-screens"
     },
-    "media/1neon-projects-light-4.webp": {
-      "sha256": "c6c709e9efe33316bd3ce240c913f480bc3057951041c7b8d05180bd1ab0d684",
+    "media/1neon-updates-light-5.webp": {
+      "sha256": "3dd876911451781bc09fc9eb80010ab512c1c51360516327cc037b0af86dd7c8",
       "asset": "portal-screens"
     },
-    "media/1neon-updates-dark-4.webp": {
-      "sha256": "22be73bff7d050a1bacbf0f3671f77b92bc64e8a29a568474be53b8d061f0b20",
+    "media/1neon-work-dark-5.webp": {
+      "sha256": "99fc7a8b30d56b0e8f1d05978445c6fa1582bcfc853bb6a3394eba0e053c187f",
       "asset": "portal-screens"
     },
-    "media/1neon-updates-light-4.webp": {
-      "sha256": "45accb204ffa8335e2fb14f94ac0ceb292bcf5de5e0d2315ccd798d3e808e64b",
+    "media/1neon-work-light-5.webp": {
+      "sha256": "3a50046742c12e340ba778713e01c5697d9a15f785a05f1702a351e2bac07bed",
       "asset": "portal-screens"
     },
     "media/neon1-logo-v6-512.png": {
