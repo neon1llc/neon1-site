@@ -246,7 +246,7 @@ body.kc { background: var(--page); }
 .kc-text strong { color: var(--deep); }
 .kc-text ul, .kc-text ol { margin: 0 0 var(--sp-4); padding-left: var(--sp-5); }
 .kc-text li { margin: var(--sp-1) 0; }
-.kc-text code { padding: 1px var(--sp-1); border-radius: 4px; background: rgb(var(--brand-rgb) / .1); font: var(--fs-ui) var(--mono); }
+.kc-text code { padding: var(--sp-0) var(--sp-1); border-radius: 4px; background: rgb(var(--brand-rgb) / .1); font: var(--fs-ui) var(--mono); }
 /* Code blocks scroll inside themselves, so a long command never widens a phone's page */
 .kc-text pre { margin: var(--sp-3) 0 var(--sp-4); padding: var(--sp-3) var(--sp-3); overflow-x: auto; border-radius: 8px; background: rgb(var(--brand-rgb) / .06); font: var(--fs-sm)/1.5 var(--mono); }
 .kc-text pre code { padding: 0; background: none; font: inherit; }
@@ -465,13 +465,15 @@ body.kc { background: var(--page); }
 /* History: one vertical timeline, the line and dots of the home page's process steps. The line runs the whole log, through
    the year headings, which sit on it as larger marks. Each entry is a date, what happened, and its record */
 /* The line is a 1px background that starts at the first year's mark, not above it */
+/* A numbered step's text starts one step in on the page; the PDF keeps shared/doc.css's own measure */
+.kc-text.doc ol.steps > li { padding-left: var(--sp-6); }
 .kc-text .kc-tl-run { --tl-x: calc(var(--sp-1) + var(--sp-0)); margin: var(--sp-5) 0; background: linear-gradient(rgb(var(--ink-rgb) / .16) 0 0) var(--tl-x) var(--sp-3) / 1px calc(100% - var(--sp-3)) no-repeat; }
 .kc-text .kc-timeline { list-style: none; margin: 0; padding: 0 0 var(--sp-5); }
 .kc-text .kc-tl-run > .kc-timeline:last-child { padding-bottom: 0; }
-.kc-text .kc-timeline li { position: relative; margin: 0; padding: 0 0 var(--sp-5) calc(var(--sp-6) + var(--tl-x)); }
+.kc-text .kc-timeline li { position: relative; margin: 0; padding: 0 0 var(--sp-5) var(--sp-6); }
 .kc-text .kc-timeline li:last-child { padding-bottom: 0; }
 .kc-text .kc-timeline li::after, .kc-text h2.kc-tl-year::after { content: ""; position: absolute; left: calc(var(--tl-x) - 4px); top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px var(--paper); }
-.kc-text h2.kc-tl-year { position: relative; margin: 0 0 var(--sp-4); padding: 0 0 0 calc(var(--sp-6) + var(--tl-x)); border-bottom: 0; font: 700 var(--fs-2xl)/1.2 var(--sans); }
+.kc-text h2.kc-tl-year { position: relative; margin: 0 0 var(--sp-4); padding: 0 0 0 var(--sp-6); border-bottom: 0; font: 700 var(--fs-2xl)/1.2 var(--sans); }
 .kc-text h2.kc-tl-year::after { left: calc(var(--tl-x) - 8px); top: calc(.6em - 8px); width: 17px; height: 17px; }
 .kc-text .kc-timeline p { margin: 0; }
 .kc-text .kc-tl-when { font: 600 var(--fs-xs)/20px var(--mono); color: var(--glow); letter-spacing: .02em; text-transform: uppercase; }
