@@ -481,6 +481,9 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // box under it. A field within 8px of the button's resting place tucks it at once; it returns once the place has been
   // clear for 200ms, so fields passing under during a scroll do not make it flicker
   const FIELDS = "input, textarea, select, [contenteditable]";
+  // On a phone turned sideways the button is a seventh of the screen's height, so a link or a button under it counts too.
+  // Cards and other tall links do not: the button covers a corner of those, not their words
+  const SIDEWAYS = 480, SMALL = 64;
   const CLEAR = 8, CLEAR_MS = 200;
   let clearSince = 0, clearTimer = 0, fieldFrame = 0;
   // Where the button rests, from its computed place and size: its rect moves while it is tucked or in transition
@@ -505,10 +508,12 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (tuckWant && (!tuckEl?.isConnected || tuckEl.scrollTop <= TUCK.top || tuckEl.scrollHeight - tuckEl.clientHeight <= TUCK.range)) tuckWant = false;
     if (!panel.hidden) return tuckApply();
     const box = restingBox();
-    const over = box && [...document.querySelectorAll(FIELDS)].some((f) => {
-      if (!visibleField(f)) return false;
+    const sideways = phone.matches && innerHeight < SIDEWAYS;
+    const over = box && [...document.querySelectorAll(sideways ? `${FIELDS}, a[href], button` : FIELDS)].some((f) => {
       const r = f.getBoundingClientRect();
-      return r.left < box.r && r.right > box.l && r.top < box.b && r.bottom > box.t;
+      if (r.left >= box.r || r.right <= box.l || r.top >= box.b || r.bottom <= box.t) return false;
+      if (f === launcher || (!f.matches(FIELDS) && r.height > SMALL)) return false;
+      return visibleField(f);
     });
     if (over) { clearSince = 0; tuckField = true; }
     else if (tuckField) {

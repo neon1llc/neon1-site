@@ -673,13 +673,32 @@ let base;
     }
     assert.ok(sized, "the landing's box is under the button at no landscape phone size");
     assert.equal(await tucked(lp), true, `the button sits on the landing's box at ${sized}`);
+    // Taller, the box is clear and the row of links under it is not: the button moves off those as well
+    await lp.setViewportSize({ width: 844, height: 390 });
+    await lp.waitForTimeout(1300);
+    const covered = await lp.evaluate(() => {
+      const l = document.querySelector(".n1chat-launch"), cs = getComputedStyle(l), x = parseFloat(cs.left), y = innerHeight - parseFloat(cs.bottom) - l.offsetHeight;
+      return [...document.querySelectorAll(".pitch a[href]")].some((a) => { const r = a.getBoundingClientRect(); return r.height && r.left < x + l.offsetWidth && r.right > x && r.top < y + l.offsetHeight && r.bottom > y; });
+    });
+    if (covered) assert.equal(await tucked(lp), true, "the button sits on a link in the first screen at 844x390");
     // Scrolling down tucks it on its own, as on any phone; a step back up shows it, with the box long gone
     await lp.evaluate(() => scrollTo(0, 3000));
     await lp.waitForTimeout(500);
     for (let i = 0; i < 4; i++) { await lp.evaluate(() => scrollBy(0, -60)); await lp.waitForTimeout(60); }
-    await lp.waitForTimeout(700);
     assert.equal(await overlaps(), false, "the box is still under the button after scrolling away");
-    assert.equal(await tucked(lp), false, "the button did not return once the box was gone");
+    // Links count on a sideways phone, so keep stepping up until none of them, nor a button, is under the corner
+    const clear = () => lp.evaluate(() => {
+      const l = document.querySelector(".n1chat-launch"), cs = getComputedStyle(l), x = parseFloat(cs.left), y = innerHeight - parseFloat(cs.bottom) - l.offsetHeight;
+      return ![...document.querySelectorAll("a[href], button, input, textarea, select")].some((a) => {
+        const r = a.getBoundingClientRect();
+        return a !== l && r.height && r.height <= 64 && r.left < x + l.offsetWidth + 10 && r.right > x - 10 && r.top < y + l.offsetHeight + 10 && r.bottom > y - 10;
+      });
+    });
+    let free = false;
+    for (let i = 0; i < 40 && !(free = await clear()); i++) { await lp.evaluate(() => scrollBy(0, -60)); await lp.waitForTimeout(60); }
+    assert.ok(free, "no clear place found while scrolling up");
+    await lp.waitForTimeout(700);
+    assert.equal(await tucked(lp), false, "the button did not return once the corner was clear");
     await land.close();
 
     // A desktop window 800 wide with a mouse, Neo at the right as 1NEON has it: a field under the corner tucks it, and a keyboard user can still reach it
