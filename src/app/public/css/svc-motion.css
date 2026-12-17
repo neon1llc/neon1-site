@@ -21,14 +21,18 @@
   /* The shutter under the cards: the base of the wheel, a box with a service card's surface, border, corners and shadow at the width of
      the cards. While the cards are a wheel its top fades to nothing into the wheel's own fade; in the list it is whole, a card's gap below
      the last one. Its row is wider than the box by the shadow's reach, so the fade does not cut the shadow, and gives that room back in margins.
-     The arrow points up while they are a wheel and down while they are the list */
+     The arrow points down while they are a wheel (open down) and up while they are the list */
   .svc-turn-row { --fade: var(--sp-6); margin: 0 calc(-1 * var(--sp-4)) calc(-1 * var(--sp-5)); padding: 0 var(--sp-4) var(--sp-5);
     -webkit-mask-image: linear-gradient(transparent, #000 var(--fade)); mask-image: linear-gradient(transparent, #000 var(--fade));
     transition: --fade var(--t-base) var(--ease), margin-top var(--t-base) var(--ease); }
   .svc-grid[data-svc-live="list"] + .svc-turn-row { --fade: 0px; margin-top: var(--sp-4); }
-  .svc-turn { display: grid; place-items: center; box-sizing: border-box; inline-size: 100%; min-block-size: var(--sp-7); padding: 0; margin: 0; font-size: var(--fs-md); color: var(--ink);
+  .svc-turn { display: grid; place-items: center; box-sizing: border-box; inline-size: var(--shutter-w, 100%); margin-inline: var(--shutter-x, 0px) 0; min-block-size: var(--sp-7); padding: 0; margin-block: 0; font-size: var(--fs-md); color: var(--brand);
     background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: 6px; box-shadow: var(--lift-1); cursor: pointer; transition: border-color .2s; }
+  /* Its width is the drawn width of the card turned in above it (--shutter-w, measured by js/svc-motion.js) while they are a wheel, a card's whole width in the list;
+     it also takes that card's offset (--shutter-x), since the drum leans the card; it eases between them over the belt's run on the belt's ease, as wide as the first card is far down the line */
+  .svc-turn-row[data-wide] .svc-turn { inline-size: 100%; margin-inline-start: 0; }
+  .svc-turn-row[data-ease] .svc-turn { transition: inline-size var(--shutter-t, 1250ms) cubic-bezier(.3333, 0, .6667, 1), margin-inline-start var(--shutter-t, 1250ms) cubic-bezier(.3333, 0, .6667, 1), border-color .2s; }
   .svc-turn:hover { border-color: rgb(var(--brand-rgb) / .35); }
-  .svc-turn .arr { rotate: var(--turn, 90deg); top: 0; }
+  .svc-turn .arr { rotate: var(--turn, 270deg); top: 0; }
 }
 @media (min-width: 641px) { .svc-turn-row { display: none; } }

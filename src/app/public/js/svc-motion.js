@@ -19,7 +19,35 @@ function wheel(grid, cards) {
   row.innerHTML = '<button class="svc-turn" type="button" aria-controls="' + grid.id + '"><span class="arr" aria-hidden="true"></span></button>';
   const turn = row.firstChild;
   const label = (open = mode === "list") => { turn.setAttribute("aria-expanded", String(open)); turn.setAttribute("aria-label", open ? "Roll the services back up" : "Show all services as a list"); };
+  // The shutter's width follows the belt: wide as a card while the cards hang in the list, narrow as the turned-in card above it while they are a wheel;
+  // it eases over the belt's run on the belt's own ease (smoothstep is cubic-bezier(1/3, 0, 2/3, 1)), so it is as wide as the first card is far down the line
+  const shutter = (wide) => { row.setAttribute("data-ease", ""); row.toggleAttribute("data-wide", wide); };
   const point = (deg) => turn.style.setProperty("--turn", deg + "deg");
+
+  // The shutter's rolled-up shape: the drawn bottom of the card turned in just above it, where that card's side edges meet the box's top (the grid's
+  // bottom). Four zero-size marks sit at the card's corners and the browser reports where each is drawn, whatever transforms (perspective, the lean the
+  // drum gives) sit above them; the side edges are read at that line. One measurement at rest, so the box keeps it while the drum spins
+  const marks = new WeakMap();
+  const corners = (card) => {
+    if (!marks.has(card)) marks.set(card, [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => {
+      const m = document.createElement("i");
+      m.setAttribute("aria-hidden", "true");
+      m.style.cssText = `position:absolute;width:0;height:0;pointer-events:none;left:calc(${x * 100}% + ${x ? 1 : -1}px);top:calc(${y * 100}% + ${y ? 1 : -1}px)`; // the border's outer edge: one px outside the padding box
+      card.appendChild(m);
+      return m;
+    }));
+    return marks.get(card).map((m) => { const r = m.getBoundingClientRect(); return { x: r.left, y: r.top }; });
+  };
+  const narrow = () => {
+    if (mode !== "wheel") return;
+    let nb = -1, best = 1e9;
+    cards.forEach((c, i) => { const d = at(i); if (d > 10 && d < best) { best = d; nb = i; } });
+    if (nb < 0) return;
+    const [tl, tr, bl, br] = corners(cards[nb]), g = grid.getBoundingClientRect();
+    const edge = (a, b) => a.x + (b.x - a.x) * clamp((g.bottom - a.y) / (b.y - a.y));
+    const l = edge(tl, bl), r = edge(tr, br);
+    if (r - l > 0) { row.style.setProperty("--shutter-w", (r - l).toFixed(2) + "px"); row.style.setProperty("--shutter-x", (l - g.left).toFixed(2) + "px"); }
+  };
 
   // Where a card sits on the drum at an angle from the front: down the face, leaning back, smaller and dimmer
   const pose = (deg) => {
@@ -48,7 +76,7 @@ function wheel(grid, cards) {
     if (done && goal !== null) angle = goal; // a spin aimed at a card ends exactly on it
     draw();
     tick = mode === "wheel" && !done ? requestAnimationFrame(coast) : 0;
-    if (done) { goal = null; tau = 0.6; }
+    if (done) { goal = null; tau = 0.6; narrow(); }
   };
   const spin = (v, aim = null, t = 0.6) => { speed = v; goal = aim; tau = t; cancelAnimationFrame(tick); last = performance.now(); tick = requestAnimationFrame(coast); };
   const halt = () => { cancelAnimationFrame(tick); tick = 0; speed = 0; goal = null; tau = 0.6; };
@@ -59,7 +87,7 @@ function wheel(grid, cards) {
     requestAnimationFrame(go);
   });
   // Bring one card to the front, the short way round
-  const face = (i, ms = 320) => { halt(); const from = angle, by = at(i); return run(ms, (p) => { angle = from + by * (1 - (1 - p) ** 3); draw(); }); };
+  const face = (i, ms = 320) => { halt(); const from = angle, by = at(i); return run(ms, (p) => { angle = from + by * (1 - (1 - p) ** 3); draw(); }).then(narrow); };
 
   // Sized once per width: a phone's toolbar hides and shows as the page scrolls and changes the window's height each time, and
   // a wheel that followed it would jolt everything under it mid-scroll
@@ -81,6 +109,7 @@ function wheel(grid, cards) {
   // (k < 0, counted in cards from the spool) sit on the drum; the rest hang flat and straight below the spool line, the first service
   // nearest it, so the list reads in order. The arrow under it rides below the lowest card
   const T = 1250, K = 2.2, V = step * (n - 1) * K / (T / 1000); // the belt's run, its ease, and the drum's speed at its fast end
+  row.style.setProperty("--shutter-t", T + "ms");
   function belt(list, wound, spool) {
     const m0 = list.cards[0].mid, w = Math.min(n - 1, Math.floor(wound)), next = Math.min(n - 1, w + 1);
     const out = lerp(list.cards[w].mid, list.cards[next].mid, wound - w) - m0; // how much of the belt the drum holds
@@ -103,14 +132,16 @@ function wheel(grid, cards) {
     grid.setAttribute("data-svc-busy", "");
     const end = (n - 1) * step, from = angle, to = end + Math.floor((from - end) / 360 + 1e-6) * 360, by = from - to;
     const t1 = by < 0.5 ? 0 : (2 * by / V) * 1000; // even speed-up, so the drum reaches the belt's speed as the belt starts
-    const arrow = run(t1 + T, (p) => point(90 + 180 * smooth(p)));
+    const arrow = run(t1 + T, (p) => point(270 + 180 * smooth(p)));
     if (t1) await run(t1, (p) => { angle = lerp(from, to, p * p); draw(); });
     const list = lay(), m0 = list.cards[0].mid;
+    shutter(true);
     const y0 = scrollY, y1 = Math.max(0, y0 + grid.getBoundingClientRect().top + m0 - list.cards[0].h / 2 - barH() - 16);
     await run(T, (p) => { const e = smooth(p); follow(lerp(y0, y1, e)); belt(list, (n - 1) * (1 - p) ** K, lerp(H / 2, m0, e)); });
     await arrow;
     clear(); grid.style.height = ""; grid.removeAttribute("data-svc-busy");
-    mode = "list"; point(270); label();
+    row.removeAttribute("data-ease");
+    mode = "list"; point(90); label();
   }
 
   // Rolling up: the same belt in reverse, first service first, faster as it winds, while the page returns to the heading; the drum's
@@ -119,10 +150,12 @@ function wheel(grid, cards) {
     mode = "busy"; hands = false;
     label(false);
     const list = lay(), m0 = list.cards[0].mid, y0 = scrollY, y1 = Math.max(0, y0 + section.getBoundingClientRect().top - barH());
-    await run(T, (p) => { const e = smooth(p); point(270 + 180 * e); follow(lerp(y0, y1, e)); belt(list, (n - 1) * p ** K, lerp(m0, H / 2, e)); });
+    shutter(false);
+    await run(T, (p) => { const e = smooth(p); point(90 + 180 * e); follow(lerp(y0, y1, e)); belt(list, (n - 1) * p ** K, lerp(m0, H / 2, e)); });
+    row.removeAttribute("data-ease");
     clear(); grid.style.height = ""; grid.removeAttribute("data-svc-busy");
     grid.setAttribute("data-svc-live", "wheel");
-    mode = "wheel"; point(90); label();
+    mode = "wheel"; point(270); label();
     angle = (n - 1) * step; draw();
     spin(V, 720, (720 - angle) / V);
   }
@@ -164,19 +197,20 @@ function wheel(grid, cards) {
   }, true);
   // Keyboard focus, or a link to one service, brings that card to the front
   grid.addEventListener("focusin", (e) => { const i = cards.indexOf(e.target.closest(".svc")); if (mode === "wheel" && i >= 0 && Math.abs(at(i)) > 18 && !grip) face(i, 200); });
-  const aim = () => { const i = cards.findIndex((c) => "#" + c.id === location.hash); if (mode === "wheel" && i >= 0) { halt(); angle = i * step; draw(); } };
+  const aim = () => { const i = cards.findIndex((c) => "#" + c.id === location.hash); if (mode === "wheel" && i >= 0) { halt(); angle = i * step; draw(); narrow(); } };
   addEventListener("hashchange", aim);
 
   // On only on a phone tall enough for the wheel, with motion allowed; anything else is the plain list
   const fit = () => {
     const want = phone.matches && !calm() && (innerWidth === wide && H ? H >= 300 : innerHeight * 0.5 >= 300);
     if (mode === "busy") return;
-    if (want && mode === "off") { size(); grid.after(row); grid.setAttribute("data-svc-live", "wheel"); mode = "wheel"; angle = 0; point(90); label(); draw(); aim(); }
-    else if (want && mode === "wheel") { size(); draw(); }
+    if (want && mode === "off") { size(); grid.after(row); grid.setAttribute("data-svc-live", "wheel"); mode = "wheel"; angle = 0; point(270); label(); draw(); aim(); narrow(); }
+    else if (want && mode === "wheel") { size(); draw(); narrow(); }
     else if (want) size();
-    else if (mode !== "off") { halt(); clear(); grid.removeAttribute("data-svc-live"); grid.style.height = ""; row.remove(); mode = "off"; }
+    else if (mode !== "off") { halt(); clear(); grid.removeAttribute("data-svc-live"); grid.style.height = ""; row.remove(); row.removeAttribute("data-wide"); row.removeAttribute("data-ease"); mode = "off"; }
   };
   fit();
+  document.fonts?.ready.then(narrow);
   phone.addEventListener("change", fit);
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", fit);
   addEventListener("resize", fit, { passive: true });

@@ -791,9 +791,12 @@ check("browser", "services: on a phone the cards are a wheel with the first serv
     const box = await page.evaluate(() => {
       const g = document.querySelector("#svc-rail"), t = document.querySelector(".svc-turn"), f = document.querySelector("#service-software"), tr = t.getBoundingClientRect(), fr = f.getBoundingClientRect(), gr = g.getBoundingClientRect(), ar = t.querySelector(".arr").getBoundingClientRect();
       const fc = getComputedStyle(f), tc = getComputedStyle(t);
-      return { w: Math.abs(tr.width - fr.width), l: Math.abs(tr.left - fr.left), gap: Math.abs(tr.top - gr.bottom), h: tr.height, round: tc.borderRadius === "99px" || tc.borderTopLeftRadius === "99px", radius: [fc.borderTopLeftRadius, tc.borderTopLeftRadius], shadow: fc.boxShadow === tc.boxShadow, bg: fc.backgroundColor === tc.backgroundColor, border: fc.borderTopColor === tc.borderTopColor && fc.borderTopWidth === tc.borderTopWidth, cx: Math.abs((ar.left + ar.right) / 2 - (tr.left + tr.right) / 2), cy: Math.abs((ar.top + ar.bottom) / 2 - (tr.top + tr.bottom) / 2), tag: t.tagName, fade: getComputedStyle(t.parentElement).getPropertyValue("--fade").trim() };
+      return { mid: Math.abs((tr.left + tr.right) / 2 - (fr.left + fr.right) / 2), gap: Math.abs(tr.top - gr.bottom), h: tr.height, round: tc.borderRadius === "99px" || tc.borderTopLeftRadius === "99px", radius: [fc.borderTopLeftRadius, tc.borderTopLeftRadius], shadow: fc.boxShadow === tc.boxShadow, bg: fc.backgroundColor === tc.backgroundColor, border: fc.borderTopColor === tc.borderTopColor && fc.borderTopWidth === tc.borderTopWidth, cx: Math.abs((ar.left + ar.right) / 2 - (tr.left + tr.right) / 2), cy: Math.abs((ar.top + ar.bottom) / 2 - (tr.top + tr.bottom) / 2), tag: t.tagName, fade: getComputedStyle(t.parentElement).getPropertyValue("--fade").trim() };
     });
-    expect(box.tag === "BUTTON" && !box.round && box.w < 0.5 && box.l < 0.5 && box.gap < 0.5 && box.h >= 44 && box.cx < 0.5 && box.cy < 0.5, "the shutter box is not the front card's width, flush under the wheel, 44px tall, with its arrow centered", box);
+    expect(box.tag === "BUTTON" && !box.round && box.mid < 0.5 && box.gap < 0.5 && box.h >= 44 && box.cx < 0.5 && box.cy < 0.5, "the shutter box is not centered on the cards, flush under the wheel, 44px tall, with its arrow centered", box);
+    // Down while the wheel is rolled up (it opens down), green like a link, and as wide as the card turned in just above it (not the front card)
+    const shut = await page.evaluate(() => { const t = document.querySelector(".svc-turn"), tr = t.getBoundingClientRect(), f = document.querySelector("#service-software").getBoundingClientRect(), a = getComputedStyle(t.querySelector(".arr")); return { rot: a.rotate, color: a.backgroundColor, brand: getComputedStyle(document.documentElement).getPropertyValue("--brand").trim(), narrowVar: getComputedStyle(t.parentElement).getPropertyValue("--shutter-w").trim(), brandRgb: (() => { const i = document.createElement("i"); i.style.color = "var(--brand)"; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; })(), w: tr.width, fw: f.width }; });
+    expect(shut.rot === "270deg" && shut.color === shut.brandRgb && shut.narrowVar && shut.w < shut.fw - 4, "the shutter does not point down and start narrower than the front card at the width of the card turned in above it", shut);
     expect(box.radius[0] === box.radius[1] && box.shadow && box.bg && box.border && parseFloat(box.fade) > 0, "the shutter box does not share a service card's surface, border, corners and shadow, or its top does not fade", box);
     // A side card comes to the front first; only the front one opens
     await page.locator("#service-workflow").tap({ position: { x: 40, y: 20 }, force: true });
@@ -810,10 +813,12 @@ check("browser", "services: on a phone the cards are a wheel with the first serv
     // The state is the list from the tap, not from the end of the motion: aria-expanded and the label turn at once, and the arrow starts to turn
     await page.waitForTimeout(100);
     const early = await page.evaluate(() => { const t = document.querySelector(".svc-turn"); return { open: t.getAttribute("aria-expanded"), label: t.getAttribute("aria-label"), rot: parseFloat(getComputedStyle(t.querySelector(".arr")).rotate) }; });
-    expect(early.open === "true" && early.label === "Roll the services back up" && early.rot > 90, "aria-expanded, the label or the arrow did not change within 100ms of the tap that opens the list", early);
+    expect(early.open === "true" && early.label === "Roll the services back up" && early.rot > 270, "aria-expanded, the label or the arrow did not change within 100ms of the tap that opens the list", early);
     await page.waitForTimeout(3100);
     s = await state();
     expect(s.live === "list" && s.open === "true", "the arrow did not unroll the list", s.live);
+    const openBox = await page.evaluate(() => { const t = document.querySelector(".svc-turn"), tr = t.getBoundingClientRect(), f = document.querySelector("#service-software").getBoundingClientRect(); return { dw: Math.abs(tr.width - f.width), dl: Math.abs(tr.left - f.left), rot: getComputedStyle(t.querySelector(".arr")).rotate }; });
+    expect(openBox.dw < 0.5 && openBox.dl < 0.5 && openBox.rot === "90deg", "the open shutter is not a card's whole width with its arrow up", openBox);
     expect(s.cards.every((c, i) => i === 0 || c.top >= s.cards[i - 1].bottom - 1), "the unrolled cards overlap or are out of order", s.cards.map((c) => [c.top, c.bottom]));
     expect(s.cards[0].top >= s.bar - 1 && s.cards[0].top < 400, "the first service is not in sight under the bar", s.cards[0].top);
     // Roll back: the page returns to the section and the wheel stops on the first service
@@ -821,10 +826,13 @@ check("browser", "services: on a phone the cards are a wheel with the first serv
     await page.locator(".svc-turn").tap();
     await page.waitForTimeout(100);
     const early2 = await page.evaluate(() => { const t = document.querySelector(".svc-turn"); return { open: t.getAttribute("aria-expanded"), label: t.getAttribute("aria-label"), rot: parseFloat(getComputedStyle(t.querySelector(".arr")).rotate) }; });
-    expect(early2.open === "false" && early2.label === "Show all services as a list" && early2.rot > 270, "aria-expanded, the label or the arrow did not change within 100ms of the tap that closes the list", early2);
+    expect(early2.open === "false" && early2.label === "Show all services as a list" && early2.rot >= 90, "aria-expanded, the label or the arrow did not change within 100ms of the tap that closes the list", early2);
     await page.waitForTimeout(5100);
     s = await state();
     expect(s.live === "wheel" && s.open === "false", "the arrow did not roll the wheel back", s.live);
+    await page.waitForTimeout(2500);
+    const shut2 = await page.evaluate(() => { const t = document.querySelector(".svc-turn"); return { w: t.getBoundingClientRect().width, fw: document.querySelector("#service-software").getBoundingClientRect().width, rot: getComputedStyle(t.querySelector(".arr")).rotate, v: getComputedStyle(t.parentElement).getPropertyValue("--shutter-w").trim() }; });
+    expect(shut2.rot === "270deg" && shut2.w < shut2.fw - 4 && Math.abs(shut2.w - parseFloat(shut2.v)) < 0.5, "the shutter did not narrow to the turned-in card's width, arrow down, after the roll back", shut2);
     expect(Math.abs(s.section - s.bar) < 24, "the page did not return to the services heading", [s.section, s.bar]);
     expect(front(s) === "service-software", "the wheel did not stop on the first service", front(s));
     expect(!errors.length, "the page logged errors", errors);
