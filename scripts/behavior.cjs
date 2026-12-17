@@ -1091,35 +1091,38 @@ check("browser", "home: Sentinel's pitch has one room between its parts by ink: 
 
 // The look can change with the page open: Matrix saved, page reloaded, then Sentinel chosen, the strip (which had no size while the pitch was not shown) is measured again and runs from the start; and
 // the browser bar's tint, the page's ground, and its color scheme follow every switch (the first paint matches what is saved)
-check("browser", "home: on a slow phone connection (400 kbps, 400 ms) the menu answers a tap as soon as its button shows, not after Motion and the views download; a second tap closes it", async () => {
+// A phone on a slow connection (400 kbps, 400 ms): the menu answers a tap as soon as its button shows, from the first tap on; a second tap closes it
+async function slowMenu(path, waitForMotion) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" });
   try {
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     await cdp.send("Network.enable");
     await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 400, downloadThroughput: 50000, uploadThroughput: 50000 });
-    await page.goto(origin + "/", { waitUntil: "commit" });
+    await page.goto(origin + path, { waitUntil: "commit" });
     const t0 = Date.now();
     await page.waitForFunction(() => { const b = document.getElementById("menuBtn"); if (!b) return false; const r = b.getBoundingClientRect(); return r.width > 0 && getComputedStyle(b).visibility !== "hidden" && getComputedStyle(b).display !== "none"; }, null, { timeout: 40000 });
     const shown = Date.now() - t0;
-    // tap it every 100 ms from the moment it shows until the menu opens
     let opened = -1;
     for (let k = 0; k < 120 && opened < 0; k++) {
       if (await page.evaluate(() => document.getElementById("menuBtn").getAttribute("aria-expanded") === "true")) { opened = Date.now() - t0; break; }
       await page.evaluate(() => document.getElementById("menuBtn").click());
       await page.waitForTimeout(100);
     }
-    const state = await page.evaluate(() => ({ expanded: document.getElementById("menuBtn").getAttribute("aria-expanded"), hidden: document.getElementById("menu").hidden, motion: !!window.Motion }));
-    expect(state.expanded === "true" && !state.hidden, "the menu opened after a tap", state);
-    expect(opened - shown < 900, `the menu opened ${opened - shown}ms after its button showed (the button showed at ${shown}ms); it waited behind other downloads`, { shown, opened, state });
-    await page.waitForFunction(() => !!window.Motion, null, { timeout: 40000 }); // Motion arrives while the menu is open: nothing handles the tap twice
-    await page.waitForTimeout(500);
+    const state = await page.evaluate(() => ({ expanded: document.getElementById("menuBtn").getAttribute("aria-expanded"), hidden: document.getElementById("menu").hidden }));
+    expect(state.expanded === "true" && !state.hidden, `${path}: the menu opened after a tap`, state);
+    expect(opened - shown < 900, `${path}: the menu opened ${opened - shown}ms after its button showed (the button showed at ${shown}ms); it waited behind other downloads`, { shown, opened, state });
+    if (waitForMotion) { await page.waitForFunction(() => !!window.Motion, null, { timeout: 40000 }); await page.waitForTimeout(500); } // Motion arrives while the menu is open: nothing handles the tap twice
+    else await page.waitForTimeout(800);
     await page.evaluate(() => document.getElementById("menuBtn").click());
     await page.waitForTimeout(1200);
     const after = await page.evaluate(() => ({ expanded: document.getElementById("menuBtn").getAttribute("aria-expanded"), hidden: document.getElementById("menu").hidden }));
-    expect(after.expanded === "false" && after.hidden, "a second tap closed the menu", after);
+    expect(after.expanded === "false" && after.hidden, `${path}: a second tap closed the menu`, after);
+    return { shown, opened };
   } finally { await context.close(); }
-});
+}
+check("browser", "home: on a slow phone connection (400 kbps, 400 ms) the menu answers a tap as soon as its button shows, not after Motion and the views download; a second tap closes it", async () => { await slowMenu("/", true); });
+check("browser", "knowledge page: on a slow phone connection (400 kbps, 400 ms) the menu answers a tap as soon as its button shows; a second tap closes it", async () => { await slowMenu("/knowledge/engagement/services/", false); });
 
 check("browser", "home: no letter of the strip touches its top or bottom edge, for every word in the middle, at 390 and 1440 (a letter's tip cut off by the strip's clip)", async () => {
   for (const [width, height] of [[390, 844], [1440, 900]]) {
