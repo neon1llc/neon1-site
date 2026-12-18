@@ -54,7 +54,7 @@ jobs:
           test -n "$tag" || { echo "::error::no neon1-corpus release found"; exit 1; }
           # Each public repository's newest release, in scripts/releases.sh's order and form, for the releases page
           pin=()
-          for repo in neon1-1NEON neon1-chat neon1-corpus neon1-aws-infrastructure refmark deploy-ops aws-clip ready-secure-go soc-2-readiness compliance-basics incident-response-for-small-teams phishing-awareness-kit household-tech-handbook; do
+          for repo in neon1-1NEON neon1-chat neon1-corpus neon1-aws-core refmark deploy-ops aws-clip ready-secure-go soc-2-readiness compliance-basics incident-response-for-small-teams phishing-awareness-kit household-tech-handbook; do
             t=$(git ls-remote --tags --refs --sort=-v:refname "https://github.com/neon1llc/$repo" 'v*' \
               | sed -n 's|.*refs/tags/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' | head -1)
             test -n "$t" || { echo "::error::no $repo release found"; exit 1; }
@@ -62,7 +62,7 @@ jobs:
           done
           releases=$(IFS=,; echo "${pin[*]}")
           go=true
-          # Standby (neon1-aws-infrastructure, scripts/standby.sh) sends every address to the standby screen: the watch
+          # Standby (neon1-aws-core, scripts/standby.sh) sends every address to the standby screen: the watch
           # can't read what is live then, and has nothing to publish to
           standby=$(curl -sS -o /dev/null --max-time 15 -w '%{redirect_url}' https://neon1.tech/knowledge/corpus.json || true)
           case "$standby" in https://standby.neon1.tech/*) standby=on;; *) standby=off;; esac

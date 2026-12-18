@@ -8,7 +8,7 @@
 #
 # Pages, scripts, and styles are uploaded whole to releases/<id>/, where <id> is a hash of their
 # content, and only then does the store's "release" key name that folder. neon1.tech's router
-# (neon1-aws-infrastructure, site/functions/site-router.js) reads the key on each request, so
+# (neon1-aws-core, site/functions/site-router.js) reads the key on each request, so
 # nobody ever gets a new page with an old script. New folders mean new cache keys, so nothing
 # needs invalidating. Fonts and media never change at a path (make manifest) and .well-known is
 # read by mail servers and scanners, so those stay shared at the bucket's top.

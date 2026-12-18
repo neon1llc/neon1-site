@@ -1,6 +1,6 @@
 # neon1-site
 
-The neon1.tech website: a static page in `src/app/public/`, served from a private S3 bucket through CloudFront. The hosting lives in [neon1-aws-infrastructure](https://github.com/neon1llc/neon1-aws-infrastructure) under `site/`.
+The neon1.tech website: a static page in `src/app/public/`, served from a private S3 bucket through CloudFront. The hosting lives in [neon1-aws-core](https://github.com/neon1llc/neon1-aws-core) under `site/`.
 
 `src/app/public/shared/` holds the design that [1NEON](https://github.com/neon1llc/neon1-1NEON) loads from this site: fonts, brand colors, the rain and its controls, and the chat window (`chat.js` and `chat.css`). Changes show up in both, so check the 1NEON sign-in screen too.
 
@@ -52,7 +52,7 @@ The site stores family (Matrix or Sentinel) and mode (light or dark) separately 
 
 ## Content Security Policy
 
-CloudFront serves the page with a strict policy: scripts, styles, fonts, and connections only from neon1.tech, and images from neon1.tech or `data:` URLs. Keep scripts and styles in their own files, since inline `<script>`, `<style>`, `style=""` attributes, and `on…` handlers are blocked. Setting styles from JavaScript (`el.style.x = …`) is fine. A new outside origin needs a policy change in neon1-aws-infrastructure first.
+CloudFront serves the page with a strict policy: scripts, styles, fonts, and connections only from neon1.tech, and images from neon1.tech or `data:` URLs. Keep scripts and styles in their own files, since inline `<script>`, `<style>`, `style=""` attributes, and `on…` handlers are blocked. Setting styles from JavaScript (`el.style.x = …`) is fine. A new outside origin needs a policy change in neon1-aws-core first.
 
 `robots.txt`, `sitemap.xml`, and `.well-known/security.txt` are published with the page, along with square icons at fixed URLs: `/favicon.ico`, `/favicon-48.png`, and `/apple-touch-icon.png`. The structured data names `/media/neon1-logo-v6-512.png` as the logo and keeps the wide link-preview card for `og:image`. `make icons` redraws them, and the logo lockups in `/media`, with [the brand generator](brand/README.md). Update the security contact's `Expires` date before it passes.
 
@@ -75,7 +75,7 @@ The scene's models and images are in `media/white-rabbit/`, with credits in `med
 
 ## Dev: dev.neon1.tech
 
-dev.neon1.tech is a private copy of the site for looking at changes before they ship. Its hosting and sign-in are described under `site-dev/` in neon1-aws-infrastructure.
+dev.neon1.tech is a private copy of the site for looking at changes before they ship. Its hosting and sign-in are described under `site-dev/` in neon1-aws-core.
 
 - **Any branch but main** deploys on push, in about 30 seconds, as a preview at `dev.neon1.tech/__preview?b=<branch>`. `/__preview` alone goes back to the dev release.
 - **The `dev` branch** is the dev release. `dev-sync` runs inside every production deploy, including a corpus release picked up by the 15-minute watch: it merges main into `dev` and rebuilds it beside the deploy job, so a dev failure shows red on the deploy run. A `.dev-corpus-ref` pin that lacks the corpus release production uses gets that release merged in on the runner (never pushed); if that conflicts, the build fails and the pinned corpus branch needs the release merged by hand. Merge work branches into `dev` to see them together, but each one goes to main on its own.
@@ -108,7 +108,7 @@ export AWS_PROFILE=neon1
 make deploy verify
 ```
 
-`make deploy` ships the site as one release, so nobody gets a new page with an old script. Pages, scripts, and styles go up whole to `releases/<id>/` in the bucket, where the id is a hash of their content. One write to the `neon1-site-release` key value store then makes it live, and neon1.tech's router serves every visitor from that folder (see neon1-aws-infrastructure's `site/`). The same content gives the same id, so a deploy with nothing new changes nothing. Fonts, media, and `.well-known` are shared at the bucket's top. Fonts and media are cached for a year, and everything else revalidates on each visit. A new folder means new cache keys, so no invalidation is needed. The last 5 releases are kept.
+`make deploy` ships the site as one release, so nobody gets a new page with an old script. Pages, scripts, and styles go up whole to `releases/<id>/` in the bucket, where the id is a hash of their content. One write to the `neon1-site-release` key value store then makes it live, and neon1.tech's router serves every visitor from that folder (see neon1-aws-core's `site/`). The same content gives the same id, so a deploy with nothing new changes nothing. Fonts, media, and `.well-known` are shared at the bucket's top. Fonts and media are cached for a year, and everything else revalidates on each visit. A new folder means new cache keys, so no invalidation is needed. The last 5 releases are kept.
 
 The release build joins files before it ships: `make bundle` (`scripts/bundle.mjs`, no dependencies) joins each page's stylesheets into one file after `css/first.css` (which stays its own, so the first paint's ground holds if another sheet fails), joins its deferred scripts into as few files as keep their order (classic scripts that run strict join modules), lists the joined modules' imports in the head, and asks in the head for the plain scripts in the body that set up the first screen (`js/hero-for.js`, `js/sheet-fit.js`), so the page is never drawn once without them. Joined files are named by a hash of their bytes under `/b/`; the separate files ship too, since 1NEON loads `/shared/` and pages import some scripts on demand. It runs in CI after `make content` and the static checks, and in `make dev-push`; the working pages in `src/app/public` keep naming each file, and the bundler refuses to rewrite them.
 

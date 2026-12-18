@@ -10,7 +10,7 @@
 # cloned; git fetches the one changelog it shows.
 set -euo pipefail
 out=${1:?usage: scripts/releases.sh OUT_DIR}
-REPOS="neon1-1NEON neon1-chat neon1-corpus neon1-aws-infrastructure refmark deploy-ops aws-clip ready-secure-go soc-2-readiness compliance-basics incident-response-for-small-teams phishing-awareness-kit household-tech-handbook"
+REPOS="neon1-1NEON neon1-chat neon1-corpus neon1-aws-core refmark deploy-ops aws-clip ready-secure-go soc-2-readiness compliance-basics incident-response-for-small-teams phishing-awareness-kit household-tech-handbook"
 rm -rf "$out"
 mkdir -p "$out/git"
 

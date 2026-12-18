@@ -14,7 +14,7 @@ AWS_REGION   ?= us-east-1
 PORT         ?= 8000
 # About 430 KB of it is the form and template editor (js/vendor/tiptap), fetched only by form and template pages
 BUDGET_KB    ?= 10752
-# The key value store whose "release" key names the live release folder (neon1-aws-infrastructure site/)
+# The key value store whose "release" key names the live release folder (neon1-aws-core site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes
 # its newest release (the highest vX.Y.Z tag), so a corpus release reaches the site without a site change.
@@ -284,7 +284,7 @@ verify-live:
 
 ##@ Dev (dev.neon1.tech)
 
-# A private copy of the site for looking at changes before they ship (neon1-aws-infrastructure site-dev/).
+# A private copy of the site for looking at changes before they ship (neon1-aws-core site-dev/).
 # The dev branch is "release" in the dev store; any other branch is a preview at dev.neon1.tech/__preview?b=<name>.
 # Builds go to .dev-build/, so the working tree stays as it was. Dev deploys are never tagged or announced
 DEV_BUCKET ?= neon1-site-dev

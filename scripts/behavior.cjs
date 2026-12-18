@@ -27,7 +27,7 @@ const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.SHARD || "");
 
 // ---- Server: SITE_DIR on loopback, with the production policy's shape and per-test overrides ----
-// Production (neon1-aws-infrastructure) allows scripts, styles, fonts, and connections from the site
+// Production (neon1-aws-core) allows scripts, styles, fonts, and connections from the site
 // itself and images from the site or data: URLs; inline scripts, styles, and handlers are blocked
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp",
