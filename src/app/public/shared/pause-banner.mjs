@@ -27,9 +27,9 @@ export async function showPauseBanner(doc = document, fetcher = fetch) {
     const banner = doc.createElement("aside");
     banner.className = "pause-banner";
     banner.setAttribute("role", "status");
-    banner.append(doc.createTextNode("1NEON is read only for now."));
-    if (model.note) banner.append(doc.createTextNode(` ${model.note}`));
-    if (model.until) banner.append(doc.createTextNode(` Back by ${model.until}.`));
+    // The note is the whole message (1NEON fills in its default when super leaves it empty), as on the portal
+    banner.append(doc.createTextNode(model.note || "1NEON is read only for now."));
+    if (model.until) banner.append(doc.createTextNode(` Ends ${model.until}.`));
     doc.body.prepend(banner);
     // The bar is fixed, so the notice is too: both read their offset from --pause-h
     const root = doc.documentElement;
