@@ -10,7 +10,8 @@ export function pauseBanner(status, now = Date.now()) {
   if (typeof pause.until === "string") {
     const time = Date.parse(pause.until);
     if (!Number.isFinite(time) || time <= now) return null;
-    until = `${new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(time)} ET`;
+    const at = (opts) => new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", ...opts }).format(time);
+    until = `${at({ month: "short", day: "numeric" })}, ${at({ hour: "numeric", minute: "2-digit" })} ET`;
   }
   return { note, until };
 }
@@ -30,5 +31,11 @@ export async function showPauseBanner(doc = document, fetcher = fetch) {
     if (model.note) banner.append(doc.createTextNode(` ${model.note}`));
     if (model.until) banner.append(doc.createTextNode(` Back by ${model.until}.`));
     doc.body.prepend(banner);
+    // The bar is fixed, so the notice is too: both read their offset from --pause-h
+    const root = doc.documentElement;
+    const fit = () => root.style.setProperty("--pause-h", `${banner.offsetHeight}px`);
+    root.classList.add("paused");
+    fit();
+    if (typeof ResizeObserver === "function") new ResizeObserver(fit).observe(banner);
   } catch { /* A missing status endpoint leaves the page unchanged */ }
 }
