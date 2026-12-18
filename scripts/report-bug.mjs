@@ -61,6 +61,7 @@ ${WHERE.map(([v, t]) => `            <option value="${v}">${t}</option>`).join("
           <!-- Hidden from people and screen readers; a bot that fills every field fills this one -->
           <div class="rb-hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore /></label></div>
           <p class="rb-help" id="rb-sent">Sent with it: the page you came from, your theme, browser, and window size.</p>
+          <script src="/js/sent-line.js"></script>
           <div class="rb-actions"><button class="btn btn-primary" type="submit">Send report</button><p class="rb-status" id="rb-status" role="status"></p></div>
         </form>
         <div class="rb-done" id="rb-done" hidden tabindex="-1">

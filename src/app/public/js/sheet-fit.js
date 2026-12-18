@@ -13,6 +13,14 @@
     wrap.style.height = `${sheet.offsetHeight * scale}px`;
   }
 
+  // The sheet waits out of sight until the editor has cut it into pages, so it is drawn once, with its page breaks and numbers, not as one long
+  // column that then rearranges. Its room is kept meanwhile; if the editor is slow it shows anyway, uncut, after WAIT
+  const WAIT = 2500;
+  sheet.classList.add("kc-pending");
+  const show = () => sheet.classList.remove("kc-pending");
+  const waited = setTimeout(show, WAIT);
+  // Shown in the frame after ready: js/fill.js cuts the pages in the frame it asked for before saying ready, so both land in one paint
+
   const printed = sheet.innerHTML;
   const note = document.createElement("p");
   note.className = "kc-viewing";
@@ -20,7 +28,7 @@
   const say = (text) => { note.textContent = text; wrap.before(note); };
   // On a slow connection the page says what it's waiting for
   const slow = setTimeout(() => say("Getting this page ready to write on"), 4000);
-  new MutationObserver((_, seen) => { clearTimeout(slow); note.remove(); seen.disconnect(); }).observe(sheet, { attributeFilter: ["data-ready"] });
+  new MutationObserver((_, seen) => { clearTimeout(slow); clearTimeout(waited); requestAnimationFrame(show); note.remove(); seen.disconnect(); }).observe(sheet, { attributeFilter: ["data-ready"] });
   // A script or style that didn't arrive, or a page opened halfway through an update: it tries again once by itself,
   // and after that puts the printed pages back and leaves trying to the reader
   addEventListener("load", () => setTimeout(() => {
@@ -35,6 +43,7 @@
     if ("ready" in sheet.dataset && (styled || retried)) return;
     if (!retried) return location.reload();
     clearTimeout(slow);
+    show();
     sheet.innerHTML = printed;
     say("This page didn\u2019t finish loading, so it can\u2019t be written on yet.");
     const again = document.createElement("button");

@@ -52,6 +52,8 @@
 .kc-sheet .kc-editing table { border-collapse: separate; border-spacing: 0; }
 .kc-sheet tr.kc-push { border-top: 0 !important; }
 .kc-example-wrap .kc-sheet { cursor: default; }
+/* Out of sight, its room kept, until js/fill.js has cut it into pages (js/sheet-fit.js adds it, and takes it off by 2.5s at the latest) */
+@media screen { .kc-sheet.kc-pending { visibility: hidden; } }
 .kc-viewing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: var(--sp-4) 0 0; padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--brand); background: rgb(var(--brand-rgb) / .06); font-size: var(--fs-sm); color: var(--muted); }
 
 /* ---- What can be written: a light wash on hover and focus; nothing that would print ---- */

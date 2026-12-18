@@ -161,6 +161,39 @@ check("browser", "bundle: first.css and one joined stylesheet a page, body scrip
   }
 });
 
+// Nothing on the bug report and feedback forms, or on a form page, changes after the first paint: the "Sent with it" line is already exact
+// when the page is parsed, and a form's sheet is out of sight until it is cut into pages, then shown with its page numbers in one step
+check("browser", "first paint: the sent-with line is exact at once, and a form's sheet shows only once it has its pages", async () => {
+  // What the parser has made by the time it reaches the next element: what a first paint at that moment would show
+  const watch = () => {
+    window.__early = {};
+    new MutationObserver(() => {
+      const sent = document.getElementById("rb-sent"), wrap = document.querySelector(".kc-sheet-wrap");
+      if (sent && document.querySelector(".rb-actions") && !window.__early.sent) window.__early.sent = sent.textContent;
+      if (wrap && document.querySelector("footer") && !("sheet" in window.__early)) {
+        const s = wrap.querySelector(".kc-sheet");
+        window.__early.sheet = { pending: s.classList.contains("kc-pending"), pages: s.querySelectorAll(".sheet-pages *").length };
+      }
+    }).observe(document, { childList: true, subtree: true });
+  };
+  for (const url of ["/report-bug/", "/feedback/"]) {
+    const { page, context } = await open({ init: watch }, url);
+    try {
+      const line = await page.evaluate(() => window.__early.sent);
+      expect(/mode, .+, and a \d+ by \d+ window\.$/.test(line || ""), `${url}'s sent-with line is general at first`, line);
+    } finally { await context.close(); }
+  }
+  const { page, context } = await open({ init: watch }, "/knowledge/forms/intake/");
+  try {
+    const at = await page.evaluate(() => window.__early.sheet);
+    expect(at && (at.pending || at.pages), "the uncut sheet is in sight before its pages are cut", at);
+    await page.waitForFunction(() => "ready" in document.querySelector(".kc-sheet").dataset);
+    await page.waitForTimeout(200);
+    const after = await page.evaluate(() => ({ pending: document.querySelector(".kc-sheet").classList.contains("kc-pending"), text: document.querySelector(".kc-sheet-wrap").innerText }));
+    expect(!after.pending && /1 \/ \d/.test(after.text), "the sheet is not shown with its page numbers once ready", after.pending);
+  } finally { await context.close(); }
+});
+
 // The contact section: ways and facts start on one line, side by side from 1001px and one after the other below it; the label column is 96px, every
 // fact is its own line, and each outbound way's arrow ends on the column's right edge, where the fold's arrow ends
 for (const [label, viewport, wide] of [["wide", { width: 1440, height: 900 }, true], ["phone", { width: 390, height: 844, isMobile: true, hasTouch: true }, false]]) {
