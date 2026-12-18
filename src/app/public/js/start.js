@@ -4,7 +4,7 @@
   const stops = [...document.querySelectorAll(".start-list .stop")];
   if (!stops.length) return;
   const root = document.documentElement;
-  const play = (s) => { s.classList.remove("wait", "draw"); void s.getBoundingClientRect(); s.classList.add("draw"); };
+  const play = (s) => { s.classList.remove("wait", "draw", "done"); void s.getBoundingClientRect(); s.classList.add("draw"); [...s.querySelectorAll(".add")].pop()?.addEventListener("animationend", () => s.classList.add("done"), { once: true }); };
   const less = matchMedia("(prefers-reduced-motion: reduce)");
   const still = () => less.matches || root.dataset.motion === "off";
   stops.forEach((s) => {

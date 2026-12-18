@@ -685,7 +685,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .stop-art .have { stroke: var(--start-have); transition: stroke var(--t-base) var(--ease); }
 .stop-art rect.have { fill: rgb(var(--ink-rgb) / .07); }
 .stop-art .dash { stroke-dasharray: 3 2; stroke-linecap: butt; } /* butt, so the 2px gaps are not eaten by round caps */
-.stop-art .add { stroke: var(--brand); stroke-dasharray: 1; }
+.stop-art .add { stroke: var(--brand); } /* solid at rest: a dash exactly as long as its path leaves a hairline gap at the seam of a box */
 .stop-art .add.fill { fill: rgb(var(--brand-rgb) / .2); }
 .stop-art .add.thick { stroke-width: 2.5; }
 .stop-art .add.thin, .stop-art .add.page { stroke-width: 1.5; }
@@ -708,6 +708,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .stop.wait .add { opacity: 1; } }
 /* A drawing takes 3.5 times the open length and eases in and out, slow to start, quickest in the middle, slow to land (js/start.js plays the four one at a time) */
 .start { --start-t: calc(var(--t-open) * 3.5); --start-ease: cubic-bezier(.65, 0, .35, 1); }
+.stop.draw:not(.done) .add { stroke-dasharray: 1; }
 .stop.draw .add { animation: start-draw var(--start-t) var(--start-ease) both; }
 .stop.draw .add.mid { animation-duration: calc(var(--start-t) * .8); animation-delay: calc(var(--start-t) * .2); }
 .stop.draw .add.late { animation-duration: calc(var(--start-t) * .6); animation-delay: calc(var(--start-t) * .4); }
