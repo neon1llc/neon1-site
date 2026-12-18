@@ -14,10 +14,24 @@
   if (still() || stops[0].getBoundingClientRect().top < innerHeight) return;
   stops.forEach((s) => s.classList.add("wait"));
   // The block's own fade-in (views.js) runs about 450ms after it shows, so the drawing starts after it
+  // The four draw one after another, in order, however fast the page is scrolled past them: each waits for the one before to finish
+  const queue = [];
+  let busy = false;
+  const next = () => {
+    const s = queue.sort((a, b) => stops.indexOf(a) - stops.indexOf(b)).shift();
+    if (!s) { busy = false; return; }
+    busy = true;
+    play(s);
+    const last = [...s.querySelectorAll(".add")].pop();
+    let done = false;
+    const end = () => { if (done) return; done = true; clearTimeout(cap); last?.removeEventListener("animationend", end); next(); };
+    const cap = setTimeout(end, 6000);
+    if (last) last.addEventListener("animationend", end); else end();
+  };
   const seen = new IntersectionObserver((hits) => hits.forEach((h) => {
     if (!h.isIntersecting) return;
     seen.unobserve(h.target);
-    setTimeout(() => play(h.target), 450 + stops.indexOf(h.target) * 90);
+    setTimeout(() => { queue.push(h.target); if (!busy) next(); }, 450);
   }), { threshold: 0.4 });
   stops.forEach((s) => seen.observe(s));
 })();
