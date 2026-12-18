@@ -15,7 +15,7 @@ h2 { color: var(--glow); font-size: clamp(20px, 2.4vw, 26px); font-weight: 500; 
 h2::before { content: "> "; color: var(--mid); }
 
 /* Lead paragraphs and the card grid */
-.lead { color: var(--muted); max-width: 620px; }
+.lead { color: var(--muted); max-width: 38.75rem; }
 .grid { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 
 /* Rate sheet and project list: rows on a rule, not a card kit */
@@ -77,9 +77,6 @@ a.card { text-decoration: none; }
 .steps p { margin: 0; color: var(--muted); font-size: var(--fs-md); }
 
 /* ---- Story ---- */
-.story { display: grid; gap: 32px; grid-template-columns: 1.2fr 1fr; align-items: center; }
-.story blockquote { margin: 0; font: italic 400 var(--fs-xl)/1.45 var(--mono); color: var(--glow); border-left: 2px solid var(--mid); padding-left: 20px; }
-@media (max-width: 760px) { .story { grid-template-columns: 1fr; } }
 
 /* ---- Contact ---- */
 /* Left aligned like every section: ways to reach me on the left, facts beside them from 1001px (below that, one after the other) */
@@ -103,8 +100,8 @@ a.card { text-decoration: none; }
 :root[data-site-style="matrix"] .hero { box-sizing: border-box; padding-top: calc(64px + env(safe-area-inset-top, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
 
 /* Type scale: big, tight section headings; mono kept for labels and the prompt mark */
-section { max-width: 1200px; padding: 112px 24px; }
-h2 { font: 600 clamp(32px, 4vw, 48px)/1.05 var(--sans); letter-spacing: -.022em; color: var(--text); margin: 0 0 clamp(20px, 3.5vh, 36px); }
+section { max-width: var(--wrap); padding: 7rem 1.5rem; }
+h2 { font: 600 clamp(2rem, 4vw, 3rem)/1.05 var(--sans); letter-spacing: -.022em; color: var(--text); margin: 0 0 clamp(20px, 3.5vh, 36px); }
 h2::before { content: none; }
 .awake h2 { color: var(--brand); }
 
@@ -141,7 +138,6 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 @media (max-width: 760px) { .split { grid-template-columns: 1fr; gap: 8px; } .split h2 { position: static; } }
 
 /* Story column and project rows on the same rules */
-.story { max-width: 1000px; }
 .awake .rows, .awake .row { border-color: rgb(var(--ink-rgb) / .12); }
 .row h3 { font-size: var(--fs-lg); }
 
@@ -277,18 +273,6 @@ html.case-lock { overflow: hidden; }
    viewport, so leave room for it at the end of each view */
 @media (pointer: coarse) { .view { padding-bottom: calc(clamp(28px, 5vh, 56px) + 72px); } }
 
-/* Views set their own spacing; the about story reads as one column */
-.story { display: block; max-width: 760px; }
-.story p { font-size: var(--fs-lg); line-height: 1.65; margin: 0 0 var(--sp-4); }
-
-/* About: the photo beside the story, above it on a phone. The photo is one fixed size everywhere (no scaling on a phone): 154px square,
-   so on a desktop its top lines up with the top of the first line's letters and its bottom with the foot of the last line's, over the two
-   paragraphs' five lines (18px type on a 1.65 line, with the 18px between paragraphs) */
-.about { --photo: 154px; display: grid; grid-template-columns: var(--photo) minmax(0, 760px); gap: clamp(24px, 4vw, 48px); align-items: start; }
-.portrait { margin: var(--sp-2) 0 0; }
-.portrait img { display: block; width: var(--photo); height: var(--photo); aspect-ratio: 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
-.about .story p:last-child { margin-bottom: 0; }
-@media (max-width: 760px) { .about { grid-template-columns: 1fr; } .portrait { margin-top: 0; } }
 /* "More" links: a line of its own under a section, in the site's usual bold link style (.ext) */
 .more { margin: var(--sp-4) 0 0; }
 .row p b { color: var(--ink); font-weight: 600; }
@@ -536,7 +520,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* It sits under the steps across both columns, so it reads on one line, with a gap about the size of the one under the case cards */
 /* Built: 1NEON first, its words beside one real project screen (a made-up client), then the repositories in folds */
 .built-feature { margin: 0 0 var(--sp-6); }
-.built-text { max-width: 760px; margin: 0 0 var(--sp-4); }
+.built-text { max-width: 47.5rem; margin: 0 0 var(--sp-4); }
 .built-text h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-xl); }
 .built-text p { margin: 0; color: var(--muted); font-size: var(--fs-md); line-height: 1.55; }
 .portal-shot { margin: 0; }
@@ -737,3 +721,22 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* The landing's links row weights are the same tokens in every look (Matrix does not show the row, so its weights only keep the two looks from drifting) */
 .pitch-links a { font-weight: var(--weight-link); }
 .pitch-links a.ext { font-weight: var(--weight-link-strong); }
+
+/* Writing: the blog's posts and featured guides, ruled rows like other work's */
+.o-list.writing { margin-top: var(--sp-2); }
+
+/* Contact's three steps, first call to the work: numbered, one column on a phone, one row from 720px. The number is the list's own counter,
+   in the mono labels' style, so a screen reader still hears an ordered list */
+.steps { counter-reset: step; list-style: none; display: grid; gap: var(--sp-4); margin: 0 0 var(--sp-6); padding: 0; }
+.step { counter-increment: step; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-3); align-content: start; align-items: baseline; padding-top: var(--sp-3); border-top: 1px solid rgb(var(--ink-rgb) / .12); }
+.step::before { content: counter(step); font: 500 var(--fs-xs)/1 var(--mono); color: var(--glow); }
+:root[data-site-theme="matrix"] .step::before { color: var(--muted-ink); }
+.step h3 { margin: 0 0 var(--sp-1); font-size: var(--fs-lg); line-height: 1.35; }
+.step p { grid-column: 2; margin: 0; color: var(--muted); font-size: var(--fs-md); line-height: 1.6; }
+@media (min-width: 720px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--sp-5); } }
+
+/* A client's words under the cases: a rule at the left in the accent, the words a size above reading text, the source in the mono labels' style */
+.client-quote { margin: var(--sp-6) 0 0; padding-left: var(--sp-5); border-left: 2px solid var(--glow); max-width: 53.75rem; }
+.client-quote blockquote { margin: 0; }
+.client-quote p { margin: 0; font-size: var(--fs-xl); line-height: 1.5; color: var(--ink); }
+.client-quote figcaption { margin-top: var(--sp-3); font: 500 var(--fs-ui)/1.5 var(--mono); color: var(--muted); }

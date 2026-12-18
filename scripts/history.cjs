@@ -155,7 +155,7 @@ async function main() {
   const post = fs.readdirSync(path.join(SITE, "blog")).find((d) => fs.existsSync(path.join(SITE, "blog", d, "index.html")));
   const postPath = `/blog/${post}/`;
 
-  const MENU = ["#services", "#work", "#products", "#why", "#contact"];
+  const MENU = ["#services", "#work", "#products", "#writing", "#contact"];
   for (const engine of ENGINES) for (const look of LOOKS) {
     const tag = `${engine} ${look}`;
 

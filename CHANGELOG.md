@@ -5,6 +5,10 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 ### Added
+- Under the client cases, the accounting firm owner's own words, approved in writing, linked to the case study (`corpus:quote`).
+- A writing section lists the blog's posts and the Knowledge Center's featured guides (`corpus:writing`), and the menus name it in place of about.
+- Contact opens with three numbered steps, first call, written proposal, and work in 1NEON (`corpus:steps`), which replace the first call and then rows.
+- Wide desktop screens read larger: from 1440px the root size grows with the window to 19px at 1920 (20px at most), so text, spacing, and headings grow together, and the content column widens to 80rem (1520px at 1920) from 1600px through a new `--wrap` token. The 1NEON screens keep their size, and phones, tablets, and laptops are unchanged.
 - A Knowledge Center case study opens with its drawn result under the title (one figure for the landing and the page), and ends with Ask about something similar when its last line has no link. Read next gives every page a line on why to open each card; a case offers its service, then the next client case, and a service offers the case that shows it first. The case shelf shows each client case's headline result beside its PDF mark.
 - Saga's chart is a strip of months from the page's own dated rows, one mark for each entry (a bar for a range), gray before neon1 LLC and green after; a mark opens its entry. Saga's timeline list, which had emptied, is back.
 - Each client case leads with its result, drawn to scale (from the corpus's `figure` fields), in two columns from 641px and a sideways row with arrows and dots on a phone; the card shows only needs and execute, and the opened study ends with Ask about something similar.
@@ -26,6 +30,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- The about section leaves the landing; About neon1 in the Knowledge Center carries Pradeep's photo and links to Saga, the capability statement, how neon1 is built, how AI is used, and the state registration. The footer links it as about above knowledge center, the phone menu lists it with the other pages, and an old /#why link opens it. The footer no longer links Pradeep's LinkedIn.
 - The 1NEON screens under products show 1NEON as it is now, with a project's Work board in place of the projects list.
 - On a phone, a form or template fits the screen: one column, full-size text and answers, and each table row as a group of labeled fields. It was a Letter page shrunk to about 5px text. Download PDF still gives the same Letter pages.
 - Templates are built like forms: numbered sections with chips at the top, one date, Yes and No boxes that tick, and whole table cells to write in. Agreements keep their own clause numbers.

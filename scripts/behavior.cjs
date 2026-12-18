@@ -1670,7 +1670,7 @@ for (const [label, options] of [["wide", {}], ["phone", PHONE]]) {
       await jump(page, 900);
       const kc = await spot(page);
       await follow("/");
-      await goView("why");
+      await goView("writing");
       const second = await view();
       await follow("/blog/why-neon1/");
       await page.goBack(); await page.waitForTimeout(2800);

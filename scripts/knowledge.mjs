@@ -79,6 +79,10 @@ const CLIENT_KINDS = new Set(["neon1", "partner"])
 const byKind = (a, b) => KIND_ORDER.indexOf(a.data.kind) - KIND_ORDER.indexOf(b.data.kind) || (a.data.order ?? 0) - (b.data.order ?? 0)
 
 
+// About neon1 shows Pradeep's photo under its summary, as the landing's about section did before that section became this page (2026-12-18)
+const PORTRAIT = `
+        <figure class="kc-portrait"><picture><source type="image/webp" srcset="/media/pradeep-380.webp" /><img src="/media/pradeep-380.jpg" width="380" height="380" decoding="async" alt="Pradeep Tathineni, smiling, in a blue suit jacket with green leaves behind him" /></picture></figure>`
+
 // The four task paths come from knowledge-lib.mjs. The build fails if a chosen document disappears, so a path never points at nothing
 const PATHS = TASK_PATHS
 for (const p of PATHS) for (const id of p.ids) if (!corpus.byId.has(id)) {
@@ -355,7 +359,7 @@ function docPage(d) {
   const main = docMain({
     crumbs: [["Knowledge center", BASE], [shelf.label, `${BASE}#${d.section}`]],
     flag: d.data.fictional ? '<p class="kc-flag">Fictional example</p>' : "",
-    title: d.title, summary: d.summary, figure: d.type === "case-study" ? (caseFigure(d.data) ?? "") : "", facts, short, actions, sections: d.sections, body, next,
+    title: d.title, summary: d.summary, figure: d.type === "case-study" ? (caseFigure(d.data) ?? "") : d.id === "company-about" ? PORTRAIT : "", facts, short, actions, sections: d.sections, body, next,
     colophon: `${rights(d.source)} ${esc(fillNote(d))}`,
     // Forms and templates show their printed pages (scripts/doc-page.mjs, styled by knowledge/sheet.css), which
     // js/fill.js makes writable; Download PDF prints those pages

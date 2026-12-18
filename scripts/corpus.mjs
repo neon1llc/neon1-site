@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// scripts/corpus.mjs - Writes the case studies, service cards, products rows, about paragraphs and contact facts in index.html from neon1-corpus, or checks they match.
-// Usage: node scripts/corpus.mjs sync|check SITE_DIR CORPUS_EXPORT   (make corpus, and make corpus-check in make check)
+// scripts/corpus.mjs - Writes the case studies, service cards, products rows, writing list, steps and contact facts in index.html from neon1-corpus, or checks they match.
+// Usage: node scripts/corpus.mjs sync|check SITE_DIR CORPUS_EXPORT [BLOG_EXPORT KNOWLEDGE_EXPORT]   (make corpus, and make corpus-check in make check)
 //
 // neon1-corpus holds the words, and this page shows them. CORPUS_EXPORT is a corpus bundle written by its
 // tools/export.mjs --target site, from CORPUS_TAG (the newest corpus release unless the Makefile is told
@@ -9,12 +9,12 @@
 // blocks of the corpus it was built from, as static HTML: nothing is fetched while someone reads the page.
 // sync rewrites the blocks; check fails if a block differs from that corpus, so a hand edit here is caught.
 
-import { readFileSync, writeFileSync } from "node:fs"
+import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { bindExtArrows, classifyLinks, caseFigure } from "./knowledge-lib.mjs"
 
 
-const [mode, siteDir, exportDir] = process.argv.slice(2)
+const [mode, siteDir, exportDir, blogDir, knowledgeDir] = process.argv.slice(2)
 if (!["sync", "check"].includes(mode) || !siteDir || !exportDir) {
   console.error("usage: node scripts/corpus.mjs sync|check SITE_DIR CORPUS_EXPORT")
   process.exit(2)
@@ -180,10 +180,36 @@ const BLOCKS = {
   "repos-tools": () => repoRows("tools"),
   "repos-guides": () => repoRows("guides"),
   "repos-site": () => repoRows("site"),
-  // The about paragraphs and the contact facts, from the About and Contact pages
-  about: () => {
-    const d = docs.find((x) => x.data.landing_about)
-    return d ? d.data.landing_about.map((p) => `        <p class="reveal-on">${prose(p)}</p>`).join("\n") : null
+  // Writing: the blog's posts, newest first, then the Knowledge Center's featured guides, each a row like other work's.
+  // Without the blog and knowledge exports (an older Makefile) the committed rows stay
+  writing: () => {
+    const bundle = (dir) => (dir && existsSync(join(dir, "manifest.json")) ? JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")).files.map((f) => ({ ...f, doc: JSON.parse(readFileSync(join(dir, f.json), "utf8")) })) : null)
+    const posts = bundle(blogDir), kc = bundle(knowledgeDir)
+    if (!posts || !kc) return null
+    const slug = (f) => f.source.replace(/^corpus\//, "").replace(/\.md$/, "")
+    const month = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
+    const row = (to, title, meta) => `          <li class="o-row"><a href="${to}">${esc(title)}</a><span class="o-meta">${meta}</span></li>`
+    const live = posts.filter((f) => f.type === "post" && f.doc.data.status === "adopted").sort((a, b) => String(b.doc.data.created).localeCompare(String(a.doc.data.created)))
+    const guides = kc.filter((f) => f.doc.data.featured && /^corpus\/(guides|landscape)\//.test(f.source)).slice(0, 3)
+    return [
+      ...live.slice(0, 3).map((f) => row(`/blog/${slug(f).replace(/^blog\//, "")}/`, f.title, `${esc(month(f.doc.data.created))} · <span class="lic">Blog</span>`)),
+      ...guides.map((f) => row(`/knowledge/${slug(f)}/`, f.title, `<span class="lic">Guide</span>`)),
+    ].join("\n") || null
+  },
+  // A client's words, beside the cases: the first client case study carrying a quote approved in writing, linked to its page
+  quote: () => {
+    const c = ofType("case-study").filter((x) => x.data.quote && x.data.quote_by && CLIENT_KINDS.has(x.data.kind)).sort((a, b) => a.data.order - b.data.order)[0]
+    if (!c) return null
+    const slug = c.source.replace(/^corpus\//, "").replace(/\.md$/, "")
+    return [
+      `        <blockquote><p>\u201c${esc(c.data.quote)}\u201d</p></blockquote>`,
+      `        <figcaption>${esc(c.data.quote_by)}, on the <a href="/knowledge/${slug}/">${esc(c.title.toLowerCase())}</a></figcaption>`,
+    ].join("\n")
+  },
+  // The three steps from the first call to the work, from the Contact page: a title, then its line with any links
+  steps: () => {
+    const d = docs.find((x) => x.data.landing_steps)
+    return d ? d.data.landing_steps.map((t) => { const at = t.indexOf(": "); return `          <li class="step"><h3>${esc(t.slice(0, at))}</h3><p>${prose(t.slice(at + 2))}</p></li>` }).join("\n") : null
   },
   // One fact per line, no separator characters. Neighbouring facts that are only a link each share a line (the "then" row's three), so they sit together where they fit
   fit: () => {

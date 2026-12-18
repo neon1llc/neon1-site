@@ -40,6 +40,10 @@ Two rules. Helper, caption, and meta text never exceed 13. A card or section tit
 
 `--sp-0` 2, `--sp-1` 4, `--sp-2` 8, `--sp-3` 12, `--sp-4` 16, `--sp-5` 24, `--sp-6` 32, `--sp-7` 48, on a 4px grid. The Knowledge Center, blog, feedback and report-a-bug pages, the chat window, and the not-found page use them. The landing's own spacing is still written in pixels, because its scroll-snapped views were tuned by eye; moving it onto the scale is open work.
 
+## Desktop scale and the content column
+
+On the site only (`css/frame.css`), the root size grows with the window from 1440px: 16px there, 19px at 1920, 20px at most. Every step above is rem, so text and spacing grow together and keep their ratios. `--wrap` is the content column every row shares (the bar, sections, footer, legal line): 75rem, then 80rem from 1600px (1520px at 1920). `shared/neon1.css` reads it as `var(--wrap, 1200px)`, so 1NEON keeps 1200px. Sizes in px, such as the landing's 1NEON screens, keep their size. Measured on 2026-12-18 at 1920 against surgehq.ai (20px text), linear.app and stripe.com (18px, about 1200px), and kevinleary.net (23px).
+
 ## Sizes off the scale on purpose
 
 Every size comes from the two scales except these. The UI audit knows the same list.

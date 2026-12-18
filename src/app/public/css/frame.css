@@ -3,6 +3,15 @@
  * Fonts, brand tokens, the bar's position, and the logo come from /shared/neon1.css; each page adds
  * its own layout on top (css/site.css for the home page; tour.html only redirects, so it has none). */
 
+/* ---- Desktop scale: from 1440px wide the root size grows with the window, 16px to 19px at 1920 (20px at most), so every
+   rem token (--fs-*, --sp-*) and the content column grow together; --wrap is that column, 75rem (1200px below 1440px) and 80rem
+   from there (1520px at 1920). Phones, tablets, and laptops keep 16px and 1200px. The 1NEON screens on the home page are
+   sized in px, so they keep their size. Measured against surgehq.ai (20px text, 1680px bar), linear.app and stripe.com
+   (18px, about 1200px), and kevinleary.net (23px) at 1920 on 2026-12-18 ---- */
+:root { --wrap: 75rem; }
+@media (min-width: 1440px) { html { font-size: clamp(100%, calc(.4375rem + .625vw), 125%); } }
+@media (min-width: 1600px) { :root { --wrap: 80rem; } }
+
 /* ---- Page tokens: the dark layer; .awake below swaps them for the light surface ---- */
 :root {
   --text: #d6f5dc;
@@ -255,7 +264,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 }
 @media (min-width: 1320px) {
   :root[data-site-style="sentinel"] .n1-bar .theme-sw.style-sw { position: absolute; margin: 0; top: calc(env(safe-area-inset-top) + 32px);
-    right: calc((100% - 1200px) / 4 + 12px); transform: translate(50%, -50%); }
+    right: calc((100% - var(--wrap)) / 4 + 12px); transform: translate(50%, -50%); }
 }
 @media (max-width: 1040px) {
   :root[data-site-style="sentinel"] .n1-bar .theme-sw.style-sw { margin-left: auto; }
@@ -281,12 +290,12 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 @media (max-width: 1040px) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } }
 /* Desktop: the switch leaves the bar's row, so the logo, links, contact, and 1NEON sit exactly where they would without
    it, over the rain and on the light bar alike. It is centered in the empty page margin to the right of 1NEON: the bar
-   is the positioning box (fixed, full width), the row is at most 1200px wide and centered, so that margin is
-   (100% - 1200px) / 2 wide plus the row's 24px inner padding, and its middle is half of that from the right edge. Wide
+   is the positioning box (fixed, full width), the row is at most --wrap wide and centered, so that margin is
+   (100% - --wrap) / 2 wide plus the row's 24px inner padding, and its middle is half of that from the right edge. Wide
    enough for the 52px switch, with room each side, from 1320px; narrower desktop windows keep it in the row, after 1NEON */
 @media (min-width: 1320px) {
   .theme-sw { position: absolute; margin: 0; top: calc(env(safe-area-inset-top) + 32px);
-    right: calc((100% - 1200px) / 4 + 12px); transform: translate(50%, -50%); }
+    right: calc((100% - var(--wrap)) / 4 + 12px); transform: translate(50%, -50%); }
 }
 /* The overlay always scrolls below the bar and its close button. The list's auto margins center it when
  * it fits and let it start at the top when it doesn't, so no height breakpoint decides (1024x600, zoom).
@@ -378,7 +387,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* ---- Footer: the mark and slogan, contact, elsewhere, and the legal line ---- */
 footer { position: relative; z-index: 2; border-top: 1px solid var(--line); background: rgb(var(--void-rgb) / .92); }
 .awake footer { background: var(--surface-2); }
-.foot { max-width: 1200px; margin: 0 auto; display: grid; gap: var(--sp-5); grid-template-columns: 2fr 1fr 1fr; font-size: var(--fs-ui); color: var(--muted);
+.foot { max-width: var(--wrap); margin: 0 auto; display: grid; gap: var(--sp-5); grid-template-columns: 2fr 1fr 1fr; font-size: var(--fs-ui); color: var(--muted);
   padding: var(--sp-6) max(24px, env(safe-area-inset-right)) var(--sp-5) max(24px, env(safe-area-inset-left)); }
 /* Footer headings are h2: the page's own h1 and sections come before, so an h3 here skipped a level (the page-wide h2 rules lose to the extra element in this selector) */
 footer .foot h2 { font: 600 var(--fs-sm) var(--mono); letter-spacing: .01em; color: var(--text); margin: 0 0 var(--sp-2); }

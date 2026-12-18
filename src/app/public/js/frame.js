@@ -1,5 +1,7 @@
 // src/app/public/js/frame.js - What every page's frame does: the footer year and the phone menu. Each page loads it as a module; pages react to the menu through the
 // "n1:menu" event instead of reaching into it.
+// The landing's about section became the About page (2026-12-18); an old /#why link goes there
+if (location.pathname === "/" && location.hash === "#why") location.replace("/knowledge/company/about/")
 {
   // Footer year; without the script the line still reads "© neon1 LLC"
   const yr = document.getElementById("yr");

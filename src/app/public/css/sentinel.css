@@ -123,7 +123,7 @@
 :root[data-site-style="sentinel"] .hero { --hero-gap: clamp(28px, 5vh, 56px); box-sizing: border-box; min-height: var(--vh, 100svh); display: flex; align-items: center; justify-content: center; text-align: left; padding: calc(64px + env(safe-area-inset-top, 0px) + var(--hero-gap)) max(24px, env(safe-area-inset-left)) calc(var(--hero-gap) + env(safe-area-inset-bottom, 0px)); }
 /* The same gap clears a phone's toolbar and Neo's launcher at the bottom, so the top keeps it too */
 @media (pointer: coarse) { :root[data-site-style="sentinel"] .hero { --hero-gap: 64px; } }
-:root[data-site-style="sentinel"] .hero-pane { width: 100%; max-width: 1152px; padding: 0; display: flex; flex-direction: column; align-items: flex-start; }
+:root[data-site-style="sentinel"] .hero-pane { width: 100%; max-width: calc(var(--wrap) - 3rem); padding: 0; display: flex; flex-direction: column; align-items: flex-start; }
 :root[data-site-style="sentinel"] .hero-pane .brand { margin: 0 0 var(--sp-4); font-size: var(--fs-3xl); }
 :root[data-site-style="sentinel"] .hero-pane .tagline { margin: var(--sp-5) 0 0; max-width: none; font-size: var(--fs-ui); text-align: left; }
 /* The slogan stays on the Matrix landing and in the footer; Sentinel's first screen stays the offer and the way in */

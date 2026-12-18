@@ -14,7 +14,7 @@
 /* The bar: fixed, 64px, the logo at the left on the content's line (shared/neon1.css), and nothing else until css/frame.css lays out its links, switches, and menu button.
  * :where() keeps the hiding at no specificity, so any rule frame.css gives those items wins */
 .n1-bar { position: fixed; left: 0; right: 0; top: 0; height: 64px; z-index: 8; padding-top: env(safe-area-inset-top); box-sizing: content-box; }
-.n1-inner { max-width: 1200px; height: 64px; margin: 0 auto; display: flex; align-items: center; gap: 1rem; padding: 0 max(1.5rem, env(safe-area-inset-right)) 0 max(1.5rem, env(safe-area-inset-left)); }
+.n1-inner { max-width: var(--wrap, 1200px); height: 64px; margin: 0 auto; display: flex; align-items: center; gap: 1rem; padding: 0 max(1.5rem, env(safe-area-inset-right)) 0 max(1.5rem, env(safe-area-inset-left)); }
 :where(.n1-inner > :not(.n1-logo)) { display: none; }
 .n1-logo { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .75rem; margin-left: -.75rem; border-radius: 8px; text-decoration: none; font: 700 .8125rem "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; }
 .n1-logo svg { width: 26px; height: 26px; }
