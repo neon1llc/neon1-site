@@ -119,6 +119,48 @@ check("browser", "contact: without script, the form stays hidden and the email l
   } finally { await context.close(); }
 });
 
+// The services line and the contact section's "outline a project" name the 1NEON account from the first paint (sign-up is normally open),
+// so nothing changes once the sign-up route answers; only an answer that says closed takes them out, and a failed answer leaves them
+check("browser", "services: the 1NEON account invitation is in the page from the start, and leaves only when sign-up is closed", async () => {
+  const { page, context } = await open({ javaScriptEnabled: false });
+  try {
+    expect((await page.locator("#services .lead.intro").textContent()).replace(/\s+/g, " ").trim() === "Start with a 1NEON account or a first call.", "the services line is not whole without scripts", await page.locator("#services .lead.intro").textContent());
+  } finally { await context.close(); }
+  for (const [answer, shown] of [['{"open":false}', false], ['{"open":true}', true], [null, true]]) {
+    const { page: p, context: c } = await open();
+    try {
+      await p.route("**/1NEON/api/auth/signup", (r) => (answer ? r.fulfill({ status: 200, contentType: "application/json", body: answer }) : r.fulfill({ status: 500 })));
+      await p.reload({ waitUntil: "load" });
+      await p.waitForTimeout(300);
+      const seen = await p.evaluate(() => [...document.querySelectorAll("[data-signup]")].map((e) => !e.hidden));
+      expect(seen.length === 2 && seen.every((v) => v === shown), `the invitations are ${shown ? "hidden" : "shown"} when sign-up answers ${answer || "an error"}`, seen);
+    } finally { await c.close(); }
+  }
+});
+
+// A bundled build (make bundle, as CI and dev-push build it): each page has one stylesheet, its deferred scripts run without errors, and
+// every plain script in the body is asked for in the head, ahead of the stylesheet, so the page is not drawn once without it
+check("browser", "bundle: one stylesheet a page, body scripts fetched from the head, no script errors", async () => {
+  if (!fs.existsSync(path.join(SITE, "b"))) return; // an unbundled working copy
+  for (const url of ["/", "/knowledge/", "/knowledge/templates/proposal/", "/blog/", "/report-bug/"]) {
+    const { page, context, errors } = await open({}, url);
+    try {
+      await page.waitForLoadState("load");
+      const m = await page.evaluate(() => ({
+        sheets: [...document.querySelectorAll('head link[rel="stylesheet"]')].map((l) => l.getAttribute("href")),
+        body: [...document.body.querySelectorAll("script[src]:not([type]):not([defer]):not([async])")].map((s) => s.getAttribute("src")),
+        pre: [...document.querySelectorAll('head link[rel="preload"][as="script"]')].map((l) => l.getAttribute("href")),
+        first: [...document.head.querySelectorAll('link[rel="preload"][as="script"], link[rel="stylesheet"]')].map((l) => l.rel),
+      }));
+      expect(m.sheets.length === 1 && m.sheets[0].startsWith("/b/"), `${url} does not have one joined stylesheet`, m.sheets);
+      expect(m.body.every((u) => m.pre.includes(u)), `${url} has a body script not fetched from the head`, m);
+      expect(m.first.indexOf("stylesheet") >= m.pre.length, `${url} asks for its body scripts after the stylesheet`, m.first);
+      await page.waitForTimeout(500);
+      expect(!errors.length, `${url} threw`, errors);
+    } finally { await context.close(); }
+  }
+});
+
 // The contact section: ways and facts start on one line, side by side from 1001px and one after the other below it; the label column is 96px, every
 // fact is its own line, and each outbound way's arrow ends on the column's right edge, where the fold's arrow ends
 for (const [label, viewport, wide] of [["wide", { width: 1440, height: 900 }, true], ["phone", { width: 390, height: 844, isMobile: true, hasTouch: true }, false]]) {

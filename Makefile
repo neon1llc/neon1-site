@@ -37,7 +37,7 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: help content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior history perf serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny
+.PHONY: help bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior history perf serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny
 
 
 ##@ Checks
@@ -301,11 +301,17 @@ dev-build: ## Build the site into .dev-build/ (CORPUS_TAG may name a corpus bran
 	@if [ -n "$(PDF)" ]; then $(MAKE) --no-print-directory knowledge-pdf SITE_DIR=$(DEV_DIR); else python3 scripts/dev_pdfs.py $(DEV_DIR); fi
 	@python3 scripts/dev_build.py icons $(DEV_DIR)
 
+# Each page's stylesheets become one file and its deferred scripts as few as keep their order (scripts/bundle.mjs); a build step, so the
+# source pages keep naming each file
+bundle: ## Join each built page's stylesheets and deferred scripts (SITE_DIR=a build; never the working src/app/public)
+	@node scripts/bundle.mjs $(BUNDLE_FLAGS) $(SITE_DIR)
+
 # The checks that take seconds; the browser contracts and PDF printing stay on the way to main
 dev-check: ## Quick checks on the dev build: scripts, links, bar and footer, built text
 	@$(MAKE) --no-print-directory js links frame-check static SITE_DIR=$(DEV_DIR)
 
 dev-push: dev-build ## Build and put this branch on dev.neon1.tech (dev: the dev release; others: a preview)
+	@$(MAKE) --no-print-directory bundle SITE_DIR=$(DEV_DIR)
 	python3 scripts/deploy.py dev $(DEV_DIR) $(DEV_BUCKET) $(DEV_STORE) $(DEV_KEY)
 	@if [ "$(DEV_KEY)" = "release" ]; then echo "open https://dev.neon1.tech/"; else echo "open https://dev.neon1.tech/__preview?b=$(DEV_NAME)"; fi
 

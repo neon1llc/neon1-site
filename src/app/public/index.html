@@ -10,6 +10,9 @@
   <meta name="theme-color" content="#0D0208" />
   <!-- Light or dark for everything below the rain, set before the first paint so nothing flashes -->
   <script src="/js/theme.js"></script>
+  <!-- The hero's "engineering for" line is set by js/hero-for.js, which runs where it stands in the page. Asked for here, ahead of the styles, it is in hand
+       before the hero is first drawn, so the line is never drawn once without it ("you" on a line of its own) and again with it -->
+  <link rel="preload" href="/js/hero-for.js" as="script" />
   <link rel="stylesheet" href="/css/first.css" />
   <link rel="canonical" href="https://neon1.tech/" />
   <link rel="alternate" type="application/rss+xml" title="neon1 blog" href="/blog/feed.xml" />
@@ -626,7 +629,7 @@
           <a class="way ext" href="tel:+14243263661" title="(424) 326-3661"><span class="way-t">call or text</span><span class="way-h">(424) 32-neon1</span></a>
           <!-- Self sign-up: a free, limited 1NEON account where a visitor can write down their needs first.
                Hidden until js/signup.js hears that 1NEON's sign-up is open. Two links, so the row is not one target -->
-          <div class="way" data-signup hidden><a class="way-t" href="/1NEON/?signup=1">outline a project</a><span class="way-h">Up to three, in a free 1NEON account. <a href="/knowledge/guides/free-accounts/">How accounts work</a></span></div>
+          <div class="way" data-signup><a class="way-t" href="/1NEON/?signup=1">outline a project</a><span class="way-h">Up to three, in a free 1NEON account. <a href="/knowledge/guides/free-accounts/">How accounts work</a></span></div>
         </div>
         <!-- Engagement fit: where, when, what size, and the first call, one fact to a line -->
         <dl class="fit reveal-on">

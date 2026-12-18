@@ -30,6 +30,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- Pages load in fewer files. The release build joins each page's stylesheets into one file and its deferred scripts into as few as keep their order (`make bundle`, `scripts/bundle.mjs`), and fetches the scripts that set up the first screen from the head. The home page went from 32 requests to 12, and on emulated Slow 4G it finishes loading in 2.0s instead of 2.8s. While Figtree loads, Arial scaled to its widths stands in, so most text keeps its lines when Figtree arrives.
 - The about section leaves the landing; About neon1 in the Knowledge Center carries Pradeep's photo and links to Saga, the capability statement, how neon1 is built, how AI is used, and the state registration. The footer links it as about above knowledge center, the phone menu lists it with the other pages, and an old /#why link opens it. The footer no longer links Pradeep's LinkedIn.
 - The 1NEON screens under products show 1NEON as it is now, with a project's Work board in place of the projects list.
 - On a phone, a form or template fits the screen: one column, full-size text and answers, and each table row as a group of labeled fields. It was a Letter page shrunk to about 5px text. Download PDF still gives the same Letter pages.
@@ -92,6 +93,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Removed
+- The temporary `?debug=life` overlay (`js/debug-life.js`) used to trace the iPhone blank page.
 - The Matrix look's drawn cursors in text fields. Fields show the browser's own.
 - The Inter font and one carpet texture, which no page loaded (about 170 KB off the site's size).
 - The process section and the questions section from the home page, now linked from contact.
@@ -100,6 +102,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
 
 ### Fixed
+- Nothing on the home page changes once it has loaded. "Start with a first call." no longer becomes "Start with a 1NEON account or a first call." a moment later, and the contact section's "outline a project" row no longer appears late: both are in the page from the start, and are taken out only if 1NEON says sign-up is closed. The Sentinel first screen no longer draws "you" on its own line and then moves it up: its script is fetched with the styles. A form or template page no longer shows its sheet at print size before scaling it.
 - On this page marks the section on screen when a page settles without a scroll, as a form does while its sheet becomes writable. It could keep the mark it had before.
 - A section chosen from On this page lands with its title 14px under the bar, as on the Knowledge Center's index: the list closes first instead of docking over the title, the jump counts a phone browser's own bar, and forms and templates do the same.
 - With JavaScript off, a Knowledge Center form or template scrolls sideways on a phone instead of losing its right half.

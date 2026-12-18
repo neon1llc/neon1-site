@@ -6,6 +6,10 @@
    /fonts for pages that still preload it */
 @font-face { font-family: "Figtree"; src: url(/fonts/figtree-latin-wght-normal.woff2) format("woff2"); font-weight: 300 900; font-style: normal; font-display: swap; }
 @font-face { font-family: "Figtree"; src: url(/fonts/figtree-latin-wght-italic.woff2) format("woff2"); font-weight: 300 900; font-style: italic; font-display: swap; }
+/* While Figtree loads, Arial scaled to Figtree's widths and line metrics stands in, so text keeps its lines when Figtree arrives
+   (no reflow, no line that wraps and then unwraps). Arial has two weights, each scaled to Figtree's at the weights it stands in for */
+@font-face { font-family: "Figtree Fallback"; src: local("Arial"), local("ArialMT"); font-weight: 300 549; size-adjust: 101.5%; ascent-override: 93.6%; descent-override: 24.6%; line-gap-override: 0%; }
+@font-face { font-family: "Figtree Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"); font-weight: 550 900; size-adjust: 95.8%; ascent-override: 99.2%; descent-override: 26.1%; line-gap-override: 0%; }
 @font-face { font-family: "JetBrains Mono"; src: url(/fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
 
 /* Brand tokens: the Matrix code palette (dark layer), brand greens, and the type */
@@ -25,7 +29,7 @@
   /* The same colors as channel triples, so a rule can take an alpha (rgb(var(--neon-rgb) / .4)) without writing the color again */
   --neon-rgb: 108 255 168; --void-rgb: 13 2 8; --glow-rgb: 0 230 118; --ink-shadow-rgb: 18 36 26; /* ink as a shadow stays dark in both looks, unlike --ink-rgb */
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: "Figtree", "Figtree Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --glass-r: 8px;
   /* Matrix (dark theme) text levels, derived in OKLCH from the landing green's hue (151, chroma <= .01). APCA targets 97 / 91 / 77 / 62
      on #0F0A0D and #1A1412. 1NEON reads the same names */

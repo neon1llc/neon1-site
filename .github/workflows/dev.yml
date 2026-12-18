@@ -140,6 +140,8 @@ jobs:
           if [ -n "$want" ]; then make dev-build PDF=1 CORPUS_TAG="$want"; else make dev-build PDF=1; fi
 
       - run: make dev-check
+      # After the checks, which compare each page's bar and footer with the home page's: joining files makes those tags differ by page
+      - run: make bundle SITE_DIR=.dev-build/site
 
       # Both the browser checks and deploy use this exact build output
       - run: tar czf "$RUNNER_TEMP/dev-site.tgz" -C .dev-build/site .

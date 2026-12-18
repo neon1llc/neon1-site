@@ -126,6 +126,8 @@ jobs:
           cache: npm
           cache-dependency-path: knowledge/package-lock.json
       - run: make content
+      # One stylesheet per page and as few scripts as keep their order; the browser checks and the deploy both get this output
+      - run: make bundle BUNDLE_FLAGS=--in-place
       # A tar keeps hidden files (.well-known) and modes exactly
       - run: tar czf "$RUNNER_TEMP/site.tgz" -C src/app/public .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
