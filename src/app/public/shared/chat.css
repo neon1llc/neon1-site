@@ -26,8 +26,7 @@
 }
 .n1chat-hidden { display: none; }
 
-/* Tucked: the button slides below the screen edge, clear and inert, so it never sits on the words being read (a phone scrolling down) or on a
-   field (any width; shared/chat.js). It stays in the tab order: keyboard focus untucks it. Reduced motion and data-motion="off" end the slide at once (--t-base is 0s) */
+/* Tucked: the button slides below the screen edge, clear and inert, so it never sits on a field (any width; shared/chat.js). Scrolling never tucks it. It stays in the tab order: keyboard focus untucks it. Reduced motion and data-motion="off" end the slide at once (--t-base is 0s) */
 .n1chat-launch.n1chat-tucked { translate: 0 calc(100% + var(--n1chat-bottom, max(16px, env(safe-area-inset-bottom))) + var(--sp-2)); opacity: 0; pointer-events: none; }
 
 /* ---- The window: colors are variables, so the light look only swaps the palette ---- */

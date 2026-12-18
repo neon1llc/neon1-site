@@ -459,22 +459,15 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // Turning motion off midway ends the animation at once rather than waiting out the timer
   motion.addEventListener?.("change", () => finish?.());
 
-  // ---- Tuck: on a phone the button slides below the screen edge while a page scrolls down, so it never sits on the
-  // words being read, and returns on any scroll up (Material's floating button pattern, Safari's own toolbar) ----
+  // ---- Tuck: the button slides below the screen edge only to clear a visible field. It never leaves a phone's corner while the
+  // page scrolls, so it stays where the toolbar hides and shows ----
 
-  // Travel before the direction changes, the zone at the top where the button always shows, and the least scroll
-  // range worth hiding it for. Each scrolling element is tracked by itself, so 1NEON's inner scroller works
-  const TUCK = { travel: 16, top: 64, range: 96 };
   const phone = matchMedia("(max-width: 700px), (hover: none)");
-  const scrollers = new WeakMap();
-  let tuckWant = false, tuckEl = null, quietUntil = 0;
-  // Never tucked while the window is open or the button has keyboard focus. A new-message badge holds it against the scroll,
-  // but not against a field: the button never covers one (below), at any width
+  // Never tucked while the window is open or the button has keyboard focus. The button never covers a field (below), at any width
   let tuckField = false;
   const tuckApply = () => {
     const held = !panel.hidden || launcher.matches(":focus-visible");
-    const scroll = tuckWant && phone.matches && !launcher.querySelector(".n1chat-badge");
-    launcher.classList.toggle("n1chat-tucked", !held && (scroll || tuckField));
+    launcher.classList.toggle("n1chat-tucked", !held && tuckField);
   };
 
   // The button never sits on a visible field, whatever the width or the scroll: a phone turned sideways puts the landing's
@@ -484,9 +477,6 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // On a phone turned sideways the button is a seventh of the screen's height, so a link or a button under it counts too.
   // Cards and other tall links do not: the button covers a corner of those, not their words
   const SIDEWAYS = 480, SMALL = 64;
-  // On a phone a document's words run the width of the screen, so past the top of the page the button stays off them too, whichever
-  // way the page scrolls: it is there at the top and again once the text ends. A new message still brings it back
-  const READING = ".kc-text";
   const CLEAR = 8, CLEAR_MS = 200;
   let clearSince = 0, clearTimer = 0, fieldFrame = 0;
   // Where the button rests, from its computed place and size: its rect moves while it is tucked or in transition
@@ -507,16 +497,13 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   function checkFields() {
     fieldFrame = 0;
     clearTimeout(clearTimer);
-    // A page that got shorter, or a new view at its top, has nothing scrolled past: the scroll's hold ends without a scroll event
-    if (tuckWant && (!tuckEl?.isConnected || tuckEl.scrollTop <= TUCK.top || tuckEl.scrollHeight - tuckEl.clientHeight <= TUCK.range)) tuckWant = false;
     if (!panel.hidden) return tuckApply();
     const box = restingBox();
     const sideways = phone.matches && innerHeight < SIDEWAYS;
-    const reading = phone.matches && scrollY > TUCK.top && !launcher.querySelector(".n1chat-badge");
-    const over = box && [...document.querySelectorAll([FIELDS, sideways && "a[href], button", reading && READING].filter(Boolean).join(", "))].some((f) => {
+    const over = box && [...document.querySelectorAll([FIELDS, sideways && "a[href], button"].filter(Boolean).join(", "))].some((f) => {
       const r = f.getBoundingClientRect();
       if (r.left >= box.r || r.right <= box.l || r.top >= box.b || r.bottom <= box.t) return false;
-      if (f === launcher || (!f.matches(`${FIELDS}, ${READING}`) && r.height > SMALL)) return false;
+      if (f === launcher || (!f.matches(FIELDS) && r.height > SMALL)) return false;
       return visibleField(f);
     });
     if (over) { clearSince = 0; tuckField = true; }
@@ -544,38 +531,10 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   queueFields();
   // Focus changes settle a frame later, when :focus-visible has its answer
   function settleTuck() { tuckApply(); requestAnimationFrame(tuckApply); }
-  document.addEventListener("scroll", (e) => {
-    queueFields();
-    if (!phone.matches) return;
-    const el = e.target === document ? document.scrollingElement : e.target;
-    if (!(el instanceof Element) || panel.contains(el) || el.matches("textarea, input")) return;
-    const page = el === document.scrollingElement;
-    // A code block or a table scrolling inside the page is not the page
-    if (!page && (el.clientHeight < innerHeight / 2 || el.clientWidth < innerWidth / 2)) return;
-    const range = el.scrollHeight - el.clientHeight;
-    // The rubber band past either end is not travel
-    const y = Math.min(Math.max(el.scrollTop, 0), range);
-    const s = scrollers.get(el) ?? { ref: y, dir: 0 };
-    scrollers.set(el, s);
-    // A resize, a rotation, or the keyboard opening moves the page without the reader: take the new place as the start
-    if (performance.now() < quietUntil) { s.ref = y; return; }
-    const d = y - s.ref;
-    if (d && Math.sign(d) === s.dir) s.ref = y;
-    else if (Math.abs(d) >= TUCK.travel) { s.dir = Math.sign(d); s.ref = y; }
-    tuckWant = s.dir === 1 && y > TUCK.top && range > TUCK.range;
-    if (tuckWant) tuckEl = el;
-    tuckApply();
-  }, { capture: true, passive: true });
-  scrollers.set(document.scrollingElement, { ref: scrollY, dir: 0 });
-  const quiet = (ms) => { quietUntil = performance.now() + ms; };
-  let wide = innerWidth, high = visualViewport?.height ?? innerHeight;
-  addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; quiet(400); } });
-  // Toolbars sliding away change the height by tens of pixels; a keyboard by hundreds
-  visualViewport?.addEventListener("resize", () => { if (Math.abs(visualViewport.height - high) > 120) quiet(600); high = visualViewport.height; });
-  document.addEventListener("focusin", (e) => { if (e.target instanceof Element && e.target.matches("input, textarea, select, [contenteditable]")) quiet(600); });
+  // Fields pass under the button as the page scrolls, so each scroll re-checks them (a frame at most)
+  document.addEventListener("scroll", queueFields, { capture: true, passive: true });
   launcher.addEventListener("focusin", settleTuck);
   launcher.addEventListener("focusout", settleTuck);
-  phone.addEventListener?.("change", () => { tuckWant = false; tuckApply(); });
 
   // ---- One request at a time, owned by one conversation ----
 
