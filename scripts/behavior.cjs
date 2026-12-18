@@ -138,9 +138,9 @@ check("browser", "services: the 1NEON account invitation is in the page from the
   }
 });
 
-// A bundled build (make bundle, as CI and dev-push build it): each page has one stylesheet, its deferred scripts run without errors, and
+// A bundled build (make bundle, as CI and dev-push build it): each page has css/first.css and one joined stylesheet, its deferred scripts run without errors, and
 // every plain script in the body is asked for in the head, ahead of the stylesheet, so the page is not drawn once without it
-check("browser", "bundle: one stylesheet a page, body scripts fetched from the head, no script errors", async () => {
+check("browser", "bundle: first.css and one joined stylesheet a page, body scripts fetched from the head, no script errors", async () => {
   if (!fs.existsSync(path.join(SITE, "b"))) return; // an unbundled working copy
   for (const url of ["/", "/knowledge/", "/knowledge/templates/proposal/", "/blog/", "/report-bug/"]) {
     const { page, context, errors } = await open({}, url);
@@ -152,9 +152,9 @@ check("browser", "bundle: one stylesheet a page, body scripts fetched from the h
         pre: [...document.querySelectorAll('head link[rel="preload"][as="script"]')].map((l) => l.getAttribute("href")),
         first: [...document.head.querySelectorAll('link[rel="preload"][as="script"], link[rel="stylesheet"]')].map((l) => l.rel),
       }));
-      expect(m.sheets.length === 1 && m.sheets[0].startsWith("/b/"), `${url} does not have one joined stylesheet`, m.sheets);
+      expect(m.sheets.length === 2 && m.sheets[0] === "/css/first.css" && m.sheets[1].startsWith("/b/"), `${url} does not have first.css and one joined stylesheet`, m.sheets);
       expect(m.body.every((u) => m.pre.includes(u)), `${url} has a body script not fetched from the head`, m);
-      expect(m.first.indexOf("stylesheet") >= m.pre.length, `${url} asks for its body scripts after the stylesheet`, m.first);
+      expect(m.first.indexOf("stylesheet") >= m.pre.length, `${url} asks for its body scripts after a stylesheet`, m.first);
       await page.waitForTimeout(500);
       expect(!errors.length, `${url} threw`, errors);
     } finally { await context.close(); }
@@ -2465,15 +2465,19 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
   });
 
   check("browser", "a form whose editor never arrives still shows its pages and offers Reload", async () => {
-    overrides.set("/js/fill.js", () => null);
+    // The file that carries the editor: js/fill.js, or in a bundled build the joined file that holds it
+    const html = fs.readFileSync(path.join(SITE, FORM, "index.html"), "utf8");
+    const editor = [...html.matchAll(/<script type="module" src="([^"]+)"/g)].map((m) => m[1])
+      .find((u) => u === "/js/fill.js" || (u.startsWith("/b/") && fs.readFileSync(path.join(SITE, u), "utf8").includes("\n// /js/fill.js\n")));
+    overrides.set(editor, () => null);
     const { page, context } = await open({}, FORM);
     try {
       await page.getByRole("button", { name: "Reload" }).waitFor({ timeout: 15000 });
       expect((await words(page)) > 200, "the printed pages are gone");
-      overrides.delete("/js/fill.js");
+      overrides.delete(editor);
       await page.getByRole("button", { name: "Reload" }).click();
       await ready(page);
-    } finally { overrides.delete("/js/fill.js"); await context.close(); }
+    } finally { overrides.delete(editor); await context.close(); }
   });
 }
 

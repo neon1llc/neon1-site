@@ -19,8 +19,9 @@ if (!site || !existsSync(site)) { console.error("usage: node scripts/bundle.mjs 
 // The tracked pages are left alone, since bundling rewrites them; the release build, a throwaway checkout, says --in-place
 if (resolve(site) === resolve("src/app/public") && !inPlace) { console.error("bundle: refusing to rewrite src/app/public; run it on a build (make dev-build), or pass --in-place in a throwaway checkout"); process.exit(2); }
 const OUT = "b";
-// The shared frame (menu, footer year) stays its own file and first, so the menu answers without waiting on Motion and the views (index.html says why)
-const ALONE = new Set(["/js/frame.js"]);
+// Files that stay their own. The shared frame (menu, footer year) runs first, so the menu answers without waiting on Motion and the views
+// (index.html says why). css/first.css is the first paint's ground and bar, and stays a file of its own so they hold when another sheet fails to arrive
+const ALONE = new Set(["/js/frame.js", "/css/first.css"]);
 const SKIP = new Set(["standby", OUT, "1NEON"]); // standby is its own page set; 1NEON is another app
 
 // Every built page, except the folders above
@@ -70,7 +71,7 @@ function bundleCss(html) {
   if (headEnd < 0) return html;
   let head = html.slice(0, headEnd);
   const quiet = head.replace(/<noscript>[\s\S]*?<\/noscript>/g, (m) => " ".repeat(m.length)); // same offsets, without noscript
-  const hits = [...quiet.matchAll(CSS_LINK)].filter((m) => existsSync(join(site, m[1].slice(1))));
+  const hits = [...quiet.matchAll(CSS_LINK)].filter((m) => existsSync(join(site, m[1].slice(1))) && !ALONE.has(m[1]));
   if (hits.length < 2) return html;
   const body = hits.map((m) => `/* ${m[1]} */\n` + stripCss(read(m[1]))).join("");
   const name = emit("css", body);
