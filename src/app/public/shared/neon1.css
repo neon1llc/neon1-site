@@ -13,6 +13,7 @@
 @font-face { font-family: "JetBrains Mono"; src: url(/fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
 
 /* Brand tokens: the Matrix code palette (dark layer), brand greens, and the type */
+.pause-banner { position: relative; z-index: 9; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); justify-content: center; padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: var(--fs-sm); line-height: 1.4; text-align: center; }
 :root {
   /* Weights shared by every look: the links in the landing's row that leave the page are the stronger */
   --weight-link: 500;
