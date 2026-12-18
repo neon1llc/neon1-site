@@ -187,9 +187,7 @@
   // switch to the business look, or a page restored from the browser's back-forward cache) it is measured again and the whole run starts over, as on a first visit: the words from the
   // start, the box shut, no word chosen, nothing held, the clock new
   let shown = strip.clientWidth > 0;
-  window.__lifeTick && window.__lifeTick("hero init");
   const restart = () => {
-    window.__lifeTick && window.__lifeTick("hero restart");
     stopAuto(); stopGlide(); clearTimeout(resume); clearTimeout(timer);
     held = false; landed = false; typed = 0; drag = null;
     wrap.classList.remove("is-open"); line.classList.remove("landed");
