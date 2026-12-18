@@ -131,16 +131,17 @@ for (const [label, viewport, wide] of [["wide", { width: 1440, height: 900 }, tr
       await page.waitForFunction(() => !document.querySelector("[data-signup]").hidden);
       const m = await page.evaluate(() => {
         const R = (e) => e.getBoundingClientRect(), q = (s) => document.querySelector(s);
-        const ways = R(q(".ways")), fit = R(q(".fit")), lead = R(q("#contact .lead")), h2 = R(q("#contact-h"));
+        const ways = R(q(".ways")), fit = R(q(".fit")), lead = R(q("#contact .lead")), h2 = R(q("#contact-h")), steps = R(q("#contact .steps"));
         const rows = [...q(".ways").children].filter((e) => e.offsetParent).map((e) => R(e).height);
         const link = q("a.way.ext"), edge = R(link).right + parseFloat(getComputedStyle(link, "::after").marginRight);
-        return { ways, fit, left: [h2.left, lead.left, ways.left], rows, labels: [...document.querySelectorAll(".fit dt")].map((d) => R(d).width), edge, facts: [...document.querySelectorAll(".fit .fact")].map((f) => R(f).height), sep: !!q(".fit .sep"), lead };
+        return { ways, fit, left: [h2.left, lead.left, ways.left], rows, labels: [...document.querySelectorAll(".fit dt")].map((d) => R(d).width), edge, facts: [...document.querySelectorAll(".fit .fact")].map((f) => R(f).height), sep: !!q(".fit .sep"), lead, steps };
       });
       expect(m.left.every((x) => Math.abs(x - m.left[0]) < 0.5), "the heading, lead, and ways do not share a left edge", m.left);
       expect(m.rows.every((h) => h >= 56), "a way row is under 56px", m.rows);
       expect(m.labels.every((w) => Math.abs(w - 96) < 0.5), "the label column is not 96px", m.labels);
       expect(!m.sep && m.facts.every((h) => h > 0), "the facts carry separator characters");
-      expect(Math.abs(m.lead.bottom + 24 - m.ways.top) < 1, "the lead is not --sp-5 above the lists", m.lead.bottom);
+      expect(Math.abs(m.lead.bottom + 24 - m.steps.top) < 1, "the lead is not --sp-5 above the steps", [m.lead.bottom, m.steps.top]);
+      expect(Math.abs(m.steps.bottom + 32 - m.ways.top) < 1, "the steps are not --sp-6 above the lists", [m.steps.bottom, m.ways.top]);
       if (wide) expect(Math.abs(m.ways.top - m.fit.top) < 0.5 && Math.abs(m.ways.width - m.fit.width) < 0.5, "the columns do not start on one line at equal width", [m.ways, m.fit]);
       else expect(m.fit.top >= m.ways.bottom, "the facts are not below the ways", [m.ways, m.fit]);
     } finally { await context.close(); }
