@@ -2129,6 +2129,21 @@ check("browser", "craft: the word figures play once and end complete, motion off
   } finally { await context.close(); }
 });
 
+check("browser", "home: in Matrix services is solid where its link lands and the bar matches, with the window taller than the first screen as on an iPhone whose toolbar slid away", async () => {
+  for (const viewport of [{ width: 390, height: 664 }, { width: 1440, height: 900 }]) {
+    const { page, context, errors } = await open({ viewport, init: () => localStorage.setItem("neon1.style", "matrix") });
+    try {
+      await page.waitForSelector(".rainctl.on", { state: "attached" });
+      await page.evaluate((h) => document.querySelector(".hero").style.setProperty("min-height", h + "px", "important"), viewport.height - 130);
+      await page.evaluate(() => { const top = () => document.querySelector("#services").getBoundingClientRect().top; scrollTo({ top: scrollY + top() - document.querySelector("header").getBoundingClientRect().bottom, behavior: "instant" }); });
+      await page.waitForFunction(() => document.body.classList.contains("woke") && document.querySelector("header").classList.contains("light"), null, { timeout: 3000 });
+      const s = await page.evaluate(() => ({ rain: +document.getElementById("rain").style.opacity, image: getComputedStyle(document.querySelector(".awake")).backgroundImage, color: getComputedStyle(document.querySelector(".awake")).backgroundColor }));
+      expect(s.rain === 0 && s.image === "none" && /^rgb\(/.test(s.color), "the rain still shows behind services", s);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
 check("browser", "services: on a phone the shutter's width follows the cards on every frame of a drag, with no jump", async () => {
   const { page, context, errors } = await open({ reducedMotion: "no-preference", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   try {

@@ -30,6 +30,10 @@ export async function start() {
   ctl.classList.add("on");
   egg = whiteRabbit({ rain: r, root: document.getElementById("whiteRabbit") });
 
+  // Everything is measured to where the first section meets the bar, which is where its link lands. A share of the window's height is
+  // not that place on a phone: the first screen is as tall as the window with its toolbar out, and the window grows when that slides away
+  const page = document.querySelector(".awake"), CLEAR = 64; // the bar turns once the fade is behind it, a bar's height before the section arrives
+
   // Scroll state controls the rain veil, header, and its first-screen family switch
   function onScroll() {
     if (document.documentElement.dataset.siteStyle === "sentinel") {
@@ -39,19 +43,22 @@ export async function start() {
       ctl.inert = true;
       return;
     }
-    const t = Math.min(1, scrollY / (innerHeight * 0.9));
+    const left = page.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+    const t = left <= 2 ? 1 : Math.max(0, Math.min(1, scrollY / Math.max(1, scrollY + left - CLEAR)));
     canvas.style.opacity = lens.style.opacity = String(0.6 * (1 - t));
     veil.style.opacity = String(1 - t);
     const gone = t > 0.6;
     ctl.style.opacity = gone ? "0" : "1";
     ctl.style.pointerEvents = gone ? "none" : "auto";
     ctl.inert = gone;
-    header.classList.toggle("light", t > 0.95);
-    header.toggleAttribute("data-top", t < 0.95);
+    header.classList.toggle("light", t >= 1);
+    header.toggleAttribute("data-top", t < 1);
     document.body.classList.toggle("woke", t >= 1);
+    page.style.setProperty("--dawn-up", String(Math.min(1, scrollY / 160)));
     if (!r.running) r.refract();
   }
   addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll, { passive: true });
   document.addEventListener("n1:theme", onScroll);
   document.addEventListener("n1:menu", (e) => { if (!e.detail.open) onScroll(); });
   onScroll();
