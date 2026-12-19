@@ -690,8 +690,8 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .stop.wait .add { opacity: 0; }
 :root[data-motion="off"] .stop.wait .add { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .stop.wait .add { opacity: 1; } }
-/* A drawing takes 3.5 times the open length and eases in and out, slow to start, quickest in the middle, slow to land (js/start.js plays the four one at a time) */
-.start { --start-t: calc(var(--t-open) * 3.5); --start-ease: cubic-bezier(.65, 0, .35, 1); }
+/* A drawing takes 2.9 times the open length and eases in and out, slow to start, quickest in the middle, slow to land (js/start.js plays the four one at a time) */
+.start { --start-t: calc(var(--t-open) * 2.9); --start-ease: cubic-bezier(.65, 0, .35, 1); }
 .stop.draw:not(.done) .add { stroke-dasharray: 1; }
 .stop.draw .add { animation: start-draw var(--start-t) var(--start-ease) both; }
 .stop.draw .add.mid { animation-duration: calc(var(--start-t) * .8); animation-delay: calc(var(--start-t) * .2); }
@@ -723,7 +723,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .pitch-links a.ext { font-weight: var(--weight-link-strong); }
 
 /* Writing: the blog's posts and featured guides, ruled rows like other work's */
-.o-list.writing { margin-top: var(--sp-2); }
+.o-list.articles { margin-top: var(--sp-2); }
 
 /* Contact's three steps, first call to the work: numbered, one column on a phone, one row from 720px. The number is the list's own counter,
    in the mono labels' style, so a screen reader still hears an ordered list */

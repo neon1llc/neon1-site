@@ -335,7 +335,7 @@ check("browser", "links: no flex or grid box swallows the space between a link's
 // page, so a case's related-work and next-step links once showed in it instead of the dark brand green
 for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matrix", "light"], ["matrix", "dark"]]) {
   check("browser", `links: case study links are the brand green (${style}, ${mode})`, async () => {
-    const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, init: ([s, m]) => { try { localStorage.setItem("neon1.style", s); localStorage.setItem("neon1.mode", m); localStorage.setItem("neon1.theme.shared", "1"); } catch {} }, initArg: [style, mode] }, "/#work");
+    const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, init: ([s, m]) => { try { localStorage.setItem("neon1.style", s); localStorage.setItem("neon1.mode", m); localStorage.setItem("neon1.theme.shared", "1"); } catch {} }, initArg: [style, mode] }, "/#craft");
     try {
       await page.waitForLoadState("load");
       const buttons = page.locator("#cases button.open");
@@ -367,7 +367,7 @@ check("browser", "services: one column on a phone, two mid, three wide; a link t
     const cols = await phone.page.evaluate(() => { const g = document.getElementById("svc-rail"); return g.dataset.svcLive === "wheel" ? 1 : getComputedStyle(g).gridTemplateColumns.split(" ").length; });
     expect(cols === 1, "a phone's services are not one column", cols);
     // A link to one service, as the Knowledge Center and case panels write them
-    await phone.page.evaluate(() => { const a = Object.assign(document.createElement("a"), { href: "#service-support", textContent: "support" }); document.querySelector("#work").append(a); a.click(); });
+    await phone.page.evaluate(() => { const a = Object.assign(document.createElement("a"), { href: "#service-support", textContent: "support" }); document.querySelector("#craft").append(a); a.click(); });
     await polled(phone.page, () => { const c = document.querySelector(".svc.is-target"); if (!c || c.id !== "service-support") return false; const r = c.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, undefined, 6000);
     await phone.page.waitForTimeout(3200);
     expect(!(await phone.page.locator(".svc.is-target").count()), "the mark stayed on the service");
@@ -1227,18 +1227,18 @@ check("browser", "home: no letter of the strip touches its top or bottom edge, f
 });
 
 check("browser", "home: a scroll to the top the page did not start itself sticks in the first seconds, even as the browser's toolbar changes the window's height (a tap on the top bar of a phone's browser)", async () => {
-  const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" }, "/#work");
+  const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" }, "/#craft");
   try {
     await page.waitForLoadState("load");
     // the first four seconds are when the page puts itself back on the remembered spot after a browser's own reset; the timeline is the one that showed it on a phone's WebKit
     await page.waitForFunction(() => performance.now() > 2900);
-    const there = await page.evaluate(() => Math.round(scrollY)); // opened at #work: the page rests there
+    const there = await page.evaluate(() => Math.round(scrollY)); // opened at #craft: the page rests there
     await page.waitForTimeout(250);
     const early = await page.evaluate(() => { scrollTo(0, 0); return performance.now() < 3500; });
     for (const h of [778, 844, 778, 844]) { await page.setViewportSize({ width: 390, height: h }); await page.waitForTimeout(60); }
     await page.waitForTimeout(500);
     const y = await page.evaluate(() => Math.round(scrollY));
-    expect(there > 100, `opened at #work the page rests below the top`, { there });
+    expect(there > 100, `opened at #craft the page rests below the top`, { there });
     expect(!early || y <= 2, `scrolled to the top, the page was put back at ${y}px by the return-to-remembered-spot routine`, { y, early });
   } finally { await context.close(); }
 });
@@ -1740,13 +1740,13 @@ for (const [label, options] of [["wide", {}], ["phone", PHONE]]) {
       const goView = async (id) => { await page.evaluate((id) => document.getElementById(id).scrollIntoView({ behavior: "instant" }), id); await page.mouse.wheel(0, 1); await page.waitForTimeout(1500); };
       const follow = async (url) => { await page.evaluate((url) => { const a = Object.assign(document.createElement("a"), { href: url }); document.body.append(a); a.click(); }, url); await page.waitForURL((u) => u.pathname + u.hash === url || u.pathname === url); await page.waitForLoadState("load"); await page.waitForTimeout(1800); };
       await page.waitForTimeout(1500);
-      await goView("work");
+      await goView("craft");
       const first = await view();
       await follow("/knowledge/");
       await jump(page, 900);
       const kc = await spot(page);
       await follow("/");
-      await goView("writing");
+      await goView("articles");
       const second = await view();
       await follow("/blog/why-neon1/");
       await page.goBack(); await page.waitForTimeout(2800);
@@ -2103,6 +2103,50 @@ check("browser", "motion turned off after the page opened shows every result bar
     const m = await read();
     expect(m.bars.length > 0 && m.bars.every((t) => t === "none"), "a result bar is still empty", m.bars);
     expect(m.parts.length > 0 && m.parts.every((o) => o === "1"), "a start drawing is still hidden", m.parts);
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
+check("browser", "craft: the word figures play once and end complete, motion off shows them complete, and old section links land on the new names", async () => {
+  const { page, context, errors } = await open({ viewport: { width: 1366, height: 900 }, reducedMotion: "no-preference" }, "/#work");
+  try {
+    await page.waitForFunction(() => location.hash === "#craft");
+    const read = () => page.evaluate(() => ["business", "migration"].map((id) => { const f = document.querySelector(`#case-${id} .case-fig`), o = (e) => (e ? +getComputedStyle(e).opacity : 1);
+      return { state: f.dataset.fig, stage: f.querySelectorAll(".fig-stage").length, text: f.querySelector(".is-after .fig-track").textContent, shown: [...f.querySelectorAll(".is-after :is(.fig-block, rect, .fig-link)")].every((e) => o(e) === 1) }; }));
+    await page.locator("#case-business").scrollIntoViewIfNeeded();
+    await page.waitForSelector("#case-business .fig-stage.on", { state: "attached" });
+    await page.locator("#case-migration .case-fig").scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => ["business", "migration"].every((id) => document.querySelector(`#case-${id} .case-fig`).dataset.fig === "in"));
+    const done = await read();
+    expect(done.every((f) => f.shown && !f.stage) && done[0].text === "remote-enabled, unified operations" && done[1].text === "appdatabasefilesVPN", "a word figure did not end complete", done);
+    await page.evaluate(() => { location.hash = "#writing"; });
+    await page.waitForFunction(() => location.hash === "#articles");
+    await page.reload();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const calm = await read();
+    expect(calm.every((f) => f.shown && !f.stage), "with less motion a word figure is incomplete", calm);
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
+check("browser", "services: on a phone the shutter's width follows the cards on every frame of a drag, with no jump", async () => {
+  const { page, context, errors } = await open({ reducedMotion: "no-preference", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  try {
+    await page.evaluate(() => { const g = document.querySelector("#svc-rail"); scrollTo({ top: g.getBoundingClientRect().top + scrollY - 160, behavior: "instant" }); });
+    await page.waitForSelector('#svc-rail[data-svc-live="wheel"] + .svc-turn-row');
+    // One 2px pointer move at a time, its width read in the same task as the card it follows
+    const widths = await page.evaluate(() => {
+      const g = document.querySelector("#svc-rail"), t = document.querySelector(".svc-turn"), r = g.getBoundingClientRect(), out = [];
+      g.setPointerCapture = () => {};
+      const send = (type, y) => g.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: "touch", bubbles: true, clientX: r.left + 60, clientY: y }));
+      let y = r.bottom - 20; send("pointerdown", y);
+      for (let i = 0; i < 160; i++) { y -= 2; send("pointermove", y); out.push(t.getBoundingClientRect().width); }
+      send("pointerup", y);
+      return out;
+    });
+    const steps = widths.slice(1).map((w, i) => Math.abs(w - widths[i])), range = Math.max(...widths) - Math.min(...widths);
+    expect(range > 8 && new Set(widths.map((w) => w.toFixed(1))).size > 40, "the shutter's width does not follow the drag", { range });
+    expect(Math.max(...steps) < 6, "the shutter's width jumps between two frames", { max: Math.max(...steps), range });
     expect(!errors.length, "page errors", errors);
   } finally { await context.close(); }
 });

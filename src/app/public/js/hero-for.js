@@ -106,7 +106,7 @@
 
   // On its own: one word at a time, a pause on each, round and round (the first time it reaches "you" the box to say what you need opens, and stays open). It waits while a finger or a
   // pointer is down, and while someone is typing in the box, and takes up again about a second after they let go or stop
-  const DWELL = 2400, GLIDE = 1200, BACK = 1000, YOU_DWELL = 3 * DWELL; // the strip holds on "you" three times as long as on the others, then goes on
+  const DWELL = 1900, GLIDE = 1200, BACK = 1000, YOU_DWELL = 3 * DWELL; // the strip holds on "you" three times as long as on the others, then goes on
   let typed = 0;
   const stopAuto = () => { clearTimeout(auto); auto = 0; };
   const busy = () => held || (document.activeElement === input && performance.now() - typed < BACK);

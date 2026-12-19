@@ -95,7 +95,7 @@ corpus-export:
 	@test -d $(CORPUS_DIR)/tools || { git init -q $(CORPUS_DIR) && git -C $(CORPUS_DIR) fetch -q --depth 1 $(CORPUS_REPO) $(CORPUS_TAG) && git -C $(CORPUS_DIR) checkout -q FETCH_HEAD; }
 	@node $(CORPUS_DIR)/tools/export.mjs --target site --out "$(abspath .corpus/export)" >/dev/null
 
-corpus: corpus-export blog-export knowledge-export ## Rewrite the blocks index.html takes from CORPUS_TAG (cases, services, products, writing, steps, contact facts)
+corpus: corpus-export blog-export knowledge-export ## Rewrite the blocks index.html takes from CORPUS_TAG (cases, services, products, articles, steps, contact facts)
 	@node scripts/corpus.mjs sync $(SITE_DIR) .corpus/export/site .corpus/export/blog .corpus/export/knowledge
 
 corpus-check: corpus-export blog-export knowledge-export ## Fail if a block index.html takes from CORPUS_TAG differs from it

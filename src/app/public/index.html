@@ -119,9 +119,9 @@
       <!-- /frame:logo -->
       <ul class="links">
         <li><a href="#services">services</a></li>
-        <li><a href="#work">work</a></li>
+        <li><a href="#craft">craft</a></li>
         <li><a href="#products">products</a></li>
-        <li><a href="#writing">writing</a></li>
+        <li><a href="#articles">articles</a></li>
         <!-- frame:actions -->
         <!-- Contact: the view with the call booking, email, phone, and form. On the home page it springs there
              (js/views.js, data-view); on other pages it opens the home page at that view -->
@@ -160,9 +160,9 @@
   <div class="menu" id="menu" hidden>
     <ul>
       <li class="m-sec"><a href="#services"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>services</a></li>
-      <li class="m-sec"><a href="#work"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>work</a></li>
+      <li class="m-sec"><a href="#craft"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>craft</a></li>
       <li class="m-sec"><a href="#products"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>products</a></li>
-      <li class="m-sec"><a href="#writing"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>writing</a></li>
+      <li class="m-sec"><a href="#articles"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>articles</a></li>
       <li class="m-sec"><a href="#contact"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>contact</a></li>
       <li class="m-to m-first"><a href="/knowledge/company/about/">about<span class="arr arr-next" aria-hidden="true"></span></a></li>
       <li class="m-to"><a href="/knowledge/">knowledge<span class="arr arr-next" aria-hidden="true"></span></a></li>
@@ -392,8 +392,8 @@
       <p class="lead svc-foot reveal-on"><a href="/knowledge/engagement/pricing/">How engagements are priced</a></p>
     </section>
 
-    <section id="work" class="view" aria-labelledby="work-h">
-      <h2 id="work-h"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>work</h2>
+    <section id="craft" class="view" aria-labelledby="craft-h">
+      <h2 id="craft-h"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>craft</h2>
       <div class="rail-wrap">
         <!-- Two columns from 641px; below that a sideways row that js/views.js gives its focus stop, and the line of arrows and dots that follows it -->
         <div class="cases" id="cases">
@@ -422,17 +422,17 @@
           <p class="idx">small local business · workflows</p>
           <h3>Operations integration and monitoring</h3>
           <p class="role">neon1 engagement, 2025 · Scoped project, then ongoing care</p>
-          <div class="case-fig"><p class="fig-label">Screens to check the business</p><div class="fig-row is-before"><span class="fig-v">2 systems</span><span class="fig-track is-words"><span class="fig-block">sales</span><span class="fig-block">orders</span></span></div><div class="fig-row is-after"><span class="fig-v">1 view</span><span class="fig-track is-words"><span class="fig-block">sales and orders</span></span></div></div>
-          <dl class="glance"><dt>needs</dt><dd>Point-of-sale and order tracking each lived on their own screen.</dd><dt>execute</dt><dd>Tied them together on AWS, shown on wall tablets and a remote view.</dd></dl>
-          <p class="stat"><b>2 systems → 1 view</b> · from the floor or from home</p>
+          <div class="case-fig" data-merge><p class="fig-label">Screens to check the business</p><div class="fig-row is-before"><span class="fig-v">3 systems</span><span class="fig-track is-words"><span class="fig-block"><span>sales</span></span><span class="fig-block"><span>orders</span></span><span class="fig-block"><span>inventory</span></span></span></div><div class="fig-row is-after"><span class="fig-v">1 view</span><span class="fig-track is-words"><span class="fig-block"><span>remote-enabled, unified operations</span></span></span></div></div>
+          <dl class="glance"><dt>needs</dt><dd>Point-of-sale, order tracking, and inventory tagging each lived on their own screen.</dd><dt>execute</dt><dd>Tied them together on AWS, shown on wall tablets and a remote view.</dd></dl>
+          <p class="stat"><b>3 systems → 1 view</b> · from the floor or from home</p>
           <button class="open" type="button" data-case="business" aria-haspopup="dialog" aria-label="Open case study: Operations integration and monitoring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button>
-          <template class="deep"><ul class="case-facts"><li>Point-of-sale and order tracking joined</li><li>Wall tablets and a remote view</li><li>Keeps working if one system stops</li></ul><h4>The problem</h4><p>A small business ran its point-of-sale and order tracking as two systems that didn't know about each other. To see whether the business was on track, the owner had to be there, or open each system in turn.</p><p>The ask: see what's happening, from the floor or from home, without one more screen for staff to look after.</p><h4>The work</h4><p>I kept each system as the record for what it does best and added only what joins them.</p><ul><li>The two systems moved into one cloud system, joined to small AWS services that tie their events together.</li><li>Wall tablets show the business's state, and the owner sees the same view remotely after signing in.</li><li>If one system stops answering, the others keep working and the view says what's out of date.</li></ul><h4>The results</h4><p>The owner can see and act on problems without being on site.</p><h4>After handover</h4><p>I manage the setup remotely, and the owner and staff use it day to day. Computer vision is in progress, and it gets tested before anyone relies on it.</p><p class="svc-next"><a href="/#contact" data-view="contact">Ask about something similar</a></p></template>
+          <template class="deep"><ul class="case-facts"><li>Point-of-sale, order tracking, and inventory tagging joined</li><li>Wall tablets and a remote view</li><li>Keeps working if one system stops</li></ul><h4>The problem</h4><p>A small business ran its point-of-sale, order tracking, and inventory tagging as three systems that didn't know about each other. To see whether the business was on track, the owner had to be there, or open each system in turn.</p><p>The ask: see what's happening, from the floor or from home, without one more screen for staff to look after.</p><h4>The work</h4><p>I kept each system as the record for what it does best and added only what joins them.</p><ul><li>The three systems moved into one cloud system, joined to small AWS services that tie their events together.</li><li>Wall tablets show the business's state, and the owner sees the same view remotely after signing in.</li><li>If one system stops answering, the others keep working and the view says what's out of date.</li></ul><h4>The results</h4><p>The owner can see and act on problems without being on site.</p><h4>After handover</h4><p>I manage the setup remotely, and the owner and staff use it day to day. Computer vision is in progress, and it gets tested before anyone relies on it.</p><p class="svc-next"><a href="/#contact" data-view="contact">Ask about something similar</a></p></template>
         </article>
         <article class="case reveal-on has-fig" id="case-migration">
           <p class="idx">automotive business · migration</p>
           <h3>Two-site server migration</h3>
           <p class="role">neon1 engagement, 2025 · Scoped project</p>
-          <div class="case-fig"><p class="fig-label">Where both offices&#x27; app runs</p><div class="fig-row is-before"><span class="fig-v">On site</span><span class="fig-track is-words"><span class="fig-block">server</span><span class="fig-block">server</span></span></div><div class="fig-row is-after"><span class="fig-v">AWS</span><span class="fig-track is-words"><span class="fig-block">app</span><span class="fig-block">database</span><span class="fig-block">files</span></span></div></div>
+          <div class="case-fig"><p class="fig-label">Where both offices&#x27; app runs</p><div class="fig-row is-before"><span class="fig-v">2 offices</span><span class="fig-track is-words"><span class="fig-block"><span>local server</span></span><span class="fig-block"><span>local server</span></span></span></div><div class="fig-row is-after"><span class="fig-v">AWS</span><span class="fig-track is-words"><span class="fig-ring"><svg aria-hidden="true" focusable="false"><rect width="100%" height="100%" rx="14" pathLength="1"/></svg><span class="fig-block"><span>app</span></span><span class="fig-block"><span>database</span></span><span class="fig-block"><span>files</span></span></span><span class="fig-link">VPN</span></span></div></div>
           <dl class="glance"><dt>needs</dt><dd>The app, database, and files lived on two local servers both offices used.</dd><dt>execute</dt><dd>Moved them to AWS with their technical lead, linked over a VPN.</dd></dl>
           <p class="stat"><b>2 servers · 2 offices</b> · no app rewrite</p>
           <button class="open" type="button" data-case="migration" aria-haspopup="dialog" aria-label="Open case study: Two-site server migration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button>
@@ -545,19 +545,19 @@
       </details>
     </section>
 
-    <section id="writing" class="view" aria-labelledby="writing-h">
-      <h2 id="writing-h"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>writing</h2>
-      <!-- Posts from the blog, newest first, then guides the Knowledge Center features, as ruled rows like other work's -->
-      <ul class="o-list writing reveal-on">
-        <!-- corpus:writing generated by scripts/corpus.mjs from neon1-corpus. Edit there, then run make corpus -->
-          <li class="o-row"><a href="/blog/why-neon1/">Why I started neon1</a><span class="o-meta">November 2026 · <span class="lic">Blog</span></span></li>
-          <li class="o-row"><a href="/blog/tax-preparers-are-financial-institutions/">Tax preparers are financial institutions to the FTC</a><span class="o-meta">November 2026 · <span class="lic">Blog</span></span></li>
-          <li class="o-row"><a href="/knowledge/guides/backups-you-can-trust/">Backups you can trust</a><span class="o-meta"><span class="lic">Guide</span></span></li>
+    <section id="articles" class="view" aria-labelledby="articles-h">
+      <h2 id="articles-h"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>articles</h2>
+      <!-- Posts and guides chosen in the corpus (landing_read), as ruled rows like other work's -->
+      <ul class="o-list articles reveal-on">
+        <!-- corpus:articles generated by scripts/corpus.mjs from neon1-corpus. Edit there, then run make corpus -->
+          <li class="o-row"><a href="/blog/why-neon1/">Why I started neon1</a><span class="o-meta"><span class="lic">Blog</span></span></li>
           <li class="o-row"><a href="/knowledge/guides/before-you-buy/">Before you buy a new tool</a><span class="o-meta"><span class="lic">Guide</span></span></li>
+          <li class="o-row"><a href="/knowledge/guides/backups-you-can-trust/">Backups you can trust</a><span class="o-meta"><span class="lic">Guide</span></span></li>
+          <li class="o-row"><a href="/knowledge/guides/password-manager-for-family/">A password manager for your family</a><span class="o-meta"><span class="lic">Guide</span></span></li>
           <li class="o-row"><a href="/knowledge/landscape/where-else-to-get-help/">Where else to get help</a><span class="o-meta"><span class="lic">Guide</span></span></li>
-        <!-- /corpus:writing -->
+        <!-- /corpus:articles -->
       </ul>
-      <p class="o-all"><a href="/blog/">All posts</a><span class="sep" aria-hidden="true">\</span><a href="/knowledge/">Knowledge Center</a></p>
+      <p class="o-all"><a href="/blog/">Blog</a><span class="sep" aria-hidden="true">\</span><a href="/knowledge/">Knowledge Center</a></p>
     </section>
 
     <section id="contact" class="view contact" aria-labelledby="contact-h">
@@ -735,6 +735,7 @@
   <script type="module" src="/js/pace.js"></script>
   <script type="module" src="/js/scroll-memory.js"></script>
   <script defer src="/js/cases.js"></script>
+  <script type="module" src="/js/case-fig.js"></script>
   <script type="module" src="/js/shots.js"></script>
   <script type="module" src="/js/svc-motion.js"></script>
   <script type="module" src="/js/start.js"></script>

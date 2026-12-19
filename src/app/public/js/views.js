@@ -16,7 +16,7 @@
   "use strict";
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
-  // ---- Cases: the sideways row on a phone, and each figure drawn once ----
+  // ---- Cases: the sideways row on a phone (js/case-fig.js plays each card's figure) ----
   // Wired before the Motion check, so they work with reduced motion or without Motion too. From 641px the four cards sit in two columns and
   // nothing scrolls; below it they are one sideways row, which takes a focus stop and a name for it, a line of previous, dots, and next
   // under it, and Previous or Next moves to the neighboring card's own snap position (so a gap or card width that changes needs no number here)
@@ -57,18 +57,6 @@
     new ResizeObserver(place).observe(rail);
     place();
   }
-  // A figure's bars start empty and fill, the before bar and then the after bar, the first time its card is seen. Armed here, so
-  // without script, without IntersectionObserver, or with less motion, every bar is full. The card may still be fading in (css/site.css .reveal-on), so it waits for that
-  if ("IntersectionObserver" in window && !reduce.matches && document.documentElement.dataset.motion !== "off") {
-    const seen = new IntersectionObserver((all) => all.forEach((e) => {
-      if (!e.isIntersecting) return;
-      seen.unobserve(e.target);
-      const card = e.target.closest(".case"), t0 = performance.now();
-      (function look() { if (+getComputedStyle(card).opacity >= .95 || performance.now() - t0 > 3000) e.target.dataset.fig = "in"; else requestAnimationFrame(look); })();
-    }), { threshold: .6 });
-    document.querySelectorAll(".case-fig").forEach((f) => { f.dataset.fig = ""; seen.observe(f); });
-  }
-
   // ---- Services: a link to one service marks its card for a moment (the link handler below brings it into sight) ----
   let svcMark = 0;
   function showService(card) {

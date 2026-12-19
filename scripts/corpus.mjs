@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// scripts/corpus.mjs - Writes the case studies, service cards, products rows, writing list, steps and contact facts in index.html from neon1-corpus, or checks they match.
+// scripts/corpus.mjs - Writes the case studies, service cards, products rows, articles list, steps and contact facts in index.html from neon1-corpus, or checks they match.
 // Usage: node scripts/corpus.mjs sync|check SITE_DIR CORPUS_EXPORT [BLOG_EXPORT KNOWLEDGE_EXPORT]   (make corpus, and make corpus-check in make check)
 //
 // neon1-corpus holds the words, and this page shows them. CORPUS_EXPORT is a corpus bundle written by its
@@ -180,21 +180,17 @@ const BLOCKS = {
   "repos-tools": () => repoRows("tools"),
   "repos-guides": () => repoRows("guides"),
   "repos-site": () => repoRows("site"),
-  // Writing: the blog's posts, newest first, then the Knowledge Center's featured guides, each a row like other work's.
-  // Without the blog and knowledge exports (an older Makefile) the committed rows stay
-  writing: () => {
+  // Articles: the posts and guides the corpus places here (landing_read), in that order, each a row like other work's.
+  // Without the blog and knowledge exports (an older Makefile), or from a release that places none, the committed rows stay
+  articles: () => {
     const bundle = (dir) => (dir && existsSync(join(dir, "manifest.json")) ? JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")).files.map((f) => ({ ...f, doc: JSON.parse(readFileSync(join(dir, f.json), "utf8")) })) : null)
     const posts = bundle(blogDir), kc = bundle(knowledgeDir)
     if (!posts || !kc) return null
-    const slug = (f) => f.source.replace(/^corpus\//, "").replace(/\.md$/, "")
-    const month = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
-    const row = (to, title, meta) => `          <li class="o-row"><a href="${to}">${esc(title)}</a><span class="o-meta">${meta}</span></li>`
-    const live = posts.filter((f) => f.type === "post" && f.doc.data.status === "adopted").sort((a, b) => String(b.doc.data.created).localeCompare(String(a.doc.data.created)))
-    const guides = kc.filter((f) => f.doc.data.featured && /^corpus\/(guides|landscape)\//.test(f.source)).slice(0, 3)
-    return [
-      ...live.slice(0, 3).map((f) => row(`/blog/${slug(f).replace(/^blog\//, "")}/`, f.title, `${esc(month(f.doc.data.created))} · <span class="lic">Blog</span>`)),
-      ...guides.map((f) => row(`/knowledge/${slug(f)}/`, f.title, `<span class="lic">Guide</span>`)),
-    ].join("\n") || null
+    const all = new Map([...posts, ...kc].filter((f) => f.doc.data.landing_read && f.doc.data.status === "adopted").map((f) => [f.source, f]))
+    return [...all.values()].sort((a, b) => a.doc.data.landing_read - b.doc.data.landing_read).map((f) => {
+      const blog = f.source.startsWith("corpus/blog/"), to = f.source.replace(/^corpus\//, "").replace(/\.md$/, "")
+      return `          <li class="o-row"><a href="${blog ? "/" : "/knowledge/"}${to}/">${esc(f.title)}</a><span class="o-meta"><span class="lic">${blog ? "Blog" : "Guide"}</span></span></li>`
+    }).join("\n") || null
   },
   // A client's words, beside the cases: the first client case study carrying a quote approved in writing, linked to its page
   quote: () => {

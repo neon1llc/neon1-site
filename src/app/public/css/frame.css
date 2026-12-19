@@ -479,7 +479,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .fig-block { flex: 1 1 0; min-width: 0; display: grid; place-items: center; box-sizing: border-box; height: var(--fig-block); padding: 0 var(--sp-1); border: 1px solid rgb(var(--ink-rgb) / .45); border-radius: 4px;
   font-size: var(--fs-xs); line-height: 1; color: var(--muted); text-align: center; white-space: nowrap; }
 .fig-row.is-after .fig-block { border-color: var(--brand); background: rgb(var(--brand-rgb) / .1); color: var(--ink); }
-/* The first time a figure is seen, the before bar fills and then the after bar. js/views.js marks a figure data-fig when it takes charge and "in" when
+/* The first time a figure is seen, the before bar fills and then the after bar. js/case-fig.js marks a figure data-fig when it takes charge and "in" when
    it is seen; without it, or with motion off (--t-open is 0s), every bar is already full */
 .case-fig[data-fig] .fig-bar { transform: scaleX(0); transform-origin: left center; transition: transform var(--t-open) var(--ease-open); }
 .case-fig[data-fig="in"] .fig-bar { transform: none; }
@@ -487,4 +487,27 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 :root[data-motion="off"] .case-fig[data-fig] .fig-bar { transform: none; }
 @media (prefers-reduced-motion: reduce) { .case-fig[data-fig] .fig-bar { transform: none; } }
 .case-fig[data-fig="in"] .is-after .fig-bar { transition-delay: var(--t-open); }
+/* A ring around the after blocks says they are one place now (the corpus's figure_link), and a dashed line leads from it to a word. The ring is as tall as a block, so its blocks are shorter */
+.fig-ring { position: relative; flex: 1 1 0; min-width: 0; display: flex; gap: var(--sp-1); box-sizing: border-box; height: var(--fig-block); padding: 4px; }
+.fig-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--brand); stroke-width: 1.5; pointer-events: none; }
+.fig-row.is-after .fig-ring .fig-block { height: 100%; border-color: transparent; border-radius: 99px; background: rgb(var(--brand-rgb) / .14); }
+.fig-link { flex: none; display: flex; align-items: center; height: var(--fig-block); margin-left: calc(-1 * var(--sp-1)); font-size: var(--fs-xs); line-height: 1; color: var(--ink); white-space: nowrap; }
+.fig-link::before { content: ""; width: var(--sp-5); margin-right: var(--sp-1); border-top: 1.5px dashed var(--brand); }
+/* Until its turn, the after row of a figure that merges or gathers waits empty; js/case-fig.js plays it and leaves it as it stands. With less motion nothing waits */
+.case-fig[data-merge] .is-after .fig-block > span { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) .case-fig[data-merge]:is([data-fig=""], [data-fig="play"]) .is-after .fig-track > .fig-block,
+  :root:not([data-motion="off"]) .case-fig[data-fig=""] .fig-ring .fig-block,
+  :root:not([data-motion="off"]) .case-fig:is([data-fig=""], [data-fig="play"]) :is(.fig-ring rect, .fig-link) { opacity: 0; }
+  .case-fig[data-fig="play"] .fig-ring rect { stroke-dasharray: 1; }
+}
+/* The merge's stage lies over the after track: the blocks from above, then one box with their names */
+.case-fig[data-merge] .is-after .fig-track { position: relative; }
+.fig-stage { position: absolute; inset: 0 0 auto; height: var(--fig-block); visibility: hidden; font-size: var(--fs-xs); line-height: 1; color: var(--ink); white-space: nowrap; }
+.fig-stage.on { visibility: visible; }
+.fig-cell, .fig-shell { position: absolute; top: 0; box-sizing: border-box; height: 100%; border: 1px solid var(--brand); border-radius: 4px; background: rgb(var(--brand-rgb) / .1); }
+.fig-shell { inset-inline: 0; }
+.fig-line { position: absolute; inset: 0; width: max-content; margin-inline: auto; display: flex; align-items: center; gap: .45em; }
+.fig-word { display: block; }
+.fig-dash { flex: none; width: 14px; height: 1px; background: var(--brand); }
 @media (forced-colors: active) { .fig-bar { background: CanvasText; } .fig-row.is-before .fig-bar { background: GrayText; } }

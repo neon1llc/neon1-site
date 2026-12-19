@@ -25,8 +25,8 @@ function wheel(grid, cards) {
   const point = (deg) => turn.style.setProperty("--turn", deg + "deg");
 
   // The shutter's rolled-up shape: the drawn bottom of the card turned in just above it, where that card's side edges meet the box's top (the grid's
-  // bottom). Four zero-size marks sit at the card's corners and the browser reports where each is drawn, whatever transforms (perspective, the lean the
-  // drum gives) sit above them; the side edges are read at that line. One measurement at rest, so the box keeps it while the drum spins
+  // bottom). It follows the drum on every frame. Four zero-size marks sit at the card's corners and the browser reports where each is drawn, whatever transforms (perspective, the lean the
+  // drum gives) sit above them; the side edges are read at that line
   const marks = new WeakMap();
   const corners = (card) => {
     if (!marks.has(card)) marks.set(card, [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => {
@@ -39,13 +39,17 @@ function wheel(grid, cards) {
     return marks.get(card).map((m) => { const r = m.getBoundingClientRect(); return { x: r.left, y: r.top }; });
   };
   const narrow = () => {
-    if (mode !== "wheel") return;
-    let nb = -1, best = 1e9;
-    cards.forEach((c, i) => { const d = at(i); if (d > 10 && d < best) { best = d; nb = i; } });
-    if (nb < 0) return;
-    const [tl, tr, bl, br] = corners(cards[nb]), g = grid.getBoundingClientRect();
-    const edge = (a, b) => a.x + (b.x - a.x) * clamp((g.bottom - a.y) / (b.y - a.y));
-    const l = edge(tl, bl), r = edge(tr, br);
+    if (mode === "off" || mode === "list") return;
+    // The card next below the front, and the one after it: as the first turns to the front the width passes from it to the second, so no frame jumps
+    const below = cards.map((_, i) => ({ i, d: (at(i) + 360) % 360 })).filter((c) => c.d > 0.01).sort((a, b) => a.d - b.d), [one, two] = below;
+    if (!two) return;
+    const g = grid.getBoundingClientRect();
+    const sides = ({ i }) => {
+      const [tl, tr, bl, br] = corners(cards[i]), edge = (a, b) => a.x + (b.x - a.x) * clamp((g.bottom - a.y) / (b.y - a.y || 1));
+      return [edge(tl, bl), edge(tr, br)];
+    };
+    const t = smooth(clamp(one.d / (step * .75))), a = t > 0 ? sides(one) : sides(two), b = t < 1 ? sides(two) : a;
+    const l = lerp(b[0], a[0], t), r = lerp(b[1], a[1], t);
     if (r - l > 0) { row.style.setProperty("--shutter-w", (r - l).toFixed(2) + "px"); row.style.setProperty("--shutter-x", (l - g.left).toFixed(2) + "px"); }
   };
 
@@ -59,12 +63,15 @@ function wheel(grid, cards) {
     card.style.transform = `translateY(${p.y.toFixed(1)}px) translateY(-50%) perspective(760px) rotateX(${p.rx.toFixed(2)}deg) ${extra} scale(${p.s.toFixed(4)})`;
     card.style.opacity = p.o.toFixed(3);
   };
-  const draw = () => cards.forEach((card, i) => {
-    const d = at(i), p = pose(d);
-    put(card, p);
-    card.style.visibility = p.o < 0.01 ? "hidden" : "";
-    card.style.zIndex = String(Math.round(100 * Math.cos(d * RAD)));
-  });
+  const draw = () => {
+    cards.forEach((card, i) => {
+      const d = at(i), p = pose(d);
+      put(card, p);
+      card.style.visibility = p.o < 0.01 ? "hidden" : "";
+      card.style.zIndex = String(Math.round(100 * Math.cos(d * RAD)));
+    });
+    narrow();
+  };
   const clear = () => cards.forEach((c) => { for (const k of ["transform", "opacity", "visibility", "zIndex"]) c.style[k] = ""; });
 
   // Free spin: the speed the finger left it with, bleeding away, and no stop to settle on
@@ -76,7 +83,7 @@ function wheel(grid, cards) {
     if (done && goal !== null) angle = goal; // a spin aimed at a card ends exactly on it
     draw();
     tick = mode === "wheel" && !done ? requestAnimationFrame(coast) : 0;
-    if (done) { goal = null; tau = 0.6; narrow(); }
+    if (done) { goal = null; tau = 0.6; }
   };
   const spin = (v, aim = null, t = 0.6) => { speed = v; goal = aim; tau = t; cancelAnimationFrame(tick); last = performance.now(); tick = requestAnimationFrame(coast); };
   const halt = () => { cancelAnimationFrame(tick); tick = 0; speed = 0; goal = null; tau = 0.6; };
@@ -87,7 +94,7 @@ function wheel(grid, cards) {
     requestAnimationFrame(go);
   });
   // Bring one card to the front, the short way round
-  const face = (i, ms = 320) => { halt(); const from = angle, by = at(i); return run(ms, (p) => { angle = from + by * (1 - (1 - p) ** 3); draw(); }).then(narrow); };
+  const face = (i, ms = 320) => { halt(); const from = angle, by = at(i); return run(ms, (p) => { angle = from + by * (1 - (1 - p) ** 3); draw(); }); };
 
   // Sized once per width: a phone's toolbar hides and shows as the page scrolls and changes the window's height each time, and
   // a wheel that followed it would jolt everything under it mid-scroll
@@ -197,15 +204,15 @@ function wheel(grid, cards) {
   }, true);
   // Keyboard focus, or a link to one service, brings that card to the front
   grid.addEventListener("focusin", (e) => { const i = cards.indexOf(e.target.closest(".svc")); if (mode === "wheel" && i >= 0 && Math.abs(at(i)) > 18 && !grip) face(i, 200); });
-  const aim = () => { const i = cards.findIndex((c) => "#" + c.id === location.hash); if (mode === "wheel" && i >= 0) { halt(); angle = i * step; draw(); narrow(); } };
+  const aim = () => { const i = cards.findIndex((c) => "#" + c.id === location.hash); if (mode === "wheel" && i >= 0) { halt(); angle = i * step; draw(); } };
   addEventListener("hashchange", aim);
 
   // On only on a phone tall enough for the wheel, with motion allowed; anything else is the plain list
   const fit = () => {
     const want = phone.matches && !calm() && (innerWidth === wide && H ? H >= 300 : innerHeight * 0.5 >= 300);
     if (mode === "busy") return;
-    if (want && mode === "off") { size(); grid.after(row); grid.setAttribute("data-svc-live", "wheel"); mode = "wheel"; angle = 0; point(270); label(); draw(); aim(); narrow(); }
-    else if (want && mode === "wheel") { size(); draw(); narrow(); }
+    if (want && mode === "off") { size(); grid.after(row); grid.setAttribute("data-svc-live", "wheel"); mode = "wheel"; angle = 0; point(270); label(); draw(); aim(); }
+    else if (want && mode === "wheel") { size(); draw(); }
     else if (want) size();
     else if (mode !== "off") { halt(); clear(); grid.removeAttribute("data-svc-live"); grid.style.height = ""; row.remove(); row.removeAttribute("data-wide"); row.removeAttribute("data-ease"); mode = "off"; }
   };

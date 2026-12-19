@@ -175,6 +175,7 @@ export function catalogFacts(docs) {
 // both draw it from here, and css/frame.css styles it. Each row is "value | part | part". When both rows have one numeric part,
 // the parts are amounts and each bar is its share of the larger one, so the picture is to scale; otherwise the parts are words,
 // drawn as equal blocks across the track. The bar's width is an attribute, since the page's policy allows no inline style.
+// figure_link rings the after blocks as one whole and leads a dashed line to a word. Several blocks that became one are marked data-merge.
 // A case without it (an older corpus release) has no figure
 const NUM = /^\d+(\.\d+)?$/
 export function caseFigure(d) {
@@ -184,9 +185,11 @@ export function caseFigure(d) {
   const top = amounts ? Math.max(...rows.map((r) => Number(r[1]))) : 0
   const track = ([, ...parts]) => amounts
     ? `<svg class="fig-bar" width="${Math.round((Number(parts[0]) / top) * 10000) / 100}%" height="10" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>`
-    : parts.map((w) => `<span class="fig-block">${esc(w)}</span>`).join("")
-  const row = (r, kind) => `<div class="fig-row is-${kind}"><span class="fig-v">${esc(r[0])}</span><span class="fig-track${amounts ? "" : " is-words"}">${track(r)}</span></div>`
-  return `<div class="case-fig"><p class="fig-label">${esc(d.figure_label)}</p>${row(rows[0], "before")}${row(rows[1], "after")}</div>`
+    : parts.map((w) => `<span class="fig-block"><span>${esc(w)}</span></span>`).join("")
+  const merges = !amounts && rows[0].length > 2 && rows[1].length === 2
+  const ringed = (html) => `<span class="fig-ring"><svg aria-hidden="true" focusable="false"><rect width="100%" height="100%" rx="14" pathLength="1"/></svg>${html}</span><span class="fig-link">${esc(d.figure_link)}</span>`
+  const row = (r, kind) => `<div class="fig-row is-${kind}"><span class="fig-v">${esc(r[0])}</span><span class="fig-track${amounts ? "" : " is-words"}">${kind === "after" && d.figure_link && !amounts ? ringed(track(r)) : track(r)}</span></div>`
+  return `<div class="case-fig"${merges ? " data-merge" : ""}><p class="fig-label">${esc(d.figure_label)}</p>${row(rows[0], "before")}${row(rows[1], "after")}</div>`
 }
 
 

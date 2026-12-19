@@ -6,7 +6,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Added
 - Under the client cases, the accounting firm owner's own words, approved in writing, linked to the case study (`corpus:quote`).
-- A writing section lists the blog's posts and the Knowledge Center's featured guides (`corpus:writing`), and the menus name it in place of about.
+- An articles section lists five blog posts and guides chosen in the corpus (`landing_read`, `corpus:articles`), then links the blog and the Knowledge Center, and the menus name it in place of about.
 - Contact opens with three numbered steps, first call, written proposal, and work in 1NEON (`corpus:steps`), which replace the first call and then rows.
 - Wide desktop screens read larger: from 1440px the root size grows with the window to 19px at 1920 (20px at most), so text, spacing, and headings grow together, and the content column widens to 80rem (1520px at 1920) from 1600px through a new `--wrap` token. The 1NEON screens keep their size, and phones, tablets, and laptops are unchanged.
 - A Knowledge Center case study opens with its drawn result under the title (one figure for the landing and the page), and ends with Ask about something similar when its last line has no link. Read next gives every page a line on why to open each card; a case offers its service, then the next client case, and a service offers the case that shows it first. The case shelf shows each client case's headline result beside its PDF mark.
@@ -30,6 +30,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- The landing's work section is now "craft" (`#craft`), in the bar, the phone menu, the section index, and the page; `#work` and `#writing` links go to `#craft` and `#articles`.
+- The third and fourth client cases play their figures too: three systems merge into "remote-enabled, unified operations", and what ran on two local servers drops into a ring on AWS with the VPN leading out.
+- The hero's words rest about half a second less, the "Start wherever you are" drawings run 17% faster, and on a phone the button under the services wheel changes width with the cards on every frame of a spin.
 - The shared stylesheet is read from the pinned `@neon1llc/tokens` package (`tokens/package.json`, `scripts/tokens.sh`); a check fails if the copy here differs from the pin. No visible change.
 - `neon1-aws-infrastructure` is now `neon1-aws-core`: deploy, release and check scripts, the What's new source line and the repository list point to the new name.
 - Pages load in fewer files. The release build joins each page's stylesheets into one file (after `css/first.css`, which stays its own) and its deferred scripts into as few as keep their order (`make bundle`, `scripts/bundle.mjs`), and fetches the scripts that set up the first screen from the head. The home page went from 32 requests to 12, and on emulated Slow 4G it finishes loading in 2.0s instead of 2.8s. While Figtree loads, Arial scaled to its widths stands in, so most text keeps its lines when Figtree arrives.
