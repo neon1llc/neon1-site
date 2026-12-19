@@ -1,0 +1,20 @@
+name: tokens
+# The shared stylesheets in this repo must match the pinned @neon1llc/tokens version
+on:
+  pull_request:
+    paths: ["tokens/**", "scripts/tokens.sh", "src/app/public/shared/neon1.css"]
+  push:
+    branches: [dev]
+    paths: ["tokens/**", "scripts/tokens.sh", "src/app/public/shared/neon1.css"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: read
+jobs:
+  tokens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/tokens.sh check
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
