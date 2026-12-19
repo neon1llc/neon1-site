@@ -30,6 +30,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- The shared stylesheet is read from the pinned `@neon1llc/tokens` package (`tokens/package.json`, `scripts/tokens.sh`); a check fails if the copy here differs from the pin. No visible change.
 - `neon1-aws-infrastructure` is now `neon1-aws-core`: deploy, release and check scripts, the What's new source line and the repository list point to the new name.
 - Pages load in fewer files. The release build joins each page's stylesheets into one file (after `css/first.css`, which stays its own) and its deferred scripts into as few as keep their order (`make bundle`, `scripts/bundle.mjs`), and fetches the scripts that set up the first screen from the head. The home page went from 32 requests to 12, and on emulated Slow 4G it finishes loading in 2.0s instead of 2.8s. While Figtree loads, Arial scaled to its widths stands in, so most text keeps its lines when Figtree arrives.
 - The about section leaves the landing; About neon1 in the Knowledge Center carries Pradeep's photo and links to Saga, the capability statement, how neon1 is built, how AI is used, and the state registration. The footer links it as about above knowledge center, the phone menu lists it with the other pages, and an old /#why link opens it. The footer no longer links Pradeep's LinkedIn.
