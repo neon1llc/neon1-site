@@ -4,17 +4,10 @@
 # ship with the next release like any other change; security updates always open against main.
 
 version: 2
-registries:
-  neon1-packages:
-    type: npm-registry
-    url: https://npm.pkg.github.com
-    token: ${{secrets.NEON1_PACKAGES_TOKEN}}
-
 updates:
   # The pinned shared-styles package (tokens/package.json); minor and patch only, like the rest
   - package-ecosystem: npm
     directory: /tokens
-    registries: [neon1-packages]
     target-branch: dev
     schedule: { interval: monthly }
     open-pull-requests-limit: 1
