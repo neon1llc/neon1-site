@@ -35,6 +35,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces its older checks. Runs on main, the watch, and manual runs are never
+# cancelled: each event has its own group, so a quick watch run can't replace a waiting deploy of a push
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Which corpus release this run builds, decided once so the checks and the deploy use the same one. The
   # watch goes ahead only when the live site names another release in /knowledge/corpus.json

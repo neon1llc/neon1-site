@@ -34,15 +34,15 @@ on:
 permissions:
   contents: read
 
-# One run per branch (or corpus branch); a newer push replaces a queued or running one. A called run reads
-# github.ref_name as the caller's branch (main), so it names its own branch, and lands in the same group as a push
-# to dev: two builds of the dev release can't race, and the newest holds everything the older one did
-concurrency:
-  group: dev-${{ inputs.ref || github.ref_name }}-${{ inputs.corpus_ref }}
-  cancel-in-progress: true
-
 jobs:
+  # One build and one set of browser checks per branch (or corpus branch); a newer push replaces a queued or
+  # running one. A called run reads github.ref_name as the caller's branch (main), so it names its own branch
+  # and lands in the same group as a push to dev. Only these jobs are cancelled: the deploy job below has its
+  # own group, so a newer push never stops an upload or switch halfway
   dev:
+    concurrency:
+      group: dev-build-${{ inputs.ref || github.ref_name }}-${{ inputs.corpus_ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -155,6 +155,9 @@ jobs:
   # Report browser failures on the push without making them a prerequisite for the dev deploy
   behavior:
     needs: dev
+    concurrency:
+      group: dev-behavior-${{ inputs.ref || github.ref_name }}-${{ inputs.corpus_ref }}-${{ matrix.shard }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
@@ -192,9 +195,14 @@ jobs:
         run: node scripts/behavior.cjs .dev-build/site
 
   # This job depends on the build, not the browser results, so a failed check still leaves the dev push deployed
+  # A running deploy always finishes; the newest waiting one goes next and replaces older waiting ones, so
+  # dev ends on the latest push without stopping an upload halfway
   deploy:
     needs: dev
     if: vars.AWS_DEV_DEPLOY_ROLE_ARN != ''
+    concurrency:
+      group: dev-deploy-${{ inputs.ref || github.ref_name }}-${{ inputs.corpus_ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: read

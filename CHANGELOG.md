@@ -30,6 +30,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- Chore: a newer push replaces older queued checks on a branch or pull request. The dev deploy has its own queue and always finishes its upload; production deploys are never cancelled.
 - The landing's work section is now "craft" (`#craft`), in the bar, the phone menu, the section index, and the page; `#work` and `#writing` links go to `#craft` and `#articles`.
 - The third and fourth client cases play their figures too: three systems merge into "remote-enabled, unified operations", and what ran on two local servers drops into a ring on AWS with the VPN leading out.
 - The hero's words rest about half a second less, the "Start wherever you are" drawings run 17% faster, and on a phone the button under the services wheel changes width with the cards on every frame of a spin.
