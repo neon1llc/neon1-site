@@ -2135,10 +2135,20 @@ check("browser", "home: in Matrix services is solid where its link lands and the
     try {
       await page.waitForSelector(".rainctl.on", { state: "attached" });
       await page.evaluate((h) => document.querySelector(".hero").style.setProperty("min-height", h + "px", "important"), viewport.height - 130);
+      // At rest at the top, what lies under the first screen stays unseen, also once the menu has opened and closed
+      const under = () => page.evaluate(() => +getComputedStyle(document.querySelector(".awake")).opacity);
+      expect(await under() === 0, "services shows under the first screen at rest");
+      if (viewport.width < 1041) {
+        await page.locator("#menuBtn").click();
+        await page.waitForSelector("#menu:not([hidden])");
+        await page.locator("#menuBtn").click();
+        await page.waitForSelector("#menu", { state: "hidden" });
+        expect(await under() === 0, "services shows under the first screen after the menu closes");
+      }
       await page.evaluate(() => { const top = () => document.querySelector("#services").getBoundingClientRect().top; scrollTo({ top: scrollY + top() - document.querySelector("header").getBoundingClientRect().bottom, behavior: "instant" }); });
       await page.waitForFunction(() => document.body.classList.contains("woke") && document.querySelector("header").classList.contains("light"), null, { timeout: 3000 });
       const s = await page.evaluate(() => ({ rain: +document.getElementById("rain").style.opacity, image: getComputedStyle(document.querySelector(".awake")).backgroundImage, color: getComputedStyle(document.querySelector(".awake")).backgroundColor }));
-      expect(s.rain === 0 && s.image === "none" && /^rgb\(/.test(s.color), "the rain still shows behind services", s);
+      expect(s.rain === 0 && await under() === 1 && s.image === "none" && /^rgb\(/.test(s.color), "the rain still shows behind services", s);
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
   }

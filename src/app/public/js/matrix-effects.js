@@ -54,7 +54,6 @@ export async function start() {
     header.classList.toggle("light", t >= 1);
     header.toggleAttribute("data-top", t < 1);
     document.body.classList.toggle("woke", t >= 1);
-    page.style.setProperty("--dawn-up", String(Math.min(1, scrollY / 160)));
     if (!r.running) r.refract();
   }
   addEventListener("scroll", onScroll, { passive: true });
