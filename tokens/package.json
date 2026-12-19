@@ -3,6 +3,6 @@
   "private": true,
   "description": "Pins the @neon1llc/tokens version that scripts/tokens.sh copies from.",
   "devDependencies": {
-    "@neon1llc/tokens": "0.1.0"
+    "@neon1llc/tokens": "0.1.1"
   }
 }
