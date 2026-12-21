@@ -98,6 +98,24 @@ body.snug h2 {
   margin-top: 13pt;
 }
 
+/* A two-page read that isn't written on closes its lists up too, when that fits it on one (knowledge-pdf.mjs) */
+body.snug.closeup ul,
+body.snug.closeup ol {
+  margin-block: var(--sp-1);
+}
+
+body.snug.closeup li {
+  margin-block: 0;
+}
+
+body.snug.closeup h2 {
+  margin-top: var(--sp-3);
+}
+
+body.snug.closeup .summary {
+  margin-bottom: var(--sp-2);
+}
+
 
 /* ---- Letterhead (the Field Guide, docs/design/documents.md): the horizontal logo and the document's kind on one
    line, then the title large and the summary under it. Edition and date sit in the running footer, not on the face.

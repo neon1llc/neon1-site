@@ -4,6 +4,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+### Fixed
+- A one-page policy or read no longer spills a few lines onto a second PDF page (the accessibility statement).
+
 ### Added
 - A privacy banner with Accept and Customize, and privacy settings at the foot of each page, on dev builds. Nothing is counted until you choose.
 - Under the client cases, the accounting firm owner's own words, approved in writing, linked to the case study (`corpus:quote`).

@@ -107,6 +107,17 @@ for (const d of docs) {
     const tight = await print()
     if (pageCount(tight) < n) pdf = tight
   }
+  // A read still a little over one page closes its lists up too. Forms keep their spacing, so the page matches its PDF
+  if (pageCount(pdf) === 2 && !FILLABLE.includes(d.type)) {
+    await page.reload({ waitUntil: "load" })
+    await page.addStyleTag({ content: FOOT_FONTS })
+    await page.evaluate(() => Promise.all(["7pt 'Foot Mono'", "7pt 'Foot Sans'", "bold 7pt 'Foot Sans'", "italic 600 8.5pt 'Foot Sans'"].map((f) => document.fonts.load(f))))
+    await page.evaluate(() => document.fonts.ready)
+    await page.evaluate(() => document.body.classList.add("closeup"))
+    await page.evaluate(paginate, { H: PAGE_H })
+    const closed = await print()
+    if (pageCount(closed) === 1) pdf = closed
+  }
   writeFileSync(out, pdf)
 }
 
