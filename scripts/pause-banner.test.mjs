@@ -22,5 +22,5 @@ test("keeps an empty note and truncates long notes", () => {
 
 // The return model formats the end time in the site's Eastern time zone
 test("formats a future end in Eastern time", () => {
-  assert.match(pauseBanner({ pause: { at, note: "", until: "2026-12-20T20:00:00Z" } }).until, /Dec 20, 3:00 PM ET/);
+  assert.match(pauseBanner({ pause: { at, note: "", until: "2099-12-20T20:00:00Z" } }).until, /Dec 20, 3:00 PM ET/);
 });
