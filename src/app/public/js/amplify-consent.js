@@ -30,7 +30,7 @@ function initialize() {
   banner.setAttribute("aria-label", "Audience measurement");
   banner.innerHTML =
     '<h2>Audience measurement</h2>' +
-    '<p>May I measure how public pages are used? Optional first-party measurement records page, section, scroll and link-use counts for up to 30 minutes. It excludes messages, form details, search words and account activity.</p>' +
+    '<p>Allow optional audience measurement? First-party measurement records page, section, scroll, and link-use counts for up to 30 minutes. It excludes messages, form details, search words and account activity.</p>' +
     '<p class="amplify-status" role="status" aria-live="polite"></p>' +
     '<div class="amplify-buttons"><button type="button" data-accept>Accept</button><button type="button" data-settings>Settings</button></div>';
   const dialog = document.createElement("dialog");
@@ -41,6 +41,7 @@ function initialize() {
     '<h2 id="amplify-settings-title">Privacy settings</h2>' +
     '<p>Necessary site functions stay on. Optional audience measurement covers public page views, section time, scroll milestones and named links when enabled by the site.</p>' +
     '<p>Measurement uses a first-party receipt and lasts up to 30 minutes per choice. Turning it off stops collection and requests deletion of this receipt’s raw events.</p>' +
+    '<p>Raw events may be kept for up to 30 days and aggregate counts for up to 395 days. The first-party receipt cookie may remain for up to 180 days to manage your choice and deletion.</p>' +
     '<label><input type="checkbox" data-analytics> Allow audience measurement</label>' +
     '<fieldset><legend>Measurement choices</legend>' +
     '<label><input type="checkbox" data-category="pageViews"> Page views</label>' +
