@@ -76,7 +76,7 @@ function initialize() {
       input.checked = active && Boolean(selected[input.dataset.category]);
       input.disabled = signal;
     });
-    dialog.querySelector("[data-off]").hidden = !active && choice?.choice !== "pending";
+    dialog.querySelector("[data-off]").hidden = !active && choice?.choice !== "pending" && choice?.choice !== "allowed";
     message(signal ? "Your browser privacy signal keeps optional measurement off." : "");
     if (!dialog.open) dialog.showModal();
   };
@@ -113,7 +113,10 @@ function initialize() {
       headers: { "content-type": "application/json" },
       ...(body !== undefined && { body: JSON.stringify(body) }), ...(signal && { signal })
     });
-    if (!response.ok) throw Object.assign(new Error("Measurement request failed"), { status: response.status });
+    if (!response.ok) {
+      const { error } = await response.json().catch(() => ({}));
+      throw Object.assign(new Error("Measurement request failed"), { status: response.status, code: error });
+    }
     return response.json();
   }
 
@@ -260,7 +263,8 @@ function initialize() {
     void request("events", "POST", [event], controller.signal).then(() => {})
       .catch(error => {
         // A server pause or expired receipt also stops local instrumentation.
-        if (active && [401, 403, 503].includes(error.status)) {
+        // A busy gateway also answers 503, which only drops that one event
+        if (active && ([401, 403].includes(error.status) || error.code === "collection_off")) {
           stop();
           banner.hidden = false;
           message("Measurement is paused or your choice has expired. Choose again to continue.");
