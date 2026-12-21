@@ -300,6 +300,7 @@ dev-build: ## Build the site into .dev-build/ (CORPUS_TAG may name a corpus bran
 	@$(MAKE) --no-print-directory content SITE_DIR=$(DEV_DIR)
 	@if [ -n "$(PDF)" ]; then $(MAKE) --no-print-directory knowledge-pdf SITE_DIR=$(DEV_DIR); else python3 scripts/dev_pdfs.py $(DEV_DIR); fi
 	@python3 scripts/dev_build.py icons $(DEV_DIR)
+	@python3 scripts/dev_build.py measurement $(DEV_DIR)
 
 # Each page's stylesheets become one file and its deferred scripts as few as keep their order (scripts/bundle.mjs); a build step, so the
 # source pages keep naming each file

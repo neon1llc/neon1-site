@@ -68,6 +68,21 @@ def prepare(site_dir, dev_dir, corpus_tag):
         show_drafts(os.path.join(checkout, "tools", "export.mjs"))
 
 
+def measurement(dev_dir):
+    """Switch the privacy banner on in a dev build: its pages name the dev collector."""
+    tag = '<meta name="neon1-amplify" content="/amplify/v1" />'
+    for root, _, files in os.walk(dev_dir):
+        for file in files:
+            if not file.endswith(".html"):
+                continue
+            path = os.path.join(root, file)
+            with open(path, encoding="utf-8") as f:
+                html = f.read()
+            if "amplify-consent.js" in html and tag not in html:
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(html.replace("</head>", f"  {tag}\n</head>", 1))
+
+
 def show_drafts(export):
     """Let this dev-only checkout's export include status: draft documents beside adopted ones."""
     with open(export, encoding="utf-8") as f:
@@ -218,6 +233,8 @@ def main():
     a = sys.argv[1:]
     if a[:1] == ["name"] and len(a) == 2:
         print(name(a[1]))
+    elif a[:1] == ["measurement"] and len(a) == 2:
+        measurement(a[1])
     elif a[:1] == ["prepare"] and len(a) in (3, 4):
         prepare(a[1], a[2], a[3] if len(a) == 4 else "")
     elif a[:1] == ["icons"] and len(a) == 2:

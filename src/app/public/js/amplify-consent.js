@@ -27,29 +27,26 @@ function initialize() {
   const banner = document.createElement("section");
   banner.className = "amplify-banner";
   banner.dataset.amplifyUi = "";
-  banner.setAttribute("aria-label", "Audience measurement");
+  banner.setAttribute("aria-label", "Privacy choice");
   banner.innerHTML =
-    '<h2>Audience measurement</h2>' +
-    '<p>Allow optional audience measurement? First-party measurement records page, section, scroll, and link-use counts for up to 30 minutes. It excludes messages, form details, search words and account activity.</p>' +
+    '<p>Count my visit to help improve neon1.tech? <a href="/knowledge/policies/cookies/">Cookie notice</a></p>' +
     '<p class="amplify-status" role="status" aria-live="polite"></p>' +
-    '<div class="amplify-buttons"><button type="button" data-accept>Accept</button><button type="button" data-settings>Settings</button></div>';
+    '<div class="amplify-buttons"><button type="button" class="btn btn-primary" data-accept>Accept</button><button type="button" class="btn btn-ghost" data-settings>Customize</button></div>';
   const dialog = document.createElement("dialog");
   dialog.className = "amplify-settings";
   dialog.dataset.amplifyUi = "";
   dialog.setAttribute("aria-labelledby", "amplify-settings-title");
   dialog.innerHTML =
     '<h2 id="amplify-settings-title">Privacy settings</h2>' +
-    '<p>Necessary site functions stay on. Optional audience measurement covers public page views, section time, scroll milestones and named links when enabled by the site.</p>' +
-    '<p>Measurement uses a first-party receipt and lasts up to 30 minutes per choice. Turning it off stops collection and requests deletion of this receipt’s raw events.</p>' +
-    '<p>Raw events may be kept for up to 30 days and aggregate counts for up to 395 days. The first-party receipt cookie may remain for up to 180 days to manage your choice and deletion.</p>' +
-    '<label><input type="checkbox" data-analytics> Allow audience measurement</label>' +
-    '<fieldset><legend>Measurement choices</legend>' +
+    '<p>Counts of public pages only, never what you type or your account. Each choice lasts 30 minutes. <a href="/knowledge/policies/cookies/">What is kept, and how long</a></p>' +
+    '<label class="amplify-all"><input type="checkbox" data-analytics> Measurement</label>' +
+    '<fieldset><legend class="amplify-sr">What is counted</legend>' +
     '<label><input type="checkbox" data-category="pageViews"> Page views</label>' +
-    '<label><input type="checkbox" data-category="actions"> Named links and search actions</label>' +
-    '<label><input type="checkbox" data-category="sectionTime"> Section time</label>' +
-    '<label><input type="checkbox" data-category="scrollMilestones"> Scroll milestones</label></fieldset>' +
+    '<label><input type="checkbox" data-category="actions"> Link and search use</label>' +
+    '<label><input type="checkbox" data-category="sectionTime"> Time on sections</label>' +
+    '<label><input type="checkbox" data-category="scrollMilestones"> Scroll depth</label></fieldset>' +
     '<p class="amplify-status" role="status" aria-live="polite"></p>' +
-    '<div class="amplify-buttons"><button type="button" data-save>Save choices</button><button type="button" data-off>Turn off measurement</button><button type="button" data-close>Close</button></div>';
+    '<div class="amplify-buttons"><button type="button" class="btn btn-primary" data-save>Save</button><button type="button" class="btn btn-ghost" data-off>Turn off</button><button type="button" class="btn btn-ghost" data-close>Close</button></div>';
   document.body.append(banner, dialog);
   const settings = document.createElement("button");
   settings.type = "button";
@@ -79,6 +76,7 @@ function initialize() {
       input.checked = active && Boolean(selected[input.dataset.category]);
       input.disabled = signal;
     });
+    dialog.querySelector("[data-off]").hidden = !active && choice?.choice !== "pending";
     message(signal ? "Your browser privacy signal keeps optional measurement off." : "");
     if (!dialog.open) dialog.showModal();
   };
