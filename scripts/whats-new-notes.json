@@ -3,5 +3,10 @@
   "neon1-site@v0.1.1": "panels fit the screen better, a shorter story, and Neo's chat inside a panel",
   "neon1-site@v0.1.2": "typing and closing panels work by tap on phones",
   "aws-clip@v0.1.0": "first release: each command says which rule allowed or refused it",
-  "deploy-ops@v0.13.0": "early releases of a local preview for delivering apps and infrastructure"
+  "deploy-ops@v0.13.0": "early releases of a local preview for delivering apps and infrastructure",
+  "neon1-site@v0.90.0": "a choice before visits are counted, forms you can fill in on the page, case results drawn to scale, and phone fixes",
+  "neon1-1NEON@v0.30.0": "Work and Plan views, workflows, client access controls, and deletion that archives first",
+  "neon1-corpus@v0.55.0": "Bright, ways to engage, case results, and privacy updates",
+  "neon1-chat@v0.5.1": "answers follow the seven services and the current documents",
+  "neon1-aws-core@v0.15.0": "a new repository name, a read-only plan role, and budget alerts by email"
 }

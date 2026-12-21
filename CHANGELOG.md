@@ -5,6 +5,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 ### Fixed
+- The releases page and What's new list neon1-aws-core's releases again; they dropped out at the rename.
 - A one-page policy or read no longer spills a few lines onto a second PDF page (the accessibility statement).
 
 ### Added

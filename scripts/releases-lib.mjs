@@ -17,7 +17,7 @@ export const PRODUCTS = [
   ["neon1-1NEON", "1NEON"],
   ["neon1-chat", "Neo"],
   ["neon1-corpus", "Knowledge Center documents"],
-  ["neon1-aws-infrastructure", "neon1's AWS infrastructure"],
+  ["neon1-aws-core", "neon1's AWS infrastructure"],
   ["refmark", "Refmark"],
   ["deploy-ops", "DeployOps"],
   ["aws-clip", "AWS CLIP"],
@@ -143,7 +143,7 @@ export function gather(dir) {
 // ---- The page ----
 
 // Under the company shelf: neon1.tech sends a one-level folder such as /knowledge/releases/ to that shelf on the
-// front page (neon1-aws-infrastructure site-router.js), so a page of its own needs two levels
+// front page (neon1-aws-core site-router.js), so a page of its own needs two levels
 export const RELEASES_URL = `${BASE}company/releases/`
 
 // The body docMain wraps: the current versions, then the newest releases across every product
