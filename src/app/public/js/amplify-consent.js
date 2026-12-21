@@ -55,7 +55,11 @@ function initialize() {
   settings.textContent = "privacy settings";
   settings.setAttribute("aria-haspopup", "dialog");
   const storageLink = [...document.querySelectorAll('footer a[href="/knowledge/policies/cookies/"]')].at(-1);
-  if (storageLink) storageLink.insertAdjacentElement("afterend", settings);
+  const sep = document.createElement("span");
+  sep.className = "sep";
+  sep.setAttribute("aria-hidden", "true");
+  sep.textContent = "\\";
+  if (storageLink) { storageLink.after(" ", sep, " ", settings); }
   else document.body.append(settings);
 
   const checkbox = dialog.querySelector("[data-analytics]");
@@ -361,6 +365,13 @@ function initialize() {
     stopObservers = () => cleanups.forEach(cleanup => cleanup());
   }
 
+  // A page brought back by Back still holds its old choice: read it again before anything is counted
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return;
+    stop();
+    choice = readChoice();
+    void restore();
+  });
   window.addEventListener("storage", event => {
     if (event.key !== key) return;
     stop();

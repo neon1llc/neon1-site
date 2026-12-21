@@ -45,6 +45,8 @@ const server = http.createServer(async (req, res) => {
   const hook = overrides.get(pathname);
   if (hook) body = await hook(body);
   if (body === null) { res.statusCode = 404; res.end(); return; }
+  // A dev build names the visit collector, which would put its banner over these checks; neon1-amplify tests it
+  if (path.extname(file) === ".html") body = String(body).replace('<meta name="neon1-amplify" content="/amplify/v1" />', "");
   res.setHeader("Content-Type", TYPES[path.extname(file)] || "application/octet-stream");
   res.setHeader("Content-Security-Policy", CSP);
   res.setHeader("Cache-Control", "no-store");
