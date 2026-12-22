@@ -1,0 +1,1 @@
+{ "roots": ["src/app/public"], "ignore": ["src/app/public/shared"] }

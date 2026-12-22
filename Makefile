@@ -37,12 +37,15 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: help bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior ink history perf serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny
+.PHONY: help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior ink history perf serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny
 
 
 ##@ Checks
 
-check: html js links logic frame-check corpus-check knowledge-check blog-check report-bug-check feedback-check static release manifest models budget secrets ## Run every static check
+check: html js theme-lint links logic frame-check corpus-check knowledge-check blog-check report-bug-check feedback-check static release manifest models budget secrets ## Run every static check
+
+theme-lint: ## Fail when a stylesheet or script names a theme more often than its baseline (a theme is only a palette)
+	@node scripts/theme-lint.mjs check
 
 # Every page served as HTML, so each check covers the tour as well as the home page
 PAGES := $(SITE_DIR)/index.html $(SITE_DIR)/tour.html
@@ -309,7 +312,7 @@ bundle: ## Join each built page's stylesheets and deferred scripts (SITE_DIR=a b
 
 # The checks that take seconds; the browser contracts and PDF printing stay on the way to main
 dev-check: ## Quick checks on the dev build: scripts, links, bar and footer, built text
-	@$(MAKE) --no-print-directory js links frame-check static SITE_DIR=$(DEV_DIR)
+	@$(MAKE) --no-print-directory js theme-lint links frame-check static SITE_DIR=$(DEV_DIR)
 
 dev-push: dev-build ## Build and put this branch on dev.neon1.tech (dev: the dev release; others: a preview)
 	@$(MAKE) --no-print-directory bundle SITE_DIR=$(DEV_DIR)

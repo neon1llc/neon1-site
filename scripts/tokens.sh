@@ -14,6 +14,7 @@ MAP=(
   "ui:src/prefs.js:src/app/public/shared/ui/prefs.js"
   "ui:src/pairs.js:src/app/public/shared/ui/pairs.js"
   "ui:src/gear.js:src/app/public/shared/ui/gear.js"
+  "ui:src/theme-lint.mjs:scripts/theme-lint.mjs"
   "ui:src/settings.js:src/app/public/shared/ui/settings.js"
 )
 mode="${1:-check}"
