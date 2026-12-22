@@ -29,6 +29,8 @@ node neon1-brand.mjs one --art logo-horizontal --look sentinel --color sentinelg
 
 Bright's marks are layered: each part names a layer (inner, middle, outer, star), and a theme gives one color per layer (`layers` in `brand.json`: `bright-light`, `bright-night`, `bright-dusk`, `bright-matrix`). They also come in Bright's own single colors (`colors` on the mark) and as moving SVGs in `svg-animated/`, where a pulse runs out through the layers. The motion is CSS inside the file and runs only for viewers who allow motion; every PNG, PDF, and still SVG is the finished, fully lit logo. Bright's `favicon.svg` recolors each layer for dark mode.
 
+The name is lowercase "bright" in the logo, tab titles, the app's bar, menus and labels, and "Bright" only in formal running text (legal terms, the Knowledge Center, emails, help prose). The rule lives in `docs/DESIGN.md` under Wordmark.
+
 Each comes in every color in `brand.json` on transparent, and on each ground it reaches 3:1 contrast against, plus outlines and the Matrix glow. Formats are SVG, PNG at 2048, 1024, and 512, JPG on opaque grounds, and vector PDF on transparent. Each mark also gets a favicon folder: SVG that follows the browser's mode, ICO, tab PNGs with no ground, touch and app icons, and maskable icons.
 
 ## Email

@@ -86,6 +86,12 @@ Where it is branding, the "1" keeps the surrounding size and weight, so it stand
 
 Markup is `<span class="wm"><span class="ne">neon</span><span class="one">1</span></span>` (the bare `.ne` and `.one` pair also works inside an element that sets the look). The properties `--wm-ne`, `--wm-ne-w`, `--wm-one`, `--wm-one-w` hold the numbers (`:root` has the mono set, and Sentinel's `data-site-style` or `data-style` switches to the Figtree set). Where a branded mark's face does not follow the look, say so on the wrapper: `.wm-sans` or `.wm-mono`. Color, glow, size and letter spacing come from the surrounding element. `make behavior` measures every pair on the page (the "1" height against the mean of the n, e, o heights within 0.5px, and the stems within 12%, in Sentinel light and Matrix dark). Print (the PDFs) and email set the name in their own styles.
 
+### bright
+
+Bright's logo is Echo: "bright" drawn as three nested tracks per letter with a star over the i, and its app icon is the Echo b. Both come from `brand/` (`icon-bright-wordmark`, `icon-bright`); never set the name in a font to stand in for them.
+
+The name is lowercase "bright" wherever it brands or labels: the logo, tab titles (`<title>bright</title>`, `Lesson · bright`), the app bar, menus, nav items, and short labels. It is "Bright" only in formal running text: sentences in legal terms, the Knowledge Center, emails, and help prose ("Bright keeps your work private."). Never "BRIGHT", and never "Bright Learning" as a name.
+
 ## Links
 
 A link that stays in the product is underlined thinly at 55% of its color and takes the full color on hover and focus. A link that leaves (`a.ext`, `a.out`) is bold, never underlined, and ends in the northeast arrow. Same in every look and mode.
