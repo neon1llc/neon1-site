@@ -63,6 +63,7 @@ export function paintSign(size = 512, w = 0.62, h = 0.17) {
   const c = document.createElement("canvas");
   c.width = size; c.height = Math.round((size * h) / w);
   const g = c.getContext("2d"), s = size / w, W = c.width, H = c.height;
+  // Traces the plaque's outline, shrunk by inset on each side
   const path = (inset) => {
     g.beginPath();
     signOutline(w - inset * 2, h - inset * 2).forEach(([x, y], i) => g[i ? "lineTo" : "moveTo"](W / 2 + x * s, H / 2 - y * s));

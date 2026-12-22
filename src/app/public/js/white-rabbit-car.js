@@ -30,6 +30,7 @@ function flakes() {
   c.width = c.height = n;
   const g = c.getContext("2d"), img = g.createImageData(n, n);
   let seed = 29;
+  // Seeded random (Park-Miller), so the flakes are the same on every visit
   const r = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   for (let i = 0; i < n * n; i++) {
     const tilt = r() < 0.25 ? 0.5 : 0.08, x = (r() - 0.5) * tilt, y = (r() - 0.5) * tilt;
@@ -78,6 +79,7 @@ export function createCar({ scene, env, at, onSound = () => {} }) {
   const car = new T.Group(), shell = new T.Group();
   car.position.set(...at.p); car.rotation.y = at.turn; car.scale.setScalar(at.scale || 1);
   car.add(shell); scene.add(car);
+  // Casts and takes shadows
   const lit = (m) => { m.castShadow = m.receiveShadow = true; return m; };
 
   // Pearl black with sheen: dark metallic flake under a hard clear coat, so the sunlit room shows in it

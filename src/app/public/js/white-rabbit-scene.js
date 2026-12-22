@@ -395,6 +395,7 @@ async function picture(out) {
 // ceiling, and the bright window on the left wall, seen from beside the TV. Drawn once
 function environment(renderer) {
   const env = new T.Scene(), pm = new T.PMREMGenerator(renderer), stuff = [];
+  // One unlit, untoned piece of the map, placed and kept for disposal
   const part = (geo, color, p, r = [0, 0, 0], back = false) => {
     const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: new T.Color(...color), side: back ? T.BackSide : T.DoubleSide, toneMapped: false }));
     m.position.set(...p); m.rotation.set(...r); env.add(m); stuff.push(m);
@@ -414,6 +415,7 @@ function environment(renderer) {
 // the window's glow, so the clear coat stays black but draws a crisp line along the shoulder
 function outdoors(renderer) {
   const env = new T.Scene(), pm = new T.PMREMGenerator(renderer), stuff = [];
+  // One unlit, untoned piece of the map, seen from inside, placed and kept for disposal
   const part = (geo, color, p, r = [0, 0, 0]) => {
     const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: new T.Color(...color), side: T.BackSide, toneMapped: false }));
     m.position.set(...p); m.rotation.set(...r); env.add(m); stuff.push(m);

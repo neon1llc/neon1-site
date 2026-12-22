@@ -123,8 +123,11 @@ function fibres() {
 // the outline at growing insets, the middle filled from its center. Top only, since it lies on the floor
 function backing(w, d, h, rim, radius) {
   const A = w / 2, B = d / 2, M = 6, rings = 8, pos = [], uv = [], idx = [];
+  // Height at inset fraction u: the soft shoulder from the lip up to h
   const lift = (u) => 0.0015 + (h - 0.0015) * (1 - (1 - u) ** 2.4) * (0.5 - 0.5 * Math.cos(Math.min(1, u * 1.4) * Math.PI)) ** 0.25;
+  // Adds a vertex with its rug-wide UV and returns its index
   const vert = (x, y, z) => { pos.push(x, y, z); uv.push((x + A) / w, 1 - (z + B) / d); return pos.length / 3 - 1; };
+  // One rounded-rectangle outline at inset t and height y
   const ring = (t, y) => {
     const a = A - t, b = B - t, rr = Math.max(0, radius - t), out = [];
     for (const [sx, sz, a0] of [[1, 1, 0], [-1, 1, Math.PI / 2], [-1, -1, Math.PI], [1, -1, Math.PI * 1.5]]) {
@@ -180,6 +183,7 @@ function tufting() {
       hgt[y * n + x] = Math.pow(Math.sin(Math.PI * (u % 1)) * Math.sin(Math.PI * (v % 1)), 0.55);
     }
   }
+  // Height lookup that wraps at the edges, so the texture tiles
   const at = (x, y) => hgt[((y + n) % n) * n + ((x + n) % n)];
   const color = painted(n, n, (g) => {
     const img = g.createImageData(n, n);

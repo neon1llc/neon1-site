@@ -48,6 +48,7 @@ const SCENE = "/js/white-rabbit-scene.js", SOUND = "/js/white-rabbit-sound.js";
 // An earlier version saved a sound choice; there is no choice now, so the old key goes
 try { localStorage.removeItem("neon1.rabbit.sound"); } catch { /* storage blocked: nothing to clear */ }
 
+// Clamp and smoothstep between edges a and b
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
@@ -59,6 +60,7 @@ export function whiteRabbit({ rain, root }) {
   const grass = root.querySelector(".white-rabbit-grass");
   const menu = document.getElementById("menu");
   const pauseBtn = document.querySelector('[data-rain="pause"]');
+  // The landing's own layers, hidden while the scene covers them
   const page = () => document.querySelectorAll("header, .top, .awake, .rainctl");
   // The keyboard way in, and the line that says how to move (screen readers only); the way in shows only with this script
   const inBtn = document.getElementById("whiteRabbitIn");
@@ -249,14 +251,14 @@ export function whiteRabbit({ rain, root }) {
     s.compose().then(() => { if (current()) prepared = true; }).catch((e) => { if (current()) { why("drawing the scene's first frame failed", e); fallback(); } });
   }
 
-  // No WebGL, a failed import, a lost context, or reduced motion turned on mid-scene: the still card
-  // takes over from the same point. The scene loop stops at once and the scene is freed; a leave
-  // already under way (Esc, or the back button) carries on in the card
   // Says in the console why the still card is showing, so a browser that gets it unexpectedly can be checked in DevTools
   function why(reason, err) {
     console.info("[white rabbit] showing the still card: " + reason + (err ? " (" + (err.message || err) + ")" : ""));
   }
 
+  // No WebGL, a failed import, a lost context, or reduced motion turned on mid-scene: the still card
+  // takes over from the same point. The scene loop stops at once and the scene is freed; a leave
+  // already under way (Esc, or the back button) carries on in the card
   function fallback() {
     if (state === "idle" || mode === "card") return;
     if (state === "exiting") { drop(); return; } // the landing is already back; nothing to hand over

@@ -412,10 +412,12 @@ const shaderMat = (o) => new T.ShaderMaterial({ ...o,
   vertexShader: OFF_GLSL + planCam(o.vertexShader).replace(/vW = w\.xyz/g, "vW = w.xyz - OFF").replace(/viewMatrix \* vec4\(w, 1\.0\)/g, "viewMatrix * vec4(w + OFF, 1.0)"),
   fragmentShader: OFF_GLSL + planCam(o.fragmentShader) });
 
+// Builds the yard and lakefront (ground, grass, pond, fences, deck, trees) in one group; returns ready, update, and dispose
 export function createWorld({ scene, touch }) {
   const common = { uSunDir: { value: SUNDIR }, uHaze: { value: HAZE }, uSun: { value: 1 } };
   const timed = { uTime: { value: 0 }, uPhase: { value: 0 }, uWind: { value: 0 } };
   const group = new T.Group(), textures = [];
+  // Adds to the world's group; a seeded random keeps the layout the same on every visit
   const keep = (o) => { group.add(o); return o; };
   scene.add(group); group.position.copy(SHIFT);
   const rnd = (() => { let n = 7; return () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646; })();

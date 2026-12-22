@@ -109,6 +109,7 @@ const BEAM_FRAG = /* glsl */`
 // Sheets across the window at a few heights, and up it at a few widths, all in one draw
 function beams(win) {
   const pos = [], uv = [], index = [];
+  // One sheet of light from edge a-b at the window down along the light to the floor
   const sheet = (a, b, bar = -1) => {
     const k = pos.length / 3, a2 = a.clone().addScaledVector(LIGHT, -toFloor(a)), b2 = b.clone().addScaledVector(LIGHT, -toFloor(b));
     for (const [p, x, y] of [[a, 0, 0], [b, 1, 0], [b2, 1, 1], [a2, 0, 1]]) { pos.push(p.x, Math.max(p.y, 0.005), p.z); uv.push(x, y, bar); }
