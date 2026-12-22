@@ -408,7 +408,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* The sign-up row has two links, so it is not one target; its title is an ordinary in-site link */
 .way[data-signup] .way-t { grid-column: 1; width: fit-content; }
 .way[data-signup] .way-h a { font-weight: inherit; }
-@media (pointer: coarse) { .way[data-signup] .way-t { position: relative; } .way[data-signup] .way-t::after { content: ""; position: absolute; inset: -12px 0 -7px; } .way-h a { display: inline-block; padding-block: var(--sp-2); margin-block: calc(var(--sp-2) * -1); } }
+@media (pointer: coarse) { .way[data-signup] .way-t { position: relative; } .way[data-signup] .way-t::after { content: ""; position: absolute; inset: -12px 0 -7px; } .way-h a { display: inline-block; padding-block: calc((44px - 1lh) / 2); margin-block: calc((1lh - 44px) / 2); } }
 
 /* ---- Engagement fit: where, when, what size, and the first call, one fact to a line ---- */
 .fit { margin: 0; display: grid; align-content: start; border-top: 1px solid rgb(var(--ink-rgb) / .12); }
@@ -576,6 +576,8 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .shots-dot { box-sizing: content-box; width: 8px; height: 8px; padding: 0; border: 8px solid transparent; border-radius: 50%; background: rgb(var(--ink-rgb) / .45); background-clip: padding-box; cursor: pointer; touch-action: manipulation;
   transition: width var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
 .shots-dot[aria-current="true"] { width: 24px; border-radius: 12px; background-color: var(--brand); }
+/* On touch, every dot row takes the phone controls' 44px target (below): the hit area grows into the row's margins, the line stays where it was */
+@media (pointer: coarse) { .shots-dot { border-block-width: 18px; margin-block: -10px; } .shots-dot[aria-current="true"] { border-radius: 12px / 22px; } }
 .shots-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The large view: the same five screens across the whole page over the case studies' scrim. One screen per page of a snapping row;
    each screen is its own scroll box, so a zoomed one pans by scrolling and only an unzoomed one hands a swipe to the row.
