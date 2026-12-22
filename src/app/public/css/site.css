@@ -739,7 +739,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
    in the mono labels' style, so a screen reader still hears an ordered list */
 .steps { counter-reset: step; list-style: none; display: grid; gap: var(--sp-4); margin: 0 0 var(--sp-6); padding: 0; }
 .step { counter-increment: step; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-3); align-content: start; align-items: baseline; padding-top: var(--sp-3); border-top: 1px solid rgb(var(--ink-rgb) / .12); }
-.step::before { content: counter(step); font: 500 var(--fs-xs)/1 var(--mono); color: var(--glow); }
+.step::before { content: counter(step); font: 500 var(--fs-xs)/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--glow); } /* Sentinel's face has proportional figures: equal-width numbers keep the three steps' words on one edge */
 :root[data-site-theme="matrix"] .step::before { color: var(--muted-ink); }
 .step h3 { margin: 0 0 var(--sp-1); font-size: var(--fs-lg); line-height: 1.35; }
 .step p { grid-column: 2; margin: 0; color: var(--muted); font-size: var(--fs-md); line-height: 1.6; }
