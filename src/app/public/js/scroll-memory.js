@@ -13,6 +13,7 @@
   history.scrollRestoration = "manual";
 
   const root = document.documentElement;
+  // Scrollable height (never zero) and a guard that accepts only a saved spot with a numeric y
   const room = () => Math.max(1, root.scrollHeight - innerHeight);
   const valid = (m) => (m && typeof m.y === "number" ? m : null);
   // The entry in hand. Kept here, not read from history.state when saving, because Safari already points history.state at the

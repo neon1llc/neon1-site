@@ -8,6 +8,7 @@
  * the challenge couldn't be had (the server then refuses the send, and the form says so as for any failed send) */
 export function startGate(form) {
   let pending;
+  // Fetches a challenge, solves it, and holds the answer until the person-speed delay has passed
   const start = async () => {
     try {
       const r = await fetch(`/1NEON/api/form-gate/${form}`, { credentials: "same-origin" });

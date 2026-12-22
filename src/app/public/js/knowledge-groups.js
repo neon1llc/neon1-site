@@ -24,6 +24,7 @@ if (bar) {
     return h && h.firstChild ? h.firstChild.textContent.trim() : "";
   };
 
+  // Marks the bar stuck, the shelf in view, and the names on the bar
   const update = () => {
     queued = false;
     // Stuck once it has reached its place under the site's bar

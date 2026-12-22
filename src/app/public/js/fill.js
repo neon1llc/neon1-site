@@ -20,6 +20,7 @@ const sheet = document.querySelector(".kc-sheet[data-fill]");
 const body = sheet?.querySelector(":scope > .doc");
 const actions = document.querySelector(".kc-actions");
 
+// Element builder: properties assigned, children appended
 const make = (tag, props = {}, kids = []) => {
   const el = Object.assign(document.createElement(tag), props);
   for (const k of kids) el.append(k);

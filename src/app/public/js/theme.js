@@ -253,6 +253,7 @@
 (() => {
   if (typeof history === "undefined" || !history.pushState) return; // not a browser page (the preference tests)
   const KEY = "n1.entries";
+  // A new short entry id, and a state carrying one (an existing id is kept)
   const fresh = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const withId = (state, id) => (state && typeof state === "object" ? (state.eid ? state : { ...state, eid: id }) : { eid: id });
   const push = history.pushState.bind(history), replace = history.replaceState.bind(history);

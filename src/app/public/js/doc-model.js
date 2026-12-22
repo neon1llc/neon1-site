@@ -6,6 +6,7 @@
 
 import { Node, Extension, mergeAttributes, StarterKit, TableKit, TaskList, TaskItem, Placeholder, TextSelection, Plugin, PluginKey, Decoration, DecorationSet } from "./vendor/tiptap-3.35.2.min.js";
 
+// Element builder: properties assigned, children appended
 const make = (tag, props = {}, kids = []) => {
   const el = Object.assign(document.createElement(tag), props);
   for (const k of kids) el.append(k);
@@ -54,11 +55,13 @@ const isEmpty = (nodes) => !(nodes ?? []).some((n) => textOf(n).trim() || (n.con
 // A name used more than once is numbered in order
 function places(doc) {
   const seen = new Map(), out = new Map();
+  // Records a place under its normalized name, numbering repeats in order
   const add = (name, at) => {
     const key = name.replace(/\s+/g, " ").trim().toLowerCase(), n = (seen.get(key) ?? 0) + 1;
     seen.set(key, n);
     out.set(`${key} ${n}`, { name: name.trim(), ...at });
   };
+  // Walks the document tree, carrying the nearby words, the signing party, and the table cell down to each place
   const walk = (n, around, party, cell = "") => {
     const kids = n.content ?? [];
     if (n.type === "sign") party = textOf(kids[0] ?? {});
@@ -385,6 +388,7 @@ const FocusedAnswer = Extension.create({
   })],
 });
 
+// The editor's extensions: headings 2-4, links that don't open on click, fixed tables, tasks, placeholders, and the document's own nodes (fields, blanks, signing blocks)
 export const extensions = () => [
   StarterKit.configure({ heading: { levels: [2, 3, 4] }, codeBlock: false, link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: null } } }),
   TableKit.configure({ table: { resizable: false, renderWrapper: false, View: null } }),

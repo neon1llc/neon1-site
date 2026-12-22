@@ -25,6 +25,7 @@
   const note = document.createElement("p");
   note.className = "kc-viewing";
   note.setAttribute("role", "status");
+  // Shows a status note above the sheet
   const say = (text) => { note.textContent = text; wrap.before(note); };
   // On a slow connection the page says what it's waiting for
   const slow = setTimeout(() => say("Getting this page ready to write on"), 4000);

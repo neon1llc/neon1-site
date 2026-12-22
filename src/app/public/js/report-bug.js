@@ -109,6 +109,7 @@ if (form) {
   }
   const size = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
+  // Redraws the picked screenshots (preview, name, size, Remove) and marks the picker full at the limit
   function drawList() {
     list.replaceChildren(...picked.map((p, i) => {
       const li = document.createElement("li");

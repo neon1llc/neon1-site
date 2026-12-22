@@ -39,10 +39,10 @@ const topIn = (el, sheet) => {
   return y;
 };
 
-// The pushes that keep every block off a page boundary: [[element, px], ...]
 // The pushes in place now, read from the page itself, since the editor redraws its blocks
 const current = (sheet) => new Map([...sheet.querySelectorAll(".kc-push")].map((el) => [el, parseFloat(el.style.getPropertyValue("--push")) || 0]));
 
+// The pushes that keep every block off a page boundary: [[element, px], ...]
 function plan(sheet, gap, now, skip = new Set()) {
   const pitch = PAGE.h + gap;
   const list = units(sheet);
@@ -148,8 +148,7 @@ function drawPages(sheet, count, gap) {
   sheet.style.height = `${count * (PAGE.h + gap) - gap}px`;
 }
 
-// Lays a sheet out as pages. move(pushes) applies the pushes (a Map of element to px) and returns nothing; the
-// default sets a class and --push on the element, which knowledge/sheet.css turns into space above it
+// The default move: a class and --push on each pushed element, which knowledge/sheet.css turns into space above it
 const moveByClass = (sheet) => (pushes) => {
   for (const el of sheet.querySelectorAll(".kc-push")) if (!pushes.has(el)) { el.classList.remove("kc-push"); el.style.removeProperty("--push"); }
   for (const [el, px] of pushes) { el.classList.add("kc-push"); el.style.setProperty("--push", `${px}px`); }
@@ -158,6 +157,7 @@ const moveByClass = (sheet) => (pushes) => {
 // The narrowest frame that shows pages: under it their smallest text would be drawn at under 6px
 const PAGES_FROM = 600;
 
+// Lays a sheet out as pages. move(pushes) applies the pushes (a Map of element to px) and returns nothing
 export function paginate(sheet, { move, gap = sheet.closest(".kc-printing") ? 0 : GAP } = {}) {
   const apply = move ?? moveByClass(sheet);
   const flow = !sheet.closest(".kc-printing") && sheet.parentElement.clientWidth < PAGES_FROM;

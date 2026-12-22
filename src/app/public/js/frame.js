@@ -5,6 +5,7 @@ import("/shared/pause-banner.mjs").then((m) => m.showPauseBanner()).catch(() => 
 // Old landing addresses (2026-12-18): about became a page, and work and writing became craft and articles
 {
   const MOVED = { "#why": "/knowledge/company/about/", "#work": "#craft", "#writing": "#articles" };
+  // Old home-page anchors go to where their sections moved
   const follow = () => { const to = location.pathname === "/" && MOVED[location.hash]; if (to) location.replace(to); };
   follow();
   addEventListener("hashchange", follow);

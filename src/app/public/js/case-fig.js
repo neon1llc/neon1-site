@@ -3,6 +3,7 @@
 // ring closes around them. The markup is always the finished figure, so without this script or with less motion it is simply complete.
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+// Figures jump to their end state under reduced motion or with the site's motion off
 const still = () => reduce.matches || document.documentElement.dataset.motion === "off";
 const INOUT = "cubic-bezier(.65, 0, .35, 1)", SPRING = "cubic-bezier(.1, .8, .2, 1)"; // SPRING: quick at first, then slower, like a spring near its limit
 const DASH = 14;
@@ -89,6 +90,7 @@ function finish(fig) {
   fig.dataset.fig = "in";
 }
 
+// Plays a figure's gather or merge once; a figure with neither just shows its end state
 async function play(fig) {
   const run = fig.querySelector(".fig-ring") ? gather : fig.dataset.merge !== undefined ? merge : null;
   if (!run) { fig.dataset.fig = "in"; return; }
