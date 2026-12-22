@@ -29,6 +29,8 @@ function initialize() {
   let busy = false;
   let renewals = 0;
   let pending = new Set();
+  let queue = [];
+  let flushTimer;
   let stopObservers = () => {};
   let choice = readChoice();
 
@@ -150,6 +152,9 @@ function initialize() {
     active = false;
     capabilities = {};
     clearTimeout(expiryTimer);
+    clearTimeout(flushTimer);
+    flushTimer = undefined;
+    queue = [];
     stopObservers();
     stopObservers = () => {};
     for (const controller of pending) controller.abort();
@@ -270,23 +275,34 @@ function initialize() {
     await renew();
   }
 
-  // Sends one event if its category is allowed and the session is live
+  // Queues one event if its category is allowed and the session is live; events leave in batches of up to 20
   function emit(type, details = {}) {
     const capability = { page_view: "pageViews", action: "actions", section_time: "sectionTime", scroll: "scrollMilestones" }[type];
     if (!active || !capabilities[capability] || Date.now() >= expiresAt) return;
+    queue.push({ id: crypto.randomUUID(), type, route, ...details });
+    if (queue.length >= 20) flush();
+    else if (!flushTimer) flushTimer = setTimeout(flush, 2000);
+  }
+
+  // Sends what is queued in one request
+  function flush() {
+    clearTimeout(flushTimer);
+    flushTimer = undefined;
+    if (!active || !queue.length) { queue = []; return; }
+    const batch = queue.splice(0, 20);
     const controller = new AbortController();
     pending.add(controller);
-    const event = { id: crypto.randomUUID(), type, route, ...details };
-    void request("events", "POST", [event], controller.signal).then(() => {})
+    void request("events", "POST", batch, controller.signal).then(() => {})
       .catch(error => {
         // A server pause or expired receipt also stops local instrumentation.
-        // A busy gateway also answers 503, which only drops that one event
+        // A busy gateway also answers 503, which only drops that batch
         if (active && ([401, 403].includes(error.status) || error.code === "collection_off")) {
           stop();
           if (error.status === 401) void renew();
         }
       })
       .finally(() => pending.delete(controller));
+    if (queue.length) flush();
   }
 
   // Listens only for the allowed categories and returns all listeners through stopObservers
@@ -395,5 +411,8 @@ function initialize() {
     choice = readChoice();
     void restore();
   });
+  // Leaving or hiding the page sends what is queued, after the section timer has added its last event
+  window.addEventListener("pagehide", () => queueMicrotask(flush));
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") queueMicrotask(flush); });
   void restore();
 }
