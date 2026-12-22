@@ -44,7 +44,7 @@ function initialize() {
   banner.hidden = true;
   banner.setAttribute("aria-label", "Visit counting");
   banner.innerHTML =
-    '<p>neon1.tech counts visits to its public pages with its own counter, never what you type. <a href="/knowledge/policies/cookies/">Cookie notice</a></p>' +
+    '<p>neon1.tech counts visits to its public pages with its own counter, never what you type. Counting is on unless you choose No in Settings. <a href="/knowledge/policies/cookies/">Cookie notice</a></p>' +
     '<div class="amplify-buttons"><button type="button" class="btn" data-ok>OK</button><button type="button" class="btn" data-settings aria-haspopup="dialog">' + gear + 'Settings</button></div>';
   // Settings: one Yes or No per counted kind of data
   const dialog = document.createElement("dialog");
