@@ -13,6 +13,13 @@ const drawIn = (stops, serial) => {
     s.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !still()) play(s); });
     s.addEventListener("focusin", () => { if (!still() && s.matches(":has(:focus-visible)")) play(s); });
   });
+  // A service card on the phone wheel or list is played by js/svc-motion.js, which sends these: play, reset (hidden until played), show (plain)
+  stops.forEach((s) => {
+    s.addEventListener("svc:play", () => { if (!still()) play(s); });
+    s.addEventListener("svc:reset", () => { if (still()) return; s.classList.remove("draw", "done"); s.classList.add("wait"); });
+    s.addEventListener("svc:show", () => s.classList.remove("wait", "draw"));
+  });
+  if (!still()) stops.forEach((s) => { if (s.closest("[data-svc-live]")) s.classList.add("wait"); }); // the wheel's cards start plain-hidden; it draws them
   if (still() || stops[0].getBoundingClientRect().top < innerHeight) return;
   stops.forEach((s) => s.classList.add("wait"));
   // The block's own fade-in (views.js) runs about 450ms after it shows, so the drawing starts after it
@@ -33,6 +40,7 @@ const drawIn = (stops, serial) => {
   const seen = new IntersectionObserver((hits) => hits.forEach((h) => {
     if (!h.isIntersecting) return;
     seen.unobserve(h.target);
+    if (h.target.closest("[data-svc-live]")) return; // the wheel plays its own
     setTimeout(() => { if (!serial) { play(h.target); return; } queue.push(h.target); if (!busy) next(); }, 450);
   }), { threshold: 0.4 });
   stops.forEach((s) => seen.observe(s));

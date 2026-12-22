@@ -56,6 +56,34 @@ function wheel(grid, cards) {
     if (r - l > 0) { row.style.setProperty("--shutter-w", (r - l).toFixed(2) + "px"); row.style.setProperty("--shutter-x", (l - g.left).toFixed(2) + "px"); }
   };
 
+  // The drawings on each card (js/start.js plays them on these events). On the wheel a card draws once it has stayed in front for 0.2 s, so a fast spin
+  // draws nothing; unrolled, the cards draw top to bottom as they come into view; the wheel closing hides them all again
+  const fire = (card, type) => card.dispatchEvent(new CustomEvent("svc:" + type));
+  const hide = () => cards.forEach((c) => fire(c, "reset"));
+  const played = new Set();
+  let front = -2, dwell = 0, onScreen = false, io = null, pend = [], free = 0;
+  const watch = () => {
+    if (mode !== "wheel") return;
+    let f = 0;
+    cards.forEach((_, i) => { if (Math.abs(at(i)) < Math.abs(at(f))) f = i; });
+    if (Math.abs(speed) > 25) f = -2; // a card passing in a spin does not count as stopping in front
+    if (f === front) return;
+    front = f; clearTimeout(dwell);
+    if (f < 0 || played.has(f) || !onScreen) return;
+    dwell = setTimeout(() => { if (mode === "wheel" && front === f && onScreen) { played.add(f); fire(cards[f], "play"); } }, 200);
+  };
+  const quiet = () => { clearTimeout(dwell); front = -2; io?.disconnect(); io = null; pend = []; };
+  new IntersectionObserver((h) => { onScreen = h[h.length - 1].isIntersecting; front = -2; watch(); }, { threshold: 0.3 }).observe(grid);
+  // The list: each card plays as 40% of it shows, in order from the top, a beat apart
+  const flush = () => {
+    pend.sort((a, b) => a - b);
+    for (const i of pend.splice(0)) { const now = performance.now(), t = Math.max(now, free); free = t + 140; setTimeout(() => { if (mode === "list") fire(cards[i], "play"); }, t - now); }
+  };
+  const sequence = () => {
+    io = new IntersectionObserver((hits) => { for (const h of hits) if (h.isIntersecting) { io.unobserve(h.target); pend.push(cards.indexOf(h.target)); } flush(); }, { threshold: 0.4 });
+    cards.forEach((c) => io.observe(c));
+  };
+
   // Where a card sits on the drum at an angle from the front: down the face, leaning back, smaller and dimmer
   const pose = (deg) => {
     const c = Math.cos(deg * RAD);
@@ -73,7 +101,7 @@ function wheel(grid, cards) {
       card.style.visibility = p.o < 0.01 ? "hidden" : "";
       card.style.zIndex = String(Math.round(100 * Math.cos(d * RAD)));
     });
-    narrow();
+    narrow(); watch();
   };
   const clear = () => cards.forEach((c) => { for (const k of ["transform", "opacity", "visibility", "zIndex"]) c.style[k] = ""; });
 
@@ -138,6 +166,7 @@ function wheel(grid, cards) {
   // the belt out over its top, last service first, until the first service hangs at the top under the bar
   async function unroll() {
     mode = "busy"; halt(); dragged = false; hands = false;
+    quiet(); hide(); played.clear();
     label(true); // the state is the list from the tap; the motion follows on its own
     grid.setAttribute("data-svc-busy", "");
     const end = (n - 1) * step, from = angle, to = end + Math.floor((from - end) / 360 + 1e-6) * 360, by = from - to;
@@ -152,12 +181,14 @@ function wheel(grid, cards) {
     clear(); grid.style.height = ""; grid.removeAttribute("data-svc-busy");
     row.removeAttribute("data-ease");
     mode = "list"; point(90); label();
+    sequence();
   }
 
   // Rolling up: the same belt in reverse, first service first, faster as it winds, while the page returns to the heading; the drum's
   // speed when the last card is on carries it once round to a stop on the first service
   async function rollUp() {
     mode = "busy"; hands = false;
+    quiet(); hide();
     label(false);
     const list = lay(), m0 = list.cards[0].mid, y0 = scrollY, y1 = Math.max(0, y0 + section.getBoundingClientRect().top - barH());
     shutter(false);
@@ -166,7 +197,7 @@ function wheel(grid, cards) {
     clear(); grid.style.height = ""; grid.removeAttribute("data-svc-busy");
     grid.setAttribute("data-svc-live", "wheel");
     mode = "wheel"; point(270); label();
-    angle = (n - 1) * step; draw();
+    angle = (n - 1) * step; speed = V; front = -2; draw();
     spin(V, 720, (720 - angle) / V);
   }
 
@@ -214,10 +245,10 @@ function wheel(grid, cards) {
   const fit = () => {
     const want = phone.matches && !calm() && (innerWidth === wide && H ? H >= 300 : innerHeight * 0.5 >= 300);
     if (mode === "busy") return;
-    if (want && mode === "off") { size(); grid.after(row); grid.setAttribute("data-svc-live", "wheel"); mode = "wheel"; angle = 0; point(270); label(); draw(); aim(); }
+    if (want && mode === "off") { size(); grid.after(row); grid.setAttribute("data-svc-live", "wheel"); mode = "wheel"; angle = 0; point(270); label(); hide(); draw(); aim(); }
     else if (want && mode === "wheel") { size(); draw(); }
     else if (want) size();
-    else if (mode !== "off") { halt(); clear(); grid.removeAttribute("data-svc-live"); grid.style.height = ""; row.remove(); row.removeAttribute("data-wide"); row.removeAttribute("data-ease"); mode = "off"; }
+    else if (mode !== "off") { halt(); quiet(); cards.forEach((c) => fire(c, "show")); clear(); grid.removeAttribute("data-svc-live"); grid.style.height = ""; row.remove(); row.removeAttribute("data-wide"); row.removeAttribute("data-ease"); mode = "off"; }
   };
   fit();
   document.fonts?.ready.then(narrow);
