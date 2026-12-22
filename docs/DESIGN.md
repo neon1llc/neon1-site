@@ -34,7 +34,7 @@ Every text size is a step. Steps are rem, so a person's own text-size setting sc
 | `--fs-2xl` | 24 | headings |
 | `--fs-3xl` | 32 | display |
 
-Two rules. Helper, caption, and meta text never exceed 13. A card or section title is never below 15. The landing's headline sizes are fluid `clamp()` values and are the only sizes outside the scale. `scripts/scale.test.cjs` (run by `make logic`) fails on any other size written as a number.
+Two rules. Helper, caption, and meta text never exceed 13. A card or section title is never below 15. Display titles are fluid `clamp()` values and the only sizes outside the scale: the landing's headline and view titles, and the page titles of the Knowledge Center, blog, report-a-bug, and feedback pages. The Knowledge Center's form and template sheets are pages of paper and set their own point sizes (`css/fill.css` and the generated `knowledge/sheet.css`). `scripts/scale.test.cjs` (run by `make logic`) fails on any other size written as a number.
 
 ## Spacing scale
 
