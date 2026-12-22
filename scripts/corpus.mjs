@@ -89,6 +89,7 @@ function caseCard(c) {
   return [
     `        <article class="case reveal-on${fig ? " has-fig" : ""}" id="case-${d.key}">`,
     `          <p class="idx">${esc(`${d.client} · ${d.area}`)}</p>`,
+    ...(CASE_ART[d.key] ? [`          <svg class="svc-art" viewBox="0 0 96 56" aria-hidden="true" focusable="false">${CASE_ART[d.key]}</svg>`] : []),
     `          <h3>${esc(c.title)}</h3>`,
     ...(role ? [`          <p class="role">${esc(role)}</p>`] : []),
     ...(fig ? [`          ${fig}`] : []),
@@ -113,6 +114,12 @@ const SVC_ART = {
   networks: '<rect class="have" x="38" y="2" width="20" height="12" rx="3"/><path class="have" d="M48 14V22M14 22H82M14 22V30M48 22V30M82 22V30"/><rect class="have" x="6" y="34" width="16" height="12" rx="3"/><rect class="have" x="40" y="34" width="16" height="12" rx="3"/><rect class="have" x="74" y="34" width="16" height="12" rx="3"/><rect class="add thin" x="1" y="28" width="26" height="24" rx="5" pathLength="1"/><rect class="add thin mid" x="35" y="28" width="26" height="24" rx="5" pathLength="1"/><rect class="add thin late" x="69" y="28" width="26" height="24" rx="5" pathLength="1"/>',
   security: '<rect class="have" x="28" y="14" width="40" height="28" rx="4"/><path class="have" d="M35 22H61M35 28H55M35 34H58"/><rect class="add" x="18" y="4" width="60" height="48" rx="10" pathLength="1"/><circle class="add fill late" cx="78" cy="44" r="8" pathLength="1"/><path class="add thin late" d="M74.5 44L77 46.5L81.5 41.5" pathLength="1"/>',
   support: '<rect class="have" x="8" y="10" width="44" height="30" rx="3"/><path class="have" d="M2 46H58"/><rect class="have" x="66" y="12" width="20" height="34" rx="4"/><path class="have" d="M73 41H79"/><circle class="add fill mid" cx="52" cy="40" r="10" pathLength="1"/><path class="add late" d="M47.5 40L50.8 43.3L56.5 37" pathLength="1"/>',
+}
+const CASE_ART = {
+  accounting: '<rect class="have" x="2" y="12" width="30" height="38" rx="3"/><rect class="have" x="12" y="5" width="30" height="38" rx="3"/><path class="have" d="M18 15H36M18 22H36M18 29H28"/><circle class="add fill mid" cx="68" cy="25" r="14" pathLength="1"/><path class="add" d="M78 35L91 49" pathLength="1"/><path class="add thin late" d="M61 25L66 30L75 20" pathLength="1"/>',
+  dermatology: '<rect class="have dash" x="2" y="6" width="28" height="12" rx="3"/><rect class="have dash" x="2" y="22" width="28" height="12" rx="3"/><rect class="have dash" x="2" y="38" width="28" height="12" rx="3"/><path class="add thin" d="M36 28H52M48.5 24.5L52 28L48.5 31.5" pathLength="1"/><rect class="add fill mid" x="58" y="4" width="36" height="48" rx="5" pathLength="1"/><path class="add thin late" d="M65 16H87M65 24H87M65 32H79" pathLength="1"/><path class="add thin late" d="M80 42L83 45L89 38" pathLength="1"/>',
+  business: '<rect class="have" x="2" y="4" width="26" height="12" rx="3"/><rect class="have" x="2" y="22" width="26" height="12" rx="3"/><rect class="have" x="2" y="40" width="26" height="12" rx="3"/><path class="add thin" d="M28 10H38Q44 10 44 17V23Q44 28 50 28" pathLength="1"/><path class="add thin mid" d="M28 28H50" pathLength="1"/><path class="add thin late" d="M28 46H38Q44 46 44 39V33Q44 28 50 28" pathLength="1"/><rect class="add fill mid" x="56" y="10" width="38" height="36" rx="4" pathLength="1"/><path class="add thin late" d="M63 20H87M63 28H80M63 36H84" pathLength="1"/>',
+  migration: '<rect class="have dash" x="2" y="6" width="28" height="18" rx="3"/><path class="have" d="M8 15H14"/><rect class="have dash" x="2" y="32" width="28" height="18" rx="3"/><path class="have" d="M8 41H14"/><path class="add thin" d="M36 28H52M48.5 24.5L52 28L48.5 31.5" pathLength="1"/><path class="add fill mid" d="M64 42H86Q93 42 93 34Q93 27 85 27Q84 17 75 17Q66 17 65 27Q58 28 58 35Q58 42 64 42Z" pathLength="1"/><path class="add thin late" d="M69 33L74 38L84 28" pathLength="1"/>',
 }
 function serviceCard(s) {
   const d = s.data, id = `service-${d.card_key}`, title = esc(d.card_title || d.title)

@@ -166,6 +166,8 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 .case > .stat b { color: var(--brand); font-weight: 600; }
 /* The opened panel clones the stat line from the card, so it stays in the markup and only the card's copy goes */
 .case.has-fig > .stat { display: none; }
+/* A case's drawing shows only in its opened panel, where js/cases.js copies it above the title; the card has its figure */
+.case > .svc-art { display: none; }
 
 /* Where the browser can share the cards' rows, the two cards of a row align their figures, titles, roles, and needs; otherwise each is its own column */
 @supports (grid-template-rows: subgrid) {
