@@ -12,14 +12,21 @@ function page(values = {}, options = {}) {
   const storage = new Map(Object.entries(options.fresh || options.blocked ? values : { 'neon1.style': 'matrix', ...values })), listeners = {}, pending = [];
   // A stand-in button that records attributes and its listener
   const button = () => ({ attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(k, fn) { this[k] = fn; } });
-  const mode = button(), family = button();
-  // The footer's two buttons for the family (data-look)
-  const looks = [{ ...button(), dataset: { look: 'sentinel' } }, { ...button(), dataset: { look: 'matrix' } }];
+  const mode = button();
+  // The settings dialog's theme choice: it writes the shared record, then announces it with n1:prefs, as <n1-settings> does
+  const family = { click() {
+    const next = storage.get('neon1.style') === 'matrix' ? 'sentinel' : 'matrix';
+    const m = storage.get('neon1.mode') || (root.dataset.siteTheme === 'matrix' ? 'dark' : 'light');
+    document.cookie = `n1_look=${next}.${m}.100.f; Path=/`;
+    storage.set('neon1.prefs', JSON.stringify({ theme: next, mode: m, scale: 100, motion: 'full' })); storage.set('neon1.style', next);
+    (bus['n1:prefs'] || []).forEach((fn) => fn({ type: 'n1:prefs' })); if (listeners['n1:prefs']) listeners['n1:prefs']({ type: 'n1:prefs' });
+  } };
+  const looks = [];
   const bus = {};
   const links = [];
   const root = { dataset: { ...options.dataset }, classList: { add() {}, remove() {} } };
   const document = { documentElement: root, readyState: 'complete', querySelector: () => null,
-    querySelectorAll: (s) => s.includes(':not') ? [mode] : s === '.style-sw' ? [family] : s === '[data-look]' ? looks : [],
+    querySelectorAll: (s) => s === '.theme-sw' || s.includes(':not') ? [mode] : s === '[data-look]' ? looks : [],
     getElementById: () => null, dispatchEvent(e) { (bus[e.type] || []).forEach((fn) => fn(e)); }, createElement: () => ({}), visibilityState: 'visible',
     addEventListener: (k, fn) => { listeners['doc:' + k] = fn; (bus[k] ||= []).push(fn); },
     head: options.dataset ? { appendChild: (link) => links.push(link) } : undefined };
@@ -91,10 +98,10 @@ test('other tabs and Back restore both axes', () => {
 
 test('readable storage with rejected writes retains the current page choice', () => {
   const p = page({ 'neon1.mode': 'light' }, { readOnly: true });
-  p.mode.click(); p.family.click();
-  assert.equal(p.root.dataset.siteLook, 'desert-of-the-real');
   p.mode.click();
-  assert.equal(p.root.dataset.siteLook, 'providence');
+  assert.equal(p.root.dataset.siteLook, 'plugged');
+  p.mode.click();
+  assert.equal(p.root.dataset.siteLook, 'awake');
 });
 
 // The landing's Matrix-only hints (rain and rabbit modules, the Matrix font) are added only for a Matrix visitor

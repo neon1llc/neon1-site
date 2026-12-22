@@ -226,53 +226,18 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .theme-knob { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: rgb(var(--brand-rgb) / .12);
   transition: transform var(--t-base) var(--ease-open); }
 /* The knob and icons follow the root's look, which the head script sets before the first paint, so a switch never slides on load.
-   aria-checked (js/theme.js) says the same thing to assistive tech. On: dark mode, or sentinel for the style switch */
-:is(:root[data-site-theme="matrix"] .theme-sw:not(.style-sw), :root[data-site-style="sentinel"] .style-sw) .theme-knob { transform: translateX(24px); }
-:is(:root[data-site-theme="awake"] .theme-sw:not(.style-sw), :root[data-site-style="matrix"] .style-sw) .theme-sun,
-:is(:root[data-site-theme="matrix"] .theme-sw:not(.style-sw), :root[data-site-style="sentinel"] .style-sw) .theme-moon { color: var(--brand); }
-:is(:root[data-site-theme="awake"] .theme-sw:not(.style-sw), :root[data-site-style="matrix"] .style-sw) .theme-moon,
-:is(:root[data-site-theme="matrix"] .theme-sw:not(.style-sw), :root[data-site-style="sentinel"] .style-sw) .theme-sun { opacity: .78; }
+   aria-checked (js/theme.js) says the same thing to assistive tech. On: dark mode */
+:root[data-site-theme="matrix"] .theme-sw .theme-knob { transform: translateX(24px); }
+:root[data-site-theme="awake"] .theme-sw .theme-sun,
+:root[data-site-theme="matrix"] .theme-sw .theme-moon { color: var(--brand); }
+:root[data-site-theme="awake"] .theme-sw .theme-moon,
+:root[data-site-theme="matrix"] .theme-sw .theme-sun { opacity: .78; }
 .n1-bar.light .theme-sw:focus-visible { outline-color: var(--brand); }
-.n1-bar:not(.light) .theme-sw { opacity: 0; visibility: hidden; pointer-events: none; }
+/* Over the dark bar (the rain, the dark themes) the mode switch is clear glass, like the bar's other items there */
+.n1-bar:not(.light) .theme-sw { background: rgb(var(--void-rgb) / .4); color: #84a98c; --brand: var(--neon); --brand-rgb: 108 255 168; --ctl-line: rgb(var(--neon-rgb) / .4); }
 :root:not([data-site-theme]) .theme-sw { display: none; }
 :root:not([data-site-theme]) .menu-btn { margin-left: auto; }
 @media (forced-colors: active) { .theme-knob { border: 1px solid ButtonText; } .theme-sw svg { color: ButtonText; opacity: 1; } }
-
-/* ---- Style switch: matrix (the rain, the neon) or sentinel (plain), on the landing's first screen only ----
-   The same control as the theme switch (stripes for the rain on the left, a briefcase for sentinel on the right), in the very place
-   the theme switch takes once the page scrolls: it overlays the theme switch's box (a negative margin of its width plus the bar's gap; the same
-   absolute spot in the wide margin), shows while the bar carries [data-top] (js/page.js), and the theme switch steps aside meanwhile.
-   Over the rain it is clear glass in the neon, like the bar's other items there. Its pick wins on every page (css/sentinel.css) */
-.theme-sw.style-sw { margin-left: calc(-52px - var(--sp-4)); } /* its own width plus the bar gap */
-@media (min-width: 1320px) { .theme-sw.style-sw { margin: 0; } }
-.n1-bar:not([data-top]) .style-sw { display: none; }
-.n1-bar[data-top] .theme-sw:not(.style-sw) { opacity: 0; visibility: hidden; pointer-events: none; }
-.n1-bar:not(.light) .theme-sw.style-sw { opacity: 1; visibility: visible; pointer-events: auto; background: rgb(var(--void-rgb) / .4); color: #84a98c;
-  --brand: var(--neon); --brand-rgb: 108 255 168; --ctl-line: rgb(var(--neon-rgb) / .4); }
-.style-sw .sentinel-case { fill: none; stroke: currentColor; stroke-width: 1.8; }
-/* Sentinel: the landing's first screen offers the style switch alone, in the light/dark switch's own slot (that switch is hidden there, as
-   in Matrix, and returns once the page scrolls on; it is also in the footer's choice). The style switch takes no room in the row (its
-   width is given back with a negative margin and it is drawn over that slot), so no other box in the bar moves on the landing, hidden
-   or shown. It hides in place once the page moves on to the next section (js/page.js sets [data-top]). Below 370px, where the row
-   has no room for it, it leaves the bar; the footer has the same choice */
-:root[data-site-style="sentinel"] .n1-bar :is(.theme-sw:not(.style-sw), .menu-btn) { order: 1; }
-:root[data-site-style="sentinel"] .n1-bar .theme-sw.style-sw { order: 0; margin: 0 calc(-52px - var(--sp-4)) 0 0; transform: translateX(12px); }
-/* Desktop, 1041px up: the style switch sits in the slot the light/dark switch has on every page (in the row after 1NEON, or in the wide
-   margin from 1320px); when it leaves, the light/dark switch fades in there */
-@media (min-width: 1041px) {
-  :root[data-site-style="sentinel"] .n1-bar .theme-sw:not(.style-sw) { transition: opacity var(--t-base) var(--ease), visibility var(--t-base), border-color var(--t-fast) var(--ease), transform var(--t-base) var(--ease); }
-  :root[data-site-style="sentinel"] .n1-bar .theme-sw.style-sw { margin: 0 calc(-52px - var(--sp-4)) 0 0; transform: translate(12px, 0); }
-}
-@media (min-width: 1320px) {
-  :root[data-site-style="sentinel"] .n1-bar .theme-sw.style-sw { position: absolute; margin: 0; top: calc(env(safe-area-inset-top) + var(--chrome-h, 64px) / 2);
-    right: calc((100% - var(--wrap)) / 4 + 12px); transform: translate(50%, -50%); }
-}
-@media (max-width: 1040px) {
-  :root[data-site-style="sentinel"] .n1-bar .theme-sw.style-sw { margin-left: auto; }
-  :root[data-site-style="sentinel"] .n1-bar:has(.style-sw) .theme-sw:not(.style-sw) { margin-left: 12px; } /* pages without the style switch keep the pinned-right default */
-}
-:root[data-site-style="sentinel"] .n1-bar:not([data-top]) .style-sw { display: inline-block; visibility: hidden; pointer-events: none; }
-@media (max-width: 369.98px) { :root[data-site-style="sentinel"] .n1-bar .theme-sw.style-sw { display: none; } :root[data-site-style="sentinel"] .n1-bar .theme-sw:not(.style-sw) { margin-left: auto; } }
 
 /* ---- Phone menu: below the width the links need, they fold into a full-screen menu ---- */
 .menu-btn { margin-left: auto; display: none; border-radius: var(--glass-r); }

@@ -1281,7 +1281,7 @@ check("browser", "home: switching looks with the page open: the strip is measure
         await to("sentinel");
         // light and dark with the strip mid-turn: the width and the words stay, only the colors change
         const before = await snap();
-        await page.evaluate(() => document.querySelector(".theme-sw:not(.style-sw)").click());
+        await page.evaluate(() => document.querySelector(".theme-sw").click());
         await page.waitForTimeout(400);
         const flip = await snap(), other = mode === "dark" ? "providence" : "desert-of-the-real";
         expect(flip.look === other && flip.w === before.w && flip.left && flip.right && flip.html === want[other][0] && flip.meta === want[other][2], `${width} ${mode}: the light and dark switch keeps the strip and moves the ground and tint`, { before, flip });
@@ -2231,11 +2231,10 @@ check("browser", "AS-09: an empty send marks each required field with its own de
 
 
 // ---- AUDIT-03: the bar sits in the same place on every page ----
-// The Sentinel landing's style switch used to take room in the row, moving the links and the light/dark switch from where every other page
-// has them. Every box in the bar, measured on the home page and on pages of each kind, must match at the widths a desktop uses
+// The bar holds only the light/dark switch (the theme is chosen in Settings). Every box in the bar, measured on the home page and on pages of each kind, must match at the widths a desktop uses
 const BAR_BOXES = () => {
   const bar = document.querySelector("header.n1-bar"), R = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map((n) => Math.round(n * 10) / 10); };
-  return { logo: R(bar.querySelector(".n1-logo")), links: [...bar.querySelectorAll("ul.links > li > a")].map(R), mode: R(bar.querySelector(".theme-sw:not(.style-sw)")), menu: R(bar.querySelector("#menuBtn")) };
+  return { logo: R(bar.querySelector(".n1-logo")), links: [...bar.querySelectorAll("ul.links > li > a")].map(R), mode: R(bar.querySelector(".theme-sw")), menu: R(bar.querySelector("#menuBtn")) };
 };
 for (const [family, look] of [["sentinel", { "neon1.style": "sentinel" }], ["matrix", { "neon1.style": "matrix" }]]) {
   check("browser", `bar: the ${family} bar has the same boxes on the home page, the Knowledge Center, the blog, and a form page at 1280, 1366, 1440, 1536, and 1920px`, async () => {
@@ -2246,26 +2245,21 @@ for (const [family, look] of [["sentinel", { "neon1.style": "sentinel" }], ["mat
         const { page, context } = await open({ viewport: { width, height: 800 }, init: new Function(init) }, url);
         try { await page.waitForLoadState("load"); boxes[url] = await page.evaluate(BAR_BOXES); } finally { await context.close(); }
       }
-      // At the top of the home page the Sentinel style switch takes the light/dark switch's slot, which is hidden there: same boxes across
-      const flat = (url) => (url === "/" && family === "sentinel" ? { ...boxes[url], mode: boxes[url].mode.slice(0, 2) } : boxes[url]);
-      const rest = { ...boxes["/knowledge/"], mode: boxes["/knowledge/"].mode.slice(0, 2) };
       for (const url of ["/", "/blog/", "/report-bug/"]) {
-        const here = url === "/" && family === "sentinel" ? flat(url) : boxes[url], there = url === "/" && family === "sentinel" ? rest : boxes["/knowledge/"];
+        const here = boxes[url], there = boxes["/knowledge/"];
         expect(JSON.stringify(here) === JSON.stringify(there), `the bar differs between ${url} and /knowledge/ at ${width}px`, [here, there]);
       }
     }
   });
 }
 
-check("browser", "bar: on a 320px phone the Sentinel landing's menu button stays inside the screen, and the style switch is in the footer instead", async () => {
+check("browser", "bar: on a 320px phone the landing's menu button stays inside the screen, and the footer holds the settings button", async () => {
   for (const width of [320, 340, 360, 390]) {
     const { page, context } = await open({ viewport: { width, height: 700 }, hasTouch: true, isMobile: true }, "/");
     try {
       await page.waitForLoadState("load");
-      const r = await page.evaluate(() => { const m = document.getElementById("menuBtn").getBoundingClientRect(), s = document.querySelector(".style-sw"), sr = s.getBoundingClientRect(); return { menuRight: m.right, switchShown: getComputedStyle(s).display !== "none" && sr.width > 0, overflow: document.documentElement.scrollWidth > innerWidth }; });
+      const r = await page.evaluate(() => ({ menuRight: document.getElementById("menuBtn").getBoundingClientRect().right, overflow: document.documentElement.scrollWidth > innerWidth }));
       expect(r.menuRight <= width - 12 && !r.overflow, `the menu button reaches ${r.menuRight}px of ${width}`, r);
-      if (width < 370) expect(!r.switchShown, `the style switch is still in the bar at ${width}px`);
-      else expect(r.switchShown, `the style switch is missing at ${width}px`);
       expect(await page.locator(".legal [data-n1-settings-open]").count() === 1, "the footer lacks the settings button");
     } finally { await context.close(); }
   }
@@ -2285,7 +2279,7 @@ check("browser", "look: Settings switches Sentinel and Matrix on any page, keeps
     const state = () => page.evaluate(() => ({ style: document.documentElement.dataset.siteStyle, theme: document.documentElement.dataset.siteTheme, on: document.querySelector("n1-settings dialog input[name$='-theme']:checked")?.value ?? null }));
     const first = await state();
     expect(first.style === "sentinel" && first.theme === "awake", "the page does not start in Sentinel, light", first);
-    await page.locator("header .theme-sw:not(.style-sw)").click();   // dark
+    await page.locator("header .theme-sw").click();   // dark
     await chooseInSettings(page, "theme", "matrix");
     const s = await state();
     expect(s.style === "matrix" && s.theme === "matrix", "Matrix did not take, or dark was lost", s);
@@ -2296,7 +2290,7 @@ check("browser", "look: Settings switches Sentinel and Matrix on any page, keeps
   } finally { await context.close(); }
 });
 
-check("browser", "settings: a pair, the size and motion apply across pages, and Use here only keeps this site's own", async () => {
+check("browser", "settings: a theme, the size and motion apply across pages, and Use here only keeps this site's own", async () => {
   const { page, context, errors } = await open({}, "/knowledge/");
   try {
     await page.waitForLoadState("load");
@@ -2328,7 +2322,7 @@ for (const style of ["sentinel", "matrix"]) {
         try {
           await page.waitForLoadState("load");
           await page.waitForTimeout(500);
-          spots.push(await page.evaluate(() => [".n1-logo", ".theme-sw:not(.style-sw)", ".menu-btn"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; })));
+          spots.push(await page.evaluate(() => [".n1-logo", ".theme-sw", ".menu-btn"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; })));
         } finally { await context.close(); }
       }
       expect(JSON.stringify(spots[0]) === JSON.stringify(spots[1]) && JSON.stringify(spots[0]) === JSON.stringify(spots[2]), `the bar differs between pages at ${width}px`, spots);
@@ -2445,10 +2439,9 @@ check("browser", "touch: the bar's switches and menu button, the case open and c
       for (let y = r.bottom; y < r.bottom + 30; y += 1) { const h = document.elementFromPoint(x, y); if (h && (h === e || e.contains(h))) hi = y; else break; }
       return Math.round(hi - lo);
     }, sel);
-    // The landing's first screen shows the style switch alone; the light/dark switch takes its slot once the page scrolls on
-    for (const sel of ["header .style-sw", "#menuBtn"]) expect((await reach(sel)) >= 43, `${sel} is under 44px to hit`, await reach(sel));
+    for (const sel of ["header .theme-sw", "#menuBtn"]) expect((await reach(sel)) >= 43, `${sel} is under 44px to hit`, await reach(sel));
     await page.evaluate(() => window.scrollTo(0, innerHeight * 1.5)); await page.waitForTimeout(700);
-    expect((await reach("header .theme-sw:not(.style-sw)")) >= 43, "the light/dark switch is under 44px to hit", await reach("header .theme-sw:not(.style-sw)"));
+    expect((await reach("header .theme-sw")) >= 43, "the light/dark switch is under 44px to hit", await reach("header .theme-sw"));
     await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(500);
     await page.locator("#products").scrollIntoViewIfNeeded();
     await page.locator('[data-case="dermatology"]').evaluate((b) => b.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }));

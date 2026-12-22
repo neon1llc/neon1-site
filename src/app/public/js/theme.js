@@ -1,4 +1,4 @@
-// src/app/public/js/theme.js - Theme (sentinel, matrix, or a pair), light/dark/system, size and motion from one record across the site.
+// src/app/public/js/theme.js - Theme (sentinel, matrix, harbor, ember, dusk, or ink), light/dark/system, size and motion from one record across the site.
 // A blocking head script sets the look before paint. data-site-theme retains the CSS compatibility values
 // awake/matrix; data-site-look names awake, plugged, providence, or desert-of-the-real.
 
@@ -7,7 +7,7 @@
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
   // ---- The one preference record (the same as @neon1llc/ui prefs.js, which the settings dialog writes through) ----
-  // theme (sentinel, matrix, or a pair), mode (light, dark, system), size, motion. Read in this order: this product's own record
+  // theme (sentinel, matrix, harbor, ember, dusk, or ink), mode (light, dark, system), size, motion. Read in this order: this product's own record
   // ("use here only"), the shared n1_look cookie, its localStorage mirror, then the older neon1.style and neon1.mode keys.
   // The older keys are still written, so a page not yet moved follows. System mode is opt-in; the default is light
   const KEY_PREFS = "neon1.prefs";
@@ -58,7 +58,7 @@
     write("neon1.mode", mode());
     write("neon1.theme.shared", "1");
   }
-  // The pair, size and motion on the root, before first paint; the structure and light or dark follow below
+  // The theme's palette, size and motion on the root, before first paint; the structure and light or dark follow below
   function extras() {
     const r = rec(), pair = PAIRS.includes(r.theme) ? r.theme : null;
     if (pair) { root.dataset.pair = pair; root.dataset.pairMode = mode(); } else { delete root.dataset.pair; delete root.dataset.pairMode; }
@@ -77,11 +77,10 @@
     root.dataset.siteStyle = biz ? "sentinel" : "matrix";
     root.dataset.siteLook = look;
     root.dataset.siteTheme = dark(look) ? "matrix" : "awake";
-    document.querySelectorAll(".theme-sw:not(.style-sw)").forEach((b) => {
+    document.querySelectorAll(".theme-sw").forEach((b) => {
       b.setAttribute("aria-checked", String(dark(look)));
       b.title = "light or dark";
     });
-    document.querySelectorAll(".style-sw").forEach((b) => b.setAttribute("aria-checked", String(biz)));
     document.querySelectorAll("[data-look]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.look === "sentinel") === biz)));
     // Light pages (the Knowledge Center, the blog) tint the browser's bar paper; in plugged it takes the dark ground; sentinel takes its own
     // plain grounds on every page, the landing included (its black belongs to the rain). The home page's bar color is otherwise left alone
@@ -193,22 +192,13 @@
 
   // ---- The switches in the bar ----
   // Mode: off is light (sun, left), on is dark (moon, right), independent of family; from "system" it sets the opposite of what shows.
-  // Style: on the landing's first screen only; its pick is kept in the record and wins everywhere. Everything else (the pairs,
-  // size, motion, cookies) is the settings dialog, which writes the same record and announces it with n1:prefs
+  // The theme, size, motion, and cookies are the settings dialog, which writes the same record and announces it with n1:prefs
   function wire() {
-    document.querySelectorAll(".theme-sw:not(.style-sw)").forEach((b) => {
+    document.querySelectorAll(".theme-sw").forEach((b) => {
       b.setAttribute("aria-checked", String(dark(wantedLook())));
       b.title = "light or dark";
       b.addEventListener("click", () => {
         save({ mode: mode() === "dark" ? "light" : "dark" });
-        change();
-      });
-    });
-    document.querySelectorAll(".style-sw").forEach((b) => {
-      b.setAttribute("aria-checked", String(style() === "sentinel"));
-      b.addEventListener("click", () => {
-        // From the saved family, not from what is painted (a dawn may still be waiting to paint)
-        save({ theme: style() === "sentinel" ? "matrix" : "sentinel", mode: mode() });
         change();
       });
     });
