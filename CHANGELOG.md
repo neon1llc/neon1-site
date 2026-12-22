@@ -9,7 +9,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Each service card opens with a small drawing of what you have (gray) and what the service adds (green), in the same style as "Start wherever you are".
 
 ### Changed
-- On a desktop with a mouse the top bar, logo, and type grow with the window in the same steps as 1NEON and Bright (bar 68px from 1200, 74px from 1600, 80px from 1900), and the content column widens with them, so a wide screen holds less empty space either side.
+- On a desktop with a mouse the top bar and logo grow with the window in the same steps as 1NEON and Bright (bar 68px from 1200, 74px from 1600, 80px from 1900).
 
 ### Fixed
 - The top bar's links sit exactly on its middle line.
