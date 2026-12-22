@@ -103,11 +103,23 @@ function caseCard(c) {
 // A service card, from the card_ fields of its Knowledge Center page. Links in the related-work line are Markdown with
 // site addresses; one to a section or card of this page (/#case-...) becomes a link within it
 const inline = (text) => esc(text).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, words, to) => `<a href="${to.startsWith("/#") ? to.slice(1) : to}">${words}</a>`)
+// A small drawing on each service card, in the drawing language of "Start wherever you are": gray is what the visitor has,
+// green is what the work adds. Kept here, not in the corpus, because it is the site's art, not its words
+const SVC_ART = {
+  software: '<rect class="have" x="2" y="6" width="92" height="44" rx="5"/><path class="have" d="M2 16H94"/><rect class="have" x="10" y="23" width="26" height="8" rx="2"/><rect class="have" x="10" y="36" width="26" height="8" rx="2"/><rect class="add fill" x="46" y="23" width="40" height="21" rx="3" pathLength="1"/><path class="add thin mid" d="M53 30H73M53 37H66" pathLength="1"/>',
+  workflow: '<rect class="have" x="2" y="6" width="22" height="16" rx="4"/><rect class="have" x="37" y="34" width="22" height="16" rx="4"/><rect class="have" x="72" y="6" width="22" height="16" rx="4"/><path class="add" d="M24 14H30Q34 14 34 18V38Q34 42 37 42" pathLength="1"/><path class="add mid" d="M59 42Q62 42 62 38V18Q62 14 66 14H72" pathLength="1"/>',
+  cloud: '<rect class="have dash" x="2" y="18" width="24" height="24" rx="4"/><path class="add thin" d="M32 30H50M46.5 26.5L50 30L46.5 33.5" pathLength="1"/><rect class="add fill mid" x="58" y="6" width="36" height="12" rx="3" pathLength="1"/><rect class="add fill mid" x="58" y="22" width="36" height="12" rx="3" pathLength="1"/><rect class="add fill late" x="58" y="38" width="36" height="12" rx="3" pathLength="1"/>',
+  modernization: '<rect class="have dash" x="2" y="14" width="30" height="28" rx="4"/><path class="have" d="M9 22H25M9 28H21M9 34H23"/><path class="add thin" d="M38 28H56M52.5 24.5L56 28L52.5 31.5" pathLength="1"/><rect class="add fill mid" x="62" y="14" width="32" height="28" rx="4" pathLength="1"/><path class="add thin late" d="M69 22H87M69 28H83M69 34H85" pathLength="1"/>',
+  networks: '<rect class="have" x="38" y="2" width="20" height="12" rx="3"/><path class="have" d="M48 14V22M14 22H82M14 22V30M48 22V30M82 22V30"/><rect class="have" x="6" y="34" width="16" height="12" rx="3"/><rect class="have" x="40" y="34" width="16" height="12" rx="3"/><rect class="have" x="74" y="34" width="16" height="12" rx="3"/><rect class="add thin" x="1" y="28" width="26" height="24" rx="5" pathLength="1"/><rect class="add thin mid" x="35" y="28" width="26" height="24" rx="5" pathLength="1"/><rect class="add thin late" x="69" y="28" width="26" height="24" rx="5" pathLength="1"/>',
+  security: '<rect class="have" x="28" y="14" width="40" height="28" rx="4"/><path class="have" d="M35 22H61M35 28H55M35 34H58"/><rect class="add" x="18" y="4" width="60" height="48" rx="10" pathLength="1"/><circle class="add fill late" cx="78" cy="44" r="8" pathLength="1"/><path class="add thin late" d="M74.5 44L77 46.5L81.5 41.5" pathLength="1"/>',
+  support: '<rect class="have" x="8" y="10" width="44" height="30" rx="3"/><path class="have" d="M2 46H58"/><rect class="have" x="66" y="12" width="20" height="34" rx="4"/><path class="have" d="M73 41H79"/><circle class="add fill mid" cx="52" cy="40" r="10" pathLength="1"/><path class="add late" d="M47.5 40L50.8 43.3L56.5 37" pathLength="1"/>',
+}
 function serviceCard(s) {
   const d = s.data, id = `service-${d.card_key}`, title = esc(d.card_title || d.title)
   const facts = d.card_facts.map((f) => { const at = f.indexOf(": "); return `              <dt>${esc(f.slice(0, at))}</dt><dd>${esc(f.slice(at + 2))}</dd>` })
   return [
     `        <article class="svc reveal-on" id="${id}" aria-labelledby="${id}-h">`,
+    ...(SVC_ART[d.card_key] ? [`          <svg class="svc-art" viewBox="0 0 96 56" aria-hidden="true" focusable="false">${SVC_ART[d.card_key]}</svg>`] : []),
     `          <h3 id="${id}-h">${title}</h3>`,
     `          <p class="svc-line">${esc(d.card_line)}</p>`,
     `          <ul class="svc-when">`,

@@ -1,7 +1,7 @@
-// src/app/public/js/start.js - Draws the green part of each "Start wherever you are" picture: once as the stop first shows, then again on hover or focus.
-// The pictures are complete without this; it only hides the green before the first draw when it can play it (motion allowed, stop below the fold).
-(() => {
-  const stops = [...document.querySelectorAll(".start-list .stop")];
+// src/app/public/js/start.js - Draws the green part of each "Start wherever you are" picture and each service card's drawing: once as it first
+// shows, then again on hover or focus. The pictures are complete without this; it only hides the green before the first draw when it can play it
+// (motion allowed, picture below the fold). The four stops draw one at a time, in order; service cards draw as each shows.
+const drawIn = (stops, serial) => {
   if (!stops.length) return;
   const root = document.documentElement;
   // Restarts a stop's draw from the start; the forced layout lets the animation run again
@@ -33,7 +33,9 @@
   const seen = new IntersectionObserver((hits) => hits.forEach((h) => {
     if (!h.isIntersecting) return;
     seen.unobserve(h.target);
-    setTimeout(() => { queue.push(h.target); if (!busy) next(); }, 450);
+    setTimeout(() => { if (!serial) { play(h.target); return; } queue.push(h.target); if (!busy) next(); }, 450);
   }), { threshold: 0.4 });
   stops.forEach((s) => seen.observe(s));
-})();
+};
+drawIn([...document.querySelectorAll(".start-list .stop")], true);
+drawIn([...document.querySelectorAll(".svc-grid .svc:has(.svc-art)")]);

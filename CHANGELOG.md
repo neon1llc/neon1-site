@@ -4,6 +4,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+### Added
+- Each service card opens with a small drawing of what you have (gray) and what the service adds (green), in the same style as "Start wherever you are".
+
 ### Fixed
 - The feedback page's lead names its four kinds instead of repeating the message label; the bug report page and the note when a form can't confirm it sent, no longer speak in the first person.
 - The releases page and What's new list neon1-aws-core's releases again; they dropped out at the rename.

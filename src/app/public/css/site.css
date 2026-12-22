@@ -638,6 +638,19 @@ a.way.ext:focus-visible { outline-offset: -2px; }
    (js/cases.js); the card keeps the summary and when it fits */
 /* Seven compact cards: one column on a phone, two from 641px, three from 1101px (a last card alone in its row spans it). Each says what the
    service is in one line and opens its details (js/cases.js), where .svc-when shows */
+/* A service card's drawing: the same language as "Start wherever you are" (gray is what you have, green is what the work adds),
+   at the head of the card, drawn in once as the cards show and again on hover (js/start.js). Oxide and Stripe give each capability
+   a small drawing of the thing itself; these use the site's own parts instead of icons */
+.svc { --start-t: calc(var(--t-open) * 2.2); --start-bg: var(--surface); --start-have: color-mix(in srgb, var(--ink) 50%, var(--start-bg)); }
+.svc-art { display: block; width: 72px; height: 42px; margin: 0 0 var(--sp-4); overflow: visible; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.svc-art :is(rect, path, circle) { vector-effect: non-scaling-stroke; }
+.svc-art .have { stroke: var(--start-have); transition: stroke var(--t-base) var(--ease); }
+.svc-art rect.have { fill: rgb(var(--ink-rgb) / .06); }
+.svc-art .dash { stroke-dasharray: 3 2; stroke-linecap: butt; }
+.svc-art .add { stroke: var(--brand); }
+.svc-art .add.fill { fill: rgb(var(--brand-rgb) / .18); }
+.svc-art .add.thin { stroke-width: 1.5; }
+.svc:is(:hover, :focus-within) .svc-art .have { stroke: color-mix(in srgb, var(--ink) 75%, var(--start-bg)); }
 .svc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-5); }
 .svc-grid .svc > .svc-when { display: none; }
 /* The catch-all (general tech support) sits alone and centered under the six specific services */
@@ -697,15 +710,15 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .stop:is(:hover, :focus-within) .have { stroke: color-mix(in srgb, var(--ink) 80%, var(--start-bg)); }
 /* The green draws itself when the stop first shows and again on hover or focus (js/start.js). Before the first draw it is hidden only while
    the script is waiting for the stop to come into view; the end state is the resting state */
-.stop.wait .add { opacity: 0; }
-:root[data-motion="off"] .stop.wait .add { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .stop.wait .add { opacity: 1; } }
+.stop.wait .add, .svc.wait .svc-art .add { opacity: 0; }
+:root[data-motion="off"] :is(.stop, .svc).wait .add { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { :is(.stop, .svc).wait .add { opacity: 1; } }
 /* A drawing takes 2.9 times the open length and eases in and out, slow to start, quickest in the middle, slow to land (js/start.js plays the four one at a time) */
-.start { --start-t: calc(var(--t-open) * 2.9); --start-ease: cubic-bezier(.65, 0, .35, 1); }
-.stop.draw:not(.done) .add { stroke-dasharray: 1; }
-.stop.draw .add { animation: start-draw var(--start-t) var(--start-ease) both; }
-.stop.draw .add.mid { animation-duration: calc(var(--start-t) * .8); animation-delay: calc(var(--start-t) * .2); }
-.stop.draw .add.late { animation-duration: calc(var(--start-t) * .6); animation-delay: calc(var(--start-t) * .4); }
+.start, .svc-grid { --start-t: calc(var(--t-open) * 2.9); --start-ease: cubic-bezier(.65, 0, .35, 1); }
+.stop.draw:not(.done) .add, .svc.draw:not(.done) .svc-art .add { stroke-dasharray: 1; }
+.stop.draw .add, .svc.draw .svc-art .add { animation: start-draw var(--start-t) var(--start-ease) both; }
+.stop.draw .add.mid, .svc.draw .svc-art .add.mid { animation-duration: calc(var(--start-t) * .8); animation-delay: calc(var(--start-t) * .2); }
+.stop.draw .add.late, .svc.draw .svc-art .add.late { animation-duration: calc(var(--start-t) * .6); animation-delay: calc(var(--start-t) * .4); }
 @keyframes start-draw { from { stroke-dashoffset: 1; opacity: 0; fill-opacity: 0; } 4% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; fill-opacity: 1; } }
 @media (max-width: 1100px) { .start-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--sp-6); } .stop:nth-child(4n)::before { right: calc(-1 * var(--sp-5)); width: auto; } .stop:nth-child(2n)::before { right: auto; width: calc(var(--art-w) / 2); } }
 @media (min-width: 1001px) { .start { --art-w: 112px; } }
