@@ -4,7 +4,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { isBookingLink } from "../src/app/public/shared/booking-link.mjs";
+
+// The counter's own test of a booking link, read from its source so the two can't drift
+const source = readFileSync(new URL("../src/app/public/js/amplify-consent.js", import.meta.url), "utf8");
+const rule = /if \((url\.hostname === "calendly\.com" && url\.pathname\.startsWith\("[^"]+"\))\) target = "book";/.exec(source)?.[1];
+assert.ok(rule, "amplify-consent.js no longer has the booking rule in the expected form");
+const isBookingLink = new Function("url", `return ${rule};`);
 
 // The link every page carries today counts as a booking
 test("counts the current booking link, with or without a query", () => {

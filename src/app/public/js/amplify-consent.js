@@ -1,8 +1,6 @@
 // src/app/public/js/amplify-consent.js - Visit counting for the home page, knowledge, and blog, on unless the visitor turns it off.
 // Nothing loads unless the page names the /amplify/v1 endpoint in its neon1-amplify meta tag.
 
-import { isBookingLink } from "/shared/booking-link.mjs";
-
 const meta = document.querySelector('meta[name="neon1-amplify"]');
 if (meta?.content === "/amplify/v1") initialize();
 
@@ -345,7 +343,7 @@ function initialize() {
           if (route === "knowledge" && url.pathname.startsWith("/knowledge/") && url.pathname !== location.pathname) target = url.pathname.endsWith(".pdf") ? "pdf" : "document";
           if (route === "blog" && url.pathname.startsWith("/blog/") && url.pathname !== location.pathname && url.pathname.endsWith("/")) target = "post";
         }
-        if (isBookingLink(url)) target = "book";
+        if (url.hostname === "calendly.com" && url.pathname.startsWith("/book-neon1/")) target = "book";
         if (target) emit("action", { target });
       }, true);
       const search = document.querySelector(".kc-search");
