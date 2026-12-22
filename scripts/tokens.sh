@@ -13,6 +13,7 @@ MAP=(
   "tokens:src/styles/pairs.css:src/app/public/shared/pairs.css"
   "ui:src/prefs.js:src/app/public/shared/ui/prefs.js"
   "ui:src/pairs.js:src/app/public/shared/ui/pairs.js"
+  "ui:src/gear.js:src/app/public/shared/ui/gear.js"
   "ui:src/settings.js:src/app/public/shared/ui/settings.js"
 )
 mode="${1:-check}"

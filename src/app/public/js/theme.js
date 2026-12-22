@@ -13,23 +13,26 @@
   const KEY_PREFS = "neon1.prefs";
   const OWN = KEY_PREFS + ".site";
   const THEMES = ["sentinel", "matrix", "harbor", "ember", "dusk", "ink"];
-  const PAIRS = ["harbor", "ember", "dusk", "ink"];
+  const PAIRS = ["harbor", "ember", "dusk", "ink"];   // the themes whose ground tints the browser bar (Sentinel and Matrix keep their own bar colors)
   const GROUND = { harbor: ["#F4F6F9", "#0E141C"], ember: ["#FAF6F1", "#17110D"], dusk: ["#F7F5FB", "#120F1C"], ink: ["#FFFFFF", "#000000"] };
   const memory = new Map();
   const read = (key) => { if (memory.has(key)) return memory.get(key); try { return localStorage.getItem(key); } catch { return null; } };
   const write = (key, value) => { try { localStorage.setItem(key, value); memory.delete(key); return true; } catch { memory.set(key, value); return false; } };
   const unset = (key) => { memory.delete(key); try { localStorage.removeItem(key); } catch { /* storage off */ } };
   const dark = (look) => ["plugged", "desert-of-the-real", "matrix", "lamp"].includes(look);
+  // Size: 75 to 150 in steps of 12.5 (the cookie writes a whole percent as 3 digits, a half step as 4 digits in tenths)
+  const snap = (v) => { const n = Number(v); if (v === undefined || v === null || v === "" || !Number.isFinite(n)) return 100; return 75 + Math.round((Math.min(150, Math.max(75, n)) - 75) / 12.5) * 12.5; };
+  const scaleCode = (n) => (Number.isInteger(n) ? String(n).padStart(3, "0") : String(Math.round(n * 10)).padStart(4, "0"));
   const clean = (r) => ({
     theme: THEMES.includes(r.theme) ? r.theme : "sentinel",
     mode: ["light", "dark", "system"].includes(r.mode) ? r.mode : "light",
-    scale: [100, 112, 125].includes(Number(r.scale)) ? Number(r.scale) : 100,
+    scale: snap(r.scale),
     motion: r.motion === "reduced" ? "reduced" : "full",
   });
   const parseRec = (text) => {
-    const m = /^([a-z]+)\.(light|dark|system)(?:\.(\d{3}))?(?:\.([fr]))?$/.exec(text || "");
-    if (!m || !THEMES.includes(m[1]) || (m[3] && ![100, 112, 125].includes(Number(m[3])))) return null;
-    return clean({ theme: m[1], mode: m[2], scale: m[3], motion: m[4] === "r" ? "reduced" : "full" });
+    const m = /^([a-z]+)\.(light|dark|system)(?:\.(\d{3,4}))?(?:\.([fr]))?$/.exec(text || "");
+    if (!m || !THEMES.includes(m[1])) return null;
+    return clean({ theme: m[1], mode: m[2], scale: m[3] ? (m[3].length === 4 ? Number(m[3]) / 10 : Number(m[3])) : undefined, motion: m[4] === "r" ? "reduced" : "full" });
   };
   const legacyRec = () => {
     const family = read("neon1.style");
@@ -52,7 +55,7 @@
     if (read(OWN) !== null) { write(OWN, JSON.stringify(next)); return; }
     const host = location.hostname || "";
     const parent = host === "neon1.tech" || host.endsWith(".neon1.tech") ? "; Domain=neon1.tech; Secure" : "";
-    document.cookie = `n1_look=${next.theme}.${next.mode}.${next.scale}.${next.motion === "reduced" ? "r" : "f"}; Path=/; Max-Age=34560000; SameSite=Lax${parent}`;
+    document.cookie = `n1_look=${next.theme}.${next.mode}.${scaleCode(next.scale)}.${next.motion === "reduced" ? "r" : "f"}; Path=/; Max-Age=34560000; SameSite=Lax${parent}`;
     write(KEY_PREFS, JSON.stringify(next));
     write("neon1.style", next.theme === "matrix" ? "matrix" : "sentinel");
     write("neon1.mode", mode());
@@ -60,8 +63,11 @@
   }
   // The theme's palette, size and motion on the root, before first paint; the structure and light or dark follow below
   function extras() {
-    const r = rec(), pair = PAIRS.includes(r.theme) ? r.theme : null;
+    const r = rec(), pair = r.theme;
     if (pair) { root.dataset.pair = pair; root.dataset.pairMode = mode(); } else { delete root.dataset.pair; delete root.dataset.pairMode; }
+    // The marks the stylesheets read in place of a theme's name: the quiet accent blend (harbor, ember, dusk, ink) and the effects layer (matrix)
+    if (PAIRS.includes(r.theme)) root.dataset.rule = "blend"; else delete root.dataset.rule;
+    if (r.theme === "matrix") root.dataset.effects = "matrix"; else delete root.dataset.effects;
     if (root.style && root.style.setProperty) root.style.setProperty("--ctl-user", String(r.scale / 100));
     root.dataset.ctlScale = String(r.scale);
     if (r.motion === "reduced") root.dataset.motion = "off"; else if (root.dataset.motion === "off") delete root.dataset.motion;

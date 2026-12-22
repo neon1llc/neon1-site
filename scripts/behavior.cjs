@@ -1309,7 +1309,10 @@ check("browser", "home: switching looks with the page open: the strip is measure
         const before = await snap();
         await page.evaluate(() => document.querySelector(".theme-sw").click());
         await page.waitForTimeout(400);
-        const flip = await snap(), other = mode === "dark" ? "providence" : "desert-of-the-real";
+        // the strip may be between two words for a moment as it re-measures; give it a second to show words on both sides
+        let flip = await snap();
+        for (let i = 0; i < 6 && !(flip.left && flip.right); i++) { await page.waitForTimeout(200); flip = await snap(); }
+        const other = mode === "dark" ? "providence" : "desert-of-the-real";
         expect(flip.look === other && flip.w === before.w && flip.left && flip.right && flip.html === want[other][0] && flip.meta === want[other][2], `${width} ${mode}: the light and dark switch keeps the strip and moves the ground and tint`, { before, flip });
         // a page restored from the back-forward cache starts the run over
         await page.evaluate(() => { document.getElementById("pitchAskWrap").classList.add("is-open"); dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); });
@@ -2315,7 +2318,8 @@ check("browser", "pill: the landing's pill sits on the bar's right edge, shows i
 // Settings (the footer's gear) is the one place to pick a theme: open it, press a swatch or a segment, close it
 async function chooseInSettings(page, kind, value) {
   await page.evaluate(() => document.querySelector("[data-n1-settings-open]").click());
-  await page.locator(`n1-settings dialog[open] input[name$="-${kind}"][value="${value}"]`).locator("..").click();
+  if (kind === "scale") await page.locator(`n1-settings dialog[open] input[type="range"][name$="-scale"]`).fill(String(value));   // the size is a slider
+  else await page.locator(`n1-settings dialog[open] input[name$="-${kind}"][value="${value}"]`).locator("..").click();
   await page.keyboard.press("Escape");
   await page.locator("n1-settings dialog[open]").waitFor({ state: "detached" });   // closed before the next open, so a slow runner cannot toggle it back
 }

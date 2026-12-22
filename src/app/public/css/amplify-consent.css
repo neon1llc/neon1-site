@@ -22,7 +22,7 @@
   border-color: rgb(108 255 168 / .4);
 }
 /* The dark side of Harbor, Ember, Dusk, and Ink: the panel takes the theme's own accent and ground, not Matrix's green */
-:root[data-pair][data-site-theme="matrix"] :is(.amplify-banner, .amplify-settings) {
+:root[data-rule][data-site-theme="matrix"] :is(.amplify-banner, .amplify-settings) {
   --consent-bg: var(--surface);
   --consent-accent: var(--accent);
   --consent-on: var(--accent-ink);

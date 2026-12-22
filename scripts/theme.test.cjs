@@ -175,11 +175,15 @@ test('a pair chosen in the dialog sets the sentinel structure, the pair, the siz
   assert.equal(p.root.dataset.siteLook, 'desert-of-the-real');
   assert.equal(p.root.dataset.pair, 'harbor');
   assert.equal(p.root.dataset.pairMode, 'dark');
-  assert.equal(p.root.dataset.ctlScale, '112');
+  assert.equal(p.root.dataset.ctlScale, '112.5');
   assert.equal(p.root.dataset.motion, 'off');
+  assert.equal(p.root.dataset.rule, 'blend');
+  assert.equal(p.root.dataset.effects, undefined);
   put(p, 'neon1.prefs', { theme: 'matrix', mode: 'light' });
   announce(p);
-  assert.equal(p.root.dataset.pair, undefined);
+  assert.equal(p.root.dataset.pair, 'matrix');
+  assert.equal(p.root.dataset.effects, 'matrix');
+  assert.equal(p.root.dataset.rule, undefined);
   assert.equal(p.root.dataset.siteLook, 'awake');
   assert.equal(p.root.dataset.motion, undefined);
 });
