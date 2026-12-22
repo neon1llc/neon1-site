@@ -122,7 +122,7 @@
   // The change runs inside a view transition (the light page comes up over the dark one); a browser without one eases the colors
   // instead. Reduced motion or motion off: a plain change
   function dawn(change) {
-    if (still.matches || root.dataset.motion === "off") { change(); return; }
+    if (still.matches || root.dataset.motion === "off" || root.dataset.pill) { change(); return; } // the landing's pill brings its own transition
     root.classList.remove("flick-on", "flick-off", "theme-shift");
     const done = () => root.classList.remove("dawn-vt", "theme-dawn");
     if (typeof document.startViewTransition === "function") {

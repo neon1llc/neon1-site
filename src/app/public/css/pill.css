@@ -49,12 +49,17 @@
 @media (hover: hover) and (min-width: 600px) { .pill-cap { text-align-last: justify; } .pill-cap .l { display: block; } }
 :root[data-site-theme="matrix"] .pill-cap, :root[data-site-style="matrix"] .pill-cap { border-color: rgb(237 241 237 / .16); color: #cfe0d4; background: linear-gradient(180deg, rgb(28 24 26 / .9), rgb(13 10 12 / .88)); box-shadow: 0 4px 12px rgb(0 0 0 / .4); }
 .pill-btn.ready:is(.moved:hover, :focus-visible, .armed):not(.settle) + .pill-cap { opacity: .86; translate: 0 0; }
-/* The switch: a wash through pale light (waking) or darkness (going back to sleep), with silver rings spreading from the pill */
-.pill-wash { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; }
-.pill-wash.wake { background: radial-gradient(circle at var(--ox, 90%) var(--oy, 12%), #f4fff8 0, #d9f5e4 55%, #b9e9cd 100%); }
-.pill-wash.sleep { background: radial-gradient(circle at var(--ox, 90%) var(--oy, 12%), #0b1a12 0, #040a07 60%, #010302 100%); }
-.pill-ring { position: fixed; z-index: 31; left: 0; top: 0; width: 600px; height: 600px; margin: -300px 0 0 -300px; border-radius: 50%; pointer-events: none; opacity: 0; will-change: transform, opacity;
-  background: radial-gradient(circle, transparent 52%, rgb(238 255 246 / .5) 60%, rgb(160 220 190 / .22) 66%, transparent 74%); }
+/* The switch: the page as it was and the page as it will be cross-fade (a view transition, joined by plus-lighter so every pixel is exactly the
+   weighted mix of the two) while concentric waves run out from the middle of the screen, their wavelength growing as they travel (js/pill.js
+   draws the wave map and moves it; the filter bends the blend, in Safari's engine only). Where a browser has no view transitions the look changes at once */
+:root.pill-vt:root .n1-bar { view-transition-name: none !important; }
+:root.pill-vt:root::view-transition-group(root) { animation-duration: var(--pill-d) !important; }
+:root.pill-vt:root::view-transition-old(root), :root.pill-vt:root::view-transition-new(root) { mix-blend-mode: plus-lighter; filter: var(--pill-f, none); animation-duration: var(--pill-d) !important;
+  animation-timing-function: cubic-bezier(.45, 0, .55, 1) !important; animation-fill-mode: both; }
+:root.pill-vt:root::view-transition-old(root) { animation-name: pill-out; }
+:root.pill-vt:root::view-transition-new(root) { animation-name: pill-in; }
+@keyframes pill-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pill-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pill-btn, .pill-cast, .pill-body, .pill-cap { transition: none; } }
 :root[data-motion="off"] :is(.pill-btn, .pill-cast, .pill-body, .pill-cap) { transition: none; }
 /* In Matrix the landing is the neon sign, in light and dark mode alike: Neo's button glows with it and the bar's edge picks up a little of its green */

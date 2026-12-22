@@ -1,6 +1,6 @@
 // js/pill.js - The landing's pill (css/pill.css): red on every look but Matrix, blue on Matrix. Hover or focus shows its words and lifts it;
-// a touch's first tap does the same and the second tap switches. The switch washes the page through pale light (waking) or darkness (going back
-// to sleep) with silver rings spreading from the pill, and changes only the theme: the person's light or dark mode stays. Loaded after the first paint
+// a touch's first tap does the same and the second tap switches. The switch cross-fades the page into the other look while waves run out from the
+// middle of the screen, longer the farther they go, and changes only the theme: the person's light or dark mode stays. Loaded after the first paint
 const root = document.documentElement;
 const WORDS = { red: "see how deep the rabbit hole goes", blue: "believe whatever you want to believe" };
 const NAME = { red: "See how deep the rabbit hole goes: switch to the Matrix theme", blue: "Believe whatever you want to believe: back to your theme" };
@@ -25,14 +25,14 @@ if (top && API) {
   const turn = (x, y, deg) => { const a = deg * Math.PI / 180; return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; };
   const place = () => {
     const bar = document.querySelector(".n1-bar"); if (!bar) return;
-    const w = root.clientWidth, st = slot.style;
+    const st = slot.style, box = slot.getBoundingClientRect(); // the slot's own edges, so a zoomed or re-laid page can't leave the pill off its mark
     let right = 0;
     for (const e of bar.querySelectorAll(".theme-sw, #menuBtn")) { const r = e.getBoundingClientRect(); if (r.width > 0) right = Math.max(right, r.right); }
     const mark = bar.querySelector(".n1-logo svg")?.getBoundingClientRect();
-    if (right) st.setProperty("--pill-r", (w - right) + "px");
+    if (right) st.setProperty("--pill-r", Math.max(0, box.right - right) + "px");
     if (mark && mark.width) {
       const pw = mark.width * INK.w, inkLeft = mark.left + mark.width * INK.l;
-      st.setProperty("--pw", pw + "px"); st.setProperty("--pill-l", inkLeft + "px");
+      st.setProperty("--pw", pw + "px"); st.setProperty("--pill-l", Math.max(0, inkLeft - box.left) + "px");
       let low = mark.top + mark.height * INK.b; // the lowest bottom of any item in the bar: the mark's strokes, the logo link, the last controls
       for (const e of bar.querySelectorAll(".n1-logo, .theme-sw, #menuBtn")) { const r = e.getBoundingClientRect(); if (r.width > 0) low = Math.max(low, r.bottom); }
       st.setProperty("--pill-gap", Math.max(0, bar.getBoundingClientRect().bottom - low) + "px");
@@ -51,6 +51,11 @@ if (top && API) {
   };
   new ResizeObserver(place).observe(document.body);
   document.fonts?.ready.then(place);
+  // A pinch zoom, a turned phone, or a page restored from the back button changes the page's measure without always resizing the body
+  let again = 0;
+  const later = () => { cancelAnimationFrame(again); again = requestAnimationFrame(place); };
+  addEventListener("resize", later); addEventListener("pageshow", later); addEventListener("orientationchange", later);
+  window.visualViewport?.addEventListener("resize", later);
 
   // The words in two lines of near-equal width (the CSS shows them as one line on touch screens)
   const WORD_CANVAS = document.createElement("canvas").getContext("2d");
@@ -93,46 +98,83 @@ if (top && API) {
   addEventListener("scroll", disarm, { passive: true });
 
   let busy = false;
-  const ripple = (x, y, delay) => {
-    const ring = document.createElement("div"); ring.className = "pill-ring"; document.body.append(ring);
-    const far = Math.min(3.4, Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) * 2.2 / 600);
-    const a = ring.animate([{ transform: `translate(${x}px, ${y}px) scale(.06)`, opacity: .9 }, { offset: .6, opacity: .35 }, { transform: `translate(${x}px, ${y}px) scale(${far})`, opacity: 0 }], { duration: 4500, delay, easing: "cubic-bezier(.2,.6,.3,1)", fill: "both" });
-    a.finished.then(() => ring.remove(), () => ring.remove());
+  // The wave map: a displacement map (red and green carry the push along x and y, 128 is none) of rings round the middle. Their wavelength grows
+  // with the distance (a logarithmic chirp), and a shell of strength sits around them, so it reads as a train of waves with calm inside and outside.
+  // It is drawn once; the filter scales it out from the screen's middle, which stretches the waves as they travel
+  let mapURL = "";
+  const waveMap = () => {
+    if (mapURL) return mapURL;
+    const N = 256, c = document.createElement("canvas"); c.width = c.height = N;
+    const g = c.getContext("2d"), img = g.createImageData(N, N), RINGS = 6.5, CHIRP = 3.2;
+    const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = (i + .5) / N * 2 - 1, y = (j + .5) / N * 2 - 1, r = Math.hypot(x, y), o = (j * N + i) * 4;
+      let u = 0, v = 0;
+      if (r < 1 && r > 1e-4) {
+        const phase = RINGS * 2 * Math.PI * Math.log(1 + CHIRP * r) / Math.log(1 + CHIRP);
+        const k = Math.sin(phase) * smooth(0, .16, r) * (1 - smooth(.5, 1, r)) * (1 + CHIRP * r) / (1 + CHIRP); // the push grows with the wavelength, so the waves stay as steep as they spread
+        u = k * x / r; v = k * y / r;
+      }
+      img.data[o] = 127.5 + 127.5 * u; img.data[o + 1] = 127.5 + 127.5 * v; img.data[o + 2] = 128; img.data[o + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    return (mapURL = c.toDataURL("image/png"));
   };
-  // The page itself warps like liquid glass: a displacement filter on the root whose strength rises to the swap and falls after it
-  const warp = (ms) => {
-    const NS = "http://www.w3.org/2000/svg";
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 600));
+  idle(() => { if (!still.matches && WAVY) waveMap(); });
+  // The filter the CSS names (css/pill.css): the map spreads out from the middle of the screen as time runs, and its push rises to a peak and falls
+  const waves = (ms) => {
+    const NS = "http://www.w3.org/2000/svg", W = innerWidth, H = innerHeight, reach = Math.hypot(W, H) / 2;
     const svg = document.createElementNS(NS, "svg"); svg.setAttribute("width", "0"); svg.setAttribute("height", "0"); svg.setAttribute("aria-hidden", "true"); svg.style.position = "absolute";
-    svg.innerHTML = '<filter id="pillWarp" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".006 .011" numOctaves="2" seed="7" result="n"/><feDisplacementMap id="pillDisp" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>';
-    document.body.append(svg); const disp = svg.querySelector("#pillDisp"); root.style.filter = "url(#pillWarp)";
-    const t0 = performance.now();
-    return new Promise((done) => {
-      const tick = (now) => {
-        const t = Math.min(1, (now - t0) / ms), k = Math.sin(Math.PI * t); disp.setAttribute("scale", String(Math.round(k * k * 90)));
-        if (t < 1) requestAnimationFrame(tick); else { root.style.filter = ""; svg.remove(); done(); }
-      };
-      requestAnimationFrame(tick);
-    });
+    // Two copies of the filter, used by turns: Safari 18 doesn't redraw a transition's snapshot when the filter it names is edited in place, but does when the CSS names another one.
+    // Outside the map's rim the map is flat grey (no push), not clear, which would read as a push of half the strength
+    const one = (id) => `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}" color-interpolation-filters="sRGB"><feFlood flood-color="rgb(128 128 128)" result="g"/><feImage href="${waveMap()}" preserveAspectRatio="none" x="0" y="0" width="1" height="1" result="i"/><feMerge result="m"><feMergeNode in="g"/><feMergeNode in="i"/></feMerge><feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G" result="d"/><feComposite in="d" in2="SourceGraphic" operator="over"/></filter>`;
+    svg.innerHTML = one("pillWaveA") + one("pillWaveB");
+    document.body.append(svg);
+    const pair = ["A", "B"].map((k) => { const f = svg.querySelector("#pillWave" + k); return { id: "pillWave" + k, map: f.querySelector("feImage"), push: f.querySelector("feDisplacementMap") }; });
+    let turn = 0;
+    const S0 = .08, S1 = 2.1, STEEP = .04; // the map's half-width in halves of the screen's diagonal, at the start and end; the push at the map's rim, as a share of its half-width
+    const smooth = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+    const frame = (t) => {
+      const e = 1 - Math.pow(1 - t, 2.2), half = (S0 + (S1 - S0) * e) * reach, env = smooth(0, .1, t) * (1 - smooth(.62, 1, t));
+      const { id, map, push } = pair[turn ^= 1];
+      map.setAttribute("x", String(W / 2 - half)); map.setAttribute("y", String(H / 2 - half));
+      map.setAttribute("width", String(half * 2)); map.setAttribute("height", String(half * 2));
+      push.setAttribute("scale", (STEEP * half * env * 2).toFixed(1)); // the map spans -1..1 in each channel, and the push is scale/2 at full strength
+      root.style.setProperty("--pill-f", `url(#${id})`);
+    };
+    frame(0);
+    return {
+      run: () => new Promise((done) => {
+        const t0 = performance.now();
+        const tick = (now) => { const t = Math.min(1, (now - t0) / ms); frame(t); if (t < 1) requestAnimationFrame(tick); else done(); };
+        requestAnimationFrame(tick);
+      }),
+      end: () => { svg.remove(); root.style.removeProperty("--pill-f"); },
+    };
   };
+  // Safari's engine bends a transition's snapshots with an SVG filter; Chrome and Firefox ignore a filter by reference there, so they get the cross-fade alone, a little shorter
+  const WAVY = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent);
+  const SWITCH_MS = WAVY ? 2800 : 1600;
   const go = async (kb) => {
     if (busy) return; busy = true; disarm();
     const toMatrix = kind === "red", r = btn.getBoundingClientRect();
-    btn.classList.remove("ready"); // the old pill starts fading the moment of the click
     if (!kb) { rest = [r.left + r.width / 2, r.top + r.height / 2]; btn.blur(); btn.classList.add("settle"); }
-    const x = r.left + r.width / 2, y = r.top + r.height / 2;
-    const swap = () => { root.dataset.pill = "1"; API.set(toMatrix ? "matrix" : lastTheme()); delete root.dataset.pill; kind = ""; show(); };
-    if (still.matches || root.dataset.motion === "off") { swap(); busy = false; return; }
-    const wash = document.createElement("div"); wash.className = "pill-wash " + (toMatrix ? "wake" : "sleep");
-    wash.style.setProperty("--ox", (x / innerWidth * 100) + "%"); wash.style.setProperty("--oy", (y / innerHeight * 100) + "%");
-    document.body.append(wash);
-    ripple(x, y, 0); ripple(x, y, 540);
-    const peak = toMatrix ? .5 : .74, IN = 1260, OUT = 2280;
-    const warping = warp(IN + OUT + 180);
-    await wash.animate([{ opacity: 0 }, { opacity: peak }], { duration: IN, easing: "ease-in", fill: "forwards" }).finished.catch(() => {});
-    swap(); // the old pill goes and the new one shows at the moment of the switch, under the wash
-    await new Promise((res) => setTimeout(res, 180));
-    await wash.animate([{ opacity: peak }, { opacity: 0 }], { duration: OUT, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
-    await warping; wash.remove(); busy = false;
+    // The new pill shows at once (its fade would otherwise run unseen, under the transition, and pop in at the end)
+    const swap = () => {
+      root.dataset.pill = "1"; API.set(toMatrix ? "matrix" : lastTheme()); delete root.dataset.pill; kind = ""; show();
+      btn.style.transition = "none"; btn.classList.add("ready"); void btn.offsetWidth; btn.style.transition = "";
+    };
+    if (still.matches || root.dataset.motion === "off" || typeof document.startViewTransition !== "function") { swap(); busy = false; return; }
+    root.style.setProperty("--pill-d", SWITCH_MS + "ms"); root.classList.add("pill-vt");
+    const field = WAVY ? waves(SWITCH_MS) : null;
+    const finish = () => { root.classList.remove("pill-vt"); root.style.removeProperty("--pill-d"); field?.end(); busy = false; };
+    try {
+      const vt = document.startViewTransition(swap);
+      vt.ready.then(() => field?.run(), () => {});
+      await vt.finished.catch(() => {});
+    } catch { swap(); }
+    finish();
   };
   btn.addEventListener("click", (e) => {
     if (pointer === "touch" && !btn.classList.contains("armed")) { unsettle(); btn.classList.add("armed"); timer = setTimeout(disarm, 6000); return; }
