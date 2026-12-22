@@ -2,6 +2,7 @@
 // "n1:menu" event instead of reaching into it.
 // A missing or failed notice module never stops the frame
 import("/shared/pause-banner.mjs").then((m) => m.showPauseBanner()).catch(() => {});
+const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
 // Old landing addresses (2026-12-18): about became a page, and work and writing became craft and articles
 {
   const MOVED = { "#why": "/knowledge/company/about/", "#work": "#craft", "#writing": "#articles" };
@@ -85,7 +86,7 @@ import("/shared/pause-banner.mjs").then((m) => m.showPauseBanner()).catch(() => 
   const rain = document.getElementById("rain"), nextView = rain && document.querySelector(".view");
   if (nextView) {
     const syncRainScreen = () => {
-      const nextTop = nextView.getBoundingClientRect().top + scrollY - 64;
+      const nextTop = nextView.getBoundingClientRect().top + scrollY - barH();
       document.documentElement.toggleAttribute("data-rain-screen", scrollY < nextTop - 2);
     };
     syncRainScreen();

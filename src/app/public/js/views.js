@@ -156,7 +156,9 @@
   const { animate, stagger } = M;
 
   // Gesture feel and easing curves
-  const HEADER = 64;
+  const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
+  let HEADER = barH();
+  addEventListener("resize", () => { HEADER = barH(); });
   const IDLE = 160;        // ms of quiet before the page may settle on a view edge
   const settleEase = [0.22, 1, 0.36, 1];
   const enterEase = [0.19, 1, 0.22, 1];

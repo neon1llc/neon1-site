@@ -17,6 +17,7 @@ import { fromPage, extensions, carry, bones } from "./doc-model.js";
 import { paginate, fit } from "./sheet.js";
 
 const sheet = document.querySelector(".kc-sheet[data-fill]");
+const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
 const body = sheet?.querySelector(":scope > .doc");
 const actions = document.querySelector(".kc-actions");
 
@@ -98,7 +99,7 @@ if (sheet && body && actions) {
     get top() {
       if ((window.visualViewport?.scale ?? 1) > 1.01) return 8;
       const under = docked.matches ? document.querySelector(".kc-toc-fold.docked > summary") : bar;
-      return 64 + (under?.offsetHeight ?? 0) + 8;
+      return barH() + (under?.offsetHeight ?? 0) + 8;
     },
     get bottom() { return docked.matches ? bar.getBoundingClientRect().height + 8 : 8; },
   };

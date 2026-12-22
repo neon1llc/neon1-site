@@ -105,7 +105,7 @@ a.card { text-decoration: none; }
 /* Hero fills the visible height measured by the head script */
 .hero { min-height: var(--vh, 100svh); }
 /* Matrix: the wordmark and the slogan are centered in the room under the bar (64px, and the safe area above it), not in the whole screen, so the space above and the space below match */
-:root[data-site-style="matrix"] .hero { box-sizing: border-box; padding-top: calc(64px + env(safe-area-inset-top, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
+:root[data-site-style="matrix"] .hero { box-sizing: border-box; padding-top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
 
 /* Type scale: big, tight section headings; mono kept for labels and the prompt mark */
 section { max-width: var(--wrap); padding: 7rem 1.5rem; }
@@ -228,7 +228,7 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 @media (hover: hover) { .case:hover .open svg { transform: translate(2px, -2px); } .case-close:hover svg { transform: translate(-2px, 2px); } }
 
 /* Case study layer below the header; the page behind it stops scrolling */
-.case-layer { position: fixed; inset: 64px 0 0; z-index: 9; }
+.case-layer { position: fixed; inset: var(--chrome-h, 64px) 0 0; z-index: 9; }
 .case-layer[hidden] { display: none; }
 html.case-lock { overflow: hidden; }
 .case-scrim { position: absolute; inset: 0; background: rgb(var(--page-rgb) / .9); }
@@ -255,7 +255,7 @@ html.case-lock { overflow: hidden; }
 .case-body .stat b { color: var(--brand); }
 
 /* Phones: the panel fills the screen below the header */
-@media (max-width: 640px) { .case-layer { inset: 64px 0 0; } .case-panel { inset: 0; border-radius: 0; border: 0; } }
+@media (max-width: 640px) { .case-layer { inset: var(--chrome-h, 64px) 0 0; } .case-panel { inset: 0; border-radius: 0; border: 0; } }
 @media (max-width: 640px) { .case-body { padding: var(--sp-5); } .case-body h3 { font-size: var(--fs-2xl); } }
 
 /* Room around the wordmark and slogan comes from the shared .glass-pane. The boxes end at the letters, so that room is equal above and below by ink: JetBrains Mono's
@@ -273,7 +273,7 @@ html.case-lock { overflow: hidden; }
 /* Views: each section is a "view". Motion (js/motion) runs the entrances; without JS everything is visible */
 .motion-ready .view h2, .motion-ready .view .reveal-on { opacity: 0; }
 /* A view centers its content in the snap viewport; a view taller than the screen starts at its top (safe) */
-.view { min-height: calc(var(--vh, 100svh) - 64px); display: flex; flex-direction: column; justify-content: safe center; scroll-margin-top: 0; /* the page's scroll-padding already clears the bar; both together landed 72px low */
+.view { min-height: calc(var(--vh, 100svh) - var(--chrome-h, 64px)); display: flex; flex-direction: column; justify-content: safe center; scroll-margin-top: 0; /* the page's scroll-padding already clears the bar; both together landed 72px low */
   padding-top: clamp(28px, 5vh, 56px); padding-bottom: clamp(28px, 5vh, 56px); }
 .view > .btn { align-self: center; }
 
@@ -540,7 +540,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
    the first or last screen is parked beside the current one with order (--current, set by js/shots.js), never copied. After Embla's
    loop, Swiper's centered slides, and the peeking, dimmed neighbors on Apple's and Linear's product pages */
 /* A whole screen and its controls fit between the bar and the bottom of the small viewport, so a phone on its side shows all of one */
-.shots { --shot-w: min(720px, 76vw, max(13rem, (var(--vh, 100svh) - 64px - var(--sp-7) * 3 - var(--sp-6)) * 5 / 3)); position: relative; margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); }
+.shots { --shot-w: min(720px, 76vw, max(13rem, (var(--vh, 100svh) - var(--chrome-h, 64px) - var(--sp-7) * 3 - var(--sp-6)) * 5 / 3)); position: relative; margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); }
 .shots-track { --shots-gap: var(--sp-5); display: flex; gap: var(--shots-gap); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; touch-action: pan-x pan-y;
   padding: var(--sp-1) 0 var(--sp-5); scrollbar-width: none;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent);

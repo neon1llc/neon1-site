@@ -1,6 +1,7 @@
 // src/app/public/js/matrix-effects.js - Start the landing's Matrix effects when that family is chosen.
 
 let started = false;
+const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
 
 // One instance owns the rain controls and rabbit for the lifetime of this page
 export async function start() {
@@ -32,7 +33,7 @@ export async function start() {
 
   // Everything is measured to where the first section meets the bar, which is where its link lands. A share of the window's height is
   // not that place on a phone: the first screen is as tall as the window with its toolbar out, and the window grows when that slides away
-  const page = document.querySelector(".awake"), CLEAR = 64; // the bar turns once the fade is behind it, a bar's height before the section arrives
+  const page = document.querySelector(".awake"), CLEAR = barH(); // the bar turns once the fade is behind it, a bar's height before the section arrives
 
   // Scroll state controls the rain veil, header, and its first-screen family switch
   function onScroll() {

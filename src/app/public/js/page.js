@@ -1,10 +1,11 @@
 // src/app/public/js/page.js - The landing's assistant and the style-specific effects.
 
 const header = document.querySelector("header");
+const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
 // Sentinel's first screen is everything above the second section (the first view): the style switch shows through all of it
 const onFirstScreen = () => {
   const next = document.querySelector(".view");
-  return next ? scrollY < next.getBoundingClientRect().top + scrollY - 64 - 2 : scrollY < innerHeight * 0.6;
+  return next ? scrollY < next.getBoundingClientRect().top + scrollY - barH() - 2 : scrollY < innerHeight * 0.6;
 };
 window.n1FirstScreen = onFirstScreen;
 const rabbitIn = document.getElementById("whiteRabbitIn");
@@ -75,7 +76,7 @@ if (sections.length && "IntersectionObserver" in window) {
   const inView = () => {
     const list = views(), max = document.documentElement.scrollHeight - innerHeight;
     let current = list[0];
-    for (const v of list.slice(1)) if (Math.min(Math.round(v.getBoundingClientRect().top + scrollY - 64), max) <= scrollY + 2) current = v;
+    for (const v of list.slice(1)) if (Math.min(Math.round(v.getBoundingClientRect().top + scrollY - barH()), max) <= scrollY + 2) current = v;
     return current;
   };
   // Replaces the address with the resting view's hash, or none on the first screen
