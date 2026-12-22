@@ -16,6 +16,7 @@
     "black": "#000000",
     "offblack": "#0F0A0D"
   },
+  "extraBackgrounds": { "dusk": "#17142B" },
   "minContrast": 3,
   "layouts": { "tight": 0.86, "padded": 0.70, "padded2x": 0.55, "padded3x": 0.45, "trim": 0 },
   "trimMargin": 0.04,
@@ -63,6 +64,22 @@
       "dir": "neon1-dev-icon", "name": "neon1 dev", "outline": 1.3,
       "full": { "ink": [2, 17.5, 70, 46.5], "parts": [{ "d": "M4.5 20V44H8.5a12 12 0 0 0 0-24ZM39 20H29V44H39M29 32H37M47.5 20L67.5 32L47.5 44", "w": 5 }] },
       "small": { "ink": [10.833, 7.5, 53.166, 56.5], "parts": [{ "d": "M15.333 12L48.666 32L15.333 52", "w": 9 }] }
-    }
+    },
+    "bright": {"dir":"bright-icon","name":"bright","outline":0.9,
+      "colors": {"brightrust":"#B4400F","brightviolet":"#8E7CF2","black":"#000000","white":"#FFFFFF"},
+      "layers": {"bright-light":{"c":["#F2B000","#D9730B","#B4400F","#F2B000"],"on":["transparent","white","offwhite"]},
+        "bright-night":{"c":["#F8F7FF","#9BB0FF","#8E7CF2","#9BB0FF"],"on":["transparent","black","offblack"]},
+        "bright-dusk":{"c":["#FFE3B0","#FF9EB5","#8E7CFF","#9BB0FF"],"on":["transparent","dusk"]},
+        "bright-matrix":{"c":["#6CFFA8","#3FA36B","#2A6E48","#E4FFEF"],"on":["transparent","black","offblack"]}},
+      "app": {"light":"bright-light","dark":"bright-night","lightGround":"#F2F4F2","darkGround":"#0F0A0D"},
+      "full": {"ink":[16.2,4.2,59.8,59.8],"parts":[{"d":"M18 6V38a20 20 0 1 0 40 0a20 20 0 1 0 -40 0","w":3.6,"layer":2},{"d":"M24.6 6V38a13.4 13.4 0 1 0 26.8 0a13.4 13.4 0 1 0 -26.8 0","w":3.6,"layer":1},{"d":"M31.2 6V38a6.8 6.8 0 1 0 13.6 0a6.8 6.8 0 1 0 -13.6 0","w":3.6,"layer":0}]},
+      "small": {"ink":[15.5,2,60.5,60.5],"parts":[{"d":"M18.5 5V38a19.5 19.5 0 1 0 39 0a19.5 19.5 0 1 0 -39 0","w":6,"layer":2},{"d":"M29.8 38a8.2 8.2 0 1 0 16.4 0a8.2 8.2 0 1 0 -16.4 0","fill":true,"layer":0}]}},
+    "bright-wordmark": {"dir":"bright-wordmark","name":"bright","title":"bright wordmark, Echo","favicon":false,"outline":0.6,
+      "colors": {"brightrust":"#B4400F","brightviolet":"#8E7CF2","black":"#000000","white":"#FFFFFF"},
+      "layers": {"bright-light":{"c":["#F2B000","#D9730B","#B4400F","#F2B000"],"on":["transparent","white","offwhite"]},
+        "bright-night":{"c":["#F8F7FF","#9BB0FF","#8E7CF2","#9BB0FF"],"on":["transparent","black","offblack"]},
+        "bright-dusk":{"c":["#FFE3B0","#FF9EB5","#8E7CFF","#9BB0FF"],"on":["transparent","dusk"]},
+        "bright-matrix":{"c":["#6CFFA8","#3FA36B","#2A6E48","#E4FFEF"],"on":["transparent","black","offblack"]}},
+      "full": {"ink":[-1.2,-1.2,155.7,63.192],"parts":[{"d":"M0 6V30a14 14 0 1 0 28 0a14 14 0 1 0 -28 0M33 44V30a14 14 0 0 1 14 -14M66 30a14 14 0 1 0 28 0a14 14 0 1 0 -28 0M94 16V48A14 14 0 0 1 67.88 55M99 6V44M99 30a14 14 0 0 1 28 0V44M139 8V34a10 10 0 0 0 10 10h3M53 16V44M132.5 24H146.5","w":2.4,"layer":2},{"d":"M4 6V30a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M37 44V30a10 10 0 0 1 10 -10M70 30a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M90 16V48A10 10 0 0 1 71.34 53M103 6V44M103 30a10 10 0 0 1 20 0V44M143 8V34a6 6 0 0 0 6 6h3M57 20V44M136.5 20H150.5","w":2.4,"layer":1},{"d":"M8 6V30a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M41 44V30a6 6 0 0 1 6 -6M74 30a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M86 16V48A6 6 0 0 1 74.8 51M107 6V44M107 30a6 6 0 0 1 12 0V44M147 8V34a2 2 0 0 0 2 2h3M61 24V44M140.5 16H154.5","w":2.4,"layer":0},{"d":"M57 -1.200Q58.612 3.388 63.2 5Q58.612 6.612 57 11.2Q55.388 6.612 50.8 5Q55.388 3.388 57 -1.200Z","fill":true,"layer":3}]}}
   }
 }

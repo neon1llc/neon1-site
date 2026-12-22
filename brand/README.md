@@ -14,7 +14,7 @@ node neon1-brand.mjs set ~/path/to/neon1-logo-set-v6   # the full logo set; neve
 node neon1-brand.mjs one --art logo-horizontal --look sentinel --color sentinelgreen --out logo.pdf
 ```
 
-`one` takes `--art` (`icon`, `icon-1NEON`, `icon-admin`, `icon-dev`, `wordmark`, `logo-horizontal`, `logo-stacked`), `--look` (`sentinel` or `matrix`), `--color` (a name from `brand.json` or a hex), `--bg`, `--layout` (`trim`, `tight`, `padded`, `padded2x`, `padded3x`), `--outline` or `--glow`, `--size`, and `--out` (`.svg`, `.png`, `.jpg`, or `.pdf`).
+`one` takes `--art` (`icon`, `icon-1NEON`, `icon-admin`, `icon-dev`, `icon-bright`, `icon-bright-wordmark`, `wordmark`, `logo-horizontal`, `logo-stacked`), `--look` (`sentinel` or `matrix`), `--color` (a name from `brand.json` or a hex) or, for Bright, `--layers` (a theme name) with `--animate 1` for motion, `--bg`, `--layout` (`trim`, `tight`, `padded`, `padded2x`, `padded3x`), `--outline` or `--glow`, `--size`, and `--out` (`.svg`, `.png`, `.jpg`, or `.pdf`).
 
 ## What it makes
 
@@ -24,6 +24,10 @@ node neon1-brand.mjs one --art logo-horizontal --look sentinel --color sentinelg
 | `wordmark` | "neon1" as the bar sets it: Sentinel in Figtree, Matrix in JetBrains Mono |
 | `logo-horizontal` | The bar's lockup: mark, then wordmark |
 | `logo-stacked` | Mark centered above the wordmark, at 51% of its width, the v5 arrangement |
+| `icon-bright` | Bright's Echo b: three nested bowls with stems, the neon1 arcs' idea |
+| `icon-bright-wordmark` | "bright" in Echo: every letter three nested tracks, a star over the i |
+
+Bright's marks are layered: each part names a layer (inner, middle, outer, star), and a theme gives one color per layer (`layers` in `brand.json`: `bright-light`, `bright-night`, `bright-dusk`, `bright-matrix`). They also come in Bright's own single colors (`colors` on the mark) and as moving SVGs in `svg-animated/`, where a pulse runs out through the layers. The motion is CSS inside the file and runs only for viewers who allow motion; every PNG, PDF, and still SVG is the finished, fully lit logo. Bright's `favicon.svg` recolors each layer for dark mode.
 
 Each comes in every color in `brand.json` on transparent, and on each ground it reaches 3:1 contrast against, plus outlines and the Matrix glow. Formats are SVG, PNG at 2048, 1024, and 512, JPG on opaque grounds, and vector PDF on transparent. Each mark also gets a favicon folder: SVG that follows the browser's mode, ICO, tab PNGs with no ground, touch and app icons, and maskable icons.
 

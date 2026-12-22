@@ -5,6 +5,7 @@
 //   node neon1-brand.mjs site [SITE_DIR]  the site's favicons, square logo, and lockups (make icons)
 //   node neon1-brand.mjs one --art logo-horizontal --look sentinel --color sentinelgreen [--bg transparent]
 //        [--layout trim] [--format svg|png|jpg|pdf] [--size 1024] --out FILE
+//        (a layered mark such as icon-bright-wordmark takes --layers bright-night instead of --color, and --animate 1)
 //   node neon1-brand.mjs check            compares the drawn lockups with the live bar, pixel for pixel
 //
 // The wordmark is the site's: the bar is laid out by Chromium from the site's own CSS and fonts, each letter's
@@ -41,7 +42,10 @@ function markDraw(m, which) {
   return (color, extra = 0) => parts.map((p) => {
     const w = r4(p.w + extra);
     if (p.r) return p.r.map((r, i) => `<circle cx="32" cy="32" r="${r}" fill="none" stroke="${Array.isArray(color) ? color[i] : color}" stroke-width="${w}"/>`).join("");
-    return `<path d="${p.d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    // Layered marks (bright): each part names its layer; color may be one per layer. The class lets CSS recolor a layer (favicon.svg) or animate it
+    const c = Array.isArray(color) ? color[p.layer ?? 0] : color, cls = p.layer == null ? "" : ` class="l${p.layer}"`;
+    if (p.fill) return `<path${cls} d="${p.d}" fill="${c}"${extra ? ` stroke="${c}" stroke-width="${r4(extra)}" stroke-linejoin="round"` : ""}/>`;
+    return `<path${cls} d="${p.d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
   }).join("");
 }
 
@@ -120,7 +124,7 @@ async function artworks(browser, url) {
   // Measured at 4x, as a retina screen lays text out; at 1x Chromium rounds each letter to a whole pixel
   const page = await browser.newPage({ deviceScaleFactor: 4, viewport: { width: 1200, height: 400 } });
   const N = SPEC.marks.neon1, art = {};
-  for (const [key, m] of Object.entries(SPEC.marks)) art[`icon-${key}`] = { key, m, title: `${m.name} icon`, ink: m.full.ink, draw: markDraw(m, "full"), unit: 1 };
+  for (const [key, m] of Object.entries(SPEC.marks)) art[`icon-${key}`] = { key, m, title: m.title || `${m.name} icon`, ink: m.full.ink, draw: markDraw(m, "full"), unit: 1 };
   for (const look of LOOKS) {
     await openBar(page, url, look);
     const bar = await measure(page), w = await letters(bar), s = bar.mark.w / 64, mark = markDraw(N, "full");
@@ -171,21 +175,22 @@ function glowFilter(margin, unit) {
 // One finished SVG. look: { color | colors, bg, outline: hex, glow }
 function svgOf(a, layout, size, look) {
   const p = place(a.ink, layout, size), C = SPEC.colors;
-  const bg = SPEC.backgrounds[look.bg];
+  const bg = SPEC.backgrounds[look.bg] ?? SPEC.extraBackgrounds?.[look.bg];
   const inner = (body) => `<g transform="translate(${r4(p.tx)} ${r4(p.ty)}) scale(${r4(p.k)})">${body}</g>`;
   const ext = a.m?.outline ?? SPEC.marks.neon1.outline;
   let body;
   if (look.layers) body = inner(a.draw(look.layers));
   else if (look.glow) body = `<g filter="url(#glow)">${inner(a.draw(SPEC.glow.sign))}</g>`;
-  else if (look.outline) body = inner(a.draw(look.outline, 2 * ext) + a.draw(C[look.color]));
+  else if (look.outline) body = inner(a.draw(look.outline, 2 * ext) + a.draw(look.hex || C[look.color]));
   else body = inner(a.draw(look.hex || C[look.color]));
   const title = `${a.title}, ${look.tag} on ${look.bg}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${p.W} ${p.H}" width="${p.W}" height="${p.H}"><title>${title}</title>` +
-    (look.glow ? glowFilter(p.margin) : "") + (bg ? `<rect width="${p.W}" height="${p.H}" fill="${bg}"/>` : "") + body + `</svg>`;
+    (look.glow ? glowFilter(p.margin) : "") + (look.animate ? echoMotion() : "") + (bg ? `<rect width="${p.W}" height="${p.H}" fill="${bg}"/>` : "") + body + `</svg>`;
 }
 
 // Every color, ground, and treatment an artwork comes in. Plain colors skip grounds they fall under minContrast on
 function looksFor(a) {
+  if (a.m?.colors) return ownLooks(a);
   const C = SPEC.colors, out = [];
   for (const [cn, hex] of Object.entries(C)) {
     for (const [bn, bhex] of Object.entries(SPEC.backgrounds))
@@ -198,6 +203,31 @@ function looksFor(a) {
   for (const bg of ["transparent", "black", "offblack"]) out.push({ tag: `${SPEC.glow.color}-glow`, glow: true, bg });
   for (const [tag, l] of Object.entries(a.m?.layers || {})) for (const bg of l.on) out.push({ tag, layers: l.c, bg });
   return out;
+}
+
+// A mark with its own palette (bright): its colors on each ground they reach minContrast on, white and black outlines, and its theme layers
+function ownLooks(a) {
+  const out = [], all = { ...SPEC.backgrounds, ...SPEC.extraBackgrounds };
+  for (const [cn, hex] of Object.entries(a.m.colors)) {
+    for (const [bn, bhex] of Object.entries(SPEC.backgrounds))
+      if (!bhex || contrast(hex, bhex) >= SPEC.minContrast) out.push({ tag: cn, color: cn, hex, bg: bn });
+    if (cn === "black" || cn === "white") continue;
+    for (const [on, ohex] of Object.entries(SPEC.outlineColors)) out.push({ tag: `${cn}-outline${on}`, color: cn, hex, outline: ohex, bg: "transparent" });
+  }
+  for (const [tag, l] of Object.entries(a.m.layers || {})) for (const bg of l.on) if (bg in all) out.push({ tag, layers: l.c, bg });
+  return out;
+}
+
+// Echo's motion: a pulse runs out through the layers, inner to outer, and the star on the i swells. CSS only, and only when the
+// viewer allows motion, so every renderer that ignores it, and every PNG and PDF, shows the finished, fully lit logo
+function echoMotion(T = 8) {
+  let css = ".l0,.l1,.l2{animation:" + T + "s ease-out infinite}";
+  for (let k = 0; k < 3; k++) {
+    const s = 58 + k * 6;
+    css += `.l${k}{animation-name:k${k}}@keyframes k${k}{0%,48%{opacity:1}54%{opacity:.14}${s}%{opacity:.14}${s + 3}%{opacity:1}${s + 9}%{opacity:.14}${s + 16}%{opacity:.14}${s + 20}%{opacity:1}100%{opacity:1}}`;
+  }
+  css += `.l3{transform-box:fill-box;transform-origin:center;animation:ks ${T}s ease-in-out infinite}@keyframes ks{0%,50%{transform:scale(1)}56%{transform:scale(.55)}59%{transform:scale(1.35)}66%{transform:scale(.8)}73%{transform:scale(1.35)}82%,100%{transform:scale(1)}}`;
+  return `<style>@media (prefers-reduced-motion:no-preference){${css}}</style>`;
 }
 
 // ---------- Rendering ----------
@@ -255,11 +285,15 @@ function favSvg(m, color, style = "") {
 }
 
 async function favicons(r, m, put) {
-  const C = SPEC.colors, A = SPEC.app, light = C[A.lightColor], dark = C[A.darkColor];
-  put("favicon.svg", favSvg(m, light, `<style>@media (prefers-color-scheme:dark){path,circle{stroke:${dark}}}</style>`));
+  const C = SPEC.colors, own = m.app, A = own ? { dark: own.darkGround, light: own.lightGround } : SPEC.app;
+  const light = own ? m.layers[own.light].c : C[A.lightColor], dark = own ? m.layers[own.dark].c : C[A.darkColor];
+  // Layered: each layer takes its dark-mode color by class; fills are the filled parts
+  const darkCss = own ? dark.map((c, i) => `.l${i}{stroke:${c}}path.l${i}[fill]:not([fill=none]){fill:${c};stroke:none}`).join("") : `path,circle{stroke:${dark}}`;
+  put("favicon.svg", favSvg(m, light, `<style>@media (prefers-color-scheme:dark){${darkCss}}</style>`));
   put("favicon-awake.svg", favSvg(m, light));
   put("favicon-matrix.svg", favSvg(m, dark));
   put("mask-icon.svg", favSvg(m, "#000000"));
+  if (own) put("favicon-animated.svg", favSvg(m, light, `<style>@media (prefers-color-scheme:dark){${darkCss}}</style>` + echoMotion()));
   for (const [suffix, ground, color] of [["", A.dark, dark], ["-light", A.light, light]]) {
     const small = [];
     for (const s of [16, 32, 48]) { const png = await r.png(appSvg(m, ground, color, 0.8, s, true), s); small.push([s, png]); put(`favicon-${s}${suffix}.png`, png); }
@@ -305,9 +339,13 @@ async function cmdSet(out) {
       if (opaque) put(join(dir, "jpg-1024", `${name}.jpg`), await r.png(svg, 1024, "jpeg"));
       else put(join(dir, "pdf", `${name}.pdf`), await r.pdf(svg));
       files += opaque ? 5 : 5; n++;
-      if (layout === (key.startsWith("icon-") ? "padded" : "trim")) sheet.push({ key, label: `${look.tag} on ${look.bg}`, file: join(dir, "png-512", `${name}.png`), dark: !opaque && (/matrixgreen|sentinelleaf|white|glow|dark/.test(look.tag)) });
+      if (layout === (key.startsWith("icon-") ? "padded" : "trim")) sheet.push({ key, label: `${look.tag} on ${look.bg}`, file: join(dir, "png-512", `${name}.png`), dark: !opaque && (/matrixgreen|sentinelleaf|white|glow|dark|night|dusk|matrix/.test(look.tag)) });
     }
-    if (key.startsWith("icon-")) await favicons(r, a.m, (f, d) => { put(join(dir, "favicon", f), d); files++; });
+    if (key.startsWith("icon-") && a.m.favicon !== false) await favicons(r, a.m, (f, d) => { put(join(dir, "favicon", f), d); files++; });
+    // Layered marks also come as moving SVGs (transparent grounds; the motion stops for viewers who turn it off)
+    for (const [tag, l] of Object.entries(a.m?.layers || {})) if (a.m.colors) for (const layout of ["trim", "padded"]) {
+      put(join(dir, "svg-animated", `${stem}_${layout}_${tag}-animated_on-transparent.svg`), svgOf(a, layout, 2048, { tag: `${tag}-animated`, layers: l.c, bg: "transparent", animate: true })); files++;
+    }
     console.log(`${FOLDERS(key)}: ${n} variants`);
   }
   // Contact sheet: one layout of each artwork, every color and ground
@@ -380,7 +418,7 @@ async function cmdOne(args) {
   const a = art[fullKey];
   if (!a) throw new Error(`unknown art ${fullKey}; one of ${Object.keys(art).join(", ")}`);
   const color = o.color || "sentinelgreen", bg = o.bg || "transparent", layout = o.layout || "trim", size = +(o.size || 1024);
-  const look = o.outline ? { tag: color, color, bg, outline: SPEC.colors[o.outline] || o.outline } : o.glow ? { tag: "glow", glow: true, bg } : { tag: color, color, bg, hex: color.startsWith("#") ? color : undefined };
+  const look = o.layers ? { tag: o.layers, layers: a.m.layers[o.layers].c, bg, animate: o.animate === "1" } : o.outline ? { tag: color, color, bg, outline: SPEC.colors[o.outline] || o.outline } : o.glow ? { tag: "glow", glow: true, bg } : { tag: color, color, bg, hex: color.startsWith("#") ? color : undefined };
   const svg = svgOf(a, layout, size, look), fmt = o.format || extname(o.out).slice(1);
   const data = fmt === "svg" ? svg : fmt === "pdf" ? await r.pdf(svg) : await r.png(svg, size, fmt === "jpg" ? "jpeg" : "png");
   mkdirSync(dirname(resolve(o.out)), { recursive: true });
