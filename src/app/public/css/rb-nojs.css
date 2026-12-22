@@ -1,2 +1,4 @@
+/* src/app/public/css/rb-nojs.css - No-script rule for the report-a-bug and feedback pages. */
+
 /* Linked only inside <noscript>: without JavaScript the form cannot send, so the email note replaces it */
 .rb-form { display: none; }

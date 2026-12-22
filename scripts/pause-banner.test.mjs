@@ -1,3 +1,6 @@
+// scripts/pause-banner.test.mjs - Checks which status responses add the pause notice and how its end time reads.
+// Usage: node --test scripts/pause-banner.test.mjs
+
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pauseBanner } from "../src/app/public/shared/pause-banner.mjs";

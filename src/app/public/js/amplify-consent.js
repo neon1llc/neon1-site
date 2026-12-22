@@ -1,13 +1,18 @@
-// Optional public-page measurement. The site owner must explicitly supply the endpoint.
+// src/app/public/js/amplify-consent.js - Opt-in visit counting for the home page, knowledge, and blog.
+// Nothing loads unless the page names the /amplify/v1 endpoint in its neon1-amplify meta tag.
+
 const meta = document.querySelector('meta[name="neon1-amplify"]');
 if (meta?.content === "/amplify/v1") initialize();
 
+// Builds the banner and settings dialog, then restores any saved choice; other paths are not counted
 function initialize() {
+  // Only these three page families are measured
   const route = location.pathname === "/" ? "home"
     : location.pathname.startsWith("/knowledge/") ? "knowledge"
     : location.pathname.startsWith("/blog/") ? "blog" : null;
   if (!route) return;
 
+  // Policy version, saved choice, and session state; a browser privacy signal keeps everything off
   const version = "analytics-preview-1";
   const key = "neon1.amplify.choice";
   const signal = navigator.globalPrivacyControl === true;
@@ -24,6 +29,7 @@ function initialize() {
   let stopObservers = () => {};
   let choice = readChoice();
 
+  // First-visit banner and the settings dialog with one box per counted category
   const banner = document.createElement("section");
   banner.className = "amplify-banner";
   banner.dataset.amplifyUi = "";
@@ -48,6 +54,7 @@ function initialize() {
     '<p class="amplify-status" role="status" aria-live="polite"></p>' +
     '<div class="amplify-buttons"><button type="button" class="btn btn-primary" data-save>Save</button><button type="button" class="btn btn-ghost" data-off>Turn off</button><button type="button" class="btn btn-ghost" data-close>Close</button></div>';
   document.body.append(banner, dialog);
+  // Footer "privacy settings" button, placed after the cookie notice link when the footer has one
   const settings = document.createElement("button");
   settings.type = "button";
   settings.className = "amplify-preferences";
@@ -62,6 +69,7 @@ function initialize() {
   if (storageLink) { storageLink.after(" ", sep, " ", settings); }
   else document.body.append(settings);
 
+  // The Measurement box checks or clears every category; a partial set shows as indeterminate
   const checkbox = dialog.querySelector("[data-analytics]");
   const categories = [...dialog.querySelectorAll("[data-category]")];
   const choicesFromForm = () => Object.fromEntries(categories.map(input => [input.dataset.category, input.checked]));
@@ -70,6 +78,7 @@ function initialize() {
     checkbox.checked = categories.some(item => item.checked);
     checkbox.indeterminate = checkbox.checked && categories.some(item => !item.checked);
   }));
+  // Shared status line, settings opener, and busy lock for both surfaces
   const status = element => element.querySelector(".amplify-status");
   const message = text => { status(banner).textContent = text; status(dialog).textContent = text; };
   const openSettings = () => {
@@ -88,6 +97,7 @@ function initialize() {
     busy = value;
     for (const button of [...banner.querySelectorAll("button"), ...dialog.querySelectorAll("button")]) button.disabled = value;
   };
+  // Button wiring; closing the dialog returns focus to whichever control opened it
   banner.querySelector("[data-settings]").addEventListener("click", openSettings);
   settings.addEventListener("click", openSettings);
   banner.querySelector("[data-accept]").addEventListener("click", () => void allow());
@@ -96,6 +106,7 @@ function initialize() {
   dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => { if (!banner.hidden) banner.querySelector("[data-settings]").focus(); else settings.focus(); });
 
+  // Saved choice for this policy version only; anything else counts as no choice
   function readChoice() {
     try {
       const value = JSON.parse(localStorage.getItem(key) || "null");
@@ -103,6 +114,7 @@ function initialize() {
     } catch { return null; }
   }
 
+  // Saves a choice and confirms it reads back, since a lost write would break withdrawal
   function writeChoice(value) {
     try {
       const serialized = JSON.stringify({ ...value, version });
@@ -111,6 +123,7 @@ function initialize() {
     } catch { return false; }
   }
 
+  // JSON call to the endpoint without referrer or cache; events use keepalive so they survive page exits
   async function request(path, method, body, signal) {
     const response = await fetch("/amplify/v1/" + path, {
       method, credentials: "same-origin", cache: "no-store", referrerPolicy: "no-referrer", keepalive: path === "events",
@@ -124,6 +137,7 @@ function initialize() {
     return response.json();
   }
 
+  // Stops local collection at once: invalidates old restores, clears the expiry timer, and aborts sends
   function stop() {
     generation++;
     active = false;
@@ -135,6 +149,7 @@ function initialize() {
     pending.clear();
   }
 
+  // Starts collection from a valid server receipt and shows the banner again when it expires
   function start(result) {
     const end = Date.parse(result.sessionExpiresAt);
     if (!Number.isFinite(end) || end <= Date.now() || result.policyVersion !== version || !result.capabilities) return false;
@@ -154,6 +169,7 @@ function initialize() {
     return true;
   }
 
+  // Records consent on the server and in storage; any failure leaves measurement off
   async function allow(choices = allChoices(true)) {
     if (busy || signal) return;
     if (choice?.choice === "pending") {
@@ -188,6 +204,7 @@ function initialize() {
     } finally { setBusy(false); }
   }
 
+  // Writes and removes a probe key, since private modes can refuse storage
   function storageAvailable() {
     try {
       const probe = key + ".probe";
@@ -197,6 +214,7 @@ function initialize() {
     } catch { return false; }
   }
 
+  // Stops collection and asks the server to delete the receipt; "pending" keeps the retry across reloads
   async function turnOff() {
     if (busy) return;
     const hadReceipt = active || choice?.choice === "allowed" || choice?.choice === "pending";
@@ -228,6 +246,7 @@ function initialize() {
     } finally { setBusy(false); }
   }
 
+  // Rebuilds state on load: honors the privacy signal, retries pending deletions, and checks an allowed receipt with the server
   async function restore() {
     if (signal) {
       stop();
@@ -258,6 +277,7 @@ function initialize() {
     message("Measurement is off until your choice can be confirmed.");
   }
 
+  // Sends one event if its category is allowed and the session is live
   function emit(type, details = {}) {
     const capability = { page_view: "pageViews", action: "actions", section_time: "sectionTime", scroll: "scrollMilestones" }[type];
     if (!active || !capabilities[capability] || Date.now() >= expiresAt) return;
@@ -277,6 +297,7 @@ function initialize() {
       .finally(() => pending.delete(controller));
   }
 
+  // Listens only for the allowed categories and returns all listeners through stopObservers
   function installObservers() {
     const cleanups = [];
     const listen = (target, name, fn, options) => {
@@ -284,6 +305,7 @@ function initialize() {
       cleanups.push(() => target.removeEventListener(name, fn, options));
     };
     const milestones = new Set();
+    // Scroll depth at 25, 50, 75, and 100 percent, once each
     if (capabilities.scrollMilestones) {
       const scroll = () => {
         if (document.visibilityState !== "visible") return;
@@ -297,6 +319,7 @@ function initialize() {
       listen(window, "scroll", scroll, { passive: true });
       scroll();
     }
+    // Clicks on known site destinations and the booking link; forms, chat, and private areas are skipped
     if (capabilities.actions) {
       listen(document, "click", event => {
         const link = event.target.closest?.("a[href]");
@@ -318,6 +341,7 @@ function initialize() {
       const search = document.querySelector(".kc-search");
       if (search && route === "knowledge") listen(search, "submit", () => emit("action", { target: "search" }));
     }
+    // Seconds on the most visible section, capped at 60 and sent once per section
     if (capabilities.sectionTime) {
       const entries = route === "home"
         ? [...document.querySelectorAll("main > section[id]")].filter(el => ["services", "projects", "process", "why", "work", "faq", "contact", "craft", "products", "articles"].includes(el.id)).map(el => [el, el.id])
@@ -372,6 +396,7 @@ function initialize() {
     choice = readChoice();
     void restore();
   });
+  // A choice changed in another tab applies here too
   window.addEventListener("storage", event => {
     if (event.key !== key) return;
     stop();

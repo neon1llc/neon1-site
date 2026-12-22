@@ -1,4 +1,5 @@
-// shared/pause-banner.js - Validates the public status response and builds the notice model
+// shared/pause-banner.mjs - Shows the 1NEON read-only notice on neon1.tech pages while the portal is paused.
+// Validates the public status response and builds the notice from plain text.
 
 // Only a valid, current pause can add page content
 export function pauseBanner(status, now = Date.now()) {

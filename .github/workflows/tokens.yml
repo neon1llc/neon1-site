@@ -1,5 +1,6 @@
+# .github/workflows/tokens.yml - Check that the shared stylesheets match the pinned @neon1llc/tokens version.
+
 name: tokens
-# The shared stylesheets in this repo must match the pinned @neon1llc/tokens version
 on:
   pull_request:
     paths: ["tokens/**", "scripts/tokens.sh", "src/app/public/shared/neon1.css"]
