@@ -375,7 +375,7 @@ body.white-rabbit-scene > :not(.white-rabbit) { visibility: hidden; }
   background: rgb(var(--void-rgb) / .86); border: 1px solid rgba(0,255,65,.3); cursor: pointer; }
 .white-rabbit[data-state="done"] .white-rabbit-back { display: inline-block; animation: white-rabbit-back-in .6s ease both; }
 .white-rabbit-back:hover { border-color: rgba(0,255,65,.6); }
-.white-rabbit-back:focus-visible { outline: 2px solid var(--neon); outline-offset: 3px; }
+.white-rabbit-back:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
 @keyframes white-rabbit-back-in { from { opacity: 0; } to { opacity: 1; } }
 /* With reduced motion, "go back" fades the card out rather than moving anything */
 .white-rabbit.white-rabbit-fading .white-rabbit-end { opacity: 0; transition: opacity .5s ease; }

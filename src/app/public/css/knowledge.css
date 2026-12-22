@@ -13,7 +13,7 @@
 body.kc { background: var(--page); }
 .kc-page { background: var(--paper); min-height: 100vh; }
 .kc main { padding-top: calc(64px + env(safe-area-inset-top)); }
-.kc :focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 4px; }
+.kc :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
 /* The dark parts of a knowledge page (the phone menu, the band, and the dark bar) take the neon ring */
 .kc .menu :focus-visible, .kc .n1-bar:not(.light) :focus-visible { outline-color: var(--neon); }
 .kc .kc-band :focus-visible { outline-color: #fff; }
