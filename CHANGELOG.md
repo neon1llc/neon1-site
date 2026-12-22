@@ -5,6 +5,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 ### Fixed
+- The feedback and bug report pages, and the note when a form can't confirm it sent, no longer speak in the first person.
 - The releases page and What's new list neon1-aws-core's releases again; they dropped out at the rename.
 - A one-page policy or read no longer spills a few lines onto a second PDF page (the accessibility statement).
 - Knowledge Center and blog pages start their words at one left edge again: pages with On this page sat 4px to the right, and above 1440px the band drifted from the page by up to 5px.
