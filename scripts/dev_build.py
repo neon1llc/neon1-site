@@ -20,7 +20,7 @@ import sys
 DEV_ROOT = ".dev-build"
 CORPUS_REPO = "https://github.com/neon1llc/neon1-corpus"
 # The two sign-in keys (neon1-aws-infrastructure site-dev/sign-in.tf reads them at the edge)
-LINK_PARAM = "/neon1-site/dev/link_key"
+LINK_PARAM = "/neon1-site/dev/signin_key"
 SESSION_PARAM = "/neon1-site/dev/session_key"
 # The 1NEON dev pool, its dev-access group, and the gate's own client there
 DEV_POOL = "1neon-dev"
