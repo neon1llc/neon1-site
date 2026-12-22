@@ -4,6 +4,7 @@
   --consent-bg: var(--paper, #fff);
   --consent-accent: var(--brand);
   --consent-on: var(--paper, #fff);
+  color-scheme: light; /* native radios match the panel, not the page */
   color: var(--ink);
   background: var(--consent-bg);
   border: 1px solid rgb(var(--brand-rgb) / .3);
@@ -16,6 +17,7 @@
   --consent-bg: #17110f;
   --consent-accent: #6cffa8;
   --consent-on: #0f0a0d;
+  color-scheme: dark;
   color: var(--m-ink);
   border-color: rgb(108 255 168 / .4);
 }
@@ -33,7 +35,7 @@ body:has(.n1chat-launch[aria-expanded="true"]) .amplify-banner { display: none; 
 .amplify-banner p, .amplify-settings p { margin: 0 0 var(--sp-3); }
 .amplify-banner a, .amplify-settings a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
 .amplify-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.amplify-buttons .btn { justify-content: center; flex: 1 1 7rem; padding: 0 var(--sp-4); border: 1px solid var(--consent-accent); background: transparent; color: var(--consent-accent); box-shadow: none; font: inherit; font-weight: 600; cursor: pointer; }
+.amplify-buttons .btn { justify-content: center; gap: var(--sp-2); min-height: 44px; flex: 1 1 7rem; padding: 0 var(--sp-4); border: 1px solid var(--consent-accent); background: transparent; color: var(--consent-accent); box-shadow: none; font: inherit; font-weight: 600; cursor: pointer; }
 .amplify-buttons .btn-primary { background: var(--consent-accent); color: var(--consent-on); }
 .amplify-buttons .btn[hidden] { display: none; }
 .amplify-buttons .btn:disabled { cursor: wait; opacity: .65; }
@@ -42,9 +44,11 @@ body:has(.n1chat-launch[aria-expanded="true"]) .amplify-banner { display: none; 
 .amplify-settings h2 { margin: 0 0 var(--sp-2); color: inherit; font-size: var(--fs-xl); }
 .amplify-settings label { display: flex; align-items: center; gap: var(--sp-3); min-height: 44px; }
 .amplify-settings input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--consent-accent); } /* the label's gap spaces it, not the box's own 3px */
-.amplify-settings .amplify-all { font-weight: 600; border-bottom: 1px solid rgb(var(--brand-rgb) / .2); }
-.amplify-settings fieldset { margin: 0 0 var(--sp-4); padding: 0 0 0 var(--sp-5); border: 0; }
-.amplify-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* One row per kind of data: its name, then Yes and No */
+.amplify-settings .amplify-choice { display: flex; align-items: center; gap: 0 var(--sp-3); border-top: 1px solid rgb(var(--brand-rgb) / .2); }
+.amplify-settings .amplify-choice:nth-last-child(3) { border-bottom: 1px solid rgb(var(--brand-rgb) / .2); margin-bottom: var(--sp-4); }
+.amplify-settings .amplify-choice > span { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.amplify-settings .amplify-choice label { gap: var(--sp-2); }
 .amplify-preferences { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); cursor: pointer; }
 .legal .amplify-preferences:is(:hover, :focus-visible) { color: var(--glow); text-decoration-color: currentColor; } /* the footer's links: dim underline at rest, full on hover */
 .amplify-banner :focus-visible, .amplify-settings :focus-visible, .amplify-preferences:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

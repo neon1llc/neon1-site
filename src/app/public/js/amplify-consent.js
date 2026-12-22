@@ -1,10 +1,10 @@
-// src/app/public/js/amplify-consent.js - Opt-in visit counting for the home page, knowledge, and blog.
+// src/app/public/js/amplify-consent.js - Visit counting for the home page, knowledge, and blog, on unless the visitor turns it off.
 // Nothing loads unless the page names the /amplify/v1 endpoint in its neon1-amplify meta tag.
 
 const meta = document.querySelector('meta[name="neon1-amplify"]');
 if (meta?.content === "/amplify/v1") initialize();
 
-// Builds the banner and settings dialog, then restores any saved choice; other paths are not counted
+// Builds the notice and settings dialog, then starts counting unless the visitor said no or the browser sends Global Privacy Control
 function initialize() {
   // Only these three page families are measured
   const route = location.pathname === "/" ? "home"
@@ -15,44 +15,47 @@ function initialize() {
   // Policy version, saved choice, and session state; a browser privacy signal keeps everything off
   const version = "analytics-preview-1";
   const key = "neon1.amplify.choice";
+  const noticeKey = "neon1.amplify.notice";
   const signal = navigator.globalPrivacyControl === true;
   let active = false;
   let capabilities = {};
   let selected = {};
   const categoryKeys = ["pageViews", "actions", "sectionTime", "scrollMilestones"];
+  const categoryNames = { pageViews: "Page views", actions: "Link and search use", sectionTime: "Time on sections", scrollMilestones: "Scroll depth" };
   const allChoices = value => Object.fromEntries(categoryKeys.map(key => [key, value]));
   let expiresAt = 0;
   let expiryTimer;
   let generation = 0;
   let busy = false;
+  let renewals = 0;
   let pending = new Set();
   let stopObservers = () => {};
   let choice = readChoice();
 
-  // First-visit banner and the settings dialog with one box per counted category
+  // First-visit notice: OK and Settings carry the same weight
+  const gear = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>';
   const banner = document.createElement("section");
   banner.className = "amplify-banner";
   banner.dataset.amplifyUi = "";
-  banner.setAttribute("aria-label", "Privacy choice");
+  banner.hidden = true;
+  banner.setAttribute("aria-label", "Visit counting");
   banner.innerHTML =
-    '<p>Count my visit to help improve neon1.tech? <a href="/knowledge/policies/cookies/">Cookie notice</a></p>' +
-    '<p class="amplify-status" role="status" aria-live="polite"></p>' +
-    '<div class="amplify-buttons"><button type="button" class="btn btn-primary" data-accept>Accept</button><button type="button" class="btn btn-ghost" data-settings>Customize</button></div>';
+    '<p>neon1.tech counts visits to its public pages with its own counter, never what you type. <a href="/knowledge/policies/cookies/">Cookie notice</a></p>' +
+    '<div class="amplify-buttons"><button type="button" class="btn" data-ok>OK</button><button type="button" class="btn" data-settings aria-haspopup="dialog">' + gear + 'Settings</button></div>';
+  // Settings: one Yes or No per counted kind of data
   const dialog = document.createElement("dialog");
   dialog.className = "amplify-settings";
   dialog.dataset.amplifyUi = "";
   dialog.setAttribute("aria-labelledby", "amplify-settings-title");
   dialog.innerHTML =
     '<h2 id="amplify-settings-title">Privacy settings</h2>' +
-    '<p>Counts of public pages only, never what you type or your account. Each choice lasts 30 minutes. <a href="/knowledge/policies/cookies/">What is kept, and how long</a></p>' +
-    '<label class="amplify-all"><input type="checkbox" data-analytics> Measurement</label>' +
-    '<fieldset><legend class="amplify-sr">What is counted</legend>' +
-    '<label><input type="checkbox" data-category="pageViews"> Page views</label>' +
-    '<label><input type="checkbox" data-category="actions"> Link and search use</label>' +
-    '<label><input type="checkbox" data-category="sectionTime"> Time on sections</label>' +
-    '<label><input type="checkbox" data-category="scrollMilestones"> Scroll depth</label></fieldset>' +
+    '<p>Counts of public pages only, never what you type or your account. <a href="/knowledge/policies/cookies/">What is kept, and how long</a></p>' +
+    categoryKeys.map(name =>
+      '<div class="amplify-choice" role="radiogroup" aria-labelledby="amplify-name-' + name + '"><span id="amplify-name-' + name + '">' + categoryNames[name] + '</span>' +
+      '<label><input type="radio" name="amplify-' + name + '" value="yes" data-category="' + name + '"> Yes</label>' +
+      '<label><input type="radio" name="amplify-' + name + '" value="no" data-category="' + name + '"> No</label></div>').join("") +
     '<p class="amplify-status" role="status" aria-live="polite"></p>' +
-    '<div class="amplify-buttons"><button type="button" class="btn btn-primary" data-save>Save</button><button type="button" class="btn btn-ghost" data-off>Turn off</button><button type="button" class="btn btn-ghost" data-close>Close</button></div>';
+    '<div class="amplify-buttons"><button type="button" class="btn btn-primary" data-save>Save</button><button type="button" class="btn" data-close>Close</button></div>';
   document.body.append(banner, dialog);
   // Footer "privacy settings" button, placed after the cookie notice link when the footer has one
   const settings = document.createElement("button");
@@ -69,42 +72,46 @@ function initialize() {
   if (storageLink) { storageLink.after(" ", sep, " ", settings); }
   else document.body.append(settings);
 
-  // The Measurement box checks or clears every category; a partial set shows as indeterminate
-  const checkbox = dialog.querySelector("[data-analytics]");
-  const categories = [...dialog.querySelectorAll("[data-category]")];
-  const choicesFromForm = () => Object.fromEntries(categories.map(input => [input.dataset.category, input.checked]));
-  checkbox.addEventListener("change", () => categories.forEach(input => { input.checked = checkbox.checked; }));
-  categories.forEach(input => input.addEventListener("change", () => {
-    checkbox.checked = categories.some(item => item.checked);
-    checkbox.indeterminate = checkbox.checked && categories.some(item => !item.checked);
-  }));
-  // Shared status line, settings opener, and busy lock for both surfaces
-  const status = element => element.querySelector(".amplify-status");
-  const message = text => { status(banner).textContent = text; status(dialog).textContent = text; };
+  // Radio state in and out of the dialog
+  const radios = [...dialog.querySelectorAll("[data-category]")];
+  const choicesFromForm = () => Object.fromEntries(categoryKeys.map(name => [name, dialog.querySelector('[name="amplify-' + name + '"][value="yes"]').checked]));
+  const status = dialog.querySelector(".amplify-status");
+  const message = text => { status.textContent = text; };
+  // Opens with the choices in force: what is counting now, all No after a No or a privacy signal, otherwise all Yes
   const openSettings = () => {
-    checkbox.checked = active;
-    checkbox.indeterminate = active && categoryKeys.some(key => !selected[key]);
-    checkbox.disabled = signal;
-    categories.forEach(input => {
-      input.checked = active && Boolean(selected[input.dataset.category]);
+    const current = signal || choice?.choice === "denied" || choice?.choice === "pending" ? allChoices(false)
+      : active ? selected : (choice?.choices ?? allChoices(true));
+    for (const input of radios) {
+      input.checked = (input.value === "yes") === Boolean(current[input.dataset.category]);
       input.disabled = signal;
-    });
-    dialog.querySelector("[data-off]").hidden = !active && choice?.choice !== "pending" && choice?.choice !== "allowed";
-    message(signal ? "Your browser privacy signal keeps optional measurement off." : "");
+    }
+    dialog.querySelector("[data-save]").hidden = signal;
+    message(signal ? "Your browser's Global Privacy Control signal keeps counting off." : "");
     if (!dialog.open) dialog.showModal();
   };
   const setBusy = value => {
     busy = value;
-    for (const button of [...banner.querySelectorAll("button"), ...dialog.querySelectorAll("button")]) button.disabled = value;
+    for (const button of dialog.querySelectorAll("button")) button.disabled = value;
+  };
+  const dismissNotice = () => {
+    banner.hidden = true;
+    try { localStorage.setItem(noticeKey, "seen"); } catch { /* the notice shows again next visit */ }
   };
   // Button wiring; closing the dialog returns focus to whichever control opened it
+  banner.querySelector("[data-ok]").addEventListener("click", dismissNotice);
   banner.querySelector("[data-settings]").addEventListener("click", openSettings);
   settings.addEventListener("click", openSettings);
-  banner.querySelector("[data-accept]").addEventListener("click", () => void allow());
-  dialog.querySelector("[data-save]").addEventListener("click", () => void (checkbox.checked ? allow(choicesFromForm()) : turnOff()));
-  dialog.querySelector("[data-off]").addEventListener("click", () => void turnOff());
+  dialog.querySelector("[data-save]").addEventListener("click", () => void save());
   dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => { if (!banner.hidden) banner.querySelector("[data-settings]").focus(); else settings.focus(); });
+
+  // Saving any choice also answers the notice; all No turns counting off and deletes this choice's events
+  async function save() {
+    if (busy || signal) return;
+    const choices = choicesFromForm();
+    const done = categoryKeys.some(name => choices[name]) ? await allow(choices, { replace: true }) : await turnOff();
+    if (done) { dismissNotice(); if (dialog.open) dialog.close(); }
+  }
 
   // Saved choice for this policy version only; anything else counts as no choice
   function readChoice() {
@@ -149,7 +156,7 @@ function initialize() {
     pending.clear();
   }
 
-  // Starts collection from a valid server receipt and shows the banner again when it expires
+  // Starts collection from a valid server receipt and renews it quietly when it expires
   function start(result) {
     const end = Date.parse(result.sessionExpiresAt);
     if (!Number.isFinite(end) || end <= Date.now() || result.policyVersion !== version || !result.capabilities) return false;
@@ -157,51 +164,46 @@ function initialize() {
     active = true;
     capabilities = result.capabilities;
     expiresAt = end;
-    expiryTimer = setTimeout(() => {
-      stop();
-      banner.hidden = false;
-      message("Your measurement choice has expired. Choose again to continue.");
-    }, Math.min(end - Date.now(), 2147483647));
-    banner.hidden = true;
-    message("");
+    expiryTimer = setTimeout(() => { stop(); void renew(); }, Math.min(end - Date.now(), 2147483647));
     installObservers();
     emit("page_view");
     return true;
   }
 
-  // Records consent on the server and in storage; any failure leaves measurement off
-  async function allow(choices = allChoices(true)) {
-    if (busy || signal) return;
-    if (choice?.choice === "pending") {
-      message("Finish turning off the previous choice before enabling measurement.");
-      return;
-    }
-    // A durable, non-identifying preference is required for safe withdrawal on reload.
+  // Asks the server for a receipt with these choices; without storage there is no safe way to remember a No, so nothing is counted
+  async function allow(choices, { replace = false } = {}) {
+    if (busy || signal) return false;
     if (!storageAvailable()) {
-      message("Browser storage is unavailable. Measurement remains off. Enable storage and try again.");
-      return;
+      message("Browser storage is unavailable, so nothing is counted.");
+      return false;
     }
-    // Stop and remove the old receipt before applying a changed selection.
-    if (active || choice?.choice === "allowed") {
-      if (!await turnOff()) return;
+    if (choice?.choice === "pending" && !await turnOff()) return false;
+    // A changed selection deletes the old receipt and its events first
+    if (replace && (active || choice?.choice === "allowed")) {
+      if (!await turnOff()) return false;
     }
-    setBusy(true);
+    busy = true;
     try {
       const result = await request("consent", "POST", { analytics: true, version, choices });
-      if (!writeChoice({ choice: "allowed", expiresAt: result.sessionExpiresAt })) {
+      if (!writeChoice({ choice: "allowed", choices, expiresAt: result.sessionExpiresAt })) {
         await request("consent", "DELETE").catch(() => {});
         throw new Error("Preference unavailable");
       }
       choice = readChoice();
       selected = choices;
       if (!start(result)) throw new Error("Invalid receipt");
-      if (dialog.open) dialog.close();
+      return true;
     } catch (error) {
       stop();
-      message(error.status === 403
-        ? "Measurement is currently paused. Your choice was not enabled."
-        : "Measurement could not be enabled. Check your connection and try again.");
-    } finally { setBusy(false); }
+      message(error.status === 403 ? "Counting is paused on neon1.tech right now." : "Your choice could not be saved. Check your connection and try again.");
+      return false;
+    } finally { busy = false; }
+  }
+
+  // Quiet renewal with the saved choices, a few times per page at most
+  async function renew() {
+    if (renewals++ >= 3 || signal || choice?.choice === "denied") return;
+    await allow(choice?.choices ?? allChoices(true));
   }
 
   // Writes and removes a probe key, since private modes can refuse storage
@@ -216,14 +218,12 @@ function initialize() {
 
   // Stops collection and asks the server to delete the receipt; "pending" keeps the retry across reloads
   async function turnOff() {
-    if (busy) return;
+    if (busy) return false;
     const hadReceipt = active || choice?.choice === "allowed" || choice?.choice === "pending";
     stop();
     if (!hadReceipt) {
       choice = { choice: "denied" };
       writeChoice(choice);
-      banner.hidden = true;
-      if (dialog.open) dialog.close();
       return true;
     }
     const saved = choice?.choice === "pending" || writeChoice({ choice: "pending" });
@@ -233,48 +233,41 @@ function initialize() {
       await request("consent", "DELETE");
       writeChoice({ choice: "denied" });
       choice = { choice: "denied" };
-      banner.hidden = true;
-      if (dialog.open) dialog.close();
       message("");
       return true;
     } catch {
-      banner.hidden = false;
       message(saved
-        ? "Collection is off here. Deletion is awaiting confirmation. Open Settings to retry."
-        : "Collection is off here, but your browser could not save this choice. Retry deletion before leaving.");
+        ? "Counting is off here. Deleting what was counted is still waiting; it retries on your next visit."
+        : "Counting is off here, but your browser could not save this choice. Try again before leaving.");
       return false;
     } finally { setBusy(false); }
   }
 
-  // Rebuilds state on load: honors the privacy signal, retries pending deletions, and checks an allowed receipt with the server
+  // Rebuilds state on load: honors the privacy signal and a saved No, retries pending deletions, otherwise counts
   async function restore() {
+    const seen = (() => { try { return localStorage.getItem(noticeKey) === "seen"; } catch { return false; } })();
     if (signal) {
       stop();
       banner.hidden = true;
       if (choice?.choice === "allowed" || choice?.choice === "pending") await turnOff();
       return;
     }
-    if (choice?.choice === "denied") { banner.hidden = true; return; }
-    if (choice?.choice === "pending") {
-      banner.hidden = false;
-      await turnOff();
-      return;
-    }
-    if (choice?.choice !== "allowed" || !(Date.parse(choice.expiresAt) > Date.now())) {
-      banner.hidden = false;
-      return;
-    }
-    const attempt = generation;
-    try {
-      const result = await request("consent", "POST", { operation: "status" });
+    banner.hidden = seen;
+    if (choice?.choice === "denied") return;
+    if (choice?.choice === "pending") { await turnOff(); return; }
+    if (choice?.choice === "allowed" && Date.parse(choice.expiresAt) > Date.now()) {
+      const attempt = generation;
+      try {
+        const result = await request("consent", "POST", { operation: "status" });
+        if (attempt !== generation) return;
+        if (result.analytics && result.sessionActive) {
+          selected = choice.choices ?? result.capabilities ?? {};
+          if (start(result)) return;
+        }
+      } catch { /* fall through to a fresh receipt */ }
       if (attempt !== generation) return;
-      if (result.analytics && result.sessionActive) {
-        selected = result.capabilities ?? {};
-        if (start(result)) return;
-      }
-    } catch { /* Keep collection off until the receipt can be checked. */ }
-    banner.hidden = false;
-    message("Measurement is off until your choice can be confirmed.");
+    }
+    await renew();
   }
 
   // Sends one event if its category is allowed and the session is live
@@ -290,8 +283,7 @@ function initialize() {
         // A busy gateway also answers 503, which only drops that one event
         if (active && ([401, 403].includes(error.status) || error.code === "collection_off")) {
           stop();
-          banner.hidden = false;
-          message("Measurement is paused or your choice has expired. Choose again to continue.");
+          if (error.status === 401) void renew();
         }
       })
       .finally(() => pending.delete(controller));
@@ -403,6 +395,5 @@ function initialize() {
     choice = readChoice();
     void restore();
   });
-  if (signal) banner.querySelector("[data-accept]").hidden = true;
   void restore();
 }

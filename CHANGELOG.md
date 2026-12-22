@@ -15,7 +15,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - While Neo's window is open, the privacy banner steps aside instead of covering the box to type in, and comes back unanswered when the window closes.
 
 ### Added
-- Visit counting, only with consent: a privacy banner with Accept and Customize, and privacy settings at the foot of each page. Nothing is counted until you choose, and no third party is involved. The `VISIT_COUNTING` repository variable switches it on for production.
+- Visit counting, on unless you turn it off: a notice with OK and Settings side by side, and Yes or No for each kind of count, also under privacy settings at the foot of each page. A browser that sends Global Privacy Control is never counted, and no third party is involved. The `VISIT_COUNTING` repository variable switches it on for production.
 - Under the client cases, the accounting firm owner's own words, approved in writing, linked to the case study (`corpus:quote`).
 - An articles section lists five blog posts and guides chosen in the corpus (`landing_read`, `corpus:articles`), then links the blog and the Knowledge Center, and the menus name it in place of about.
 - Contact opens with three numbered steps, first call, written proposal, and work in 1NEON (`corpus:steps`), which replace the first call and then rows.
