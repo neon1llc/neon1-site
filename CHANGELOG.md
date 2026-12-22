@@ -5,6 +5,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 ### Added
+- Settings, a gear in the footer where the theme words were: theme (sentinel, matrix, and four new pairs, harbor, ember, dusk, and ink, each with a light and a dark side), light, dark or system, size (100, 112, or 125 percent for bars, menus, buttons, and Neo's button), motion, and cookies. One choice applies on every neon1 site and portal, and "use here only" keeps this site's own.
 - Each service card opens with a small drawing of what you have (gray) and what the service adds (green), in the same style as "Start wherever you are".
 
 ### Fixed

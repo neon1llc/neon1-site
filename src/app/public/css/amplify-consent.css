@@ -21,6 +21,14 @@
   color: var(--m-ink);
   border-color: rgb(108 255 168 / .4);
 }
+/* A theme pair's dark side: the panel takes the pair's own accent and ground, not Matrix's green */
+:root[data-pair][data-site-theme="matrix"] :is(.amplify-banner, .amplify-settings) {
+  --consent-bg: var(--surface);
+  --consent-accent: var(--accent);
+  --consent-on: var(--accent-ink);
+  color: var(--ink);
+  border-color: rgb(var(--accent-rgb) / .4);
+}
 /* A corner card above Neo's launcher, so the page and Neo stay usable */
 .amplify-banner {
   position: fixed;

@@ -1261,7 +1261,7 @@ check("browser", "home: switching looks with the page open: the strip is measure
         await page.waitForLoadState("load");
         const snap = () => page.evaluate(() => { const s = document.getElementById("pfStrip"), r = s.getBoundingClientRect(), c = r.left + r.width / 2, ws = [...s.querySelectorAll(".pf-w")]; let near = null; for (const w of ws) { const q = w.getBoundingClientRect(), m = Math.abs(q.left + q.width / 2 - c); if (!near || m < near.m) near = { m, t: w.textContent.trim(), i: ws.indexOf(w) }; } const left = ws.some((w) => { const q = w.getBoundingClientRect(); return q.right <= c - 20 && q.width > 0 && q.right > r.left; }), right = ws.some((w) => { const q = w.getBoundingClientRect(); return q.left >= c + 20 && q.left < r.right; }); return { look: document.documentElement.dataset.siteLook, w: Math.round(r.width), open: document.getElementById("pitchAskWrap").classList.contains("is-open"), left, right, scroll: s.scrollLeft, word: near && near.t, html: getComputedStyle(document.documentElement).backgroundColor, scheme: getComputedStyle(document.documentElement).colorScheme, meta: document.querySelector('meta[name="theme-color"]').content, metas: document.querySelectorAll('meta[name="theme-color"]').length }; });
         const want = { providence: ["rgb(242, 244, 242)", "light", "#F5F8F4"], "desert-of-the-real": ["rgb(15, 10, 13)", "dark", "#121A14"] };
-        const to = async (what) => { await page.evaluate((what) => document.querySelector(`[data-look="${what}"]`).click(), what); await page.waitForTimeout(500); };
+        const to = async (what) => { await chooseInSettings(page, "theme", what); await page.waitForTimeout(500); };
         let a = await snap();
         expect(a.look === (mode === "dark" ? "plugged" : "awake"), `${width} ${mode}: not on Matrix at the start`, a);
         const sentinel = mode === "dark" ? "desert-of-the-real" : "providence";
@@ -2266,24 +2266,54 @@ check("browser", "bar: on a 320px phone the Sentinel landing's menu button stays
       expect(r.menuRight <= width - 12 && !r.overflow, `the menu button reaches ${r.menuRight}px of ${width}`, r);
       if (width < 370) expect(!r.switchShown, `the style switch is still in the bar at ${width}px`);
       else expect(r.switchShown, `the style switch is missing at ${width}px`);
-      expect(await page.locator('.legal [data-look="matrix"]').count() === 1, "the footer lacks the theme choice");
+      expect(await page.locator(".legal [data-n1-settings-open]").count() === 1, "the footer lacks the settings button");
     } finally { await context.close(); }
   }
 });
 
-check("browser", "look: the footer buttons switch Sentinel and Matrix on any page, keep light or dark, and say which is on", async () => {
+// Settings (the footer's gear) is the one place to pick a theme: open it, press a swatch or a segment, close it
+async function chooseInSettings(page, kind, value) {
+  await page.evaluate(() => document.querySelector("[data-n1-settings-open]").click());
+  await page.locator(`n1-settings dialog[open] input[name$="-${kind}"][value="${value}"]`).locator("..").click();
+  await page.keyboard.press("Escape");
+}
+
+check("browser", "look: Settings switches Sentinel and Matrix on any page, keeps light or dark, and says which is on", async () => {
   const { page, context, errors } = await open({}, "/knowledge/");
   try {
     await page.waitForLoadState("load");
-    const state = () => page.evaluate(() => ({ style: document.documentElement.dataset.siteStyle, theme: document.documentElement.dataset.siteTheme, pressed: [...document.querySelectorAll("[data-look]")].map((b) => b.getAttribute("aria-pressed")) }));
-    expect(JSON.stringify(await state()) === JSON.stringify({ style: "sentinel", theme: "awake", pressed: ["false", "true"] }), "the footer does not show Sentinel on", await state());
+    const state = () => page.evaluate(() => ({ style: document.documentElement.dataset.siteStyle, theme: document.documentElement.dataset.siteTheme, on: document.querySelector("n1-settings dialog input[name$='-theme']:checked")?.value ?? null }));
+    const first = await state();
+    expect(first.style === "sentinel" && first.theme === "awake", "the page does not start in Sentinel, light", first);
     await page.locator("header .theme-sw:not(.style-sw)").click();   // dark
-    await page.locator('[data-look="matrix"]').click();
+    await chooseInSettings(page, "theme", "matrix");
     const s = await state();
-    expect(s.style === "matrix" && s.theme === "matrix" && s.pressed.join() === "true,false", "Matrix did not take, or dark was lost", s);
-    expect((await page.evaluate(() => localStorage.getItem("neon1.theme.shared"))) === "1", "the choice was not shared with 1NEON");
+    expect(s.style === "matrix" && s.theme === "matrix", "Matrix did not take, or dark was lost", s);
+    expect((await page.evaluate(() => document.cookie)).includes("n1_look=matrix.dark"), "the choice was not shared with 1NEON (n1_look)");
     await page.reload(); await page.waitForLoadState("load");
     expect((await state()).style === "matrix", "the choice did not survive a reload");
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
+check("browser", "settings: a pair, the size and motion apply across pages, and Use here only keeps this site's own", async () => {
+  const { page, context, errors } = await open({}, "/knowledge/");
+  try {
+    await page.waitForLoadState("load");
+    await chooseInSettings(page, "theme", "harbor");
+    await chooseInSettings(page, "scale", "125");
+    const read = () => page.evaluate(() => ({ pair: document.documentElement.dataset.pair, scale: getComputedStyle(document.documentElement).getPropertyValue("--ctl-user").trim(), cookie: document.cookie.match(/n1_look=([^;]*)/)?.[1] }));
+    let r = await read();
+    expect(r.pair === "harbor" && r.scale === "1.25" && r.cookie === "harbor.light.125.f", "the pair or size did not apply", r);
+    await page.goto(new URL("/blog/", page.url()).href); await page.waitForLoadState("load");
+    r = await read();
+    expect(r.pair === "harbor" && r.scale === "1.25", "the choice did not follow to another page", r);
+    await page.evaluate(() => document.querySelector("[data-n1-settings-open]").click());
+    await page.locator("n1-settings dialog[open] input[name$='-here']").locator("..").click();
+    await page.locator("n1-settings dialog[open] input[name$='-theme'][value='ember']").locator("..").click();
+    await page.keyboard.press("Escape");
+    r = await read();
+    expect(r.pair === "ember" && r.cookie === "harbor.light.125.f", "an override changed the shared record or did not apply", r);
     expect(!errors.length, "page errors", errors);
   } finally { await context.close(); }
 });
@@ -2307,7 +2337,7 @@ for (const style of ["sentinel", "matrix"]) {
 }
 
 // Switching the look from the footer keeps the choice where it is on screen: the first screens differ in height, and the page used to jump
-check("browser", "look: switching Matrix to Sentinel from the footer does not move the choice on screen", async () => {
+check("browser", "look: switching Matrix to Sentinel from Settings does not move the footer on screen", async () => {
   const { page, context, errors } = await open({ viewport: { width: 390, height: 844 } }, "/");
   try {
     await page.addInitScript(() => { try { localStorage.setItem("neon1.style", "matrix"); } catch { /* storage off */ } });
@@ -2316,9 +2346,9 @@ check("browser", "look: switching Matrix to Sentinel from the footer does not mo
     await page.evaluate(() => dispatchEvent(new WheelEvent("wheel", { deltaY: 1, bubbles: true })));
     await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
     await page.waitForTimeout(600);
-    const top = () => page.evaluate(() => Math.round(document.querySelector(".look-pick").getBoundingClientRect().top));
+    const top = () => page.evaluate(() => Math.round(document.querySelector(".n1-settings-btn").getBoundingClientRect().top));
     const before = await top();
-    await page.locator('.look-pick [data-look="sentinel"]').click();
+    await chooseInSettings(page, "theme", "sentinel");
     await page.waitForTimeout(900);
     const after = await top();
     // The footer's own text sets differently in the two looks (Matrix's is larger and wraps more, 30px at this width), and at the very

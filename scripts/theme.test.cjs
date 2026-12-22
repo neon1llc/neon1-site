@@ -37,7 +37,7 @@ function page(values = {}, options = {}) {
     MutationObserver: function () { this.observe = () => {}; this.disconnect = () => {}; },
     setTimeout: () => 0, clearTimeout() {}, getComputedStyle: () => ({ getPropertyValue: () => '' }),
   });
-  return { root, storage, mode, family, looks, listeners, pending, links, adopted: () => document.adoptedStyleSheets };
+  return { root, storage, mode, family, looks, listeners, document, pending, links, adopted: () => document.adoptedStyleSheets };
 }
 
 // Each family switch preserves the mode, even when the old per-family choices disagree
@@ -83,9 +83,9 @@ test('a stale dawn callback cannot reverse a rapid second mode toggle', () => {
 
 test('other tabs and Back restore both axes', () => {
   const p = page();
-  p.storage.set('neon1.mode', 'dark'); p.listeners.storage({ key: 'neon1.mode' });
+  put(p, 'neon1.prefs', { theme: 'matrix', mode: 'dark' }); p.listeners.storage({ key: 'neon1.prefs' });
   assert.equal(p.root.dataset.siteLook, 'plugged');
-  p.storage.set('neon1.style', 'sentinel'); p.listeners.pageshow({ persisted: true });
+  put(p, 'neon1.prefs', { theme: 'sentinel', mode: 'dark' }); p.listeners.pageshow({ persisted: true });
   assert.equal(p.root.dataset.siteLook, 'desert-of-the-real');
 });
 
@@ -134,7 +134,7 @@ for (const family of ['matrix', 'sentinel']) for (const dark of [true, false]) f
 test('another tab changing the choice while a dawn is waiting is not painted over by it', () => {
   const p = page({ 'neon1.mode': 'dark' }, { transition: true });
   p.mode.click();                                   // dark to light: the dawn waits
-  p.storage.set('neon1.mode', 'dark'); p.listeners.storage({ key: 'neon1.mode' });
+  put(p, 'neon1.prefs', { theme: 'matrix', mode: 'dark' }); p.listeners.storage({ key: 'neon1.prefs' });
   p.pending.splice(0).forEach((fn) => fn());
   assert.equal(p.root.dataset.siteLook, 'plugged');
 });
@@ -151,32 +151,54 @@ test('the family switch flips the saved family even while a dawn has not painted
 
 test('a tab brought forward catches up with a change it slept through', () => {
   const p = page();
-  p.storage.set('neon1.mode', 'dark');
+  put(p, 'neon1.prefs', { theme: 'matrix', mode: 'dark' });
   p.listeners['doc:visibilitychange']();
   assert.equal(p.root.dataset.siteLook, 'plugged');
 });
 
-// ---- The footer's look buttons ----
-test('the footer buttons set the family from any page and keep the mode', () => {
-  const p = page({ 'neon1.mode': 'dark' }, { fresh: true });
-  const [sentinel, matrix] = p.looks;
-  assert.equal(sentinel.attrs['aria-pressed'], 'true');
-  assert.equal(matrix.attrs['aria-pressed'], 'false');
-  matrix.click();
-  assert.equal(p.root.dataset.siteLook, 'plugged');
-  assert.equal(p.storage.get('neon1.theme.shared'), '1');
-  assert.equal(matrix.attrs['aria-pressed'], 'true');
-  assert.equal(sentinel.attrs['aria-pressed'], 'false');
-  sentinel.click();
+// ---- The settings dialog's record: pairs, size, motion, system mode, and "use here only" ----
+const announce = (p) => p.listeners['n1:prefs']({ type: 'n1:prefs' });
+// Another page's change to the record, as this page would find it: the cookie is the other page's to set, and a test document has none to read
+const put = (p, key, rec) => { p.document.cookie = ''; p.storage.set(key, JSON.stringify(rec)); };
+test('a pair chosen in the dialog sets the sentinel structure, the pair, the size and motion', () => {
+  const p = page({}, { fresh: true });
+  put(p, 'neon1.prefs', { theme: 'harbor', mode: 'dark', scale: 112, motion: 'reduced' });
+  announce(p);
+  assert.equal(p.root.dataset.siteStyle, 'sentinel');
   assert.equal(p.root.dataset.siteLook, 'desert-of-the-real');
-  assert.equal(p.storage.get('neon1.mode'), 'dark');
+  assert.equal(p.root.dataset.pair, 'harbor');
+  assert.equal(p.root.dataset.pairMode, 'dark');
+  assert.equal(p.root.dataset.ctlScale, '112');
+  assert.equal(p.root.dataset.motion, 'off');
+  put(p, 'neon1.prefs', { theme: 'matrix', mode: 'light' });
+  announce(p);
+  assert.equal(p.root.dataset.pair, undefined);
+  assert.equal(p.root.dataset.siteLook, 'awake');
+  assert.equal(p.root.dataset.motion, undefined);
 });
 
-test('pressing the button for the family already chosen changes nothing', () => {
-  const p = page({}, { fresh: true });
-  p.looks[0].click();
+test('system mode follows the device, and the bar switch then sets the opposite of what shows', () => {
+  const p = page({}, { fresh: true, deviceDark: true });
+  put(p, 'neon1.prefs', { theme: 'sentinel', mode: 'system' });
+  announce(p);
+  assert.equal(p.root.dataset.siteLook, 'desert-of-the-real');
+  p.mode.click();
+  assert.equal(JSON.parse(p.storage.get('neon1.prefs')).mode, 'light');
   assert.equal(p.root.dataset.siteLook, 'providence');
-  assert.equal(p.storage.get('neon1.theme.shared'), undefined);
+});
+
+test('a record of this product alone wins over the shared one, and a switch then writes it, not the shared record', () => {
+  const p = page({}, { fresh: true });
+  p.storage.set('neon1.prefs', JSON.stringify({ theme: 'harbor', mode: 'light' }));
+  put(p, 'neon1.prefs.site', { theme: 'ember', mode: 'dark' });
+  announce(p);
+  assert.equal(p.root.dataset.pair, 'ember');
+  p.mode.click();
+  assert.equal(JSON.parse(p.storage.get('neon1.prefs.site')).mode, 'light');
+  assert.equal(JSON.parse(p.storage.get('neon1.prefs')).theme, 'harbor');
+  p.storage.delete('neon1.prefs.site');
+  announce(p);
+  assert.equal(p.root.dataset.pair, 'harbor');
 });
 
 // ---- The fade between pages follows the family chosen in this page, not the one it loaded with (audit F-24) ----
@@ -193,12 +215,12 @@ test('a page that loaded in Sentinel starts fading once Matrix is chosen in it, 
   assert.equal(fading(p), 0);
 });
 
-test('a Matrix page entered from another neon1 page fades at once, and the footer buttons turn it off and on', () => {
+test('a Matrix page entered from another neon1 page fades at once, and the family switch turns it off and on', () => {
   const p = page({ 'neon1.style': 'matrix' }, { adopt: true, referrer: 'https://neon1.test/blog/' });
   assert.equal(fading(p), 1);
-  p.looks[0].click();                                  // sentinel
+  p.family.click();                                    // sentinel
   assert.equal(fading(p), 0);
-  p.looks[1].click();                                  // matrix
+  p.family.click();                                    // matrix
   assert.equal(fading(p), 1);
 });
 
