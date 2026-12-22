@@ -76,8 +76,10 @@
     body.replaceChildren(...(idx ? [idx.cloneNode(true)] : []));
     const h = document.createElement("h3");
     h.id = "casePanelTitle"; h.textContent = card.querySelector("h3").textContent;
-    body.append(h, ...[...card.querySelectorAll(":scope > :is(.stat, .svc-line, .svc-when)")].map((el) => el.cloneNode(true)), tpl.content.cloneNode(true));
+    const art = card.querySelector(":scope > .svc-art")?.cloneNode(true); // a service's drawing, above its title
+    body.append(...(art ? [art] : []), h, ...[...card.querySelectorAll(":scope > :is(.stat, .svc-line, .svc-when)")].map((el) => el.cloneNode(true)), tpl.content.cloneNode(true));
     layer.hidden = false;
+    if (art) document.dispatchEvent(new CustomEvent("art:open", { detail: art }));
     document.body.classList.add("case-open");
     document.documentElement.classList.add("case-lock");
     if (state === "closed") isolate(true);
