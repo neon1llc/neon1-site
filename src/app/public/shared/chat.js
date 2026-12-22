@@ -288,7 +288,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     const named = tabs[0];
     launchLabel.textContent = named ? "" : launchText;
     launcher.classList.toggle("n1chat-only-mark", Boolean(named));
-    launcher.setAttribute("aria-label", `${named ? named.launcher?.aria ?? launchAria : launchAria}${n > 0 ? `, ${n} new` : ""}`);
+    launcher.setAttribute("aria-label", `${named ? named.launcher?.aria ?? launchAria : launchAria}${n > 0 ? `, ${n > 9 ? `9+ (${n})` : n} new` : ""}`);
     settleTuck();
   }
   function addTab({ id, label, tag, hint, launcher: spec, onselect }) {
