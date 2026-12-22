@@ -2292,6 +2292,7 @@ async function chooseInSettings(page, kind, value) {
   await page.evaluate(() => document.querySelector("[data-n1-settings-open]").click());
   await page.locator(`n1-settings dialog[open] input[name$="-${kind}"][value="${value}"]`).locator("..").click();
   await page.keyboard.press("Escape");
+  await page.locator("n1-settings dialog[open]").waitFor({ state: "detached" });   // closed before the next open, so a slow runner cannot toggle it back
 }
 
 check("browser", "look: Settings switches Sentinel and Matrix on any page, keeps light or dark, and says which is on", async () => {
