@@ -2,7 +2,6 @@
    Realistic capsule in layered gradients (translucent gelatin, a specular band, a rim lit from the light's side, a cast shadow that lengthens
    when it lifts). The light is the page's own: the wordmark's neon in Matrix (low and to the left of the pill), plain daylight above
    left in Sentinel. Sizes follow the shared control scale (--ctl-h, so --view-k and --ctl-user), so it scales with the bar. */
-.top { position: relative; }
 .pill-slot { --pw: round(calc(var(--ctl-h, 36px) * 1.15), 2px); --ph: calc(var(--pw) * .44);
   --sx: 2px; --sy: 3px; --glint: rgb(255 255 255 / .55); --amb: transparent;
   position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + var(--chrome-h, 64px) + var(--sp-4)); left: 0; right: 0;

@@ -17,7 +17,7 @@ if (top && API) {
   const btn = document.createElement("button"); btn.type = "button"; btn.className = "pill-btn";
   btn.innerHTML = '<span class="pill-cast" aria-hidden="true"></span><span class="pill-body" aria-hidden="true"></span>';
   const cap = document.createElement("span"); cap.className = "pill-cap"; cap.setAttribute("aria-hidden", "true");
-  slot.append(btn, cap); top.prepend(slot);
+  slot.append(btn, cap); top.append(slot);
 
   // Right edge of the bar's last control (the mode switch; the menu button on a phone) and the logo's left edge, so the pill and its words line up with them
   const place = () => {

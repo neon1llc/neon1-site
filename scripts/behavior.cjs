@@ -152,7 +152,7 @@ check("browser", "bundle: first.css and one joined stylesheet a page, body scrip
     try {
       await page.waitForLoadState("load");
       const m = await page.evaluate(() => ({
-        sheets: [...document.querySelectorAll('head link[rel="stylesheet"]')].map((l) => l.getAttribute("href")),
+        sheets: [...document.querySelectorAll('head link[rel="stylesheet"]:not(#pillCss)')].map((l) => l.getAttribute("href")), // the landing's pill stylesheet joins after load (js/page.js)
         body: [...document.body.querySelectorAll("script[src]:not([type]):not([defer]):not([async])")].map((s) => s.getAttribute("src")),
         pre: [...document.querySelectorAll('head link[rel="preload"][as="script"]')].map((l) => l.getAttribute("href")),
         first: [...document.head.querySelectorAll('link[rel="preload"][as="script"], link[rel="stylesheet"]')].map((l) => l.rel),
@@ -543,6 +543,7 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
 async function inkGaps(page, threshold = 90) {
   const lines = await page.evaluate(() => {
     for (const e of document.querySelectorAll("*")) if (!e.closest(".n1-bar") && getComputedStyle(e).position === "fixed") e.style.visibility = "hidden";
+    for (const e of document.querySelectorAll(".pill-slot")) e.style.visibility = "hidden"; // the landing's pill is not the page's letters
     return { bar: document.querySelector(".n1-bar").getBoundingClientRect().bottom, hero: document.querySelector(".hero").getBoundingClientRect().bottom };
   });
   const png = (await page.screenshot()).toString("base64");
