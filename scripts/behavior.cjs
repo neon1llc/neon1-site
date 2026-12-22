@@ -2315,6 +2315,38 @@ check("browser", "pill: the landing's pill sits on the bar's right edge, shows i
   }
 });
 
+// A theme is only a palette: every theme and mode leaves the layout where it is. Each page is opened under all six themes in light and dark; the boxes of its landmarks
+// must match the first theme's to the pixel (the landing's rain page and the open menu excepted), nothing may scroll sideways, and nothing may throw
+check("browser", "themes: every theme and mode lays the pages out in the same boxes, with no sideways scroll and no errors (item 28)", async () => {
+  const themes = ["sentinel", "matrix", "harbor", "ember", "dusk", "ink"];
+  const pages = ["/", "/knowledge/", "/blog/", "/report-bug/", "/feedback/"];   // /standby/ is its own static page and takes no theme (noted in the audit)
+  for (const [width, height, touch] of [[390, 844, true], [1280, 900, false]]) {
+    for (const url of pages) {
+      let base = null;
+      for (const theme of themes) for (const mode of ["light", "dark"]) {
+        const { page, context, errors } = await open({ viewport: { width, height }, hasTouch: touch, isMobile: touch, init: (rec) => { try { localStorage.setItem("neon1.prefs", JSON.stringify(rec)); } catch {} }, initArg: { theme, mode, scale: 100, motion: "reduced" } }, url);
+        try {
+          await page.waitForLoadState("load"); await page.waitForTimeout(700);
+          const m = await page.evaluate(() => {
+            const box = (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.width), Math.round(r.height)]; };
+            return { bar: box(".n1-bar"), menu: box("#menuBtn, .menu-btn"), h1: box("h1"), main: box("main"), foot: box("footer, .legal"), over: document.documentElement.scrollWidth - document.documentElement.clientWidth, pair: document.documentElement.dataset.pair };
+          });
+          expect(m.over <= 0, `${url} ${width} ${theme} ${mode}: scrolls sideways by ${m.over}px`, m);
+          expect(m.pair === theme, `${url} ${width} ${theme} ${mode}: the page did not take the theme (${m.pair})`, m);
+          if (!base) base = m; else if (theme === "matrix") {
+            // Matrix's mono type (its effects layer) sets its own text metrics, so only the bar and the menu button's right edge hold still; the landing is the rain page
+            expect(url === "/" || (JSON.stringify(m.bar) === JSON.stringify(base.bar) && Math.abs(m.menu[0] + m.menu[1] - base.menu[0] - base.menu[1]) <= 1), `${url} ${width}: matrix ${mode} moves the bar or the menu button`, { m, base });
+          } else {
+            const same = (a, b) => !a || !b ? a === b : a[0] === b[0] && a[1] === b[1] && Math.abs(a[2] - b[2]) <= 2;   // heights may differ by a rounding pixel
+            for (const k of ["bar", "menu", "main", "foot"]) expect(same(m[k], base[k]), `${url} ${width}: ${theme} ${mode} moves ${k} (${JSON.stringify(m[k])} against ${JSON.stringify(base[k])})`, { m, base });
+          }
+          expect(!errors.length, `${url} ${theme} ${mode}: page errors`, errors);
+        } finally { await context.close(); }
+      }
+    }
+  }
+});
+
 // Settings (the footer's gear) is the one place to pick a theme: open it, press a swatch or a segment, close it
 async function chooseInSettings(page, kind, value) {
   await page.evaluate(() => document.querySelector("[data-n1-settings-open]").click());
