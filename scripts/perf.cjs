@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/perf.cjs - Measures the white rabbit's 3D scene and holds it to a budget.
 // Usage: node scripts/perf.cjs [SITE_DIR]   (make perf; needs Playwright and its Chromium)
 //        PERF_REPORT=docs/perf-report.md node scripts/perf.cjs   rewrites the report from this run

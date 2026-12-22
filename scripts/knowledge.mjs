@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/knowledge.mjs - Writes the Knowledge Center (/knowledge/) from neon1-corpus, or checks it matches.
 // Usage: node scripts/knowledge.mjs sync|check SITE_DIR CORPUS_EXPORT [BLOG_EXPORT] [RELEASES_DIR]   (make knowledge, and make knowledge-check)
 //

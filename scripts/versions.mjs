@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/versions.mjs - Writes the release shown on each code-and-resources row of index.html, or checks the rows match.
 // Usage: node scripts/versions.mjs sync|check SITE_DIR RELEASES_DIR   (make knowledge, and make knowledge-check in make check)
 //

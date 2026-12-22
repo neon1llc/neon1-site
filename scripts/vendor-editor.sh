@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+
 # scripts/vendor-editor.sh - Rebuilds js/vendor/tiptap-<version>.min.js, the editor the knowledge center's forms and
 # templates are written in (js/fill.js), as one ES module, and its license file. The site has no build step, so the
 # bundle is made once here and committed. Run from the repo root: scripts/vendor-editor.sh 3.35.2

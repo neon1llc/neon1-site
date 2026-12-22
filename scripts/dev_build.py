@@ -143,6 +143,7 @@ def icons(dev_dir):
 
 
 def aws(*args):
+    """Run an AWS CLI command and return its JSON output, or None when it prints nothing."""
     out = subprocess.run(["aws", *args, "--output", "json"], check=True, text=True, stdout=subprocess.PIPE)
     return json.loads(out.stdout) if out.stdout.strip() else None
 
@@ -230,6 +231,7 @@ def deny(email):
 
 
 def main():
+    """Run the subcommand named on the command line."""
     a = sys.argv[1:]
     if a[:1] == ["name"] and len(a) == 2:
         print(name(a[1]))

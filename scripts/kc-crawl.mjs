@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/kc-crawl.mjs - Crawl built Knowledge Center and blog pages across the required browser matrix.
 // Usage: node scripts/kc-crawl.mjs [SITE_DIR] [--base URL] [--output FILE]
 

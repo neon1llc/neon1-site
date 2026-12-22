@@ -47,6 +47,7 @@ def menu_problems(home):
 
 
 def main():
+    """Copy the bar and footer from the home page into every page (sync), or fail if any differ (check)."""
     if len(sys.argv) != 3 or sys.argv[1] not in ("sync", "check"):
         sys.exit("usage: frame.py sync|check SITE_DIR")
     mode, root = sys.argv[1], pathlib.Path(sys.argv[2])

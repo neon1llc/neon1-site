@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/corpus.mjs - Writes the case studies, service cards, products rows, articles list, steps and contact facts in index.html from neon1-corpus, or checks they match.
 // Usage: node scripts/corpus.mjs sync|check SITE_DIR CORPUS_EXPORT [BLOG_EXPORT KNOWLEDGE_EXPORT]   (make corpus, and make corpus-check in make check)
 //

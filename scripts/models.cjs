@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/models.cjs - Checks the white rabbit's models against the code that names their parts, without a browser.
 // Usage: node scripts/models.cjs [SITE_DIR]   (make models, part of make check)
 //

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+
 # scripts/releases.sh - Gathers what the Knowledge Center's releases page is written from (make releases-export).
 # Usage: scripts/releases.sh OUT_DIR
 #

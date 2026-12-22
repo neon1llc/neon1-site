@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/report-bug.mjs - Writes the report-a-bug page (/report-bug/) from the shared page shell, or checks it matches.
 // Usage: node scripts/report-bug.mjs sync|check SITE_DIR   (make report-bug, and make report-bug-check)
 //

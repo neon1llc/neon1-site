@@ -65,6 +65,7 @@ def fetch(root, path):
 
 
 def main():
+    """Copy each linked PDF from neon1.tech into the dev build instead of printing it."""
     if len(sys.argv) != 2:
         sys.exit("usage: dev_pdfs.py SITE_DIR")
     root = sys.argv[1]

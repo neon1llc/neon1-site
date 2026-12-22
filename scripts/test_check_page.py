@@ -61,6 +61,7 @@ def build(folder, changes):
 
 
 def main():
+    """Run check_page.py links on each fixture case and compare its result with the expected one."""
     failed = 0
     for name, changes, expect in CASES:
         with tempfile.TemporaryDirectory() as folder:

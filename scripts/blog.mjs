@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/blog.mjs - Writes the blog (/blog/) from neon1-corpus, or checks it matches.
 // Usage: node scripts/blog.mjs sync|check SITE_DIR BLOG_EXPORT KNOWLEDGE_EXPORT   (make blog, and make blog-check)
 //

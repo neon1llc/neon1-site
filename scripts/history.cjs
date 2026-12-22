@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/history.cjs - Back, Forward, and reload put every page back at the exact spot its history entry was left.
 // Usage: node scripts/history.cjs [SITE_DIR]   (make history; needs Playwright with Chromium and WebKit)
 //

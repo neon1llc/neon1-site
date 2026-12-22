@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+
 # scripts/tokens.sh - Copies the shared stylesheets out of the pinned @neon1llc/tokens package, or checks that the
 # copies in this repo still match it. The pin lives in tokens/package.json (exact version, moved by Dependabot).
 #   scripts/tokens.sh sync    write the copies from the pinned package

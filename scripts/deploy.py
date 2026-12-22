@@ -119,6 +119,7 @@ def put_typed(root, bucket, rid):
 
 
 def deploy(root, bucket, store):
+    """Upload the release, switch the store's release key to it, and prune folders outside the kept history."""
     rid = release_id(root)
     arn, etag, live, history = store_state(store)
     print(f"release {rid} (live: {live or 'none'})")
@@ -231,6 +232,7 @@ def dev_drop(bucket, store, key):
 
 
 def rollback(bucket, store, target=None):
+    """Point the release key back at target, or at the release before the live one."""
     arn, etag, live, history = store_state(store)
     if target is None:
         # The release before the live one in the history
@@ -245,6 +247,7 @@ def rollback(bucket, store, target=None):
 
 
 def main():
+    """Run the subcommand named on the command line."""
     args = sys.argv[1:]
     if args[:1] == ["id"] and len(args) == 2:
         print(release_id(args[1]))

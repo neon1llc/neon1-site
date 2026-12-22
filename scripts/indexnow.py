@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+
 # scripts/indexnow.py - Tells IndexNow search engines (Bing, Yandex, Seznam, Naver) which pages just changed.
 # Usage: python3 scripts/indexnow.py SITE_DIR [--dry-run]   (make indexnow, run by the deploy job after verify)
 #
@@ -21,6 +22,7 @@ RECENT_DAYS = 2
 
 
 def main():
+    """Send the home page and recently changed pages to IndexNow, or only list them with --dry-run."""
     if len(sys.argv) < 2:
         sys.exit("usage: indexnow.py SITE_DIR [--dry-run]")
     site, dry = sys.argv[1], "--dry-run" in sys.argv

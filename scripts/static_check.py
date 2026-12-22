@@ -79,6 +79,7 @@ def check_json_ld(page, html, problems):
 
 
 def main():
+    """Run every static check on a built site and exit non-zero on any problem."""
     if len(sys.argv) != 2:
         sys.exit("usage: static_check.py SITE_DIR")
     root = pathlib.Path(sys.argv[1])

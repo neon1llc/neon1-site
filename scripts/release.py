@@ -25,6 +25,7 @@ SOURCES = ("*.html", "css/*.css", "js/*.js", "shared/*.js", "shared/*.css")
 
 
 def bump(root, changelog, version):
+    """Write version into every place that names the release, once the changelog's top entry is that version."""
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         sys.exit(f"release: {version!r} isn't X.Y.Z")
     top = TOP_ENTRY.search(changelog.read_text())
@@ -32,6 +33,7 @@ def bump(root, changelog, version):
         sys.exit(f"release: write the '## v{version}' entry at the top of {changelog.name} first")
 
     def swap(path, pattern, flags=0):
+        """Rewrite the version inside each match of pattern in one file."""
         text = path.read_text()
         # Replace the version inside each match only, so no other number on the page is touched
         out = pattern.sub(lambda m: m.group(0).replace(m.group(1), version), text)
@@ -51,6 +53,7 @@ def bump(root, changelog, version):
 
 
 def main():
+    """Check that every place naming the release agrees, after an optional --bump."""
     if len(sys.argv) == 5 and sys.argv[1] == "--bump":
         bump(pathlib.Path(sys.argv[3]), pathlib.Path(sys.argv[4]), sys.argv[2])
         sys.argv = [sys.argv[0], sys.argv[3], sys.argv[4]]

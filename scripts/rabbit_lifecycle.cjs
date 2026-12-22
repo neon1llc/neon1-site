@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/rabbit_lifecycle.cjs - Lifetime checks for the white rabbit's controller, without a browser.
 // Usage: node scripts/rabbit_lifecycle.cjs [SITE_DIR]   (part of make logic)
 //

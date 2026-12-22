@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // brand/neon1-brand.mjs - Draws every neon1 logo, icon, and favicon from brand.json and the site's own bar.
 // Usage (from brand/, after npm ci):
 //   node neon1-brand.mjs set <dir>        the full logo set (see README.md); never overwrites a file
@@ -23,6 +24,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
 const SPEC = JSON.parse(readFileSync(join(HERE, "brand.json"), "utf8"));
 const LOOKS = Object.keys(SPEC.looks);
+// Coordinates rounded to 4 places keep the SVGs small and stable between runs
 const r4 = (n) => +n.toFixed(4);
 
 // ---------- Color ----------
@@ -62,6 +64,7 @@ function serve(root) {
   return new Promise((ok) => server.listen(0, "127.0.0.1", () => ok({ server, url: `http://127.0.0.1:${server.address().port}/` })));
 }
 
+// Loads the site in one look and waits for its fonts, so the bar is drawn as visitors see it
 async function openBar(page, url, look) {
   const { style, theme } = SPEC.looks[look];
   await page.goto(url, { waitUntil: "load" });
@@ -96,6 +99,7 @@ async function measure(page) {
 }
 
 const fontCache = new Map();
+// A brand.json font at one weight, decompressed once per family
 async function font(family, weight) {
   const file = SPEC.fonts[family];
   if (!file) throw new Error(`no font file for ${family} in brand.json`);
@@ -165,6 +169,7 @@ function place(ink, layout, size) {
   return { W, H, k, tx: (W - w * k) / 2 - x0 * k, ty: (H - h * k) / 2 - y0 * k, margin: m * k };
 }
 
+// The neon glow: brand.json's halos as stacked blurs, scaled to the margin and capped at 4x
 function glowFilter(margin, unit) {
   const k = Math.min(margin / 51, 4);
   return `<defs><filter id="glow" filterUnits="userSpaceOnUse" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">` +
@@ -176,6 +181,7 @@ function glowFilter(margin, unit) {
 function svgOf(a, layout, size, look) {
   const p = place(a.ink, layout, size), C = SPEC.colors;
   const bg = SPEC.backgrounds[look.bg] ?? SPEC.extraBackgrounds?.[look.bg];
+  // Places the drawing in the layout's box
   const inner = (body) => `<g transform="translate(${r4(p.tx)} ${r4(p.ty)}) scale(${r4(p.k)})">${body}</g>`;
   const ext = a.m?.outline ?? SPEC.marks.neon1.outline;
   let body;
@@ -233,6 +239,7 @@ function echoMotion(T = 8) {
 // ---------- Rendering ----------
 async function renderer(browser) {
   const page = await browser.newPage({ deviceScaleFactor: 1 });
+  // SVG size helpers: set the width and height, read them, and fit the longer side to a size
   const sized = (svg, W, H) => svg.replace(/(<svg[^>]*?) width="[\d.]+" height="[\d.]+"/, `$1 width="${W}" height="${H}"`);
   const dims = (svg) => svg.match(/<svg[^>]*? width="([\d.]+)" height="([\d.]+)"/).slice(1).map(Number);
   const fit = (svg, size) => { const [w, h] = dims(svg), k = size / Math.max(w, h); return [Math.round(w * k), Math.round(h * k)]; };
@@ -284,6 +291,7 @@ function favSvg(m, color, style = "") {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r4((x0 + x1 - s) / 2)} ${r4((y0 + y1 - s) / 2)} ${r4(s)} ${r4(s)}">${style}${markDraw(m, "small")(color)}</svg>\n`;
 }
 
+// Every favicon for a mark: the SVGs by color scheme, the mask icon, and the PNG and ICO sizes on dark and light grounds
 async function favicons(r, m, put) {
   const C = SPEC.colors, own = m.app, A = own ? { dark: own.darkGround, light: own.lightGround } : SPEC.app;
   const light = own ? m.layers[own.light].c : C[A.lightColor], dark = own ? m.layers[own.dark].c : C[A.darkColor];
@@ -320,6 +328,7 @@ const FOLDERS = (key) => {
 };
 const STEM = (key) => key.startsWith("icon-") ? SPEC.marks[key.slice(5)].dir : `neon1-${key}`;
 
+// The full logo set under out; put refuses to overwrite a file
 async function cmdSet(out) {
   out = resolve(out);
   const { server, url } = await serve(join(REPO, "src/app/public"));
@@ -380,6 +389,7 @@ async function cmdSite(siteDir) {
   const art = await artworks(browser, url);
   server.close();
   const N = SPEC.marks.neon1, C = SPEC.colors, A = SPEC.app, full = markDraw(N, "full"), small = markDraw(N, "small");
+  // Writes into the site, replacing the old file
   const put = (f, d) => { const p = resolve(SITE, f); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, d); console.log("site:", f); };
   // The framing the site's icons have always had (scripts/icons.cjs before v6): tabs fill viewBox 1 2 62 62 with no ground;
   // touch icons and the square logo sit on the dark ground with 12 units around the mark, tab sizes with 5
@@ -407,6 +417,7 @@ async function cmdSite(siteDir) {
   await browser.close();
 }
 
+// One artwork from --art, --look, --color, and --bg options
 async function cmdOne(args) {
   const o = Object.fromEntries(args.reduce((acc, v, i, a) => (v.startsWith("--") ? [...acc, [v.slice(2), a[i + 1]]] : acc), []));
   // icon (neon1), icon-1NEON, icon-admin, icon-dev; wordmark, logo-horizontal, logo-stacked take --look

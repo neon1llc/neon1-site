@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/behavior.cjs - Browser checks for the home page's interactive contracts: the contact form sends
 // only what it should, a case study owns the screen while open, case links land on their exact card, and the
 // white rabbit can be entered, understood, and left from the keyboard without leaving work behind.
@@ -436,6 +437,7 @@ check("browser", "contact: a send that never answers stops waiting, keeps the dr
 const wordmarkProbe = async () => {
   await document.fonts.ready;
   const S = 6, out = [];
+  // Draws a character on a canvas and returns its inked bounds
   const ink = (font, ch) => {
     const c = document.createElement("canvas"); c.width = 900; c.height = 900;
     const x = c.getContext("2d", { willReadFrequently: true });
@@ -1031,6 +1033,7 @@ check("browser", "knowledge: after every All button, links still take taps (phon
 // The room between the parts of Sentinel's pitch is the same by ink: from the bottom of "neon1" to the top of "engineering for" (A), and from the bottom of the strip's letters (the line's own descender depth when a
 // word with a "p" or "y" is in the middle) to the links, or to the box to say what you need and from that box to the links. Chromium rounds each text run's baseline to a whole pixel, so it is held to 1.25px (1.5px on Linux, whose headless Chromium also snaps each letter to a whole pixel; measured worst 1.38px in CI), not 0.5
 async function pitchInk(page, sel, x0, x1) {
+  // A screenshot with only the parts matching show visible
   const shot = async (show) => (await page.evaluate((show) => {
     document.querySelectorAll(".hero-pane .brand, .pf-lead, .pf-strip, .pitch-links").forEach((e) => { e.style.visibility = "hidden"; });
     document.querySelectorAll(show).forEach((e) => { e.style.visibility = "visible"; });
@@ -1063,6 +1066,7 @@ async function strip_debug(page, i) {
 }
 // The ink of one strip word, left and right, with the strip's fade and the other words hidden: where its letters start and end across the screen
 async function wordInk(page, index, width) {
+  // A screenshot with only the pitch word at index show visible
   const shot = async (show) => (await page.evaluate(([show]) => {
     document.querySelectorAll(".hero-pane .brand, .pf-lead, .pf-strip, .pitch-links, #pitchAskWrap").forEach((e) => { e.style.visibility = "hidden"; });
     document.querySelectorAll(".pf-w").forEach((e, i) => { e.style.visibility = i === show ? "visible" : "hidden"; e.firstChild.style.opacity = "1"; });
@@ -2514,6 +2518,7 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) chec
 // page that can't load its editor says so (js/fill.js, js/sheet-fit.js)
 if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
   const FORM = "/knowledge/forms/intake/", KEY = "neon1.fill.forms-intake";
+  // Sheet helpers: wait until it can be written on, count its words, and find the first answer
   const ready = (page) => page.waitForSelector(".kc-sheet[data-ready] .kc-editing", { timeout: 15000 });
   const words = (page) => page.evaluate(() => document.querySelector(".kc-sheet > .doc").innerText.replace(/\s+/g, " ").trim().length);
   const first = (page) => page.locator(".kc-sheet .f-answer").first();

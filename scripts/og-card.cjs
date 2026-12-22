@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/og-card.cjs - Draws the 1200 by 630 link-preview card from the mark, the name, and the landing's first line.
 // Usage: node scripts/og-card.cjs [SITE_DIR] [NAME]   (needs Playwright and its Chromium; NAME defaults to og-card-3.jpg; a .jpg name is written as JPEG)
 //

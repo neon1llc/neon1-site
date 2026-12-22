@@ -80,6 +80,7 @@ def decide(files):
 
 
 def main():
+    """Print which checks a change from BEFORE to AFTER needs; a failed map runs everything."""
     before = sys.argv[1] if len(sys.argv) > 1 else ""
     after = sys.argv[2] if len(sys.argv) > 2 else "HEAD"
     try:

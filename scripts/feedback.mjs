@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/feedback.mjs - Writes the feedback page (/feedback/) from the shared page shell, or checks it matches.
 // Usage: node scripts/feedback.mjs sync|check SITE_DIR   (make feedback, and make feedback-check)
 //
