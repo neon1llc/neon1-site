@@ -2,41 +2,53 @@
    Realistic capsule in layered gradients (translucent gelatin, a specular band, a rim lit from the light's side, a cast shadow that lengthens
    when it lifts). The light is the page's own: the wordmark's neon in Matrix (low and to the left of the pill), plain daylight above
    left in Sentinel. Sizes follow the shared control scale (--ctl-h, so --view-k and --ctl-user), so it scales with the bar. */
-.pill-slot { --pw: round(calc(var(--ctl-h, 36px) * 1.15), 2px); --ph: calc(var(--pw) * .44);
-  --sx: 2px; --sy: 3px; --glint: rgb(255 255 255 / .55); --amb: transparent;
-  position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + var(--chrome-h, 64px) + var(--sp-4)); left: 0; right: 0;
+.pill-slot { --pw: round(calc(26px * .869 * var(--view-k, 1) * var(--ctl-user, 1)), 2px); --ph: calc(var(--pw) * .44); --pill-gap: var(--sp-4);
+  --sx: 2px; --sy: 3px; --hx: 2px; --hy: 3px; --glint: rgb(255 255 255 / .55); --amb: transparent; --halo: transparent;
+  --cap-fs: max(var(--fs-xs), calc(var(--pw) * .46));
+  position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + var(--chrome-h, 64px) + var(--pill-gap)); left: 0; right: 0;
   display: flex; justify-content: flex-end; pointer-events: none; }
+.pill-slot[data-side="left"] { justify-content: flex-start; }
 .pill-slot[hidden] { display: none; }
-:root[data-site-style="matrix"] .pill-slot { --sx: 3px; --sy: -2px; --glint: rgb(108 255 168 / .85); --amb: rgb(108 255 168 / .22); }
+/* Matrix in dark mode: the glowing wordmark is the light. JS sets --sx/--sy (away from it), --hx/--hy (the same, turned back for the tilt) and --gk (how strong it reaches) */
+:root[data-site-style="matrix"][data-site-theme="matrix"] .pill-slot { --glint: rgb(108 255 168 / calc(.5 + .45 * var(--gk, 1))); --amb: rgb(108 255 168 / calc(.12 + .2 * var(--gk, 1)));
+  --halo: rgb(108 255 168 / calc(.2 + .35 * var(--gk, 1))); }
 .pill-btn { position: relative; display: block; width: var(--pw); height: var(--ph); padding: 0; border: 0; border-radius: 999px; background: none; cursor: pointer;
-  pointer-events: auto; margin-right: var(--pill-r, var(--sp-4)); color: inherit; font: inherit; opacity: 0; transition: opacity var(--t-slow) var(--ease); }
+  pointer-events: auto; color: inherit; font: inherit; opacity: 0; transition: opacity var(--t-slow) var(--ease); filter: drop-shadow(calc(var(--sx) * -.7) calc(var(--sy) * -.7) 3px var(--halo)); }
+.pill-slot[data-side="right"] .pill-btn { margin-right: var(--pill-r, var(--sp-4)); }
+.pill-slot[data-side="left"] .pill-btn { margin-left: var(--pill-l, var(--sp-4)); }
 .pill-btn.ready { opacity: .62; }
-.pill-btn.ready:is(:hover, :focus-visible, .armed) { opacity: .92; }
-.pill-btn::after { content: ""; position: absolute; inset: -14px -10px; } /* 44px to hit */
-.pill-btn:focus-visible { outline: 2px solid var(--focus, currentColor); outline-offset: 5px; }
-.pill-cast { position: absolute; inset: 15% 4% -30%; border-radius: 50%; background: rgb(0 0 0 / .5); filter: blur(3px); translate: var(--sx) calc(var(--sy) + 3px); opacity: .55;
+.pill-btn.ready:is(:hover, :focus-visible, .armed):not(.settle) { opacity: .92; }
+.pill-btn::after { content: ""; position: absolute; inset: -17px -10px; } /* 44px to hit */
+.pill-btn:focus-visible:not(.settle) { outline: 2px solid var(--focus, currentColor); outline-offset: 5px; }
+.pill-cast { position: absolute; inset: 15% 4% -30%; border-radius: 50%; background: rgb(0 0 0 / .5); filter: blur(2px); translate: calc(var(--sx) * .6) calc(var(--sy) * .6 + 1px); opacity: .55;
   transition: translate var(--t-slow) var(--ease), filter var(--t-slow) var(--ease), opacity var(--t-slow) var(--ease), scale var(--t-slow) var(--ease); }
 .pill-body { position: absolute; inset: 0; border-radius: 999px; transition: transform var(--t-slow) var(--ease);
   background:
     radial-gradient(90% 120% at 28% 12%, var(--p-hi) 0, transparent 62%),
     linear-gradient(180deg, var(--p-top) 0%, var(--p-mid) 46%, var(--p-low) 100%);
-  box-shadow: inset 0 -2px 3px rgb(0 0 0 / .38), inset 0 1px 1px rgb(255 255 255 / .42), inset 0 0 0 1px rgb(0 0 0 / .24), inset 0 -5px 7px -3px var(--amb); }
+  box-shadow: inset 0 -1px 2px rgb(0 0 0 / .38), inset 0 1px 1px rgb(255 255 255 / .42), inset 0 0 0 1px rgb(0 0 0 / .24), inset 0 -3px 4px -2px var(--amb); }
 .pill-body::before { content: ""; position: absolute; left: 11%; right: 24%; top: 11%; height: 30%; border-radius: 999px;
   background: linear-gradient(180deg, rgb(255 255 255 / .78), rgb(255 255 255 / .06)); }
-.pill-body::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
-  box-shadow: inset var(--sx) var(--sy) 2px -1px var(--glint); mix-blend-mode: screen; opacity: .8; }
-.pill-btn:is(:hover, :focus-visible, .armed) .pill-body { transform: translateY(-3px) rotate(-7deg) scale(1.06); }
-.pill-btn:is(:hover, :focus-visible, .armed) .pill-cast { translate: calc(var(--sx) * 3) calc(var(--sy) * 3 + 8px); filter: blur(6px); opacity: .32; scale: .96 1; }
+.pill-body::after { content: ""; position: absolute; inset: 0; border-radius: inherit; transition: box-shadow var(--t-slow) var(--ease);
+  box-shadow: inset var(--sx) var(--sy) 1.5px -.5px var(--glint); mix-blend-mode: screen; opacity: .9; }
+/* Lifted: the right side comes up a little, the cast shadow lengthens away from the light, and the glint turns with the body so it keeps its side of the light */
+.pill-btn:is(:hover, :focus-visible, .armed):not(.settle) .pill-body { transform: translateY(-2px) rotate(-7deg) scale(1.06); }
+.pill-btn:is(:hover, :focus-visible, .armed):not(.settle) .pill-body::after { box-shadow: inset var(--hx) var(--hy) 1.5px -.5px var(--glint); }
+.pill-btn:is(:hover, :focus-visible, .armed):not(.settle) .pill-cast { translate: calc(var(--sx) * 2.2) calc(var(--sy) * 2.2 + 4px); filter: blur(4px); opacity: .32; scale: .96 1; }
 .pill-red { --p-top: #c45e55; --p-mid: #9d3b36; --p-low: #6c2623; --p-hi: rgb(255 196 176 / .5); }
 .pill-blue { --p-top: #5d8bc9; --p-mid: #3a63a1; --p-low: #233f6c; --p-hi: rgb(196 220 255 / .5); }
-/* The words: a small box under the pill, right aligned, as wide as its words need up to a limit; on a phone it spans the padded width */
-.pill-cap { position: absolute; top: calc(var(--ph) + var(--sp-4)); right: var(--pill-r, var(--sp-4)); width: max-content; max-width: min(22ch, calc(100vw - 2 * var(--sp-4))); box-sizing: border-box;
-  padding: var(--sp-2) var(--sp-3); border-radius: var(--sp-3); border: 1px solid rgb(24 39 29 / .14); font: var(--fs-xs)/1.35 var(--sans, inherit); text-align: right; pointer-events: none;
-  color: #2a3a30; background: linear-gradient(180deg, rgb(250 249 246 / .9), rgb(236 234 228 / .86)); box-shadow: 0 6px 18px rgb(0 0 0 / .12);
+/* The words: a box under the pill that fits them. One line on touch screens (tablets and phones, any turn); two lines of equal length where there is a pointer.
+   Its edge is the pill's edge, and the gap above it is the gap above the pill */
+.pill-cap { position: absolute; top: calc(var(--ph) + var(--pill-gap)); width: max-content; max-width: calc(100vw - 2 * var(--sp-4)); box-sizing: border-box; white-space: nowrap;
+  padding: var(--sp-2) var(--sp-3); border-radius: var(--sp-3); border: 1px solid rgb(24 39 29 / .14); font: var(--cap-fs)/1.35 var(--sans, inherit); pointer-events: none;
+  color: #2a3a30; background: linear-gradient(180deg, rgb(250 249 246 / .9), rgb(236 234 228 / .86)); box-shadow: 0 4px 12px rgb(0 0 0 / .12);
   opacity: 0; translate: 0 -3px; transition: opacity var(--t-slow) var(--ease), translate var(--t-slow) var(--ease); }
-:root[data-site-theme="matrix"] .pill-cap, :root[data-site-style="matrix"] .pill-cap { border-color: rgb(237 241 237 / .16); color: #cfe0d4; background: linear-gradient(180deg, rgb(28 24 26 / .9), rgb(13 10 12 / .88)); box-shadow: 0 6px 18px rgb(0 0 0 / .4); }
-.pill-btn.ready:is(:hover, :focus-visible, .armed) + .pill-cap { opacity: .86; translate: 0 0; }
-@media (max-width: 599.98px) { .pill-cap { left: var(--pill-l, var(--sp-4)); width: auto; max-width: none; } }
+.pill-slot[data-side="right"] .pill-cap { right: var(--pill-r, var(--sp-4)); text-align: right; }
+.pill-slot[data-side="left"] .pill-cap { left: var(--pill-l, var(--sp-4)); text-align: left; }
+.pill-cap .l { display: inline; }
+@media (hover: hover) and (min-width: 600px) { .pill-cap { text-align-last: justify; } .pill-cap .l { display: block; } }
+:root[data-site-theme="matrix"] .pill-cap, :root[data-site-style="matrix"] .pill-cap { border-color: rgb(237 241 237 / .16); color: #cfe0d4; background: linear-gradient(180deg, rgb(28 24 26 / .9), rgb(13 10 12 / .88)); box-shadow: 0 4px 12px rgb(0 0 0 / .4); }
+.pill-btn.ready:is(:hover, :focus-visible, .armed):not(.settle) + .pill-cap { opacity: .86; translate: 0 0; }
 /* The switch: a wash through pale light (waking) or darkness (going back to sleep), with silver rings spreading from the pill */
 .pill-wash { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; }
 .pill-wash.wake { background: radial-gradient(circle at var(--ox, 90%) var(--oy, 12%), #f4fff8 0, #d9f5e4 55%, #b9e9cd 100%); }

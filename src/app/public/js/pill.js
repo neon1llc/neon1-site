@@ -17,38 +17,71 @@ if (top && API) {
   const btn = document.createElement("button"); btn.type = "button"; btn.className = "pill-btn";
   btn.innerHTML = '<span class="pill-cast" aria-hidden="true"></span><span class="pill-body" aria-hidden="true"></span>';
   const cap = document.createElement("span"); cap.className = "pill-cap"; cap.setAttribute("aria-hidden", "true");
-  slot.append(btn, cap); top.append(slot);
+  slot.append(btn, cap); slot.dataset.side = "right"; top.append(slot);
 
-  // Right edge of the bar's last control (the mode switch; the menu button on a phone) and the logo's left edge, so the pill and its words line up with them
+  // The bar's own measures: the pill is as wide as the logo's mark, sits under the bar by the mark's own gap to the bar's foot, and lines up with the
+  // mark's left ink (blue) or the last control's right edge (red). In Matrix's dark mode the glowing wordmark is the light: its direction sets the glint and shadow
+  const INK = { l: 4.2 / 64, w: 55.6 / 64, b: 61.8 / 64 }; // the mark's strokes inside its box
+  const turn = (x, y, deg) => { const a = deg * Math.PI / 180; return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; };
   const place = () => {
     const bar = document.querySelector(".n1-bar"); if (!bar) return;
-    const w = root.clientWidth;
+    const w = root.clientWidth, st = slot.style;
     let right = 0;
     for (const e of bar.querySelectorAll(".theme-sw, #menuBtn")) { const r = e.getBoundingClientRect(); if (r.width > 0) right = Math.max(right, r.right); }
-    const logo = bar.querySelector(".n1-logo")?.getBoundingClientRect();
-    if (right) slot.style.setProperty("--pill-r", (w - right) + "px");
-    if (logo) slot.style.setProperty("--pill-l", logo.left + "px");
+    const mark = bar.querySelector(".n1-logo svg")?.getBoundingClientRect();
+    if (right) st.setProperty("--pill-r", (w - right) + "px");
+    if (mark && mark.width) {
+      const pw = mark.width * INK.w, inkLeft = mark.left + mark.width * INK.l;
+      st.setProperty("--pw", pw + "px"); st.setProperty("--pill-l", inkLeft + "px");
+      st.setProperty("--pill-gap", Math.max(0, bar.getBoundingClientRect().bottom - (mark.top + mark.height * INK.b)) + "px");
+      // The light: away from the wordmark's center, strongest near it
+      const neon = root.dataset.siteStyle === "matrix" && root.dataset.siteTheme === "matrix";
+      const b = btn.getBoundingClientRect();
+      let dx = 1, dy = 1.5, k = 3;
+      if (neon && b.width) {
+        const vx = b.left + b.width / 2 - (mark.left + mark.width / 2), vy = b.top + b.height / 2 - (mark.top + mark.height / 2), d = Math.hypot(vx, vy) || 1;
+        dx = vx / d; dy = vy / d; k = 3.4; st.setProperty("--gk", Math.max(0, Math.min(1, 1.15 - d / 1600)).toFixed(2));
+      }
+      const [hx, hy] = turn(dx, dy, 7); // the lifted pill is turned -7deg, so its glint turns back by 7deg to keep its side of the light
+      st.setProperty("--sx", (dx * k).toFixed(2) + "px"); st.setProperty("--sy", (dy * k).toFixed(2) + "px");
+      st.setProperty("--hx", (hx * k).toFixed(2) + "px"); st.setProperty("--hy", (hy * k).toFixed(2) + "px");
+    }
   };
   new ResizeObserver(place).observe(document.body);
   document.fonts?.ready.then(place);
-  place();
+
+  // The words in two lines of near-equal width (the CSS shows them as one line on touch screens)
+  const WORD_CANVAS = document.createElement("canvas").getContext("2d");
+  const words = (k) => {
+    const text = WORDS[k].split(" "); WORD_CANVAS.font = getComputedStyle(cap).font;
+    let best = 1, gap = Infinity;
+    for (let i = 1; i < text.length; i++) { const d = Math.abs(WORD_CANVAS.measureText(text.slice(0, i).join(" ")).width - WORD_CANVAS.measureText(text.slice(i).join(" ")).width); if (d < gap) { gap = d; best = i; } }
+    cap.replaceChildren();
+    [text.slice(0, best), text.slice(best)].forEach((part, i) => { const l = document.createElement("span"); l.className = "l"; l.textContent = part.join(" ") + (i ? "" : " "); cap.append(l); });
+  };
 
   let kind = "";
   const show = () => {
     const k = API.get() === "matrix" ? "blue" : "red";
     if (k === kind) return;
     kind = k; btn.classList.remove("ready", "armed", "pill-red", "pill-blue"); btn.classList.add("pill-" + k);
-    cap.textContent = WORDS[k]; btn.setAttribute("aria-label", NAME[k]);
+    slot.dataset.side = k === "blue" ? "left" : "right"; words(k); btn.setAttribute("aria-label", NAME[k]);
     place();
     requestAnimationFrame(() => requestAnimationFrame(() => btn.classList.add("ready")));
   };
   show();
-  document.addEventListener("n1:theme", () => { remember(); if (!busy) show(); });
+  document.addEventListener("n1:theme", () => { remember(); if (!busy) show(); place(); });
+  document.fonts?.ready.then(() => { if (kind) words(kind); place(); });
 
   // Touch: the first tap is the hover state, the second switches; a tap elsewhere or a scroll puts it back
   let pointer = "mouse", timer = 0;
   btn.addEventListener("pointerdown", (e) => { pointer = e.pointerType || "mouse"; });
   const disarm = () => { btn.classList.remove("armed"); clearTimeout(timer); };
+  // After a switch the new pill rests, even with the pointer still on it or a finger just lifted, until the pointer leaves or moves away
+  let rest = null;
+  const unsettle = () => { btn.classList.remove("settle"); rest = null; };
+  btn.addEventListener("pointerleave", unsettle);
+  btn.addEventListener("pointermove", (e) => { if (rest && Math.hypot(e.clientX - rest[0], e.clientY - rest[1]) > 8) unsettle(); });
   document.addEventListener("pointerdown", (e) => { if (!btn.contains(e.target)) disarm(); });
   addEventListener("scroll", disarm, { passive: true });
 
@@ -59,9 +92,9 @@ if (top && API) {
     const a = ring.animate([{ transform: `translate(${x}px, ${y}px) scale(.06)`, opacity: .9 }, { offset: .6, opacity: .35 }, { transform: `translate(${x}px, ${y}px) scale(${far})`, opacity: 0 }], { duration: 1500, delay, easing: "cubic-bezier(.2,.6,.3,1)", fill: "both" });
     a.finished.then(() => ring.remove(), () => ring.remove());
   };
-  const go = async () => {
+  const go = async (kb) => {
     if (busy) return; busy = true; disarm();
-    const toMatrix = kind === "red", r = btn.getBoundingClientRect();
+    const toMatrix = kind === "red", r = btn.getBoundingClientRect(); if (!kb) { rest = [r.left + r.width / 2, r.top + r.height / 2]; btn.blur(); btn.classList.add("settle"); }
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     const swap = () => { root.dataset.pill = "1"; API.set(toMatrix ? "matrix" : lastTheme()); delete root.dataset.pill; };
     if (still.matches || root.dataset.motion === "off") { swap(); busy = false; show(); return; }
@@ -76,8 +109,8 @@ if (top && API) {
     await wash.animate([{ opacity: peak }, { opacity: 0 }], { duration: 760, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
     wash.remove(); busy = false; show();
   };
-  btn.addEventListener("click", () => {
-    if (pointer === "touch" && !btn.classList.contains("armed")) { btn.classList.add("armed"); timer = setTimeout(disarm, 6000); return; }
-    go();
+  btn.addEventListener("click", (e) => {
+    if (pointer === "touch" && !btn.classList.contains("armed")) { unsettle(); btn.classList.add("armed"); timer = setTimeout(disarm, 6000); return; }
+    go(e.detail === 0);
   });
 }

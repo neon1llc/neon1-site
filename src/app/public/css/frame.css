@@ -125,6 +125,10 @@
 :root[data-site-theme="matrix"] .n1-bar.light .n1-logo { color: #6CFFA8;
   text-shadow: 0 0 2px #8CFFBE, 0 0 7px rgb(var(--neon-rgb) / .95), 0 0 16px rgb(var(--neon-rgb) / .8), 0 0 34px rgb(var(--neon-rgb) / .6); }
 :root[data-site-theme="matrix"] .n1-bar.light .n1-logo svg { filter: drop-shadow(0 0 2px #8CFFBE) drop-shadow(0 0 7px rgb(var(--neon-rgb) / .95)) drop-shadow(0 0 16px rgb(var(--neon-rgb) / .7)); }
+/* The Matrix landing's first screen in dark mode: the bar's wordmark glows too, as the light the landing's pill catches. Light mode keeps it plain */
+:root[data-site-style="matrix"][data-site-theme="matrix"] .n1-bar .n1-logo { color: #6CFFA8;
+  text-shadow: 0 0 2px #8CFFBE, 0 0 7px rgb(var(--neon-rgb) / .95), 0 0 16px rgb(var(--neon-rgb) / .8), 0 0 34px rgb(var(--neon-rgb) / .6); }
+:root[data-site-style="matrix"][data-site-theme="matrix"] .n1-bar .n1-logo svg { filter: drop-shadow(0 0 2px #8CFFBE) drop-shadow(0 0 7px rgb(var(--neon-rgb) / .95)) drop-shadow(0 0 16px rgb(var(--neon-rgb) / .7)); }
 /* Below the rain, Neo's launcher glows in matrix as on 1NEON's public screens: the page's dark ground behind it so nothing shows
    through, and the same tube glow on its border and mark. Over the landing's rain it stays the plain outline */
 :root[data-site-theme="matrix"]:has(.n1-bar.light) .n1chat-launch:not(.n1chat-light) { border-color: #6CFFA8; color: #6CFFA8; background: var(--neo-fill);
