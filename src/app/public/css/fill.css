@@ -88,7 +88,9 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
   /* The last line is the answer's own border; any above it are drawn, so every line prints crisp. (Drawing the last
      one too leaves a faint rule along the top of the field in Chromium's print) */
   border-bottom: var(--hair) solid #4f5a53;
-  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--row) + 4pt - var(--hair)), #4f5a53 calc(var(--row) + 4pt - var(--hair)) calc(var(--row) + 4pt)) top / 100% calc(100% - var(--row) - 4pt) no-repeat;
+  /* The lines start 1px down, their stops 1px earlier, so each lands where it did: Chromium on a 1x screen samples an image's top edge from
+     its far side and drew a faint rule through the label at the field's top */
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--row) + 4pt - var(--hair) - 1px), #4f5a53 calc(var(--row) + 4pt - var(--hair) - 1px) calc(var(--row) + 4pt - 1px), transparent calc(var(--row) + 4pt - 1px) calc(var(--row) + 4pt)) 0 1px / 100% calc(100% - var(--row) - 4pt - 1px) no-repeat;
   cursor: text;
 }
 .kc-sheet .kc-editing .f-sig > .f-answer { font: italic 500 13pt/calc(var(--row) + 4pt) var(--body); }
