@@ -2265,6 +2265,23 @@ check("browser", "bar: on a 320px phone the landing's menu button stays inside t
   }
 });
 
+check("browser", "pill: the landing's pill sits on the bar's right edge, shows its words on hover, and switches to Matrix and back keeping the mode", async () => {
+  for (const [width, touch] of [[390, true], [1280, false]]) {
+    const { page, context, errors } = await open({ viewport: { width, height: 800 }, hasTouch: touch, isMobile: touch }, "/");
+    try {
+      await page.evaluate(() => { document.cookie = "n1_look=ember.dark.100.f; Path=/"; }); await page.reload(); await page.waitForSelector(".pill-btn.ready", { timeout: 15000 });
+      const edge = await page.evaluate(() => ({ pill: document.querySelector(".pill-btn").getBoundingClientRect().right, bar: Math.max(...[...document.querySelectorAll(".theme-sw, #menuBtn")].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => r.right)) }));
+      expect(Math.abs(edge.pill - edge.bar) <= .5, `the pill is off the bar's right edge at ${width}px`, edge);
+      if (touch) { await page.locator(".pill-btn").tap(); await page.waitForTimeout(700); expect(/^ember\./.test(await page.evaluate(() => document.cookie.match(/n1_look=([^;]*)/)[1])), "the first tap switched"); await page.locator(".pill-btn").tap(); }
+      else { await page.locator(".pill-btn").hover(); await page.waitForTimeout(700); expect(+(await page.evaluate(() => getComputedStyle(document.querySelector(".pill-cap")).opacity)) > .5, "hover does not show the words"); await page.locator(".pill-btn").click(); }
+      await page.waitForTimeout(2600);
+      expect((await page.evaluate(() => document.cookie.match(/n1_look=([^;]*)/)[1])) === "matrix.dark.100.f" || (await page.evaluate(() => document.cookie.match(/n1_look=([^;]*)/)[1])).startsWith("matrix.dark"), "the red pill did not reach Matrix in the same mode");
+      expect(await page.evaluate(() => document.querySelector(".pill-btn").classList.contains("pill-blue")), "the blue pill is not showing in Matrix");
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
 // Settings (the footer's gear) is the one place to pick a theme: open it, press a swatch or a segment, close it
 async function chooseInSettings(page, kind, value) {
   await page.evaluate(() => document.querySelector("[data-n1-settings-open]").click());

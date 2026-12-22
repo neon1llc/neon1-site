@@ -1,0 +1,52 @@
+/* css/pill.css - The landing's pill: red on every look but Matrix, blue on Matrix; one at a time, at the right end of the first screen, under the bar.
+   Realistic capsule in layered gradients (translucent gelatin, a specular band, a rim lit from the light's side, a cast shadow that lengthens
+   when it lifts). The light is the page's own: the wordmark's neon in Matrix (low and to the left of the pill), plain daylight above
+   left in Sentinel. Sizes follow the shared control scale (--ctl-h, so --view-k and --ctl-user), so it scales with the bar. */
+.top { position: relative; }
+.pill-slot { --pw: round(calc(var(--ctl-h, 36px) * 1.15), 2px); --ph: calc(var(--pw) * .44);
+  --sx: 2px; --sy: 3px; --glint: rgb(255 255 255 / .55); --amb: transparent;
+  position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + var(--chrome-h, 64px) + var(--sp-4)); left: 0; right: 0;
+  display: flex; justify-content: flex-end; pointer-events: none; }
+.pill-slot[hidden] { display: none; }
+:root[data-site-style="matrix"] .pill-slot { --sx: 3px; --sy: -2px; --glint: rgb(108 255 168 / .85); --amb: rgb(108 255 168 / .22); }
+.pill-btn { position: relative; display: block; width: var(--pw); height: var(--ph); padding: 0; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  pointer-events: auto; margin-right: var(--pill-r, var(--sp-4)); color: inherit; font: inherit; opacity: 0; transition: opacity var(--t-slow) var(--ease); }
+.pill-btn.ready { opacity: .62; }
+.pill-btn.ready:is(:hover, :focus-visible, .armed) { opacity: .92; }
+.pill-btn::after { content: ""; position: absolute; inset: -14px -10px; } /* 44px to hit */
+.pill-btn:focus-visible { outline: 2px solid var(--focus, currentColor); outline-offset: 5px; }
+.pill-cast { position: absolute; inset: 15% 4% -30%; border-radius: 50%; background: rgb(0 0 0 / .5); filter: blur(3px); translate: var(--sx) calc(var(--sy) + 3px); opacity: .55;
+  transition: translate var(--t-slow) var(--ease), filter var(--t-slow) var(--ease), opacity var(--t-slow) var(--ease), scale var(--t-slow) var(--ease); }
+.pill-body { position: absolute; inset: 0; border-radius: 999px; transition: transform var(--t-slow) var(--ease);
+  background:
+    radial-gradient(90% 120% at 28% 12%, var(--p-hi) 0, transparent 62%),
+    linear-gradient(180deg, var(--p-top) 0%, var(--p-mid) 46%, var(--p-low) 100%);
+  box-shadow: inset 0 -2px 3px rgb(0 0 0 / .38), inset 0 1px 1px rgb(255 255 255 / .42), inset 0 0 0 1px rgb(0 0 0 / .24), inset 0 -5px 7px -3px var(--amb); }
+.pill-body::before { content: ""; position: absolute; left: 11%; right: 24%; top: 11%; height: 30%; border-radius: 999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / .78), rgb(255 255 255 / .06)); }
+.pill-body::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: inset var(--sx) var(--sy) 2px -1px var(--glint); mix-blend-mode: screen; opacity: .8; }
+.pill-btn:is(:hover, :focus-visible, .armed) .pill-body { transform: translateY(-3px) rotate(-7deg) scale(1.06); }
+.pill-btn:is(:hover, :focus-visible, .armed) .pill-cast { translate: calc(var(--sx) * 3) calc(var(--sy) * 3 + 8px); filter: blur(6px); opacity: .32; scale: .96 1; }
+.pill-red { --p-top: #c45e55; --p-mid: #9d3b36; --p-low: #6c2623; --p-hi: rgb(255 196 176 / .5); }
+.pill-blue { --p-top: #5d8bc9; --p-mid: #3a63a1; --p-low: #233f6c; --p-hi: rgb(196 220 255 / .5); }
+/* The words: a small box under the pill, right aligned, as wide as its words need up to a limit; on a phone it spans the padded width */
+.pill-cap { position: absolute; top: calc(var(--ph) + var(--sp-4)); right: var(--pill-r, var(--sp-4)); width: max-content; max-width: min(22ch, calc(100vw - 2 * var(--sp-4))); box-sizing: border-box;
+  padding: var(--sp-2) var(--sp-3); border-radius: var(--sp-3); border: 1px solid rgb(24 39 29 / .14); font: var(--fs-xs)/1.35 var(--sans, inherit); text-align: right; pointer-events: none;
+  color: #2a3a30; background: linear-gradient(180deg, rgb(250 249 246 / .9), rgb(236 234 228 / .86)); box-shadow: 0 6px 18px rgb(0 0 0 / .12);
+  opacity: 0; translate: 0 -3px; transition: opacity var(--t-slow) var(--ease), translate var(--t-slow) var(--ease); }
+:root[data-site-theme="matrix"] .pill-cap, :root[data-site-style="matrix"] .pill-cap { border-color: rgb(237 241 237 / .16); color: #cfe0d4; background: linear-gradient(180deg, rgb(28 24 26 / .9), rgb(13 10 12 / .88)); box-shadow: 0 6px 18px rgb(0 0 0 / .4); }
+.pill-btn.ready:is(:hover, :focus-visible, .armed) + .pill-cap { opacity: .86; translate: 0 0; }
+@media (max-width: 599.98px) { .pill-cap { left: var(--pill-l, var(--sp-4)); width: auto; max-width: none; } }
+/* The switch: a wash through pale light (waking) or darkness (going back to sleep), with silver rings spreading from the pill */
+.pill-wash { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; }
+.pill-wash.wake { background: radial-gradient(circle at var(--ox, 90%) var(--oy, 12%), #f4fff8 0, #d9f5e4 55%, #b9e9cd 100%); }
+.pill-wash.sleep { background: radial-gradient(circle at var(--ox, 90%) var(--oy, 12%), #0b1a12 0, #040a07 60%, #010302 100%); }
+.pill-ring { position: fixed; z-index: 31; left: 0; top: 0; width: 600px; height: 600px; margin: -300px 0 0 -300px; border-radius: 50%; pointer-events: none; opacity: 0; will-change: transform, opacity;
+  background: radial-gradient(circle, transparent 52%, rgb(238 255 246 / .5) 60%, rgb(160 220 190 / .22) 66%, transparent 74%); }
+@media (prefers-reduced-motion: reduce) { .pill-btn, .pill-cast, .pill-body, .pill-cap { transition: none; } }
+:root[data-motion="off"] :is(.pill-btn, .pill-cast, .pill-body, .pill-cap) { transition: none; }
+/* In Matrix the landing is the neon sign, in light and dark mode alike: Neo's button glows with it and the bar's edge picks up a little of its green */
+:root[data-site-style="matrix"] .n1chat-launch { box-shadow: 0 0 14px rgb(108 255 168 / .32), inset 0 0 8px rgb(108 255 168 / .12); }
+:root[data-site-style="matrix"].at-top .n1-bar::after { content: ""; position: absolute; left: 50%; right: 0; bottom: -1px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(108 255 168 / .4)); box-shadow: 0 0 10px rgb(108 255 168 / .25); }

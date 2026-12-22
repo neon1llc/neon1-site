@@ -93,3 +93,15 @@ if (sections.length && "IntersectionObserver" in window) {
   };
   addEventListener("scroll", () => { clearTimeout(timer); timer = setTimeout(write, 250); }, { passive: true });
 }
+
+// The pill that crosses between Sentinel (or any other theme) and Matrix loads after the page has painted
+if (!document.getElementById("pillCss")) {
+  const later = () => {
+    const link = document.createElement("link");
+    Object.assign(link, { id: "pillCss", rel: "stylesheet", href: "/css/pill.css" });
+    document.head.append(link);
+    import("/js/pill.js").catch(() => {});
+  };
+  const idle = () => (window.requestIdleCallback ? requestIdleCallback(later, { timeout: 2500 }) : setTimeout(later, 600));
+  if (document.readyState === "complete") idle(); else addEventListener("load", idle, { once: true });
+}

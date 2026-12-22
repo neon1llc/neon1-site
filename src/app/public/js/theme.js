@@ -148,7 +148,7 @@
     if (root.dataset.siteLook === next) { if (PAIRS.includes(rec().theme)) apply(next); return; }
     // Sentinel to Matrix: the light page goes down to the dark and the rain page comes up out of it. The browser's own fade between the two
     // let the light page show through the dark one as a grey haze, with the rain's glass area darker than the rest
-    if (root.dataset.siteStyle === "sentinel" && (next === "awake" || next === "plugged") && !still.matches && root.dataset.motion !== "off" && typeof document.startViewTransition === "function") {
+    if (root.dataset.siteStyle === "sentinel" && (next === "awake" || next === "plugged") && !root.dataset.pill && !still.matches && root.dataset.motion !== "off" && typeof document.startViewTransition === "function") {
       root.classList.add("dusk-vt");
       const done = () => root.classList.remove("dusk-vt");
       try { const vt = document.startViewTransition(() => { if (current === revision) apply(wantedLook()); }); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); apply(next); }
@@ -160,6 +160,8 @@
   }
 
   apply(wantedLook());
+  // The landing's pill (js/pill.js) asks for a theme by name; the mode stays the person's own
+  window.n1Theme = { get: () => rec().theme, set: (theme) => { if (THEMES.includes(theme)) { save({ theme }); change(); } } };
 
   // Sentinel's bar is plain and light from the first paint. js/page.js sets the same classes, but as a module it runs after the
   // page has shown, so the landing's bar used to start as Matrix glass and fade to light on every visit. The observer catches the
