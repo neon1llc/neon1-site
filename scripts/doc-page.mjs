@@ -129,6 +129,7 @@ export function footerHtml(d, kind, fonts = "") {
 export const PAGE_W = 7 * 96, PAGE_H = 9.5 * 96
 export function paginate({ H, snug = false }) {
   const main = document.querySelector("main")
+  // Wraps each tag heading and what follows it, up to the next one, in a box of class cls
   const group = (parent, tag, cls) => {
     const kids = [...parent.children]
     let box = null
@@ -143,6 +144,7 @@ export function paginate({ H, snug = false }) {
   }
   group(main, "H2", "sec")
   for (const sec of main.querySelectorAll(".sec")) group(sec, "H3", "sub")
+  // An element's top in the document; SLOP is the px a block may overrun a page before it moves
   const top = (el) => el.getBoundingClientRect().top + scrollY
   const SLOP = 14
   // One full layout pass: section and group moves, then the last-page guard. Returns the page count and how

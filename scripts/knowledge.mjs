@@ -91,6 +91,7 @@ for (const p of PATHS) for (const id of p.ids) if (!corpus.byId.has(id)) {
   process.exit(1)
 }
 
+// The index's "Start here" task paths, four ways in by need
 function pathsSection() {
   return `    <section class="kc-paths" aria-labelledby="kc-paths-h">
       <div class="kc-shelf-head">
@@ -141,6 +142,7 @@ const shelfMark = (s) => `<span class="kc-n"> ${shelfCount(s)}</span>`
 const more = (s, n) => (n > 4 ? `
         <button type="button" class="kc-all" aria-expanded="false" hidden>All ${n} ${esc(s.label.toLowerCase())}</button>` : "")
 
+// One shelf on the index: its lead and other documents, then folds for other work and for developers
 function shelfSection(s) {
   const { lead, rest, other, dev } = shelfDocs(s)
   const otherFold = other.length
@@ -166,6 +168,7 @@ function shelfSection(s) {
       </section>`
 }
 
+// The knowledge center's index page, every group and shelf in order
 function indexPage() {
   const groups = corpus.groups
     .map((g) => `    <section class="kc-group" id="${g.key}" aria-labelledby="${g.key}-h">
@@ -307,6 +310,7 @@ const exampleLabel = (d, e) => {
   return rest ? `Example ${rest}` : "Example"
 }
 
+// One document's page: its facts (type, edition, dates, case details), body, and what to read next
 function docPage(d) {
   const shelf = corpus.manifest.shelves[d.section]
   const facts = [
@@ -328,6 +332,7 @@ function docPage(d) {
   if (d.data.example_of && corpus.byId.has(d.data.example_of)) pairs.push(["The blank version", corpus.byId.get(d.data.example_of)])
   const related = (d.data.related ?? []).map((id) => corpus.byId.get(id)).filter((r) => r && !exampleIds.has(r.id) && !pairs.some(([, p]) => p.id === r.id))
 
+  // A related document as a read-next card, kicked by its shelf
   const shelfOf = (r) => corpus.manifest.shelves[r.section].label
   const asNext = (r) => ({ url: r.url, kicker: shelfOf(r), title: r.title, summary: firstSentence(r.summary) })
   // A case leads to its service, then the next client case; a service to the case that shows it. What the page already related follows, three cards in all

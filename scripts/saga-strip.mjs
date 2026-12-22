@@ -10,6 +10,7 @@ import { esc } from "./knowledge-lib.mjs"
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 const MON = `(${MONTHS.join("|")})`
+// A month name's index, January as 0
 const at = (name) => MONTHS.indexOf(name)
 
 // Where an entry sits, in months since year 0 (March 2026 = 2026 * 12 + 2): a day is its place in the month (and `half`, the middle of the half-month it falls in, where the strip draws it), a month alone is its middle,

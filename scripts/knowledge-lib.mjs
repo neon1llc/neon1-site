@@ -91,6 +91,7 @@ export const TYPE_LABELS = {
 
 // ---- Body repair, done once here so the page and the PDF agree ----
 
+// Text of some HTML, spaces collapsed and lowercased, for comparing headings
 const plain = (s) => htmlText(s).replace(/\s+/g, " ").trim().toLowerCase()
 
 // The page's own heading is the generated title, so a body <h1> that repeats it is dropped (even when a callout comes
@@ -148,6 +149,7 @@ export function staticChecks(html) {
   return html.replace(/<input type="checkbox"( checked)?>/g, (whole, on) => `<input type="checkbox"${on ?? ""} disabled>`)
 }
 
+// A document's body as the page shows it: one H1, form fields, site links, classified links, kept arrows, and labeled cells
 export function pageBody(doc, corpus) {
   return labelCells(bindExtArrows(staticChecks(classifyLinks(relink(formFields(singleH1(doc.html, doc.title)), doc, corpus)))))
 }
@@ -192,10 +194,12 @@ export function caseFigure(d) {
   const rows = d.figure.map((r) => r.split(" | ").map((x) => x.trim()))
   const amounts = rows.every((r) => r.length === 2 && NUM.test(r[1]))
   const top = amounts ? Math.max(...rows.map((r) => Number(r[1]))) : 0
+  // A row's track: a bar sized against the larger amount, or the row's words as blocks
   const track = ([, ...parts]) => amounts
     ? `<svg class="fig-bar" width="${Math.round((Number(parts[0]) / top) * 10000) / 100}%" height="10" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>`
     : parts.map((w) => `<span class="fig-block"><span>${esc(w)}</span></span>`).join("")
   const merges = !amounts && rows[0].length > 2 && rows[1].length === 2
+  // A ring drawn around the merged result, and one before or after row
   const ringed = (html) => `<span class="fig-ring"><svg aria-hidden="true" focusable="false"><rect width="100%" height="100%" rx="14" pathLength="1"/></svg>${html}</span><span class="fig-link">${esc(d.figure_link)}</span>`
   const row = (r, kind) => `<div class="fig-row is-${kind}"><span class="fig-v">${esc(r[0])}</span><span class="fig-track${amounts ? "" : " is-words"}">${kind === "after" && d.figure_link && !amounts ? ringed(track(r)) : track(r)}</span></div>`
   return `<div class="case-fig"${merges ? " data-merge" : ""}><p class="fig-label">${esc(d.figure_label)}</p>${row(rows[0], "before")}${row(rows[1], "after")}</div>`

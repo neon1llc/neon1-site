@@ -4,6 +4,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { releaseItems, docItems, externalItems, groupByDay, feedBody, SINCE } from "./whats-new-lib.mjs"
 
+// A release fixture
 const rel = (repo, version, date, tagged = true) => ({ repo, name: repo, version, date, tagged })
 
 // Several versions of one product on one day show once, as the newest, with the count; pre-releases drop out
@@ -17,6 +18,7 @@ test("releases collapse to one row per product per day", () => {
 
 // A document written inside the window is new; one first written earlier and edited since is updated
 test("documents split new from updated and skip anything before the relaunch", () => {
+  // A document fixture with its dates
   const d = (title, created, updated) => ({ title, url: `/knowledge/x/${title}/`, data: { created, updated } })
   const items = docItems([d("n", "2026-11-12", "2026-11-12"), d("u", "2025-09-07", "2026-11-12"), d("old", "2025-09-07", "2026-11-01"), d("week", "2026-11-12", "2026-11-19"), d("later", "2026-11-12", "2026-12-09")])
   assert.deepEqual(items.map((i) => [i.title, i.fresh]), [["n", true], ["u", false], ["week", true], ["later", false]])
@@ -60,6 +62,7 @@ test("rows link the right way and a long document day folds", () => {
 
 // A busy month keeps the page's newest seven days open and folds the rest; a few leftover days stay open
 test("a long month folds its earlier days", () => {
+  // A document item dated 2026-m-n
   const day = (m, n) => ({ kind: "doc", date: `2026-${m}-${String(n).padStart(2, "0")}`, title: `D${m}${n}`, url: `/knowledge/d${m}${n}/`, fresh: false })
   const items = [day("12", 2), day("12", 1), ...Array.from({ length: 12 }, (_, i) => day("11", 28 - i)), day("10", 3), day("10", 2)]
   const { html } = feedBody(items)

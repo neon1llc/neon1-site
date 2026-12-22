@@ -22,6 +22,7 @@ if (!["sync", "check"].includes(mode) || !siteDir || !exportDir) {
 }
 
 const manifest = JSON.parse(readFileSync(join(exportDir, "manifest.json"), "utf8"))
+// One exported document by its manifest entry, and every document of a type
 const doc = (entry) => JSON.parse(readFileSync(join(exportDir, entry.json), "utf8"))
 const ofType = (type) => manifest.files.filter((f) => f.type === type).map(doc)
 

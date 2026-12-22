@@ -19,6 +19,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 // ---- The conversation contract (neon1-chat app/src/contract.mjs), or the API's own copy ----
 
 const LIMITS = { turns: 11, chars: 1200, total: 6000 };
+// True when a request body keeps the contract: an odd number of alternating turns, within the turn and size limits
 function mirror(body) {
   const m = body?.messages;
   if (!Array.isArray(m) || !m.length || m.length % 2 === 0 || m.length > LIMITS.turns) return false;
@@ -35,6 +36,7 @@ let valid = mirror;
 
 // ---- A static server for the site's files; /chat/api/* is answered by the stub in each page ----
 
+// Static server for the site's public folder on a free loopback port
 function serve() {
   const server = http.createServer((req, res) => {
     let file = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname));
@@ -72,12 +74,14 @@ window.ready = true;
 
 // ---- The stub API: every request waits until the test answers it ----
 
+// Stands in for the chat API: records each request and lets a test answer it when it chooses
 function stub(page) {
   const requests = [];
   page.route("**/chat/api/chat", (route) => {
     const body = JSON.parse(route.request().postData() ?? "null");
     requests.push({ body, route, valid: valid(body) });
   });
+  // Answers a held request, and waits until the nth request has arrived
   const reply = (r, data, status = 200, headers = {}) => r.route.fulfill({ status, headers, contentType: "application/json", body: JSON.stringify(data) }).catch(() => {});
   const next = async (n) => {
     for (let i = 0; i < 400 && requests.length < n; i++) await page.waitForTimeout(10);
@@ -88,6 +92,7 @@ function stub(page) {
 }
 
 const results = [];
+// Runs one check and records whether it passed
 async function check(name, fn) {
   try {
     await fn();
@@ -102,6 +107,7 @@ async function check(name, fn) {
 // ---- Helpers that drive the window like a visitor ----
 
 const sel = { launch: ".n1chat-launch", panel: ".n1chat", input: ".n1chat-input", send: ".n1chat-send", log: ".n1chat-log", fresh: "button[aria-label='Start a new conversation']", close: ".n1chat button[aria-label='Close']" };
+// Types a question and sends it
 async function ask(page, text) {
   await page.fill(sel.input, text);
   await page.click(sel.send);
@@ -120,6 +126,7 @@ const state = (page) =>
   });
 const usableClosed = (s) => s.panelHidden && !s.launcherHidden && s.expanded === "false" && !s.fold;
 
+// The 1NEON stand-in page with the chat mounted, the API stubbed, and page errors collected
 async function portal(browser, opts = {}) {
   const ctx = await browser.newContext({ reducedMotion: opts.reduced ? "reduce" : "no-preference" });
   const page = await ctx.newPage();
@@ -132,6 +139,7 @@ async function portal(browser, opts = {}) {
   await page.waitForFunction(() => window.ready);
   return { ctx, page, api, errors };
 }
+// Opens the chat window and waits for its panel
 const open = async (page) => {
   await page.click(sel.launch);
   await page.waitForSelector(`${sel.panel}:not([hidden])`);

@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url"
 
 const root = resolve(process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : ".dev-build/site")
 const args = process.argv.slice(process.argv[2] && !process.argv[2].startsWith("--") ? 3 : 2)
+// The value after a --name option, or the fallback
 const option = (name, fallback) => {
   const i = args.indexOf(name)
   return i < 0 ? fallback : args[i + 1]

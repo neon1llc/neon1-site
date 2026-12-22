@@ -59,6 +59,7 @@ export function parseTags(text) {
 
 // Newest first by number; a pre-release sorts below its release
 export function compareVersions(a, b) {
+  // A version as [major, minor, patch, pre]; a release with no pre-release part sorts after its pre-releases
   const parse = (v) => { const m = v.match(/^v(\d+)\.(\d+)\.(\d+)(?:-[a-z]+\.(\d+))?/) || []; return [+m[1], +m[2], +m[3], m[4] === undefined ? Infinity : +m[4]] }
   const x = parse(a), y = parse(b)
   for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return y[i] - x[i]
@@ -83,9 +84,11 @@ function inline(text, repo, tag) {
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[+i]}</code>`)
 }
 
+// One changelog entry's Markdown (paragraphs and nested lists) as HTML
 export function entryHtml(md, repo, tag) {
   const out = []
   let para = [], list = null
+  // Ends the open paragraph or list
   const flushPara = () => { if (para.length) out.push(`<p>${inline(para.join(" "), repo, tag)}</p>`); para = [] }
   const flushList = () => {
     if (!list) return
@@ -177,4 +180,5 @@ export const releasesSections = [{ heading: "Current versions", key: "current" }
 // The pin the deploy watch compares: every repository's newest tag, so a new release anywhere republishes the page
 export const pinOf = (dir) => (existsSync(join(dir, "pin.txt")) ? readFileSync(join(dir, "pin.txt"), "utf8").trim() : "local")
 
+// The releases page's structured data
 export const releasesLd = (updated) => ({ "@type": "CollectionPage", "@id": `${SITE}${RELEASES_URL}#page`, url: `${SITE}${RELEASES_URL}`, name: "neon1 releases", inLanguage: "en-US", ...(updated ? { dateModified: updated } : {}) })

@@ -99,6 +99,7 @@ const posting = (p) => ({
 // ---- Pages ----
 
 const feedLink = `\n  <link rel="alternate" type="application/rss+xml" title="neon1 blog" href="${FEED}" />`
+// A blog page in the shared frame, with the feed linked
 const page = (opts) => page_(frame, {
   ...opts,
   current: "blog",
@@ -124,6 +125,7 @@ const card = (p) => cardOf({
   kicker: `<time datetime="${p.data.created}">${longDate(p.data.created)}</time> · ${esc(TOPICS[p.data.topic])}`,
 })
 
+// The blog's index: every post as a card, newest first
 function indexPage() {
   const list = posts.length
     ? `      <ul class="kc-cards">
@@ -197,6 +199,7 @@ ${from.join("\n")}
       </aside>`
 }
 
+// One post's page, with its share links and what to read next
 function postPage(p) {
   const body = bodyOf(p)
   // Read next: the post's related documents, then the two newest other posts not already listed

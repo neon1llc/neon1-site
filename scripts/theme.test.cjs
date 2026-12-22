@@ -10,6 +10,7 @@ const source = readFileSync(process.env.THEME_SCRIPT || 'src/app/public/js/theme
 // A page with nothing stored opens in Sentinel; the checks that follow the Matrix family start from a stored Matrix choice
 function page(values = {}, options = {}) {
   const storage = new Map(Object.entries(options.fresh || options.blocked ? values : { 'neon1.style': 'matrix', ...values })), listeners = {}, pending = [];
+  // A stand-in button that records attributes and its listener
   const button = () => ({ attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(k, fn) { this[k] = fn; } });
   const mode = button(), family = button();
   // The footer's two buttons for the family (data-look)
@@ -110,6 +111,7 @@ test('Sentinel adds no preload hints, and Matrix adds the module and font hints'
 const lookOf = (family, dark) => family === 'sentinel' ? (dark ? 'desert-of-the-real' : 'providence') : (dark ? 'plugged' : 'awake');
 for (const family of ['matrix', 'sentinel']) for (const dark of [true, false]) for (const order of ['forward', 'reverse', 'each']) {
   const runs = [];
+  // Every sequence of up to four mode and family switches
   const build = (prefix) => { if (prefix.length) runs.push(prefix); if (prefix.length < 4) for (const op of ['mode', 'family']) build([...prefix, op]); };
   build([]);
   test(`rapid switches from ${family} ${dark ? 'dark' : 'light'} end on the newest choice (callbacks ${order})`, () => {

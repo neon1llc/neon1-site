@@ -110,6 +110,7 @@ ${shown.length ? `<ul class="kc-new-list">${shown.map(itemHtml).join("")}</ul>` 
 }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+// "Month YYYY" for an ISO date
 export const monthLabel = (iso) => `${MONTHS[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`
 
 // The body docMain wraps: one heading per month, days under it. sections feeds docMain's contents list
@@ -135,4 +136,5 @@ export function feedBody(items) {
   return { html: bindExtArrows(classifyLinks(html)), sections: months.map((m) => ({ heading: m.label, key: `m-${m.key}` })), latest: days[0]?.date, first: days.at(-1)?.date }
 }
 
+// The What's new page's structured data
 export const whatsNewLd = (updated) => ({ "@type": "CollectionPage", "@id": `${SITE}${WHATS_NEW_URL}#page`, url: `${SITE}${WHATS_NEW_URL}`, name: "What's new at neon1", inLanguage: "en-US", ...(updated ? { dateModified: updated } : {}) })

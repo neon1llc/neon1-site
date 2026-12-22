@@ -12,6 +12,7 @@ import { esc, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
 // page's says, in the same order, on desktop and on phones
 export function homeFrame(home) {
   const version = home.match(/<meta name="version" content="([^"]+)"/)[1]
+  // A frame block copied from the home page; missing one is an error
   const block = (name) => {
     const m = home.match(new RegExp(`<!-- frame:${name} -->[\\s\\S]*?<!-- /frame:${name} -->`))
     if (!m) throw new Error(`index.html has no frame:${name} block`)
@@ -259,6 +260,7 @@ export function sitemapWith(sitemap, name, entries) {
   return sitemap.replace(new RegExp(`  <!-- ${name} -->[\\s\\S]*?<!-- /${name} -->`), `  <!-- ${name} -->\n${urls.join("\n")}\n  <!-- /${name} -->`)
 }
 
+// Every file under dir, or none when it doesn't exist
 const walk = (dir) => (existsSync(dir) ? readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)])) : [])
 
 // Sync writes every wanted file under siteDir/folder, removes files nobody wants and folders left empty, and
@@ -295,6 +297,7 @@ export function syncFolder({ name, mode, siteDir, folder, want, extras = [], ski
     if (!existsSync(file) || readFileSync(file, "utf8") !== text) writeFileSync(file, text)
   }
   for (const x of extras) if (x.now !== x.want) writeFileSync(x.file, x.want)
+  // Removes folders left empty, keeping the root
   const prune = (dir) => {
     for (const f of readdirSync(dir)) if (statSync(join(dir, f)).isDirectory()) prune(join(dir, f))
     if (dir !== root && !readdirSync(dir).length) rmSync(dir, { recursive: true })

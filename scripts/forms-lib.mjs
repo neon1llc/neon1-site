@@ -10,6 +10,7 @@ const BLANK = /<span class="blank"[^>]*><\/span>/
 const TOKEN = /<strong>([^<]*)<\/strong>|<span class="blank"[^>]*><\/span>|<br\s*\/?>|\s+|[^<\s]+|<[^>]+>/g
 const SIGN_ROWS = new Set(["name", "printed name", "title", "signature", "date", "initials", "organization", "company", "address", "notice address", "email"])
 
+// Text helpers: tags stripped, a label without its trailing colon or period, and HTML-escaped text
 const plain = (html) => html.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim()
 const labelText = (s) => s.trim().replace(/[:.]\s*$/, "")
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])

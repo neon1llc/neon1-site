@@ -89,6 +89,7 @@ for (const d of docs) {
   const plan = await page.evaluate(paginate, { H: PAGE_H })
   const out = join(resolve(siteDir), d.pdf.slice(1))
   mkdirSync(dirname(out), { recursive: true })
+  // Prints the page to Letter at the stylesheet's page size
   const print = () => page.pdf({
     format: "Letter",
     printBackground: true,

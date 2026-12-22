@@ -22,6 +22,7 @@ function fixture({ dropId = null, noPdf = [] } = {}) {
   mkdirSync(exp, { recursive: true })
   mkdirSync(join(site, "knowledge"), { recursive: true })
   const docs = new Map()
+  // Fixture builders: a document by id, and one of its sections
   const add = (id, title, html, extra = {}) => docs.set(id, {
     id, type: "guide", section: extra.section ?? "guides", title, summary: extra.summary ?? `About ${title}.`, source: `corpus/${id}.md`,
     data: { pdf: !noPdf.includes(id), updated: "2026-11-09", ...extra.data },
@@ -45,6 +46,7 @@ function fixture({ dropId = null, noPdf = [] } = {}) {
   const list = [...docs.values()]
   for (const d of list) writeFileSync(join(exp, `${d.id}.json`), JSON.stringify(d))
   writeFileSync(join(exp, "manifest.json"), JSON.stringify({ target: "knowledge", groups: { resources: { label: "For you", description: "Docs." } }, shelves: SHELVES, files: list.map((d) => ({ id: d.id, json: `${d.id}.json` })) }))
+  // An empty frame block for the fixture home page
   const frame = (n) => `<!-- frame:${n} -->x<!-- /frame:${n} -->`
   // The bar and phone menu links come from the home page, so the fixture home page carries a few
   const bar = `<ul class="links">\n        <li><a href="#work">code</a></li>\n        <li><a href="/knowledge/">knowledge</a></li>\n        ${frame("actions")}</ul>`
@@ -54,6 +56,7 @@ function fixture({ dropId = null, noPdf = [] } = {}) {
   return { exp, site, list }
 }
 
+// Runs the generator on a fixture, and reads a file it wrote
 const build = (f) => spawnSync(process.execPath, [join(here, "knowledge.mjs"), "sync", f.site, f.exp], { encoding: "utf8" })
 const read = (f, path) => readFileSync(join(f.site, path), "utf8")
 
@@ -358,6 +361,7 @@ test("box characters become choices that can be ticked, a chosen one kept", asyn
 
 test("a draft from an earlier edition gives its answers to the document as it is now", async () => {
   const { bones, carry } = await import("../src/app/public/js/doc-model.js")
+  // Editor JSON builders: text, a labeled field, and a document
   const text = (t) => [{ type: "text", text: t }]
   const field = (label, answer) => ({ type: "field", content: [{ type: "fieldLabel", content: text(label) }, { type: "fieldAnswer", ...(answer ? { content: text(answer) } : {}) }] })
   const doc = (...content) => ({ type: "doc", content })

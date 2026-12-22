@@ -32,6 +32,7 @@ const classes = () => { const s = new Set(); return { add: (...x) => x.forEach((
 const style = () => ({ setProperty() {}, removeProperty() {} });
 const element = (extra = {}) => ({ hidden: false, dataset: {}, style: style(), classList: classes(), focus() {}, contains: () => false, closest: () => null, ...extra });
 
+// The controller in a fake page whose frames and timers run only when the test advances time
 function world() {
   let time = 0, serial = 0;
   const frames = new Map(), timers = new Map();
@@ -60,6 +61,7 @@ function world() {
   return { ctx, root, frames, frame, runTimers, egg: () => vm.runInContext("whiteRabbit({ root, rain })", ctx) };
 }
 
+// Lets pending promises settle, and logs each case's result
 const flush = () => new Promise((r) => setImmediate(r));
 let failed = 0;
 const report = (name, ok, detail) => { if (!ok) failed++; console.log(`${ok ? "ok  " : "FAIL"} [logic] ${name}${ok ? "" : " " + JSON.stringify(detail)}`); };

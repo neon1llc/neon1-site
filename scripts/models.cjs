@@ -42,6 +42,7 @@ const element = () => ({ width: 0, height: 0, style: {}, getContext: context2d, 
 globalThis.document = { createElement: element, createElementNS: element };
 
 const problems = [];
+// Collects a problem; the run fails at the end if there are any
 const fail = (msg) => problems.push(msg);
 
 // World-space vertex count and bounds of a mesh
@@ -55,11 +56,13 @@ function measure(T, mesh) {
   return { count: pos.count, lo, hi };
 }
 
+// Loads a .glb from the site into a three.js scene
 function parse(T, file) {
   const buf = fs.readFileSync(path.join(SITE, file));
   return new Promise((done, failed) => new T.GLTFLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), "", done, failed));
 }
 
+// Checks the baked room against the parts white-rabbit-room.js names
 async function room(T) {
   const { furnish } = await import(BASE + "js/white-rabbit-room.js");
   const scene = new T.Scene();
@@ -100,6 +103,7 @@ async function room(T) {
   if (problems.length === before) console.log(`models: room.glb's ${inModel.size} meshes and ${targets.size - inModel.size} per-vertex maps match the room's build`);
 }
 
+// Checks both car models use only materials white-rabbit-car.js maps, and have wheel parts
 async function car(T) {
   const source = fs.readFileSync(path.join(SITE, "js/white-rabbit-car.js"), "utf8");
   const m = source.match(/const mats = \{([^}]*)\}/);

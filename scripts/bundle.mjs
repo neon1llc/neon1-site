@@ -36,6 +36,7 @@ function pages(dir, top = true) {
   return found;
 }
 
+// A site file by its root-relative URL
 const read = (url) => readFileSync(join(site, url.replace(/^\//, "")), "utf8");
 const written = new Map();
 // One joined file, named by its content; the same set from another page reuses it
@@ -157,6 +158,7 @@ function addPreloads(html, urls) {
 }
 
 let changed = 0, before = 0, after = 0;
+// Stylesheet and script tags on a page, for the before-and-after count
 const countTags = (h) => (h.match(/<link rel="stylesheet"|<script [^>]*src=/g) || []).length;
 for (const file of pages(site)) {
   const html = readFileSync(file, "utf8");

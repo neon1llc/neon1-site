@@ -146,6 +146,7 @@ async function viaMenu(page, selector) {
 async function back(page) { await page.goBack({ waitUntil: "load" }).catch(() => {}); await page.waitForTimeout(700); }
 async function forward(page) { await page.goForward({ waitUntil: "load" }).catch(() => {}); await page.waitForTimeout(700); }
 
+// Serves the site on loopback and runs every selected case in each engine and look
 async function main() {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${server.address().port}`;

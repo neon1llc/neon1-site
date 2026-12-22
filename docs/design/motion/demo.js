@@ -1,4 +1,4 @@
-/* demo.js - progressive enhancement for the service motion studies */
+/* docs/design/motion/demo.js - Progressive enhancement for the service motion studies. */
 
 /* Keep a selected service available by direct choice instead of requiring a swipe */
 function selectService(root, id) {

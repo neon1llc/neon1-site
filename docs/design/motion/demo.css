@@ -1,4 +1,4 @@
-/* demo.css - shared styles for the motion catalog's service-card studies */
+/* docs/design/motion/demo.css - Shared styles for the motion catalog's service-card studies. */
 
 :root { color-scheme: light; --demo-bg: var(--paper); --demo-surface: var(--paper); --demo-fg: var(--ink); --demo-soft: color-mix(in srgb, var(--ink) 78%, transparent);
   --demo-line: color-mix(in srgb, var(--ink) 20%, transparent); --demo-accent: var(--brand); }

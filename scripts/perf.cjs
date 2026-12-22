@@ -89,10 +89,12 @@ const server = http.createServer((req, res) => {
   res.end(body);
 });
 
+// Stats and timing helpers: median, the qth percentile, and a sleep
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
 const pct = (xs, q) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.ceil(q * s.length) - 1)] : 0; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Polls a page condition every 100ms until it holds or ms pass
 async function until(page, fn, arg, ms = 120000) {
   const end = Date.now() + ms;
   while (Date.now() < end) { if (await page.evaluate(fn, arg)) return true; await wait(100); }
@@ -104,6 +106,7 @@ const scrollTo = (page, from, to) => page.evaluate(([a, b]) => {
   dispatchEvent(new WheelEvent("wheel", { deltaY: (b - a) * 16 * innerHeight, cancelable: true }));
 }, [from, to]);
 
+// Loads the scene under one device profile: readiness, touch, per-step draw counts, hidden-tab audio, bytes, and errors
 async function measure(browser, origin, profile) {
   const context = await browser.newContext({ ...profile.context, reducedMotion: "no-preference" });
   // Every request stays on loopback; audio contexts are noted so the hidden-tab check can see them
@@ -188,6 +191,7 @@ async function measure(browser, origin, profile) {
   return { profile, ready, touch, rows, hidden, bytes, errors };
 }
 
+// Each profile's worst draw counts, and every one over its budget
 function check(results, budget) {
   const over = [];
   for (const r of results) {
@@ -203,6 +207,7 @@ function check(results, budget) {
   return over;
 }
 
+// The Markdown performance report
 function report(results, budget, over, version, browserVersion) {
   const n = (x) => x.toLocaleString("en-US");
   const lines = [
