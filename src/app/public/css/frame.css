@@ -365,7 +365,8 @@ footer .foot h2 { font: 600 var(--fs-sm) var(--mono); letter-spacing: .01em; col
 .foot a { color: var(--muted); text-decoration: none; } .foot a:hover { color: var(--glow); }
 .foot .slogan { margin: 0; }
 .mark-light { font: 700 var(--fs-lg) var(--mono); letter-spacing: .06em; color: var(--brand); margin: 0 0 var(--sp-2); }
-@media (max-width: 700px) { .foot { grid-template-columns: 1fr 1fr; } .foot > div:first-child { grid-column: 1 / -1; } }
+@media (max-width: 700px) { .foot { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); } .foot > div:first-child { grid-column: 1 / -1; } } /* two columns until the text size leaves no room for them, then one */
+.foot > div { min-width: 0; overflow-wrap: anywhere; }
 /* Running-text links (about, contact, case studies, the legal line), after the footer's plain links so they win: brand green, bold, and a small
    arrow instead of an underline; the arrow nudges out on hover and focus */
 a.ext { color: var(--brand); font-weight: 600; text-decoration: none; }
@@ -483,7 +484,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .legal a.report-bug svg { --ink-nudge: .05em; }
 /* The footer's rows stay inside the gutters at any width: the absolute report links wrap rather than push their start past the left edge, and nothing in the footer can scroll the page sideways */
 .legal :is(.foot-meta, .owner, .policies) { max-width: 100%; min-width: 0; }
-.legal .report-links { max-width: calc(100% - 2 * var(--sp-5)); flex-wrap: wrap; justify-content: flex-end; }
+.legal .report-links { max-width: calc(100% - var(--foot-neo, 48px) - 3 * var(--sp-5)); flex-wrap: wrap; justify-content: flex-end; }
 footer { overflow-x: clip; }
 /* The arrow takes the midline of the letter it follows: x-height after a lowercase letter (the default), cap height after a capital or a figure. A phone number ends on a figure, so its arrow takes the cap-height midline */
 a.ext[href^="tel:"] .ext-end::after { vertical-align: var(--ink-arrow-lift-cap, .02em); }
