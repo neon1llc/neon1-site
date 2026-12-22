@@ -194,6 +194,37 @@ jobs:
           SHARD: ${{ matrix.shard }}/3
         run: node scripts/behavior.cjs .dev-build/site
 
+  # The long flows (cookie settings, contact, a knowledge center form, Neo) by keyboard alone on this build. A report
+  journeys:
+    needs: dev
+    continue-on-error: true
+    concurrency:
+      group: dev-journeys-${{ inputs.ref || github.ref_name }}-${{ inputs.corpus_ref }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      options: --init --ipc=host
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref_name }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: knowledge/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dev-site
+          path: ${{ runner.temp }}/dev-site
+      - run: mkdir -p .dev-build/site && tar xzf "$RUNNER_TEMP/dev-site/dev-site.tgz" -C .dev-build/site
+      - run: npm ci --prefix knowledge
+      # The script is an ES module, which looks for packages beside itself rather than in NODE_PATH
+      - run: ln -s knowledge/node_modules node_modules && node scripts/a11y-journeys.mjs .dev-build/site
+
   # This job depends on the build, not the browser results, so a failed check still leaves the dev push deployed
   # A running deploy always finishes; the newest waiting one goes next and replaces older waiting ones, so
   # dev ends on the latest push without stopping an upload halfway

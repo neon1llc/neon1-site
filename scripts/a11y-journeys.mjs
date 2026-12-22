@@ -1,15 +1,40 @@
 // scripts/a11y-journeys.mjs - The site's long flows by keyboard alone: cookie settings, the contact form, a knowledge
 // center form, and the Neo panel. Each control is reached with Tab, checked for a visible focus ring that nothing
 // covers, and worked with keys, and what a screen reader would be told is recorded (live regions, the window that
-// takes focus, names in the accessibility tree; not a real screen reader). Nothing is sent: the contact and Neo
-// routes are answered here.
-// Usage: BASE=https://dev.neon1.tech STATE=gate.json node scripts/a11y-journeys.mjs [--only contact --verbose]
+// takes focus, names in the accessibility tree; not a real screen reader). Nothing is sent: the contact, Neo, and
+// visit-counting routes are answered here. A built site folder is served on loopback; without one, BASE is used.
+// Usage: node scripts/a11y-journeys.mjs .dev-build/site
+//   or:  BASE=https://dev.neon1.tech STATE=gate.json node scripts/a11y-journeys.mjs [--only contact --verbose]
 
 
 import { chromium } from "playwright";
+import { createServer } from "node:http";
+import { readFile, stat } from "node:fs/promises";
+import { extname, join, resolve } from "node:path";
 
 
-const BASE = process.env.BASE ?? "https://dev.neon1.tech";
+// A folder argument is a built site to serve; a directory answers with its index page
+const DIR = process.argv.slice(2).find((a, i, all) => !a.startsWith("--") && all[i - 1] !== "--only");
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".pdf": "application/pdf" };
+let server;
+if (DIR) {
+  const root = resolve(DIR);
+  server = createServer(async (req, res) => {
+    let file = join(root, decodeURIComponent(new URL(req.url, "http://x").pathname));
+    try {
+      if (!file.startsWith(root)) throw new Error("outside");
+      if ((await stat(file)).isDirectory()) file = join(file, "index.html");
+      const body = await readFile(file);
+      res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
+      res.end(body);
+    } catch {
+      res.writeHead(404);
+      res.end();
+    }
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+}
+const BASE = server ? `http://127.0.0.1:${server.address().port}` : process.env.BASE ?? "https://dev.neon1.tech";
 const arg = (name) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : ""; };
 const only = arg("only").split(",").filter(Boolean);
 const verbose = process.argv.includes("--verbose");
@@ -167,7 +192,7 @@ const JOURNEYS = {
   async neo(k) {
     await k.page.route("**/chat/api/**", (route) => route.request().method() === "POST"
       ? route.fulfill({ status: 200, contentType: "text/event-stream", body: 'data: {"type":"delta","text":"A stand-in answer."}\n\ndata: {"type":"done"}\n\n' })
-      : route.continue());
+      : server ? route.fulfill({ json: {} }) : route.continue());
     await k.go("/");
     const launch = k.button("Ask Neo, neon1's assistant");
     await k.press(launch, "Ask Neo");
@@ -190,6 +215,7 @@ for (const [name, run] of Object.entries(JOURNEYS)) {
   await context.addInitScript(listen);
   const page = await context.newPage();
   page.on("pageerror", (e) => failures.push(`${name}: page error ${e.message}`));
+  await page.route("**/amplify/v1/**", (route) => route.fulfill({ json: { sessionExpiresAt: new Date(Date.now() + 3_600_000).toISOString(), policyVersion: "analytics-preview-1", capabilities: {}, analytics: true, sessionActive: true } }));
   const k = new Keys(page, name);
   const before = failures.length;
   try {
@@ -202,6 +228,7 @@ for (const [name, run] of Object.entries(JOURNEYS)) {
   await context.close();
 }
 await browser.close();
+server?.close();
 for (const line of failures) console.log(line);
 console.log(`\n${failures.length ? "FAIL" : "PASS"}: ${failures.length} findings`);
 process.exitCode = failures.length ? 1 : 0;
