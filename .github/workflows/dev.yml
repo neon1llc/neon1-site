@@ -60,6 +60,16 @@ jobs:
         with:
           node-version: 22
 
+      # Reads of the other neon1llc repositories (release tags, the pinned corpus branch, the corpus itself) go out with this
+      # workflow's token, not anonymously: anonymous reads from a shared runner address are rate limited and answer 403
+      - name: Read GitHub with the workflow token
+        env:
+          GH_READ: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$GH_READ" | base64 -w0)
+          echo "::add-mask::$auth"
+          { echo "GIT_CONFIG_COUNT=1"; echo "GIT_CONFIG_KEY_0=http.https://github.com/.extraheader"; echo "GIT_CONFIG_VALUE_0=AUTHORIZATION: basic $auth"; } >> "$GITHUB_ENV"
+
       # A .dev-corpus-ref file (dev only, never on main) names a neon1-corpus branch for the dev release, so a
       # site change and the corpus change it needs can be seen together at dev.neon1.tech/. A branch cut from dev
       # carries the file and builds from the same corpus, so its pages and links match dev's

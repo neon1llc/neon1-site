@@ -51,6 +51,16 @@ jobs:
       releases_pin: ${{ steps.pick.outputs.releases_pin }}
       go: ${{ steps.pick.outputs.go }}
     steps:
+      # Reads of the other neon1llc repositories (release tags, the pinned corpus branch, the corpus itself) go out with this
+      # workflow's token, not anonymously: anonymous reads from a shared runner address are rate limited and answer 403
+      - name: Read GitHub with the workflow token
+        env:
+          GH_READ: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$GH_READ" | base64 -w0)
+          echo "::add-mask::$auth"
+          { echo "GIT_CONFIG_COUNT=1"; echo "GIT_CONFIG_KEY_0=http.https://github.com/.extraheader"; echo "GIT_CONFIG_VALUE_0=AUTHORIZATION: basic $auth"; } >> "$GITHUB_ENV"
+
       - id: pick
         env:
           EVENT: ${{ github.event_name }}
