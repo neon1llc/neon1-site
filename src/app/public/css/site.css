@@ -643,11 +643,11 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* A service card's drawing: the same language as "Start wherever you are" (gray is what you have, green is what the work adds),
    at the head of the card, drawn in once as the cards show and again on hover (js/start.js). Oxide and Stripe give each capability
    a small drawing of the thing itself; these use the site's own parts instead of icons */
-.svc { --start-t: calc(var(--t-open) * 2.2); --start-bg: var(--surface); --start-have: color-mix(in srgb, var(--ink) 50%, var(--start-bg)); }
+.svc { --start-t: calc(var(--t-open) * 2.2 * var(--art-k)); --start-bg: var(--surface); --start-have: color-mix(in srgb, var(--ink) 50%, var(--start-bg)); }
 .svc-art { --art-ref: var(--fs-xl); font-size: var(--art-ref); display: block; width: 3.6em; height: 2.1em; margin: 0 0 var(--sp-4); overflow: visible; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .svc-art :is(rect, path, circle) { vector-effect: non-scaling-stroke; }
 /* In an opened card the drawing keeps its size relative to the title above it */
-.case-body .svc-art { --art-ref: var(--fs-3xl); --start-bg: var(--surface); --start-have: color-mix(in srgb, var(--ink) 50%, var(--start-bg)); --start-t: calc(var(--t-open) * 2.9); --start-ease: cubic-bezier(.65, 0, .35, 1); }
+.case-body .svc-art { --art-ref: var(--fs-3xl); --start-bg: var(--surface); --start-have: color-mix(in srgb, var(--ink) 50%, var(--start-bg)); --start-t: calc(var(--t-open) * 2.9 * var(--art-k)); --start-ease: cubic-bezier(.65, 0, .35, 1); }
 @media (max-width: 640px) { .case-body .svc-art { --art-ref: var(--fs-2xl); } }
 .svc-art .have { stroke: var(--start-have); transition: stroke var(--t-base) var(--ease); }
 .svc-art rect.have { fill: rgb(var(--ink-rgb) / .06); }
@@ -719,7 +719,8 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 :root[data-motion="off"] :is(.stop, .svc, .svc-art).wait .add { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { :is(.stop, .svc, .svc-art).wait .add { opacity: 1; } }
 /* A drawing takes 2.9 times the open length and eases in and out, slow to start, quickest in the middle, slow to land (js/start.js plays the four one at a time) */
-.start, .svc-grid { --start-t: calc(var(--t-open) * 2.9); --start-ease: cubic-bezier(.65, 0, .35, 1); }
+:root { --art-k: .67; } /* the drawings' pace: their length is this share of the base run (a third faster) */
+.start, .svc-grid { --start-t: calc(var(--t-open) * 2.9 * var(--art-k)); --start-ease: cubic-bezier(.65, 0, .35, 1); }
 .stop.draw:not(.done) .add, .svc.draw:not(.done) .svc-art .add, .svc-art.draw:not(.done) .add { stroke-dasharray: 1; }
 .stop.draw .add, .svc.draw .svc-art .add, .svc-art.draw .add { animation: start-draw var(--start-t) var(--start-ease) both; }
 .stop.draw .add.mid, .svc.draw .svc-art .add.mid, .svc-art.draw .add.mid { animation-duration: calc(var(--start-t) * .8); animation-delay: calc(var(--start-t) * .2); }

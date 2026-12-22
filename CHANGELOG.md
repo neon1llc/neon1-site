@@ -33,6 +33,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- The drawings on the service and craft cards run a third faster, set by one pace value (`--art-k`).
 - The landing's pill switches the look as the old page fades into the new one while waves run out from the middle of the screen, longer the farther they go, instead of a wash and rings from the pill. The waves show on iPhone and in Safari; Chrome and Firefox get the fade alone. A browser without view transitions, and reduced motion, change at once.
 - At a large text size (175% and up on a phone) no page scrolls sideways: the landing's links wrap, and anything wider than the screen is cut at its edge. The footer's rows no longer end up past the left edge.
 - Icons and arrows beside lowercase text sit on the text's x-height midline, not the line box's: the footer's gear, bug, and feedback drawings and every outbound arrow (they sat 1 to 2 pixels high). One shared rule in the tokens (`.ink-x`, `.ink-cap`, `--ink-arrow-lift`); `make ink` measures the drawn pixels in Chromium and WebKit on desktop and phone.
@@ -109,6 +110,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Fixed
+- The landing pill sits under the bar by the menu button's own gap above the bar's foot, at every text size and window width.
 - The landing's pill stays at the bar's right edge (or the logo's left edge in Matrix) after a pinch zoom, a turned phone, or a restored page, instead of sitting off to the side.
 - The top bar's links sit exactly on its middle line.
 - The keyboard focus ring sits 2px from the control, as in 1NEON and Bright, instead of 3px.

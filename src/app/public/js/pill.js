@@ -33,8 +33,9 @@ if (top && API) {
     if (mark && mark.width) {
       const pw = mark.width * INK.w, inkLeft = mark.left + mark.width * INK.l;
       st.setProperty("--pw", pw + "px"); st.setProperty("--pill-l", Math.max(0, inkLeft - box.left) + "px");
-      let low = mark.top + mark.height * INK.b; // the lowest bottom of any item in the bar: the mark's strokes, the logo link, the last controls
-      for (const e of bar.querySelectorAll(".n1-logo, .theme-sw, #menuBtn")) { const r = e.getBoundingClientRect(); if (r.width > 0) low = Math.max(low, r.bottom); }
+      // The gap under the bar is the menu button's own gap above the bar's foot (the last control's where there is no menu button, the mark's otherwise), so both scale together
+      const menu = bar.querySelector("#menuBtn")?.getBoundingClientRect(), last = menu?.width ? menu : [...bar.querySelectorAll(".theme-sw")].map((e) => e.getBoundingClientRect()).find((r) => r.width > 0);
+      const low = last ? last.bottom : mark.top + mark.height * INK.b;
       st.setProperty("--pill-gap", Math.max(0, bar.getBoundingClientRect().bottom - low) + "px");
       // The light: away from the wordmark's center, strongest near it
       const neon = root.dataset.siteStyle === "matrix" && root.dataset.siteTheme === "matrix";
@@ -81,7 +82,7 @@ if (top && API) {
   document.fonts?.ready.then(() => { if (kind) words(kind); place(); });
 
   // Touch: the first tap is the hover state, the second switches; a tap elsewhere or a scroll puts it back
-  let pointer = "mouse", timer = 0, warm = false;
+  let pointer = "mouse", timer = 0, warm = false, busy = false;
   const preload = () => { if (warm) return; warm = true; import("/js/matrix-effects.js").catch(() => {}); };
   for (const t of ["pointerover", "focus", "touchstart"]) btn.addEventListener(t, preload, { passive: true });
   btn.addEventListener("pointerdown", (e) => { pointer = e.pointerType || "mouse"; });
@@ -97,65 +98,11 @@ if (top && API) {
   document.addEventListener("pointerdown", (e) => { if (!btn.contains(e.target)) disarm(); });
   addEventListener("scroll", disarm, { passive: true });
 
-  let busy = false;
-  // The wave map: a displacement map (red and green carry the push along x and y, 128 is none) of rings round the middle. Their wavelength grows
-  // with the distance (a logarithmic chirp), and a shell of strength sits around them, so it reads as a train of waves with calm inside and outside.
-  // It is drawn once; the filter scales it out from the screen's middle, which stretches the waves as they travel
-  let mapURL = "";
-  const waveMap = () => {
-    if (mapURL) return mapURL;
-    const N = 256, c = document.createElement("canvas"); c.width = c.height = N;
-    const g = c.getContext("2d"), img = g.createImageData(N, N), RINGS = 6.5, CHIRP = 3.2;
-    const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const x = (i + .5) / N * 2 - 1, y = (j + .5) / N * 2 - 1, r = Math.hypot(x, y), o = (j * N + i) * 4;
-      let u = 0, v = 0;
-      if (r < 1 && r > 1e-4) {
-        const phase = RINGS * 2 * Math.PI * Math.log(1 + CHIRP * r) / Math.log(1 + CHIRP);
-        const k = Math.sin(phase) * smooth(0, .16, r) * (1 - smooth(.5, 1, r)) * (1 + CHIRP * r) / (1 + CHIRP); // the push grows with the wavelength, so the waves stay as steep as they spread
-        u = k * x / r; v = k * y / r;
-      }
-      img.data[o] = 127.5 + 127.5 * u; img.data[o + 1] = 127.5 + 127.5 * v; img.data[o + 2] = 128; img.data[o + 3] = 255;
-    }
-    g.putImageData(img, 0, 0);
-    return (mapURL = c.toDataURL("image/png"));
-  };
-  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 600));
-  idle(() => { if (!still.matches && WAVY) waveMap(); });
-  // The filter the CSS names (css/pill.css): the map spreads out from the middle of the screen as time runs, and its push rises to a peak and falls
-  const waves = (ms) => {
-    const NS = "http://www.w3.org/2000/svg", W = innerWidth, H = innerHeight, reach = Math.hypot(W, H) / 2;
-    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("width", "0"); svg.setAttribute("height", "0"); svg.setAttribute("aria-hidden", "true"); svg.style.position = "absolute";
-    // Two copies of the filter, used by turns: Safari 18 doesn't redraw a transition's snapshot when the filter it names is edited in place, but does when the CSS names another one.
-    // Outside the map's rim the map is flat grey (no push), not clear, which would read as a push of half the strength
-    const one = (id) => `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}" color-interpolation-filters="sRGB"><feFlood flood-color="rgb(128 128 128)" result="g"/><feImage href="${waveMap()}" preserveAspectRatio="none" x="0" y="0" width="1" height="1" result="i"/><feMerge result="m"><feMergeNode in="g"/><feMergeNode in="i"/></feMerge><feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G" result="d"/><feComposite in="d" in2="SourceGraphic" operator="over"/></filter>`;
-    svg.innerHTML = one("pillWaveA") + one("pillWaveB");
-    document.body.append(svg);
-    const pair = ["A", "B"].map((k) => { const f = svg.querySelector("#pillWave" + k); return { id: "pillWave" + k, map: f.querySelector("feImage"), push: f.querySelector("feDisplacementMap") }; });
-    let turn = 0;
-    const S0 = .08, S1 = 2.1, STEEP = .04; // the map's half-width in halves of the screen's diagonal, at the start and end; the push at the map's rim, as a share of its half-width
-    const smooth = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-    const frame = (t) => {
-      const e = 1 - Math.pow(1 - t, 2.2), half = (S0 + (S1 - S0) * e) * reach, env = smooth(0, .1, t) * (1 - smooth(.62, 1, t));
-      const { id, map, push } = pair[turn ^= 1];
-      map.setAttribute("x", String(W / 2 - half)); map.setAttribute("y", String(H / 2 - half));
-      map.setAttribute("width", String(half * 2)); map.setAttribute("height", String(half * 2));
-      push.setAttribute("scale", (STEEP * half * env * 2).toFixed(1)); // the map spans -1..1 in each channel, and the push is scale/2 at full strength
-      root.style.setProperty("--pill-f", `url(#${id})`);
-    };
-    frame(0);
-    return {
-      run: () => new Promise((done) => {
-        const t0 = performance.now();
-        const tick = (now) => { const t = Math.min(1, (now - t0) / ms); frame(t); if (t < 1) requestAnimationFrame(tick); else done(); };
-        requestAnimationFrame(tick);
-      }),
-      end: () => { svg.remove(); root.style.removeProperty("--pill-f"); },
-    };
-  };
-  // Safari's engine bends a transition's snapshots with an SVG filter; Chrome and Firefox ignore a filter by reference there, so they get the cross-fade alone, a little shorter
-  const WAVY = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent);
-  const SWITCH_MS = WAVY ? 2800 : 1600;
+  // Safari's engine alone bends the page while it fades (js/pill-waves.js); the others get the cross-fade, a little shorter
+  const WAVY = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent), SWITCH_MS = WAVY ? 2800 : 1600;
+  const loadWaves = () => (wavy ||= import("/js/pill-waves.js"));
+  let wavy = null;
+  if (WAVY && !still.matches) (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => loadWaves().then((m) => m.waveMap()).catch(() => {}));
   const go = async (kb) => {
     if (busy) return; busy = true; disarm();
     const toMatrix = kind === "red", r = btn.getBoundingClientRect();
@@ -167,7 +114,7 @@ if (top && API) {
     };
     if (still.matches || root.dataset.motion === "off" || typeof document.startViewTransition !== "function") { swap(); busy = false; return; }
     root.style.setProperty("--pill-d", SWITCH_MS + "ms"); root.classList.add("pill-vt");
-    const field = WAVY ? waves(SWITCH_MS) : null;
+    const field = WAVY ? await loadWaves().then((m) => m.waves(root, SWITCH_MS), () => null) : null;
     const finish = () => { root.classList.remove("pill-vt"); root.style.removeProperty("--pill-d"); field?.end(); busy = false; };
     try {
       const vt = document.startViewTransition(swap);
