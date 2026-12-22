@@ -2274,7 +2274,11 @@ check("browser", "pill: the landing's pill sits on the bar's right edge, shows i
       const edge = await page.evaluate(() => ({ pill: document.querySelector(".pill-btn").getBoundingClientRect().right, bar: Math.max(...[...document.querySelectorAll(".theme-sw, #menuBtn")].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => r.right)) }));
       expect(Math.abs(edge.pill - edge.bar) <= .5, `the pill is off the bar's right edge at ${width}px`, edge);
       if (touch) { await page.locator(".pill-btn").tap(); await page.waitForTimeout(700); expect(/^ember\./.test(await page.evaluate(() => document.cookie.match(/n1_look=([^;]*)/)[1])), "the first tap switched"); await page.locator(".pill-btn").tap(); }
-      else { await page.locator(".pill-btn").hover(); await page.waitForTimeout(700); expect(+(await page.evaluate(() => getComputedStyle(document.querySelector(".pill-cap")).opacity)) > .5, "hover does not show the words"); await page.locator(".pill-btn").click(); }
+      else {
+        // First paint: the pill is at rest with a cursor parked on it (no hover look before a real move), then a move over it shows the words
+        const still = await page.evaluate(() => { const b = document.querySelector(".pill-btn"); return { moved: b.classList.contains("moved"), armed: b.classList.contains("armed"), cap: +getComputedStyle(document.querySelector(".pill-cap")).opacity }; });
+        expect(!still.moved && !still.armed && still.cap === 0, "the pill shows its hover look before any pointer move", still);
+        await page.waitForTimeout(1000); await page.locator(".pill-btn").hover(); await page.waitForTimeout(700); expect(+(await page.evaluate(() => getComputedStyle(document.querySelector(".pill-cap")).opacity)) > .5, "hover does not show the words"); await page.locator(".pill-btn").click(); }
       await page.waitForTimeout(2600);
       expect((await page.evaluate(() => document.cookie.match(/n1_look=([^;]*)/)[1])) === "matrix.dark.100.f" || (await page.evaluate(() => document.cookie.match(/n1_look=([^;]*)/)[1])).startsWith("matrix.dark"), "the red pill did not reach Matrix in the same mode");
       expect(await page.evaluate(() => document.querySelector(".pill-btn").classList.contains("pill-blue")), "the blue pill is not showing in Matrix");

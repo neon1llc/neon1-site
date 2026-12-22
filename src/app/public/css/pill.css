@@ -4,7 +4,7 @@
    left in Sentinel. Sizes follow the shared control scale (--ctl-h, so --view-k and --ctl-user), so it scales with the bar. */
 .pill-slot { --pw: round(calc(26px * .869 * var(--view-k, 1) * var(--ctl-user, 1)), 2px); --ph: calc(var(--pw) * .44); --pill-gap: var(--sp-4);
   --sx: 2px; --sy: 3px; --hx: 2px; --hy: 3px; --glint: rgb(255 255 255 / .55); --amb: transparent; --halo: transparent;
-  --cap-fs: max(var(--fs-xs), calc(var(--pw) * .46));
+  --cap-fs: max(var(--fs-xs), calc(var(--pw) * .46)); --fade: calc(var(--t-slow) * 3);
   position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + var(--chrome-h, 64px) + var(--pill-gap)); left: 0; right: 0;
   display: flex; justify-content: flex-end; pointer-events: none; }
 .pill-slot[data-side="left"] { justify-content: flex-start; }
@@ -13,11 +13,11 @@
 :root[data-site-style="matrix"][data-site-theme="matrix"] .pill-slot { --glint: rgb(108 255 168 / calc(.5 + .45 * var(--gk, 1))); --amb: rgb(108 255 168 / calc(.12 + .2 * var(--gk, 1)));
   --halo: rgb(108 255 168 / calc(.2 + .35 * var(--gk, 1))); }
 .pill-btn { position: relative; display: block; width: var(--pw); height: var(--ph); padding: 0; border: 0; border-radius: 999px; background: none; cursor: pointer;
-  pointer-events: auto; color: inherit; font: inherit; opacity: 0; transition: opacity var(--t-slow) var(--ease); filter: drop-shadow(calc(var(--sx) * -.7) calc(var(--sy) * -.7) 3px var(--halo)); }
+  pointer-events: auto; color: inherit; font: inherit; opacity: 0; transition: opacity var(--fade) var(--ease); filter: drop-shadow(calc(var(--sx) * -.7) calc(var(--sy) * -.7) 3px var(--halo)); }
 .pill-slot[data-side="right"] .pill-btn { margin-right: var(--pill-r, var(--sp-4)); }
 .pill-slot[data-side="left"] .pill-btn { margin-left: var(--pill-l, var(--sp-4)); }
 .pill-btn.ready { opacity: .62; }
-.pill-btn.ready:is(:hover, :focus-visible, .armed):not(.settle) { opacity: .92; }
+.pill-btn.ready:is(.moved:hover, :focus-visible, .armed):not(.settle) { opacity: .92; }
 .pill-btn::after { content: ""; position: absolute; inset: -17px -10px; } /* 44px to hit */
 .pill-btn:focus-visible:not(.settle) { outline: 2px solid var(--focus, currentColor); outline-offset: 5px; }
 .pill-cast { position: absolute; inset: 15% 4% -30%; border-radius: 50%; background: rgb(0 0 0 / .5); filter: blur(2px); translate: calc(var(--sx) * .6) calc(var(--sy) * .6 + 1px); opacity: .55;
@@ -32,9 +32,9 @@
 .pill-body::after { content: ""; position: absolute; inset: 0; border-radius: inherit; transition: box-shadow var(--t-slow) var(--ease);
   box-shadow: inset var(--sx) var(--sy) 1.5px -.5px var(--glint); mix-blend-mode: screen; opacity: .9; }
 /* Lifted: the right side comes up a little, the cast shadow lengthens away from the light, and the glint turns with the body so it keeps its side of the light */
-.pill-btn:is(:hover, :focus-visible, .armed):not(.settle) .pill-body { transform: translateY(-2px) rotate(-7deg) scale(1.06); }
-.pill-btn:is(:hover, :focus-visible, .armed):not(.settle) .pill-body::after { box-shadow: inset var(--hx) var(--hy) 1.5px -.5px var(--glint); }
-.pill-btn:is(:hover, :focus-visible, .armed):not(.settle) .pill-cast { translate: calc(var(--sx) * 2.2) calc(var(--sy) * 2.2 + 4px); filter: blur(4px); opacity: .32; scale: .96 1; }
+.pill-btn:is(.moved:hover, :focus-visible, .armed):not(.settle) .pill-body { transform: translateY(-2px) rotate(-7deg) scale(1.06); }
+.pill-btn:is(.moved:hover, :focus-visible, .armed):not(.settle) .pill-body::after { box-shadow: inset var(--hx) var(--hy) 1.5px -.5px var(--glint); }
+.pill-btn:is(.moved:hover, :focus-visible, .armed):not(.settle) .pill-cast { translate: calc(var(--sx) * 2.2) calc(var(--sy) * 2.2 + 4px); filter: blur(4px); opacity: .32; scale: .96 1; }
 .pill-red { --p-top: #c45e55; --p-mid: #9d3b36; --p-low: #6c2623; --p-hi: rgb(255 196 176 / .5); }
 .pill-blue { --p-top: #5d8bc9; --p-mid: #3a63a1; --p-low: #233f6c; --p-hi: rgb(196 220 255 / .5); }
 /* The words: a box under the pill that fits them. One line on touch screens (tablets and phones, any turn); two lines of equal length where there is a pointer.
@@ -48,7 +48,7 @@
 .pill-cap .l { display: inline; }
 @media (hover: hover) and (min-width: 600px) { .pill-cap { text-align-last: justify; } .pill-cap .l { display: block; } }
 :root[data-site-theme="matrix"] .pill-cap, :root[data-site-style="matrix"] .pill-cap { border-color: rgb(237 241 237 / .16); color: #cfe0d4; background: linear-gradient(180deg, rgb(28 24 26 / .9), rgb(13 10 12 / .88)); box-shadow: 0 4px 12px rgb(0 0 0 / .4); }
-.pill-btn.ready:is(:hover, :focus-visible, .armed):not(.settle) + .pill-cap { opacity: .86; translate: 0 0; }
+.pill-btn.ready:is(.moved:hover, :focus-visible, .armed):not(.settle) + .pill-cap { opacity: .86; translate: 0 0; }
 /* The switch: a wash through pale light (waking) or darkness (going back to sleep), with silver rings spreading from the pill */
 .pill-wash { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; }
 .pill-wash.wake { background: radial-gradient(circle at var(--ox, 90%) var(--oy, 12%), #f4fff8 0, #d9f5e4 55%, #b9e9cd 100%); }

@@ -22,6 +22,14 @@
   --depth-glow: rgb(108 255 168 / .12);
 }
 
+/* A named theme (Harbor, Ember, Dusk, Ink) tints the sections with its own accent, never Sentinel's or Matrix's green */
+:root[data-pair] .awake {
+  --depth-edge: rgb(var(--accent-rgb) / .22);
+  --depth-shade: linear-gradient(to bottom, rgb(var(--accent-rgb) / .07), rgb(var(--accent-rgb) / .02) 45%, rgb(var(--accent-rgb) / 0));
+  --depth-tint: rgb(var(--accent-rgb) / .03);
+  --depth-glow: rgb(var(--accent-rgb) / .1);
+}
+
 /* Each section spans the screen behind its own words */
 :root[data-depth] .view { position: relative; isolation: isolate; }
 :root[data-depth] .view + .view { border-top: 0; }

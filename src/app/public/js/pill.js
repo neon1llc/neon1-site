@@ -33,7 +33,9 @@ if (top && API) {
     if (mark && mark.width) {
       const pw = mark.width * INK.w, inkLeft = mark.left + mark.width * INK.l;
       st.setProperty("--pw", pw + "px"); st.setProperty("--pill-l", inkLeft + "px");
-      st.setProperty("--pill-gap", Math.max(0, bar.getBoundingClientRect().bottom - (mark.top + mark.height * INK.b)) + "px");
+      let low = mark.top + mark.height * INK.b; // the lowest bottom of any item in the bar: the mark's strokes, the logo link, the last controls
+      for (const e of bar.querySelectorAll(".n1-logo, .theme-sw, #menuBtn")) { const r = e.getBoundingClientRect(); if (r.width > 0) low = Math.max(low, r.bottom); }
+      st.setProperty("--pill-gap", Math.max(0, bar.getBoundingClientRect().bottom - low) + "px");
       // The light: away from the wordmark's center, strongest near it
       const neon = root.dataset.siteStyle === "matrix" && root.dataset.siteTheme === "matrix";
       const b = btn.getBoundingClientRect();
@@ -74,10 +76,15 @@ if (top && API) {
   document.fonts?.ready.then(() => { if (kind) words(kind); place(); });
 
   // Touch: the first tap is the hover state, the second switches; a tap elsewhere or a scroll puts it back
-  let pointer = "mouse", timer = 0;
+  let pointer = "mouse", timer = 0, warm = false;
+  const preload = () => { if (warm) return; warm = true; import("/js/matrix-effects.js").catch(() => {}); };
+  for (const t of ["pointerover", "focus", "touchstart"]) btn.addEventListener(t, preload, { passive: true });
   btn.addEventListener("pointerdown", (e) => { pointer = e.pointerType || "mouse"; });
   const disarm = () => { btn.classList.remove("armed"); clearTimeout(timer); };
   // After a switch the new pill rests, even with the pointer still on it or a finger just lifted, until the pointer leaves or moves away
+  // A hover counts only after the pointer really moves: a cursor left still over the pill at load (or after a switch) is not a hover
+  const born = performance.now();
+  addEventListener("pointermove", (e) => { if (e.pointerType !== "touch" && (e.movementX || e.movementY || performance.now() - born > 900)) btn.classList.add("moved"); }, { passive: true });
   let rest = null;
   const unsettle = () => { btn.classList.remove("settle"); rest = null; };
   btn.addEventListener("pointerleave", unsettle);
@@ -89,25 +96,43 @@ if (top && API) {
   const ripple = (x, y, delay) => {
     const ring = document.createElement("div"); ring.className = "pill-ring"; document.body.append(ring);
     const far = Math.min(3.4, Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) * 2.2 / 600);
-    const a = ring.animate([{ transform: `translate(${x}px, ${y}px) scale(.06)`, opacity: .9 }, { offset: .6, opacity: .35 }, { transform: `translate(${x}px, ${y}px) scale(${far})`, opacity: 0 }], { duration: 1500, delay, easing: "cubic-bezier(.2,.6,.3,1)", fill: "both" });
+    const a = ring.animate([{ transform: `translate(${x}px, ${y}px) scale(.06)`, opacity: .9 }, { offset: .6, opacity: .35 }, { transform: `translate(${x}px, ${y}px) scale(${far})`, opacity: 0 }], { duration: 4500, delay, easing: "cubic-bezier(.2,.6,.3,1)", fill: "both" });
     a.finished.then(() => ring.remove(), () => ring.remove());
+  };
+  // The page itself warps like liquid glass: a displacement filter on the root whose strength rises to the swap and falls after it
+  const warp = (ms) => {
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("width", "0"); svg.setAttribute("height", "0"); svg.setAttribute("aria-hidden", "true"); svg.style.position = "absolute";
+    svg.innerHTML = '<filter id="pillWarp" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".006 .011" numOctaves="2" seed="7" result="n"/><feDisplacementMap id="pillDisp" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>';
+    document.body.append(svg); const disp = svg.querySelector("#pillDisp"); root.style.filter = "url(#pillWarp)";
+    const t0 = performance.now();
+    return new Promise((done) => {
+      const tick = (now) => {
+        const t = Math.min(1, (now - t0) / ms), k = Math.sin(Math.PI * t); disp.setAttribute("scale", String(Math.round(k * k * 90)));
+        if (t < 1) requestAnimationFrame(tick); else { root.style.filter = ""; svg.remove(); done(); }
+      };
+      requestAnimationFrame(tick);
+    });
   };
   const go = async (kb) => {
     if (busy) return; busy = true; disarm();
-    const toMatrix = kind === "red", r = btn.getBoundingClientRect(); if (!kb) { rest = [r.left + r.width / 2, r.top + r.height / 2]; btn.blur(); btn.classList.add("settle"); }
+    const toMatrix = kind === "red", r = btn.getBoundingClientRect();
+    btn.classList.remove("ready"); // the old pill starts fading the moment of the click
+    if (!kb) { rest = [r.left + r.width / 2, r.top + r.height / 2]; btn.blur(); btn.classList.add("settle"); }
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
-    const swap = () => { root.dataset.pill = "1"; API.set(toMatrix ? "matrix" : lastTheme()); delete root.dataset.pill; };
-    if (still.matches || root.dataset.motion === "off") { swap(); busy = false; show(); return; }
+    const swap = () => { root.dataset.pill = "1"; API.set(toMatrix ? "matrix" : lastTheme()); delete root.dataset.pill; kind = ""; show(); };
+    if (still.matches || root.dataset.motion === "off") { swap(); busy = false; return; }
     const wash = document.createElement("div"); wash.className = "pill-wash " + (toMatrix ? "wake" : "sleep");
     wash.style.setProperty("--ox", (x / innerWidth * 100) + "%"); wash.style.setProperty("--oy", (y / innerHeight * 100) + "%");
     document.body.append(wash);
-    ripple(x, y, 0); ripple(x, y, 180);
-    const peak = toMatrix ? .72 : .86;
-    await wash.animate([{ opacity: 0 }, { opacity: peak }], { duration: 420, easing: "ease-in", fill: "forwards" }).finished.catch(() => {});
-    swap();
-    await new Promise((res) => setTimeout(res, 60));
-    await wash.animate([{ opacity: peak }, { opacity: 0 }], { duration: 760, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
-    wash.remove(); busy = false; show();
+    ripple(x, y, 0); ripple(x, y, 540);
+    const peak = toMatrix ? .5 : .74, IN = 1260, OUT = 2280;
+    const warping = warp(IN + OUT + 180);
+    await wash.animate([{ opacity: 0 }, { opacity: peak }], { duration: IN, easing: "ease-in", fill: "forwards" }).finished.catch(() => {});
+    swap(); // the old pill goes and the new one shows at the moment of the switch, under the wash
+    await new Promise((res) => setTimeout(res, 180));
+    await wash.animate([{ opacity: peak }, { opacity: 0 }], { duration: OUT, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
+    await warping; wash.remove(); busy = false;
   };
   btn.addEventListener("click", (e) => {
     if (pointer === "touch" && !btn.classList.contains("armed")) { unsettle(); btn.classList.add("armed"); timer = setTimeout(disarm, 6000); return; }
