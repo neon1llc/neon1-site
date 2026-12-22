@@ -287,12 +287,12 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     launcher.setAttribute("aria-label", `${named ? named.launcher?.aria ?? launchAria : launchAria}${n > 0 ? `, ${n} new` : ""}`);
     settleTuck();
   }
-  function addTab({ id, label, hint, launcher: spec, onselect }) {
+  function addTab({ id, label, tag, hint, launcher: spec, onselect }) {
     // With more than one conversation the head is one neon1 mark, then the names as tabs; the selected
     // name is underlined, the mark never is (it stands for the whole window: everything to talk to here)
     if (!neoTab) {
       neoTab = el("button", "n1chat-title n1chat-tab", null, { type: "button", role: "tab", "aria-selected": "true" });
-      neoTab.append(el("span", "n1chat-tab-name", "Neo"));
+      neoTab.append(el("span", "n1chat-tab-name", "Neo"), el("span", "n1chat-tab-tag", "AI"));
       neoTab.addEventListener("click", () => select("neo"));
       const bar = el("span", "n1chat-tabs");
       const list = el("span", "n1chat-tablist", null, { role: "tablist" });
@@ -304,6 +304,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     }
     const button = el("button", "n1chat-title n1chat-tab", null, { type: "button", role: "tab", "aria-selected": "false" });
     button.append(el("span", "n1chat-tab-name", label));
+    // Marks software tabs, so the one without it reads as a person
+    if (tag) button.append(el("span", "n1chat-tab-tag", tag));
     const count = badge(0);
     button.append(count);
     button.addEventListener("click", () => select(id));
