@@ -330,3 +330,16 @@ addEventListener("load", () => {
     location.reload();
   } catch { /* storage blocked: leave the page as it is */ }
 });
+
+// Settings (the dialog's module) load when the gear is first pointed at or pressed, or long after the page is up, so the menu and the first screen never wait for it
+{
+  {
+  let loading;
+  const load = () => (loading ||= import("/shared/ui/settings.js").catch(() => { loading = null; }));
+  const gear = (e) => e.target.closest?.("[data-n1-settings-open]");
+  document.addEventListener("click", (e) => { const b = gear(e); if (b && !customElements.get("n1-settings")) { e.preventDefault(); load().then(() => b.click()); } }, true);
+  for (const type of ["pointerover", "focusin", "touchstart"]) document.addEventListener(type, (e) => { if (gear(e)) load(); }, { capture: true, passive: true });
+  const later = () => (window.requestIdleCallback ? requestIdleCallback(() => document.querySelector("n1-settings") && load(), { timeout: 8000 }) : setTimeout(() => document.querySelector("n1-settings") && load(), 4000));
+  if (document.readyState === "complete") later(); else addEventListener("load", later, { once: true });
+}
+}
