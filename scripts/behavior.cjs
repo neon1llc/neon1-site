@@ -421,7 +421,7 @@ check("browser", "contact: a send that never answers stops waiting, keeps the dr
     await page.clock.runFor(14000);
     expect(/Sending/.test(await page.locator("#cstatus").textContent()), "gave up before the deadline");
     await page.clock.runFor(2000);
-    await page.waitForFunction(() => /couldn't confirm/.test(document.getElementById("cstatus").textContent));
+    await page.waitForFunction(() => /couldn't be confirmed/.test(document.getElementById("cstatus").textContent));
     const after = await page.evaluate(() => ({ today: document.querySelector("[name=today]").value, email: document.querySelector("[name=email]").value,
       disabled: document.querySelector('#cform [type="submit"]').disabled, hidden: document.getElementById("cform").hidden }));
     expect(after.today.includes(MARK) && after.email === "dana@example.com" && !after.disabled && !after.hidden, "the draft or the form was not kept", after);
