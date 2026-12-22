@@ -208,3 +208,6 @@
 :root[data-site-style="sentinel"] .pitch-links .sep { color: var(--muted-ink); }
 :root[data-site-style="matrix"] .pitch-links, :root:not([data-site-style]) .pitch-links { display: none; }
 @media (prefers-reduced-motion: reduce) { :root[data-site-style="sentinel"] .pitch-ask-wrap, :root[data-site-style="sentinel"] .pitch-ask-in { transition: none; } }
+/* At a large text size the landing's links wrap to a second line instead of widening the page (it scrolled sideways from 175% up) */
+:root[data-site-style="sentinel"] .pitch-links { flex-wrap: wrap; row-gap: var(--sp-1); }
+:root[data-site-style="sentinel"] .pitch { min-width: 0; max-width: 100%; }
