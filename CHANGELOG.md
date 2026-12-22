@@ -33,6 +33,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- Icons and arrows beside lowercase text sit on the text's x-height midline, not the line box's: the footer's gear, bug, and feedback drawings and every outbound arrow (they sat 1 to 2 pixels high). One shared rule in the tokens (`.ink-x`, `.ink-cap`, `--ink-arrow-lift`); `make ink` measures the drawn pixels in Chromium and WebKit on desktop and phone.
 - On a desktop with a mouse the top bar and logo grow with the window in the same steps as 1NEON and Bright (bar 68px from 1200, 74px from 1600, 80px from 1900).
 - The Sentinel/Matrix switch is gone from the bar. Sentinel and Matrix are themes like the rest, chosen in Settings; the bar keeps only its light/dark switch.
 - Pages open sooner on a phone: the built scripts and styles are minified, taking the home page's first download from about 173 KB to 132 KB.
