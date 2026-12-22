@@ -176,12 +176,13 @@ check("browser", "contact: a send that never answers stops waiting, keeps the dr
   } finally { await context.close(); }
 });
 
-// ---- The first screen is the wordmark and tagline; the bar's contact link settles on contact, and the views still snap ----
-check("browser", "home: the first screen has no offer block, and the bar's contact link settles on contact (motion, wide)", async () => {
+// ---- The default landing explains the practice; contact and view navigation retain their behavior ----
+check("browser", "home: the default landing exposes the offer and contact navigation settles correctly (motion, wide)", async () => {
   const { page, context, errors } = await open({ reducedMotion: "no-preference" });
   try {
     await page.waitForLoadState("load");
-    expect(!(await page.locator(".hero .offer, .hero .start").count()), "the offer block is back on the first screen");
+    expect(await page.locator(".hero-business").isVisible(), "a fresh visitor sees the commercial offer");
+    expect(await page.locator('.hero-business a[href="#services"]').isVisible(), "services can be explored immediately");
     await page.locator('.links a[data-view="contact"]').click();
     await page.waitForFunction(() => Math.abs(document.getElementById("contact").getBoundingClientRect().top - 64) < 3, null, { timeout: 5000 });
     // The address says where the visitor is, so the view can be shared; only the logo goes home to "/"

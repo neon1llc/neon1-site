@@ -35,6 +35,7 @@ const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ESC[c])
 // document is the contact section itself, and every other document is its Knowledge Center page (RC-C1)
 const forPage = (html) =>
   bindExtArrows(html
+    .replace(/<a href="(?:\.\.\/)+engagement\/index\.md">/g, '<a href="/knowledge/engagement/services/">')
     .replace(/<a href="(?:\.\.\/)+(?:company|engagement)\/contact\.md">/g, '<a href="#contact">')
     .replace(/<a href="(?:\.\.\/)+([a-z0-9-]+)\/([a-z0-9-]+)\.md">/g, '<a href="/knowledge/$1/$2/">')
     .replace(/<a href="(https?:[^"]+)">/g, (tag) => classifyLinks(tag))
@@ -109,7 +110,40 @@ const homeQuestions = (faq) => {
   return asked.filter((s) => !onContact.has(s.heading))
 }
 
+// Commercial copy follows the same bundle as the Knowledge Center and Neo
+const byId = (id) => {
+  const entry = manifest.files.find((f) => f.id === id)
+  if (!entry) throw new Error(`corpus: missing required document ${id}`)
+  return doc(entry)
+}
+const serviceNames = ["Workflow automation", "Cloud and AI engineering", "Networks and connected systems", "Security readiness"]
+const serviceLinks = ["/knowledge/guides/use-case-workflows/", "/knowledge/guides/use-case-cloud/", "/knowledge/engagement/services/#networks-and-connected-systems", "/knowledge/guides/use-case-security-awareness/"]
+const service = byId("services")
+const mission = byId("company-mission")
+// Refuse a stale bundle rather than silently rebuilding the old audience model
+const serviceSections = serviceNames.map((name) => {
+  const section = service.sections.find((s) => s.heading === name)
+  if (!section) throw new Error(`corpus: services requires the reconciled corpus section ${name}`)
+  return section
+})
+const paragraph = (section) => (section.html.match(/<p>[\s\S]*?<\/p>/) ?? [""])[0]
+const services = () => `<div class="rows say-rows">\n${serviceSections.map((section, i) =>
+  `        <div class="say reveal-on"><p class="idx">0${i + 1}</p><p class="line"><strong>${esc(section.heading)}.</strong> <span>${forPage(paragraph(section)).replace(/^<p>|<\/p>$/g, "")} <a href="${serviceLinks[i]}">Explore the scope</a></span></p></div>`
+).join("\n")}\n      </div>\n      <p class="lead quote reveal-on">Compare deliverables, alternatives, and ownership in the <a href="/knowledge/engagement/services/">service details</a>. <a href="#contact">Discuss a project</a> without an account.</p>`
+const projectProcess = () => {
+  const html = byId("company-process").html
+  const steps = [...html.matchAll(/<li><strong>([^<]+)<\/strong>\s*([\s\S]*?)<\/li>/g)]
+  if (steps.length !== 5) throw new Error("corpus: project process requires five steps")
+  return `<div class="steps timeline">${steps.map(([, name, detail]) => `<div class="reveal-on"><h3>${esc(name.replace(/\.$/, ""))}</h3><p>${forPage(detail)}</p></div>`).join("")}</div>\n      <p class="tour-link reveal-on"><a href="/1NEON/example">Explore a fictional engineering engagement</a> in 1NEON, with requirements, decisions, working artifacts, and acceptance checks.</p>`
+}
+const about = () => [...byId("company-about").html.matchAll(/<p>[\s\S]*?<\/p>/g)].slice(0, 2)
+  .map(([p]) => forPage(p).replace("<p>", '<p class="reveal-on">')).join("\n")
+
 const BLOCKS = {
+  "hero-business": () => `<div class="hero-business"><h2>${esc(mission.title)}</h2><p>${esc(mission.summary)}</p><div class="hero-actions"><a class="btn btn-primary" href="#services">Explore services</a><a class="btn btn-ghost" href="#contact">Discuss a project</a><a href="#projects">Review the work</a></div></div>`,
+  services,
+  process: projectProcess,
+  about,
   "case-studies": () =>
     ofType("case-study")
       .filter((c) => c.data.consumers.includes("site"))
@@ -138,6 +172,14 @@ for (const [name, build] of Object.entries(BLOCKS)) {
   if (updated !== next) stale.push(name)
   next = updated
 }
+
+// Search and link previews describe the same offer as the landing
+const title = `neon1 · ${mission.title.toLowerCase()}`
+next = next.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`)
+  .replace(/(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")[^"]*(" \/>)/g, (_, open, close) => open + esc(mission.summary) + close)
+  .replace(/(<meta (?:property="og:title"|name="twitter:title") content=")[^"]*(" \/>)/g, (_, open, close) => open + esc(title) + close)
+  .replace(/("description": )"(?:\\.|[^"\\])*"/, (_, prefix) => prefix + JSON.stringify(mission.summary).replace(/</g, "\\u003c"))
+if (next !== page && !stale.length) stale.push("commercial metadata")
 
 if (mode === "sync") {
   if (stale.length) writeFileSync(file, next)

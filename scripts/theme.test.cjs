@@ -28,7 +28,7 @@ function page(values = {}, options = {}) {
 
 // Each family switch preserves the mode, even when the old per-family choices disagree
 for (const dark of [false, true]) test(`family round trip preserves ${dark ? 'dark' : 'light'}`, () => {
-  const p = page({ 'neon1.theme': dark ? 'matrix' : 'awake', 'neon1.theme.business': dark ? 'alert' : 'lamp' }, { deviceDark: !dark });
+  const p = page({ 'neon1.style': 'matrix', 'neon1.theme': dark ? 'matrix' : 'awake', 'neon1.theme.business': dark ? 'alert' : 'lamp' }, { deviceDark: !dark });
   p.family.click();
   assert.equal(p.root.dataset.siteTheme, dark ? 'matrix' : 'awake');
   p.family.click();
@@ -49,22 +49,22 @@ test('legacy sentinel choice migrates and both mode tooltips stay literal', () =
 test('blocked storage still permits both switches on this page', () => {
   const p = page({}, { blocked: true });
   p.mode.click(); p.family.click();
-  assert.equal(p.root.dataset.siteLook, 'desert-of-the-real');
+  assert.equal(p.root.dataset.siteLook, 'plugged');
   p.mode.click();
-  assert.equal(p.root.dataset.siteLook, 'providence');
+  assert.equal(p.root.dataset.siteLook, 'awake');
 });
 
 test('a stale dawn callback cannot reverse a rapid second mode toggle', () => {
   const p = page({ 'neon1.mode': 'dark' }, { transition: true });
   p.mode.click(); p.mode.click();
   p.pending.forEach((fn) => fn());
-  assert.equal(p.root.dataset.siteLook, 'plugged');
+  assert.equal(p.root.dataset.siteLook, 'desert-of-the-real');
 });
 
 test('other tabs and Back restore both axes', () => {
   const p = page();
   p.storage.set('neon1.mode', 'dark'); p.listeners.storage({ key: 'neon1.mode' });
-  assert.equal(p.root.dataset.siteLook, 'plugged');
+  assert.equal(p.root.dataset.siteLook, 'desert-of-the-real');
   p.storage.set('neon1.style', 'sentinel'); p.listeners.pageshow({ persisted: true });
   assert.equal(p.root.dataset.siteLook, 'desert-of-the-real');
 });
@@ -72,7 +72,7 @@ test('other tabs and Back restore both axes', () => {
 test('readable storage with rejected writes retains the current page choice', () => {
   const p = page({ 'neon1.mode': 'light' }, { readOnly: true });
   p.mode.click(); p.family.click();
-  assert.equal(p.root.dataset.siteLook, 'desert-of-the-real');
+  assert.equal(p.root.dataset.siteLook, 'plugged');
   p.mode.click();
-  assert.equal(p.root.dataset.siteLook, 'providence');
+  assert.equal(p.root.dataset.siteLook, 'awake');
 });

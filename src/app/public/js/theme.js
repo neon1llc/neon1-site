@@ -6,6 +6,7 @@
   const KEY_MODE = "neon1.mode";
   const KEY_STYLE = "neon1.style";
   const KEY_SHARED = "neon1.theme.shared";
+  const KEY_REVISION = "neon1.theme.revision.v1";
   const root = document.documentElement;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -13,6 +14,12 @@
   const memory = new Map();
   const read = (key) => { if (memory.has(key)) return memory.get(key); try { return localStorage.getItem(key); } catch { return null; } };
   const write = (key, value) => { try { localStorage.setItem(key, value); memory.delete(key); return true; } catch { memory.set(key, value); return false; } };
+  const savedRevision = () => { try { const value = JSON.parse(localStorage.getItem(KEY_REVISION) || "null"); return value && Number.isSafeInteger(value.counter) && value.counter >= 0 && ["site", "admin"].includes(value.source) ? value : null; } catch { return null; } };
+  const saveSharedChoice = () => {
+    const prior = savedRevision();
+    write(KEY_REVISION, JSON.stringify({ counter: Math.max(Date.now(), (prior?.counter || 0) + 1), source: "site" }));
+    write(KEY_SHARED, "1");
+  };
   const style = () => ["matrix", "stylized"].includes(read(KEY_STYLE)) ? "matrix" : "sentinel";
   const dark = (look) => ["plugged", "desert-of-the-real", "matrix", "lamp"].includes(look);
   const mode = () => {
@@ -107,7 +114,7 @@
       b.title = "light or dark";
       b.addEventListener("click", () => {
         write(KEY_MODE, mode() === "dark" ? "light" : "dark");
-        write(KEY_SHARED, "1");
+        saveSharedChoice();
         change(wantedLook());
       });
     });
@@ -117,7 +124,7 @@
         const next = root.dataset.siteStyle === "sentinel" ? "matrix" : "sentinel";
         write(KEY_MODE, mode());
         write(KEY_STYLE, next);
-        write(KEY_SHARED, "1");
+        saveSharedChoice();
         change(lookFor(next, mode()));
       });
     });

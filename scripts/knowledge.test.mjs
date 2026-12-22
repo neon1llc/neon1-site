@@ -217,7 +217,7 @@ test("the listed queries return documents from the built corpus", { skip: !exist
   const expect = {
     passkey: "faq-1neon-help", authenticator: "faq-1neon-help", mfa: "company-glossary", wifi: "guides-password-manager-for-family",
     "wi-fi": "guides-password-manager-for-family", "two factor": "case-security-for-non-security-people", "two-factor": "case-security-for-non-security-people",
-    phishing: "guides-use-case-security-awareness", ransomware: "guides-backups-you-can-trust",
+    phishing: "case-security-for-non-security-people", "security readiness": "guides-use-case-security-awareness", ransomware: "guides-backups-you-can-trust",
   }
   for (const [q, id] of Object.entries(expect)) {
     const got = search(prepared, q).results.map((r) => byUrl.get(r.url.split("#")[0]))

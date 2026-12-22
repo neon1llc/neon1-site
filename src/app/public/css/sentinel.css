@@ -112,3 +112,23 @@
   :root[data-site-style="sentinel"] .menu a[href="/blog/"] .arr,
   :root[data-site-style="sentinel"] .menu a[href="/1NEON/"] .arr { display: none; }
 }
+
+/* Commercial context belongs to the default landing; Matrix retains its selected creative introduction */
+:root:not([data-site-style="sentinel"]) .hero-business { display: none; }
+:root[data-site-style="sentinel"] .hero { padding-block: max(6rem, 12dvh); }
+:root[data-site-style="sentinel"] .hero-pane { max-width: 54rem; padding-inline: 0; }
+:root[data-site-style="sentinel"] .hero-business h2 {
+  margin: 1.75rem auto 1rem; max-width: 22ch;
+  font: 600 clamp(1.75rem, 1.2rem + 2vw, 3rem)/1.12 var(--sans);
+  letter-spacing: -.025em; color: var(--ink);
+}
+:root[data-site-style="sentinel"] .hero-business > p {
+  max-width: 46rem; margin: 0 auto; color: var(--ink-soft);
+  font-size: clamp(1rem, .95rem + .3vw, 1.2rem); line-height: 1.6;
+}
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem; margin-top: 1.75rem; }
+.hero-actions a { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 420px) {
+  :root[data-site-style="sentinel"] .hero-actions { flex-direction: column; }
+  :root[data-site-style="sentinel"] .hero-actions .btn { width: 100%; }
+}
