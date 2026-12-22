@@ -7,8 +7,8 @@
 /* --n1chat-bottom is the clearance above any fixed bottom bar; a host page with one (1NEON's phone tab
  * bar) raises it, and the launcher and the window both sit above it. Without one they keep 16px from the
  * edges and clear the home indicator and notch, on the same baseline as the rain controls */
-.n1chat-launch { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: var(--n1chat-bottom, max(16px, env(safe-area-inset-bottom))); z-index: 10; display: inline-flex; align-items: center;
-  height: round(calc(48px * var(--ctl-user, 1)), 2px); min-width: round(calc(48px * var(--ctl-user, 1)), 2px); padding: 0 var(--sp-3); border-radius: round(calc(24px * var(--ctl-user, 1)), 1px); cursor: pointer;
+.n1chat-launch { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: var(--n1chat-bottom, max(16px, env(safe-area-inset-bottom))); z-index: 10; display: inline-flex; align-items: center; justify-content: center;
+  height: round(calc(48px * var(--ctl-user, 1)), 2px); min-width: round(calc(48px * var(--ctl-user, 1)), 2px); padding: 0 round(calc(12px * var(--ctl-user, 1) - 1px), 1px); border-radius: round(calc(24px * var(--ctl-user, 1)), 1px); cursor: pointer;
   font: 500 var(--fs-sm) var(--mono); letter-spacing: .02em; color: var(--neon); background: transparent;
   border: 1px solid var(--neon); transition: background-color .25s, color .25s, border-color .25s, box-shadow .25s, translate var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
 .n1chat-launch:hover { background: rgb(var(--neon-rgb) / .08); }
