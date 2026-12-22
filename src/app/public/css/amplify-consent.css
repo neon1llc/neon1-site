@@ -43,6 +43,7 @@
 .amplify-settings .amplify-all { font-weight: 600; border-bottom: 1px solid rgb(var(--brand-rgb) / .2); }
 .amplify-settings fieldset { margin: 0 0 var(--sp-4); padding: 0 0 0 var(--sp-5); border: 0; }
 .amplify-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.amplify-preferences { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.amplify-preferences { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); cursor: pointer; }
+.legal .amplify-preferences:is(:hover, :focus-visible) { color: var(--glow); text-decoration-color: currentColor; } /* the footer's links: dim underline at rest, full on hover */
 .amplify-banner :focus-visible, .amplify-settings :focus-visible, .amplify-preferences:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .amplify-status:empty { display: none; }
