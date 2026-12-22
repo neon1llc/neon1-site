@@ -23,6 +23,8 @@ try { ({ chromium } = require("playwright")); } catch {
 
 const SITE = path.resolve(process.argv[2] || "src/app/public");
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
+// In the page: a point where the card is the one on top (a wheel's cards overlap), searched from its middle outward
+const seen = (q) => { const c = document.querySelector(q), r = c.getBoundingClientRect(), x = r.left + 40; for (let d = 0; d < r.height / 2; d += 4) for (const y of [r.top + r.height / 2 + d, r.top + r.height / 2 - d]) if (document.elementFromPoint(x, y)?.closest(".svc") === c) return { x, y }; return { x, y: r.top + r.height / 2 }; };
 // SHARD="k/n" runs every nth check starting at k (0-based), so CI can split the run across jobs; each shard
 // still holds the whole-run guarantees below for the checks it ran
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.SHARD || "");
@@ -879,7 +881,9 @@ check("browser", "services: on a phone the cards are a wheel with the first serv
     expect(shut.rot === "270deg" && shut.color === shut.brandRgb && shut.narrowVar && shut.w < shut.fw - 4, "the shutter does not point down and start narrower than the front card at the width of the card turned in above it", shut);
     expect(box.radius[0] === box.radius[1] && box.shadow && box.bg && box.border && parseFloat(box.fade) > 0, "the shutter box does not share a service card's surface, border, corners and shadow, or its top does not fade", box);
     // A side card comes to the front first; only the front one opens
-    await page.locator("#service-workflow").tap({ position: { x: 40, y: 20 }, force: true });
+    // Tapped where the card shows: its head can sit behind the front card and its foot behind the next
+    const spot = await page.evaluate(seen, "#service-workflow");
+    await page.touchscreen.tap(spot.x, spot.y);
     await page.waitForTimeout(600);
     s = await state();
     expect(front(s) === "service-workflow" && (await page.evaluate(() => document.querySelector("#caseLayer").hidden)), "a side card opened or did not come to the front", front(s));
@@ -1350,7 +1354,7 @@ for (const [label, options] of [["wide", {}], ["phone", { viewport: { width: 390
     try {
       await page.waitForTimeout(1500);
       // On a phone's wheel a card off to the side comes to the front on the first tap and opens on the next
-      const tapOpen = async () => { await page.locator("[data-case=service-workflow]").click(); await page.waitForTimeout(700); if (!(await caseState(page)).open) { await page.locator("[data-case=service-workflow]").click(); await page.waitForTimeout(700); } };
+      const tapOpen = async () => { if (label === "phone") { const spot = await page.evaluate(seen, "#service-workflow"); await page.mouse.click(spot.x, spot.y); } else await page.locator("[data-case=service-workflow]").click(); await page.waitForTimeout(700); if (!(await caseState(page)).open) { await page.locator("[data-case=service-workflow]").click(); await page.waitForTimeout(700); } };
       await tapOpen();
       expect((await caseState(page)).open, "the service card did not open");
       await page.locator('.case-panel a[href="/#contact"]').click();
