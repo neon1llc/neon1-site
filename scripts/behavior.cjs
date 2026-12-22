@@ -490,7 +490,7 @@ check("browser", "home: the first screen has no offer block, and the bar's conta
     await page.waitForLoadState("load");
     expect(!(await page.locator(".hero .offer, .hero .start").count()), "the offer block is back on the first screen");
     await page.locator('.links a[data-view="contact"]').click();
-    await polled(page, () => Math.abs(document.getElementById("contact").getBoundingClientRect().top - 64) < 3);
+    await polled(page, () => Math.abs(document.getElementById("contact").getBoundingClientRect().top - document.querySelector(".n1-bar").getBoundingClientRect().height) < 3);
     // The address says where the visitor is, so the view can be shared; only the logo goes home to "/"
     expect((await page.evaluate(() => location.pathname + location.hash)) === "/#contact", "the bar's contact link leaves #contact in the address");
     await page.locator('.n1-logo').click();
@@ -636,7 +636,7 @@ check("browser", "home: the page rests wherever a scroll leaves it, nothing wait
     const hidden = await page.evaluate(() => [...document.querySelectorAll(".view h2, .view .reveal-on")].filter((e) => getComputedStyle(e).opacity !== "1").length);
     expect(!hidden, "something waits hidden for an entrance", hidden);
     await page.locator('.pi-rail a[href="#services"]').click();
-    await polled(page, () => Math.abs(document.getElementById("services").getBoundingClientRect().top - 64) < 3);
+    await polled(page, () => Math.abs(document.getElementById("services").getBoundingClientRect().top - document.querySelector(".n1-bar").getBoundingClientRect().height) < 3);
     await polled(page, () => document.querySelector('.pi-rail a[href="#services"]').getAttribute("aria-current") === "location");
     await page.goBack();
     await polled(page, () => Math.abs(scrollY - 1080) < 3);
@@ -1326,7 +1326,7 @@ check("browser", "matrix: the first paint is near-black with the full stylesheet
         const got = await page.evaluate(() => { const c = getComputedStyle(document.documentElement); const bar = getComputedStyle(document.querySelector(".n1-bar")), skip = document.querySelector(".skip").getBoundingClientRect();
           return { bg: c.backgroundColor, scheme: c.colorScheme, style: document.documentElement.dataset.siteStyle, barBg: bar.backgroundColor, barH: Math.round(document.querySelector(".n1-bar").getBoundingClientRect().height), skipBottom: Math.round(skip.bottom) }; });
         expect(got.style === "matrix" && got.bg === "rgb(13, 2, 8)" && /dark/.test(got.scheme), `Matrix is not near-black on the first paint with ${what} missing (${mode})`, got);
-        // The bar is its glass self at 64px and the skip link is off screen, before css/frame.css arrives
+        // The bar is its glass self at 64px (a phone) and the skip link is off screen, before css/frame.css arrives
         expect(got.barBg === "rgba(13, 2, 8, 0.4)" && got.barH === 64 && got.skipBottom <= 0, `the bar is not right on the first paint with ${what} missing (${mode})`, got);
       } finally { await context.close(); }
     }

@@ -9,7 +9,7 @@
    sized in px, so they keep their size. Measured against surgehq.ai (20px text, 1680px bar), linear.app and stripe.com
    (18px, about 1200px), and kevinleary.net (23px) at 1920 on 2026-12-18 ---- */
 :root { --wrap: 75rem; }
-html { font-size: calc(100% * var(--view-k, 1)); } /* the shared desktop scale (@neon1llc/tokens --view-k): 1.0667 from 1200px, 1.1667 from 1600px, 1.25 from 1900px */
+@media (min-width: 1440px) { html { font-size: clamp(100%, calc(.4375rem + .625vw), 125%); } }
 @media (min-width: 1600px) { :root { --wrap: 80rem; } }
 
 /* ---- Page tokens: the dark layer; .awake below swaps them for the light surface ---- */
