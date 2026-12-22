@@ -28,6 +28,8 @@
   padding: var(--sp-4);
 }
 .amplify-banner[hidden] { display: none; }
+/* Neo's open window takes the same corner: the card steps aside while it is open and comes back, still unanswered, when it closes */
+body:has(.n1chat-launch[aria-expanded="true"]) .amplify-banner { display: none; }
 .amplify-banner p, .amplify-settings p { margin: 0 0 var(--sp-3); }
 .amplify-banner a, .amplify-settings a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
 .amplify-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
