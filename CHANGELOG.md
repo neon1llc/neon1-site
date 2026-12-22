@@ -7,28 +7,6 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Added
 - Settings, a gear in the footer where the theme words were: theme (Sentinel, Matrix, and four new ones, Harbor, Ember, Dusk, and Ink, each with a light and a dark side), light, dark or system, size (100, 112, or 125 percent for bars, menus, buttons, and Neo's button), motion, and cookies. One choice applies on every neon1 site and portal, and "use here only" keeps this site's own.
 - Each service card opens with a small drawing of what you have (gray) and what the service adds (green), in the same style as "Start wherever you are".
-
-### Changed
-- On a desktop with a mouse the top bar and logo grow with the window in the same steps as 1NEON and Bright (bar 68px from 1200, 74px from 1600, 80px from 1900).
-- The Sentinel/Matrix switch is gone from the bar. Sentinel and Matrix are themes like the rest, chosen in Settings; the bar keeps only its light/dark switch.
-
-### Fixed
-- The top bar's links sit exactly on its middle line.
-- The keyboard focus ring sits 2px from the control, as in 1NEON and Bright, instead of 3px.
-- A checklist item with links wraps as one line of text on a phone, instead of splitting into columns past the screen edge.
-- A screen reader's name for the chat button includes the count it shows past nine.
-- Leaving a form's example with the keyboard keeps your place.
-- At 400% zoom the visit counting notice takes less than half the screen, and long words in documents stay on it.
-- The feedback page's lead names its four kinds instead of repeating the message label; the bug report page and the note when a form can't confirm it sent, no longer speak in the first person.
-- The releases page and What's new list neon1-aws-core's releases again; they dropped out at the rename.
-- A one-page policy or read no longer spills a few lines onto a second PDF page (the accessibility statement).
-- Knowledge Center and blog pages start their words at one left edge again: pages with On this page sat 4px to the right, and above 1440px the band drifted from the page by up to 5px.
-- On a phone, the 1NEON screens' dots and the How accounts work link are 44px tall to tap, and what's new, saga, and privacy settings 24px, like the other footer links. Privacy settings and the theme words draw the same thin, dimmed underline as the footer's links.
-- A form's written fields no longer show a faint line through their label on a 1x screen in Chrome, and Safari draws each field's lines at one even weight.
-- The first screen's turning words fade only at the row's ends, so the middle word's first and last letters stay at full strength on phones.
-- While Neo's window is open, the privacy banner steps aside instead of covering the box to type in, and comes back unanswered when the window closes.
-
-### Added
 - Visit counting, on unless you turn it off: a notice with OK and Settings side by side, and Yes or No for each kind of count, also under privacy settings at the foot of each page. A browser that sends Global Privacy Control is never counted, and no third party is involved. The `VISIT_COUNTING` repository variable switches it on for production.
 - Under the client cases, the accounting firm owner's own words, approved in writing, linked to the case study (`corpus:quote`).
 - An articles section lists five blog posts and guides chosen in the corpus (`landing_read`, `corpus:articles`), then links the blog and the Knowledge Center, and the menus name it in place of about.
@@ -55,6 +33,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- On a desktop with a mouse the top bar and logo grow with the window in the same steps as 1NEON and Bright (bar 68px from 1200, 74px from 1600, 80px from 1900).
+- The Sentinel/Matrix switch is gone from the bar. Sentinel and Matrix are themes like the rest, chosen in Settings; the bar keeps only its light/dark switch.
 - Pages open sooner on a phone: the built scripts and styles are minified, taking the home page's first download from about 173 KB to 132 KB.
 - The chat window marks Neo and Trin as AI, so the tab without the mark reads as a person.
 - Chore: a newer push replaces older queued checks on a branch or pull request. The dev deploy has its own queue and always finishes its upload; production deploys are never cancelled.
@@ -125,16 +105,21 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The contact view says what follows the first call, with links to how a project runs and to questions.
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
-### Removed
-- The temporary `?debug=life` overlay (`js/debug-life.js`) used to trace the iPhone blank page.
-- The Matrix look's drawn cursors in text fields. Fields show the browser's own.
-- The Inter font and one carpet texture, which no page loaded (about 170 KB off the site's size).
-- The process section and the questions section from the home page, now linked from contact.
-- The slogan from the Sentinel first screen (it stays on the Matrix landing and in the footer), and the state registration link and version number from the footer.
-- Tab icons have no dark square behind them: brand green in a light browser, Matrix green in a dark one.
-- Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
-
 ### Fixed
+- The top bar's links sit exactly on its middle line.
+- The keyboard focus ring sits 2px from the control, as in 1NEON and Bright, instead of 3px.
+- A checklist item with links wraps as one line of text on a phone, instead of splitting into columns past the screen edge.
+- A screen reader's name for the chat button includes the count it shows past nine.
+- Leaving a form's example with the keyboard keeps your place.
+- At 400% zoom the visit counting notice takes less than half the screen, and long words in documents stay on it.
+- The feedback page's lead names its four kinds instead of repeating the message label; the bug report page and the note when a form can't confirm it sent, no longer speak in the first person.
+- The releases page and What's new list neon1-aws-core's releases again; they dropped out at the rename.
+- A one-page policy or read no longer spills a few lines onto a second PDF page (the accessibility statement).
+- Knowledge Center and blog pages start their words at one left edge again: pages with On this page sat 4px to the right, and above 1440px the band drifted from the page by up to 5px.
+- On a phone, the 1NEON screens' dots and the How accounts work link are 44px tall to tap, and what's new, saga, and privacy settings 24px, like the other footer links. Privacy settings and the theme words draw the same thin, dimmed underline as the footer's links.
+- A form's written fields no longer show a faint line through their label on a 1x screen in Chrome, and Safari draws each field's lines at one even weight.
+- The first screen's turning words fade only at the row's ends, so the middle word's first and last letters stay at full strength on phones.
+- While Neo's window is open, the privacy banner steps aside instead of covering the box to type in, and comes back unanswered when the window closes.
 - In Matrix, the page is solid from the top of services, and the bar takes the page's colors as that section reaches it. On iPhone the rain showed behind the heading and the bar stayed dark until further down.
 - Nothing on the home page changes once it has loaded. "Start with a first call." no longer becomes "Start with a 1NEON account or a first call." a moment later, and the contact section's "outline a project" row no longer appears late: both are in the page from the start, and are taken out only if 1NEON says sign-up is closed. The Sentinel first screen no longer draws "you" on its own line and then moves it up: its script is fetched with the styles. A form or template page no longer shows its sheet at print size before scaling it. A form or template page shows its sheet once it is cut into pages, with its page numbers, instead of as one long column that then rearranges (at most 2.5s; after that it shows uncut until the editor arrives). The bug report and feedback forms name the browser, mode, and window size from the first paint, not a general line first (`js/sent-line.js`, shared by both).
 - On this page marks the section on screen when a page settles without a scroll, as a form does while its sheet becomes writable. It could keep the mark it had before.
@@ -168,6 +153,18 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - On phones the footer keeps the backslashes between its links.
 - Booking links go to calendly.com/book-neon1/initial. The old link stopped working.
 - The home page's search description fits in a search result, and on-site work reads the same everywhere.
+- The visit counting notice says counting is on unless you choose No in Settings.
+- A click on a book a call link is counted again: the counter matched a retired Calendly path, so no booking was ever counted.
+- The contact section speaks to you, not as "me": "Describe what you're working on", "Your message goes only to neon1's inbox", and "Sent. neon1 will reply to".
+
+### Removed
+- The temporary `?debug=life` overlay (`js/debug-life.js`) used to trace the iPhone blank page.
+- The Matrix look's drawn cursors in text fields. Fields show the browser's own.
+- The Inter font and one carpet texture, which no page loaded (about 170 KB off the site's size).
+- The process section and the questions section from the home page, now linked from contact.
+- The slogan from the Sentinel first screen (it stays on the Matrix landing and in the footer), and the state registration link and version number from the footer.
+- Tab icons have no dark square behind them: brand green in a light browser, Matrix green in a dark one.
+- Every arrow that opens or closes something is now one short, bold arrow in two sizes, including questions, dropdowns, and Safari and iPhone dropdowns.
 
 ## v0.89.0
 
