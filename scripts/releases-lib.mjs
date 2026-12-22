@@ -59,7 +59,7 @@ export function parseTags(text) {
 
 // Newest first by number; a pre-release sorts below its release
 export function compareVersions(a, b) {
-  // A version as [major, minor, patch, pre]; a release with no pre-release part sorts after its pre-releases
+  // A version as [major, minor, patch, pre]; a release with no pre-release part gets Infinity, so it ranks above its pre-releases
   const parse = (v) => { const m = v.match(/^v(\d+)\.(\d+)\.(\d+)(?:-[a-z]+\.(\d+))?/) || []; return [+m[1], +m[2], +m[3], m[4] === undefined ? Infinity : +m[4]] }
   const x = parse(a), y = parse(b)
   for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return y[i] - x[i]
