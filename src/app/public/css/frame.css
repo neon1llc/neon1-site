@@ -485,3 +485,6 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .legal :is(.foot-meta, .owner, .policies) { max-width: 100%; min-width: 0; }
 .legal .report-links { max-width: calc(100% - 2 * var(--sp-5)); flex-wrap: wrap; justify-content: flex-end; }
 footer { overflow-x: clip; }
+/* The arrow takes the midline of the letter it follows: x-height after a lowercase letter (the default), cap height after a capital or a figure. A phone number ends on a figure, so its arrow takes the cap-height midline */
+a.ext[href^="tel:"] .ext-end::after { vertical-align: var(--ink-arrow-lift-cap, .02em); }
+:root { --ink-arrow-lift-cap: calc(.5cap - .30em); }
