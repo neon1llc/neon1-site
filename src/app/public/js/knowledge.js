@@ -26,6 +26,7 @@ if (box && input && status && found && list && none && browse) {
     return loading;
   };
 
+  // Small element builder for the result list
   const make = (tag, className, text) => {
     const el = document.createElement(tag);
     if (className) el.className = className;
@@ -70,6 +71,7 @@ if (box && input && status && found && list && none && browse) {
   }
 
   let token = 0;
+  // Searches the box's words and shows the results; a newer keystroke's run wins (token)
   async function run() {
     const q = input.value.trim();
     const mine = ++token;
@@ -113,9 +115,11 @@ if (box && input && status && found && list && none && browse) {
     a.addEventListener("click", (e) => { e.preventDefault(); input.value = a.dataset.term; input.focus(); run(); });
   }
 
+  // Drops ?q= from the address without adding a history entry
   function clearUrl() {
     try { const url = new URL(location.href); url.searchParams.delete("q"); history.replaceState(null, "", url); } catch { /* as above */ }
   }
+  // Empties the box and shows the full list again
   function clear() {
     input.value = "";
     run();

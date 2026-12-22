@@ -46,6 +46,7 @@ const sectionLinks = [...document.querySelectorAll('.links a[href^="#"], .menu a
 const sections = [...new Set(sectionLinks.map((a) => document.getElementById(a.getAttribute("href").slice(1))).filter(Boolean))];
 if (sections.length && "IntersectionObserver" in window) {
   const inView = new Set();
+  // Points the section links at the first section in view
   const mark = () => {
     const current = sections.find((s) => inView.has(s));
     for (const a of sectionLinks) {
@@ -69,6 +70,7 @@ if (sections.length && "IntersectionObserver" in window) {
   const started = performance.now();
   let hands = false, timer = 0;
   for (const ev of ["pointerdown", "wheel", "touchstart", "keydown"]) addEventListener(ev, () => { hands = true; }, { capture: true, passive: true, once: true });
+  // The hero and every view, then the last one whose top the page has scrolled past (64px for the bar)
   const views = () => [document.querySelector(".hero"), ...document.querySelectorAll(".view")].filter(Boolean);
   const inView = () => {
     const list = views(), max = document.documentElement.scrollHeight - innerHeight;
@@ -76,6 +78,7 @@ if (sections.length && "IntersectionObserver" in window) {
     for (const v of list.slice(1)) if (Math.min(Math.round(v.getBoundingClientRect().top + scrollY - 64), max) <= scrollY + 2) current = v;
     return current;
   };
+  // Replaces the address with the resting view's hash, or none on the first screen
   const write = () => {
     if (!hands && performance.now() - started < 4000) return;
     if (history.state?.card || document.body.classList.contains("case-open") || document.body.classList.contains("n1chat-open") || document.body.classList.contains("white-rabbit-on")) return;

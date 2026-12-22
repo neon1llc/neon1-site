@@ -28,6 +28,7 @@ const count = label?.textContent ?? "";
 const topEdge = () => (bar?.getBoundingClientRect().bottom ?? 0) + (fold?.classList.contains("docked") ? fold.offsetHeight : 0);
 
 let current = "";
+// Marks the section under the reading line in both indexes and names it on the docked bar
 function mark() {
   if (!heads.length) return;
   const line = topEdge() + Math.min(180, innerHeight * 0.3);
@@ -66,12 +67,14 @@ spacer.className = "kc-toc-spacer";
 let docked = false;
 let settling = 0; // the timer that ends an undock's easing back
 
+// Ends an undock's easing early, so a new dock starts from a clean state
 function stopSettling() {
   clearTimeout(settling);
   settling = 0;
   fold.classList.remove("settling", "bleed");
 }
 
+// Pins the fold under the top bar, leaving the spacer in its place
 function dock() {
   stopSettling();
   const r = fold.getBoundingClientRect();
@@ -90,6 +93,7 @@ function dock() {
   requestAnimationFrame(() => fold.classList.add("wide"));
 }
 
+// Returns the fold to the page and eases it back from full width
 function undock() {
   fold.open = false;
   // Rejoin the page at once, in the spacer's place
@@ -108,6 +112,7 @@ function undock() {
   settling = setTimeout(stopSettling, 400);
 }
 
+// Docks or undocks as the fold's place crosses the top bar's foot
 function place() {
   if (!fold) return;
   const shown = getComputedStyle(fold).display !== "none";
@@ -140,6 +145,7 @@ function showProgress() {
 if (heads.length) {
   showProgress();
   let queued = false;
+  // At most one place-and-mark per frame, however many scroll and resize events arrive
   const update = () => {
     if (queued) return;
     queued = true;

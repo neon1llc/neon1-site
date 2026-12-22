@@ -14,9 +14,11 @@ if (track) {
   const status = root.querySelector(".shots-status");
   const dots = root.querySelector(".shots-dots");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  // Instant scrolls under reduced motion or the site's motion switch
   const how = () => (calm.matches || document.documentElement.dataset.motion === "off" ? "instant" : "smooth");
   if (!CSS.supports("order: sibling-count()")) track.style.setProperty("--children-count", n);
 
+  // Horizontal centers, used to find the screen nearest the row's middle
   const mid = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
   // The screens as they sit left to right, which differs from the page's order while one is parked
   const inSight = () => [...slides].sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
@@ -24,6 +26,7 @@ if (track) {
   const to = (slide, behavior = how()) => track.scrollBy({ left: mid(slide) - mid(track), behavior });
 
   let settled = -1, pending = null, held = 0;
+  // Highlights screen i and its dot
   const mark = (i) => {
     slides.forEach((s, k) => s.classList.toggle("is-current", k === i));
     [...dots.children].forEach((d, k) => { if (k === i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
@@ -61,6 +64,7 @@ if (track) {
     if (held) { const step = held; held = 0; move(step); }
   }
 
+  // Steps left or right from the screen showing, or from one still on its way
   function move(step) {
     touched = true;
     // A marker's trip runs with every screen in page order, where an end has no neighbor: the press waits for it to land
@@ -73,6 +77,7 @@ if (track) {
     to(next);
   }
 
+  // A dot goes straight to its screen
   function jump(i) {
     touched = true;
     const now = nearest();
@@ -107,6 +112,7 @@ if (track) {
   const row = view.firstElementChild, label = view.querySelector(".sv-name");
   let at = 0, pushed = false, opener = null, big = [];
 
+  // Zooms a large screen between 1x and 4x, keeping the pressed point under the finger
   const zoom = (slide, z, px = slide.clientWidth / 2, py = slide.clientHeight / 2) => {
     const img = slide.firstElementChild, box = slide.getBoundingClientRect(), was = img.getBoundingClientRect();
     const fx = (box.left + px - was.left) / was.width, fy = (box.top + py - was.top) / was.height; // the point of the picture under the press
@@ -116,10 +122,12 @@ if (track) {
     slide.scrollLeft += now.left + fx * now.width - (box.left + px);
     slide.scrollTop += now.top + fy * now.height - (box.top + py);
   };
+  // Current zoom, the screen to show (wrapping at the ends), and its spoken name; leaving a screen resets its zoom
   const zoomOf = (slide) => +slide.dataset.z || 1;
   const show = (i, behavior = how()) => { at = (i + n) % n; row.scrollTo({ left: big[at].offsetLeft, behavior }); name(); };
   const name = () => { label.textContent = `${names[at]}, ${at + 1} of ${n}`; big.forEach((s, k) => { if (k !== at && zoomOf(s) > 1) zoom(s, 1); }); };
 
+  // Opens the large view on screen i and remembers the control to return focus to
   function enlarge(i, from) {
     // The picture each screen shows now (its light or dark one)
     row.replaceChildren(...slides.map((s) => {
