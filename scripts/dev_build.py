@@ -69,7 +69,8 @@ def prepare(site_dir, dev_dir, corpus_tag):
 
 
 def measurement(dev_dir):
-    """Switch the privacy banner on in a dev build: its pages name the dev collector."""
+    """Switch the privacy banner on in a build: its pages name the collector at /amplify/v1. Every dev build, and the
+    production deploy when the VISIT_COUNTING variable is on."""
     tag = '<meta name="neon1-amplify" content="/amplify/v1" />'
     for root, _, files in os.walk(dev_dir):
         for file in files:
