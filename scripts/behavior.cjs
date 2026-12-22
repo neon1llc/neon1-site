@@ -727,23 +727,24 @@ check("browser", "work: on a phone the cases are one sideways row from the 24px 
 });
 
 // ---- The footer never leaves the screen: not at rest, not after the consent card is answered, not after a sideways drag ----
-check("browser", "footer: every row starts on the 24px gutter and ends inside the screen at 393, 360, and 320 wide, before and after the consent card is answered and a sideways drag", async () => {
-  for (const width of [393, 360, 320]) {
+check("browser", "footer: every row starts on the gutter and ends inside the screen at 393, 360, and 320 wide and at 100 to 200 percent text size, before and after the consent card is answered and a sideways drag; no page scrolls sideways", async () => {
+  for (const [width, zoom] of [[393, 100], [360, 100], [320, 100], [393, 115], [393, 130], [393, 150], [393, 175], [393, 200]]) {
     const { page, context, errors } = await open({ viewport: { width, height: 852 }, hasTouch: true, isMobile: true });
     try {
       const probe = () => page.evaluate(() => {
         const f = document.querySelector("footer .legal"), r = (e) => e.getBoundingClientRect(), vv = window.visualViewport;
         const rows = [...f.querySelectorAll(".foot-meta, .owner, .policies, .report-links")].map((e) => ({ c: e.className.split(" ")[0], l: Math.round(r(e).left), r: Math.round(r(e).right) }));
         const out = [...document.querySelectorAll("footer *")].filter((e) => { const b = r(e); return b.width && (b.left < -0.5 || b.right > innerWidth + 0.5); }).map((e) => String(e.className.baseVal ?? e.className));
-        return { sw: document.scrollingElement.scrollWidth, iw: innerWidth, off: vv.offsetLeft, rows, out };
+        return { sw: document.scrollingElement.scrollWidth, iw: innerWidth, sx: scrollX, off: vv.offsetLeft, rows, out };
       });
-      const ok = (st, label) => expect(st.sw <= st.iw && st.off === 0 && !st.out.length && st.rows.every((x) => x.l >= 23 && x.r <= st.iw - 23), `the footer leaves the screen at ${width} (${label})`, st);
+      const ok = (st, label) => expect(st.sx === 0 && st.off === 0 && !st.out.length && st.rows.every((x) => x.l >= 23 && x.r <= st.iw - 23), `the footer leaves the screen at ${width} wide, ${zoom}% text (${label})`, st);
+      if (zoom !== 100) await page.evaluate((z) => { document.documentElement.style.fontSize = (16 * z) / 100 + "px"; }, zoom);
       await page.locator("footer .legal").scrollIntoViewIfNeeded();
       ok(await probe(), "at rest");
       const accept = page.locator(".amplify-banner [data-ok]");
       if (await accept.isVisible().catch(() => false)) { await accept.click(); await page.waitForTimeout(300); }
       ok(await probe(), "after the consent card");
-      await page.evaluate(() => window.scrollBy(60, 0)); await page.waitForTimeout(200);
+      await page.evaluate(() => window.scrollBy(300, 0)); await page.waitForTimeout(200);
       ok(await probe(), "after a sideways drag");
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
