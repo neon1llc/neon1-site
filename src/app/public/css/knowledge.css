@@ -304,8 +304,11 @@ body.kc { background: var(--page); }
 .kc-text .blank-line { display: block; width: 100%; min-width: 0; height: 1.6em; }
 .kc-text p:has(.blank ~ .blank) .blank:not(.blank-line), .kc-text li:has(.blank ~ .blank) .blank:not(.blank-line) { min-width: 7em; }
 .kc-text li.task { list-style: none; margin-left: calc(-1 * var(--sp-5)); }
-.kc-text li.task label { display: inline-flex; gap: var(--sp-2); align-items: baseline; cursor: pointer; }
-.kc-text li.task input { width: 16px; height: 16px; margin: 0; accent-color: var(--brand); transform: translateY(2px); }
+.kc-text li.task label { cursor: pointer; }
+.kc-text li.task input { width: 16px; height: 16px; margin: 0; accent-color: var(--brand); }
+/* The box hangs beside the words, so links inside them wrap as one line of text. Printed form sheets place their own */
+.kc-text li.task label:not(.kc-sheet label) { display: block; position: relative; padding-left: calc(16px + var(--sp-2)); }
+.kc-text li.task input:not(.kc-sheet input) { position: absolute; left: 0; top: calc((1lh - 16px) / 2); font: inherit; }
 
 /* Callouts */
 .kc-text .callout { margin: var(--sp-4) 0; padding: var(--sp-3) var(--sp-4); border: 1px solid rgb(var(--brand-rgb) / .45); border-left-width: 4px; border-radius: 6px; background: rgb(var(--brand-rgb) / .06); }
