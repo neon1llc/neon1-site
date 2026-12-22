@@ -46,7 +46,7 @@ const main = `${band({
   id: "rb-h",
   eyebrow: "neon1",
   title: "Feedback",
-  lead: "A comment, a complaint, or a concern? Share what's on your mind.",
+  lead: "A comment, a complaint, a concern, or a suggestion?",
 })}
     <section class="rb" aria-label="Feedback form">
       <div class="rb-inner">
