@@ -9,6 +9,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A one-page policy or read no longer spills a few lines onto a second PDF page (the accessibility statement).
 - Knowledge Center and blog pages start their words at one left edge again: pages with On this page sat 4px to the right, and above 1440px the band drifted from the page by up to 5px.
 - On a phone, the 1NEON screens' dots and the How accounts work link are 44px tall to tap, and what's new, saga, and privacy settings 24px, like the other footer links. Privacy settings and the theme words draw the same thin, dimmed underline as the footer's links.
+- A form's written fields no longer show a faint line through their label on a 1x screen in Chrome, and Safari draws each field's lines at one even weight.
+- The first screen's turning words fade only at the row's ends, so the middle word's first and last letters stay at full strength on phones.
+- While Neo's window is open, the privacy banner steps aside instead of covering the box to type in, and comes back unanswered when the window closes.
 
 ### Added
 - A privacy banner with Accept and Customize, and privacy settings at the foot of each page, on dev builds. Nothing is counted until you choose.
