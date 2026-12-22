@@ -726,6 +726,30 @@ check("browser", "work: on a phone the cases are one sideways row from the 24px 
   } finally { await context.close(); }
 });
 
+// ---- The footer never leaves the screen: not at rest, not after the consent card is answered, not after a sideways drag ----
+check("browser", "footer: every row starts on the 24px gutter and ends inside the screen at 393, 360, and 320 wide, before and after the consent card is answered and a sideways drag", async () => {
+  for (const width of [393, 360, 320]) {
+    const { page, context, errors } = await open({ viewport: { width, height: 852 }, hasTouch: true, isMobile: true });
+    try {
+      const probe = () => page.evaluate(() => {
+        const f = document.querySelector("footer .legal"), r = (e) => e.getBoundingClientRect(), vv = window.visualViewport;
+        const rows = [...f.querySelectorAll(".foot-meta, .owner, .policies, .report-links")].map((e) => ({ c: e.className.split(" ")[0], l: Math.round(r(e).left), r: Math.round(r(e).right) }));
+        const out = [...document.querySelectorAll("footer *")].filter((e) => { const b = r(e); return b.width && (b.left < -0.5 || b.right > innerWidth + 0.5); }).map((e) => String(e.className.baseVal ?? e.className));
+        return { sw: document.scrollingElement.scrollWidth, iw: innerWidth, off: vv.offsetLeft, rows, out };
+      });
+      const ok = (st, label) => expect(st.sw <= st.iw && st.off === 0 && !st.out.length && st.rows.every((x) => x.l >= 23 && x.r <= st.iw - 23), `the footer leaves the screen at ${width} (${label})`, st);
+      await page.locator("footer .legal").scrollIntoViewIfNeeded();
+      ok(await probe(), "at rest");
+      const accept = page.locator(".amplify-banner [data-ok]");
+      if (await accept.isVisible().catch(() => false)) { await accept.click(); await page.waitForTimeout(300); }
+      ok(await probe(), "after the consent card");
+      await page.evaluate(() => window.scrollBy(60, 0)); await page.waitForTimeout(200);
+      ok(await probe(), "after a sideways drag");
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
 // ---- The landing's 1NEON screens: one row that snaps to a screen, dims the rest, and never ends ----
 check("browser", "1NEON screens: five in a row, one at full strength, Next and Previous wrap past both ends, a dot goes straight to its screen, and each move is announced", async () => {
   const { page, context, errors } = await open();

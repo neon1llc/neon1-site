@@ -7,7 +7,7 @@ const { chromium, webkit, devices } = require("playwright");
 const LIMIT = 0.5;
 const rows = (buf, w, h, pick) => { const out = new Array(h).fill(0); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (pick(buf[i], buf[i + 1], buf[i + 2])) out[y]++; } return out; };
 async function measureInk(page, icon) {
-  await icon.scrollIntoViewIfNeeded();
+  await icon.scrollIntoViewIfNeeded(); await page.waitForTimeout(700);
   const geo = await icon.evaluate((svg) => {
     const label = svg.parentElement; const r = label.getBoundingClientRect(); const s = svg.getBoundingClientRect();
     return { x: r.left, y: r.top, w: r.width, h: r.height, sx: s.left - r.left, sw: s.width };

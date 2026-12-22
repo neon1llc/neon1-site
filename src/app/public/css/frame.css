@@ -481,3 +481,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 @media (forced-colors: active) { .fig-bar { background: CanvasText; } .fig-row.is-before .fig-bar { background: GrayText; } }
 /* The bug drawing's ink sits a little high in its box; nudge it onto the label's x-height midline (ink-check measures it) */
 .legal a.report-bug svg { --ink-nudge: .05em; }
+/* The footer's rows stay inside the gutters at any width: the absolute report links wrap rather than push their start past the left edge, and nothing in the footer can scroll the page sideways */
+.legal :is(.foot-meta, .owner, .policies) { max-width: 100%; min-width: 0; }
+.legal .report-links { max-width: calc(100% - 2 * var(--sp-5)); flex-wrap: wrap; justify-content: flex-end; }
+footer { overflow-x: clip; }
