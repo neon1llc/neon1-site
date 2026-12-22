@@ -11,6 +11,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A checklist item with links wraps as one line of text on a phone, instead of splitting into columns past the screen edge.
 - A screen reader's name for the chat button includes the count it shows past nine.
 - Leaving a form's example with the keyboard keeps your place.
+- At 400% zoom the visit counting notice takes less than half the screen, and long words in documents stay on it.
 - The feedback page's lead names its four kinds instead of repeating the message label; the bug report page and the note when a form can't confirm it sent, no longer speak in the first person.
 - The releases page and What's new list neon1-aws-core's releases again; they dropped out at the rename.
 - A one-page policy or read no longer spills a few lines onto a second PDF page (the accessibility statement).

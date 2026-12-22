@@ -528,3 +528,7 @@ body.kc { background: var(--page); }
 /* About neon1's photo, under the summary: one fixed square, the frame of the site's other pictures */
 .kc-portrait { margin: var(--sp-5) 0; }
 .kc-portrait img { display: block; width: 154px; height: 154px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+/* At 400% zoom or with wider text spacing, long words and file names wrap instead of pushing the page sideways */
+@media (max-width: 400px) {
+  .kc-text :is(td, th, code) { overflow-wrap: anywhere; }
+}

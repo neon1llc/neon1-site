@@ -53,3 +53,8 @@ body:has(.n1chat-launch[aria-expanded="true"]) .amplify-banner { display: none; 
 .legal .amplify-preferences:is(:hover, :focus-visible) { color: var(--glow); text-decoration-color: currentColor; } /* the footer's links: dim underline at rest, full on hover */
 .amplify-banner :focus-visible, .amplify-settings :focus-visible, .amplify-preferences:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .amplify-status:empty { display: none; }
+/* A window under 400px tall (a zoomed one, or a phone on its side): the card is short and scrolls inside itself */
+@media (max-height: 400px) {
+  .amplify-banner { inset: auto var(--sp-2) var(--sp-2) var(--sp-2); max-height: 45vh; overflow-y: auto; padding: var(--sp-2) var(--sp-3); }
+  .amplify-banner p { margin-bottom: var(--sp-2); }
+}
