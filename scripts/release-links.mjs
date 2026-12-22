@@ -4,10 +4,10 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { join } from "node:path"
-import { esc, CORPUS_BLOB } from "./knowledge-lib.mjs"
+import { esc, htmlText, CORPUS_BLOB } from "./knowledge-lib.mjs"
 
 const GH = "https://github.com/neon1llc/"
-const plain = (s) => String(s).replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim()
+const plain = (s) => htmlText(s).replace(/\s+/g, " ").trim()
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 // The anchor GitHub gives a Markdown heading

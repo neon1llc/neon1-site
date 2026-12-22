@@ -17,6 +17,15 @@ export const CORPUS_BLOB = "https://github.com/neon1llc/neon1-corpus/blob/main/"
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#x27;" }
 export const esc = (text) => String(text ?? "").replace(/[&<>"']/g, (c) => ESC[c])
 
+// Text of an HTML fragment: tags go (repeated until none are left, so a split tag can't survive), each becomes gap,
+// and entities decode with &amp; last so "&amp;lt;" stays "&lt;". Whitespace is left for the caller
+const ENTITY = { "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#x27;": "'", "&#39;": "'", "&nbsp;": " " }
+export function htmlText(html, gap = "") {
+  let text = String(html ?? ""), last
+  do { last = text; text = text.replace(/<[^>]+>/g, gap) } while (text !== last)
+  return text.replace(/&(lt|gt|quot|#x27|#39|nbsp);/g, (e) => ENTITY[e]).replace(/&amp;/g, "&")
+}
+
 // Words a section's ids may start with, so "policy-privacy" on the policies shelf becomes /knowledge/policies/privacy/
 const PREFIXES = {
   policies: ["policies-", "policy-"],
@@ -82,7 +91,7 @@ export const TYPE_LABELS = {
 
 // ---- Body repair, done once here so the page and the PDF agree ----
 
-const plain = (s) => String(s).replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim().toLowerCase()
+const plain = (s) => htmlText(s).replace(/\s+/g, " ").trim().toLowerCase()
 
 // The page's own heading is the generated title, so a body <h1> that repeats it is dropped (even when a callout comes
 // first), and any other body <h1> becomes an <h2>. The document then has exactly one H1.
@@ -152,7 +161,7 @@ export function labelCells(html) {
     const head = /<thead[^>]*>([\s\S]*?)<\/thead>/.exec(table)
     if (!head) return table
     const heads = [...head[1].matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)]
-      .map((m) => m[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/\s+/g, " ").trim())
+      .map((m) => htmlText(m[1]).replace(/\s+/g, " ").trim())
     if (heads.length < 3) return table
     return table.replace(/<tr\b[^>]*>[\s\S]*?<\/tr>/g, (row) => {
       if (/<th\b/.test(row)) return row
@@ -197,10 +206,7 @@ export function caseFigure(d) {
 
 // A section's HTML as plain text for searching and snippets
 export function htmlToText(html) {
-  return String(html)
-    .replace(/<\/(p|li|h[1-6]|tr|aside|div|blockquote)>/g, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&nbsp;/g, " ")
+  return htmlText(String(html).replace(/<\/(p|li|h[1-6]|tr|aside|div|blockquote)>/g, " "), " ")
     .replace(/[*_`]/g, "")
     .replace(/\s+/g, " ")
     .trim()

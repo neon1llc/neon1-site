@@ -10,7 +10,7 @@
 
 import { readFileSync } from "node:fs"
 import { join, posix } from "node:path"
-import { load, slugOf, singleH1, classifyLinks, bindExtArrows, staticChecks, labelCells, esc, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
+import { load, slugOf, singleH1, classifyLinks, bindExtArrows, staticChecks, labelCells, esc, htmlText, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
 import { homeFrame, page as page_, ORG, WEBSITE, AUTHOR, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
@@ -67,7 +67,7 @@ const bodyOf = (p) => labelCells(bindExtArrows(staticChecks(classifyLinks(relink
 // The short version's sentences, linked the same way as the text
 const shortOf = (p) => (p.shortHtml ?? []).map((h) => bindExtArrows(classifyLinks(relink(h, p))))
 // The same sentences as plain text, for structured data (a jump to one of the post's own sections is left out)
-const plainText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim()
+const plainText = (html) => htmlText(html).replace(/\s+/g, " ").trim()
 
 // Minutes to read the text, Sources left out, at 230 words a minute, never under one
 const WPM = 230
