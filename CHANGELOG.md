@@ -41,6 +41,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- Pages open sooner on a phone: the built scripts and styles are minified, taking the home page's first download from about 173 KB to 132 KB.
 - The chat window marks Neo and Trin as AI, so the tab without the mark reads as a person.
 - Chore: a newer push replaces older queued checks on a branch or pull request. The dev deploy has its own queue and always finishes its upload; production deploys are never cancelled.
 - The landing's work section is now "craft" (`#craft`), in the bar, the phone menu, the section index, and the page; `#work` and `#writing` links go to `#craft` and `#articles`.

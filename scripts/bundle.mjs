@@ -4,13 +4,14 @@
 // Usage: node scripts/bundle.mjs [--in-place] SITE_DIR
 //
 // Runs on a built copy of the site (the dev build, or the release build in CI), not on a working src/app/public, whose pages keep naming
-// each file so they stay easy to read and edit. With no dependencies, like the rest of the site. The joined files are named by a hash of their bytes,
+// each file so they stay easy to read and edit. The one tool it fetches is a pinned esbuild, which strips comments and shortens the built scripts and
+// stylesheets (never the sources or the vendored files). The joined files are named by a hash of their bytes,
 // under /b/, so pages that load the same set share one file. The separate files stay in the build: 1NEON loads /shared/ from here, and
 // pages import some scripts on demand.
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 
 
@@ -19,6 +20,7 @@ if (!site || !existsSync(site)) { console.error("usage: node scripts/bundle.mjs 
 // The tracked pages are left alone, since bundling rewrites them; the release build, a throwaway checkout, says --in-place
 if (resolve(site) === resolve("src/app/public") && !inPlace) { console.error("bundle: refusing to rewrite src/app/public; run it on a build (make dev-build), or pass --in-place in a throwaway checkout"); process.exit(2); }
 const OUT = "b";
+const ESBUILD = "esbuild@0.28.2";
 // Files that stay their own. The shared frame (menu, footer year) runs first, so the menu answers without waiting on Motion and the views
 // (index.html says why). css/first.css is the first paint's ground and bar, and stays a file of its own so they hold when another sheet fails to arrive
 const ALONE = new Set(["/js/frame.js", "/css/first.css"]);
@@ -101,7 +103,7 @@ function moduleParts(url) {
 
 // Each file runs on its own: an error in one is reported, as a separate script's would be, and the next still runs. The block keeps each
 // file's top-level names its own, as separate files had them
-const guard = (url, code) => `// ${url}\ntry {\n${code.replace(/\/\/# sourceMappingURL=\S+\s*$/, "")}\n} catch (e) { setTimeout(() => { throw e; }); }\n`;
+const guard = (url, code) => `//! ${url}\ntry {\n${code.replace(/\/\/# sourceMappingURL=\S+\s*$/, "")}\n} catch (e) { setTimeout(() => { throw e; }); }\n`;
 
 // Runs of deferred scripts of one kind, side by side in the page, become one file of that kind. Classic deferred scripts and modules run in
 // page order together, so a run stops where the kind changes and the order stays as it was. The joined file takes the first one's place
@@ -157,6 +159,41 @@ function addPreloads(html, urls) {
   return html.replace(/\n[ \t]*<\/head>/, (end) => "\n" + missing.map((u) => `  <link rel="modulepreload" href="${u}" />`).join("\n") + end);
 }
 
+// Every script and stylesheet the site serves as its own, minified where it lies; vendored files keep the bytes the manifest records.
+// A joined file is then renamed for its new bytes, and the pages follow
+function minify() {
+  const found = [];
+  const walk = (dir, top) => {
+    for (const name of readdirSync(dir)) {
+      if (name === "vendor" || name === "1NEON" || (top && name === "standby")) continue;
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p, false);
+      else if (/\.(m?js|css)$/.test(name) && !/\.min\./.test(name)) found.push(p);
+    }
+  };
+  walk(site, true);
+  // The white rabbit's files keep their names: its browser checks find the render loop by the function's name
+  const rabbit = (p) => /[\\/]white-rabbit[\w-]*\.js$/.test(p);
+  for (const [files, how] of [[found.filter((p) => !rabbit(p)), ["--minify"]], [found.filter(rabbit), ["--minify-whitespace", "--minify-syntax"]]]) {
+    if (!files.length) continue;
+    const r = spawnSync("npx", ["--yes", ESBUILD, ...files, ...how, "--charset=utf8", "--target=es2022", "--log-level=warning", "--allow-overwrite", `--outbase=${site}`, `--outdir=${site}`], { encoding: "utf8" });
+    if (r.status !== 0) { console.error(`bundle: minify failed\n${r.stderr}`); process.exit(1); }
+  }
+  const renamed = [];
+  for (const name of [...written.keys()]) {
+    const body = read(name), next = `/${OUT}/${createHash("sha256").update(body).digest("hex").slice(0, 12)}.${name.split(".").pop()}`;
+    renameSync(join(site, name.slice(1)), join(site, next.slice(1)));
+    renamed.push([name, next]);
+    written.delete(name);
+    written.set(next, Buffer.byteLength(body));
+  }
+  for (const file of pages(site)) {
+    const html = readFileSync(file, "utf8");
+    const out = renamed.reduce((h, [a, b]) => h.replaceAll(`"${a}"`, `"${b}"`), html);
+    if (out !== html) writeFileSync(file, out);
+  }
+}
+
 let changed = 0, before = 0, after = 0;
 // Stylesheet and script tags on a page, for the before-and-after count
 const countTags = (h) => (h.match(/<link rel="stylesheet"|<script [^>]*src=/g) || []).length;
@@ -167,6 +204,8 @@ for (const file of pages(site)) {
   const done = preloadBodyScripts(addPreloads(js, preload));
   if (done !== html) { writeFileSync(file, done); changed++; before += countTags(html); after += countTags(done); }
 }
+minify();
+
 console.log(`bundle: ${changed} pages, ${before} stylesheet and script tags down to ${after}, ${written.size} joined files in /${OUT}/ (${[...written.values()].reduce((a, b) => a + b, 0) >> 10} KB before compression)`);
 for (const [name, size] of written) console.log(`  ${name} ${size >> 10} KB`);
 

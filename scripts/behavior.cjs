@@ -2577,7 +2577,7 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
     // The file that carries the editor: js/fill.js, or in a bundled build the joined file that holds it
     const html = fs.readFileSync(path.join(SITE, FORM, "index.html"), "utf8");
     const editor = [...html.matchAll(/<script type="module" src="([^"]+)"/g)].map((m) => m[1])
-      .find((u) => u === "/js/fill.js" || (u.startsWith("/b/") && fs.readFileSync(path.join(SITE, u), "utf8").includes("\n// /js/fill.js\n")));
+      .find((u) => u === "/js/fill.js" || (u.startsWith("/b/") && fs.readFileSync(path.join(SITE, u), "utf8").includes("//! /js/fill.js\n")));
     overrides.set(editor, () => null);
     const { page, context } = await open({}, FORM);
     try {
