@@ -383,7 +383,12 @@ if (sheet && body && actions) {
     refresh();
     layout();
   };
-  back.addEventListener("click", showOwn);
+  // Back to yours goes with its banner, so focus returns to the example that was open
+  back.addEventListener("click", () => {
+    const from = examples.find((a) => a.hasAttribute("aria-current")) ?? examples[0];
+    showOwn();
+    from.focus({ preventScroll: true });
+  });
   for (const a of examples) {
     a.removeAttribute("target");
     a.addEventListener("click", async (e) => {
