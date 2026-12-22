@@ -3,12 +3,15 @@
 // in the page, so without this script, with reduced motion, or on a short screen they are the readable list.
 
 const phone = matchMedia("(max-width: 640px)");
+// Motion off under reduced motion or the site's motion switch, read at each use
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
+// Small math: clamp, linear blend, degrees to radians, and smoothstep easing
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const lerp = (a, b, p) => a + (b - a) * p;
 const RAD = Math.PI / 180;
 const smooth = (p) => p * p * (3 - 2 * p);
 
+// Turns one service grid into the phone wheel, with the shutter button that rolls it to the list and back
 function wheel(grid, cards) {
   const n = cards.length, step = 360 / n, section = grid.closest("section");
   let mode = "off", angle = 0, speed = 0, tick = 0, last = 0, H = 0, R = 0, dragged = false, tau = 0.6, goal = null, wide = 0, hands = false;

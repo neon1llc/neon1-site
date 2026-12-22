@@ -4,7 +4,9 @@
   const stops = [...document.querySelectorAll(".start-list .stop")];
   if (!stops.length) return;
   const root = document.documentElement;
+  // Restarts a stop's draw from the start; the forced layout lets the animation run again
   const play = (s) => { s.classList.remove("wait", "draw", "done"); void s.getBoundingClientRect(); s.classList.add("draw"); [...s.querySelectorAll(".add")].pop()?.addEventListener("animationend", () => s.classList.add("done"), { once: true }); };
+  // No drawing under reduced motion or with the site's motion switched off
   const less = matchMedia("(prefers-reduced-motion: reduce)");
   const still = () => less.matches || root.dataset.motion === "off";
   stops.forEach((s) => {

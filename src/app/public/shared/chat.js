@@ -31,6 +31,7 @@ const PHONE = "tel:+14243263661";
 
 const SVG = "http://www.w3.org/2000/svg";
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
+// Read at each use, so a change to the setting applies without a reload
 const reduce = () => motion.matches;
 
 // Small element helper: tag, class, text, and attributes
@@ -84,6 +85,7 @@ function clip(text, max) {
   if (text.length <= max) return text;
   const room = max - 1;
   const spans = [...text.matchAll(LINKISH)].map((m) => [m.index, m.index + m[0].length]);
+  // A cut point is free when it falls outside every link
   const free = (i) => !spans.some(([a, b]) => i > a && i < b);
   let sentence = -1, space = -1;
   for (let i = room; i > 0; i--) {
@@ -103,6 +105,7 @@ function clip(text, max) {
 // question fits on its own, so the newest question always goes up and the order stays valid
 function fit(history, question) {
   const turns = [...history, { role: "user", content: question }];
+  // Characters across every kept turn
   const size = () => turns.reduce((n, t) => n + t.content.length, 0);
   while (turns.length > LIMITS.turns || size() > LIMITS.total) turns.splice(0, 2);
   return turns;
@@ -118,6 +121,7 @@ function short(url) {
   return text.length > 30 ? `${text.slice(0, 28)}…` : text;
 }
 
+// Appends text with its Markdown and bare links turned into anchors; outside links open in a new tab
 function inline(target, text) {
   let last = 0;
   for (const m of text.matchAll(LINK)) {
@@ -392,6 +396,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   }
 
   let folding = false;
+  // Shows or hides the panel, animating unless motion is reduced
   function open(show) {
     // Already there, or already on the way out; otherwise any animation still running ends now
     if (folding ? !show : show === !panel.hidden) return;

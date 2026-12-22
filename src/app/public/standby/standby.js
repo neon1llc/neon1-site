@@ -106,6 +106,7 @@
   })();
   var NG = CHARS.length;
 
+  // One canvas of every glyph at a pixel size, in green and in the head's near-white; built once per size
   function atlas(px) {
     if (atlases[px]) return atlases[px];
     var make = function (color) {
@@ -174,6 +175,7 @@
   // layer under it holds the picture back a little between glyphs, so its light gathers into the code
   var front, floor, ceil, wallL, wallR, frontCell = 0;
 
+  // Sizes the cells to the screen (device pixels capped at 2) and starts each surface's streams 96 ticks in, so the code is already falling
   function build() {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     frontCell = U / 70;
@@ -188,6 +190,7 @@
     for (var i = 0; i < 96; i++) step();
   }
 
+  // Advances every surface's streams one tick
   function step() { front.tick(); floor.tick(); ceil.tick(); wallL.tick(); wallR.tick(); }
 
   // The floor's (dir 1) or ceiling's (dir -1) code, a row of pixels at a time
@@ -213,6 +216,7 @@
     }
   }
 
+  // Advances the code by the given ticks and draws every surface in its perspective
   function rain(steps) {
     var P = function (v) { return v * U; }, k = front.px / frontCell;
     var xL = cx - P(AL / ZL), xR = cx + P(AR / ZR);
@@ -476,6 +480,7 @@
   }
 
   var running = 0;
+  // Starts the loop once; a hidden tab pauses it and showing the tab resumes it
   function start() { if (!running) { running = 1; run(); } }
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) { cancelAnimationFrame(frame); frame = 0; }

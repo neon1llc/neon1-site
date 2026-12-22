@@ -6,6 +6,7 @@
 // and takes only the parts: trackSections() for the numbers, and rings() and segments() to draw them.
 // Positions come from the page as drawn, so it works whether the window, the body, or a panel is what scrolls.
 
+// Element builder and 0-1 clamp for the parts below
 const make = (tag, cls, parent) => { const n = document.createElement(tag); if (cls) n.className = cls; if (parent) parent.append(n); return n; };
 const clamp = (n) => Math.max(0, Math.min(1, n));
 
@@ -35,7 +36,9 @@ export function segments(count, cls = "") {
  */
 export function trackSections(heads, draw, { end = heads.at(-1), top = () => 64, line: at } = {}) {
   let queued = false, gone = false;
+  // True once the page or the body has scrolled to its foot, where every section counts as read
   const atEnd = () => [document.scrollingElement, document.body].some((s) => s && s.scrollTop > 0 && s.scrollTop + s.clientHeight >= s.scrollHeight - 2);
+  // Works out each section's read share against the reading line and reports it
   const measure = () => {
     queued = false;
     if (gone) return;
@@ -48,6 +51,7 @@ export function trackSections(heads, draw, { end = heads.at(-1), top = () => 64,
     if (bottom) current = heads.length - 1;
     draw({ parts, current, done: current < 0 ? 0 : clamp((current + parts[current]) / heads.length) });
   };
+  // At most one measure per frame
   const ask = () => { if (!queued) { queued = true; requestAnimationFrame(measure); } };
   // Capture hears the body or a panel scrolling too, since their scroll events don't bubble
   document.addEventListener("scroll", ask, { capture: true, passive: true });
