@@ -43,7 +43,7 @@ const isEmoji = (ch) => /\p{Extended_Pictographic}/u.test(ch);
 const GOLD = "#ffd77a", NEON = "#6CFFA8";
 export const WORDS = [
   { weight: 3, color: GOLD, alpha: 0.95, words: ["listen", "simplicity", "ownership", "transparency", "recovery", "service", "automation", "networks", "cameras", "pipelines", "migration", "security", "cloud"] },
-  { weight: 2, color: NEON, alpha: 1, glow: 6, words: ["neon1", "1withtechnology", "1isgladtobeofservice", "1NEON", "onion"] },
+  { weight: 2, color: NEON, alpha: 1, glow: 6, words: ["neon1", "1isgladtobeofservice", "1NEON", "onion"] },
 ];
 
 // The rabbit: one glyph, drawn white whatever color the platform's emoji is, with a faint white glow
