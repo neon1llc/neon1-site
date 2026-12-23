@@ -197,7 +197,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .links .portal:hover { border-color: var(--neon); background: rgb(var(--glow-rgb) / .08); }
 .links .portal svg { width: 14px; height: 14px; margin-left: -1px; } /* the rings' side bearing, so both insets match */
 /* Over the rain: clear glass, so the rain's lens shows through every item in the bar */
-.n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a, .n1-bar:not(.light) .menu-btn { border-radius: var(--r-md); background: transparent; box-shadow: none; }
+.n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a { border-radius: var(--r-md); background: transparent; box-shadow: none; }
 .n1-bar:not(.light) .links .portal:hover { background: rgb(var(--glow-rgb) / .08); }
 /* The bar itself is the glass pane (js/page.js), so its lower edge gets the same thin line the light bar has, and a light dark tint keeps the links readable over the magnified rain */
 .n1-bar:not(.light) { box-shadow: 0 1px 0 rgb(var(--neon-rgb) / .14); background: rgb(var(--void-rgb) / .4); }
@@ -241,7 +241,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 :root[data-site-theme="matrix"] .theme-sw .theme-sun { opacity: .78; }
 .n1-bar.light .theme-sw:focus-visible { outline-color: var(--brand); }
 /* Over the dark bar (the rain, the dark themes) the mode switch is clear glass, like the bar's other items there */
-.n1-bar:not(.light) .theme-sw { background: rgb(var(--void-rgb) / .4); color: #84a98c; --brand: var(--neon); --brand-rgb: 108 255 168; --ctl-line: rgb(var(--neon-rgb) / .4); }
+.n1-bar:not(.light) .theme-sw, .n1-bar:not(.light) .menu-btn { background: rgb(var(--void-rgb) / .4); color: #84a98c; --brand: var(--neon); --brand-rgb: 108 255 168; --ctl-line: rgb(var(--neon-rgb) / .4); }
 :root:not([data-site-theme]) .theme-sw { display: none; }
 :root:not([data-site-theme]) .menu-btn { margin-left: auto; }
 @media (forced-colors: active) { .theme-knob { border: 1px solid ButtonText; } .theme-sw svg { color: ButtonText; opacity: 1; } }
@@ -249,7 +249,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* ---- Phone menu: below the width the links need, they fold into a full-screen menu ---- */
 /* The menu button stands as tall as the mode switch beside it (a phone still gets 44px to hit, below), and as wide as its
    longer word, so nothing in the bar moves when it reads "close" */
-.menu-btn { margin-left: auto; display: none; border-radius: var(--r-md); height: var(--sw-h); min-height: 0; padding-block: 0; text-align: center; font-size: round(calc(var(--fs-sm) * var(--ctl-user, 1)), 1px); }
+.menu-btn { margin-left: auto; display: none; border-radius: var(--r-pill); box-sizing: border-box; height: var(--sw-h); min-height: 0; padding-block: 0; text-align: center; font-size: round(calc(var(--fs-sm) * var(--ctl-user, 1)), 1px); }
 .menu-btn::before { content: "menu\A close"; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
 /* On the light bar the menu button, the theme switch, and 1NEON share one surface and one thin theme-green border */
 .n1-bar.light .menu-btn { color: var(--brand); background: var(--surface); border-color: var(--ctl-line); }
