@@ -99,11 +99,12 @@ def folders(bucket):
 def fresh(bucket, rid, minutes=15):
     """True when a release folder changed in the last few minutes. Dev runs can overlap, so one run's folder
     may be uploaded but not yet switched to (and so not named by any key) while another run cleans up."""
-    last = aws("s3api", "list-objects-v2", "--bucket", bucket, "--prefix", f"releases/{rid}/",
-               "--query", "max_by(Contents, &LastModified).LastModified", "--output", "json")
-    if not last:
+    # Another run may have emptied the folder since it was listed; then there is nothing to keep
+    stamps = aws("s3api", "list-objects-v2", "--bucket", bucket, "--prefix", f"releases/{rid}/",
+                 "--query", "Contents[].LastModified", "--output", "json")
+    if not stamps:
         return False
-    when = datetime.datetime.fromisoformat(last.replace("Z", "+00:00"))
+    when = datetime.datetime.fromisoformat(max(stamps).replace("Z", "+00:00"))
     return datetime.datetime.now(datetime.timezone.utc) - when < datetime.timedelta(minutes=minutes)
 
 
