@@ -1405,6 +1405,26 @@ for (const [label, options] of [["wide", {}], ["phone", { viewport: { width: 390
   });
 }
 
+check("browser", "bar: the menu button is as tall as the mode switch and level with it, and neither moves when the menu opens and closes (390 and 900px)", async () => {
+  for (const width of [390, 900]) {
+    const { page, context } = await open({ viewport: { width, height: 844 }, hasTouch: width < 600, isMobile: width < 600 }, "/knowledge/");
+    try {
+      await page.waitForLoadState("load");
+      const spots = () => page.evaluate(() => [".theme-sw", "#menuBtn"].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map((n) => Math.round(n * 100) / 100); }));
+      const shut = await spots();
+      expect(shut[0][3] === shut[1][3] && shut[0][1] === shut[1][1], `${width}: the menu button and the mode switch differ in height or sit at different heights`, shut);
+      await page.locator("#menuBtn").click();
+      await page.waitForFunction(() => document.querySelector("#menuBtn").textContent.trim() === "close");
+      const opened = await spots();
+      expect(JSON.stringify(opened) === JSON.stringify(shut), `${width}: the bar moved when the menu opened`, { shut, opened });
+      await page.locator("#menuBtn").click();
+      await page.waitForFunction(() => document.querySelector("#menuBtn").textContent.trim() === "menu");
+      const again = await spots();
+      expect(JSON.stringify(again) === JSON.stringify(shut), `${width}: the bar moved when the menu closed`, { shut, again });
+    } finally { await context.close(); }
+  }
+});
+
 check("browser", "case: on a phone, the menu button closes an open case study and then opens the menu", async () => {
   const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   try {

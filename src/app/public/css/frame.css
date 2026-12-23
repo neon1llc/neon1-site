@@ -220,7 +220,8 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
    belongs to the light bar only: over the landing's rain it fades out and leaves the tab order but keeps its place,
    so the links never jump as the bar turns light. Without JavaScript it is hidden, since it could do nothing. */
 /* The mode switch scales with the controls setting like the logo: --sw-h is its height, every other measure a proportion of it */
-.theme-sw { --sw-h: round(calc(28px * var(--view-k, 1) * var(--ctl-user, 1)), 2px); --sw-w: calc(var(--sw-h) * 13 / 7); --sw-pad: calc(var(--sw-h) / 14);
+.theme-sw, .menu-btn { --sw-h: round(calc(28px * var(--view-k, 1) * var(--ctl-user, 1)), 2px); }
+.theme-sw { --sw-w: calc(var(--sw-h) * 13 / 7); --sw-pad: calc(var(--sw-h) / 14);
   display: inline-block; position: relative; flex: none; width: var(--sw-w); height: var(--sw-h); margin-left: 12px; padding: 0; border-radius: var(--r-pill); cursor: pointer;
   background: var(--surface); border: 1px solid var(--ctl-line); color: var(--muted-ink);
   transition: opacity var(--t-base) var(--ease), visibility var(--t-base), border-color var(--t-fast) var(--ease); }
@@ -246,7 +247,10 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 @media (forced-colors: active) { .theme-knob { border: 1px solid ButtonText; } .theme-sw svg { color: ButtonText; opacity: 1; } }
 
 /* ---- Phone menu: below the width the links need, they fold into a full-screen menu ---- */
-.menu-btn { margin-left: auto; display: none; border-radius: var(--r-md); min-height: var(--ctl-h-sm); font-size: round(calc(var(--fs-sm) * var(--ctl-user, 1)), 1px); }
+/* The menu button stands as tall as the mode switch beside it (a phone still gets 44px to hit, below), and as wide as its
+   longer word, so nothing in the bar moves when it reads "close" */
+.menu-btn { margin-left: auto; display: none; border-radius: var(--r-md); height: var(--sw-h); min-height: 0; padding-block: 0; text-align: center; font-size: round(calc(var(--fs-sm) * var(--ctl-user, 1)), 1px); }
+.menu-btn::before { content: "menu\A close"; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
 /* On the light bar the menu button, the theme switch, and 1NEON share one surface and one thin theme-green border */
 .n1-bar.light .menu-btn { color: var(--brand); background: var(--surface); border-color: var(--ctl-line); }
 /* All three answer a pointer the same way: the border deepens to the brand green while the pointer is over them. Only
