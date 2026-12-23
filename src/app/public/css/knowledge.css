@@ -37,14 +37,14 @@ body.kc { background: var(--page); }
 :root[data-site-theme="matrix"] .kc-eyebrow { text-shadow: 0 0 8px rgb(var(--neon-rgb) / .35); }
 /* "neon1" stays lowercase. The face's lowercase is 0.55 as tall as its digits (0.73), so "neon" is 1.33 times larger to stand as tall
    as the 1, and its weight drops so the larger strokes read as thick as the 1's */
-.kc-band h1 { margin: 0 0 var(--sp-4); font: 700 clamp(30px, 4.4vw, 48px)/1.12 var(--sans); letter-spacing: -.01em; color: var(--band-text); max-width: 22ch; }
+.kc-band h1 { margin: 0 0 var(--sp-4); font: 700 calc(clamp(30px, 4.4vw, 48px) * var(--content-user, 1))/1.12 var(--sans); letter-spacing: -.01em; color: var(--band-text); max-width: 22ch; }
 .kc-lead { margin: 0; max-width: 62ch; font-size: var(--fs-lg); color: var(--band-soft); }
 .kc-shelf-desc p, .kc-group-desc p { max-width: 62ch; } /* a shelf's one line about itself, kept to the band lead's measure */
 
 /* Search, shown once the script runs */
 .kc-search { margin-top: var(--sp-5); max-width: 35rem; }
 .kc-search label { display: block; margin-bottom: var(--sp-2); font: var(--fs-xs) var(--mono); letter-spacing: .06em; color: var(--band-soft); }
-.kc-search input { width: 100%; min-height: 48px; padding: 0 var(--sp-4); border-radius: var(--r-md); border: 1px solid rgba(255, 255, 255, .55);
+.kc-search input { width: 100%; min-height: calc(var(--ctl-h) + var(--sp-2)); font-size: max(var(--fs-input-min, 0px), var(--fs-ui)); padding: 0 var(--sp-4); border-radius: var(--r-md); border: 1px solid rgba(255, 255, 255, .55);
   background: #fff; color: #12241a; font: var(--fs-base) var(--sans); }
 .kc-search input::placeholder { color: #5f7567; }
 .kc-search input:focus { outline: none; border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); }
@@ -134,7 +134,7 @@ body.kc { background: var(--page); }
 .kc-all { display: none; }
 @media (max-width: 640px) {
   .kc-js .kc-shelf:not(.unfolded) .kc-cards > li:nth-child(n + 4) { display: none; }
-  .kc-js .kc-all:not([hidden]) { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--sp-3); padding: 0 var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent; color: var(--accent); font: 600 var(--fs-sm) var(--mono); cursor: pointer; }
+  .kc-js .kc-all:not([hidden]) { display: inline-flex; align-items: center; min-height: var(--ctl-h); margin-top: var(--sp-3); padding: 0 var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent; color: var(--accent); font: 600 var(--fs-sm) var(--mono); cursor: pointer; }
   .kc-js .kc-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
 .kc-card[hidden] { display: none; }
@@ -157,7 +157,7 @@ body.kc { background: var(--page); }
 .kc-crumbs a { color: var(--muted); text-decoration: none; } .kc-crumbs a:hover { color: var(--brand); text-decoration: underline; }
 .kc-flag { display: inline-block; margin: 0 0 var(--sp-3); padding: var(--sp-0) var(--sp-2); border-radius: var(--r-xs); background: var(--kc-flag-bg); color: var(--kc-flag-ink);
   font: 600 var(--fs-xs) var(--mono); letter-spacing: .06em; text-transform: uppercase; }
-.kc-doc-head h1 { margin: 0 0 var(--sp-3); font: 700 clamp(28px, 4vw, 40px)/1.15 var(--sans); color: var(--deep); letter-spacing: -.01em; }
+.kc-doc-head h1 { margin: 0 0 var(--sp-3); font: 700 calc(clamp(28px, 4vw, 40px) * var(--content-user, 1))/1.15 var(--sans); color: var(--deep); letter-spacing: -.01em; }
 .kc-doc-head .case-fig { margin: 0 0 var(--sp-5); }
 .kc-summary { margin: 0 0 var(--sp-4); font-size: var(--fs-lg); color: var(--muted); }
 .kc-facts { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border-left: 3px solid var(--glow); background: rgb(var(--brand-rgb) / .1); border-radius: 0 var(--r-md) var(--r-md) 0; }

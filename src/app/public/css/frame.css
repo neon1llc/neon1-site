@@ -141,6 +141,8 @@
 html { scroll-behavior: smooth; scroll-padding-top: calc(72px + env(safe-area-inset-top, 0px)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--void); color: var(--text); font: var(--fs-base)/1.65 var(--sans); }
 body.woke { background-color: var(--page); }
+/* body is declared at the root, so its size is the base; the page's text re-declares it where Content applies (see the scale note in shared/neon1.css) */
+main, [data-content] { font-size: var(--fs-base); }
 /* Arriving at a section: blank paper until the page has landed on it (js/viewport.js sets this, js/views.js clears it) */
 html.arriving { background: var(--page); }
 html.arriving body { opacity: 0; }
