@@ -432,6 +432,8 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .cfold { border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
 .cfold[hidden] { display: none; }
 .cfold > summary { width: auto; justify-content: space-between; align-items: center; min-height: 56px; box-sizing: border-box; padding: var(--sp-3) 0; --turn-shift: .105em; }
+/* "send a message" is a row among the contact rows, so it follows the content size like they do, not the controls size */
+.cfold > summary { --fs-lg: calc(var(--fs-lg-0) * var(--content-user, 1)); --sp-3: calc(var(--sp-3-0) * var(--content-user, 1)); }
 /* The form is tall, so its fold opens and closes at half the usual speed, and the arrow turns on the same time (js/views.js reads it) */
 @media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .cfold { --t-open: 1.2s; } }
 /* The prose groups: one line above and below each label, like the fit list's rows */
