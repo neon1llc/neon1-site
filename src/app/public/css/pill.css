@@ -51,14 +51,14 @@
 :root[data-site-theme="matrix"] .pill-cap, :root[data-site-style="matrix"] .pill-cap { border-color: rgb(237 241 237 / .16); color: #cfe0d4; background: linear-gradient(180deg, rgb(28 24 26 / .9), rgb(13 10 12 / .88)); box-shadow: 0 4px 12px rgb(0 0 0 / .4); }
 .pill-btn.ready:is(.moved:hover, :focus-visible, .armed):not(.settle) + .pill-cap { opacity: .86; translate: 0 0; }
 /* The switch: the page as it was and the page as it will be cross-fade (a view transition, joined by plus-lighter so every pixel is exactly the
-   weighted mix of the two) while concentric waves run out from the middle of the screen, their wavelength growing as they travel (js/pill.js
-   draws the wave map and moves it; the filter bends the blend, in Safari's engine only). Where a browser has no view transitions the look changes at once */
+   weighted mix of the two) while concentric waves run out from the middle of the screen, their wavelength growing as they travel (Safari's engine bends the blend with a filter, js/pill-waves.js; the others ride the landing's blocks on the waves, js/pill-ripple.js). Where a browser has no view transitions the look changes at once */
 :root.pill-vt:root .n1-bar { view-transition-name: none !important; }
-:root.pill-vt:root::view-transition-group(root) { animation-duration: var(--pill-d) !important; }
-:root.pill-vt:root::view-transition-old(root), :root.pill-vt:root::view-transition-new(root) { mix-blend-mode: plus-lighter; filter: var(--pill-f, none); animation-duration: var(--pill-d) !important;
+:root.pill-vt:root::view-transition-group(*) { animation-duration: var(--pill-d) !important; }
+:root.pill-vt:root::view-transition-old(*), :root.pill-vt:root::view-transition-new(*) { mix-blend-mode: plus-lighter; animation-duration: var(--pill-d) !important;
   animation-timing-function: cubic-bezier(.45, 0, .55, 1) !important; animation-fill-mode: both; }
-:root.pill-vt:root::view-transition-old(root) { animation-name: pill-out; }
-:root.pill-vt:root::view-transition-new(root) { animation-name: pill-in; }
+:root.pill-vt:root::view-transition-old(root), :root.pill-vt:root::view-transition-new(root) { filter: var(--pill-f, none); }
+:root.pill-vt:root::view-transition-old(*) { animation-name: pill-out; }
+:root.pill-vt:root::view-transition-new(*) { animation-name: pill-in; }
 @keyframes pill-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes pill-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pill-btn, .pill-cast, .pill-body, .pill-cap { transition: none; } }

@@ -107,11 +107,13 @@ if (top && API) {
   document.addEventListener("pointerdown", (e) => { if (!btn.contains(e.target)) disarm(); });
   addEventListener("scroll", disarm, { passive: true });
 
-  // Safari's engine alone bends the page while it fades (js/pill-waves.js); the others get the cross-fade, a little shorter
-  const WAVY = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent), SWITCH_MS = WAVY ? 2800 : 1600;
-  const loadWaves = () => (wavy ||= import("/js/pill-waves.js"));
-  let wavy = null;
-  if (WAVY && !still.matches) (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => loadWaves().then((m) => m.waveMap()).catch(() => {}));
+  // The page bends in two ways, both on the same outgoing waves from the screen's middle: Safari's engine bends the snapshots with an SVG filter (js/pill-waves.js);
+  // the others, which ignore a filter on a transition's snapshots, ride the landing's blocks on the compositor (js/pill-ripple.js)
+  const WAVY = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent), SWITCH_MS = 2800;
+  const part = WAVY ? "/js/pill-waves.js" : "/js/pill-ripple.js";
+  let loaded = null;
+  const load = () => (loaded ||= import(part));
+  if (!still.matches) (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => load().then((m) => m.waveMap?.()).catch(() => {}));
   const go = async (kb) => {
     if (busy) return; busy = true; disarm();
     const toMatrix = kind === "red", r = btn.getBoundingClientRect();
@@ -123,7 +125,7 @@ if (top && API) {
     };
     if (still.matches || root.dataset.motion === "off" || typeof document.startViewTransition !== "function") { swap(); busy = false; return; }
     root.style.setProperty("--pill-d", SWITCH_MS + "ms"); root.classList.add("pill-vt");
-    const field = WAVY ? await loadWaves().then((m) => m.waves(root, SWITCH_MS), () => null) : null;
+    const field = await load().then((m) => (WAVY ? m.waves : m.ripple)(root, SWITCH_MS), () => null);
     const finish = () => { root.classList.remove("pill-vt"); root.style.removeProperty("--pill-d"); field?.end(); busy = false; };
     try {
       const vt = document.startViewTransition(swap);

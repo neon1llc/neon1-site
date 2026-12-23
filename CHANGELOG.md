@@ -34,7 +34,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Changed
 - The drawings on the service and craft cards run a third faster, set by one pace value (`--art-k`).
-- The landing's pill switches the look as the old page fades into the new one while waves run out from the middle of the screen, longer the farther they go, instead of a wash and rings from the pill. The waves show on iPhone and in Safari; Chrome and Firefox get the fade alone. A browser without view transitions, and reduced motion, change at once.
+- The landing's pill switches the look as the old page fades into the new one while waves run out from the middle of the screen, longer the farther they go, instead of a wash and rings from the pill. The waves bend the page on iPhone and in Safari; Chrome and Firefox, which can't bend it, ride the wordmark, line, links, slogan, and Neo's button on the same waves, at the display's full rate. A browser without view transitions, and reduced motion, change at once.
 - At a large text size (175% and up on a phone) no page scrolls sideways: the landing's links wrap, and anything wider than the screen is cut at its edge. The footer's rows no longer end up past the left edge.
 - Icons and arrows beside lowercase text sit on the text's x-height midline, not the line box's: the footer's gear, bug, and feedback drawings and every outbound arrow (they sat 1 to 2 pixels high). One shared rule in the tokens (`.ink-x`, `.ink-cap`, `--ink-arrow-lift`); `make ink` measures the drawn pixels in Chromium and WebKit on desktop and phone.
 - On a desktop with a mouse the top bar and logo grow with the window in the same steps as 1NEON and Bright (bar 68px from 1200, 74px from 1600, 80px from 1900).
