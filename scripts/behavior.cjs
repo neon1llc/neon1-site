@@ -1425,6 +1425,56 @@ check("browser", "bar: the menu button is as tall as the mode switch and level w
   }
 });
 
+// Stillness: pressing anything that opens (the menu, a fold, a popover) moves nothing in its own bar but what it opens, and
+// a press again puts everything back. Left, top and width are compared to a hundredth of a pixel; a box that only grows
+// taller holds what opened. The same measure as neon1-harness chaos/still.mjs, here on the built site
+check("browser", "still: on the landing, the Knowledge Center, a document, the blog and contact, opening and closing any control moves nothing beside it (390 and 1280px)", async () => {
+  const boxes = (sel) => {
+    const t = document.querySelector(sel);
+    if (!t) return null;
+    const panel = t.tagName === "SUMMARY" ? t.parentElement : t.getAttribute("aria-controls") ? document.getElementById(t.getAttribute("aria-controls")) : null;
+    const root = t.closest("header, nav, [role=toolbar], [role=tablist]") || t.parentElement;
+    const out = { "(self-top)": [Math.round((t.getBoundingClientRect().top + scrollY) * 100) / 100] };
+    for (const e of [root, ...root.querySelectorAll("*")]) {
+      if ((panel && (e === panel || panel.contains(e))) || (t.contains(e) && e !== t) || !e.getClientRects().length || e.closest("#pfStrip")) continue;
+      const r = e.getBoundingClientRect(), bits = [];
+      for (let x = e; x && x !== root; x = x.parentElement) bits.unshift(`${x.tagName.toLowerCase()}${x.id ? `#${x.id}` : ""}:${[...x.parentElement.children].indexOf(x)}`);
+      out[bits.join(">") || "(bar)"] = [r.left + scrollX, r.top + scrollY, r.width].map((n) => Math.round(n * 100) / 100);
+    }
+    return out;
+  };
+  const moved = (a, b) => Object.keys(a).filter((k) => b[k] && a[k].some((n, i) => Math.abs(n - b[k][i]) > 0.01)).map((k) => `${k} ${a[k]} to ${b[k]}`);
+  for (const width of [390, 1280]) for (const url of ["/", "/knowledge/", "/knowledge/engagement/pricing/", "/blog/", "/contact/"]) {
+    const { page, context } = await open({ viewport: { width, height: 844 }, hasTouch: width < 600, isMobile: width < 600 }, url);
+    try {
+      await page.waitForLoadState("load");
+      await page.waitForTimeout(800);
+      const press = await page.evaluate(() => [...document.querySelectorAll("header button[aria-expanded], main button[aria-expanded], summary")].filter((e) => e.getClientRects().length && !e.disabled).slice(0, 10).map((e, i) => { e.dataset.still = String(i); return { sel: `[data-still="${i}"]`, label: (e.getAttribute("aria-label") || e.textContent || "").trim().slice(0, 40) }; }));
+      for (const t of press) {
+        const first = await page.evaluate(boxes, t.sel);
+        if (!first) continue;
+        await page.waitForTimeout(250);
+        const shut = await page.evaluate(boxes, t.sel);
+        if (!shut) continue;
+        for (const k of Object.keys(shut)) if (!first[k] || first[k].some((n, i) => n !== shut[k][i])) delete shut[k];
+        const state = () => page.locator(t.sel).evaluate((e) => (e.tagName === "SUMMARY" ? String(e.parentElement.open) : e.getAttribute("aria-expanded"))).catch(() => null);
+        const was = await state();
+        await page.locator(t.sel).evaluate((e) => e.click()).catch(() => {});
+        await page.waitForTimeout(600);
+        const opened = await page.evaluate(boxes, t.sel);
+        if (!opened) continue;
+        // A "show all" button under its own list goes down with the list: what opened is above it, so nothing is compared
+        if (opened["(self-top)"][0] !== shut["(self-top)"]?.[0]) { await page.locator(t.sel).evaluate((e) => e.click()).catch(() => {}); continue; }
+        expect(!moved(shut, opened).length, `${url} ${width}: "${t.label}" moved its neighbors when pressed`, moved(shut, opened).slice(0, 4));
+        if ((await state()) !== was) await page.locator(t.sel).evaluate((e) => e.click()).catch(() => {});
+        await page.waitForTimeout(600);
+        const again = await page.evaluate(boxes, t.sel);
+        if (again) expect(!moved(shut, again).length, `${url} ${width}: "${t.label}" did not put its neighbors back`, moved(shut, again).slice(0, 4));
+      }
+    } finally { await context.close(); }
+  }
+});
+
 check("browser", "case: on a phone, the menu button closes an open case study and then opens the menu", async () => {
   const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   try {
