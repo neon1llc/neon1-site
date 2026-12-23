@@ -161,9 +161,9 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* Skip link: hidden above the bar until it gets keyboard focus */
-.skip { position: fixed; left: 12px; top: calc(-1 * var(--chrome-h, 64px)); z-index: 30; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-xs);
+.skip { position: fixed; left: 12px; top: 12px; transform: translateY(-300%); z-index: 30; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-xs);
   font: 500 var(--fs-ui) var(--mono); color: var(--void); background: var(--neon); text-decoration: none; }
-.skip:focus { top: 12px; }
+.skip:focus { transform: none; }
 
 /* ---- Buttons: one system, 44px tall with small corners (primary, ghost, and the round chip) ---- */
 .btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-5); border: 1px solid var(--glow); border-radius: var(--r-xs);
