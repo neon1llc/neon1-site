@@ -33,6 +33,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
 
 ### Changed
+- The menu button and the mode switch in the phone bar are one pair: the same height, pill shape and border. The button's width no longer changes between menu and close, which moved the mode switch about 2px sideways each time the menu opened or closed. `make nav` checks both, in four looks, in Chromium and WebKit.
 - Corners come from one shared scale (tokens 0.1.14: 4, 8 and 12px and the pill), the site's sharper card radius everywhere, with a check that fails on a one-off value; the caption under the pill takes the same radius as the cards and the input.
 - The drawings on the service and craft cards run a third faster, set by one pace value (`--art-k`).
 - The landing's pill switches the look as the old page fades into the new one while waves run out from the middle of the screen, longer the farther they go, instead of a wash and rings from the pill. The waves bend the page on iPhone and in Safari; Chrome and Firefox, which can't bend it, ride the wordmark, line, links, slogan, and Neo's button on the same waves, at the display's full rate. A browser without view transitions, and reduced motion, change at once.
