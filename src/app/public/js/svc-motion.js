@@ -56,8 +56,8 @@ function wheel(grid, cards) {
     if (r - l > 0) { row.style.setProperty("--shutter-w", (r - l).toFixed(2) + "px"); row.style.setProperty("--shutter-x", (l - g.left).toFixed(2) + "px"); }
   };
 
-  // The drawings on each card (js/start.js plays them on these events). On the wheel a card draws once it has stayed in front for 0.2 s, so a fast spin
-  // draws nothing; unrolled, the cards draw top to bottom as they come into view; the wheel closing hides them all again
+  // The drawings on each card (js/start.js plays them on these events). On the wheel a card draws once it has been the front one for 0.2 s, whether the drum is
+  // still, coasting, or under a finger that keeps it moving, so a fast spin draws nothing; unrolled, the cards draw top to bottom as they come into view; the wheel closing hides them all again
   const fire = (card, type) => card.dispatchEvent(new CustomEvent("svc:" + type));
   const hide = () => cards.forEach((c) => fire(c, "reset"));
   const played = new Set();
@@ -66,7 +66,6 @@ function wheel(grid, cards) {
     if (mode !== "wheel") return;
     let f = 0;
     cards.forEach((_, i) => { if (Math.abs(at(i)) < Math.abs(at(f))) f = i; });
-    if (Math.abs(speed) > 25) f = -2; // a card passing in a spin does not count as stopping in front
     if (f === front) return;
     front = f; clearTimeout(dwell);
     if (f < 0 || played.has(f) || !onScreen) return;
