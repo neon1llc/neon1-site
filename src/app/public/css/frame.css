@@ -418,7 +418,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 @media (pointer: coarse) {
   .n1-logo, .menu-btn, .menu a, .n1chat-tool { position: relative; }
   /* A pseudo-element's box starts inside the 1px border, so each side reaches one pixel further than the number says */
-  .theme-sw::after, .menu-btn::after { content: ""; position: absolute; inset: -9px 0; }
+  .theme-sw::after, .menu-btn::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; } /* 44px to hit at every Controls size */
   .n1-logo::after { content: ""; position: absolute; inset: -2px 0; }
   button.open::after { content: ""; position: absolute; inset: -4px; }
   .case-close::after { content: ""; position: absolute; inset: -5px; }

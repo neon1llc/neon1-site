@@ -219,12 +219,13 @@
 /* Rain controls: three glass chips in the bottom-right corner. The row is as tall as Neo's 48px
    launcher and shares its bottom edge, so both corners sit on one line, clear of the home indicator */
 .rainctl { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 6;
-  height: 48px; display: flex; align-items: center; gap: 8px; transition: opacity .3s; }
-.rainctl button { font: var(--fs-xs) var(--mono); color: #84a98c; background: transparent; border: 1px solid rgba(0, 255, 65, .16);
-  border-radius: var(--glass-r); padding: 6px 12px; cursor: pointer; }
+  height: round(calc(48px * var(--ctl-user, 1)), 2px); display: flex; align-items: center; gap: round(calc(8px * var(--ctl-user, 1)), 1px); transition: opacity .3s; }
+.rainctl button { position: relative; font: round(calc(var(--fs-xs) * var(--ctl-user, 1)), 1px) var(--mono); color: #84a98c; background: transparent; border: 1px solid rgba(0, 255, 65, .16);
+  border-radius: var(--glass-r); padding: round(calc(6px * var(--ctl-user, 1)), 1px) round(calc(12px * var(--ctl-user, 1)), 1px); cursor: pointer; }
+.rainctl button::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; } /* 44px to hit at every Controls size */
 .rainctl button:hover, .rainctl button[aria-pressed="true"] { color: var(--glow); border-color: rgb(var(--neon-rgb) / .45); }
 /* The narrowest phones: tighter chips, so they stay clear of "ask Neo" while it shows its label */
-@media (max-width: 360px) { .rainctl { gap: 6px; } .rainctl button { padding: 6px 9px; } }
+@media (max-width: 360px) { .rainctl { gap: round(calc(6px * var(--ctl-user, 1)), 1px); } .rainctl button { padding: round(calc(6px * var(--ctl-user, 1)), 1px) round(calc(9px * var(--ctl-user, 1)), 1px); } }
 
 /* Glitch: two offset copies of a word, neon and white, torn into slices in short bursts, as if the
    signal dropped; the word itself stays put and readable. Still under reduced motion */

@@ -20,7 +20,7 @@
 .pill-slot[data-side="left"] .pill-btn { margin-left: var(--pill-l, var(--sp-4)); }
 .pill-btn.ready { opacity: .62; }
 .pill-btn.ready:is(.moved:hover, :focus-visible, .armed):not(.settle) { opacity: .92; }
-.pill-btn::after { content: ""; position: absolute; inset: -17px -10px; } /* 44px to hit */
+.pill-btn::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(calc(100% + 20px), 44px); height: max(calc(100% + 34px), 44px); translate: -50% -50%; } /* 44px to hit at every size */
 .pill-btn:focus-visible:not(.settle) { outline: 2px solid var(--focus, currentColor); outline-offset: 5px; }
 .pill-cast { position: absolute; inset: 15% 4% -30%; border-radius: 50%; background: rgb(0 0 0 / .5); filter: blur(2px); translate: calc(var(--sx) * .6) calc(var(--sy) * .6 + 1px); opacity: .55;
   transition: translate var(--t-slow) var(--ease), filter var(--t-slow) var(--ease), opacity var(--t-slow) var(--ease), scale var(--t-slow) var(--ease); }

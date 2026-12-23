@@ -11,6 +11,7 @@
   height: round(calc(48px * var(--ctl-user, 1)), 2px); min-width: round(calc(48px * var(--ctl-user, 1)), 2px); padding: 0 round(calc(12px * var(--ctl-user, 1) - 1px), 1px); border-radius: var(--r-pill); cursor: pointer;
   font: 500 var(--fs-sm) var(--mono); letter-spacing: .02em; color: var(--neon); background: transparent;
   border: 1px solid var(--neon); transition: background-color .25s, color .25s, border-color .25s, box-shadow .25s, translate var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
+.n1chat-launch::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; } /* 44px to hit at every Controls size */
 .n1chat-launch:hover { background: rgb(var(--neon-rgb) / .08); }
 .n1chat-launch .n1chat-mark { width: round(calc(22px * var(--ctl-user, 1)), 1px); height: round(calc(22px * var(--ctl-user, 1)), 1px); flex: none; }
 .n1chat-label { max-width: 0; opacity: 0; margin-left: 0; overflow: hidden; white-space: nowrap;
