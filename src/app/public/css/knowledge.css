@@ -416,6 +416,8 @@ body.kc { background: var(--page); }
 @media (min-width: 1140px) {
   .has-toc .diagram { --bleed: min(260px, max(0px, 50vw - 530px)); margin-left: calc(-1 * var(--bleed)); }
   .has-toc .diagram > :not(.diagram-scroll) { margin-left: var(--bleed); } /* the link stays in the text column */
+  /* The frame takes only as much of that margin as the drawing needs: one that fits the column stays in it, not hung to the left */
+  .has-toc .diagram > .diagram-scroll { box-sizing: border-box; width: fit-content; min-width: calc(100% - var(--bleed)); max-width: 100%; margin-left: auto; }
 }
 .diagram-open { margin: var(--sp-2) 0 0; font: var(--fs-sm) var(--mono); }
 .diagram-open a { color: var(--brand); }
