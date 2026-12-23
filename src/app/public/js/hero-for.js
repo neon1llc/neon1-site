@@ -15,7 +15,8 @@
   const items = [...track.children];
   line.classList.add("on");
   const open = () => { wrap.classList.add("is-open"); line.classList.add("landed"); };
-  const reduced = () => reduce.matches;
+  // The site's own motion setting (Controls > Motion) counts like the system's: data-motion="off" on the root
+  const reduced = () => reduce.matches || document.documentElement.dataset.motion === "off";
 
   // Geometry, measured: where a word's middle is in the strip, and the width of one copy of the words
   const mid = (i) => items[i].offsetLeft + items[i].offsetWidth / 2;
@@ -182,6 +183,7 @@
   if (reduced()) { go(N + last, false); landed = true; open(); }
   else { go(N, false); look(); begin(1200); }
   reduce.addEventListener("change", () => { if (reduced()) stopAuto(); else begin(DWELL); });
+  new MutationObserver(() => { if (reduced()) stopAuto(); else if (!auto) begin(DWELL); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
 
   // The strip is measured where it is shown. Under the Matrix look the whole pitch is not displayed, so the strip has no size and a first measure there is empty: when it comes into view (a
   // switch to the business look, or a page restored from the browser's back-forward cache) it is measured again and the whole run starts over, as on a first visit: the words from the
