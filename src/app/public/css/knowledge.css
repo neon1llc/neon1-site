@@ -181,7 +181,7 @@ body.kc { background: var(--page); }
 
 /* ---- On this page: beside the text on wide screens, folded under the actions on narrower ones ---- */
 .kc-toc ol { list-style: none; margin: 0; padding: 0; counter-reset: toc; }
-.kc-toc li { counter-increment: toc; }
+.kc-toc ol > li { counter-increment: toc; }
 .kc-toc a { display: grid; grid-template-columns: 22px 1fr; gap: var(--sp-1); padding: var(--sp-1) 0; color: var(--muted); text-decoration: none; font-size: var(--fs-ui); line-height: 1.4; }
 .kc-toc a::before { content: counter(toc); font: 600 var(--fs-xs)/20px var(--mono); color: var(--mark); }
 .kc-toc a:hover { color: var(--brand); }
@@ -537,3 +537,18 @@ body.kc { background: var(--page); }
 
 /* The page-index rail is navigation, fixed at a set width, so it keeps the base type and spacing at any content size */
 .kc-index-side { --fs-xs: var(--fs-xs-0); --fs-sm: var(--fs-sm-0); --fs-ui: var(--fs-ui-0); --fs-md: var(--fs-md-0); --fs-base: var(--fs-base-0); --fs-lg: var(--fs-lg-0); --fs-xl: var(--fs-xl-0); --fs-2xl: var(--fs-2xl-0); --fs-3xl: var(--fs-3xl-0); --sp-0: var(--sp-0-0); --sp-1: var(--sp-1-0); --sp-2: var(--sp-2-0); --sp-3: var(--sp-3-0); --sp-4: var(--sp-4-0); --sp-5: var(--sp-5-0); --sp-6: var(--sp-6-0); --sp-7: var(--sp-7-0); }
+
+/* Questions and versions under their section in On this page: one level, shown for the section being read (js/knowledge-toc.js
+   marks it .is-open and sets [data-nest]; without the script they stay listed in full) */
+.kc-toc-sub { list-style: none; margin: 0 0 var(--sp-1); padding: 0 0 0 calc(22px + var(--sp-1)); }
+.kc-toc-sub a { display: block; padding: var(--sp-2) 0; font-size: var(--fs-xs); line-height: 1.4; }
+.kc-toc-sub a::before { content: none; }
+.kc-toc-sub li { padding-left: 0; }
+.kc-toc-side .kc-toc-sub li::before, .kc-toc-side .kc-toc-sub li::after { content: none; }
+.kc-toc[data-nest] li:not(.is-open) > .kc-toc-sub { display: none; }
+@media print { .kc-toc-sub { display: none; } }
+
+/* Under a document's text: one line that opens the feedback form from the page being read */
+.kc-helpful { margin: var(--sp-5) 0 0; color: var(--muted); font-size: var(--fs-ui); }
+.kc-helpful a { display: inline-flex; align-items: center; min-height: 44px; margin-left: var(--sp-1); }
+@media print { .kc-helpful { display: none; } }

@@ -182,7 +182,13 @@ export const rights = (source) => `© neon1 LLC (neon1.tech). Shared under CC BY
 export function toc(sections, body) {
   const heads = sections.filter((x) => x.heading && x.key && body.includes(`id="${x.key}"`))
   if (heads.length < 3) return { side: "", fold: "" }
-  const links = heads.map((x) => `            <li><a href="#${esc(x.key)}">${esc(x.heading)}</a></li>`).join("\n")
+  // A section's H3s (the questions of an FAQ, the versions of a release page) nest under it. js/knowledge-toc.js opens
+  // the list of the section being read; without it they stay in the text, where they are
+  const subs = (x) => [...String(x.html ?? "").matchAll(/<h3 id="([^"]+)"[^>]*>(.*?)<\/h3>/gs)]
+    .filter(([, id]) => body.includes(`id="${id}"`))
+    .map(([, id, text]) => `              <li><a href="#${esc(id)}">${text.replace(/<[^>]+>/g, "")}</a></li>`)
+  const sub = (x) => (subs(x).length ? `\n            <ul class="kc-toc-sub">\n${subs(x).join("\n")}\n            </ul>\n          ` : "")
+  const links = heads.map((x) => `            <li><a href="#${esc(x.key)}">${esc(x.heading)}</a>${sub(x)}</li>`).join("\n")
   return {
     side: `
     <nav class="kc-toc kc-toc-side" aria-label="On this page">
@@ -217,7 +223,7 @@ ${items.map((h) => `            <li>${h}</li>`).join("\n")}
 // may have no link. A fact is [label, text], or [label, html, true] when it carries a link.
 // next items are { url, kicker, title, summary, cls }; a figure is a case's drawn result, which sits under the summary. A document shown as its printed pages passes them as sheet: the
 // pages carry its title, summary, facts, and colophon, so the head keeps only the breadcrumbs and actions
-export function docMain({ crumbs: trail, flag = "", title, summary, figure = "", facts, short = [], actions = "", sections, body, after = "", next = [], colophon, sheet = "" }) {
+export function docMain({ crumbs: trail, flag = "", title, summary, figure = "", facts, short = [], actions = "", sections, body, after = "", next = [], colophon, sheet = "", from = "kc" }) {
   const t = toc(sections, body)
   const trailHtml = trail.map(([label, href]) => (href ? `<a href="${href}">${esc(label)}</a>` : `<span>${esc(label)}</span>`)).join('<span aria-hidden="true">/</span>')
   const nextHtml = next.map((n) => `          <li${n.cls ? ` class="${n.cls}"` : ""}><a href="${n.url}"><span class="kc-kicker">${esc(n.kicker)}</span><span class="kc-card-title">${esc(n.title)}</span>${n.summary ? `<span class="kc-card-summary">${esc(n.summary)}</span>` : ""}</a></li>`)
@@ -237,7 +243,8 @@ ${sheet ? `
       <div class="kc-text doc">
 ${body}
       </div>`}
-${after}${nextHtml.length ? `
+${after}
+      <p class="kc-helpful">Was this page helpful? <a href="/feedback/?from=${from}">Send feedback</a></p>${nextHtml.length ? `
       <aside class="kc-next" aria-labelledby="kc-next-h">
         <h2 id="kc-next-h">Read next</h2>
         <ul>

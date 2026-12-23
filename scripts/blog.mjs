@@ -209,7 +209,7 @@ function postPage(p) {
   const next = [...related, ...more].map((d) => ({ url: d.url, kicker: kicker(d), title: d.title }))
   const main = docMain({
     crumbs: [["Blog", BLOG], [TOPICS[p.data.topic]]],
-    title: p.title, summary: p.summary, facts: factsOf(p), short: shortOf(p), sections: p.sections, body, after: shareOf(p), next,
+    title: p.title, summary: p.summary, facts: factsOf(p), short: shortOf(p), sections: p.sections, body, after: shareOf(p), next, from: "blog",
     colophon: `${rights(p.source)} <a href="${FEED}">Follow with RSS</a>.`,
   })
   const ld = [

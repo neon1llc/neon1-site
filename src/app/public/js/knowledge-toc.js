@@ -10,14 +10,20 @@ const bar = document.querySelector(".n1-bar");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
 // ---- Which section is being read ----
-const links = [...document.querySelectorAll(".kc-toc a[href^='#']")];
+const links = [...document.querySelectorAll(".kc-toc ol > li > a[href^='#']")];
+const subLinks = [...document.querySelectorAll(".kc-toc-sub a[href^='#']")];
 const ids = [...new Set(links.map((a) => decodeURIComponent(a.hash.slice(1))))];
+const subIds = [...new Set(subLinks.map((a) => decodeURIComponent(a.hash.slice(1))))];
 const heads = [];
+const subHeads = [];
+// With the script, only the section being read lists its questions; the lists stay whole without it
+for (const nav of document.querySelectorAll(".kc-toc")) if (nav.querySelector(".kc-toc-sub")) nav.dataset.nest = "";
 // A form or template written on the page (js/fill.js) redraws its text, headings included, so the same list finds them
 // again, and a section its writer took out leaves the list. Once at the start too, for a draft put back before this ran
 const find = () => {
   heads.splice(0, Infinity, ...ids.map((id) => document.getElementById(id)).filter(Boolean));
-  for (const a of links) a.parentElement.hidden = !document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  subHeads.splice(0, Infinity, ...subIds.map((id) => document.getElementById(id)).filter(Boolean));
+  for (const a of [...links, ...subLinks]) a.parentElement.hidden = !document.getElementById(decodeURIComponent(a.hash.slice(1)));
 };
 find();
 document.addEventListener("kc:content", find);
@@ -28,6 +34,17 @@ const count = label?.textContent ?? "";
 const topEdge = () => (bar?.getBoundingClientRect().bottom ?? 0) + (fold?.classList.contains("docked") ? fold.offsetHeight : 0);
 
 let current = "";
+let currentSub = "";
+// Opens the list of the section being read and marks the question in it
+function markSub(id, sub) {
+  for (const a of links) a.parentElement.classList.toggle("is-open", decodeURIComponent(a.hash.slice(1)) === id);
+  for (const a of subLinks) {
+    const on = decodeURIComponent(a.hash.slice(1)) === sub;
+    a.classList.toggle("is-current", on);
+    if (on) a.setAttribute("aria-current", "location");
+    else a.removeAttribute("aria-current");
+  }
+}
 // Marks the section under the reading line in both indexes and names it on the docked bar
 function mark() {
   if (!heads.length) return;
@@ -36,6 +53,16 @@ function mark() {
   let id = "";
   for (const h of heads) if (h.getBoundingClientRect().top <= line) id = h.id;
   if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) id = heads[heads.length - 1].id;
+  // The question or version being read: the last one above the line that sits under the section being read
+  let owner = "";
+  for (const h of subHeads) {
+    if (h.getBoundingClientRect().top > line) continue;
+    const a = subLinks.find((x) => decodeURIComponent(x.hash.slice(1)) === h.id);
+    if (a?.closest("ol > li")?.querySelector(":scope > a")?.hash.slice(1) === id) owner = h.id;
+  }
+  if (id === current && owner === currentSub) return;
+  currentSub = owner;
+  markSub(id, owner);
   if (id === current) return;
   current = id;
   for (const a of links) {
@@ -133,7 +160,7 @@ function showProgress() {
   const mini = rings(), line = fold && segments(heads.length, "kc-toc-line");
   side?.append(mini.el);
   fold?.querySelector("summary").append(line.el);
-  const items = [...(side?.querySelectorAll("li") ?? [])];
+  const items = [...(side?.querySelectorAll("ol > li") ?? [])];
   trackSections(heads, ({ parts, current: at, done }) => {
     items.forEach((li, i) => li.style.setProperty("--p", (parts[i] ?? 0).toFixed(3)));
     mini.light(done, at >= 0);
