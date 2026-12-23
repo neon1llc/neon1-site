@@ -23,6 +23,14 @@ if (top && API) {
   // mark's left ink (blue) or the last control's right edge (red). In Matrix's dark mode the glowing wordmark is the light: its direction sets the glint and shadow
   const INK = { l: 4.2 / 64, w: 55.6 / 64, b: 61.8 / 64 }; // the mark's strokes inside its box
   const turn = (x, y, deg) => { const a = deg * Math.PI / 180; return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; };
+  // The lifted pill's own measures (css/pill.css): up, turned, larger. The words sit as far under its lifted edge as that edge is under the bar
+  const liftOf = () => { const c = getComputedStyle(slot); return { y: parseFloat(c.getPropertyValue("--lift-y")) || 0, r: parseFloat(c.getPropertyValue("--lift-r")) || 0, s: parseFloat(c.getPropertyValue("--lift-s")) || 1 }; };
+  const capTop = (bar, lift) => {
+    const b = btn.getBoundingClientRect(); if (!b.width) return;
+    const a = lift.r * Math.PI / 180, half = lift.s * (b.width / 2 * Math.sin(a) + b.height / 2 * Math.cos(a)), mid = b.top + b.height / 2 - lift.y; // the lifted pill's vertical half-extent and centre
+    const above = mid - half - bar.getBoundingClientRect().bottom;
+    slot.style.setProperty("--cap-top", (mid + half + above - slot.getBoundingClientRect().top).toFixed(2) + "px");
+  };
   const place = () => {
     const bar = document.querySelector(".n1-bar"); if (!bar) return;
     const st = slot.style, box = slot.getBoundingClientRect(); // the slot's own edges, so a zoomed or re-laid page can't leave the pill off its mark
@@ -37,6 +45,7 @@ if (top && API) {
       const menu = bar.querySelector("#menuBtn")?.getBoundingClientRect(), last = menu?.width ? menu : [...bar.querySelectorAll(".theme-sw")].map((e) => e.getBoundingClientRect()).find((r) => r.width > 0);
       const low = last ? last.bottom : mark.top + mark.height * INK.b;
       st.setProperty("--pill-gap", Math.max(0, bar.getBoundingClientRect().bottom - low) + "px");
+      const lift = liftOf(); capTop(bar, lift);
       // The light: away from the wordmark's center, strongest near it
       const neon = root.dataset.siteStyle === "matrix" && root.dataset.siteTheme === "matrix";
       const b = btn.getBoundingClientRect();
@@ -45,7 +54,7 @@ if (top && API) {
         const vx = b.left + b.width / 2 - (mark.left + mark.width / 2), vy = b.top + b.height / 2 - (mark.top + mark.height / 2), d = Math.hypot(vx, vy) || 1;
         dx = vx / d; dy = vy / d; k = 3.4; st.setProperty("--gk", Math.max(0, Math.min(1, 1.15 - d / 1600)).toFixed(2));
       }
-      const [hx, hy] = turn(dx, dy, 7); // the lifted pill is turned -7deg, so its glint turns back by 7deg to keep its side of the light
+      const [hx, hy] = turn(dx, dy, lift.r); // the lifted pill is turned by -lift.r, so its glint turns back by as much to keep its side of the light
       st.setProperty("--sx", (dx * k).toFixed(2) + "px"); st.setProperty("--sy", (dy * k).toFixed(2) + "px");
       st.setProperty("--hx", (hx * k).toFixed(2) + "px"); st.setProperty("--hy", (hy * k).toFixed(2) + "px");
     }
@@ -114,7 +123,7 @@ if (top && API) {
     };
     if (still.matches || root.dataset.motion === "off" || typeof document.startViewTransition !== "function") { swap(); busy = false; return; }
     root.style.setProperty("--pill-d", SWITCH_MS + "ms"); root.classList.add("pill-vt");
-    const field = WAVY ? await loadWaves().then((m) => (m.capable() ? m.waves(root, SWITCH_MS) : null), () => null) : null;
+    const field = WAVY ? await loadWaves().then((m) => m.waves(root, SWITCH_MS), () => null) : null;
     const finish = () => { root.classList.remove("pill-vt"); root.style.removeProperty("--pill-d"); field?.end(); busy = false; };
     try {
       const vt = document.startViewTransition(swap);

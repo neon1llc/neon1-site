@@ -5,6 +5,7 @@
 .pill-slot { --pw: round(calc(26px * .869 * var(--view-k, 1) * var(--ctl-user, 1)), 2px); --ph: calc(var(--pw) * .44); --pill-gap: var(--sp-4);
   --sx: 2px; --sy: 3px; --hx: 2px; --hy: 3px; --glint: rgb(255 255 255 / .55); --amb: transparent; --halo: transparent;
   --cap-fs: max(var(--fs-xs), calc(var(--pw) * .46)); --fade: calc(var(--t-slow) * 3);
+  --lift-y: 2px; --lift-r: 7deg; --lift-s: 1.06; /* the lifted pill: up, turned, larger (js/pill.js reads these to set the words' gap by the lifted pill's own edges) */
   position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + var(--chrome-h, 64px) + var(--pill-gap)); left: 0; right: 0;
   display: flex; justify-content: flex-end; pointer-events: none; }
 .pill-slot[data-side="left"] { justify-content: flex-start; }
@@ -32,14 +33,14 @@
 .pill-body::after { content: ""; position: absolute; inset: 0; border-radius: inherit; transition: box-shadow var(--t-slow) var(--ease);
   box-shadow: inset var(--sx) var(--sy) 1.5px -.5px var(--glint); mix-blend-mode: screen; opacity: .9; }
 /* Lifted: the right side comes up a little, the cast shadow lengthens away from the light, and the glint turns with the body so it keeps its side of the light */
-.pill-btn:is(.moved:hover, :focus-visible, .armed):not(.settle) .pill-body { transform: translateY(-2px) rotate(-7deg) scale(1.06); }
+.pill-btn:is(.moved:hover, :focus-visible, .armed):not(.settle) .pill-body { transform: translateY(calc(-1 * var(--lift-y))) rotate(calc(-1 * var(--lift-r))) scale(var(--lift-s)); }
 .pill-btn:is(.moved:hover, :focus-visible, .armed):not(.settle) .pill-body::after { box-shadow: inset var(--hx) var(--hy) 1.5px -.5px var(--glint); }
 .pill-btn:is(.moved:hover, :focus-visible, .armed):not(.settle) .pill-cast { translate: calc(var(--sx) * 2.2) calc(var(--sy) * 2.2 + 4px); filter: blur(4px); opacity: .32; scale: .96 1; }
 .pill-red { --p-top: #c45e55; --p-mid: #9d3b36; --p-low: #6c2623; --p-hi: rgb(255 196 176 / .5); }
 .pill-blue { --p-top: #5d8bc9; --p-mid: #3a63a1; --p-low: #233f6c; --p-hi: rgb(196 220 255 / .5); }
 /* The words: a box under the pill that fits them. One line on touch screens (tablets and phones, any turn); two lines of equal length where there is a pointer.
-   Its edge is the pill's edge, and the gap above it is the gap above the pill */
-.pill-cap { position: absolute; top: calc(var(--ph) + var(--pill-gap)); width: max-content; max-width: calc(100vw - 2 * var(--sp-4)); box-sizing: border-box; white-space: nowrap;
+   Its edge is the pill's edge, and the gap above it is the gap above the lifted pill (js/pill.js sets --cap-top from the lifted pill's edges) */
+.pill-cap { position: absolute; top: var(--cap-top, calc(var(--ph) + var(--pill-gap))); width: max-content; max-width: calc(100vw - 2 * var(--sp-4)); box-sizing: border-box; white-space: nowrap;
   padding: var(--sp-2) var(--sp-3); border-radius: var(--sp-3); border: 1px solid rgb(24 39 29 / .14); font: var(--cap-fs)/1.35 var(--sans, inherit); pointer-events: none;
   color: #2a3a30; background: linear-gradient(180deg, rgb(250 249 246 / .9), rgb(236 234 228 / .86)); box-shadow: 0 4px 12px rgb(0 0 0 / .12);
   opacity: 0; translate: 0 -3px; transition: opacity var(--t-slow) var(--ease), translate var(--t-slow) var(--ease); }
