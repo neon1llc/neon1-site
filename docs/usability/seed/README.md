@@ -1,6 +1,6 @@
 # Seeding the start states
 
-Two seeds, one per product. Each writes only its own made-up records on dev and leaves every other record alone. Neither has been run against dev yet: run each once in the dry run before the first session and read its output.
+Two seeds, one per product. Each writes only its own made-up records on dev and leaves every other record alone. Both ran against dev on December 22, 2026: the 1NEON seed twice (the same organization and client IDs both times), and the bright seed once (22 events, 0 divergences). Run each before every session.
 
 ## 1NEON: Lantern Lane Bakery
 
