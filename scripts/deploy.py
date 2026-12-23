@@ -153,16 +153,19 @@ def deploy(root, bucket, store):
             aws("s3", "rm", f"s3://{bucket}/releases/{old}/", "--recursive", "--only-show-errors", capture=False)
 
 
-def dev_switch(arn, key, rid, tries=8):
+def dev_switch(arn, key, rid, first=None, tries=8):
     """Point one dev key at a release. Several runs can finish together (a push to dev and its branch preview
     start at the same moment), and each key value store write must name the store's current ETag, so a run
-    that lost the race would fail after uploading everything. Each try reads the ETag and the keys fresh, writes
+    that lost the race would fail after uploading everything. Each later try reads the ETag and the keys fresh, writes
     only this key (and the history, for the dev release), and tries again from fresh state if another run wrote
-    in between. Returns the keys as written."""
+    in between. first is the (ETag, keys) the run read before uploading: the first try writes with them, and
+    a store changed since then fails that write, so only a lost race pays for reading again (each key value
+    store call is billed). Returns the keys as written."""
     for attempt in range(1, tries + 1):
-        etag = aws("cloudfront-keyvaluestore", "describe-key-value-store", "--kvs-arn", arn, "--output", "json")["ETag"]
-        items = aws("cloudfront-keyvaluestore", "list-keys", "--kvs-arn", arn, "--page-size", "50", "--output", "json").get("Items", [])
-        keys = {i["Key"]: i["Value"] for i in items}
+        if attempt == 1 and first:
+            etag, keys = first[0], dict(first[1])
+        else:
+            etag, keys = store_keys(arn)
         puts = [{"Key": key, "Value": rid}]
         if key == "release":
             history = [rid] + [h for h in keys.get("history", "").split(",") if h and h != rid]
@@ -181,6 +184,13 @@ def dev_switch(arn, key, rid, tries=8):
             time.sleep(1 + random.random() * 3)
 
 
+def store_keys(arn):
+    """The store's ETag, read before its keys, so a write naming it fails if the keys changed after."""
+    etag = aws("cloudfront-keyvaluestore", "describe-key-value-store", "--kvs-arn", arn, "--output", "json")["ETag"]
+    items = aws("cloudfront-keyvaluestore", "list-keys", "--kvs-arn", arn, "--page-size", "50", "--output", "json").get("Items", [])
+    return etag, {i["Key"]: i["Value"] for i in items}
+
+
 def dev(root, bucket, store, key):
     """dev.neon1.tech: the same upload, then one key switches. "release" is the dev branch (with a short
     history for make dev-rollback); "branch:<name>" is a branch preview. No tags, no IndexNow, no verify
@@ -189,8 +199,7 @@ def dev(root, bucket, store, key):
         sys.exit(f"dev: bad key {key!r}")
     rid = release_id(root)
     arn = aws("cloudfront", "describe-key-value-store", "--name", store, "--output", "json")["KeyValueStore"]["ARN"]
-    items = aws("cloudfront-keyvaluestore", "list-keys", "--kvs-arn", arn, "--page-size", "50", "--output", "json").get("Items", [])
-    keys = {i["Key"]: i["Value"] for i in items}
+    etag, keys = store_keys(arn)
     if len(keys.get("session", "")) < 32:
         print("dev: no session key yet, so dev.neon1.tech stays closed to everyone (make dev-signout sets one)")
     print(f"{key} -> release {rid} (was {keys.get(key) or 'none'})")
@@ -206,7 +215,7 @@ def dev(root, bucket, store, key):
             "--exclude", "fonts/*", "--exclude", "media/*", "--exclude", "standby/_", *DOTFILES,
             "--cache-control", SHORT_CACHE, capture=False)
         put_typed(root, bucket, rid)
-        keys = dev_switch(arn, key, rid)
+        keys = dev_switch(arn, key, rid, first=(etag, keys))
     print(f"{key} is release {rid}")
 
     # Keep every folder a key or the history still names; drop the rest
