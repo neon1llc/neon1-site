@@ -161,6 +161,13 @@ jobs:
           name: dev-site
           path: ${{ runner.temp }}/dev-site.tgz
           retention-days: 1
+      # Every commit pushed carries the owner's name. Work under another name is squashed by the owner before it lands
+      - name: Commit authors
+        if: github.event_name == 'push'
+        run: |
+          ok='pradeeptathineni|Pradeep Tathineni|github-actions\[bot\]|dependabot\[bot\]'
+          bad=$(jq -r '.commits[] | "\(.id[0:8]) \(.author.name) / \(.committer.name)"' "$GITHUB_EVENT_PATH" | grep -vE "^[0-9a-f]{8} ($ok) / ($ok|GitHub)$" || true)
+          [ -z "$bad" ] || { echo "::error title=Commit authors::$bad"; exit 1; }
 
   # Report browser failures on the push without making them a prerequisite for the dev deploy
   behavior:
