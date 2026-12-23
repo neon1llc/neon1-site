@@ -167,8 +167,22 @@
   :root[data-site-style="sentinel"] .pitch-for:not(.inline) .pf-strip { margin-top: calc(var(--gap) - .163 * var(--L) - var(--clip)); } /* "engineering for" to the strip's tallest letters is the same --gap */
   :root[data-site-style="sentinel"] .pf-t { text-box: trim-both cap alphabetic; transform-origin: 50% .7em; }
 }
+/* Before the script has run (.on not yet set) the pitch already has the layout and word heights the script will give it, so the card does not shrink and the page does not jump when the script arrives late: a wide pitch has the strip beside "engineering for", and each word box is trimmed to its letters as the script's .pf-t is */
+:root[data-site-style="sentinel"] {
+  @supports (text-box: trim-both cap alphabetic) {
+    .pitch-for:not(.on) .pf-w { text-box: trim-both cap alphabetic; }
+  }
+  @container (min-width: 600px) {
+    .pitch-for:not(.on) { display: flex; align-items: flex-start; column-gap: .3em; }
+    .pitch-for:not(.on) .pf-strip { flex: none; width: auto; margin-top: calc(-.91 * (var(--L) - var(--f)) - var(--clip)); }
+    @supports (text-box: trim-both cap alphabetic) {
+      .pitch-for:not(.on):not(.inline) { text-box: normal; padding-top: 0; }
+      .pitch-for:not(.on) .pf-lead { text-box: trim-start cap alphabetic; padding-top: .047em; }
+      .pitch-for:not(.on) .pf-strip { margin-top: calc(.747 * var(--f) - .91 * var(--L) - var(--clip)); }
+    }
+  }
+}
 /* Without the script only "you" shows, in brand green; with it every word does, the middle one black (js/hero-for.js sets each word's size and fade) */
-:root[data-site-style="sentinel"] .pitch-for:not(.on) .pf-w:not(.pf-you) { display: none; }
 :root[data-site-style="sentinel"] .pf-you { color: var(--brand); }
 :root[data-site-style="sentinel"] .pitch-for.on .pf-you { color: inherit; }
 :root[data-site-style="sentinel"] .pitch-for.on.landed .pf-you { color: var(--brand); }
