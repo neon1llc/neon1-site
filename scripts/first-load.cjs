@@ -1,0 +1,55 @@
+#!/usr/bin/env node
+// scripts/first-load.cjs - The first seconds of a load hold together. A page is filmed (every frame) from navigation, in the starting states a visitor
+// really has, and fails on: the landing pill or its words showing before their styles apply or at anything but a fade in from 0 (the pill's stylesheet
+// is held back 1.5s, the first-visit case where cache is empty); a background or text color that changes after the first paint (a theme flash);
+// any layout shift (CLS above 0); the pill's words visible without hover. Landing, a Knowledge Center page and a blog page; phone width.
+// Starting states: cleared storage, saved Sentinel dark, saved Matrix, reduced motion. Chromium and WebKit. Usage: node scripts/first-load.cjs (make first-load)
+const http = require("http"), fs = require("fs"), path = require("path");
+let pw; try { pw = require("playwright"); } catch { console.error("first-load: Playwright is not installed"); process.exit(1); }
+const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".xml": "text/xml" };
+const PAGES = ["/", "/knowledge/", "/blog/tax-preparers-are-financial-institutions/"];
+const STATES = [["cleared", null, "no-preference"], ["sentinel-dark", ["sentinel", "dark"], "no-preference"], ["matrix", ["matrix", "dark"], "no-preference"], ["reduced-motion", null, "reduce"]];
+(async () => {
+  const root = path.resolve(__dirname, "../src/app/public");
+  const server = http.createServer((q, r) => { let p = path.join(root, decodeURIComponent(q.url.split("?")[0])); if (p.endsWith("/")) p += "index.html"; fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { "content-type": MIME[path.extname(p)] || "application/octet-stream" }); r.end(d); } }); });
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok)); const base = "http://127.0.0.1:" + server.address().port;
+  const bad = []; let n = 0;
+  for (const [eng, name] of [[pw.chromium, "chromium"], [pw.webkit, "webkit"]]) {
+    const b = await eng.launch();
+    for (const url of PAGES) for (const [st, saved, motion] of STATES) {
+      const c = await b.newContext({ viewport: { width: 393, height: 800 }, reducedMotion: motion });
+      if (saved) await c.addInitScript(([s, m]) => { try { localStorage.setItem("neon1.style", s); localStorage.setItem("neon1.mode", m); } catch {} }, saved);
+      await c.addInitScript(() => {
+        window.__f = []; window.__cls = 0; const t0 = performance.now();
+        try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true }); } catch {}
+        const rec = () => { const o = { t: performance.now() - t0, bg: getComputedStyle(document.documentElement).backgroundColor, bbg: document.body ? getComputedStyle(document.body).backgroundColor : "", col: document.body ? getComputedStyle(document.body).color : "" };
+          const pb = document.querySelector(".pill-btn"), cap = document.querySelector(".pill-cap");
+          if (pb) { const cs = getComputedStyle(pb); o.p = [+cs.opacity, cs.position, cs.display]; } if (cap) { const cs = getComputedStyle(cap); o.c = [+cs.opacity, cs.position]; }
+          window.__f.push(o); requestAnimationFrame(rec); }; requestAnimationFrame(rec);
+      });
+      const p = await c.newPage();
+      await p.route("**/css/pill.css", async (r) => { await new Promise((x) => setTimeout(x, 1500)); r.continue(); });
+      await p.goto(base + url); await p.waitForTimeout(url === "/" ? 4500 : 2500);
+      const { f, cls } = await p.evaluate(() => ({ f: window.__f, cls: window.__cls })); n++;
+      const tag = `${name} ${url} ${st}`;
+      if (cls > 0.001) bad.push(`${tag}: layout shift ${cls.toFixed(4)}`);
+      // theme flash: after the first frame that has a body, the page's background and text color change at most once per saved look (none from a settled first paint)
+      const painted = f.filter((x) => x.bbg); const flips = painted.filter((x, i) => i && (x.bg !== painted[i - 1].bg || x.bbg !== painted[i - 1].bbg || x.col !== painted[i - 1].col)).length;
+      if (flips > 0) bad.push(`${tag}: page colors changed ${flips}x after first paint (theme flash)`);
+      if (url === "/") {
+        const pf = f.filter((x) => x.p); const firstStyled = pf.findIndex((x) => x.p[1] === "relative" || x.p[2] === "block");
+        const unstyled = pf.filter((x) => x.p[1] === "static").length, seen = pf.filter((x) => x.p[1] === "static" && x.p[0] > 0.01).length;
+        if (seen) bad.push(`${tag}: the pill showed unstyled for ${seen} frames`);
+        if (firstStyled >= 0 && pf[firstStyled].p[0] > 0.02) bad.push(`${tag}: the pill starts at opacity ${pf[firstStyled].p[0].toFixed(2)}, not 0`);
+        const jumps = pf.filter((x, i) => i && x.p[0] - pf[i - 1].p[0] > (motion === "reduce" ? 1.01 : 0.05 + 1.5 * (x.t - pf[i - 1].t) / 1000)).length;
+        if (jumps) bad.push(`${tag}: the pill's opacity jumped in ${jumps} frames (a blink, not a fade)`);
+        if (f.some((x) => x.c && x.c[0] > 0.01)) bad.push(`${tag}: the pill's words showed without hover`);
+      }
+      await c.close();
+    }
+    await b.close();
+  }
+  server.close();
+  console.log(bad.length ? `first-load: ${bad.length} of ${n}\n  ${bad.join("\n  ")}` : `first-load: ${n} loads held`);
+  process.exit(bad.length ? 1 : 0);
+})();

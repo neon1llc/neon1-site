@@ -254,6 +254,9 @@ jobs:
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/ink-check.cjs
+      - name: first-load check (the pill fades in from 0 once styled; no theme flash or shift)
+        if: matrix.shard == '1' || strategy.job-total == 1
+        run: node scripts/first-load.cjs
       - name: nav check (menu button and mode switch match and hold still)
         if: matrix.shard == '1' || strategy.job-total == 1
         run: node scripts/nav-check.cjs

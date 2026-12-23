@@ -99,8 +99,9 @@ if (!document.getElementById("pillCss")) {
   const later = () => {
     const link = document.createElement("link");
     Object.assign(link, { id: "pillCss", rel: "stylesheet", href: "/css/pill.css" });
+    // The pill is built only once its styles are in: built earlier (a first visit, nothing cached) it showed unstyled and fully opaque, then snapped to its hidden start and faded in
+    link.onload = link.onerror = () => import("/js/pill.js").catch(() => {});
     document.head.append(link);
-    import("/js/pill.js").catch(() => {});
   };
   const idle = () => (window.requestIdleCallback ? requestIdleCallback(later, { timeout: 2500 }) : setTimeout(later, 600));
   if (document.readyState === "complete") idle(); else addEventListener("load", idle, { once: true });
