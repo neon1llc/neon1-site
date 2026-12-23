@@ -25,11 +25,12 @@ if (top && API) {
   const turn = (x, y, deg) => { const a = deg * Math.PI / 180; return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; };
   // The lifted pill's own measures (css/pill.css): up, turned, larger. The words sit as far under its lifted edge as that edge is under the bar
   const liftOf = () => { const c = getComputedStyle(slot); return { y: parseFloat(c.getPropertyValue("--lift-y")) || 0, r: parseFloat(c.getPropertyValue("--lift-r")) || 0, s: parseFloat(c.getPropertyValue("--lift-s")) || 1 }; };
+  const CAP_GAP = .5; // the words sit under the lifted pill by this share of the pill's gap under the bar
   const capTop = (bar, lift) => {
     const b = btn.getBoundingClientRect(); if (!b.width) return;
     const a = lift.r * Math.PI / 180, half = lift.s * (b.width / 2 * Math.sin(a) + b.height / 2 * Math.cos(a)), mid = b.top + b.height / 2 - lift.y; // the lifted pill's vertical half-extent and centre
     const above = mid - half - bar.getBoundingClientRect().bottom;
-    slot.style.setProperty("--cap-top", (mid + half + above - slot.getBoundingClientRect().top).toFixed(2) + "px");
+    slot.style.setProperty("--cap-top", (mid + half + above * CAP_GAP - slot.getBoundingClientRect().top).toFixed(2) + "px");
   };
   const place = () => {
     const bar = document.querySelector(".n1-bar"); if (!bar) return;

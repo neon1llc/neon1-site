@@ -112,7 +112,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Fixed
 - The pill's glint stays on its top edge after you scroll away and come back (the light was read from the scrolled position); it is now a crisp Matrix-green band on top with a soft green wash below and only a faint rim at the foot.
 - Switching to Matrix no longer stalls its first frames: the rain is built under the old page before the waves start.
-- The pill's words sit as far under the lifted pill as it sits under the bar, at every text size.
+- The pill's words sit under the lifted pill by half the gap the pill has under the bar, at every text size.
 - The landing pill sits under the bar by the menu button's own gap above the bar's foot, at every text size and window width.
 - The landing's pill stays at the bar's right edge (or the logo's left edge in Matrix) after a pinch zoom, a turned phone, or a restored page, instead of sitting off to the side.
 - The top bar's links sit exactly on its middle line.
