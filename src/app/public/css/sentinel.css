@@ -145,7 +145,7 @@
 /* The ends fade over no more than a neighbor's peek (a little over today's size, --f), so the middle word's first and last letters stay at full strength at every width */
 :root[data-site-style="sentinel"] .pitch-for.on .pf-strip { --pf-fade: min(16%, calc(1.1 * var(--f))); -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--pf-fade), #000 calc(100% - var(--pf-fade)), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 var(--pf-fade), #000 calc(100% - var(--pf-fade)), transparent 100%); }
 :root[data-site-style="sentinel"] .pf-strip.dragging { cursor: grabbing; scroll-snap-type: none; }
-:root[data-site-style="sentinel"] .pitch-for:has(.pf-strip:focus-visible) { outline: 2px solid var(--brand); outline-offset: 6px; border-radius: 6px; }
+:root[data-site-style="sentinel"] .pitch-for:has(.pf-strip:focus-visible) { outline: 2px solid var(--brand); outline-offset: 6px; border-radius: var(--r-md); }
 /* Without a script nothing says which look it is, so the rules above do not apply: the line still stays inside the screen. The words are one long row, so the strip clips it, and until the script turns the strip on (.on) only "you" is shown */
 .pitch-for .pf-strip { max-width: 100%; overflow: hidden; }
 .pitch-for:not(.on) .pf-w:not(.pf-you) { display: none; }
@@ -177,7 +177,7 @@
 :root[data-site-style="sentinel"] .pitch-ask-in { min-height: 0; overflow: hidden; opacity: 0; padding-inline: 3px; margin-inline: -3px; transition: opacity var(--t-slow) var(--ease-open); }
 :root[data-site-style="sentinel"] .pitch-ask-wrap.is-open .pitch-ask-in { opacity: 1; }
 :root[data-site-style="sentinel"] .pitch-ask { display: block; padding: 0 0 var(--gap); }
-:root[data-site-style="sentinel"] .pitch-ask input { box-sizing: border-box; width: 100%; height: 52px; padding: 0 var(--sp-4); font: 400 var(--fs-base)/1 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--ctl-line); border-radius: 10px; }
+:root[data-site-style="sentinel"] .pitch-ask input { box-sizing: border-box; width: 100%; height: 52px; padding: 0 var(--sp-4); font: 400 var(--fs-base)/1 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--ctl-line); border-radius: var(--r-md); }
 :root[data-site-style="sentinel"] .pitch-ask input::placeholder { color: var(--muted-ink); opacity: 1; }
 :root[data-site-style="sentinel"] .pitch-ask input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 /* email, schedule, and portal: one set of words, backslashes between them in the muted color; each word's tap area reaches 44px */

@@ -254,6 +254,9 @@ jobs:
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/ink-check.cjs
+      - name: radius check (every corner from the shared scale)
+        if: matrix.shard == '1' || strategy.job-total == 1
+        run: node scripts/radius-check.mjs src/app/public
 
   # Back, Forward, and reload at the exact spot, for every menu, button, footer, card, and cross-page link, on an iPhone profile in
   # WebKit and in Chromium, in both looks (scripts/history.cjs). One job for each engine, look, and third of the cases, beside the behavior shards

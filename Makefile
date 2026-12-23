@@ -42,7 +42,7 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 ##@ Checks
 
-check: html js theme-lint links logic frame-check corpus-check knowledge-check blog-check report-bug-check feedback-check static release manifest models budget secrets ## Run every static check
+check: html js theme-lint radius links logic frame-check corpus-check knowledge-check blog-check report-bug-check feedback-check static release manifest models budget secrets ## Run every static check
 
 theme-lint: ## Fail when a stylesheet or script names a theme more often than its baseline (a theme is only a palette)
 	@node scripts/theme-lint.mjs check
@@ -357,5 +357,8 @@ help: ## Show targets
 		/^[a-z-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 # The footer's icons sit on their label's x-height midline, measured on rendered pixels in Chromium and WebKit, desktop and phone (needs Playwright; CI's check job runs it with behavior)
+radius: ## Check every corner radius is drawn from the shared scale (--r-xs, --r-md, --r-lg, --r-pill)
+	node scripts/radius-check.mjs src/app/public
+
 ink: ## Check the footer icons are within 0.5px of the x-height midline
 	node scripts/ink-check.cjs

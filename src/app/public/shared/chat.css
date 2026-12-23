@@ -8,7 +8,7 @@
  * bar) raises it, and the launcher and the window both sit above it. Without one they keep 16px from the
  * edges and clear the home indicator and notch, on the same baseline as the rain controls */
 .n1chat-launch { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: var(--n1chat-bottom, max(16px, env(safe-area-inset-bottom))); z-index: 10; display: inline-flex; align-items: center; justify-content: center;
-  height: round(calc(48px * var(--ctl-user, 1)), 2px); min-width: round(calc(48px * var(--ctl-user, 1)), 2px); padding: 0 round(calc(12px * var(--ctl-user, 1) - 1px), 1px); border-radius: round(calc(24px * var(--ctl-user, 1)), 1px); cursor: pointer;
+  height: round(calc(48px * var(--ctl-user, 1)), 2px); min-width: round(calc(48px * var(--ctl-user, 1)), 2px); padding: 0 round(calc(12px * var(--ctl-user, 1) - 1px), 1px); border-radius: var(--r-pill); cursor: pointer;
   font: 500 var(--fs-sm) var(--mono); letter-spacing: .02em; color: var(--neon); background: transparent;
   border: 1px solid var(--neon); transition: background-color .25s, color .25s, border-color .25s, box-shadow .25s, translate var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
 .n1chat-launch:hover { background: rgb(var(--neon-rgb) / .08); }
@@ -48,7 +48,7 @@
 .n1chat-title .n1chat-mark { width: 18px; height: 18px; }
 .n1chat-tools { display: flex; gap: var(--sp-1); }
 .n1chat-tool { font: var(--fs-xs) var(--mono); color: var(--muted); background: transparent; border: 1px solid var(--soft);
-  border-radius: var(--r-sm, 10px); padding: var(--sp-1) var(--sp-2); cursor: pointer; }
+  border-radius: var(--r-md); padding: var(--sp-1) var(--sp-2); cursor: pointer; }
 .n1chat-tool:hover { color: var(--accent); border-color: var(--line); }
 
 /* ---- The conversation: visitor on the right, Neo on the left ---- */
@@ -74,7 +74,7 @@
 .n1chat-chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
 .n1chat-chips[hidden] { display: none; }
 .n1chat-chip { font: var(--fs-xs) var(--sans); color: var(--accent); background: transparent; border: 1px solid var(--line);
-  border-radius: var(--r-pill, 99px); padding: var(--sp-1) var(--sp-2); cursor: pointer; text-align: left; max-width: 100%; text-wrap: balance; overflow-wrap: anywhere; }
+  border-radius: var(--r-pill); padding: var(--sp-1) var(--sp-2); cursor: pointer; text-align: left; max-width: 100%; text-wrap: balance; overflow-wrap: anywhere; }
 .n1chat-chip:hover { background: var(--you); }
 
 /* Three dots while Neo writes */
@@ -90,13 +90,13 @@
 .n1chat-form:has(+ .n1chat-note:not([hidden])) { padding-bottom: var(--sp-2); }
 .n1chat-input { flex: 1 1 auto; min-width: 0; width: 100%; min-height: 40px; max-height: 160px; height: auto; field-sizing: content; overflow-y: hidden;
   resize: none; font: var(--fs-ui)/1.4 var(--sans); color: var(--fg); background: var(--field);
-  border: 1px solid var(--soft); border-radius: var(--r-sm, 10px); padding: var(--sp-2) var(--sp-2); }
+  border: 1px solid var(--soft); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-2); }
 .n1chat-input::placeholder { color: var(--muted); }
 /* Phones zoom the page in on any field under 16px when it takes focus; at 16px they only raise the
  * keyboard. Touch screens only, so desktops keep the smaller box text. Pinch zoom stays available */
 @media (pointer: coarse) { .n1chat-input { font-size: var(--fs-base); } }
 .n1chat-send { font: 500 var(--fs-sm) var(--mono); color: var(--accent-ink); background: var(--accent); border: 0;
-  border-radius: var(--r-sm, 10px); padding: 0 var(--sp-3); cursor: pointer; }
+  border-radius: var(--r-md); padding: 0 var(--sp-3); cursor: pointer; }
 .n1chat-send:disabled { opacity: .5; cursor: wait; }
 /* The reminder by the box (nothing private, and a link to the policy), then the route to a person */
 .n1chat-note { margin: 0; padding: 0 var(--sp-3) var(--sp-0); font-size: var(--fs-xs); color: var(--muted); }
@@ -173,12 +173,12 @@ body.case-open .n1chat, body.case-open .n1chat-launch, body.white-rabbit-on .n1c
 .n1chat-tab { background: none; border: 0; padding: 0; padding-block: var(--sp-1); margin-block: calc(-1 * var(--sp-1)); cursor: pointer; }
 /* The unselected name is muted by color, not opacity, so it keeps AA contrast in both themes */
 .n1chat-tab:not([aria-selected="true"]) { color: var(--muted); }
-.n1chat-tab-tag { margin-left: var(--sp-1); padding: 0 var(--sp-1); border: 1px solid var(--line); border-radius: var(--r-in, 4px); font: var(--fs-xs) var(--sans); color: var(--muted); }
+.n1chat-tab-tag { margin-left: var(--sp-1); padding: 0 var(--sp-1); border: 1px solid var(--line); border-radius: var(--r-xs); font: var(--fs-xs) var(--sans); color: var(--muted); }
 .n1chat-tab-name { padding-bottom: 2px; border-bottom: 2px solid transparent; transition: border-color var(--t-hover, .2s) ease; }
 .n1chat-tab:hover .n1chat-tab-name { border-bottom-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .n1chat-tab[aria-selected="true"] .n1chat-tab-name { border-bottom-color: var(--accent); }
 .n1chat-launch.n1chat-only-mark .n1chat-label { display: none; }
-.n1chat-badge { min-width: 18px; height: 18px; padding: 0 var(--sp-1); margin-left: var(--sp-1); border-radius: var(--r-pill, 99px); background: var(--accent); color: var(--accent-ink); font: 700 var(--fs-xs) var(--mono); display: inline-grid; place-items: center; }
+.n1chat-badge { min-width: 18px; height: 18px; padding: 0 var(--sp-1); margin-left: var(--sp-1); border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 700 var(--fs-xs) var(--mono); display: inline-grid; place-items: center; }
 .n1chat-launch .n1chat-badge-launch { position: absolute; top: -6px; right: -6px; margin: 0; }
 .n1chat-extra { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 /* The launcher names both when it has a second tab, so its label is wider (a phone keeps the round mark, as above) */

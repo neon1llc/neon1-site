@@ -13,7 +13,7 @@
 body.kc { background: var(--page); }
 .kc-page { background: var(--paper); min-height: 100vh; }
 .kc main { padding-top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); }
-.kc :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+.kc :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: var(--r-xs); }
 /* The dark parts of a knowledge page (the phone menu, the band, and the dark bar) take the neon ring */
 .kc .menu :focus-visible, .kc .n1-bar:not(.light) :focus-visible { outline-color: var(--neon); }
 .kc .kc-band :focus-visible { outline-color: #fff; }
@@ -44,7 +44,7 @@ body.kc { background: var(--page); }
 /* Search, shown once the script runs */
 .kc-search { margin-top: var(--sp-5); max-width: 35rem; }
 .kc-search label { display: block; margin-bottom: var(--sp-2); font: var(--fs-xs) var(--mono); letter-spacing: .06em; color: var(--band-soft); }
-.kc-search input { width: 100%; min-height: 48px; padding: 0 var(--sp-4); border-radius: 8px; border: 1px solid rgba(255, 255, 255, .55);
+.kc-search input { width: 100%; min-height: 48px; padding: 0 var(--sp-4); border-radius: var(--r-md); border: 1px solid rgba(255, 255, 255, .55);
   background: #fff; color: #12241a; font: var(--fs-base) var(--sans); }
 .kc-search input::placeholder { color: #5f7567; }
 .kc-search input:focus { outline: none; border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); }
@@ -61,7 +61,7 @@ body.kc { background: var(--page); }
  * as the document pages' index does, and its contents move to the content column's own edges (--bar-pad) */
 .kc-shelves { --kc-pad: var(--sp-5); --bar-pad: var(--sp-4); position: sticky; top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); z-index: 3; height: 46px; margin-top: var(--sp-7); background: var(--page); }
 .kc-shelves-in { position: relative; max-width: 65rem; height: 100%; margin: 0 auto; padding: 0 var(--sp-5); box-sizing: border-box; }
-.kc-shelves-fold { --fold-arrow: var(--brand); position: absolute; top: 0; left: var(--kc-pad); right: var(--kc-pad); border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+.kc-shelves-fold { --fold-arrow: var(--brand); position: absolute; top: 0; left: var(--kc-pad); right: var(--kc-pad); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
   transition: left .34s cubic-bezier(.28,.11,.32,1), right .34s cubic-bezier(.28,.11,.32,1), top .34s cubic-bezier(.28,.11,.32,1), border-radius .34s cubic-bezier(.28,.11,.32,1), box-shadow .34s cubic-bezier(.28,.11,.32,1), background-color .34s, border-color .34s; }
 .kc-shelves-fold[open] { box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
 .kc-shelves.is-stuck { --bar-pad: calc((100vw - min(100vw, 65rem)) / 2 + var(--kc-pad)); }
@@ -113,7 +113,7 @@ body.kc { background: var(--page); }
 /* Developer standards: a closed fold at the end of their shelf, opened by a click or a search */
 .kc-fold { margin-top: var(--sp-4); }
 .kc-fold[hidden] { display: none; }
-.kc-fold > summary { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font: 500 var(--fs-ui) var(--mono); color: var(--brand); list-style: none; }
+.kc-fold > summary { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); cursor: pointer; font: 500 var(--fs-ui) var(--mono); color: var(--brand); list-style: none; }
 .kc-fold > summary::-webkit-details-marker { display: none; }
 .kc-fold > summary { --turn-shift: .105em; }
 .kc-fold > summary span { color: var(--muted); }
@@ -134,11 +134,11 @@ body.kc { background: var(--page); }
 .kc-all { display: none; }
 @media (max-width: 640px) {
   .kc-js .kc-shelf:not(.unfolded) .kc-cards > li:nth-child(n + 4) { display: none; }
-  .kc-js .kc-all:not([hidden]) { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--sp-3); padding: 0 var(--sp-4); border: 1px solid var(--line); border-radius: 99px; background: transparent; color: var(--accent); font: 600 var(--fs-sm) var(--mono); cursor: pointer; }
+  .kc-js .kc-all:not([hidden]) { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--sp-3); padding: 0 var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent; color: var(--accent); font: 600 var(--fs-sm) var(--mono); cursor: pointer; }
   .kc-js .kc-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
 .kc-card[hidden] { display: none; }
-.kc-card a, .kc-next a { display: flex; flex-direction: column; gap: var(--sp-1); height: 100%; padding: var(--sp-4) var(--sp-4) var(--sp-4); border-radius: 10px;
+.kc-card a, .kc-next a { display: flex; flex-direction: column; gap: var(--sp-1); height: 100%; padding: var(--sp-4) var(--sp-4) var(--sp-4); border-radius: var(--r-md);
   background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
 .kc-card a, .kc-next a { box-shadow: var(--lift-1); }
 .kc-card a:hover, .kc-next a:hover { border-color: rgb(var(--brand-rgb) / .45); box-shadow: var(--lift-2); transform: translateY(-1px); }
@@ -146,7 +146,7 @@ body.kc { background: var(--page); }
 .kc-card-summary { font-size: var(--fs-ui); line-height: 1.5; color: var(--muted); }
 .kc-kicker { font: 600 var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mark); }
 .kc-tags { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: auto; padding-top: var(--sp-1); }
-.kc-tags span { padding: var(--sp-0) var(--sp-2); border-radius: 4px; background: rgb(var(--brand-rgb) / .1); font: var(--fs-xs) var(--mono); color: var(--brand); }
+.kc-tags span { padding: var(--sp-0) var(--sp-2); border-radius: var(--r-xs); background: rgb(var(--brand-rgb) / .1); font: var(--fs-xs) var(--mono); color: var(--brand); }
 /* A Read next card says why to open it: the document's first sentence, three lines at most */
 .kc-next .kc-card-summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .kc-card a, .kc-next a { transition: none; } .kc-card a:hover, .kc-next a:hover { transform: none; } }
@@ -155,18 +155,18 @@ body.kc { background: var(--page); }
 .kc-doc { max-width: 48.75rem; margin: 0 auto; padding: var(--sp-6) var(--sp-5) var(--sp-7); }
 .kc-crumbs { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-4); font: var(--fs-sm) var(--mono); color: var(--muted); }
 .kc-crumbs a { color: var(--muted); text-decoration: none; } .kc-crumbs a:hover { color: var(--brand); text-decoration: underline; }
-.kc-flag { display: inline-block; margin: 0 0 var(--sp-3); padding: var(--sp-0) var(--sp-2); border-radius: 4px; background: var(--kc-flag-bg); color: var(--kc-flag-ink);
+.kc-flag { display: inline-block; margin: 0 0 var(--sp-3); padding: var(--sp-0) var(--sp-2); border-radius: var(--r-xs); background: var(--kc-flag-bg); color: var(--kc-flag-ink);
   font: 600 var(--fs-xs) var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .kc-doc-head h1 { margin: 0 0 var(--sp-3); font: 700 clamp(28px, 4vw, 40px)/1.15 var(--sans); color: var(--deep); letter-spacing: -.01em; }
 .kc-doc-head .case-fig { margin: 0 0 var(--sp-5); }
 .kc-summary { margin: 0 0 var(--sp-4); font-size: var(--fs-lg); color: var(--muted); }
-.kc-facts { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border-left: 3px solid var(--glow); background: rgb(var(--brand-rgb) / .1); border-radius: 0 6px 6px 0; }
+.kc-facts { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border-left: 3px solid var(--glow); background: rgb(var(--brand-rgb) / .1); border-radius: 0 var(--r-md) var(--r-md) 0; }
 .kc-facts div { display: flex; flex-direction: column; }
 .kc-facts dt { font: 600 var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); }
 .kc-facts dd { margin: 0; font-size: var(--fs-ui); color: var(--ink); }
 /* The short version: a light panel with a thin green outline, like 1NEON's Next step, so "read this first" looks
    the same on the site and in the portal. The label matches the facts' labels */
-.kc-short { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4) var(--sp-4); border: 1px solid var(--brand); border-radius: 8px; background: rgb(var(--brand-rgb) / .03); }
+.kc-short { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4) var(--sp-4); border: 1px solid var(--brand); border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .03); }
 .kc-short h2 { margin: 0 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mark); }
 .kc-short ul { margin: 0; padding-left: var(--sp-4); font-size: var(--fs-base); line-height: 1.55; color: var(--ink); }
 .kc-short li + li { margin-top: var(--sp-1); }
@@ -187,7 +187,7 @@ body.kc { background: var(--page); }
 .kc-toc a:hover { color: var(--brand); }
 .kc-toc-title { margin: 0 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mark); }
 .kc-toc-side { display: none; }
-.kc-toc-fold { margin-top: var(--sp-4); border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.kc-toc-fold { margin-top: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
 .kc-toc-fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 var(--sp-3); cursor: pointer; list-style: none;
   font: 600 var(--fs-ui) var(--sans); color: var(--brand); }
 .kc-toc-fold > summary::-webkit-details-marker { display: none; }
@@ -253,9 +253,9 @@ body.kc { background: var(--page); }
 .kc-text strong { color: var(--deep); }
 .kc-text ul, .kc-text ol { margin: 0 0 var(--sp-4); padding-left: var(--sp-5); }
 .kc-text li { margin: var(--sp-1) 0; }
-.kc-text code { padding: var(--sp-0) var(--sp-1); border-radius: 4px; background: rgb(var(--brand-rgb) / .1); font: var(--fs-ui) var(--mono); }
+.kc-text code { padding: var(--sp-0) var(--sp-1); border-radius: var(--r-xs); background: rgb(var(--brand-rgb) / .1); font: var(--fs-ui) var(--mono); }
 /* Code blocks scroll inside themselves, so a long command never widens a phone's page */
-.kc-text pre { margin: var(--sp-3) 0 var(--sp-4); padding: var(--sp-3) var(--sp-3); overflow-x: auto; border-radius: 8px; background: rgb(var(--brand-rgb) / .06); font: var(--fs-sm)/1.5 var(--mono); }
+.kc-text pre { margin: var(--sp-3) 0 var(--sp-4); padding: var(--sp-3) var(--sp-3); overflow-x: auto; border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .06); font: var(--fs-sm)/1.5 var(--mono); }
 .kc-text pre code { padding: 0; background: none; font: inherit; }
 .kc-text blockquote { margin: var(--sp-4) 0; padding: var(--sp-1) 0 var(--sp-1) var(--sp-4); border-left: 3px solid var(--glow); color: var(--muted); }
 .kc-text hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-5) 0; }
@@ -282,7 +282,7 @@ body.kc { background: var(--page); }
   .kc-text table:has(td[data-label]) :is(tr, td) { display: block; }
   .kc-text table:has(td[data-label]) tbody { display: grid; gap: var(--sp-3); }
   .kc-text table:has(td[data-label]) thead, .kc-text td[data-plain]::before { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .kc-text table:has(td[data-label]) tbody tr { padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--glass-r); background: var(--panel); line-height: 1.5; }
+  .kc-text table:has(td[data-label]) tbody tr { padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); line-height: 1.5; }
   .kc-text table:has(td[data-label]) tbody tr:nth-child(n) td { min-width: 0; padding: 0; border: 0; background: none; }
   .kc-text table:has(td[data-label]) td:first-child { font: 650 var(--fs-base)/1.3 var(--sans); color: var(--ink); }
   /* Links in a title are its examples, so they stay lighter than the name */
@@ -311,7 +311,7 @@ body.kc { background: var(--page); }
 .kc-text li.task input:not(.kc-sheet input) { position: absolute; left: 0; top: calc((1lh - 16px) / 2); font: inherit; }
 
 /* Callouts */
-.kc-text .callout { margin: var(--sp-4) 0; padding: var(--sp-3) var(--sp-4); border: 1px solid rgb(var(--brand-rgb) / .45); border-left-width: 4px; border-radius: 6px; background: rgb(var(--brand-rgb) / .06); }
+.kc-text .callout { margin: var(--sp-4) 0; padding: var(--sp-3) var(--sp-4); border: 1px solid rgb(var(--brand-rgb) / .45); border-left-width: 4px; border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .06); }
 .kc-text .callout > :last-child { margin-bottom: 0; }
 .kc-text .callout-title { margin: 0 0 var(--sp-1); font: 600 var(--fs-xs) var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
 .kc-text .callout.warning { border-color: var(--kc-warn-line); background: var(--kc-warn-bg); }
@@ -333,7 +333,7 @@ body.kc { background: var(--page); }
 .kc-share ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .kc-share li[hidden] { display: none; }
 .kc-share a, .kc-share button { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-3); border: 1px solid rgb(var(--brand-rgb) / .35);
-  border-radius: 4px; background: var(--surface); color: var(--brand); font: 600 var(--fs-ui) var(--sans); text-decoration: none; cursor: pointer; }
+  border-radius: var(--r-xs); background: var(--surface); color: var(--brand); font: 600 var(--fs-ui) var(--sans); text-decoration: none; cursor: pointer; }
 .kc-share a:hover, .kc-share button:hover { border-color: var(--brand); color: var(--brand); }
 .kc-share a:focus-visible, .kc-share button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .kc-share .kc-share-copy svg { margin-left: -2px; } /* side bearings */
@@ -372,7 +372,7 @@ body.kc { background: var(--page); }
 .kc-paths { max-width: 65rem; margin: 0 auto; padding: var(--sp-6) var(--sp-5) 0; }
 .kc-paths h2 { margin: 0 0 var(--sp-3); font: 700 var(--fs-xl) var(--sans); color: var(--brand); }
 .kc-path-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-.kc-path { padding: var(--sp-4); border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.kc-path { padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
 .kc-path h3 { margin: 0 0 var(--sp-1); font: 650 var(--fs-base)/1.3 var(--sans); color: var(--deep); }
 .kc-path p { margin: 0 0 var(--sp-2); font-size: var(--fs-ui); line-height: 1.5; color: var(--muted); }
 .kc-path ul { margin: 0; padding-left: var(--sp-4); font-size: var(--fs-md); line-height: 1.5; }
@@ -388,14 +388,14 @@ body.kc { background: var(--page); }
 /* Suggestions above weak results: one gap between them, not two sections' worth */
 .kc-none:not([hidden]):has(+ .kc-found:not([hidden])) { padding-bottom: var(--sp-2); }
 .kc-rgroup-title { margin: 0 0 var(--sp-3); font: var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.kc-hit a { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-4) var(--sp-4); border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+.kc-hit a { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-4) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
   text-decoration: none; color: inherit; }
 .kc-hit a:hover { border-color: rgb(var(--brand-rgb) / .45); }
 .kc-hit-where { font: var(--fs-xs) var(--mono); letter-spacing: .04em; color: var(--mark); }
-.kc-hit mark { background: rgba(0, 184, 79, .22); color: inherit; border-radius: 2px; }
+.kc-hit mark { background: rgba(0, 184, 79, .22); color: inherit; border-radius: var(--r-xs); }
 .kc-none h2 { margin: 0 0 var(--sp-2); font: 700 var(--fs-xl) var(--sans); color: var(--brand); }
 .kc-none ul { display: flex; flex-wrap: wrap; gap: var(--sp-2); list-style: none; margin: var(--sp-3) 0; padding: 0; }
-.kc-none li a { display: inline-block; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: 999px; color: var(--brand); text-decoration: none; }
+.kc-none li a { display: inline-block; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--brand); text-decoration: none; }
 .kc-none a { color: var(--brand); }
 .kc-found[hidden], .kc-none[hidden], #kc-browse[hidden] { display: none; }
 /* Search results, the no-match note, and the catalog ease in as they swap */
@@ -404,7 +404,7 @@ body.kc { background: var(--page); }
 /* --- Diagrams (drawn by neon1-corpus tools/diagrams.mjs): a white card that scrolls sideways on narrow
    screens rather than shrinking labels past reading, with the Mermaid source folded beneath --- */
 .diagram { margin: var(--sp-5) 0; }
-.diagram-scroll { overflow-x: auto; padding: var(--sp-3); border: 1px solid var(--line); border-radius: 10px; background: var(--kc-diagram-bg); }
+.diagram-scroll { overflow-x: auto; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--kc-diagram-bg); }
 :root[data-site-theme="matrix"] .diagram-scroll { border-color: transparent; }
 .diagram-scroll img { display: block; max-width: none; height: auto; margin: 0 auto; }
 /* Wide screens fit the drawing to the column; narrower ones keep it readable (up to 820px wide) and scroll */
@@ -443,9 +443,9 @@ body.kc { background: var(--page); }
 /* ---- How far the reader is, in the section index's own marks (shared/page-index.js): the side list's line is one part per
    section, each filling as it is read, with the rings under it; the stuck bar carries the same parts along its foot ---- */
 .kc-toc-side li { position: relative; padding-left: var(--sp-4); }
-.kc-toc-side li::before, .kc-toc-side li::after { content: ""; position: absolute; left: 0; top: 1px; bottom: 1px; width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 35%, transparent); }
+.kc-toc-side li::before, .kc-toc-side li::after { content: ""; position: absolute; left: 0; top: 1px; bottom: 1px; width: 2px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--muted) 35%, transparent); }
 .kc-index-side .kc-part { position: relative; padding-left: var(--sp-4); }
-.kc-index-side .kc-part::before, .kc-index-side .kc-part::after { content: ""; position: absolute; left: 0; top: 1px; bottom: 1px; width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 35%, transparent); }
+.kc-index-side .kc-part::before, .kc-index-side .kc-part::after { content: ""; position: absolute; left: 0; top: 1px; bottom: 1px; width: 2px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--muted) 35%, transparent); }
 .kc-index-side .kc-part::after { background: var(--accent, var(--brand)); transform: scaleY(var(--p, 0)); transform-origin: top; }
 .kc-toc-side li::after { background: var(--accent, var(--brand)); transform: scaleY(var(--p, 0)); transform-origin: top; }
 .kc-toc-side > .pi-rings, .kc-index-side > .pi-rings { display: block; margin: var(--sp-3) 0 0; }
@@ -499,7 +499,7 @@ body.kc { background: var(--page); }
 .kc-text .kc-timeline li:has(.kc-tl-what strong)::after { left: calc(var(--tl-x) - 7px); top: 4px; width: 13px; height: 13px; }
 /* An entry a mark of the strip points at is the one lit; it clears the bar when it is jumped to */
 .kc-text .kc-timeline li { scroll-margin-top: calc(var(--chrome-h, 64px) + var(--sp-4)); }
-.kc-text .kc-timeline li:target .kc-tl-what { margin-inline: calc(var(--sp-2) * -1); padding: var(--sp-1) var(--sp-2); border-radius: 4px; background: rgb(var(--brand-rgb) / .12); }
+.kc-text .kc-timeline li:target .kc-tl-what { margin-inline: calc(var(--sp-2) * -1); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-xs); background: rgb(var(--brand-rgb) / .12); }
 
 /* ---- Saga's strip of months (scripts/saga-strip.mjs) ----
    The drawing is scaled with its svg, so its words (the label and the years) are HTML rows laid out on the same shares: a gap svg's width
@@ -527,7 +527,7 @@ body.kc { background: var(--page); }
 
 /* About neon1's photo, under the summary: one fixed square, the frame of the site's other pictures */
 .kc-portrait { margin: var(--sp-5) 0; }
-.kc-portrait img { display: block; width: 154px; height: 154px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+.kc-portrait img { display: block; width: 154px; height: 154px; object-fit: cover; border-radius: var(--r-lg); border: 1px solid var(--line); }
 /* At 400% zoom or with wider text spacing, long words and file names wrap instead of pushing the page sideways */
 @media (max-width: 400px) {
   .kc-text :is(td, th, code) { overflow-wrap: anywhere; }

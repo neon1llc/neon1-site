@@ -149,7 +149,7 @@ body { transition: background-color .4s; }
    (a.ext) is never underlined and moves its arrow instead. This holds in every look and mode, so nothing below restates it per theme */
 a { color: var(--glow); text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
-:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; border-radius: var(--r-md); }
 /* Focus rings take the color that reads on the surface they sit on: brand green on the light bar and the
  * white case panel, neon on the dark menu (and the bar while the menu is open over a light page) */
 .n1-bar.light :focus-visible, .case-panel :focus-visible { outline-color: var(--brand); }
@@ -159,19 +159,19 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* Skip link: hidden above the bar until it gets keyboard focus */
-.skip { position: fixed; left: 12px; top: calc(-1 * var(--chrome-h, 64px)); z-index: 30; padding: var(--sp-3) var(--sp-4); border-radius: 4px;
+.skip { position: fixed; left: 12px; top: calc(-1 * var(--chrome-h, 64px)); z-index: 30; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-xs);
   font: 500 var(--fs-ui) var(--mono); color: var(--void); background: var(--neon); text-decoration: none; }
 .skip:focus { top: 12px; }
 
 /* ---- Buttons: one system, 44px tall with small corners (primary, ghost, and the round chip) ---- */
-.btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-5); border: 1px solid var(--glow); border-radius: 4px;
+.btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-5); border: 1px solid var(--glow); border-radius: var(--r-xs);
   font: 500 var(--fs-ui) var(--mono); letter-spacing: .02em; text-decoration: none; cursor: pointer; transition: box-shadow .25s, background .25s, color .25s; }
 .btn-primary { background: var(--deep); border-color: var(--deep); color: #00FF41; }
 .btn-primary:hover { box-shadow: 0 0 30px rgb(var(--glow-rgb) / .5); }
 .btn-ghost { background: transparent; color: var(--neon); border-color: var(--neon); }
 .btn-ghost:hover { background: rgb(var(--glow-rgb) / .08); }
 .chip { font: var(--fs-xs) var(--mono); color: var(--muted); background: var(--panel); border: 1px solid var(--line);
-  border-radius: 99px; padding: 6px 12px; cursor: pointer; }
+  border-radius: var(--r-pill); padding: 6px 12px; cursor: pointer; }
 .chip:hover, .chip[aria-pressed="true"] { color: var(--glow); border-color: rgb(var(--glow-rgb) / .45); }
 /* A square arrow chip: the previous and next of the case cards and the 1NEON screens, and the tour's back-to-top */
 .chip.arrow { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: var(--sp-2) 0; font-size: var(--fs-md); text-decoration: none; }
@@ -191,13 +191,13 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .links a:not(.btn):hover { color: var(--neon); }
 .links a:not(.btn) { transition: color var(--menu-t-row, .18s) var(--ease); }
 @media (prefers-reduced-motion: reduce) { .links a:not(.btn), .menu a { transition: none; } }
-.links .btn { min-height: 36px; padding: var(--sp-2) var(--sp-4); margin-left: var(--sp-2); font-size: var(--fs-sm); border-radius: var(--glass-r); }
+.links .btn { min-height: 36px; padding: var(--sp-2) var(--sp-4); margin-left: var(--sp-2); font-size: var(--fs-sm); border-radius: var(--r-md); }
 /* 1NEON: quieter than book a call, with the portal's rings */
 .links .portal { color: var(--neon); border-color: var(--line); background: transparent; }
 .links .portal:hover { border-color: var(--neon); background: rgb(var(--glow-rgb) / .08); }
 .links .portal svg { width: 14px; height: 14px; margin-left: -1px; } /* the rings' side bearing, so both insets match */
 /* Over the rain: clear glass, so the rain's lens shows through every item in the bar */
-.n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a, .n1-bar:not(.light) .menu-btn { border-radius: var(--glass-r); background: transparent; box-shadow: none; }
+.n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a, .n1-bar:not(.light) .menu-btn { border-radius: var(--r-md); background: transparent; box-shadow: none; }
 .n1-bar:not(.light) .links .portal:hover { background: rgb(var(--glow-rgb) / .08); }
 /* The bar itself is the glass pane (js/page.js), so its lower edge gets the same thin line the light bar has, and a light dark tint keeps the links readable over the magnified rain */
 .n1-bar:not(.light) { box-shadow: 0 1px 0 rgb(var(--neon-rgb) / .14); background: rgb(var(--void-rgb) / .4); }
@@ -221,7 +221,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
    so the links never jump as the bar turns light. Without JavaScript it is hidden, since it could do nothing. */
 /* The mode switch scales with the controls setting like the logo: --sw-h is its height, every other measure a proportion of it */
 .theme-sw { --sw-h: round(calc(28px * var(--view-k, 1) * var(--ctl-user, 1)), 2px); --sw-w: calc(var(--sw-h) * 13 / 7); --sw-pad: calc(var(--sw-h) / 14);
-  display: inline-block; position: relative; flex: none; width: var(--sw-w); height: var(--sw-h); margin-left: 12px; padding: 0; border-radius: 99px; cursor: pointer;
+  display: inline-block; position: relative; flex: none; width: var(--sw-w); height: var(--sw-h); margin-left: 12px; padding: 0; border-radius: var(--r-pill); cursor: pointer;
   background: var(--surface); border: 1px solid var(--ctl-line); color: var(--muted-ink);
   transition: opacity var(--t-base) var(--ease), visibility var(--t-base), border-color var(--t-fast) var(--ease); }
 /* Both pictures sit on the track, centered in each half */
@@ -246,7 +246,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 @media (forced-colors: active) { .theme-knob { border: 1px solid ButtonText; } .theme-sw svg { color: ButtonText; opacity: 1; } }
 
 /* ---- Phone menu: below the width the links need, they fold into a full-screen menu ---- */
-.menu-btn { margin-left: auto; display: none; border-radius: var(--glass-r); min-height: var(--ctl-h-sm); font-size: round(calc(var(--fs-sm) * var(--ctl-user, 1)), 1px); }
+.menu-btn { margin-left: auto; display: none; border-radius: var(--r-md); min-height: var(--ctl-h-sm); font-size: round(calc(var(--fs-sm) * var(--ctl-user, 1)), 1px); }
 /* On the light bar the menu button, the theme switch, and 1NEON share one surface and one thin theme-green border */
 .n1-bar.light .menu-btn { color: var(--brand); background: var(--surface); border-color: var(--ctl-line); }
 /* All three answer a pointer the same way: the border deepens to the brand green while the pointer is over them. Only
@@ -284,7 +284,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 :root { --menu-ease: var(--ease-open); --menu-t: .4s; --menu-t-out: .25s; --menu-step: 45ms; --menu-step-out: 20ms; --menu-open: 800ms; --menu-close: 440ms; --menu-rm: 120ms; --menu-scrim: .25s; --menu-scrim-out: .25s; --menu-scrim-delay: 0s; }
 .menu::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgb(var(--page-rgb) / .94); }
 .menu ul { list-style: none; margin: 0 0 auto auto; padding: 0; display: grid; gap: var(--sp-2); inline-size: min(440px, 100%); }
-.menu li { transform-origin: top right; background: linear-gradient(to bottom, var(--card-top), var(--card-bottom)); border: 1px solid rgb(var(--brand-rgb) / .28); border-radius: var(--glass-r); box-shadow: var(--lift-deep); }
+.menu li { transform-origin: top right; background: linear-gradient(to bottom, var(--card-top), var(--card-bottom)); border: 1px solid rgb(var(--brand-rgb) / .28); border-radius: var(--r-md); box-shadow: var(--lift-deep); }
 .menu li:has(> a:is(:hover, :focus-visible)) { border-color: var(--brand); }
 .menu li:nth-child(1) { --i: 1; } .menu li:nth-child(2) { --i: 2; } .menu li:nth-child(3) { --i: 3; } .menu li:nth-child(4) { --i: 4; } .menu li:nth-child(5) { --i: 5; }
 .menu li:nth-child(6) { --i: 6; } .menu li:nth-child(7) { --i: 7; } .menu li:nth-child(8) { --i: 8; } .menu li:nth-child(9) { --i: 9; }
@@ -447,9 +447,9 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
   .fig-row + .fig-row { margin-top: var(--sp-2); }
   .fig-track { align-items: flex-start; }
 }
-.fig-bar { display: block; flex: none; height: var(--fig-bar); min-width: 3px; border-radius: 2px; background: rgb(var(--ink-rgb) / .22); }
+.fig-bar { display: block; flex: none; height: var(--fig-bar); min-width: 3px; border-radius: var(--r-xs); background: rgb(var(--ink-rgb) / .22); }
 .fig-row.is-after .fig-bar { background: var(--brand); }
-.fig-block { flex: 1 1 0; min-width: 0; display: grid; place-items: center; box-sizing: border-box; height: var(--fig-block); padding: 0 var(--sp-1); border: 1px solid rgb(var(--ink-rgb) / .45); border-radius: 4px;
+.fig-block { flex: 1 1 0; min-width: 0; display: grid; place-items: center; box-sizing: border-box; height: var(--fig-block); padding: 0 var(--sp-1); border: 1px solid rgb(var(--ink-rgb) / .45); border-radius: var(--r-xs);
   font-size: var(--fs-xs); line-height: 1; color: var(--muted); text-align: center; white-space: nowrap; }
 .fig-row.is-after .fig-block { border-color: var(--brand); background: rgb(var(--brand-rgb) / .1); color: var(--ink); }
 /* The first time a figure is seen, the before bar fills and then the after bar. js/case-fig.js marks a figure data-fig when it takes charge and "in" when
@@ -463,7 +463,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* A ring around the after blocks says they are one place now (the corpus's figure_link), and a dashed line leads from it to a word. The ring is as tall as a block, so its blocks are shorter */
 .fig-ring { position: relative; flex: 1 1 0; min-width: 0; display: flex; gap: var(--sp-1); box-sizing: border-box; height: var(--fig-block); padding: 4px; }
 .fig-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--brand); stroke-width: 1.5; pointer-events: none; }
-.fig-row.is-after .fig-ring .fig-block { height: 100%; border-color: transparent; border-radius: 99px; background: rgb(var(--brand-rgb) / .14); }
+.fig-row.is-after .fig-ring .fig-block { height: 100%; border-color: transparent; border-radius: var(--r-pill); background: rgb(var(--brand-rgb) / .14); }
 .fig-link { flex: none; display: flex; align-items: center; height: var(--fig-block); margin-left: calc(-1 * var(--sp-1)); font-size: var(--fs-xs); line-height: 1; color: var(--ink); white-space: nowrap; }
 .fig-link::before { content: ""; width: var(--sp-5); margin-right: var(--sp-1); border-top: 1.5px dashed var(--brand); }
 /* Until its turn, the after row of a figure that merges or gathers waits empty; js/case-fig.js plays it and leaves it as it stands. With less motion nothing waits */
@@ -478,7 +478,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .case-fig[data-merge] .is-after .fig-track { position: relative; }
 .fig-stage { position: absolute; inset: 0 0 auto; height: var(--fig-block); visibility: hidden; font-size: var(--fs-xs); line-height: 1; color: var(--ink); white-space: nowrap; }
 .fig-stage.on { visibility: visible; }
-.fig-cell, .fig-shell { position: absolute; top: 0; box-sizing: border-box; height: 100%; border: 1px solid var(--brand); border-radius: 4px; background: rgb(var(--brand-rgb) / .1); }
+.fig-cell, .fig-shell { position: absolute; top: 0; box-sizing: border-box; height: 100%; border: 1px solid var(--brand); border-radius: var(--r-xs); background: rgb(var(--brand-rgb) / .1); }
 .fig-shell { inset-inline: 0; }
 .fig-line { position: absolute; inset: 0; width: max-content; margin-inline: auto; display: flex; align-items: center; gap: .45em; }
 .fig-word { display: block; }

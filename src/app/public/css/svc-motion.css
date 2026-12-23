@@ -27,7 +27,7 @@
     transition: --fade var(--t-base) var(--ease), margin-top var(--t-base) var(--ease); }
   .svc-grid[data-svc-live="list"] + .svc-turn-row { --fade: 0px; margin-top: var(--sp-4); }
   .svc-turn { display: grid; place-items: center; box-sizing: border-box; inline-size: var(--shutter-w, 100%); margin-inline: var(--shutter-x, 0px) 0; min-block-size: var(--sp-7); padding: 0; margin-block: 0; font-size: var(--fs-md); color: var(--brand);
-    background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: 6px; box-shadow: var(--lift-1); cursor: pointer; transition: border-color .2s; }
+    background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: var(--r-md); box-shadow: var(--lift-1); cursor: pointer; transition: border-color .2s; }
   /* Its width is the drawn width of the card turned in above it (--shutter-w, measured by js/svc-motion.js) while they are a wheel, a card's whole width in the list;
      it also takes that card's offset (--shutter-x), since the drum leans the card; it eases between them over the belt's run on the belt's ease, as wide as the first card is far down the line */
   .svc-turn-row[data-wide] .svc-turn { inline-size: 100%; margin-inline-start: 0; }

@@ -1,0 +1,7 @@
+{
+ "src/app/public/shared/ui/settings.js|13px": 1,
+ "src/app/public/shared/ui/settings.js|1px": 1,
+ "src/app/public/shared/ui/settings.js|2px": 2,
+ "src/app/public/shared/ui/settings.js|3px": 2,
+ "src/app/public/shared/ui/settings.js|calc(var(--glass-r, 8px) - 3px)": 1
+}
