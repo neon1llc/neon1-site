@@ -272,6 +272,9 @@ test("plain questions put the page that answers them first", { skip: !existsSync
   // A question in an FAQ is its own result, linked to the answer
   const hit = search(prepared, "passkey").results[0]
   assert.match(hit.url, /^\/knowledge\/faq\/1neon-help\/#.*passkey/)
+  // A question typed whole links to its own answer, not to another section that repeats "what" more often
+  assert.match(search(prepared, "What's a passkey?").results[0].url, /^\/knowledge\/faq\/1neon-help\/#.*passkey/)
+  assert.match(search(prepared, "What if a quick fix turns out bigger?").results[0].url, /#what-if-a-quick-fix-turns-out-bigger/)
 })
 
 test("a printed label and its blank are wrapped as one unit", () => {
