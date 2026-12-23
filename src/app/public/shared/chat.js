@@ -615,7 +615,9 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (who === "you") msg.textContent = text;
     else render(msg, text);
     log.append(msg);
+    // Your own message and a short answer end at the bottom; a long answer opens at its first line
     log.scrollTop = log.scrollHeight;
+    if (who !== "you" && msg.offsetHeight > log.clientHeight) log.scrollTop += msg.getBoundingClientRect().top - log.getBoundingClientRect().top - 8;
     return msg;
   }
 
