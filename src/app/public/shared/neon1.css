@@ -232,7 +232,7 @@
 /* Glitch: two offset copies of a word, neon and white, torn into slices in short bursts, as if the
    signal dropped; the word itself stays put and readable. Still under reduced motion */
 .glitch { position: relative; display: inline-block; }
-.glitch::before, .glitch::after { content: attr(data-text); position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.glitch::before, .glitch::after { content: attr(data-text); content: attr(data-text) / ""; /* the copies are for the eye: assistive tech reads 404 once */ position: absolute; inset: 0; pointer-events: none; opacity: 0; }
 .glitch::before { color: var(--neon); text-shadow: -2px 0 rgb(var(--neon-rgb) / .7); animation: n1-tear-a 3.2s steps(1) infinite; }
 .glitch::after { color: #e9ffee; text-shadow: 2px 0 rgba(233, 255, 238, .6); animation: n1-tear-b 3.2s steps(1) infinite; }
 @keyframes n1-tear-a {
