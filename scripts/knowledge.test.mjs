@@ -237,6 +237,43 @@ test("the listed queries return documents from the built corpus", { skip: !exist
   }
 })
 
+// Plain questions a reader asks, with the pages that answer each. The first result must be one of them (a later
+// position for the hours questions: the 1NEON help also has a hours-worked question). Written 2026-12-23 from a run
+// of 40 questions that missed; a miss here is a ranking change to look at, not always a fault
+const ASKED = {
+  passkey: ["faq/1neon-help"], "sign in code": ["faq/1neon-help"], "didn't get the code": ["faq/1neon-help"],
+  "free account": ["guides/free-accounts"], "free accounts": ["guides/free-accounts"],
+  "who is neon1": ["company/about"], "about neon1": ["company/about"],
+  "AI policy": ["policies/ai-use"], "ai use": ["policies/ai-use"],
+  "proposal template": ["templates/proposal"], proposal: ["templates/proposal", "engagement/pricing", "faq/1neon-help"],
+  "offboarding employee": ["guides/joiners-and-leavers"], onboarding: ["guides/joiners-and-leavers"],
+  "delete my account": ["faq/1neon-help", "policies/privacy", "policies/terms", "guides/free-accounts"],
+  "incident response": ["guides/first-hour"], "what to do after a breach": ["guides/first-hour"],
+  backup: ["guides/backups-you-can-trust"], "cloud bill": ["guides/cloud-bills"], "password manager": ["guides/password-manager-for-family"],
+  BAA: ["guides/do-you-need-a-baa", "templates/business-associate-agreement"], HIPAA: ["guides/do-you-need-a-baa", "templates/business-associate-agreement"],
+  privacy: ["policies/privacy"], cookies: ["policies/cookies"], accessibility: ["policies/accessibility"], terms: ["policies/terms"],
+  "security vulnerability": ["policies/security"], "report a bug": ["engagement/contact", "faq/1neon-help"],
+  "email spoofing": ["guides/email-authentication"], "SPF DKIM DMARC": ["guides/email-authentication"],
+  price: ["engagement/pricing"], "how much does it cost": ["engagement/pricing", "faq/working-with-neon1", "guides/before-you-buy"],
+  "what is 1NEON": ["products/1neon", "faq/1neon-help"], "book a call": ["engagement/contact"],
+}
+const HOURS = ["business hours", "office hours", "hours"]
+test("plain questions put the page that answers them first", { skip: !existsSync(join(realExport, "manifest.json")) }, () => {
+  const site = mkdtempSync(join(tmpdir(), "kc-asked-"))
+  mkdirSync(join(site, "knowledge"), { recursive: true })
+  const src = join(here, "..", "src", "app", "public")
+  writeFileSync(join(site, "index.html"), readFileSync(join(src, "index.html")))
+  writeFileSync(join(site, "sitemap.xml"), readFileSync(join(src, "sitemap.xml")))
+  assert.equal(spawnSync(process.execPath, [join(here, "knowledge.mjs"), "sync", site, realExport]).status, 0)
+  const prepared = prepare(JSON.parse(readFileSync(join(site, "knowledge", "search-index.json"), "utf8")))
+  const at = (q) => search(prepared, q).results.map((r) => r.url.replace("/knowledge/", "").replace(/#.*/, "").replace(/\/$/, ""))
+  for (const [q, ok] of Object.entries(ASKED)) assert.ok(ok.includes(at(q)[0]), `"${q}" should open ${ok.join(" or ")} first, got ${at(q)[0]}`)
+  for (const q of HOURS) assert.ok(at(q).slice(0, 3).includes("engagement/contact"), `"${q}" should show the contact page in its top 3, got ${at(q).slice(0, 3).join(", ")}`)
+  // A question in an FAQ is its own result, linked to the answer
+  const hit = search(prepared, "passkey").results[0]
+  assert.match(hit.url, /^\/knowledge\/faq\/1neon-help\/#.*passkey/)
+})
+
 test("a printed label and its blank are wrapped as one unit", () => {
   const blank = '<span class="blank" role="img" aria-label="blank to fill in"></span>'
   assert.equal(keepFields(`<strong>Date:</strong> ${blank}`), `<span class="field"><strong>Date:</strong> ${blank}</span>`)

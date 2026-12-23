@@ -22,7 +22,7 @@ export const SYNONYMS = [
   ["privacy", "personal information", "personal data", "data policy"],
   ["cookie", "cookies", "tracker", "trackers", "tracking"],
   ["accessibility", "accessible", "wcag", "a11y", "screen reader"],
-  ["incident", "incidents", "outage", "outages", "downtime", "breach"],
+  ["incident", "incidents", "incident response", "outage", "outages", "downtime", "breach", "something goes wrong", "went wrong"],
   ["handover", "hand over", "handoff", "hand off"],
   ["contract", "contracts", "agreement", "agreements"],
   ["network", "networks", "networking", "router", "routers"],
@@ -33,13 +33,19 @@ export const SYNONYMS = [
   ["household", "family", "families"],
   ["open source", "foss"],
   ["pdf", "download", "printable"],
-  ["hours", "availability", "available"],
+  ["hours", "business hours", "office hours", "opening hours", "open hours", "availability", "available"],
   ["remote", "on site", "onsite", "in person"],
   ["soc 2", "soc2"],
+  // Added 2026-12-23 from a run of plain questions that missed the page that answers them
+  ["policy", "policies"],
+  ["about", "who is neon1", "who are you", "founder", "about neon1"],
+  ["free account", "free accounts", "1neon account", "1neon accounts"],
+  ["onboarding", "offboarding", "joiner", "joiners", "leaver", "leavers", "new hire", "new hires", "someone joins", "someone leaves", "employee leaves", "employee leaving"],
+  ["delete", "deletion", "close account", "close my account", "cancel account", "erase"],
 ]
 
 // Words too common to narrow anything, unless the query holds nothing else (see parseQuery)
-const STOP = new Set(["a", "an", "the", "and", "or", "of", "to", "for", "in", "on", "is", "it", "my", "i", "do", "how", "what", "with"])
+const STOP = new Set(["a", "an", "the", "and", "or", "of", "to", "for", "in", "on", "is", "it", "my", "i", "do", "how", "what", "with", "who", "why", "where", "when", "can", "does", "are", "should", "me", "you", "your"])
 
 // Where a match counts most: the title, then a heading, then the summary, then the body. These are the BM25F
 // field weights: a word in the title is worth as much as twenty in the body, before rarity and length are counted
@@ -47,7 +53,7 @@ export const WEIGHTS = { title: 20, heading: 6, summary: 4, body: 1 }
 // BM25's two knobs: k1 says how fast repeats stop adding (a word 3 times is not 3 times as relevant), and b how
 // much a long field is discounted against the average (a short title should not lose to a long page)
 export const K1 = 1.2
-export const LENGTH_B = { title: 0.3, heading: 0.3, summary: 0.5, body: 0.75 }
+export const LENGTH_B = { title: 0.3, heading: 0.05, summary: 0.5, body: 0.75 }
 // Above the catalog's size, so every document a search counts is also listed (AS-10)
 // The most repeats of a word one field can earn credit for, so a long page repeating a word doesn't outrank a
 // title that says it once
@@ -99,6 +105,11 @@ const count = (haystack, phrase) => {
 }
 const words = (haystack) => haystack.trim().split(" ").filter(Boolean).length
 
+// Templates, forms, and examples are what a reader fills in or copies, not usually what a question is after, so
+// they rank a little lower than a guide or an answer with the same match
+const BLANKS = new Set(["Templates", "Forms", "Examples"])
+const BLANK_PRIOR = 0.85
+
 // Normalizes each field once so a search is only string scans, and measures the catalog for BM25: how many
 // documents there are and the average length of each field
 export function prepare(index) {
@@ -108,6 +119,8 @@ export function prepare(index) {
       title: ` ${normalize(d.t)} `,
       heading: ` ${sections.map((s) => s.h.trim()).join(" ")} `,
       summary: ` ${normalize(`${d.s} ${d.sh} ${d.ty}`)} `,
+      // The shelf and type, which name what a page is ("Policies"), so "AI policy" counts as about a policy
+      label: ` ${normalize(`${d.sh} ${d.ty}`)} `,
       body: ` ${sections.map((s) => s.b.trim()).join(" ")} `,
     }
     const length = Object.fromEntries(Object.entries(fields).map(([f, text]) => [f, words(text)]))
@@ -170,9 +183,9 @@ export function search(prepared, query) {
     const total = per.reduce((a, b) => a + b, 0)
     // Whether the document is about the search rather than passing it by: the query words in its title or a
     // heading carry at least half the query's weight (rarity), so a common word such as "does" can't decide it
-    const named = clauses.reduce((sum, c, i) => sum + (c.phrases.some((p) => has(entry.fields.title, p) || has(entry.fields.heading, p)) ? idf[i] : 0), 0)
+    const named = clauses.reduce((sum, c, i) => sum + (c.phrases.some((p) => has(entry.fields.title, p) || has(entry.fields.heading, p) || has(entry.fields.label, p)) ? idf[i] : 0), 0)
     const about = named / ceiling >= 0.5
-    return { entry, per, all: per.every((p) => p > 0), any: per.some((p) => p > 0), about, total, similarity: total / ceiling }
+    return { entry, per, all: per.every((p) => p > 0), any: per.some((p) => p > 0), about, total: total * (BLANKS.has(entry.doc.sh) ? BLANK_PRIOR : 1), similarity: total / ceiling }
   })
   let hits = scored.filter((s) => s.all)
   let relaxed = false
@@ -195,6 +208,9 @@ export function search(prepared, query) {
       snippet: snippet(top.weight ? top.text : h.entry.doc.s, clauses),
     }
   })
+  // The page lists the groups in this order, so the array does too: its first result is the first one shown
+  const rankOf = { strong: 0, partial: 1, weak: 2 }
+  results.sort((x, y) => rankOf[x.strength] - rankOf[y.strength])
   return { clauses, results, relaxed, total: hits.length }
 }
 

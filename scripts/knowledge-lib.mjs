@@ -232,9 +232,17 @@ export function searchIndex(corpus) {
       // document is about, so a Sources section stays out of search
       k: d.sections
         .filter((x) => x.heading !== "Sources")
-        .map((x) => [x.heading ? x.key : "", x.heading || "", htmlToText(x.html)]).filter((x) => x[2] || x[1]),
+        .flatMap((x) => [...subsections(x)]).filter((x) => x[2] || x[1]),
     })),
   }
+}
+
+// A section as search entries: its own text, then each H3 (a question in an FAQ) as an entry with the H3's own anchor,
+// so a result links to the answer and not to the top of a long section
+function* subsections(x) {
+  const parts = x.html.split(/<h3 id="([^"]+)"[^>]*>(.*?)<\/h3>/s)
+  yield [x.heading ? x.key : "", x.heading || "", htmlToText(parts[0])]
+  for (let i = 1; i < parts.length; i += 3) yield [parts[i], htmlToText(parts[i + 1]), htmlToText(parts[i + 2])]
 }
 
 
