@@ -226,7 +226,16 @@
       if (!msg) return;
       const fold = document.getElementById("cfold");
       if (fold && !fold.open) { history.replaceState(history.state, "", "#contact?message=1"); dispatchEvent(new Event("n1:entry")); }
-      setTimeout(place, 450); setTimeout(place, 1100);
+      setTimeout(place, 450);
+      // The fold opens and the page glides under it for a while yet: the field is placed for good once both have come to rest
+      const t0 = performance.now();
+      let last = NaN, still = 0;
+      const settle = () => {
+        still = Math.abs(scrollY - last) < 0.5 && !(fold && fold.style.height) ? still + 1 : 0; last = scrollY;
+        if (still >= 8 || performance.now() - t0 > 4000) { place(); return; }
+        requestAnimationFrame(settle);
+      };
+      setTimeout(settle, 600);
     };
     // The label and the field both sit in the room the keyboard leaves, below the bar: centered there, and again each time the keyboard moves
     const place = () => {
