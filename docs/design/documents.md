@@ -102,7 +102,7 @@ One path from the corpus to paper, with nothing written for any one document:
 
 1. **Corpus Markdown** (neon1-corpus) is the only source of words and structure. Fields, signature blocks, checklists, blanks, callouts, and tables are written in Markdown and its few extensions.
 2. **Printed pages.** `scripts/doc-page.mjs` turns it into one HTML for the document on paper: the letterhead, summary, parts, short version, and body (`.doc` blocks, `.fields`, `.signoff`, `.sign-blocks`, `li.task`, `span.blank`, from `forms-lib.mjs`). `print.css` styles it, and only `print.css`.
-3. **Blank PDFs.** `scripts/knowledge-pdf.mjs` prints that HTML in Chromium, giving tagged PDFs with an outline and a running footer.
+3. **Blank PDFs.** `scripts/knowledge-pdf.mjs` prints that HTML in Chromium, giving tagged PDFs with an outline and a running footer, then `scripts/pdf-ua.mjs` finishes each to PDF/UA-1 (below).
 4. **The page is the document.** A form's or template's Knowledge Center page shows the same HTML as its pages, styled by `knowledge/sheet.css`, which `scripts/sheet-css.mjs` makes from `print.css` (scoped to `.kc-sheet`, in points, with print rules on). `js/sheet.js` cuts it into Letter pages with their footers and scales them to the screen. `js/doc-model.js` reads the body into one schema (TipTap on ProseMirror) that writes the same markup back, so the page being written is styled exactly as it prints. Every page type in `FILLABLE` (forms and templates today) gets this by type, with no code per document. A new kind of block needs its markup in step 2 and one node in the model.
 5. **Filled PDFs.** The page has one action, Download PDF: the browser's own print of those pages, one page to a sheet of paper, no margins of its own, no gaps. There's no preview to switch to, since the page is the document and always takes writing; every field that takes writing carries a light wash on screen (as a PDF form's fields do in Acrobat), the format bar shows while writing, and neither prints. An untouched page downloads as the blank. Examples and Start over (with Undo in place of a confirmation) are quiet buttons beside it. What someone types never leaves their device.
    - **Every form opens the same way:** who or what it is for, then any number or version, then the date, on one row; people follow.
@@ -113,6 +113,25 @@ One path from the corpus to paper, with nothing written for any one document:
 6. **Pagination.** `js/sheet.js` moves a block that would cross the foot of a page to the next one, with its head or the sentence that introduces it; a section that fits on a page starts a new one rather than split when that leaves at most a third of a page (a quarter for an h3 group). Fields, sign-offs, signature blocks, callouts, figures, bar lists, step items, and table rows never split. The letterhead is on page 1 only; the footer carries the document, the slogan, and the edition over the page number (`footText` in `doc-page.mjs` writes its words for the PDF and, through `data-foot-*`, for `js/sheet.js`), and the three initialed agreements carry initials boxes under their title on every page. On paper a moved block starts a new sheet (`break-before: page`), so the printer never moves it a second time. `knowledge-pdf.mjs` still paginates blank PDFs with its own section rules (`doc-page.mjs` `paginate`); the two agree on what never splits. No document ends on a page under a quarter full when that can be helped: `paginate` first undoes its latest section moves, newest first, while that saves a page, then all of them at once when only that saves one, then sets the document a little snugger (`body.snug`: leading 1.4, tighter paragraph and h2 spacing) and keeps it only when it saves a page. `js/sheet.js` does the same on the page (`.kc-sheet.snug`), so a form's page shows the PDF's page count. (An editor table's `colgroup` measures as tall as its table, so `sheet.js` skips it; counting it once moved a whole table section a page.) Both try the snug setting on any document past one page, since the estimate can miss a page either way (`knowledge-pdf.mjs` checks the printed count). A read or policy that would still run a little past one page also closes up its lists and head spacing (`body.snug.closeup`, `knowledge-pdf.mjs`), kept only when it then fits on one; forms never do, so their pages match the PDF. A longer document that still ends 12 to 15% over a page keeps its short last page rather than tighter type. Every size in `print.css` is a `--fs-*` step; callouts other than warnings and danger, the example included, are the brand green on the wash.
 
 Before either paginator changes, print a document both ways and compare page counts, heads and footers per page, and contact sheets.
+
+## Accessible PDFs
+
+Every Knowledge Center PDF meets PDF/UA-1 (ISO 14289-1). Chromium's `tagged: true` writes the structure tree, language, title, outline, and tab order from the page's HTML, so the HTML is the first place to get it right: real headings in order, lists, tables with `th`, alt text on every image, and a page language. `scripts/pdf-ua.mjs` then adds what Chromium leaves out, with no dependencies and nothing written for any one document:
+
+- **Artifacts.** Backgrounds, borders, rules, list marks, and the running footer are painted outside the structure; each run of that painting is marked `/Artifact`, so assistive technology skips it.
+- **Metadata.** An XMP stream with `dc:title`, `dc:language`, and `pdfuaid:part` 1.
+- **Role map.** PDF 2.0 types Chromium writes (`Strong`, `Em`, `Aside`) map to PDF 1.7's `Span` and `Div`.
+- **List bodies.** A list item's contents move into an `LBody`.
+- **Table cells.** A cell that painted nothing (a cell to write in, whose line is the row's rule) has no structure element in Chromium's print; it comes back as an empty `TD` in its column, placed by the other cells' `Headers`.
+- **Link descriptions.** Each link annotation gets `/Contents`: the link's own words from the page.
+
+Decoration stays out of the structure in the stylesheet too: draw it as a background, never as a CSS mask over `currentColor` (Chromium prints a masked shape as a tagged XObject drawn twice, which PDF/UA forbids). The outbound arrow is a background for that reason.
+
+Contrast follows the site: text meets WCAG 2.2 AA on its background (4.5:1, 3:1 for large text), and lines to write on and boxes to tick meet 3:1 against the paper and every panel fill (`--write`).
+
+To check, print the PDFs and run [veraPDF](https://verapdf.org)'s PDF/UA-1 profile over them (`verapdf -f ua1 --format text <dir>/**/*.pdf`); every file should pass. veraPDF checks what a machine can, the Matterhorn Protocol's machine-testable conditions. The rest (alt text that says the right thing, a sensible reading order, headings that match the content) is a person with a screen reader: NVDA with Acrobat Reader, or VoiceOver with Preview. `node --test scripts/pdf-ua.test.mjs` (in `make logic`) covers the finishing step itself.
+
+Prior art: WeasyPrint's `pdf/ua-1` variant, Typst's PDF/UA export, Prince's `pdf-profile: PDF/UA-1`, and LibreOffice's Universal Accessibility export all add the same metadata and artifact marks to a tagged print; veraPDF and the [Matterhorn Protocol](https://pdfa.org/resource/the-matterhorn-protocol/) define the checks.
 
 ## 1NEON
 
@@ -130,7 +149,8 @@ Run these before landing any change to `print.css`, `doc-page.mjs`, `sheet.js`, 
 2. Compare page counts per document, and text with the face and footer set aside: body words must not change.
 3. Look at contact sheets of every family (a form, a case study, an agreement, a guide, a policy, a page, an example) and each initialed agreement's footer.
 4. On the page, in Chromium and iPhone WebKit: every fillable document shows the PDF's page count, the footer reads the same, typing into an answer works, and Download PDF from a phone gives the same pages. Then break it: a script that fails, a draft from the last edition, a second tab, storage that is full, a print that is cancelled.
-5. `make logic`, `make js`.
+5. veraPDF's PDF/UA-1 profile passes on every printed PDF (Accessible PDFs, above).
+6. `make logic`, `make js`.
 
 ## References
 

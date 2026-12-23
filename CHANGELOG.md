@@ -110,6 +110,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Fixed
+- Every Knowledge Center PDF passes PDF/UA-1 (ISO 14289-1) in veraPDF; all 57 failed before. Backgrounds, rules, list marks, and the page footer are marked as decoration, so a screen reader reads only the document. Each link is described by its own words, each list item has a body, every table row has all its cells (a blank cell to write in had dropped out of the structure), the PDF 2.0 tags Chromium writes map to PDF 1.7 ones, and the file carries its title and the PDF/UA mark in its metadata. The words and page counts are unchanged.
 - The pill's glint stays on its top edge after you scroll away and come back (the light was read from the scrolled position); it is now a crisp Matrix-green band on top with a soft green wash below and only a faint rim at the foot.
 - Switching to Matrix no longer stalls its first frames: the rain is built under the old page before the waves start.
 - The pill's words sit as far under the lifted pill as it sits under the bar, at every text size.
