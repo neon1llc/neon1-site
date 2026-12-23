@@ -27,6 +27,16 @@
         "room-26"
       ],
       "why": "Per-vertex occlusion for the dense chair meshes, one byte per vertex in build order (js/white-rabbit-scene.js)"
+    },
+    {
+      "template": "/shared/ui/${m}.js",
+      "names": [
+        "look",
+        "prefs",
+        "pairs",
+        "gear"
+      ],
+      "why": "The settings dialog's parts, fetched alongside settings.js when the gear is first used (js/theme.js)"
     }
   ]
 }
