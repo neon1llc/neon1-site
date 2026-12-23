@@ -231,7 +231,10 @@
     // The label and the field both sit in the room the keyboard leaves, below the bar: centered there, and again each time the keyboard moves
     const place = () => {
       msg.focus({ preventScroll: true });
-      const vv = window.visualViewport, top = (vv ? vv.offsetTop : 0) + 72, bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+      const vv = window.visualViewport, top = (vv ? vv.offsetTop : 0) + 72;
+      // The visit notice, while it shows, sits over the foot of the screen: the room ends where it begins
+      const note = document.querySelector(".amplify-banner"), nr = note && note.offsetParent !== null ? note.getBoundingClientRect() : null;
+      const bottom = Math.min(vv ? vv.offsetTop + vv.height : innerHeight, nr && nr.height > 0 && nr.top > top + 120 ? nr.top - 8 : Infinity);
       const label = msg.closest("label") || msg, a = label.getBoundingClientRect(), b = msg.getBoundingClientRect();
       const from = Math.min(a.top, b.top), to = Math.max(a.bottom, b.bottom) + 8;
       let by = 0;
