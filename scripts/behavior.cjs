@@ -2382,6 +2382,7 @@ async function chooseInSettings(page, kind, value) {
   else await page.locator(`n1-settings dialog[open] input[name$="-${kind}"][value="${value}"]`).locator("..").click();
   await page.keyboard.press("Escape");
   await page.locator("n1-settings dialog[open]").waitFor({ state: "detached" });   // closed before the next open, so a slow runner cannot toggle it back
+  await page.waitForFunction(() => !history.state?.n1s);   // the dialog's own history step has gone back, so a reload or a navigation never races it
 }
 
 check("browser", "look: Settings switches Sentinel and Matrix on any page, keeps light or dark, and says which is on", async () => {
