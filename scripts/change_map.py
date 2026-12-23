@@ -21,7 +21,7 @@ DOCS = re.compile(r"^(README\.md|CHANGELOG\.md|LICENSE.*|\.gitignore|docs/.*|.*\
 # The Knowledge Center and blog: generated pages, their styles and scripts. No home-page browser check reads them;
 # their PDFs are printed from them
 KC = re.compile(r"^(src/app/public/(knowledge|blog)/.*|src/app/public/css/knowledge\.css|src/app/public/js/(knowledge[\w-]*|blog-share)\.js"
-                r"|scripts/(knowledge[\w-]*\.(mjs|test\.mjs)|blog\.mjs|page-shell\.mjs|releases[\w-]*\.(mjs|sh)|dev_pdfs\.py)|knowledge/.*)$")
+                r"|scripts/(knowledge[\w-]*\.(mjs|test\.mjs)|pdf-ua(\.test)?\.mjs|blog\.mjs|page-shell\.mjs|releases[\w-]*\.(mjs|sh)|dev_pdfs\.py)|knowledge/.*)$")
 # The white rabbit: its scene, models, and lifetime checks
 RABBIT = re.compile(r"^(src/app/public/js/white-rabbit[\w-]*\.js|scripts/three/.*|scripts/rabbit_lifecycle\.cjs|scripts/perf[\w.-]*|src/app/public/media/.*\.glb)$")
 # The contact form and its scripts

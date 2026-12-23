@@ -15,6 +15,7 @@ CASES = [
     ([], True, True, True, True, ""),
     (["CHANGELOG.md"], False, False, False, False, ""),
     ([P + "css/knowledge.css", "CHANGELOG.md"], False, False, True, False, ""),
+    (["scripts/pdf-ua.mjs", "scripts/pdf-ua.test.mjs"], False, False, True, False, ""),
     ([P + "js/white-rabbit-scene.js"], False, True, False, False, "rabbit"),
     ([P + "js/contact.js", P + "js/cases.js"], False, True, False, False, "case|contact|AS-03|AS-09"),
     ([P + "shared/chat.js"], False, False, False, True, ""),

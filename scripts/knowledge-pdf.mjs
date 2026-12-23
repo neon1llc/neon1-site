@@ -4,8 +4,8 @@
 // Usage: node scripts/knowledge-pdf.mjs SITE_DIR CORPUS_EXPORT [--only text]   (make knowledge-pdf)
 //
 // The method is Ready, Secure, Go's: the corpus's HTML in a print page styled by knowledge/print.css, printed by
-// Chromium through Playwright, with a running footer. Playwright comes from knowledge/package.json (npm ci --prefix
-// knowledge, then npx --prefix knowledge playwright install chromium). The deploy job runs this before syncing, so
+// Chromium through Playwright, with a running footer, then finished to PDF/UA-1 by scripts/pdf-ua.mjs. Playwright
+// comes from knowledge/package.json (npm ci --prefix knowledge, then npx --prefix knowledge playwright install chromium). The deploy job runs this before syncing, so
 // PDFs are never committed. Links in a PDF point at neon1.tech, since a PDF travels on its own.
 //
 // Fonts: the site's own Figtree and JetBrains Mono, bundled, so a PDF looks the same on every machine that prints it.
@@ -18,6 +18,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { tmpdir } from "node:os"
 import { load, esc, pdfSections } from "./knowledge-lib.mjs"
 import { sheetBody, footerHtml, paginate, letterLogo, kindOf, PAGE_W, PAGE_H, FILLABLE } from "./doc-page.mjs"
+import { finishPdfUA } from "./pdf-ua.mjs"
 
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
@@ -77,6 +78,7 @@ const FOOT_FONTS = font("jetbrains-mono-latin-wght-normal.woff2", { family: "Foo
 const page = await browser.newPage({ viewport: { width: PAGE_W, height: PAGE_H } })
 await page.emulateMedia({ media: "print" })
 const scratch = join(tmpdir(), "neon1-knowledge-pdf")
+const totals = {}
 mkdirSync(scratch, { recursive: true })
 
 for (const d of docs) {
@@ -120,9 +122,16 @@ for (const d of docs) {
     const closed = await print()
     if (pageCount(closed) === 1) pdf = closed
   }
-  writeFileSync(out, pdf)
+  // Chromium's tagged PDF, finished to PDF/UA-1 (scripts/pdf-ua.mjs): the links' own text becomes their descriptions
+  const links = await page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => ({
+    href: a.href,
+    text: (a.textContent || a.getAttribute("aria-label") || a.querySelector("img")?.alt || "").replace(/\s+/g, " ").trim(),
+  })))
+  const finished = finishPdfUA(pdf, { title: `${d.title} · neon1`, lang: "en", links })
+  for (const [k, n] of Object.entries(finished.report)) totals[k] = (totals[k] ?? 0) + n
+  writeFileSync(out, finished.pdf)
 }
 
 await browser.close()
 rmSync(scratch, { recursive: true, force: true })
-console.log(`knowledge-pdf: printed ${docs.length} PDF(s)`)
+console.log(`knowledge-pdf: printed ${docs.length} PDF(s), finished to PDF/UA-1 (${Object.entries(totals).map(([k, n]) => `${k} ${n}`).join(", ")})`)
