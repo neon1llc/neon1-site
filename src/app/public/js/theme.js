@@ -344,7 +344,7 @@ addEventListener("load", () => {
 {
   {
   let loading;
-  const load = () => (loading ||= import("/shared/ui/settings.js").catch(() => { loading = null; }));
+  const load = () => (loading ||= Promise.all(["look", "prefs", "pairs", "gear"].map((m) => import(`/shared/ui/${m}.js`)).concat(import("/shared/ui/settings.js"))).catch(() => { loading = null; }));
   const gear = (e) => e.target.closest?.("[data-n1-settings-open]");
   document.addEventListener("click", (e) => { const b = gear(e); if (b && !customElements.get("n1-settings")) { e.preventDefault(); load().then(() => b.click()); } }, true);
   for (const type of ["pointerover", "focusin", "touchstart"]) document.addEventListener(type, (e) => { if (gear(e)) load(); }, { capture: true, passive: true });
