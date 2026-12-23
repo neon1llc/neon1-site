@@ -4,6 +4,7 @@
 
 const MAP = { size: 256, rings: 6.5, chirp: 3.2 };   // the map's pixels, how many rings it holds, how fast their wavelength grows outward
 const RUN = { from: .08, to: 2.1, steep: .04 };       // the map's half-width in halves of the screen's diagonal at start and end; the push at its rim, as a share of that half-width
+const GOV = { frames: 3, slow: 45, stall: 250, key: "neon1.pill.waves" };   // after this many bent frames, a median above this many ms (or the second one alone, past the stall) means the screen can't bend the page at speed
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // A displacement map (red and green carry the push along x and y, 128 is none) of rings round the middle. Their wavelength grows with the distance
@@ -28,6 +29,11 @@ export const waveMap = () => {
   return (mapURL = c.toDataURL("image/png"));
 };
 
+// A screen that can't bend the page at speed gets the cross-fade alone, which the compositor runs at the display's rate: judged from the first bent frames,
+// remembered for the visit, so only the first switch ever stutters, and for less than a second
+export const capable = () => { try { return sessionStorage.getItem(GOV.key) !== "slow"; } catch { return true; } };
+const judge = (times) => { const m = [...times].sort((a, b) => a - b)[times.length >> 1]; if (m > GOV.slow || times[1] > GOV.stall) { try { sessionStorage.setItem(GOV.key, "slow"); } catch { /* storage off */ } return true; } return false; };
+
 // The filter the CSS names (--pill-f on the root): the map spreads out from the middle of the screen as time runs, and its push rises to a peak and falls
 export const waves = (root, ms) => {
   const NS = "http://www.w3.org/2000/svg", W = innerWidth, H = innerHeight, reach = Math.hypot(W, H) / 2;
@@ -45,13 +51,18 @@ export const waves = (root, ms) => {
     map.setAttribute("x", String(W / 2 - half)); map.setAttribute("y", String(H / 2 - half));
     map.setAttribute("width", String(half * 2)); map.setAttribute("height", String(half * 2));
     push.setAttribute("scale", (RUN.steep * half * env * 2).toFixed(1)); // the map spans -1..1 in each channel, and the push is scale/2 at full strength
-    root.style.setProperty("--pill-f", `url(#${id})`);
+    root.style.setProperty("--pill-f", env < .01 ? "none" : `url(#${id})`); // where there is no push the compositor alone runs the fade
   };
   frame(0);
   return {
+    // Resolves when the run is over, or at once when the first frames show the screen can't keep up (the page then simply finishes its cross-fade)
     run: () => new Promise((done) => {
-      const t0 = performance.now();
-      const tick = (now) => { const t = Math.min(1, (now - t0) / ms); frame(t); if (t < 1) requestAnimationFrame(tick); else done(); };
+      const t0 = performance.now(), gaps = []; let prev = t0;
+      const tick = (now) => {
+        const t = Math.min(1, (now - t0) / ms); gaps.push(now - prev); prev = now;
+        if ((gaps.length === GOV.frames + 1 || gaps[2] > GOV.stall) && judge(gaps.slice(1))) { root.style.setProperty("--pill-f", "none"); return done(); }
+        frame(t); if (t < 1) requestAnimationFrame(tick); else done();
+      };
       requestAnimationFrame(tick);
     }),
     end: () => { svg.remove(); root.style.removeProperty("--pill-f"); },

@@ -114,7 +114,7 @@ if (top && API) {
     };
     if (still.matches || root.dataset.motion === "off" || typeof document.startViewTransition !== "function") { swap(); busy = false; return; }
     root.style.setProperty("--pill-d", SWITCH_MS + "ms"); root.classList.add("pill-vt");
-    const field = WAVY ? await loadWaves().then((m) => m.waves(root, SWITCH_MS), () => null) : null;
+    const field = WAVY ? await loadWaves().then((m) => (m.capable() ? m.waves(root, SWITCH_MS) : null), () => null) : null;
     const finish = () => { root.classList.remove("pill-vt"); root.style.removeProperty("--pill-d"); field?.end(); busy = false; };
     try {
       const vt = document.startViewTransition(swap);
