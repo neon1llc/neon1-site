@@ -25,6 +25,7 @@ const STATES = [["cleared", null, "no-preference"], ["sentinel-dark", ["sentinel
         const rec = () => { const o = { t: performance.now() - t0, bg: getComputedStyle(document.documentElement).backgroundColor, bbg: document.body ? getComputedStyle(document.body).backgroundColor : "", col: document.body ? getComputedStyle(document.body).color : "" };
           const pb = document.querySelector(".pill-btn"), cap = document.querySelector(".pill-cap");
           if (pb) { const cs = getComputedStyle(pb); o.p = [+cs.opacity, cs.position, cs.display]; } if (cap) { const cs = getComputedStyle(cap); o.c = [+cs.opacity, cs.position]; }
+          const nl = document.querySelector(".n1chat-launch"); if (nl) { const cs = getComputedStyle(nl); o.n = [+cs.opacity, cs.boxShadow !== "none", cs.filter !== "none" || (nl.querySelector("svg") && getComputedStyle(nl.querySelector("svg")).filter !== "none")]; }
           window.__f.push(o); requestAnimationFrame(rec); }; requestAnimationFrame(rec);
       });
       const p = await c.newPage();
@@ -44,6 +45,16 @@ const STATES = [["cleared", null, "no-preference"], ["sentinel-dark", ["sentinel
         const jumps = pf.filter((x, i) => i && x.p[0] - pf[i - 1].p[0] > (motion === "reduce" ? 1.01 : 0.05 + 1.5 * (x.t - pf[i - 1].t) / 1000)).length;
         if (jumps) bad.push(`${tag}: the pill's opacity jumped in ${jumps} frames (a blink, not a fade)`);
         if (f.some((x) => x.c && x.c[0] > 0.01)) bad.push(`${tag}: the pill's words showed without hover`);
+      }
+      if (url === "/" && st === "matrix") {
+        // Neo's launcher glows in Matrix, and its glow rides its own fade (one element, one opacity): it never shows without the glow, and never pops
+        const nf = f.filter((x) => x.n); const vis = nf.filter((x) => x.n[0] > 0.02);
+        if (!nf.length) bad.push(`${tag}: no Neo launcher`);
+        else {
+          if (vis.some((x) => !x.n[1] || !x.n[2])) bad.push(`${tag}: Neo's launcher showed without its glow in ${vis.filter((x) => !x.n[1] || !x.n[2]).length} frames`);
+          const nj = nf.filter((x, i) => i && Math.abs(x.n[0] - nf[i - 1].n[0]) > 0.05 + 1.5 * (x.t - nf[i - 1].t) / 1000).length;
+          if (nj) bad.push(`${tag}: Neo's launcher (circle and glow) popped in ${nj} frames`);
+        }
       }
       await c.close();
     }

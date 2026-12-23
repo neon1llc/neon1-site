@@ -2,7 +2,7 @@
  * Dark over the rain, light ("awake") over the light pages, switched by .n1chat-light. */
 
 /* ---- The launcher: a round mark, styled like "book a call", that stretches to "ask Neo" ---- */
-/* The dark launcher's ground wherever page text can pass behind it, here and in 1NEON. Only the landing's rain leaves it clear */
+/* The dark launcher's ground wherever page text can pass behind it, here and in 1NEON */
 :root { --neo-fill: rgb(15 10 13 / .96); }
 /* --n1chat-bottom is the clearance above any fixed bottom bar; a host page with one (1NEON's phone tab
  * bar) raises it, and the launcher and the window both sit above it. Without one they keep 16px from the
@@ -142,10 +142,13 @@
   from { clip-path: inset(calc(100% - 48px) 0 0 calc(100% - 48px) round 24px); }
   to { clip-path: inset(0 0 0 0 round var(--glass-r)); }
 }
+/* The launcher fades in once when it is built (its glow is on the same element, so circle, mark and glow arrive as one) */
+.n1chat-launch { animation: n1chat-launch-in calc(var(--t-slow, .45s) * 2) ease-in-out backwards; }
+@keyframes n1chat-launch-in { from { opacity: 0; } }
 @keyframes n1chat-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes n1chat-dot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
-  .n1chat-grow, .n1chat-fold, .n1chat-in, .n1chat-typing span { animation: none; }
+  .n1chat-grow, .n1chat-fold, .n1chat-in, .n1chat-typing span, .n1chat-launch { animation: none; }
   .n1chat-label, .n1chat-launch, .n1chat { transition: none; }
 }
 

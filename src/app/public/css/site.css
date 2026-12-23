@@ -620,7 +620,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 [data-signup][hidden] { display: none !important; }
 
 /* Matrix (dark) theme: the launcher's dark ground and glow live in frame.css, shared with every page; hover lifts it a little */
-:root[data-site-theme="matrix"]:has(.n1-bar.light) .n1chat-launch:not(.n1chat-light):hover { background: rgb(18 34 24 / .96); }
+:root:is([data-site-theme="matrix"]:has(.n1-bar.light), [data-site-style="matrix"]) .n1chat-launch:not(.n1chat-light):hover { background: rgb(18 34 24 / .96); }
 
 /* ---- Matrix readability: light text on dark ----
    Running text has the same letter spacing in light and dark, so switching mode never changes where a line wraps */

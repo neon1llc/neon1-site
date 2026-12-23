@@ -112,6 +112,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Fixed
+- Neo's launcher glows on the Matrix landing, in light and dark, with the same tube glow as everywhere else in Matrix: the glow rules were limited to pages below the rain and a weaker copy won on the landing; both are now one rule. The launcher fades in once when built (circle, mark and glow as one), where it used to appear at full strength. The first-load check covers it.
 - On a first visit (nothing cached) the landing pill blinked into existence instead of fading in: the pill and its words were built before their stylesheet arrived, showed as a plain button and full-opacity text, then snapped to hidden and faded. The pill is now built only once its styles are in, so it starts at 0 and fades. `make first-load` films the first seconds of Landing, Knowledge Center and a blog page in four starting states, both engines, and fails on a pill that shows unstyled or blinks, a theme flash, or a layout shift.
 - The pill's glint stays on its top edge after you scroll away and come back (the light was read from the scrolled position); it is now a crisp Matrix-green band on top with a soft green wash below and only a faint rim at the foot.
 - Switching to Matrix no longer stalls its first frames: the rain is built under the old page before the waves start.
