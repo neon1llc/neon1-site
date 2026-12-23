@@ -219,19 +219,21 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
    the picture under it takes the brand green while the other stays dim, so the switch still shows what is on. It
    belongs to the light bar only: over the landing's rain it fades out and leaves the tab order but keeps its place,
    so the links never jump as the bar turns light. Without JavaScript it is hidden, since it could do nothing. */
-.theme-sw { display: inline-block; position: relative; flex: none; width: 52px; height: 28px; margin-left: 12px; padding: 0; border-radius: 99px; cursor: pointer;
+/* The mode switch scales with the controls setting like the logo: --sw-h is its height, every other measure a proportion of it */
+.theme-sw { --sw-h: round(calc(28px * var(--view-k, 1) * var(--ctl-user, 1)), 2px); --sw-w: calc(var(--sw-h) * 13 / 7); --sw-pad: calc(var(--sw-h) / 14);
+  display: inline-block; position: relative; flex: none; width: var(--sw-w); height: var(--sw-h); margin-left: 12px; padding: 0; border-radius: 99px; cursor: pointer;
   background: var(--surface); border: 1px solid var(--ctl-line); color: var(--muted-ink);
   transition: opacity var(--t-base) var(--ease), visibility var(--t-base), border-color var(--t-fast) var(--ease); }
 /* Both pictures sit on the track, centered in each half */
-.theme-sw svg { position: absolute; top: 50%; width: 14px; height: 14px; margin-top: -7px; z-index: 1; fill: none; stroke: currentColor;
+.theme-sw svg { position: absolute; top: 50%; width: calc(var(--sw-h) / 2); height: calc(var(--sw-h) / 2); margin-top: calc(var(--sw-h) / -4); z-index: 1; fill: none; stroke: currentColor;
   stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: color var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
-.theme-sun { left: 6px; } .theme-moon { right: 6px; }
+.theme-sun { left: calc(var(--sw-h) * 3 / 14); } .theme-moon { right: calc(var(--sw-h) * 3 / 14); }
 .theme-moon path { fill: currentColor; stroke: none; }
-.theme-knob { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: rgb(var(--brand-rgb) / .12);
+.theme-knob { position: absolute; top: var(--sw-pad); left: var(--sw-pad); width: calc(var(--sw-h) - var(--sw-pad) * 2 - 2px); height: calc(var(--sw-h) - var(--sw-pad) * 2 - 2px); border-radius: 50%; background: rgb(var(--brand-rgb) / .12);
   transition: transform var(--t-base) var(--ease-open); }
 /* The knob and icons follow the root's look, which the head script sets before the first paint, so a switch never slides on load.
    aria-checked (js/theme.js) says the same thing to assistive tech. On: dark mode */
-:root[data-site-theme="matrix"] .theme-sw .theme-knob { transform: translateX(24px); }
+:root[data-site-theme="matrix"] .theme-sw .theme-knob { transform: translateX(calc(var(--sw-w) - var(--sw-h))); }
 :root[data-site-theme="awake"] .theme-sw .theme-sun,
 :root[data-site-theme="matrix"] .theme-sw .theme-moon { color: var(--brand); }
 :root[data-site-theme="awake"] .theme-sw .theme-moon,
@@ -244,7 +246,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 @media (forced-colors: active) { .theme-knob { border: 1px solid ButtonText; } .theme-sw svg { color: ButtonText; opacity: 1; } }
 
 /* ---- Phone menu: below the width the links need, they fold into a full-screen menu ---- */
-.menu-btn { margin-left: auto; display: none; border-radius: var(--glass-r); }
+.menu-btn { margin-left: auto; display: none; border-radius: var(--glass-r); min-height: var(--ctl-h-sm); font-size: round(calc(var(--fs-sm) * var(--ctl-user, 1)), 1px); }
 /* On the light bar the menu button, the theme switch, and 1NEON share one surface and one thin theme-green border */
 .n1-bar.light .menu-btn { color: var(--brand); background: var(--surface); border-color: var(--ctl-line); }
 /* All three answer a pointer the same way: the border deepens to the brand green while the pointer is over them. Only
@@ -313,7 +315,9 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .menu a { font: 500 var(--fs-lg) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); text-decoration: none; transition: color var(--menu-t-row, .18s) var(--ease), text-shadow var(--menu-t-row, .18s) var(--ease); }
 /* The menu's items say where they go: a section of the home page takes the > its heading has (the heading's own accent, so it
    follows the theme), a page elsewhere on neon1 the shared right arrow in the text's color, another site the outbound arrow */
-.menu a { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-1); box-sizing: border-box; min-block-size: 3.5rem; padding: var(--sp-2) var(--sp-4); border-radius: inherit; text-align: left; }
+.menu a { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-1); box-sizing: border-box; min-block-size: max(var(--ctl-floor, 0px), round(calc(3.5rem * var(--ctl-user, 1)), 2px)); padding: var(--sp-2) var(--sp-4); border-radius: inherit; text-align: left; overflow-wrap: anywhere; text-wrap: balance; }
+/* Menu rows are controls: type and height follow the controls setting; at large sizes the panel scrolls inside itself (overflow above) and a long label wraps left-aligned and balanced */
+.menu a { font-size: round(calc(var(--fs-lg) * var(--ctl-user, 1)), 1px); }
 .menu .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.4;
   stroke-linecap: round; stroke-linejoin: round; color: var(--mark); opacity: .9; }
 .menu .arr { margin-left: auto; font-size: .74em; --arr-xc: .3692em; }

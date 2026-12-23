@@ -169,13 +169,14 @@ const announce = (p) => p.listeners['n1:prefs']({ type: 'n1:prefs' });
 const put = (p, key, rec) => { p.document.cookie = ''; p.storage.set(key, JSON.stringify(rec)); };
 test('a pair chosen in the dialog sets the sentinel structure, the pair, the size and motion', () => {
   const p = page({}, { fresh: true });
-  put(p, 'neon1.prefs', { theme: 'harbor', mode: 'dark', scale: 112, motion: 'reduced' });
+  put(p, 'neon1.prefs', { theme: 'harbor', mode: 'dark', scale: 112, content: 140, motion: 'reduced' });
   announce(p);
   assert.equal(p.root.dataset.siteStyle, 'sentinel');
   assert.equal(p.root.dataset.siteLook, 'desert-of-the-real');
   assert.equal(p.root.dataset.pair, 'harbor');
   assert.equal(p.root.dataset.pairMode, 'dark');
-  assert.equal(p.root.dataset.ctlScale, '112.5');
+  assert.equal(p.root.dataset.ctlScale, '110');
+  assert.equal(p.root.dataset.contentScale, '140');
   assert.equal(p.root.dataset.motion, 'off');
   assert.equal(p.root.dataset.rule, 'blend');
   assert.equal(p.root.dataset.effects, undefined);

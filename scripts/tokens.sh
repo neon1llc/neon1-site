@@ -12,6 +12,7 @@ MAP=(
   "tokens:src/styles/neon1.css:src/app/public/shared/neon1.css"
   "tokens:src/styles/pairs.css:src/app/public/shared/pairs.css"
   "ui:src/prefs.js:src/app/public/shared/ui/prefs.js"
+  "ui:src/look.js:src/app/public/shared/ui/look.js"
   "ui:src/pairs.js:src/app/public/shared/ui/pairs.js"
   "ui:src/gear.js:src/app/public/shared/ui/gear.js"
   "ui:src/theme-lint.mjs:scripts/theme-lint.mjs"

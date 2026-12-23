@@ -2407,13 +2407,13 @@ check("browser", "settings: a theme, the size and motion apply across pages, and
   try {
     await page.waitForLoadState("load");
     await chooseInSettings(page, "theme", "harbor");
-    await chooseInSettings(page, "scale", "125");
+    await chooseInSettings(page, "scale", "130");
     const read = () => page.evaluate(() => ({ pair: document.documentElement.dataset.pair, scale: getComputedStyle(document.documentElement).getPropertyValue("--ctl-user").trim(), cookie: document.cookie.match(/n1_look=([^;]*)/)?.[1] }));
     let r = await read();
-    expect(r.pair === "harbor" && r.scale === "1.25" && r.cookie === "harbor.light.125.f", "the pair or size did not apply", r);
+    expect(r.pair === "harbor" && r.scale === "1.3" && r.cookie === "harbor.light.130.f", "the pair or size did not apply", r);
     await page.goto(new URL("/blog/", page.url()).href); await page.waitForLoadState("load");
     r = await read();
-    expect(r.pair === "harbor" && r.scale === "1.25", "the choice did not follow to another page", r);
+    expect(r.pair === "harbor" && r.scale === "1.3", "the choice did not follow to another page", r);
     await page.evaluate(() => document.querySelector("[data-n1-settings-open]").click());
     await page.locator("n1-settings dialog[open] input[name$='-here']").locator("..").click();
     await page.locator("n1-settings dialog[open] input[name$='-theme'][value='ember']").locator("..").click();

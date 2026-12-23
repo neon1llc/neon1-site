@@ -30,7 +30,12 @@
   --neon-rgb: 108 255 168; --void-rgb: 13 2 8; --glow-rgb: 0 230 118; --ink-shadow-rgb: 18 36 26; /* ink as a shadow stays dark in both looks, unlike --ink-rgb */
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --sans: "Figtree", "Figtree Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --glass-r: 8px;
+  /* One radius scale, fixed px (no size setting scales a corner): xs 4 for a tag or the inner edge of a nested box, md 8 for a control, input, chip,
+     card, panel, menu, popover, caption box and toast, lg 12 for a dialog or sheet, pill for a pill or toggle that is meant to be one. A box inside
+     another takes the outer radius minus the padding between them (--r-in), never less than 0. Product CSS reads these names only: the check
+     (scripts/radius-check.mjs in each repo) fails on any other border-radius value. The older names stay as aliases of the scale. */
+  --r-xs: 4px; --r-md: 8px; --r-lg: 12px; --r-pill: 99px;
+  --r-sm: var(--r-md); --r-card: var(--r-md); --r: var(--r-md); --glass-r: var(--r-md);
   /* Matrix (dark theme) text levels, derived in OKLCH from the landing green's hue (151, chroma <= .01). APCA targets 97 / 91 / 77 / 62
      on #0F0A0D and #1A1412. 1NEON reads the same names */
   --m-ink: #EDF1ED; --m-ink-soft: #E3E7E4; --m-muted: #CBD1CC; --m-faint: #B1B8B2;
@@ -57,6 +62,25 @@
   --pad-card: var(--sp-4); /* a card's inner padding, every side: one step on phones, a step more from 720px */
 }
 @media (min-width: 720px) { :root { --pad-card: var(--sp-5); } }
+/* Two sizes a person sets. CONTROLS (--ctl-user, 50-150%): bars, menus, buttons, fields, the gear, the pill, the Neo launcher; read below, with --view-k.
+   CONTENT (--content-user, 50-200%): the type and spacing of what is read, and the page's width. Content never takes --ctl-user and a control never
+   takes --content-user. The root --fs-* and --sp-* stay at their base so a bar or a menu is the same at any content size; a content container
+   (main, [data-content]) re-declares them scaled, and a control inside it (button, field, tab, [data-ctl]) puts the base back. */
+:root { --content-user: 1;
+  --fs-xs-0: var(--fs-xs); --fs-sm-0: var(--fs-sm); --fs-ui-0: var(--fs-ui); --fs-md-0: var(--fs-md); --fs-base-0: var(--fs-base); --fs-lg-0: var(--fs-lg); --fs-xl-0: var(--fs-xl); --fs-2xl-0: var(--fs-2xl); --fs-3xl-0: var(--fs-3xl);
+  --sp-0-0: var(--sp-0); --sp-1-0: var(--sp-1); --sp-2-0: var(--sp-2); --sp-3-0: var(--sp-3); --sp-4-0: var(--sp-4); --sp-5-0: var(--sp-5); --sp-6-0: var(--sp-6); --sp-7-0: var(--sp-7);
+  --pad-card-0: var(--pad-card);
+}
+:where(main, [data-content]) {
+  --fs-xs: calc(var(--fs-xs-0) * var(--content-user, 1)); --fs-sm: calc(var(--fs-sm-0) * var(--content-user, 1)); --fs-ui: calc(var(--fs-ui-0) * var(--content-user, 1)); --fs-md: calc(var(--fs-md-0) * var(--content-user, 1)); --fs-base: calc(var(--fs-base-0) * var(--content-user, 1)); --fs-lg: calc(var(--fs-lg-0) * var(--content-user, 1)); --fs-xl: calc(var(--fs-xl-0) * var(--content-user, 1)); --fs-2xl: calc(var(--fs-2xl-0) * var(--content-user, 1)); --fs-3xl: calc(var(--fs-3xl-0) * var(--content-user, 1));
+  --sp-0: calc(var(--sp-0-0) * var(--content-user, 1)); --sp-1: calc(var(--sp-1-0) * var(--content-user, 1)); --sp-2: calc(var(--sp-2-0) * var(--content-user, 1)); --sp-3: calc(var(--sp-3-0) * var(--content-user, 1)); --sp-4: calc(var(--sp-4-0) * var(--content-user, 1)); --sp-5: calc(var(--sp-5-0) * var(--content-user, 1)); --sp-6: calc(var(--sp-6-0) * var(--content-user, 1)); --sp-7: calc(var(--sp-7-0) * var(--content-user, 1));
+  --pad-card: calc(var(--pad-card-0) * var(--content-user, 1));
+}
+:where(main, [data-content]) :where(button, input, select, textarea, summary, [role="tab"], [role="button"], [role="menuitem"], [data-ctl]) {
+  --fs-xs: var(--fs-xs-0); --fs-sm: var(--fs-sm-0); --fs-ui: var(--fs-ui-0); --fs-md: var(--fs-md-0); --fs-base: var(--fs-base-0); --fs-lg: var(--fs-lg-0); --fs-xl: var(--fs-xl-0); --fs-2xl: var(--fs-2xl-0); --fs-3xl: var(--fs-3xl-0);
+  --sp-0: var(--sp-0-0); --sp-1: var(--sp-1-0); --sp-2: var(--sp-2-0); --sp-3: var(--sp-3-0); --sp-4: var(--sp-4-0); --sp-5: var(--sp-5-0); --sp-6: var(--sp-6-0); --sp-7: var(--sp-7-0);
+  --pad-card: var(--pad-card-0);
+}
 /* One control scale for every surface. A control is 36px with a mouse and 44px (--hit) on a touch screen; --ctl-user is the person's own
    multiplier (1, 1.12, 1.25) and --view-k grows the desktop chrome on a wide screen with a mouse. Both multiply the base, the touch
    floor is applied to the base first (and again after the multiplier, so a --ctl-user under 1 never takes a touch control under --hit), and round() keeps every size on an even pixel so centered icons never land on a half pixel.
@@ -72,7 +96,7 @@
   --chrome-h: round(calc(var(--chrome-h-base) * var(--view-k) * var(--ctl-user)), 2px);
   --chrome-mark: round(calc(28px * var(--view-k) * var(--ctl-user)), 2px);
   --menu-row: max(var(--ctl-floor), round(calc(40px * var(--view-k) * var(--ctl-user)), 2px));
-  --page-max: round(calc(var(--page-max-base) * var(--view-k)), 20px);
+  --page-max: round(calc(var(--page-max-base) * var(--view-k) * var(--content-user, 1)), 20px); /* the page's width is content: it takes --content-user, never --ctl-user */
 }
 /* Icons and arrows beside text sit on the text's own midline, not the line box's: for lowercase that is the x-height midline (baseline + ½ex),
    for capitals the cap-height midline (baseline + ½cap, .ink-cap). The line box centers on ascender-to-descender, which sits higher than
@@ -286,17 +310,17 @@
    section is being read, and hides under any window or menu ---- */
 .pi-rail, .pi-rings, .pi-line { --pi-on: var(--accent, var(--brand)); --pi-off: color-mix(in srgb, var(--muted) 45%, transparent); }
 .pi-rail { position: fixed; z-index: 5; right: var(--sp-4); top: 50%; translate: 0 -50%; display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-1); border-radius: 99px; background: var(--bg, var(--page)); border: 1px solid var(--line);
+  padding: var(--sp-2) var(--sp-1); border-radius: var(--r-pill); background: var(--bg, var(--page)); border: 1px solid var(--line);
   opacity: 0; visibility: hidden; transition: opacity var(--t-base) var(--ease), visibility 0s linear var(--t-base); }
 .pi-rail.on { opacity: 1; visibility: visible; transition: opacity var(--t-base) var(--ease); }
 body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not([hidden])) .pi-rail, html.n1-typing .pi-rail { opacity: 0; visibility: hidden; }
 .pi-rail ol { list-style: none; margin: 0; padding: 0; }
 .pi-rail li { margin: 0; }
 .pi-rail .pi-link { position: relative; display: flex; justify-content: flex-end; align-items: center; min-width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; text-decoration: none; color: var(--muted); }
-.pi-stroke { display: block; width: 10px; height: 2px; border-radius: 2px; background: var(--pi-off); overflow: hidden; transition: width var(--t-base) var(--ease); }
+.pi-stroke { display: block; width: 10px; height: 2px; border-radius: var(--r-xs); background: var(--pi-off); overflow: hidden; transition: width var(--t-base) var(--ease); }
 .pi-stroke i, .pi-line i { display: block; height: 100%; background: var(--pi-on); transform: scaleX(var(--p, 0)); transform-origin: left; }
 .pi-link[aria-current] .pi-stroke { width: 20px; }
-.pi-name { position: absolute; right: var(--sp-6); white-space: nowrap; max-width: min(60vw, 320px); overflow: hidden; text-overflow: ellipsis; font: var(--fs-xs)/1 var(--mono); padding: var(--sp-1) var(--sp-2); border-radius: 6px;
+.pi-name { position: absolute; right: var(--sp-6); white-space: nowrap; max-width: min(60vw, 320px); overflow: hidden; text-overflow: ellipsis; font: var(--fs-xs)/1 var(--mono); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-md);
   background: var(--bg, var(--page)); border: 1px solid var(--line); color: var(--text); opacity: 0; translate: 4px 0; pointer-events: none; transition: opacity var(--t-fast) var(--ease), translate var(--t-fast) var(--ease); }
 .pi-rail:is(:hover, :focus-within) .pi-name { opacity: 1; translate: 0; pointer-events: auto; }
 .pi-link[aria-current] .pi-name { color: var(--pi-on); }

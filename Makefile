@@ -198,6 +198,9 @@ history: ## Check that Back, Forward, and reload restore the exact spot for ever
 	node scripts/history.cjs $(SITE_DIR)
 
 # Also headless Chromium, and a few minutes of software rendering, so it stays out of check too
+size-stress: ## Extreme Controls and Content sizes: no sideways scroll, nothing past the edge, the bar holds still
+	node scripts/size-stress.cjs $(SITE_DIR)
+
 perf: ## Measure the white rabbit's draw calls, triangles, and resources, and fail past scripts/perf-budget.json
 	@command -v node >/dev/null 2>&1 || { echo "perf: install Node.js"; exit 1; }
 	node scripts/perf.cjs $(SITE_DIR)
