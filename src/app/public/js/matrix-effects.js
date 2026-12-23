@@ -1,13 +1,12 @@
 // src/app/public/js/matrix-effects.js - Start the landing's Matrix effects when that family is chosen.
 
-let started = false;
+let starting = null;
 const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
 
-// One instance owns the rain controls and rabbit for the lifetime of this page
-export async function start() {
-  if (started) return;
+// One instance owns the rain controls and rabbit for the lifetime of this page; every caller gets the same start, so the pill can wait for it
+export const start = () => (starting ||= begin().catch((e) => { starting = null; throw e; }));
+async function begin() {
   const [{ rain, controls, TEXT }, { whiteRabbit }] = await Promise.all([import("/shared/rain.js"), import("/js/white-rabbit.js")]);
-  started = true;
   const header = document.querySelector("header");
   const canvas = document.getElementById("rain"), lens = document.getElementById("lens"), ctl = document.querySelector(".rainctl");
   const menu = document.getElementById("menu");

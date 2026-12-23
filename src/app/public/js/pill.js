@@ -46,13 +46,15 @@ if (top && API) {
       const low = last ? last.bottom : mark.top + mark.height * INK.b;
       st.setProperty("--pill-gap", Math.max(0, bar.getBoundingClientRect().bottom - low) + "px");
       const lift = liftOf(); capTop(bar, lift);
-      // The light: away from the wordmark's center, strongest near it
+      // The light: the Matrix wordmark's glow above, strongest near it
       const neon = root.dataset.siteStyle === "matrix" && root.dataset.siteTheme === "matrix";
       const b = btn.getBoundingClientRect();
       let dx = 1, dy = 1.5, k = 3;
       if (neon && b.width) {
-        const vx = b.left + b.width / 2 - (mark.left + mark.width / 2), vy = b.top + b.height / 2 - (mark.top + mark.height / 2), d = Math.hypot(vx, vy) || 1;
-        dx = vx / d; dy = vy / d; k = 3.4; st.setProperty("--gk", Math.max(0, Math.min(1, 1.15 - d / 1600)).toFixed(2));
+        // The pill scrolls with the page and the bar's mark does not, so the strength is read from where the pill rests (page top)
+        const vx = b.left + b.width / 2 - (mark.left + mark.width / 2), vy = b.top + scrollY + b.height / 2 - (mark.top + mark.height / 2), d = Math.hypot(vx, vy) || 1;
+        dx = Math.max(-.5, Math.min(.5, vx / d)); dy = 1; k = 3.4; // the glow is above the pill, always: the glint stays on its top whatever the scroll, return, or restore; only its slant follows the mark
+        st.setProperty("--gk", Math.max(0, Math.min(1, 1.15 - d / 1600)).toFixed(2));
       }
       const [hx, hy] = turn(dx, dy, lift.r); // the lifted pill is turned by -lift.r, so its glint turns back by as much to keep its side of the light
       st.setProperty("--sx", (dx * k).toFixed(2) + "px"); st.setProperty("--sy", (dy * k).toFixed(2) + "px");
@@ -119,8 +121,10 @@ if (top && API) {
     const toMatrix = kind === "red", r = btn.getBoundingClientRect();
     if (!kb) { rest = [r.left + r.width / 2, r.top + r.height / 2]; btn.blur(); btn.classList.add("settle"); }
     // The new pill shows at once (its fade would otherwise run unseen, under the transition, and pop in at the end)
-    const swap = () => {
+    // Going to Matrix, the rain is built (its first 40 rows, about half a second) before the new page is captured, so that work happens under the still old page, not as the waves start
+    const swap = async () => {
       root.dataset.pill = "1"; API.set(toMatrix ? "matrix" : lastTheme()); delete root.dataset.pill; kind = ""; show();
+      if (toMatrix) await import("/js/matrix-effects.js").then((m) => m.start(), () => {});
       btn.style.transition = "none"; btn.classList.add("ready"); void btn.offsetWidth; btn.style.transition = "";
     };
     if (still.matches || root.dataset.motion === "off" || typeof document.startViewTransition !== "function") { swap(); busy = false; return; }
