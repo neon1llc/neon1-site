@@ -2315,6 +2315,34 @@ check("browser", "pill: the landing's pill sits on the bar's right edge, shows i
   }
 });
 
+// Chaos: the pill's waves with the phone turned over mid-wave, a page restored from the back-forward cache mid-wave, and the settings dialog's module arriving slowly
+check("browser", "chaos: waves survive a rotation and a cache restore mid-wave, and a slow settings module still opens the dialog once", async () => {
+  const { page, context, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" }, "/");
+  try {
+    await page.evaluate(() => { document.cookie = "n1_look=ember.dark.100.f; Path=/"; }); await page.reload(); await page.waitForSelector(".pill-btn.ready", { timeout: 15000 });
+    await page.locator(".pill-btn").tap(); await page.waitForTimeout(700);   // the first tap shows the words
+    await page.locator(".pill-btn").tap(); await page.waitForTimeout(250);
+    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(250);
+    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(3500);
+    const after = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth, look: document.cookie.match(/n1_look=([^;]*)/)?.[1], pill: (({ left, right }) => ({ left, right }))(document.querySelector(".pill-btn")?.getBoundingClientRect() ?? { left: -1, right: -1 }), bar: Math.max(...[...document.querySelectorAll(".theme-sw, #menuBtn")].map((e) => e.getBoundingClientRect().right)) }));
+    expect(after.over <= 0 && /^matrix\./.test(after.look) && after.pill.left >= 0 && after.pill.right <= 390, "a rotation in the middle of the waves left the page off its place or on the wrong look", after);
+    await page.locator(".pill-btn").tap(); await page.waitForTimeout(700); await page.locator(".pill-btn").tap(); await page.waitForTimeout(300);
+    await page.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))); await page.waitForTimeout(3500);
+    const again = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth, look: document.cookie.match(/n1_look=([^;]*)/)?.[1] }));
+    expect(again.over <= 0 && /^(ember|matrix)\./.test(again.look), "a cache restore in the middle of the waves left the page broken", again);
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+  const slow = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, "/knowledge/");
+  try {
+    await slow.context.route("**/shared/ui/settings.js*", async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.continue(); });
+    await slow.page.waitForLoadState("load");
+    await slow.page.evaluate(() => document.querySelector("[data-n1-settings-open]").click()); await slow.page.evaluate(() => document.querySelector("[data-n1-settings-open]").click());
+    await slow.page.locator("n1-settings dialog[open]").waitFor({ timeout: 15000 });
+    expect((await slow.page.locator("n1-settings").count()) === 1 && (await slow.page.locator("n1-settings dialog[open]").count()) === 1, "a slow settings module opened the dialog twice or left two dialogs");
+    expect(!slow.errors.length, "page errors", slow.errors);
+  } finally { await slow.context.close(); }
+});
+
 // A theme is only a palette: every theme and mode leaves the layout where it is. Each page is opened under all six themes in light and dark; the boxes of its landmarks
 // must match the first theme's to the pixel (the landing's rain page and the open menu excepted), nothing may scroll sideways, and nothing may throw
 check("browser", "themes: every theme and mode lays the pages out in the same boxes, with no sideways scroll and no errors (item 28)", async () => {
