@@ -40,6 +40,9 @@
   --muted: #59625c;
   --rule: #cfd7d1;
   --rule-strong: #9fb0a4;
+  /* A line to write on: at least 3:1 against the paper and every panel fill (3.7 on white, 3.2 on the mist), the
+     contrast a form field needs (WCAG 2.2, 1.4.11). It was #7f9787 (2.7 on the mist), and --rule is 1.5:1 */
+  --write: #738a7b;
   --wash: #eef4ef;
   --wash-2: #f7faf7;
   /* The Field Guide's panel fill: answer spaces, the short version, callouts, a form's parts */
@@ -605,7 +608,7 @@ figure {
   min-width: 2.2in;
   height: 1.05em;
   vertical-align: -0.25em;
-  border-bottom: 0.75pt solid #7f9787;
+  border-bottom: 0.75pt solid var(--write);
 }
 
 td .blank {
@@ -694,8 +697,9 @@ p:has(+ .fields > .f-area) { margin-bottom: 1pt; break-after: avoid; }
 .sign-blocks { display: grid; grid-template-columns: 1fr 1fr; gap: 28pt; margin: 10pt 0 14pt; break-inside: avoid; }
 .sign { display: flex; flex-direction: column; gap: 12pt; }
 .sign-party { margin: 0; font-weight: 800; padding-bottom: 3pt; border-bottom: 1.25pt solid var(--brand); color: var(--ink); }
-/* A whole cell to write in: the row's own rule is its line */
+/* A whole cell to write in: the row's own rule is its line, so that rule is drawn as a line to write on */
 td .blank-line { min-width: 0.9in; height: 1.4em; border-bottom: 0; }
+td:has(.blank-line) { border-bottom-color: var(--write); }
 /* A choice in a cell or a sentence: the checklist's box, beside its word */
 .check { display: inline-block; position: relative; width: 9pt; height: 9pt; margin: 0 4pt 0 0; border: 1pt solid var(--brand); border-radius: 2.5pt; background: #fff; vertical-align: -1pt; }
 .check ~ .check { margin-left: 12pt; }

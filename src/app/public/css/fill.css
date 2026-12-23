@@ -102,7 +102,7 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 .kc-sheet input.blank {
   padding: 0 1pt;
   border: 0;
-  border-bottom: 0.75pt solid #7f9787;
+  border-bottom: 0.75pt solid var(--write); /* knowledge/print.css: 3:1 on every paper fill */
   border-radius: 0;
   background: transparent;
   color: inherit;
