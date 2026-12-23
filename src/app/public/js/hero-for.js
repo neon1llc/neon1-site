@@ -13,6 +13,8 @@
   // The words three times over: scrolling rests in the middle copy and is moved back to it from the others, so the row has no end
   for (let k = 0; k < 2; k++) base.forEach((w) => track.appendChild(w.cloneNode(true)));
   const items = [...track.children];
+  // The copies are for the eye alone: the sentence above says the words once
+  track.setAttribute("aria-hidden", "true");
   line.classList.add("on");
   const open = () => { wrap.classList.add("is-open"); line.classList.add("landed"); };
   // The site's own motion setting (Controls > Motion) counts like the system's: data-motion="off" on the root

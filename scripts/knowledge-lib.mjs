@@ -210,7 +210,10 @@ export function caseFigure(d) {
 
 // A section's HTML as plain text for searching and snippets
 export function htmlToText(html) {
-  return htmlText(String(html).replace(/<\/(p|li|h[1-6]|tr|aside|div|blockquote)>/g, " "), " ")
+  // Buttons, forms, and fill-in blanks are controls, not content: a snippet should never read "Print Download ____"
+  const plain = String(html).replace(/<(button|form|script|style|svg)\b[\s\S]*?<\/\1>/gi, " ")
+  return htmlText(plain.replace(/<\/(p|li|h[1-6]|tr|aside|div|blockquote)>/g, " "), " ")
+    .replace(/_{2,}/g, " ")
     .replace(/[*_`]/g, "")
     .replace(/\s+/g, " ")
     .trim()
