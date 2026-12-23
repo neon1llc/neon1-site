@@ -2419,7 +2419,7 @@ check("browser", "settings: a theme, the size and motion apply across pages, and
     await page.locator("n1-settings dialog[open] input[name$='-theme'][value='ember']").locator("..").click();
     await page.keyboard.press("Escape");
     r = await read();
-    expect(r.pair === "ember" && r.cookie === "harbor.light.125.f", "an override changed the shared record or did not apply", r);
+    expect(r.pair === "ember" && r.cookie === "harbor.light.130.f", "an override changed the shared record or did not apply", r);
     expect(!errors.length, "page errors", errors);
   } finally { await context.close(); }
 });
