@@ -731,6 +731,14 @@ let base;
     await page.evaluate(() => { document.getElementById("under").style.display = ""; window.dispatchEvent(new Event("resize")); });
     await page.waitForTimeout(300);
     assert.equal(await tucked(page), true);
+    // A field that moves away with nothing to announce it (a card above it growing as a page loads) frees the corner too
+    await page.waitForTimeout(1000);
+    await page.evaluate(() => { document.getElementById("under").style.bottom = "300px"; });
+    await page.waitForTimeout(1200);
+    assert.equal(await tucked(page), false, "it stayed away after the field moved off by itself");
+    await page.evaluate(() => { document.getElementById("under").style.bottom = "20px"; window.dispatchEvent(new Event("resize")); });
+    await page.waitForTimeout(300);
+    assert.equal(await tucked(page), true);
     await page.keyboard.press("Shift");
     await page.$eval(sel.launch, (l) => l.focus());
     await page.waitForTimeout(300);
