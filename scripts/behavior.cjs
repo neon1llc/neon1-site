@@ -543,7 +543,7 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
 async function inkGaps(page, threshold = 90) {
   const lines = await page.evaluate(() => {
     for (const e of document.querySelectorAll("*")) if (!e.closest(".n1-bar") && getComputedStyle(e).position === "fixed") e.style.visibility = "hidden";
-    for (const e of document.querySelectorAll(".pill-slot")) e.style.visibility = "hidden"; // the landing's pill is not the page's letters
+    for (const e of document.querySelectorAll(".pill-slot, .hero-sea")) e.style.visibility = "hidden"; // the landing's pill and the dots behind the hero are not the page's letters
     return { bar: document.querySelector(".n1-bar").getBoundingClientRect().bottom, hero: document.querySelector(".hero").getBoundingClientRect().bottom };
   });
   const png = (await page.screenshot()).toString("base64");
@@ -1060,12 +1060,41 @@ check("browser", "knowledge: after every All button, links still take taps (phon
   } finally { await context.close(); }
 });
 
+// The pool behind the first screen (js/hero-sea.js): it covers the window from edge to edge without widening the page, is never fully opaque, moves, rests once the hero is off screen,
+// is drawn still with motion off, and is not there under Matrix
+check("browser", "home: the dots behind the hero cover the window, move, rest off screen and with motion off, and are not in Matrix", async () => {
+  const read = (page) => page.evaluate(() => {
+    const c = document.querySelector(".hero-sea"), r = c.getBoundingClientRect(), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let sum = 0, max = 0; for (let i = 3; i < d.length; i += 4) { sum = (sum * 31 + d[i]) | 0; if (d[i] > max) max = d[i]; }
+    return { sum, max: max / 255, left: r.left, right: r.right, page: document.documentElement.clientWidth, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, shown: getComputedStyle(c).display !== "none" };
+  });
+  for (const [width, height, reducedMotion] of [[390, 844, "no-preference"], [1440, 900, "no-preference"], [1440, 900, "reduce"]]) {
+    const { page, context, errors } = await open({ viewport: { width, height }, reducedMotion });
+    try {
+      await page.waitForLoadState("load");
+      await page.waitForSelector(".hero-sea.on");
+      await page.waitForTimeout(900);
+      const a = await read(page); await page.waitForTimeout(500); const b = await read(page);
+      expect(a.shown && a.max > 0.2 && a.max < 0.9, `${width}: the dots are missing or opaque`, a);
+      expect(Math.abs(a.left) < 1 && Math.abs(a.right - a.page) < 1 && a.over <= 0, `${width}: the dots do not cover the window exactly`, a);
+      expect((a.sum !== b.sum) === (reducedMotion === "no-preference"), `${width} ${reducedMotion}: the water ${a.sum === b.sum ? "does not move" : "moves with reduced motion"}`);
+      await page.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, innerHeight * 3); });
+      await page.waitForTimeout(600);
+      const c = await read(page); await page.waitForTimeout(400); const d = await read(page);
+      expect(c.sum === d.sum, `${width}: the water still runs off screen`);
+      await page.evaluate(() => { document.documentElement.dataset.effects = "matrix"; });
+      expect(!(await read(page)).shown, `${width}: the dots show under Matrix`);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
 // The room between the parts of Sentinel's pitch is the same by ink: from the bottom of "neon1" to the top of "engineering for" (A), and from the bottom of the strip's letters (the line's own descender depth when a
 // word with a "p" or "y" is in the middle) to the links, or to the box to say what you need and from that box to the links. Chromium rounds each text run's baseline to a whole pixel, so it is held to 1.25px (1.5px on Linux, whose headless Chromium also snaps each letter to a whole pixel; measured worst 1.38px in CI), not 0.5
 async function pitchInk(page, sel, x0, x1) {
   // A screenshot with only the parts matching show visible
   const shot = async (show) => (await page.evaluate((show) => {
-    document.querySelectorAll(".hero-pane .brand, .pf-lead, .pf-strip, .pitch-links").forEach((e) => { e.style.visibility = "hidden"; });
+    document.querySelectorAll(".hero-sea, .hero-pane .brand, .pf-lead, .pf-strip, .pitch-links").forEach((e) => { e.style.visibility = "hidden"; });
     document.querySelectorAll(show).forEach((e) => { e.style.visibility = "visible"; });
   }, show), (await page.screenshot()).toString("base64"));
   const blank = await shot("#none"), one = await shot(sel);
@@ -1098,7 +1127,7 @@ async function strip_debug(page, i) {
 async function wordInk(page, index, width) {
   // A screenshot with only the pitch word at index show visible
   const shot = async (show) => (await page.evaluate(([show]) => {
-    document.querySelectorAll(".hero-pane .brand, .pf-lead, .pf-strip, .pitch-links, #pitchAskWrap").forEach((e) => { e.style.visibility = "hidden"; });
+    document.querySelectorAll(".hero-sea, .hero-pane .brand, .pf-lead, .pf-strip, .pitch-links, #pitchAskWrap").forEach((e) => { e.style.visibility = "hidden"; });
     document.querySelectorAll(".pf-w").forEach((e, i) => { e.style.visibility = i === show ? "visible" : "hidden"; e.firstChild.style.opacity = "1"; });
   }, [show]), (await page.screenshot()).toString("base64"));
   const blank = await shot(-1), one = await shot(index);
