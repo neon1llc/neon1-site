@@ -1,0 +1,25 @@
+// !$*UTF8*$!
+{archiveVersion=1;objectVersion=56;rootObject=PROJ;objects={
+PROJ={isa=PBXProject;buildConfigurationList=LP;mainGroup=G;productRefGroup=G;targets=(APP,UIT);compatibilityVersion="Xcode 14.0";};
+G={isa=PBXGroup;children=(F1,F2,F3,P1,P2);sourceTree="<group>";};
+F1={isa=PBXFileReference;path="App/App.swift";sourceTree=SOURCE_ROOT;lastKnownFileType=sourcecode.swift;};
+F2={isa=PBXFileReference;path="UITests/Tests.swift";sourceTree=SOURCE_ROOT;lastKnownFileType=sourcecode.swift;};
+P1={isa=PBXFileReference;path=Host.app;sourceTree=BUILT_PRODUCTS_DIR;explicitFileType=wrapper.application;};
+P2={isa=PBXFileReference;path=UITests.xctest;sourceTree=BUILT_PRODUCTS_DIR;explicitFileType=wrapper.cfbundle;};
+F3={isa=PBXFileReference;path="UITests/Editor.swift";sourceTree=SOURCE_ROOT;lastKnownFileType=sourcecode.swift;};
+B3={isa=PBXBuildFile;fileRef=F3;};
+B1={isa=PBXBuildFile;fileRef=F1;};
+B2={isa=PBXBuildFile;fileRef=F2;};
+S1={isa=PBXSourcesBuildPhase;files=(B1);};
+S2={isa=PBXSourcesBuildPhase;files=(B2,B3);};
+APP={isa=PBXNativeTarget;name=Host;productName=Host;productReference=P1;productType="com.apple.product-type.application";buildConfigurationList=LA;buildPhases=(S1);};
+PX={isa=PBXContainerItemProxy;containerPortal=PROJ;proxyType=1;remoteGlobalIDString=APP;remoteInfo=Host;};
+DEP={isa=PBXTargetDependency;target=APP;targetProxy=PX;};
+UIT={isa=PBXNativeTarget;name=UITests;productName=UITests;productReference=P2;productType="com.apple.product-type.bundle.ui-testing";buildConfigurationList=LU;buildPhases=(S2);dependencies=(DEP);};
+CP={isa=XCBuildConfiguration;name=Debug;buildSettings={SDKROOT="iphoneos";IPHONEOS_DEPLOYMENT_TARGET="18.0";SWIFT_VERSION="5.0";PRODUCT_NAME="$(TARGET_NAME)";CODE_SIGN_IDENTITY="-";GENERATE_INFOPLIST_FILE="YES";ONLY_ACTIVE_ARCH="YES";};};
+CA={isa=XCBuildConfiguration;name=Debug;buildSettings={SDKROOT="iphoneos";IPHONEOS_DEPLOYMENT_TARGET="18.0";SWIFT_VERSION="5.0";PRODUCT_NAME="$(TARGET_NAME)";CODE_SIGN_IDENTITY="-";GENERATE_INFOPLIST_FILE="YES";ONLY_ACTIVE_ARCH="YES";PRODUCT_BUNDLE_IDENTIFIER="test.editor.host";INFOPLIST_KEY_UILaunchScreen_Generation="YES";};};
+CU={isa=XCBuildConfiguration;name=Debug;buildSettings={SDKROOT="iphoneos";IPHONEOS_DEPLOYMENT_TARGET="18.0";SWIFT_VERSION="5.0";PRODUCT_NAME="$(TARGET_NAME)";CODE_SIGN_IDENTITY="-";GENERATE_INFOPLIST_FILE="YES";ONLY_ACTIVE_ARCH="YES";PRODUCT_BUNDLE_IDENTIFIER="test.editor.uitests";TEST_TARGET_NAME="Host";};};
+LP={isa=XCConfigurationList;buildConfigurations=(CP);defaultConfigurationName=Debug;};
+LA={isa=XCConfigurationList;buildConfigurations=(CA);defaultConfigurationName=Debug;};
+LU={isa=XCConfigurationList;buildConfigurations=(CU);defaultConfigurationName=Debug;};
+};}
