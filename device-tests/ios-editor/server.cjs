@@ -25,6 +25,7 @@ http.createServer((q, r) => {
   if (!f.startsWith(S) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.statusCode = 404; return r.end(); }
   let b = fs.readFileSync(f);
   if (f.endsWith(".html")) b = String(b).replace('<meta name="neon1-amplify" content="/amplify/v1" />', "").replace("<head>", `<head><script>${fs.readFileSync(path.join(__dirname, "probe.js"))}</script>`);
+  r.setHeader("Cache-Control", "no-store");
   r.setHeader("Content-Type", T[path.extname(f)] || "application/octet-stream");
   r.end(b);
 }).listen(8090, "127.0.0.1");
