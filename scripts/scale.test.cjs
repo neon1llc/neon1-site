@@ -23,7 +23,8 @@ test("text is sized by a step, or by a fluid clamp() for the page's own headline
   for (const f of FILES) {
     const css = fs.readFileSync(path.join(PUBLIC, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     for (const m of css.matchAll(SIZE)) {
-      const v = m[1].replace(/clamp\([^;]*?\)(?=\s|$)/g, "").replace(/var\(--[^)]*\)/g, "").replace(/\/\s*[\d.]+/g, "");
+      // round(step, 1px) is still the step, on a whole pixel
+      const v = m[1].replace(/round\((.*), 1px\)/g, "$1").replace(/clamp\([^;]*?\)(?=\s|$)/g, "").replace(/var\(--[^)]*\)/g, "").replace(/\/\s*[\d.]+/g, "");
       if (/[\d.]+(px|rem)\b/.test(v) && !/clamp\(/.test(m[1])) loose.push(`${f}: ${m[0].trim()}`);
     }
   }
