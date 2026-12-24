@@ -1097,13 +1097,14 @@ check("browser", "home: a moving cursor or finger leaves a wake in the dots, a t
     const { page, context, errors } = await open(options);
     try {
       let bare = 0;
-      await page.route("**/*.js*", async (r) => {
-        const response = await r.fetch(), body = await response.text(), out = body.replace(/PUSH ?= ?0?\.1\b/, "PUSH=0").replace(/SWELL ?= ?0?\.4\b/, "SWELL=0");
-        if (out !== body) bare++;
+      // By their neighbors in the tuning line (LEVEL before the push, TAP before the swell), since a build shortens the names
+      await page.route("**/js/hero-sea.js*", async (r) => {
+        const response = await r.fetch(), body = await response.text();
+        const out = body.replace(/(= ?1e-4, ?[\w$]+ ?= ?)0?\.1,/, (m, k) => { bare++; return k + "0,"; }).replace(/(= ?3, ?[\w$]+ ?= ?)0?\.4,/, (m, k) => { bare++; return k + "0,"; });
         return r.fulfill({ response, body: out });
       });
       await page.reload({ waitUntil: "load" });
-      expect(bare === 1, "the swell and the push were not found to zero", bare);
+      expect(bare === 2, "the swell and the push were not found to zero", bare);
       await page.waitForSelector(".hero-sea.on");
       const cdp = await context.newCDPSession(page), finger = name === "finger";
       const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
