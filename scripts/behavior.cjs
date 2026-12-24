@@ -3065,8 +3065,10 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
       // A field highlighted whole goes; so does what is between two of them, and one Undo brings it back
       const fields = await count(".f-label"), was = await all();
       await mark(2, 3);
+      const marked = await page.evaluate(() => ({ words: getSelection().toString(), in: document.activeElement.className, first: [...document.querySelectorAll(".kc-editing .f-label")].slice(0, 4).map((l) => l.textContent) }));
       await page.keyboard.press("Delete");
-      expect(await count(".f-label") === fields - 1, "a highlighted field is still there", { fields, now: await count(".f-label") });
+      const left = await count(".f-label");
+      expect(left === fields - 1, "a highlighted field is still there", { fields, left, marked, after: (await all()).slice(0, 300), node: await page.evaluate(() => document.querySelector(".ProseMirror-selectednode")?.className), later: (await page.waitForTimeout(400), await count(".f-label")) });
       await page.locator('.kc-tool[title="Undo"]').click();
       expect(await all() === was, "Undo did not bring the field back");
       // A key held down never runs through the fields
