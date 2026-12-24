@@ -2843,7 +2843,7 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) chec
       await page.waitForTimeout(600);
       over.push(await page.evaluate(() => {
         const g = getSelection().getRangeAt(0), n = g.startContainer.nodeType === 1 ? g.startContainer : g.startContainer.parentElement, r = g.getBoundingClientRect();
-        return Math.round((r.height ? r : n.getBoundingClientRect()).bottom - document.querySelector(".kc-tools.is-writing").getBoundingClientRect().top);
+        return Math.round((r.height ? r : n.getBoundingClientRect()).bottom - document.querySelector(".kc-dock.is-writing").getBoundingClientRect().top);
       }));
     }
     expect(over.every((d) => d <= 0), "the line being typed is under the toolbar", over);
@@ -3107,6 +3107,71 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
         expect(at.left >= 0 && at.right >= 0 && at.top >= 0 && at.over >= 0 && at.hit >= 44 && at.writing, "the menu is off the screen, under the toolbar, too small to press, or took the cursor", { name, at });
         await page.locator(`.kc-tool[title="${name}"]`).tap();
         expect(await page.locator(".kc-menu").isHidden(), "a second press does not close the menu", { name });
+      }
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  });
+
+  // The view's height stands in for a keyboard, and events with two touches for two fingers (Playwright has neither)
+  check("browser", "on a phone only the document zooms: at any size, with a keyboard or without, the toolbar is its own size at the foot, its menus sit on it, and the line being written shows", async () => {
+    const { page, context, errors } = await open({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, init: () => {
+      const view = visualViewport, tall = Object.getOwnPropertyDescriptor(VisualViewport.prototype, "height");
+      let keys = 0;
+      Object.defineProperty(view, "height", { get: () => tall.get.call(view) - keys });
+      window.__keys = (n) => { keys = n; view.dispatchEvent(new Event("resize")); };
+      window.__pinch = async (x, y, from, to) => {
+        const send = (type, d) => {
+          const at = document.querySelector(".kc-sheet"), e = new Event(type, { bubbles: true, cancelable: true });
+          Object.defineProperty(e, "touches", { value: d ? [x - d, x + d].map((clientX, identifier) => ({ identifier, clientX, clientY: y, target: at })) : [] });
+          at.dispatchEvent(e);
+        };
+        send("touchstart", from);
+        for (let i = 1; i <= 8; i++) { send("touchmove", from + (to - from) * i / 8); await new Promise(requestAnimationFrame); }
+        send("touchend", 0);
+        await new Promise((done) => setTimeout(done, 350));
+      };
+    } }, FORM);
+    const look = () => page.evaluate(() => {
+      const box = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, tall: r.height, wide: r.width }; };
+      const at = getSelection().anchorNode, line = at && (at.nodeType === 1 ? at : at.parentElement).getBoundingClientRect();
+      return { size: Number(document.querySelector(".kc-sheet").style.getPropertyValue("--fit")), close: !!document.querySelector(".kc-stage"), dock: box(".kc-dock"), page: box(".kc-sheet-wrap"), foot: visualViewport.height, writing: document.activeElement.classList.contains("kc-editing"), line: line && { top: line.top, bottom: line.bottom }, menu: document.querySelector(".kc-menu").hidden ? null : box(".kc-menu") };
+    });
+    const steady = async (when) => {
+      const s = await look();
+      expect(Math.abs(s.dock.wide - 390) < 1 && s.dock.tall < 75 && Math.abs(s.dock.bottom - s.foot) < 1.5, "the toolbar is not its own size at the foot", { when, s });
+      expect(s.close && Math.abs(s.page.top) < 1 && Math.abs(s.page.bottom - s.dock.top) < 1.5, "the document does not fill the screen down to the toolbar", { when, s });
+      if (s.writing) expect(s.line.top >= -1 && s.line.bottom <= s.dock.top + 1, "the line being written is out of sight", { when, s });
+      return s;
+    };
+    try {
+      await ready(page);
+      for (const n of [1, 8]) {
+        const field = page.locator(".kc-sheet .f-answer").nth(n);
+        await field.scrollIntoViewIfNeeded();
+        await field.tap();
+        await page.waitForTimeout(300);
+        await steady("pressed");
+        await page.evaluate(() => __keys(300));
+        await page.waitForTimeout(200);
+        for (const size of [1, 2]) {
+          if (size > 1) { const { line } = await look(); await page.evaluate((y) => __pinch(195, y, 40, 80), (line.top + line.bottom) / 2); }
+          await page.keyboard.type("a");
+          await page.waitForTimeout(100);
+          const before = await steady(`size ${size}, keyboard up`);
+          for (const name of ["Bullets", "Numbers", "Add"]) {
+            await page.locator(`.kc-tool[title="${name}"]`).tap();
+            const s = await look();
+            expect(s.menu && s.menu.top >= 0 && s.menu.bottom <= s.dock.top && s.dock.top - s.menu.bottom < 12, "the menu is not right over the toolbar", { name, size, s });
+            expect(s.writing && s.size === before.size && Math.abs(s.line.top - before.line.top) < 1, "opening a menu moved the document or put the cursor away", { name, size, before, s });
+            await page.locator(`.kc-tool[title="${name}"]`).tap();
+          }
+        }
+        await page.evaluate(() => __keys(0));
+        await page.waitForTimeout(200);
+        await steady("keyboard gone");
+        await page.evaluate(() => __pinch(195, 300, 170, 30));
+        const back = await look();
+        expect(!back.close && !back.writing && back.page.left >= 0 && back.page.right <= 390, "pinching in does not show the whole page", back);
       }
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }

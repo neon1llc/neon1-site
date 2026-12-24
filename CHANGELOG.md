@@ -116,6 +116,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Fixed
+- On a phone, zooming in a form or template zooms only the document. The toolbar keeps its size at the foot of the screen or right above the keyboard, its menus open on it without putting the keyboard away, and the line being written stays in sight.
 - Neo's button comes back on its own after it steps aside for a field that then moves away. It could stay hidden until the next scroll.
 - Every page prints on white paper in readable colors, without the bar and footer. A dark theme printed dark sheets, and the home page cut cards in two.
 - Matrix light: links and small labels are the dark green that reads on light, not the bright green meant for the dark side.
