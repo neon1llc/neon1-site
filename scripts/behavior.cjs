@@ -2505,13 +2505,13 @@ check("browser", "look: Settings switches Sentinel and Matrix on any page, keeps
   const { page, context, errors } = await open({}, "/knowledge/");
   try {
     await page.waitForLoadState("load");
-    const state = () => page.evaluate(() => ({ style: document.documentElement.dataset.effects === "matrix" ? "matrix" : "sentinel", theme: document.documentElement.dataset.effects === "matrix" ? "matrix" : (document.documentElement.dataset.pairMode === "dark" ? "plugged" : "awake"), on: document.querySelector("n1-settings dialog input[name$='-theme']:checked")?.value ?? null }));
+    const state = () => page.evaluate(() => ({ style: document.documentElement.dataset.effects === "matrix" ? "matrix" : "sentinel", dark: document.querySelector("header .theme-sw")?.getAttribute("aria-checked") === "true", on: document.querySelector("n1-settings dialog input[name$='-theme']:checked")?.value ?? null }));
     const first = await state();
-    expect(first.style === "sentinel" && first.theme === "awake", "the page does not start in Sentinel, light", first);
+    expect(first.style === "sentinel" && !first.dark, "the page does not start in Sentinel, light", first);
     await page.locator("header .theme-sw").click();   // dark
     await chooseInSettings(page, "theme", "matrix");
     const s = await state();
-    expect(s.style === "matrix" && s.theme === "matrix", "Matrix did not take, or dark was lost", s);
+    expect(s.style === "matrix" && s.dark, "Matrix did not take, or dark was lost", s);
     expect((await page.evaluate(() => document.cookie)).includes("n1_look=matrix.dark"), "the choice was not shared with 1NEON (n1_look)");
     await page.reload(); await page.waitForLoadState("load");
     expect((await state()).style === "matrix", "the choice did not survive a reload");
