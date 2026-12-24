@@ -540,6 +540,8 @@ body.kc { background: var(--page); }
 .kc-toc-side .kc-toc-sub li::before, .kc-toc-side .kc-toc-sub li::after { content: none; }
 .kc-toc[data-nest] li:not(.is-open) > .kc-toc-sub { display: none; }
 @media print { .kc-toc-sub { display: none; } }
+/* On a touch screen every link in the contents and in the shelves takes a full target, its words in the middle */
+@media (pointer: coarse) { :is(.kc-toc, .kc-toc-sub, .kc-shelves) a { min-height: var(--hit); box-sizing: border-box; padding-block: calc((var(--hit) - 1.4em) / 2); } }
 
 /* Under a document's text: one line that opens the feedback form from the page being read */
 .kc-helpful { margin: var(--sp-5) 0 0; color: var(--muted); font-size: var(--fs-ui); }
