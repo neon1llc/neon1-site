@@ -217,8 +217,9 @@ if (sheet && body && actions) {
   const bringBack = () => {
     const c = writingAt(), box = frame(), v = window.visualViewport, tall = v?.height ?? innerHeight, left = box.getBoundingClientRect().left;
     if (!c) return;
+    const above = v?.offsetTop ?? 0;
     if (zoomed && (c.left < left + 16 || c.left > left + box.clientWidth - 48)) box.scrollLeft += c.left - left - 24;
-    if (c.top < room.top || c.bottom > tall - room.bottom) scrollBy({ top: c.top - (room.top + tall - room.bottom) / 2, behavior: "instant" });
+    if (c.top - above < room.top || c.bottom - above > tall - room.bottom) scrollBy({ top: c.top - above - (room.top + tall - room.bottom) / 2, behavior: "instant" });
   };
   // Between the whole page and print size, keeping a point of the page (x, y on the screen) where it is, and the
   // writing in view. The page breaks are the same at any size, so nothing is laid out again
@@ -233,10 +234,22 @@ if (sheet && body && actions) {
     if (shown === sheet) bringBack();
     syncView();
   };
-  // An iPhone zooms the window into any field whose text is under 16px as it takes the cursor. The pages have their own
-  // zoom, so the field pressed is 16px for that moment, held at its printed size so nothing around it moves
+  // As a field takes the cursor an iPhone scrolls to where it was before the page changed size, a moment later, while its
+  // keyboard rises. The writing is brought back each time that takes it off the screen, until the next touch
+  let hold = 0;
+  const stay = () => { if (performance.now() < hold && shown === sheet) bringBack(); };
+  const keep = () => {
+    hold = performance.now() + 1500;
+    for (const ms of [120, 350, 700, 1100, 1450]) setTimeout(stay, ms);
+  };
+  addEventListener("scroll", stay, { passive: true });
+  visualViewport?.addEventListener("resize", stay);
+  visualViewport?.addEventListener("scroll", stay);
+  addEventListener("touchstart", () => { hold = 0; }, { passive: true, capture: true });
+  // An iPhone zooms the window into any field whose text is under 16px as it takes the cursor (the editor's own is 16px
+  // in css/fill.css, its blocks their printed size). The pages have their own zoom, so the blank pressed is 16px for that moment, held at its printed size so nothing around it moves
   const pin = (el) => {
-    if (!el.matches("textarea.blank")) return;
+    if (!el.matches("textarea.blank, .kc-head-field") || parseFloat(getComputedStyle(el).fontSize) >= 16) return;
     const { width, height } = getComputedStyle(el);
     for (const [k, v] of Object.entries({ "font-size": "16px", width, height, "min-width": "0" })) el.style.setProperty(k, v, "important");
     setTimeout(() => { for (const k of ["font-size", "width", "height", "min-width"]) el.style.removeProperty(k); }, 700);
@@ -247,7 +260,7 @@ if (sheet && body && actions) {
   sheet.addEventListener("pointerdown", (e) => { wrote = sheet.contains(document.activeElement); if (e.pointerType === "touch" && !column) pin(e.target); });
   const press = (e) => {
     if (zoomed || wrote || !phone() || column || e.target.closest(shown === sheet ? "input.check, li.task > label" : "a[href]")) return;
-    requestAnimationFrame(() => { if (!zoomed) zoom(true, e.clientX, e.clientY); });
+    requestAnimationFrame(() => { if (!zoomed) { zoom(true, e.clientX, e.clientY); keep(); } });
   };
   sheet.addEventListener("click", press);
 

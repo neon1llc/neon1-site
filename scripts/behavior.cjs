@@ -2907,6 +2907,17 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) chec
     expect(again === 0, "a resize that leaves the page as wide lays it out again", { again });
     await page.locator(".kc-tool").first().tap();
     expect((await state()).fit === first.fit, "the toolbar did not go back to the whole page", await state());
+    // An iPhone scrolls to where a field was before the page changed size, a moment after the press; the writing comes back
+    await page.evaluate(() => document.activeElement.blur());
+    const far = await page.evaluate(() => { const f = [...document.querySelectorAll(".kc-sheet .f-answer")].at(-1); f.scrollIntoView({ block: "center", behavior: "instant" }); const r = f.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, scrollY]; });
+    await page.touchscreen.tap(far[0], far[1]);
+    await page.waitForFunction(() => document.querySelector(".kc-sheet").style.getPropertyValue("--fit") === "1");
+    await page.waitForTimeout(250);
+    await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), far[2]);
+    await page.waitForTimeout(300);
+    const kept = await page.evaluate(() => ({ top: getSelection().getRangeAt(0).getBoundingClientRect().top || getSelection().anchorNode.getBoundingClientRect().top, own: parseFloat(getComputedStyle(document.querySelector(".kc-editing")).fontSize) }));
+    expect(kept.top > 60 && kept.top < 640 && kept.own >= 16, "the field pressed is off the screen, or its editor is under 16px", kept);
+    await page.locator(".kc-tool").first().tap();
     await page.locator(".kc-view").tap();
     await page.waitForSelector(".kc-flow");
     await page.locator(".kc-view").tap();
