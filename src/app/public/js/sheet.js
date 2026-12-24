@@ -18,7 +18,9 @@
 const IN = 96;
 export const PAGE = { w: 8.5 * IN, h: 11 * IN, top: 0.65 * IN, side: 0.75 * IN, bottom: 0.85 * IN };
 const BODY = PAGE.h - PAGE.top - PAGE.bottom;
-const GAP = 24;
+// Between pages on the screen: one ruled line of an answer (css/fill.css --row), so its lines and its page breaks fall
+// the same with the gaps as without them, on paper
+const GAP = 26 / 72 * IN;
 
 // What never splits when it fits on a page; anything taller is cut between its own parts
 const WHOLE = ".letterhead, .facts, .short, .signoff, .fields, .sign-blocks, aside.callout, figure, .steps > li, .bars, blockquote, pre, tr, li, h1, h2, h3, h4, p, dl, hr, img, svg, ul:has(> li.task)";
@@ -44,7 +46,7 @@ function units(root, out = []) {
   }
   for (const els of rows) {
     const [el] = els, h = el.offsetHeight, fits = h <= BODY * 0.85;
-    if (els.length > 1) out.push(fits && root.tagName !== "TR" ? { els } : { el, cols: els.map((e) => units(e)) });
+    if (els.length > 1) out.push(fits && root.tagName !== "TR" ? { els } : { els, cols: els.map((e) => units(e)) });
     else if (fits && el.matches(`${WHOLE}, .f`)) out.push({ els });
     else if ([...el.children].some((k) => !k.matches(".kc-gap") && BLOCK.test(getComputedStyle(k).display))) units(el, out);
     else out.push(!fits && el.textContent.trim() ? { el, lines: true } : { els });
@@ -60,6 +62,8 @@ function measure(sheet) {
   const read = (list) => list.map((u) => {
     const el = u.el ?? u.els[0], r = el.getBoundingClientRect(), row = el.tagName === "TR" ? headRow(el) : null;
     const out = { ...u, el, top: (r.top - box.top) / scale, h: r.height / scale, head: row ? row.getBoundingClientRect().height / scale : 0, rank: /^H[23]$/.test(el.tagName) ? el.tagName : "", leads: !u.cols && leads(el) };
+    const answer = el.closest(".f-answer");
+    if (answer) Object.assign(out, { rule: parseFloat(getComputedStyle(answer).lineHeight), begins: answer.contains(el) && (box.top + out.top * scale - answer.getBoundingClientRect().top) / scale < 8 });
     if (u.lines) out.lines = lineTops(el).map((y) => (y - box.top) / scale);
     if (u.cols) out.cols = u.cols.map(read);
     return out;
@@ -100,11 +104,13 @@ export function lineStart(el, n) {
 
 // What keeps every block off a page boundary. pushes: a Map of element to { px, head, page }, head being the room for
 // the column names repeated above a row and page the page it starts. gaps: the paragraphs cut between lines, each
-// { el, line, px, paper }, px the space put before that line and paper what of it is on the next page when printed
+// { el, line, px }, px the space put before that line
 function plan(natural, gap, skip = new Set()) {
   const pitch = PAGE.h + gap;
   const pushes = new Map(), gaps = [], sections = [];
   // Places units one under another, moved down by shift so far, and returns the shift after the last
+  // An answer's drawn lines go on in step across a page, so the writing stays on them
+  const step = (u, px) => (u.rule && !u.begins ? Math.ceil(px / u.rule - 0.01) * u.rule : px);
   const run = (list, shift) => {
     for (let i = 0; i < list.length; i++) {
       const u = list[i];
@@ -129,20 +135,24 @@ function plan(natural, gap, skip = new Set()) {
       if (y + u.h <= end + 0.5) continue;
       if (u.cols) {
         // Each column is cut on its own, and the row ends where the longest of them does
+        // (it starts on the next page when only a label and a line or two of it would fit on this one)
+        if (end - y < 1.25 * IN && !atTop) {
+          const push = { px: (page + 1) * pitch + PAGE.top + u.head - y, head: u.head, page: page + 1 };
+          for (const e of u.els[0].tagName === "TD" || u.els[0].tagName === "TH" ? [u.els[0].parentElement] : u.els) pushes.set(e, push);
+          shift += push.px;
+        }
         const foot = (c) => (c.length ? c.at(-1).top + c.at(-1).h : u.top), from = shift;
         shift = Math.max(...u.cols.map((c) => foot(c) + run(c, from))) - Math.max(...u.cols.map(foot));
         continue;
       }
       if (u.lines) {
-        const lh = u.lines[1] - u.lines[0] || u.h, ruled = u.el.closest(".f-answer");
+        const lh = u.lines[1] - u.lines[0] || u.h;
         for (let n = 0; n < u.lines.length; n++) {
           const at = u.lines[n] + shift, on = Math.floor(at / pitch);
           if (at + lh <= on * pitch + PAGE.h - PAGE.bottom + 0.5) continue;
-          let px = (on + 1) * pitch + PAGE.top - at;
-          // An answer's drawn lines go on in step, so the writing stays on them
-          if (ruled && n) px = Math.ceil(px / lh - 0.01) * lh;
-          if (n) gaps.push({ el: u.el, line: n, px, paper: px - ((on + 1) * pitch - at) });
-          else pushes.set(u.el, { px, head: 0, page: on + 1 });
+          const px = step(n ? { ...u, begins: false } : u, (on + 1) * pitch + PAGE.top - at);
+          if (n) gaps.push({ el: u.el, line: n, px });
+          else pushes.set(u.el, { px, head: 0, page: on + 1, ruled: !!u.rule });
           shift += px;
         }
         continue;
@@ -152,8 +162,8 @@ function plan(natural, gap, skip = new Set()) {
       let first = i;
       while (first > 0 && list[first - 1].leads && !pushes.has(list[first - 1].el) && Math.floor((list[first - 1].top + shift) / pitch) === page && list[first - 1].top + shift > page * pitch + PAGE.top + 1) first--;
       const { els, el, top, head } = list[first];
-      const px = (page + 1) * pitch + PAGE.top + head - (top + shift);
-      const push = { px, head, page: page + 1 };
+      const px = step(list[first], (page + 1) * pitch + PAGE.top + head - (top + shift));
+      const push = { px, head, page: page + 1, ruled: !!list[first].rule };
       for (const e of els ?? [el]) pushes.set(e, push);
       shift += px;
     }
@@ -282,29 +292,26 @@ function drawHeads(sheet, pushes) {
 }
 
 // The space between two lines of a paragraph that goes on on the next page
-export function gapLine(px, paper) {
+export function gapLine(px) {
   const el = document.createElement("span");
   el.className = "kc-gap";
   el.contentEditable = "false";
   el.style.setProperty("--gap-h", `${px}px`);
-  el.style.setProperty("--gap-paper", `${paper}px`);
   return el;
 }
 
 // The default move, for a sheet nobody writes on: a class and its size on each moved block, which css/fill.css turns
 // into space above it, and a gap inside each cut paragraph. Says whether anything changed
-const moveByClass = (sheet) => (pushes, gaps, tall) => {
-  const now = JSON.stringify([[...pushes.values()], gaps.map(({ line, px }) => [line, px]), [...tall.values()]]);
+const moveByClass = (sheet) => (pushes, gaps) => {
+  const now = JSON.stringify([[...pushes.values()], gaps.map(({ line, px }) => [line, px])]);
   if (sheet.dataset.moved === now) return false;
   sheet.dataset.moved = now;
   for (const el of sheet.querySelectorAll(".kc-gap")) { const p = el.parentNode; el.remove(); p.normalize(); }
   for (const el of sheet.querySelectorAll(".kc-push")) if (!pushes.has(el)) { el.classList.remove("kc-push"); el.style.removeProperty("--push"); el.style.removeProperty("--head"); }
   for (const [el, { px, head }] of pushes) { el.classList.add("kc-push"); el.style.setProperty("--push", `${px}px`); el.style.setProperty("--head", `${head}px`); }
-  for (const el of sheet.querySelectorAll(".kc-tall")) el.classList.remove("kc-tall");
-  for (const [el, px] of tall) { el.classList.add("kc-tall"); el.style.setProperty("--tall", `${px}px`); }
-  for (const { el, line, px, paper } of [...gaps].reverse()) {
+  for (const { el, line, px } of [...gaps].reverse()) {
     const at = lineStart(el, line);
-    if (at) at.node.splitText(at.offset).before(gapLine(px, paper));
+    if (at) at.node.splitText(at.offset).before(gapLine(px));
   }
   return true;
 };
@@ -315,7 +322,7 @@ export const PHONE = 600;
 // How tall each sheet's writing was when it was last laid out
 const heights = new WeakMap();
 
-// Lays a sheet out as pages, and says whether anything moved. move(pushes, gaps, tall) puts the space in and says whether
+// Lays a sheet out as pages, and says whether anything moved. move(pushes, gaps) puts the space in and says whether
 // that changed anything; it is asked while the sheet is drawn without any, so it can find a gap's place (lineStart).
 // flow shows one column of large text instead of pages. quick keeps the snug setting as it is, for the frames while
 // someone types: trying both settings lays the whole document out twice more
@@ -323,7 +330,7 @@ export function paginate(sheet, { move, flow = false, quick = false, gap = sheet
   const apply = move ?? moveByClass(sheet);
   sheet.parentElement.classList.toggle("kc-flow", flow);
   if (flow) {
-    apply(new Map(), [], new Map());
+    apply(new Map(), []);
     for (const el of sheet.querySelectorAll(":scope > :is(.sheet-pages, .sheet-margins)")) el.remove();
     sheet.style.removeProperty("height");
     sheet.classList.remove("snug");
@@ -334,17 +341,10 @@ export function paginate(sheet, { move, flow = false, quick = false, gap = sheet
   if (quick && heights.get(sheet) === tall()) return false;
   sheet.classList.add("kc-measure");
   const next = quick ? guarded(sheet, gap) : snugged(sheet, gap);
-  const moved = apply(next.pushes, next.gaps, new Map());
+  const moved = apply(next.pushes, next.gaps);
   sheet.classList.remove("kc-measure");
   drawPages(sheet, next.pages, gap);
   if (moved) settle(sheet, next, gap, apply);
-  // A printer lays a row of fields out before it cuts what's in it, and would print what follows over the rest; so on
-  // paper each one that is cut is given the height it has here
-  if (!gap) {
-    const tall = new Map();
-    for (const { el } of [...next.gaps, ...[...next.pushes.keys()].map((el) => ({ el }))]) for (let up = el.parentElement; up && up !== sheet; up = up.parentElement) if (up.matches(".fields, .sign-blocks, .sign, .f, .f-answer")) tall.set(up, up.offsetHeight);
-    if (tall.size) { sheet.classList.add("kc-measure"); apply(next.pushes, next.gaps, tall); sheet.classList.remove("kc-measure"); }
-  }
   drawHeads(sheet, next.pushes);
   heights.set(sheet, tall());
   return moved;
@@ -358,17 +358,17 @@ function settle(sheet, { pushes, gaps }, gap, apply) {
   let made = 0, off = false;
   for (const [el, p] of pushes) {
     // (blocks side by side share one push)
-    if (seen.has(p)) continue;
+    if (seen.has(p) || p.ruled) continue;
     seen.add(p);
     const miss = p.page * (PAGE.h + gap) + PAGE.top + p.head - ((el.getBoundingClientRect().top - box.top) / k + p.px) - made;
-    if (Math.abs(miss) < 0.5 || Math.abs(miss) > PAGE.top || p.px + miss < 0) continue;
+    if (Math.abs(miss) < 0.05 || Math.abs(miss) > PAGE.top || p.px + miss < 0) continue;
     p.px += miss;
     made += miss;
     off = true;
   }
   if (!off) return;
   sheet.classList.add("kc-measure");
-  apply(pushes, gaps, new Map());
+  apply(pushes, gaps);
   sheet.classList.remove("kc-measure");
 }
 

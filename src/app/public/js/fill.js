@@ -83,7 +83,7 @@ if (sheet && body && actions) {
     } catch { /* not the editor's */ }
     return null;
   };
-  const move = (pushes, gaps, tall) => {
+  const move = (pushes, gaps) => {
     const decos = [];
     for (const el of sheet.querySelectorAll(".kc-push")) if (!body.contains(el) && !pushes.has(el)) { el.classList.remove("kc-push"); el.style.removeProperty("--push"); el.style.removeProperty("--head"); }
     for (const [el, { px, head }] of pushes) {
@@ -92,13 +92,9 @@ if (sheet && body && actions) {
       const style = `--push: ${px}px; --head: ${head}px`;
       decos.push(Decoration.node(pos, pos + editor.state.doc.nodeAt(pos).nodeSize, { class: "kc-push", style }, { key: style }));
     }
-    for (const [el, px] of tall) {
-      const pos = nodeAt(el), style = `--tall: ${px}px`;
-      if (pos !== null) decos.push(Decoration.node(pos, pos + editor.state.doc.nodeAt(pos).nodeSize, { class: "kc-tall", style }, { key: style }));
-    }
-    for (const { el, line, px, paper } of gaps) {
+    for (const { el, line, px } of gaps) {
       const at = lineStart(el, line);
-      if (at) decos.push(Decoration.widget(editor.view.posAtDOM(at.node, at.offset), () => gapLine(px, paper), { side: -1, ignoreSelection: true, key: `gap ${px} ${paper}` }));
+      if (at) decos.push(Decoration.widget(editor.view.posAtDOM(at.node, at.offset), () => gapLine(px), { side: -1, ignoreSelection: true, key: `gap ${px}` }));
     }
     // Nothing is redrawn when everything is already where it belongs
     const key = (list) => list.map((d) => `${d.from} ${d.to} ${d.spec.key}`).sort().join();
@@ -558,24 +554,22 @@ if (sheet && body && actions) {
 
   // ---- Saving the pages: the browser prints them as they are, one page to a sheet, no gaps ----
   const path = [];
-  // The pages are laid out for paper first, then kc-paper turns each moved block into a new sheet of paper; laying
-  // out again with that on would measure the paper's layout, not the page's (some browsers fire beforeprint twice)
+  // The pages are laid out without the gaps between them and printed as one drawing, Letter page after Letter page, so
+  // the printer has no breaks of its own to make (css/fill.css)
   const root = document.documentElement;
   // A browser that never says printing ended (some apps' built-in ones) is back at the first touch or key on the page
   const BACK = ["pointerdown", "keydown"];
   const before = () => {
     if (timer) write();
-    root.classList.remove("kc-paper");
     root.classList.add("kc-printing");
     for (const n of path.splice(0)) n.classList.remove("kc-print-path");
     for (let n = shown; n && n !== document.body; n = n.parentElement) { n.classList.add("kc-print-path"); path.push(n); }
     paginate(shown, shown === sheet ? { move, gap: 0 } : { gap: 0 });
-    root.classList.add("kc-paper");
     for (const e of BACK) addEventListener(e, after, { capture: true, once: true });
   };
   const after = () => {
     for (const e of BACK) removeEventListener(e, after, { capture: true });
-    root.classList.remove("kc-printing", "kc-paper");
+    root.classList.remove("kc-printing");
     for (const n of path.splice(0)) n.classList.remove("kc-print-path");
     layout();
   };

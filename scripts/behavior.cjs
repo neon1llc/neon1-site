@@ -2862,6 +2862,18 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) chec
     await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
     const paper = await state();
     expect(paper.pages === screen.pages && !errors.length, "the download has other pages than the screen", { screen, paper, errors });
+    // Long steps in fields side by side: the pages the browser really prints
+    await page.evaluate(() => dispatchEvent(new Event("afterprint")));
+    const side = await page.evaluate(() => [...document.querySelectorAll(".kc-sheet .f-answer")].findIndex((a) => a.closest(".fields")?.querySelectorAll(".f-answer").length > 1));
+    for (const n of [side, side + 1]) {
+      await page.locator(".kc-sheet .f-answer").nth(n).click();
+      await page.locator('.kc-tool[title="Connected steps"]').click();
+      for (let i = 0; i < 12; i++) { await page.keyboard.insertText(words); await page.keyboard.press("Enter"); }
+    }
+    await page.waitForTimeout(900);
+    const long = await state();
+    const printed = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString("latin1").match(/\/Type\s*\/Page\b/g).length;
+    expect(long.pages > screen.pages && printed === long.pages, "long steps side by side print on other pages than the screen shows", { long, printed });
   } finally { await context.close(); }
 });
 

@@ -260,10 +260,10 @@ const Blank = Node.create({
       if (!input.value || !input.isConnected) return;
       const css = getComputedStyle(input), least = input.offsetWidth, most = input.parentElement.clientWidth;
       pen ??= document.createElement("canvas").getContext("2d");
-      pen.font = css.font;
+      pen.font = `${css.fontStyle} ${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
       const wide = Math.ceil(pen.measureText(input.value).width) + 6;
       if (wide > least) input.style.width = `${Math.min(wide, most)}px`;
-      if (wide <= most) return;
+      if (wide <= most && input.scrollHeight <= input.clientHeight + 4) return;
       input.classList.add("tall");
       input.style.height = "0";
       input.style.height = `${input.scrollHeight + 1}px`;
@@ -393,8 +393,8 @@ export function listAt(state) {
   }
   return null;
 }
-// Whether a paragraph can be a list's line: any but a field's label, a signer's name, and a callout's title
-const listable = (n) => ["paragraph", "heading"].includes(n.type.name) && !/\bcallout-title\b/.test(n.attrs.class ?? "");
+// Whether a block can be a list's line: any paragraph but a callout's title. (A heading has its own number already)
+const listable = (n) => n.type.name === "paragraph" && !/\bcallout-title\b/.test(n.attrs.class ?? "");
 export const takesList = (state) => {
   const { $from, from, to } = state.selection;
   if (from === to) return listable($from.parent);
@@ -449,7 +449,7 @@ export function setList(editor, style) {
       const items = [];
       for (const n of nodes) {
         if (styleOf(n)) restyle(schema, n, style, true).forEach((item) => items.push(item));
-        else items.push(schema.nodes[style === "checks" ? "taskItem" : "listItem"].create(null, schema.nodes.paragraph.create(null, n.content)));
+        else items.push(schema.nodes[style === "checks" ? "taskItem" : "listItem"].create(null, n));
       }
       made = [schema.nodes[LISTS[style].type].create({ class: LISTS[style].class }, items)];
     }
