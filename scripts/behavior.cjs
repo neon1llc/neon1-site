@@ -1089,6 +1089,60 @@ check("browser", "home: the dots behind the hero cover the window, move, rest of
   }
 });
 
+// A cursor or a finger on that pool: the file is served with the swell and the words' push at zero, so any change in the dots is the pointer's. A move leaves a wake, a pointer at rest adds
+// nothing and the water settles, a tap rings, motion off ignores it all, and none of it takes a finger's scroll, a swipe of the words, or a link
+check("browser", "home: a moving cursor or finger leaves a wake in the dots, a tap a ring, a still one nothing, and scrolling, swiping and the links are left alone", async () => {
+  const ink = (page) => page.evaluate(() => { const c = document.querySelector(".hero-sea"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i]; return n; });
+  for (const [name, options] of [["cursor", { viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" }], ["finger", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" }]]) {
+    const { page, context, errors } = await open(options);
+    try {
+      let bare = 0;
+      await page.route("**/*.js*", async (r) => {
+        const response = await r.fetch(), body = await response.text(), out = body.replace(/PUSH ?= ?0?\.1\b/, "PUSH=0").replace(/SWELL ?= ?0?\.4\b/, "SWELL=0");
+        if (out !== body) bare++;
+        return r.fulfill({ response, body: out });
+      });
+      await page.reload({ waitUntil: "load" });
+      expect(bare === 1, "the swell and the push were not found to zero", bare);
+      await page.waitForSelector(".hero-sea.on");
+      const cdp = await context.newCDPSession(page), finger = name === "finger";
+      const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+      const { width, height } = options.viewport, y = height - 180;
+      const stroke = async () => {
+        if (finger) await touch("touchStart", width * .15, y); else await page.mouse.move(width * .15, y);
+        for (let i = 1; i <= 16; i++) { const x = width * (.15 + .7 * i / 16); if (finger) await touch("touchMove", x, y); else await page.mouse.move(x, y); await page.waitForTimeout(16); }
+      };
+      const calm = async () => { let a = await ink(page); for (let i = 0; i < 40; i++) { await page.waitForTimeout(400); const b = await ink(page); if (a === b) return b; a = b; } return NaN; };
+      await page.waitForTimeout(400);
+      const rest = await calm();
+      await stroke(); await page.waitForTimeout(120);
+      const wake = await ink(page);
+      expect(Math.abs(wake / rest - 1) > .01, `${name}: a move leaves no wake`, { rest, wake });
+      const after = await calm(); // the cursor or finger is still there, at rest
+      expect(Math.abs(after / rest - 1) < .01, `${name}: the water does not settle under a still ${name}`, { rest, after });
+      if (finger) { await touch("touchEnd"); await page.touchscreen.tap(width / 2, y); } else await page.mouse.click(width / 2, y);
+      await page.waitForTimeout(300);
+      const ring = await ink(page);
+      expect(Math.abs(ring / after - 1) > .01, `${name}: a tap leaves no ring`, { after, ring });
+      const free = await page.evaluate(() => [...document.querySelectorAll(".pitch-links a")].every((a) => { const r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("a") === a; }));
+      expect(free, `${name}: something covers a link`);
+      await page.evaluate(() => { document.documentElement.dataset.motion = "off"; }); await page.waitForTimeout(1000);
+      const off = await ink(page); await stroke(); await page.waitForTimeout(200);
+      expect(await ink(page) === off, `${name}: the dots answer with motion off`);
+      if (finger) {
+        await touch("touchEnd");
+        await page.evaluate(() => { document.documentElement.dataset.motion = "on"; });
+        const strip = await page.evaluate(() => { const e = document.getElementById("pfStrip"), r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, left: e.scrollLeft }; });
+        await cdp.send("Input.synthesizeScrollGesture", { x: strip.x, y: strip.y, xDistance: -200, yDistance: 0, speed: 1600, gestureSourceType: "touch" });
+        expect(await page.evaluate(() => document.getElementById("pfStrip").scrollLeft) - strip.left > 60, "a swipe no longer moves the words");
+        await cdp.send("Input.synthesizeScrollGesture", { x: width / 2, y, xDistance: 0, yDistance: -300, speed: 1600, gestureSourceType: "touch" });
+        expect(await page.evaluate(() => scrollY) > 200, "a finger on the dots no longer scrolls the page");
+      }
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
 // The room between the parts of Sentinel's pitch is the same by ink: from the bottom of "neon1" to the top of "engineering for" (A), and from the bottom of the strip's letters (the line's own descender depth when a
 // word with a "p" or "y" is in the middle) to the links, or to the box to say what you need and from that box to the links. Chromium rounds each text run's baseline to a whole pixel, so it is held to 1.25px (1.5px on Linux, whose headless Chromium also snaps each letter to a whole pixel; measured worst 1.38px in CI), not 0.5
 async function pitchInk(page, sel, x0, x1) {
