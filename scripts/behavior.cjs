@@ -2861,6 +2861,31 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
     }
   });
 
+  check("browser", "every list style can be picked anywhere in a document, answers included, and one becomes another in place", async () => {
+    const { page, context, errors } = await open({}, "/knowledge/templates/business-associate-agreement/");
+    const styles = { "Bulleted list": "ul:not([data-type])", "Numbered list": "ol:not(.steps)", "Connected steps": "ol.steps", Checklist: "ul[data-type=taskList]" };
+    try {
+      await ready(page);
+      for (const place of [".kc-editing > p", "ol.steps > li p", ".kc-editing ul:not([data-type]) > li p", ".callout p", ".sign .f-answer p"]) for (const [name, sel] of Object.entries(styles)) {
+        await page.evaluate((q) => {
+          const el = [...document.querySelectorAll(q)].find((e) => e.textContent.trim() || e.closest(".f-answer")), r = document.createRange();
+          r.selectNodeContents(el); r.collapse(true);
+          document.querySelector(".kc-editing").focus();
+          getSelection().removeAllRanges(); getSelection().addRange(r);
+        }, place);
+        await page.waitForTimeout(150);
+        const at = () => page.evaluate((q) => { const n = getSelection().anchorNode, el = n.nodeType === 1 ? n : n.parentElement; return !!el.closest("ul, ol")?.matches(q); }, sel);
+        const button = page.locator(`.kc-tool[title="${name}"]`);
+        if (await at()) continue;
+        await button.click();
+        expect(await at(), "the list is not the style that was picked", { place, name });
+        expect((await button.getAttribute("aria-pressed")) === "true", "the picked style is not marked in the toolbar", { place, name });
+        await page.locator('.kc-tool[title="Undo"]').click();
+      }
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  });
+
   check("browser", "a form open in two tabs keeps the newer writing when the untouched tab prints or closes", async () => {
     const { page, context } = await open({}, FORM);
     try {

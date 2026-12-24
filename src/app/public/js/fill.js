@@ -13,7 +13,7 @@
 // confirmation.
 
 import { Editor, Extension, Plugin, PluginKey, Decoration, DecorationSet } from "./vendor/tiptap-3.35.2.min.js";
-import { fromPage, extensions, carry, bones } from "./doc-model.js";
+import { fromPage, extensions, carry, bones, setList, listAt, takesList, upgrade } from "./doc-model.js";
 import { paginate, fit } from "./sheet.js";
 
 const sheet = document.querySelector(".kc-sheet[data-fill]");
@@ -42,7 +42,7 @@ if (sheet && body && actions) {
   // Which edition of the document a draft was written on, so one from an earlier edition is moved, not shown as it was
   let rev = 0;
   for (let i = 0; i < original.length; i++) rev = (rev * 31 + original.charCodeAt(i)) | 0;
-  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { return null; } };
+  const read = () => { try { const draft = JSON.parse(localStorage.getItem(KEY) ?? "null"); upgrade(draft?.doc); return draft; } catch { return null; } };
 
   // ---- The title block: the title and the day it was filled in are written in place ----
   const head = {
@@ -175,7 +175,7 @@ if (sheet && body && actions) {
     try {
       const doc = editor.getJSON();
       if (!dirty) localStorage.removeItem(KEY);
-      else localStorage.setItem(KEY, JSON.stringify({ v: 4, rev, own: bones(doc) !== blankBones, doc, head: headNow() }));
+      else localStorage.setItem(KEY, JSON.stringify({ v: 5, rev, own: bones(doc) !== blankBones, doc, head: headNow() }));
       unsaved.remove();
     } catch {
       // Storage full or blocked: the page still works, and says what to do before leaving it
@@ -205,8 +205,10 @@ if (sheet && body && actions) {
     italic: "M10 5h8M6 19h8M14 5l-4 14",
     link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
     h: "M6 5v14M18 5v14M6 12h12",
-    ul: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
+    // The list icons are their own markers: the quarter curve, the numbers, the numbers on their rail, and the box
+    ul: "M10 6h10M10 12h10M10 18h10M3.5 4.5H5a2 2 0 0 1 2 2V8M3.5 10.5H5a2 2 0 0 1 2 2V14M3.5 16.5H5a2 2 0 0 1 2 2V20",
     ol: "M10 6h10M10 12h10M10 18h10M4 4h1v4M4 10.5a1 1 0 0 1 2 .5L4 14h2M4 16h2l-1 1.5a1 1 0 1 1-1 1.5",
+    steps: "M12 6h8M12 18h8M8.5 6a2.75 2.75 0 1 1-5.5 0a2.75 2.75 0 1 1 5.5 0M8.5 18a2.75 2.75 0 1 1-5.5 0a2.75 2.75 0 1 1 5.5 0M5.75 8.75v6.5",
     task: "M4 5h5v5H4zM13 7.5h7M4 14l2 2 3.5-3.5M13 16.5h7",
     field: "M4 6h6M4 11h16v5H4z",
     table: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14M15 5v14",
@@ -228,10 +230,11 @@ if (sheet && body && actions) {
     } },
     "|",
     { id: "h", label: "Heading", run: (c) => c.toggleHeading({ level: 2 }), on: ["heading", { level: 2 }] },
-    { id: "ul", label: "Bulleted list", run: (c) => c.toggleBulletList(), on: ["bulletList"] },
-    { id: "ol", label: "Numbered list", run: (c) => c.toggleOrderedList(), on: ["orderedList"] },
-    { id: "task", label: "Checklist", run: (c) => c.toggleTaskList(), on: ["taskList"] },
-    { id: "field", label: "Add a field", run: (c) => c.insertContent({ type: "fields", content: [{ type: "field", content: [{ type: "fieldLabel" }, { type: "fieldAnswer" }] }] }) },
+    { id: "ul", label: "Bulleted list", list: "bullets" },
+    { id: "ol", label: "Numbered list", list: "numbers" },
+    { id: "steps", label: "Connected steps", list: "steps" },
+    { id: "task", label: "Checklist", list: "checks" },
+    { id: "field", label: "Add a field", run: (c) => c.insertContent({ type: "fields", content: [{ type: "field", content: [{ type: "fieldLabel" }, { type: "fieldAnswer", content: [{ type: "paragraph" }] }] }] }) },
     { id: "table", label: "Add a table", run: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }), outside: true },
     { id: "rowAdd", label: "Add a row", run: (c) => c.addRowAfter(), inside: true },
     { id: "colAdd", label: "Add a column", run: (c) => c.addColumnAfter(), inside: true },
@@ -245,20 +248,21 @@ if (sheet && body && actions) {
     if (t === "|") { bar.append(make("span", { className: "kc-tools-sep" })); continue; }
     const b = make("button", { type: "button", className: "kc-tool", title: t.label, innerHTML: icon(P[t.id]) });
     b.setAttribute("aria-label", t.label);
-    if (t.on) b.setAttribute("aria-pressed", "false");
+    if (t.on || t.list) b.setAttribute("aria-pressed", "false");
     // A press never takes the cursor out of the document
     b.addEventListener("pointerdown", (e) => e.preventDefault());
-    b.addEventListener("click", () => t.run(editor.chain().focus()).run());
+    b.addEventListener("click", () => (t.list ? setList(editor, t.list) : t.run(editor.chain().focus()).run()));
     buttons.push([b, t]);
     bar.append(b);
   }
   let wasInTable = false;
   const syncTools = () => {
-    const inTable = editor.isActive("table");
+    const inTable = editor.isActive("table"), list = listAt(editor.state)?.style;
     for (const [b, t] of buttons) {
       if (t.inside) b.hidden = !inTable;
       if (t.outside) b.hidden = inTable;
       if (t.on) b.setAttribute("aria-pressed", String(editor.isActive(...t.on)));
+      if (t.list) { b.setAttribute("aria-pressed", String(t.list === list)); b.disabled = !takesList(editor.state); }
       if (t.can) b.disabled = !t.can();
     }
     // Stepping into a table brings its row and column tools into view on a toolbar that scrolls sideways
@@ -326,7 +330,7 @@ if (sheet && body && actions) {
       if (n.firstChild.textContent.trim() !== "Date") return false;
       found = true;
       const at = pos + 1 + n.firstChild.nodeSize, { from } = editor.state.selection;
-      if (!n.lastChild.childCount && !(editor.isFocused && from >= at && from <= at + n.lastChild.nodeSize)) editor.view.dispatch(editor.state.tr.insertText(today(), at + 1).setMeta("addToHistory", false).setMeta("preventUpdate", true));
+      if (!n.lastChild.textContent && !(editor.isFocused && from >= at && from <= at + n.lastChild.nodeSize)) editor.view.dispatch(editor.state.tr.insertText(today(), at + 2).setMeta("addToHistory", false).setMeta("preventUpdate", true));
       return false;
     });
   };

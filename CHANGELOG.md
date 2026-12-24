@@ -32,6 +32,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The Sentinel first screen shows two measured results and the open tools in place of the service list.
 - A History page in the Knowledge Center, linked from About.
 - Under client work, a line links the smaller work: security awareness sessions, home technology, and the rest in the Knowledge Center.
+- Every list style a document prints can be picked in any form or template: curve bullets, numbers, steps joined by a line, and checklists. Each has its own button drawn as its marker, one style becomes another in place, and answers take lists too.
 
 ### Changed
 - The menu button and the mode switch in the phone bar are one pair: the same height, pill shape and border. The button's width no longer changes between menu and close, which moved the mode switch about 2px sideways each time the menu opened or closed. `make nav` checks both, in four looks, in Chromium and WebKit.

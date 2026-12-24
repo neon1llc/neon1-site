@@ -400,21 +400,24 @@ test("box characters become choices that can be ticked, a chosen one kept", asyn
 })
 
 test("a draft from an earlier edition gives its answers to the document as it is now", async () => {
-  const { bones, carry } = await import("../src/app/public/js/doc-model.js")
+  const { bones, carry, upgrade } = await import("../src/app/public/js/doc-model.js")
   // Editor JSON builders: text, a labeled field, and a document
   const text = (t) => [{ type: "text", text: t }]
-  const field = (label, answer) => ({ type: "field", content: [{ type: "fieldLabel", content: text(label) }, { type: "fieldAnswer", ...(answer ? { content: text(answer) } : {}) }] })
+  const field = (label, answer) => ({ type: "field", content: [{ type: "fieldLabel", content: text(label) }, { type: "fieldAnswer", content: [{ type: "paragraph", ...(answer ? { content: text(answer) } : {}) }] }] })
   const doc = (...content) => ({ type: "doc", content })
   const old = doc(field("Project", "Clinic intake"), field("Approver", ""))
   const now = doc({ type: "paragraph", content: text("A new first line.") }, field("Approver", ""), field("Project", ""))
   const moved = carry(old, now, true)
   assert.equal(moved.count, 1)
-  assert.equal(moved.doc.content[2].content[1].content[0].text, "Clinic intake")
-  assert.equal(now.content[2].content[1].content, undefined, "the original is left alone")
+  assert.equal(moved.doc.content[2].content[1].content[0].content[0].text, "Clinic intake")
+  assert.deepEqual(now.content[2].content[1].content, [{ type: "paragraph" }], "the original is left alone")
   // An answer whose field is gone: the draft is shown as it was, or, when it can't be, the answer goes at the end
   const gone = doc(field("Approver", ""))
   assert.equal(carry(old, gone, true).doc, null)
   assert.equal(carry(old, gone, false).doc.content.at(-1).content[0].text, "Project: Clinic intake")
+  // A draft from before answers held paragraphs reads the same
+  const before = doc({ type: "field", content: [{ type: "fieldLabel", content: text("Project") }, { type: "fieldAnswer", content: text("Clinic intake") }] }, { type: "field", content: [{ type: "fieldLabel", content: text("Approver") }, { type: "fieldAnswer" }] })
+  assert.deepEqual(upgrade(before), old)
   // Two documents that differ only in answers have the same bones
   assert.equal(bones(old), bones(doc(field("Project", ""), field("Approver", "Dana"))))
   assert.notEqual(bones(old), bones(now))

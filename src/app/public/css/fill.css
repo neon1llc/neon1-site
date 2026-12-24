@@ -94,6 +94,18 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
   cursor: text;
 }
 .kc-sheet .kc-editing .f-sig > .f-answer { font: italic 500 13pt/calc(var(--row) + 4pt) var(--body); }
+/* What is written in an answer keeps to its lines: every paragraph and list item a line each, a list's markers level
+   with their words */
+.kc-sheet .kc-editing .f-answer { --up: calc((var(--row) + 4pt - 1.5em) / 2); }
+.kc-sheet .kc-editing .f-answer :is(p, ul, ol, li) { margin: 0; }
+.kc-sheet .kc-editing .f-answer ul:has(> li.task) { padding: 0; background: none; }
+.kc-sheet .kc-editing .f-answer ul > li:not(.task)::before { top: calc(var(--up) + .42em); }
+.kc-sheet .kc-editing .f-answer li.task::before { top: calc(var(--up) + 2.5pt); }
+.kc-sheet .kc-editing .f-answer li.task[data-checked="true"]::after { top: calc(var(--up) + 3.5pt); }
+.kc-sheet .kc-editing .f-answer li.task > label { margin-top: var(--up); }
+.kc-sheet .kc-editing .f-answer ol.steps > li { padding-bottom: 0; }
+.kc-sheet .kc-editing .f-answer ol.steps > li::before { top: calc((var(--row) + 4pt - 1.28em) / 2 + 1pt); }
+.kc-sheet .kc-editing .f-answer ol.steps > li:not(:last-child)::after { top: calc(var(--up) + 1.4em); bottom: calc(-1 * var(--up)); }
 .kc-sheet .kc-editing .f-label { min-height: 1.45em; cursor: text; }
 .kc-sheet .kc-editing .is-empty[data-placeholder]::before { content: attr(data-placeholder); color: #59625c; pointer-events: none; }
 .kc-sheet .kc-editing .f-area > .f-label:not(:focus-within).is-empty { display: none; }

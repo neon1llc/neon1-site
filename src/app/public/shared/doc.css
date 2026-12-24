@@ -38,6 +38,9 @@
 /* The rail runs from one ring to the next */
 .doc ol.steps > li:not(:last-child)::after { content: ""; position: absolute; left: calc(.64em - .75px); top: 1.4em; bottom: .05em; width: 1.5px; background: var(--doc-track); }
 .doc ol.steps > li > strong:first-child { display: block; color: var(--doc-ink); }
+/* The same lead in a step being written (js/doc-model.js), whose text is a paragraph */
+.doc ol.steps > li[data-lead] > p:first-child > strong:first-child { display: block; color: var(--doc-ink); }
+.doc ol.steps > li[data-lead] > p > .lead-gap { font-size: 0; }
 
 
 /* ---- Key figures: two to four values the reader should remember, each over its label. Flat, ruled at the top in

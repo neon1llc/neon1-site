@@ -23,7 +23,7 @@ export function fromPage(root) {
   for (const el of doc.querySelectorAll("span.ext-end, span.lc, span.field")) el.replaceWith(...el.childNodes);
   for (const f of doc.querySelectorAll(".f")) {
     const lines = Math.max(1, f.querySelectorAll(".f-line").length);
-    const out = make("div", { className: "f", innerHTML: `<span class="f-label">${f.querySelector(".f-label")?.innerHTML ?? ""}</span><span class="f-answer">${f.querySelector(".f-filled")?.innerHTML ?? ""}</span>` });
+    const out = make("div", { className: "f", innerHTML: `<span class="f-label">${f.querySelector(".f-label")?.innerHTML ?? ""}</span><div class="f-answer"><p>${f.querySelector(".f-filled")?.innerHTML ?? ""}</p></div>` });
     // As many lines as print, so the page breaks where the PDF's do; an answer that runs longer adds lines
     out.dataset.lines = String(lines);
     out.dataset.kind = [...f.classList].filter((c) => c !== "f").join(" ");
@@ -48,7 +48,19 @@ export function fromPage(root) {
 
 // ---- A draft against the document it was written on ----
 const textOf = (n) => n.text ?? (n.content ?? []).map(textOf).join("");
+const EMPTY = () => [{ type: "paragraph" }];
 const isEmpty = (nodes) => !(nodes ?? []).some((n) => textOf(n).trim() || (n.content ?? []).length);
+
+// An answer holds paragraphs and lists. In a draft from before it could take lists its text sat in it directly, so it
+// goes into a paragraph here
+export function upgrade(doc) {
+  const walk = (n) => {
+    if (n.type === "fieldAnswer" && (n.content ?? []).every((k) => ["text", "hardBreak", "blank", "check"].includes(k.type))) n.content = [{ type: "paragraph", ...(n.content?.length ? { content: n.content } : {}) }];
+    else (n.content ?? []).forEach(walk);
+  };
+  if (doc) walk(doc);
+  return doc;
+}
 
 // Every place to write in a document (as the editor's JSON), each under a name that stays the same from one edition to
 // the next: the field's label, the words around a blank, the row and column of a cell, the words of a checklist item.
@@ -88,7 +100,7 @@ function places(doc) {
 // A document without what was written in its places, as one string: two with the same bones differ only in answers
 export function bones(doc) {
   const bare = structuredClone(doc);
-  for (const p of places(bare).values()) if (p.filled) p.set(Array.isArray(p.get()) ? undefined : typeof p.get() === "boolean" ? false : "");
+  for (const p of places(bare).values()) if (p.filled) p.set(Array.isArray(p.get()) ? EMPTY() : typeof p.get() === "boolean" ? false : "");
   return JSON.stringify(bare);
 }
 
@@ -129,7 +141,7 @@ const Callout = Node.create({
   parseHTML: () => [{ tag: "aside.callout", priority: 60 }],
   renderHTML: ({ HTMLAttributes }) => ["aside", HTMLAttributes, 0],
 });
-// A row of fields, each a label over its answer. An answer drawn over several lines takes line breaks
+// A row of fields, each a label over its answer. An answer drawn over several lines takes paragraphs, and any answer lists
 const Fields = Node.create({
   name: "fields",
   group: "block",
@@ -158,7 +170,7 @@ const FieldLabel = Node.create({
 });
 const FieldAnswer = Node.create({
   name: "fieldAnswer",
-  content: "inline*",
+  content: "(paragraph | bulletList | orderedList | taskList)+",
   isolating: true,
   parseHTML: () => [{ tag: "span.f-answer", priority: 60 }, { tag: "div.f-answer", priority: 60 }],
   // The answer is the printed line itself, so the page's line and the PDF's are one
@@ -330,15 +342,80 @@ const CellNames = Extension.create({
   })],
 });
 
-// Enter moves from a label to its answer and from an answer to the next field; an answer drawn over several lines
-// takes a new line instead. Backspace at the start of a field's text never merges it into the one before
+// ---- List styles: every way neon1 draws a list, each one a choice in the toolbar (js/fill.js) ----
+// A style is a list node and the class the printed page's styles read (shared/doc.css, knowledge/print.css), so what is
+// picked here prints as the same list does in any document. A new style is a line here and its rule in those files
+export const LISTS = {
+  bullets: { type: "bulletList", class: null },
+  numbers: { type: "orderedList", class: null },
+  steps: { type: "orderedList", class: "steps" },
+  checks: { type: "taskList", class: null },
+};
+const styleOf = (node) => Object.keys(LISTS).find((k) => LISTS[k].type === node.type.name && (LISTS[k].class === "steps") === /\bsteps\b/.test(node.attrs.class ?? "")) ?? null;
+// The innermost list around the selection: { node, pos, style }, or null
+export function listAt(state) {
+  const { $from, to } = state.selection;
+  for (let d = $from.depth; d > 0; d--) {
+    const style = $from.end(d) >= to && styleOf($from.node(d));
+    if (style) return { node: $from.node(d), pos: $from.before(d), style };
+  }
+  return null;
+}
+// Whether a list can go here: anywhere but a field's label and a signer's name
+export const takesList = (state) => !["fieldLabel", "signParty"].includes(state.selection.$from.parent.type.name);
+// Gives the lines selected a list style: the style they already have turns them back into plain text, one kind of
+// list becomes another in place, and lines beside a list never join it, since it may be of another style
+export function setList(editor, style) {
+  if (!takesList(editor.state)) return false;
+  const want = LISTS[style], here = listAt(editor.state), chain = editor.chain().focus();
+  if (here?.style === style) return chain.liftListItem(style === "checks" ? "taskItem" : "listItem").run();
+  if (here && here.style !== "checks" && style !== "checks") {
+    return chain.command(({ tr, state }) => { tr.setNodeMarkup(here.pos, state.schema.nodes[want.type], { class: want.class }); return true; }).run();
+  }
+  // A checklist's items are of another kind, so its lines go back to text and are wrapped again
+  return chain.clearNodes().wrapInList(want.type, want.class ? { class: want.class } : {}).run();
+}
+// A step that opens in bold prints that lead on a line of its own (shared/doc.css), without the space after it. The
+// stylesheet can't tell a lead from bold further along, so the item says when it has one
+const stepLeads = (doc) => {
+  const decos = [];
+  doc.descendants((list, at) => {
+    if (styleOf(list) !== "steps") return !list.isTextblock;
+    list.forEach((item, itemAt) => {
+      const text = item.firstChild, pos = at + 1 + itemAt;
+      if (!text?.firstChild?.marks.some((m) => m.type.name === "bold")) return;
+      decos.push(Decoration.node(pos, pos + item.nodeSize, { "data-lead": "" }));
+      let end = 0;
+      text.forEach((n, off) => { if (end === off && n.marks.some((m) => m.type.name === "bold")) end = off + n.nodeSize; });
+      const next = text.nodeAt(end);
+      if (next?.isText && next.text.startsWith(" ") && next.text.trim()) decos.push(Decoration.inline(pos + 2 + end, pos + 3 + end, { class: "lead-gap" }));
+    });
+    return true;
+  });
+  return DecorationSet.create(doc, decos);
+};
+const StepLeads = Extension.create({
+  name: "stepLeads",
+  addProseMirrorPlugins: () => [new Plugin({
+    key: new PluginKey("stepLeads"),
+    state: { init: (_, state) => stepLeads(state.doc), apply: (tr, set) => (tr.docChanged ? stepLeads(tr.doc) : set) },
+    props: { decorations(state) { return this.getState(state); } },
+  })],
+});
+
+// Enter moves from a label to its answer and from a one-line answer to the next field; an answer drawn over several
+// lines, and a list in any answer, takes a new line instead. Backspace at the start of a field's text never merges it
+// into the one before
 const FieldKeys = Extension.create({
   name: "fieldKeys",
   addKeyboardShortcuts() {
     const editor = this.editor;
+    // Where in a field the cursor is: its label or party name, or its answer (and whether in a list there)
     const inField = () => {
       const { $from } = editor.state.selection;
-      return ["fieldLabel", "fieldAnswer", "signParty"].includes($from.parent.type.name) ? $from : null;
+      if (["fieldLabel", "signParty"].includes($from.parent.type.name)) return { $from, end: $from.after() };
+      for (let d = $from.depth; d > 0; d--) if ($from.node(d).type.name === "fieldAnswer") return { $from, end: $from.after(d), field: $from.node(d - 1), list: $from.depth > d + 1, first: $from.index(d) === 0 };
+      return null;
     };
     // The next place to write: from an answer that's the next answer or text, never the next field's label
     const nextText = (from, skipLabels) => {
@@ -353,17 +430,15 @@ const FieldKeys = Extension.create({
     };
     return {
       Enter: () => {
-        const $from = inField();
-        if (!$from) return false;
-        const field = $from.node($from.depth - 1);
-        if ($from.parent.type.name === "fieldAnswer" && field.attrs.lines > 1) return editor.commands.setHardBreak();
-        const to = nextText($from.after(), $from.parent.type.name === "fieldAnswer");
+        const at = inField();
+        if (!at || at.list || at.field?.attrs.lines > 1) return false;
+        const to = nextText(at.end, !!at.field);
         if (to !== null) editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, to)).scrollIntoView());
         return true;
       },
       Backspace: () => {
-        const $from = inField();
-        return !!$from && editor.state.selection.empty && $from.parentOffset === 0;
+        const at = inField();
+        return !!at && !at.list && at.first !== false && editor.state.selection.empty && at.$from.parentOffset === 0;
       },
     };
   },
@@ -395,5 +470,5 @@ export const extensions = () => [
   TaskList,
   TaskItem.configure({ nested: true, HTMLAttributes: { class: "task" } }),
   Placeholder.configure({ includeChildren: true, showOnlyCurrent: false, placeholder: ({ node }) => (node.type.name === "fieldLabel" ? "Label" : node.type.name === "signParty" ? "Party" : "") }),
-  Classes, Callout, Signoff, Fields, Field, FieldLabel, FieldAnswer, SignBlocks, Sign, SignParty, Blank, Check, CellNames, FieldKeys, FocusedAnswer,
+  Classes, Callout, Signoff, Fields, Field, FieldLabel, FieldAnswer, SignBlocks, Sign, SignParty, Blank, Check, CellNames, StepLeads, FieldKeys, FocusedAnswer,
 ];
