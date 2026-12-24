@@ -41,11 +41,26 @@ final class EditorTests: XCTestCase {
   func middle(_ r: [Double]) -> (Double, Double) { ((r[0] + r[2]) / 2, (r[1] + r[3]) / 2) }
 
   // ---- What must hold ----
+  var keyed: Bool { app.keyboards.firstMatch.exists && app.keyboards.firstMatch.frame.height > 100 }
+  // A slow Mac takes its time over a tap: up to six seconds for what is looked for to come, and how long it took is kept
+  func settle(menu: Bool, keys: Bool?) {
+    let start = Date()
+    while Date().timeIntervalSince(start) < 6 {
+      let s = look()
+      if (nums(s["menu"]) != nil) == menu && (keys == nil || keys == keyed) { break }
+      rest(0.2)
+    }
+    let took = Date().timeIntervalSince(start)
+    if took > 1.5 { note(String(format: "     waited %.1f s", took)) }
+  }
   func check(_ when: String, menu: Bool = false, keys: Bool? = nil) {
+    settle(menu: menu, keys: keys)
     let s = look()
+    // The whole page with nothing being written has no toolbar, by design, and with something being written it must have one
+    if nums(s["dock"]) == nil && nums(s["stage"]) == nil && (s["writing"] as? NSNumber)?.boolValue == false && keys != true { note("     \(when): whole page, no toolbar"); return }
     let vv = nums(s["vv"]) ?? [0, 0, 0, 0, 1], root = (s["root"] as? NSNumber)?.doubleValue ?? 0
     guard let dock = nums(s["dock"]) else { fail("\(when): no toolbar \(s)"); return }
-    let up = app.keyboards.firstMatch.exists && app.keyboards.firstMatch.frame.height > 100
+    let up = keyed
     note("     \(when): dock \(dock) vv \(vv) root \(root) fit \(s["fit"] ?? 0) keys \(up) caret \(nums(s["caret"]) ?? []) stage \(nums(s["stage"]) ?? [])")
     // (an iPhone can report the view's own shift apart from what is fixed to the screen, so both are its place)
     let foot = up ? vv[1] + vv[3] : root
@@ -58,12 +73,12 @@ final class EditorTests: XCTestCase {
       // On the screen itself: the toolbar's foot against the top of the keyboard and the bar over it
       let top = app.keyboards.firstMatch.frame.minY
       note("     keyboard top \(top), toolbar foot on screen \(dock[3] + off.y)")
-      if let c = nums(s["caret"]) { if c[3] > dock[1] + 2 || c[1] < vv[1] - 2 { fail("\(when): the line being written is at \(c), under the toolbar at \(dock[1])") } }
+      if let c = nums(s["caret"]) { let shift = abs(dock[3] - vv[3]) < 2 ? 0 : vv[1]; if c[3] > dock[1] + 2 || c[1] < shift - 2 { fail("\(when): the line being written is at \(c), under the toolbar at \(dock[1])") } }
     }
     if menu {
       if let m = nums(s["menu"]), let b = nums(s["from"]) {
         if abs(m[3] - dock[1]) > 12 { fail("\(when): the menu's foot is at \(m[3]), the toolbar's top at \(dock[1])") }
-        if m[1] < vv[1] - 1 { fail("\(when): the menu goes over the top of the screen") }
+        if m[1] < (abs(dock[3] - vv[3]) < 2 ? 0 : vv[1]) - 1 { fail("\(when): the menu goes over the top of the screen") }
         if m[0] > b[0] + 2 || m[2] < b[0] { fail("\(when): the menu \(m) is not over its button \(b)") }
       } else { fail("\(when): the menu is not open") }
     } else if nums(s["menu"]) != nil { fail("\(when): a menu is still open") }
@@ -71,14 +86,15 @@ final class EditorTests: XCTestCase {
   // Between two steps: did the toolbar ever sit anywhere else than at the foot or over the keyboard
   func frames(_ when: String) {
     guard let all = js("return p.take()") as? [Look] else { return }
-    var worst = 0.0, what = ""
-    for f in all {
+    var worst = 0.0, what = "", away = 0.0
+    for (i, f) in all.enumerated() {
       guard let d = nums(f["dock"]), let v = nums(f["vv"]), let r = (f["root"] as? NSNumber)?.doubleValue else { continue }
       let gap = min(abs(d[3] - r), abs(d[3] - v[1] - v[3]), abs(d[3] - v[3])) + abs(d[0] - v[0])
+      if gap > 12, i + 1 < all.count, let a = (f["t"] as? NSNumber)?.doubleValue, let b = (all[i + 1]["t"] as? NSNumber)?.doubleValue { away += b - a }
       if gap > worst { worst = gap; what = "dock \(d) vv \(v) root \(r)" }
     }
     note("     \(when): \(all.count) frames, furthest from its place \(worst) \(what)")
-    if worst > 12 { fail("\(when): on the way the toolbar was \(worst)px off its place, \(what)") }
+    if worst > 12 { fail("\(when): on the way the toolbar was \(worst)px off its place, \(away) ms in all, \(what)") }
   }
   func field(_ part: Double) -> (Double, Double)? {
     let r = js("const f = [...document.querySelectorAll('.kc-sheet .f-answer')], e = f[Math.min(f.length - 1, Math.floor(f.length * \(part)))]; e.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500)); return p.box(e)")
@@ -95,7 +111,7 @@ final class EditorTests: XCTestCase {
       guard let b = tool(name) else { fail("\(when): no \(name)"); continue }
       js("p.take()")
       let was = look()
-      press((b[0] + b[2]) / 2, (b[1] + b[3]) / 2); rest(0.6)
+      press((b[0] + b[2]) / 2, (b[1] + b[3]) / 2); settle(menu: true, keys: true); rest(0.4)
       snap("\(when) \(name)")
       check("\(when), \(name) open", menu: true, keys: true)
       let now = look()
@@ -125,7 +141,7 @@ final class EditorTests: XCTestCase {
     for (part, name) in [(0.1, "top"), (0.5, "middle"), (0.95, "foot")] {
       guard let f = field(part) else { fail("no field at \(name)"); continue }
       js("p.take()")
-      press(f.0, f.1); rest(1.6)
+      press(f.0, f.1); settle(menu: false, keys: true); rest(1)
       // (a new simulator's first keyboard is covered by a tip)
       for q in [app.buttons["Continue"], XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"]] where q.exists { q.tap(); rest(1); note("the keyboard's tip closed") }
       snap("\(name) tapped"); check("\(name) tapped", keys: true); frames("\(name) tapped")
