@@ -123,9 +123,11 @@ if (top && API) {
     if (!kb) { rest = [r.left + r.width / 2, r.top + r.height / 2]; btn.blur(); btn.classList.add("settle"); }
     // The new pill shows at once (its fade would otherwise run unseen, under the transition, and pop in at the end)
     // Going to Matrix, the rain is built (its first 40 rows, about half a second) before the new page is captured, so that work happens under the still old page, not as the waves start
+    // The files come first, with the page still live: a download inside the transition holds the page frozen until it lands (4 s on a slow line)
+    const effects = toMatrix ? await import("/js/matrix-effects.js").then(async (m) => { await m.fetched(); return m; }).catch(() => null) : null;
     const swap = async () => {
       root.dataset.pill = "1"; API.set(toMatrix ? "matrix" : lastTheme()); delete root.dataset.pill; kind = ""; show();
-      if (toMatrix) await import("/js/matrix-effects.js").then((m) => m.start(), () => {});
+      await effects?.start().catch(() => {});
       btn.style.transition = "none"; btn.classList.add("ready"); void btn.offsetWidth; btn.style.transition = "";
     };
     if (still.matches || root.dataset.motion === "off" || typeof document.startViewTransition !== "function") { swap(); busy = false; return; }

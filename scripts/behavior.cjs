@@ -2526,6 +2526,20 @@ check("browser", "chaos: waves survive a rotation and a cache restore mid-wave, 
   } finally { await slow.context.close(); }
 });
 
+check("browser", "pill: a slow rain download leaves the page live, then switches to Matrix", async () => {
+  const { page, context, errors } = await open({ viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" }, "/");
+  try {
+    await context.route("**/js/matrix-effects.js*", async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.fallback(); });
+    await page.evaluate(() => { document.cookie = "n1_look=ember.dark.100.f; Path=/"; }); await page.reload(); await page.waitForSelector(".pill-btn.ready", { timeout: 15000 });
+    await page.evaluate(() => { window.__gap = 0; let last = performance.now(); const tick = (t) => { window.__gap = Math.max(window.__gap, t - last); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    await page.locator(".pill-btn").click(); await page.waitForTimeout(6500);
+    const gap = await page.evaluate(() => window.__gap);
+    expect(gap < 1500, `the page froze for ${Math.round(gap)}ms while the rain loaded`);
+    expect(await page.evaluate(() => !!document.querySelector(".rainctl.on") && /n1_look=matrix/.test(document.cookie)), "the switch did not reach Matrix with its rain");
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
 // A theme is only a palette: every theme and mode leaves the layout where it is. Each page is opened under all six themes in light and dark; the boxes of its landmarks
 // must match the first theme's to the pixel (the landing's rain page and the open menu excepted), nothing may scroll sideways, and nothing may throw
 check("browser", "themes: every theme and mode lays the pages out in the same boxes, with no sideways scroll and no errors (item 28)", async () => {
