@@ -21,14 +21,21 @@
   const errors = [];
   addEventListener("error", (e) => errors.push(e.message));
   window.__p.errors = errors;
+  // Whether the page itself stood still: the longest waits between two looks a tenth of a second apart
+  let beat = performance.now(); const stalls = [];
+  setInterval(() => { const n = performance.now(); if (n - beat > 500) stalls.push([Math.round(n), Math.round(n - beat)]); beat = n; }, 100);
+  window.__p.stalls = stalls;
+  let done = null;
   (async function listen() {
     for (;;) {
       try {
         const { id, js } = await (await fetch("/__next")).json();
         if (!id) continue;
+        // (asked twice, it answers with what it found the first time)
         let out;
+        if (done?.id === id) { await fetch("/__done", { method: "POST", body: JSON.stringify(done) }); continue; }
         try { out = await new Function("p", `return (async () => { ${js} })()`)(window.__p); } catch (e) { out = { error: String(e) }; }
-        await fetch("/__done", { method: "POST", body: JSON.stringify({ id, out: out ?? null }) });
+        await fetch("/__done", { method: "POST", body: JSON.stringify(done = { id, out: out ?? null }) });
       } catch { await new Promise((r) => setTimeout(r, 200)); }
     }
   })();

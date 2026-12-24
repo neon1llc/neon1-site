@@ -1,12 +1,13 @@
 // The built site, with probe.js in each page, and the mailbox between the test (POST /__do) and the page (GET /__next)
 const http = require("http"), fs = require("fs"), path = require("path");
 const S = path.resolve(process.argv[2]), T = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".pdf": "application/pdf" };
-let waiting = null, queue = [], asked = new Map(), n = 0;
+let waiting = null, queue = [], asked = new Map(), n = 0, out = null;
 const send = (r, o) => { r.setHeader("Content-Type", "application/json"); r.end(JSON.stringify(o)); };
-const next = () => { if (waiting && queue.length) { send(waiting, queue.shift()); waiting = null; } };
+const next = () => { if (waiting && queue.length) { out = queue.shift(); send(waiting, out); waiting = null; } };
 http.createServer((q, r) => {
   const p0 = decodeURIComponent(new URL(q.url, "http://x").pathname);
-  if (p0 === "/__next") { waiting?.end("{}"); waiting = r; q.on("close", () => { if (waiting === r) waiting = null; }); return next(); }
+  // (asking again with a question still open means the question was lost on the way, so it's asked again)
+  if (p0 === "/__next") { waiting?.end("{}"); waiting = r; if (out && asked.has(out.id)) { console.log("asked again", out.id); queue.unshift(out); } out = null; q.on("close", () => { if (waiting === r) waiting = null; }); return next(); }
   if (p0 === "/__do" || p0 === "/__done") {
     let b = "";
     q.on("data", (d) => { b += d; });

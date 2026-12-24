@@ -17,6 +17,7 @@ final class EditorTests: XCTestCase {
       done.signal()
     }.resume()
     done.wait()
+    if let o = got as? Look, let e = o["error"] { note("     no answer: \(e) to \(code.prefix(60))") }
     return got
   }
   func nums(_ v: Any?) -> [Double]? { (v as? [NSNumber])?.map(\.doubleValue) }
@@ -32,10 +33,11 @@ final class EditorTests: XCTestCase {
   // ---- Fingers ----
   func at(_ x: Double, _ y: Double) -> XCUICoordinate { app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)) }
   // Where a point of the page's window is on the screen, learnt from where a tap landed
-  func learn() {
+  func learn(_ left: Int = 3) {
+    if left == 0 { fail("the page felt no tap"); return }
     let s = nums(js("window.__stop = (e) => { e.preventDefault(); e.stopPropagation(); }; addEventListener('touchend', window.__stop, { capture: true, passive: false, once: true }); return [innerWidth / 2, innerHeight / 2]")) ?? [195, 300]
-    at(s[0], s[1] + 100).tap(); rest(0.3)
-    if let t = (js("return p.touch()") as? [[NSNumber]])?.first { off = CGPoint(x: s[0] - t[0].doubleValue, y: s[1] + 100 - t[1].doubleValue); note("page is at \(off)") } else { fail("the page felt no tap") }
+    at(s[0], s[1] + 100).tap(); rest(1.5)
+    if let t = (js("return p.touch()") as? [[NSNumber]])?.first { off = CGPoint(x: s[0] - t[0].doubleValue, y: s[1] + 100 - t[1].doubleValue); note("page is at \(off)") } else { rest(3); learn(left - 1) }
   }
   func press(_ x: Double, _ y: Double) { at(x + off.x, y + off.y).tap() }
   func middle(_ r: [Double]) -> (Double, Double) { ((r[0] + r[2]) / 2, (r[1] + r[3]) / 2) }
@@ -125,7 +127,7 @@ final class EditorTests: XCTestCase {
   func close(_ when: String) {
     js("p.take()")
     let l = nums(js("return p.box(document.querySelector('.kc-lens'))"))
-    if let l { press(middle(l).0, middle(l).1) }
+    if let l { press(middle(l).0, middle(l).1) } else { fail("\(when): no button back to the whole page") }
     rest(1.2)
     let s = look()
     if nums(s["stage"]) != nil { fail("\(when): the page did not go back to whole") }
@@ -216,6 +218,7 @@ final class EditorTests: XCTestCase {
       if r.count == 3, (r[0] as? NSNumber)?.boolValue == true, let says = r[1] as? String, let should = r[2] as? String, !should.isEmpty, says != should { fail("the section bar says \(says), not \(should)") }
       snap("scrolled \(i)"); check("scrolled \(i)")
     }
+    note("page stood still (at, for, ms): \(js("return p.stalls"))")
     note("page errors: \(js("return p.errors"))")
     note("\(bad.count) bad")
     XCTAssert(bad.isEmpty, bad.joined(separator: "\n"))
