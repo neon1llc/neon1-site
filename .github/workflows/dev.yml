@@ -19,6 +19,10 @@ on:
         description: A neon1-corpus branch to show (e.g. draft/my-post); empty takes the newest release
         type: string
         default: ""
+      urgent:
+        description: Deploy even when the month's dev deploy budget is spent
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       ref:
@@ -272,6 +276,23 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_DEV_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
+
+      # Room from the month's dev deploy budget (neon1-aws-core dev-guard). Over the limit this stops, unless it is urgent:
+      # [urgent] in the commit message, the urgent box on a manual run, or a rebuild after a production release. A meter
+      # that can't be read never holds up a deploy
+      - name: Ask the spending meter
+        env:
+          URGENT: ${{ inputs.ref != '' || inputs.urgent == true || contains(github.event.head_commit.message, '[urgent]') }}
+        run: |
+          ask=$(jq -cn --arg what "site ${GITHUB_REF_NAME} ${GITHUB_SHA:0:7}" --arg id "site-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --argjson urgent "$URGENT" \
+            '{do: "spend", budget: "deploys", micro: 5000, what: $what, urgent: $urgent, request: $id}')
+          reply="$RUNNER_TEMP/meter.json"
+          if ! aws lambda invoke --function-name neon1-dev-budgets-job --cli-binary-format raw-in-base64-out --payload "$ask" "$reply" >/dev/null || ! jq -e 'has("ok")' "$reply" >/dev/null; then
+            echo "::warning::The spending meter can't be read; deploying anyway"
+          elif jq -e '.reason == "over_budget"' "$reply" >/dev/null; then
+            echo "::error title=Dev deploys stopped::$(jq -r .message "$reply") Or run it again as urgent."
+            exit 1
+          fi
 
       - name: Upload and switch
         run: python3 scripts/deploy.py dev .dev-build/site neon1-site-dev neon1-site-dev "${{ needs.dev.outputs.key }}"
