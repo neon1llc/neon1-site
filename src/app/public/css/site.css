@@ -776,5 +776,5 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* The rain's switches get a backing and a visible edge, so they read over the falling words (R04) */
 .rainctl button { color: #9dc0a5; background: rgb(var(--page-rgb, 2 8 4) / .88); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-color: rgba(0, 255, 65, .4); }
 
-/* Matrix sets every heading in the mono face and one line-height, so a page never mixes the two families or shifts when a font loads (R05) */
-:root[data-effects="matrix"] :is(h1, h2, h3, h4, h5, h6) { font-family: var(--mono); line-height: 1.25; }
+/* Matrix sets every heading in the mono face and one line-height, so a page other than the landing never mixes the two families or shifts when a font loads (R05) */
+:root[data-effects="matrix"]:not([data-pace="index"]) :is(h1, h2, h3, h4, h5, h6) { font-family: var(--mono); line-height: 1.25; }
