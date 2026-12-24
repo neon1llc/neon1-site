@@ -29,6 +29,8 @@ function wrong() {
     if (e && color(getComputedStyle(e).backgroundColor)[3] > 0 && lum(ground(e) ?? [255, 255, 255]) < 0.95) found.push(`${name(e)} has a tinted ground: ${getComputedStyle(e).backgroundColor}`);
   }
   for (const s of ['.n1-bar', '.menu', 'footer', '.skip', 'dialog', '.n1chat-launch', '.n1chat', 'canvas']) if ([...document.querySelectorAll(s)].some((e) => e.checkVisibility({ visibilityProperty: true }))) found.push(`${s} is on the paper`);
+  // Anything fixed to the window prints over the words of every sheet
+  for (const e of document.body.querySelectorAll('*')) if (getComputedStyle(e).position === 'fixed' && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().height) found.push(`${name(e)} floats over the paper`);
   const pale = new Set();
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
@@ -65,6 +67,8 @@ const server = http.createServer((q, r) => {
       const page = await context.newPage(), found = [];
       await page.goto(base + url, { waitUntil: 'load' });
       await page.waitForTimeout(700);
+      // The visit-counting notice, as a first visit shows it
+      await page.evaluate(() => { let n = document.querySelector('.amplify-banner'); if (!n) { n = document.createElement('section'); n.className = 'amplify-banner'; n.dataset.amplifyUi = ''; n.textContent = 'Visit counting'; document.body.append(n); } n.hidden = false; });
       const before = await page.evaluate(look);
       await page.emulateMedia({ media: 'print' });
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
