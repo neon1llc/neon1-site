@@ -294,6 +294,18 @@ def check_scripts(path, page):
     return problems
 
 
+def corpus_hint(path, problems):
+    """Say which corpus the pages came from when a page or section it writes is missing: an older corpus is the usual cause."""
+    if not any(re.search(r"(missing file|in) /(knowledge|blog)/", p) for p in problems):
+        return None
+    try:
+        with open(os.path.join(site_root(path), "knowledge", "corpus.json"), encoding="utf-8") as f:
+            tag = json.load(f).get("tag")
+    except (OSError, ValueError):
+        return None
+    return f"links: these pages were built from corpus {tag}; if a missing one is newer, build with the corpus branch that holds it (CORPUS_TAG=<branch>)"
+
+
 def main():
     """Run the links or scripts check on one page and exit non-zero on any problem."""
     if len(sys.argv) != 3 or sys.argv[1] not in ("links", "scripts"):
@@ -303,6 +315,9 @@ def main():
     problems = check_links(path, page) + check_graph(path, page) if check == "links" else check_scripts(path, page)
     for problem in problems:
         print(problem, file=sys.stderr)
+    hint = corpus_hint(path, problems) if check == "links" else None
+    if hint:
+        print(hint, file=sys.stderr)
     if problems:
         sys.exit(1)
     print(f"{path}: {check} ok")

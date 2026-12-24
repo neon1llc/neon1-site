@@ -20,10 +20,25 @@ RELEASE_STORE ?= neon1-site-release
 # its newest release (the highest vX.Y.Z tag), so a corpus release reaches the site without a site change.
 # CORPUS_TAG=vX.Y.Z pins one instead, and CORPUS_DIR can point at a local checkout
 CORPUS_REPO  ?= https://github.com/neon1llc/neon1-corpus
+# A dev build off main reads the corpus branch named in .dev-corpus-ref, as dev.yml does: the pages in this
+# branch may link to words that no release holds yet
+ifeq ($(origin CORPUS_TAG),undefined)
+ifneq ($(filter dev-build dev-push,$(MAKECMDGOALS)),)
+ifneq ($(shell git rev-parse --abbrev-ref HEAD 2>/dev/null),main)
+DEV_CORPUS_REF := $(shell cat .dev-corpus-ref 2>/dev/null)
+endif
+endif
+endif
+ifneq ($(DEV_CORPUS_REF),)
+CORPUS_TAG   := $(DEV_CORPUS_REF)
+endif
 ifeq ($(origin CORPUS_TAG),undefined)
 CORPUS_TAG   := $(shell git ls-remote --tags --refs --sort=-v:refname $(CORPUS_REPO) 'v*' 2>/dev/null | sed -n 's|.*refs/tags/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$$|\1|p' | head -1)
 endif
 CORPUS_DIR   ?= .corpus/$(CORPUS_TAG)
+# A release tag never moves, so its copy is kept; a branch does, so its copy under .corpus/ is fetched again.
+# A CORPUS_DIR given from outside is someone's checkout and is never touched
+CORPUS_MOVES  = $(if $(filter file,$(origin CORPUS_DIR)),$(if $(filter v%,$(CORPUS_TAG)),,yes))
 # The tag travels to the generators, which record it in /knowledge/corpus.json
 export CORPUS_TAG
 
@@ -66,6 +81,7 @@ js: ## Syntax-check the JavaScript files, vendored modules, shared modules, and 
 	@for f in $(PAGES); do python3 scripts/check_page.py scripts "$$f" || exit 1; done
 
 links: ## Check in-page anchors and root-relative asset paths
+	@test -f $(SITE_DIR)/knowledge/index.html -a -f $(SITE_DIR)/blog/index.html || { echo "links: $(SITE_DIR) has no Knowledge Center or blog yet; run make $(if $(filter $(DEV_DIR),$(SITE_DIR)),dev-build,content) first"; exit 1; }
 	@for f in $(PAGES) $(KNOWLEDGE_PAGES) $(BLOG_PAGES) $(REPORT_PAGES); do python3 scripts/check_page.py links "$$f" || exit 1; done
 
 # No browser: replays the white rabbit's lifetime faults against the real controller, then breaks a fixture
@@ -95,7 +111,7 @@ corpus-tag: ## Print the neon1-corpus tag this build reads
 corpus-export:
 	@command -v node >/dev/null 2>&1 || { echo "corpus: install Node.js"; exit 1; }
 	@test -n "$(CORPUS_TAG)" || { echo "corpus: couldn't find a neon1-corpus release; set CORPUS_TAG=vX.Y.Z"; exit 1; }
-	@test -d $(CORPUS_DIR)/tools || { git init -q $(CORPUS_DIR) && git -C $(CORPUS_DIR) fetch -q --depth 1 $(CORPUS_REPO) $(CORPUS_TAG) && git -C $(CORPUS_DIR) checkout -q FETCH_HEAD; }
+	@test -d $(CORPUS_DIR)/tools -a -z "$(CORPUS_MOVES)" || { git init -q $(CORPUS_DIR) && git -C $(CORPUS_DIR) fetch -q --depth 1 $(CORPUS_REPO) $(CORPUS_TAG) && git -C $(CORPUS_DIR) checkout -q FETCH_HEAD; }
 	@node $(CORPUS_DIR)/tools/export.mjs --target site --out "$(abspath .corpus/export)" >/dev/null
 
 corpus: corpus-export blog-export knowledge-export ## Rewrite the blocks index.html takes from CORPUS_TAG (cases, services, products, articles, steps, contact facts)
