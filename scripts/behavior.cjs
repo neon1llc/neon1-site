@@ -2929,6 +2929,20 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) chec
     expect(again === 0, "a resize that leaves the page as wide lays it out again", { again });
     await page.locator(".kc-tool").first().tap();
     expect((await state()).fit === first.fit, "the toolbar did not go back to the whole page", await state());
+    // Print size is the browser's smallest, so pinching in from it goes back to the whole page, and the next press zooms again
+    await page.evaluate(() => document.activeElement.blur());
+    const cdp = await context.newCDPSession(page);
+    for (let i = 0; i < 2; i++) {
+      const spot = await page.evaluate(() => { const f = document.querySelectorAll(".kc-sheet .f-answer")[1]; f.scrollIntoView({ block: "center", behavior: "instant" }); const r = f.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      await page.touchscreen.tap(...spot);
+      await page.waitForFunction(() => document.querySelector(".kc-sheet").style.getPropertyValue("--fit") === "1");
+      const two = (d) => [{ x: 195 - d, y: 300, id: 0 }, { x: 195 + d, y: 300, id: 1 }];
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: two(120) });
+      for (let d = 110; d > 40; d -= 10) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: two(d) });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await page.waitForTimeout(100);
+      expect((await state()).fit === first.fit, "pinching in from print size does not show the whole page", { round: i, state: await state() });
+    }
     // In a table the toolbar moves on to the row tools, and the way back to the whole page stays in reach
     await page.evaluate(() => document.activeElement.blur());
     await page.locator(".kc-sheet td.write").first().tap();

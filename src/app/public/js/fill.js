@@ -264,10 +264,37 @@ if (sheet && body && actions) {
   let wrote = false;
   sheet.addEventListener("pointerdown", (e) => { wrote = sheet.contains(document.activeElement); if (e.pointerType === "touch" && !column) pin(e.target); });
   const press = (e) => {
-    if (zoomed || wrote || !phone() || column || e.target.closest(shown === sheet ? "input.check, li.task > label" : "a[href]")) return;
+    // (a page already pinched larger is ready to write on as it is)
+    if (zoomed || wrote || !phone() || column || (window.visualViewport?.scale ?? 1) > 1.2 || e.target.closest(shown === sheet ? "input.check, li.task > label" : "a[href]")) return;
     requestAnimationFrame(() => { if (!zoomed) { zoom(true, e.clientX, e.clientY); keep(); } });
   };
   sheet.addEventListener("click", press);
+  // Print size is the browser's own smallest, so past it a pinch would do nothing: pinching in from there shows the whole
+  // page, and puts the keyboard away so the next press zooms in again
+  let span = 0;
+  const apart = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  const smallest = () => (window.visualViewport?.scale ?? 1) < 1.02;
+  const shrink = (e) => {
+    if (e.touches.length !== 2 || !zoomed || !smallest()) { span = 0; return; }
+    const now = apart(e);
+    span = Math.max(span, now);
+    if (now > span * 0.85) return;
+    span = 0;
+    whole((e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
+  };
+  const whole = (x, y) => {
+    if (sheet.contains(document.activeElement)) document.activeElement.blur();
+    getSelection().removeAllRanges();
+    zoom(false, x, y);
+  };
+  addEventListener("touchstart", () => { span = 0; }, { passive: true });
+  addEventListener("touchmove", shrink, { passive: true });
+  // Safari names the pinch itself, and its own answer to this one is its tab overview
+  addEventListener("gesturechange", (e) => {
+    if (!zoomed || !smallest() || e.scale >= 1) return;
+    e.preventDefault();
+    if (e.scale < 0.85) whole(e.clientX, e.clientY);
+  }, { passive: false });
 
   // ---- Saving: the whole document, a moment after each change ----
   let timer = 0;
