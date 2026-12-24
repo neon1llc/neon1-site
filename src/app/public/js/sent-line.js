@@ -12,7 +12,7 @@
   };
   // The full address from a neon1 page, only the site from elsewhere, nothing when there was no page before
   const page = () => { try { const u = new URL(document.referrer); return u.origin === location.origin ? u.pathname : u.origin; } catch { return ""; } };
-  const dark = () => document.documentElement.dataset.siteTheme === "matrix";
+  const dark = () => getComputedStyle(document.documentElement).getPropertyValue("--dark").trim() === "1";
   const show = () => { line.textContent = `Sent with it: ${page() ? `the page you came from (${page()}), ` : ""}your ${dark() ? "dark" : "light"} mode, ${browserName()}, and a ${innerWidth} by ${innerHeight} window.`; };
   show();
   document.addEventListener("n1:theme", show);

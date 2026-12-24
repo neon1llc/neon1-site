@@ -19,7 +19,7 @@ async function begin() {
     panes: () => document.querySelectorAll(".hero-pane, header.n1-bar, .rainctl button"),
     lensOff: () => header.classList.contains("light"),
     // Still while the phone menu is up, from its entrance to the end of its fade out, so drawing doesn't compete with either
-    idle: () => document.documentElement.dataset.siteStyle === "sentinel" || document.body.classList.contains("woke") || menu?.hidden === false,
+    idle: () => !document.documentElement.dataset.effects || document.body.classList.contains("woke") || menu?.hidden === false,
     rabbit: {
       every: [7000, 10000],
       ok: () => !!egg && egg.ready(),
@@ -36,7 +36,7 @@ async function begin() {
 
   // Scroll state controls the rain veil, header, and its first-screen family switch
   function onScroll() {
-    if (document.documentElement.dataset.siteStyle === "sentinel") {
+    if (!document.documentElement.dataset.effects) {
       document.body.classList.add("woke");
       header.classList.add("light");
       header.toggleAttribute("data-top", window.n1FirstScreen ? window.n1FirstScreen() : scrollY < innerHeight * 0.6);

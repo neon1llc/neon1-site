@@ -5,11 +5,8 @@
  * and plugged: #0F0A0D; the landing's rain: --void #0D0208), as a sheet that is not loaded yet cannot supply them.
  * Without this the browser's own light canvas showed through the rain's veil as a gray page, and the bar's links stood in a plain list. */
 
-/* The page's ground, for the look js/theme.js set on <html> */
-:where(:root[data-site-look="providence"], :root[data-site-look="awake"]) { background: #F2F4F2; color-scheme: light; }
-:where(:root[data-site-look="desert-of-the-real"], :root[data-site-look="plugged"]) { background: #0F0A0D; color-scheme: dark; }
 /* The landing in Matrix is the rain's black in both modes, until its body has its own ground (body.woke) */
-:where(:root[data-pace="index"][data-site-style="matrix"]:not(:has(body.woke))) { background: #0D0208; color-scheme: dark; }
+:where(:root[data-pace="index"][data-effects="matrix"]:not(:has(body.woke))) { background: #0D0208; color-scheme: dark; }
 
 /* The bar: fixed, 64px, the logo at the left on the content's line (shared/neon1.css), and nothing else until css/frame.css lays out its links, switches, and menu button.
  * :where() keeps the hiding at no specificity, so any rule frame.css gives those items wins */
@@ -19,19 +16,10 @@
 .n1-logo { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .75rem; margin-left: -.75rem; border-radius: var(--r-md); text-decoration: none; font: 700 .8125rem "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; }
 .n1-logo svg { width: round(calc(26px * var(--view-k, 1) * var(--ctl-user, 1)), 2px); height: round(calc(26px * var(--view-k, 1) * var(--ctl-user, 1)), 2px); }
 
-/* The bar's color and its line below, as each look paints it (css/frame.css, css/sentinel.css). The look is matched inside :where(), so these rest below
- * every rule those sheets give the bar (when it turns light as the page scrolls, for one) and only stand in until they arrive */
-:where(:root[data-site-look="providence"]) .n1-bar { background: rgb(242 244 242 / .94); box-shadow: 0 1px 0 rgb(24 39 29 / .12); }
-:where(:root[data-site-look="providence"]) .n1-bar .n1-logo { color: #246F38; }
-:where(:root[data-site-look="desert-of-the-real"]) .n1-bar { background: rgb(15 10 13 / .94); box-shadow: 0 1px 0 rgb(242 244 242 / .12); }
-:where(:root[data-site-look="desert-of-the-real"]) .n1-bar .n1-logo { color: #79CF91; }
-:where(:root[data-site-look="awake"]) .n1-bar { background: rgb(242 244 242 / .8); box-shadow: 0 1px 0 rgb(18 36 26 / .08); }
-:where(:root[data-site-look="awake"]) .n1-bar .n1-logo { color: #035704; }
-:where(:root[data-site-look="plugged"]) .n1-bar { background: rgb(15 10 13 / .8); box-shadow: 0 1px 0 rgb(237 241 237 / .08); }
-:where(:root[data-site-look="plugged"]) .n1-bar .n1-logo { color: #6CFFA8; }
+/* The bar's color and its line below come from the pair's role tokens (css/frame.css, css/sentinel.css, shared/pairs.css), all render-blocking in the head. The landing's own bar over the rain: */
 /* The landing's bar over the rain is the glass one in Matrix, and the light one in Sentinel */
-:where(:root[data-pace="index"][data-site-style="matrix"]) .n1-bar { background: rgb(13 2 8 / .4); box-shadow: 0 1px 0 rgb(108 255 168 / .14); }
-:where(:root[data-pace="index"][data-site-style="matrix"]) .n1-bar .n1-logo { color: #6CFFA8; }
+:where(:root[data-pace="index"][data-effects="matrix"]) .n1-bar { background: rgb(13 2 8 / .4); box-shadow: 0 1px 0 rgb(108 255 168 / .14); }
+:where(:root[data-pace="index"][data-effects="matrix"]) .n1-bar .n1-logo { color: #6CFFA8; }
 
 /* The skip link rests above the screen until it is focused (css/frame.css), not in the page as a plain link */
 :where(.skip:not(:focus)) { position: fixed; left: 12px; top: calc(-1 * var(--chrome-h, 64px)); }

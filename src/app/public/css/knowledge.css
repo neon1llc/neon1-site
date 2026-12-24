@@ -5,10 +5,9 @@
 
 /* The colors a document's flag, warning, example, and diagram card use, named once so a look changes them in one place. Warnings stay amber
    and examples violet, lifted in Matrix to read on the dark ground. Diagrams keep a light card in both, since their drawings are made for a light ground */
-:root { --kc-warn-line: #c98a00; --kc-warn-bg: #fff8e6; --kc-warn-ink: #7a5200;
-  --kc-flag-bg: #fff4d6; --kc-flag-ink: #6b4e00; --kc-diagram-bg: #fff; }
-:root[data-site-theme="matrix"] { --kc-warn-bg: rgb(255 181 71 / .08); --kc-warn-ink: #FFB547;
-  --kc-flag-bg: rgb(255 181 71 / .14); --kc-flag-ink: #FFB547; --kc-diagram-bg: #E8ECE8 }
+:root { --kc-warn-line: #c98a00; --kc-warn-bg: light-dark(#fff8e6, rgb(255 181 71 / .08)); --kc-warn-ink: light-dark(#7a5200, #FFB547);
+  --kc-flag-bg: light-dark(#fff4d6, rgb(255 181 71 / .14)); --kc-flag-ink: light-dark(#6b4e00, #FFB547); --kc-diagram-bg: light-dark(#fff, #E8ECE8); }
+
 
 body.kc { background: var(--page); }
 .kc-page { background: var(--paper); min-height: 100vh; }
@@ -16,25 +15,22 @@ body.kc { background: var(--page); }
 .kc :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: var(--r-xs); }
 /* The dark parts of a knowledge page (the phone menu, the band, and the dark bar) take the neon ring */
 .kc .menu :focus-visible, .kc .n1-bar:not(.light) :focus-visible { outline-color: var(--neon); }
-.kc .kc-band :focus-visible { outline-color: #fff; }
-:root[data-site-theme="matrix"] .kc .kc-band :focus-visible { outline-color: var(--neon); }
+:root .kc .kc-band :focus-visible { outline-color: light-dark(#fff, var(--neon)); }
 
 /* ---- The band at the top of an index page ---- */
 /* Awake: the brand's deep green, flat, with light type, so the band is plainly the light theme's own heading and not a dark patch; its foot takes
    the bar's gray hairline and a soft shadow, the light theme's version of matrix's green rule and glow. Matrix: the dark ground lifted by a
    green wash, with a neon rule along its foot, so it stays apart from the page under it */
-.kc-band { --band-text: #f1faf3; --band-soft: #cfe8d5; --band-eyebrow: #bff5cf;
-  position: relative; background: #035704; color: var(--band-text);
-  box-shadow: 0 1px 0 rgb(var(--ink-rgb) / .08), 0 10px 20px -10px rgb(var(--ink-rgb) / .35); }
-:root[data-site-theme="matrix"] .kc-band { --band-soft: var(--m-muted); --band-eyebrow: var(--neon);
-  background: #0F0A0D; border-bottom: 1px solid rgb(var(--neon-rgb) / .55); box-shadow: 0 1px 18px -4px rgb(var(--neon-rgb) / .35);
-  background-image: linear-gradient(180deg, rgb(var(--neon-rgb) / .13), rgb(var(--neon-rgb) / .03)), radial-gradient(ellipse at 20% 0%, rgba(0, 143, 17, .28), transparent 60%); }
+.kc-band { --band-text: #f1faf3; --band-soft: light-dark(#cfe8d5, var(--m-muted)); --band-eyebrow: light-dark(#bff5cf, var(--neon));
+  position: relative; background: light-dark(#035704, #0F0A0D); color: var(--band-text); border-bottom: calc(1px * var(--dark, 0)) solid light-dark(transparent, rgb(var(--neon-rgb) / .55));
+  box-shadow: 0 1px 0 light-dark(rgb(var(--ink-rgb) / .08), transparent), 0 10px 20px -10px light-dark(rgb(var(--ink-rgb) / .35), transparent), 0 1px 18px -4px light-dark(transparent, rgb(var(--neon-rgb) / .35));
+  background-image: linear-gradient(180deg, light-dark(transparent, rgb(var(--neon-rgb) / .13)), light-dark(transparent, rgb(var(--neon-rgb) / .03))), radial-gradient(ellipse at 20% 0%, light-dark(transparent, rgba(0, 143, 17, .28)), transparent 60%); }
 /* The band's own space: the same above and below its words, and the same on the Knowledge Center and the blog; the Knowledge Center's
    search results line holds its room inside the bottom space (about 26px, less 5 for the line-height gap a lone last line brings), so the box does not grow when a search starts */
 .kc-band-inner { --band-y: 48px; max-width: 65rem; margin: 0 auto; padding: var(--band-y) var(--sp-5) var(--band-y); }
 .kc-band-inner:has(.kc-results) { padding-bottom: max(8px, calc(var(--band-y) - 21px)); }
 .kc-eyebrow { margin: 0 0 var(--sp-3); font: 600 var(--fs-xs) var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--band-eyebrow); }
-:root[data-site-theme="matrix"] .kc-eyebrow { text-shadow: 0 0 8px rgb(var(--neon-rgb) / .35); }
+:root .kc-eyebrow { text-shadow: 0 0 8px light-dark(transparent, rgb(var(--neon-rgb) / .35)); }
 /* "neon1" stays lowercase. The face's lowercase is 0.55 as tall as its digits (0.73), so "neon" is 1.33 times larger to stand as tall
    as the 1, and its weight drops so the larger strokes read as thick as the 1's */
 .kc-band h1 { margin: 0 0 var(--sp-4); font: 700 calc(clamp(30px, 4.4vw, 48px) * var(--content-user, 1))/1.12 var(--sans); letter-spacing: -.01em; color: var(--band-text); max-width: 22ch; }
@@ -44,13 +40,10 @@ body.kc { background: var(--page); }
 /* Search, shown once the script runs */
 .kc-search { margin-top: var(--sp-5); max-width: 35rem; }
 .kc-search label { display: block; margin-bottom: var(--sp-2); font: var(--fs-xs) var(--mono); letter-spacing: .06em; color: var(--band-soft); }
-.kc-search input { width: 100%; min-height: calc(var(--ctl-h) + var(--sp-2)); font-size: max(var(--fs-input-min, 0px), var(--fs-ui)); padding: 0 var(--sp-4); border-radius: var(--r-md); border: 1px solid rgba(255, 255, 255, .55);
-  background: #fff; color: #12241a; font: var(--fs-base) var(--sans); }
-.kc-search input::placeholder { color: #5f7567; }
-.kc-search input:focus { outline: none; border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); }
-:root[data-site-theme="matrix"] .kc-search input { border-color: rgb(var(--neon-rgb) / .55); background: rgb(var(--void-rgb) / .6); color: var(--m-ink); }
-:root[data-site-theme="matrix"] .kc-search input::placeholder { color: var(--m-faint); }
-:root[data-site-theme="matrix"] .kc-search input:focus { border-color: var(--neon); box-shadow: 0 0 0 3px rgb(var(--neon-rgb) / .2); outline: 2px solid var(--neon); outline-offset: 2px; }
+.kc-search input { width: 100%; min-height: calc(var(--ctl-h) + var(--sp-2)); font-size: max(var(--fs-input-min, 0px), var(--fs-ui)); padding: 0 var(--sp-4); border-radius: var(--r-md); border: 1px solid light-dark(rgba(255, 255, 255, .55), rgb(var(--neon-rgb) / .55));
+  background: light-dark(#fff, rgb(var(--void-rgb) / .6)); color: light-dark(#12241a, var(--m-ink)); font: var(--fs-base) var(--sans); }
+.kc-search input::placeholder { color: light-dark(#5f7567, var(--m-faint)); }
+.kc-search input:focus { outline: calc(2px * var(--dark, 0)) solid light-dark(transparent, var(--neon)); outline-offset: calc(2px * var(--dark, 0)); border-color: light-dark(#fff, var(--neon)); box-shadow: 0 0 0 3px light-dark(rgba(255, 255, 255, .35), rgb(var(--neon-rgb) / .2)); }
 .kc-results { min-height: 1.4em; margin: var(--sp-2) 0 0; font: var(--fs-sm) var(--mono); color: var(--band-soft); }
 
 /* ---- Shelf links under the band ---- */
@@ -404,8 +397,8 @@ body.kc { background: var(--page); }
 /* --- Diagrams (drawn by neon1-corpus tools/diagrams.mjs): a white card that scrolls sideways on narrow
    screens rather than shrinking labels past reading, with the Mermaid source folded beneath --- */
 .diagram { margin: var(--sp-5) 0; }
-.diagram-scroll { overflow-x: auto; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--kc-diagram-bg); }
-:root[data-site-theme="matrix"] .diagram-scroll { border-color: transparent; }
+.diagram-scroll { overflow-x: auto; padding: var(--sp-3); border: 1px solid light-dark(var(--line), transparent); border-radius: var(--r-md); background: var(--kc-diagram-bg); }
+
 .diagram-scroll img { display: block; max-width: none; height: auto; margin: 0 auto; }
 /* Wide screens fit the drawing to the column; narrower ones keep it readable (up to 820px wide) and scroll */
 @media (min-width: 900px) { .diagram-scroll img { max-width: 100%; } }

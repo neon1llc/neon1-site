@@ -13,7 +13,7 @@ let matrixStart, matrixReady = false;
 
 // Sentinel stays still; choosing Matrix loads its effects once, without navigating away
 function showStyle() {
-  if (document.documentElement.dataset.siteStyle === "sentinel") {
+  if (!document.documentElement.dataset.effects) {
     if (rabbitIn) rabbitIn.hidden = true;
     document.body.classList.add("woke");
     header.classList.add("light");
@@ -30,13 +30,13 @@ function showStyle() {
 }
 
 addEventListener("scroll", () => {
-  if (document.documentElement.dataset.siteStyle === "sentinel") header.toggleAttribute("data-top", onFirstScreen());
+  if (!document.documentElement.dataset.effects) header.toggleAttribute("data-top", onFirstScreen());
 }, { passive: true });
 document.addEventListener("n1:theme", showStyle);
 showStyle();
 
 // The assistant remains available in both families and follows the current mode
-const lightPage = () => header?.classList.contains("light") && document.documentElement.dataset.siteTheme !== "matrix";
+const lightPage = () => header?.classList.contains("light") && getComputedStyle(document.documentElement).getPropertyValue("--dark").trim() !== "1";
 import("/shared/chat.js").then(({ chat }) => {
   chat({ light: lightPage, watch: [header] });
   document.addEventListener("n1:theme", () => dispatchEvent(new Event("scroll")));

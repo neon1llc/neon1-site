@@ -12,8 +12,8 @@
 .pill-slot[data-side="left"] { justify-content: flex-start; }
 .pill-slot[hidden] { display: none; }
 /* Matrix in dark mode: the glowing wordmark is the light. JS sets --sx/--sy (away from it), --hx/--hy (the same, turned back for the tilt) and --gk (how strong it reaches) */
-:root[data-site-style="matrix"][data-site-theme="matrix"] .pill-slot { --glint: rgb(108 255 168 / calc(.5 + .45 * var(--gk, 1))); --halo: rgb(108 255 168 / calc(.2 + .35 * var(--gk, 1)));
-  --spec: rgb(176 255 212 / .9); --spec-low: rgb(108 255 168 / .08); --wash: rgb(108 255 168 / calc(.14 + .26 * var(--gk, 1))); --rim: rgb(108 255 168 / .16); --edge: rgb(176 255 212 / .5); }
+:root[data-effects="matrix"] .pill-slot { --glint: light-dark(rgb(255 255 255 / .55), rgb(108 255 168 / calc(.5 + .45 * var(--gk, 1)))); --halo: light-dark(transparent, rgb(108 255 168 / calc(.2 + .35 * var(--gk, 1))));
+  --spec: light-dark(rgb(255 255 255 / .78), rgb(176 255 212 / .9)); --spec-low: light-dark(rgb(255 255 255 / .06), rgb(108 255 168 / .08)); --wash: light-dark(rgb(255 255 255 / .1), rgb(108 255 168 / calc(.14 + .26 * var(--gk, 1)))); --rim: light-dark(rgb(255 255 255 / .1), rgb(108 255 168 / .16)); --edge: light-dark(rgb(255 255 255 / .42), rgb(176 255 212 / .5)); }
 .pill-btn { position: relative; display: block; width: var(--pw); height: var(--ph); padding: 0; border: 0; border-radius: var(--r-pill); background: none; cursor: pointer;
   pointer-events: auto; color: inherit; font: inherit; opacity: 0; transition: opacity var(--fade) var(--ease); filter: drop-shadow(calc(var(--sx) * -.7) calc(var(--sy) * -.7) 3px var(--halo)); }
 .pill-slot[data-side="right"] .pill-btn { margin-right: var(--pill-r, var(--sp-4)); }
@@ -43,14 +43,14 @@
 /* The words: a box under the pill that fits them. One line on touch screens (tablets and phones, any turn); two lines of equal length where there is a pointer.
    Its edge is the pill's edge, and the gap above it is the gap above the lifted pill (js/pill.js sets --cap-top from the lifted pill's edges) */
 .pill-cap { position: absolute; top: var(--cap-top, calc(var(--ph) + var(--pill-gap))); width: max-content; max-width: calc(100vw - 2 * var(--sp-4)); box-sizing: border-box; white-space: nowrap;
-  padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border: 1px solid rgb(24 39 29 / .14); font: var(--cap-fs)/1.35 var(--sans, inherit); pointer-events: none;
-  color: #2a3a30; background: linear-gradient(180deg, rgb(250 249 246 / .9), rgb(236 234 228 / .86)); box-shadow: 0 4px 12px rgb(0 0 0 / .12);
+  padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border: 1px solid light-dark(rgb(24 39 29 / .14), rgb(237 241 237 / .16)); font: var(--cap-fs)/1.35 var(--sans, inherit); pointer-events: none;
+  color: light-dark(#2a3a30, #cfe0d4); background: linear-gradient(180deg, light-dark(rgb(250 249 246 / .9), rgb(28 24 26 / .9)), light-dark(rgb(236 234 228 / .86), rgb(13 10 12 / .88))); box-shadow: 0 4px 12px light-dark(rgb(0 0 0 / .12), rgb(0 0 0 / .4));
   opacity: 0; translate: 0 -3px; transition: opacity var(--t-slow) var(--ease), translate var(--t-slow) var(--ease); }
 .pill-slot[data-side="right"] .pill-cap { right: var(--pill-r, var(--sp-4)); text-align: right; }
 .pill-slot[data-side="left"] .pill-cap { left: var(--pill-l, var(--sp-4)); text-align: left; }
 .pill-cap .l { display: inline; }
 @media (hover: hover) and (min-width: 600px) { .pill-cap { text-align-last: justify; } .pill-cap .l { display: block; } }
-:root[data-site-theme="matrix"] .pill-cap, :root[data-site-style="matrix"] .pill-cap { border-color: rgb(237 241 237 / .16); color: #cfe0d4; background: linear-gradient(180deg, rgb(28 24 26 / .9), rgb(13 10 12 / .88)); box-shadow: 0 4px 12px rgb(0 0 0 / .4); }
+:root[data-effects="matrix"] .pill-cap { border-color: rgb(237 241 237 / .16); color: #cfe0d4; background: linear-gradient(180deg, rgb(28 24 26 / .9), rgb(13 10 12 / .88)); box-shadow: 0 4px 12px rgb(0 0 0 / .4); }
 .pill-btn.ready:is(.moved:hover, :focus-visible, .armed):not(.settle) + .pill-cap { opacity: .86; translate: 0 0; }
 /* The switch: the page as it was and the page as it will be cross-fade (a view transition, joined by plus-lighter so every pixel is exactly the
    weighted mix of the two) while concentric waves run out from the middle of the screen, their wavelength growing as they travel (Safari's engine bends the blend with a filter, js/pill-waves.js; the others ride the landing's blocks on the waves, js/pill-ripple.js). Where a browser has no view transitions the look changes at once */
@@ -66,5 +66,5 @@
 @media (prefers-reduced-motion: reduce) { .pill-btn, .pill-cast, .pill-body, .pill-cap { transition: none; } }
 :root[data-motion="off"] :is(.pill-btn, .pill-cast, .pill-body, .pill-cap) { transition: none; }
 /* In Matrix the landing is the neon sign: the bar's edge picks up a little of its green (Neo's launcher glows with it, css/frame.css) */
-:root[data-site-style="matrix"].at-top .n1-bar::after { content: ""; position: absolute; left: 50%; right: 0; bottom: -1px; height: 1px; pointer-events: none;
+:root[data-effects="matrix"].at-top .n1-bar::after { content: ""; position: absolute; left: 50%; right: 0; bottom: -1px; height: 1px; pointer-events: none;
   background: linear-gradient(90deg, transparent, rgb(108 255 168 / .4)); box-shadow: 0 0 10px rgb(108 255 168 / .25); }

@@ -38,7 +38,7 @@ if (form) {
   }
   // The page they came from, as far as the browser says: the full address from a neon1 page, only the site from elsewhere
   const referrer = document.referrer || "";
-  const currentTheme = () => (document.documentElement.dataset.siteTheme === "matrix" ? "matrix" : "awake");
+  const currentTheme = () => (getComputedStyle(document.documentElement).getPropertyValue("--dark").trim() === "1" ? "matrix" : "awake");
   let theme = currentTheme();
   const browser = navigator.userAgent.slice(0, 300);
   const viewport = () => `${innerWidth}x${innerHeight}${devicePixelRatio && devicePixelRatio !== 1 ? ` @${devicePixelRatio}x` : ""}`;

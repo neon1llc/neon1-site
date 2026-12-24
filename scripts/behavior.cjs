@@ -507,7 +507,7 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
   try {
     await sentinel.page.waitForLoadState("load");
     const p = sentinel.page;
-    expect((await p.evaluate(() => document.documentElement.dataset.siteStyle)) === "sentinel", "a fresh visitor does not get Sentinel");
+    expect((await p.evaluate(() => document.documentElement.dataset.effects)) !== "matrix", "a fresh visitor does not get Sentinel");
     const text = await p.locator(".pitch").innerText();
     // The line turns through who the work is for and ends on "you"; a screen reader gets the whole sentence once, and the visual line is hidden from it
     expect(/engineering for small businesses, teams, offices, teachers, students, parents, families, and you/.test(text), "the first screen doesn't carry the whole 'engineering for' sentence for a screen reader", text);
@@ -528,7 +528,7 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
   try {
     await matrix.page.waitForLoadState("load");
     const p = matrix.page;
-    expect((await p.evaluate(() => document.documentElement.dataset.siteStyle)) === "matrix", "a chosen Matrix did not stay");
+    expect((await p.evaluate(() => document.documentElement.dataset.effects)) === "matrix", "a chosen Matrix did not stay");
     expect(!(await p.locator(".pitch").isVisible()), "Matrix's first screen shows the pitch");
     // Matrix keeps the wordmark and the slogan only: no offer line and no way in (those are the Sentinel pitch)
     expect(!(await p.locator(".landing-line").count()) && !/Discuss a project|Independent engineering for cloud/.test(await p.locator(".hero").innerText()), "Matrix's first screen shows more than the wordmark and the slogan");
@@ -1353,7 +1353,7 @@ check("browser", "matrix: the first paint is near-black with the full stylesheet
         await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
         await page.waitForTimeout(400);
         const got = await page.evaluate(() => { const c = getComputedStyle(document.documentElement); const bar = getComputedStyle(document.querySelector(".n1-bar")), skip = document.querySelector(".skip").getBoundingClientRect();
-          return { bg: c.backgroundColor, scheme: c.colorScheme, style: document.documentElement.dataset.siteStyle, barBg: bar.backgroundColor, barH: Math.round(document.querySelector(".n1-bar").getBoundingClientRect().height), skipBottom: Math.round(skip.bottom) }; });
+          return { bg: c.backgroundColor, scheme: c.colorScheme, style: document.documentElement.dataset.effects === "matrix" ? "matrix" : "sentinel", barBg: bar.backgroundColor, barH: Math.round(document.querySelector(".n1-bar").getBoundingClientRect().height), skipBottom: Math.round(skip.bottom) }; });
         expect(got.style === "matrix" && got.bg === "rgb(13, 2, 8)" && /dark/.test(got.scheme), `Matrix is not near-black on the first paint with ${what} missing (${mode})`, got);
         // The bar is its glass self at 64px (a phone) and the skip link is off screen, before css/frame.css arrives
         expect(got.barBg === "rgba(13, 2, 8, 0.4)" && got.barH === 64 && got.skipBottom <= 0, `the bar is not right on the first paint with ${what} missing (${mode})`, got);
@@ -2459,7 +2459,7 @@ check("browser", "look: Settings switches Sentinel and Matrix on any page, keeps
   const { page, context, errors } = await open({}, "/knowledge/");
   try {
     await page.waitForLoadState("load");
-    const state = () => page.evaluate(() => ({ style: document.documentElement.dataset.siteStyle, theme: document.documentElement.dataset.siteTheme, on: document.querySelector("n1-settings dialog input[name$='-theme']:checked")?.value ?? null }));
+    const state = () => page.evaluate(() => ({ style: document.documentElement.dataset.effects === "matrix" ? "matrix" : "sentinel", theme: document.documentElement.dataset.siteTheme, on: document.querySelector("n1-settings dialog input[name$='-theme']:checked")?.value ?? null }));
     const first = await state();
     expect(first.style === "sentinel" && first.theme === "awake", "the page does not start in Sentinel, light", first);
     await page.locator("header .theme-sw").click();   // dark

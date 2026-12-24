@@ -1,18 +1,1 @@
-{
-  "src/app/public/css/amplify-consent.css": 2,
-  "src/app/public/css/depth.css": 3,
-  "src/app/public/css/first.css": 15,
-  "src/app/public/css/frame.css": 29,
-  "src/app/public/css/knowledge.css": 8,
-  "src/app/public/css/pill.css": 5,
-  "src/app/public/css/sentinel.css": 129,
-  "src/app/public/css/site.css": 20,
-  "src/app/public/js/feedback.js": 1,
-  "src/app/public/js/matrix-effects.js": 2,
-  "src/app/public/js/neo.js": 1,
-  "src/app/public/js/page.js": 3,
-  "src/app/public/js/pill.js": 2,
-  "src/app/public/js/report-bug.js": 1,
-  "src/app/public/js/sent-line.js": 1,
-  "src/app/public/js/theme.js": 18
-}
+{}

@@ -8,11 +8,11 @@ main, .top { position: relative; z-index: 2; }
 /* The page below the rain is solid from its first line, so the rain never shows behind a heading. The fade into it lies above that line, over the
    end of the first screen. At rest at the top (js/viewport.js, .at-top) the whole page below waits unseen and comes up with the first scroll, so the
    first screen is the rain alone, also behind a phone browser's toolbar */
-:root[data-pace="index"][data-site-style="matrix"] .awake { background: var(--paper); transition: opacity var(--t-base) var(--ease); }
-:root[data-pace="index"][data-site-style="matrix"].at-top .awake { opacity: 0; }
-:root[data-pace="index"][data-site-style="matrix"] .awake::before { content: ""; position: absolute; inset: auto 0 100%; height: 200px; pointer-events: none;
+:root[data-pace="index"][data-effects="matrix"] .awake { background: var(--paper); transition: opacity var(--t-base) var(--ease); }
+:root[data-pace="index"][data-effects="matrix"].at-top .awake { opacity: 0; }
+:root[data-pace="index"][data-effects="matrix"] .awake::before { content: ""; position: absolute; inset: auto 0 100%; height: 200px; pointer-events: none;
   background: var(--paper); -webkit-mask-image: linear-gradient(to top, #000, rgb(0 0 0 / .55) 35%, transparent); mask-image: linear-gradient(to top, #000, rgb(0 0 0 / .55) 35%, transparent); }
-@media print { .awake::before { display: none; } :root[data-pace="index"][data-site-style="matrix"].at-top .awake { opacity: 1; } }
+@media print { .awake::before { display: none; } :root[data-pace="index"][data-effects="matrix"].at-top .awake { opacity: 1; } }
 
 /* ---- Layout ---- */
 section { max-width: 1100px; margin: 0 auto; padding: 96px 20px; }
@@ -31,14 +31,14 @@ h2::before { content: "> "; color: var(--mid); }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) 180px minmax(0, 2fr); gap: 24px; align-items: baseline; padding: var(--sp-5) 0;
   border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
 .row h3 { margin: 0; font-size: var(--fs-lg); }
-.row .price, .row .state { margin: 0; font: 500 var(--fs-ui) var(--mono); color: var(--glow); }
-:root[data-site-theme="matrix"] .row .price, :root[data-site-theme="matrix"] .row .state { color: var(--ink-soft); }
-.row .state.dim, :root[data-site-theme="matrix"] .row .state.dim { color: var(--muted); }
+.row .price, .row .state { margin: 0; font: 500 var(--fs-ui) var(--mono); color: light-dark(var(--glow), var(--ink-soft)); }
+.row .state.dim { color: var(--muted); }
 /* A public code row's license, quieter than its visibility and version */
 .row .state .lic { color: var(--muted); }
 /* Matrix: mono metadata and index labels are neutral; green stays on headings, links, row titles, and bold stats */
-:root[data-site-theme="matrix"] :is(.case .idx, .say .idx, .case-body .idx, .fit dt) { color: var(--muted-ink); }
-:root[data-site-theme="matrix"] .steps div::before { color: var(--muted-ink); }
+:root :is(.case .idx, .say .idx, .fit dt) { color: light-dark(var(--glow), var(--muted-ink)); }
+:root .case-body .idx { color: light-dark(var(--brand), var(--muted-ink)); }
+:root .steps div::before { color: light-dark(var(--glow), var(--muted-ink)); }
 .row p:last-child { margin: 0; color: var(--muted); font-size: var(--fs-md); }
 a.row:hover h3 { color: var(--glow); }
 @media (max-width: 700px) { .row { grid-template-columns: 1fr auto; gap: 6px 16px; } .row p:last-child { grid-column: 1 / -1; } }
@@ -64,10 +64,10 @@ a.card { text-decoration: none; }
   color: var(--neon); opacity: .78; margin: 18px auto -.26em; max-width: 560px; }
 
 
-@media (max-width: 400px) { :root[data-site-style="matrix"] .hero-pane { padding-inline: 16px; } }
+@media (max-width: 400px) { :root[data-effects="matrix"] .hero-pane { padding-inline: 16px; } }
 
 /* The rain's controls show once the rain script is running (js/matrix-effects.js), not before: they do nothing until then */
-:root[data-site-style="matrix"] .rainctl:not(.on) { visibility: hidden; }
+:root[data-effects="matrix"] .rainctl:not(.on) { visibility: hidden; }
 
 /* Hero text fades up in turn */
 .reveal { opacity: 0; animation: rise .9s ease-out forwards; }
@@ -105,7 +105,7 @@ a.card { text-decoration: none; }
 /* Hero fills the visible height measured by the head script */
 .hero { min-height: var(--vh, 100svh); }
 /* Matrix: the wordmark and the slogan are centered in the room under the bar (64px, and the safe area above it), not in the whole screen, so the space above and the space below match */
-:root[data-site-style="matrix"] .hero { box-sizing: border-box; padding-top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
+:root[data-effects="matrix"] .hero { box-sizing: border-box; padding-top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
 
 /* Type scale: big, tight section headings; mono kept for labels and the prompt mark */
 section { max-width: var(--wrap); padding: 7rem 1.5rem; }
@@ -535,8 +535,8 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .built-text p { margin: 0; color: var(--muted); font-size: var(--fs-md); line-height: 1.55; }
 .portal-shot { margin: 0; }
 .portal-shot img { display: block; width: 100%; height: auto; border-radius: var(--r-lg); border: 1px solid var(--line); }
-.portal-shot .ps-dark, :root[data-site-theme="matrix"] .portal-shot .ps-light { display: none; }
-:root[data-site-theme="matrix"] .portal-shot .ps-dark { display: block; }
+/* js/theme.js hides the screenshot that is not for the mode in use */
+.portal-shot img[hidden] { display: none; }
 .portal-shot figcaption { margin-top: var(--sp-2); font-size: var(--fs-xs); color: var(--muted); text-align: center; }
 /* 1NEON's screens: one row across the page that snaps to the screen in the middle, with its neighbors dimmed at both sides. It has no end:
    the first or last screen is parked beside the current one with order (--current, set by js/shots.js), never copied. After Embla's
@@ -629,10 +629,11 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 :is(.awake :is(p, li, dd), .kc-text, .case-body, .say) a:not(.ext, .btn, .btn-primary, .row, .card, .kc-card, .go) {
   color: var(--brand); text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 /* Fields: a visible edge (>= 3:1 on the surface), labels one step softer than typed text, placeholders at the faint level */
-:root[data-site-theme="matrix"] .cform :is(textarea, input, select), :root[data-site-theme="matrix"] .ctopic .pick { border-color: rgb(var(--ink-rgb) / .45); }
-:root[data-site-theme="matrix"] .cform [aria-invalid="true"] { border-color: var(--err); }
-:root[data-site-theme="matrix"] :is(.cform label, .ctopic legend) { color: var(--ink-soft); }
-:root[data-site-theme="matrix"] .cform :is(textarea, input)::placeholder { color: var(--m-faint); opacity: 1; }
+:root .cform :is(textarea, input, select) { border-color: light-dark(rgb(var(--ink-rgb) / .2), rgb(var(--ink-rgb) / .45)); }
+:root .ctopic .pick { border-color: light-dark(rgb(var(--ink-rgb) / .18), rgb(var(--ink-rgb) / .45)); }
+:root .cform [aria-invalid="true"] { border-color: var(--err); }
+:root :is(.cform label, .ctopic legend) { color: light-dark(var(--ink), var(--ink-soft)); }
+.cform :is(textarea, input)::placeholder { color: light-dark(#757575, var(--m-faint)); opacity: 1; }
 
 
 /* ---- Services: four equal blocks, each opening to its deliverables, limits, and next step ---- */
@@ -759,7 +760,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .steps { counter-reset: step; list-style: none; display: grid; gap: var(--sp-4); margin: 0 0 var(--sp-6); padding: 0; }
 .step { counter-increment: step; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-3); align-content: start; align-items: baseline; padding-top: var(--sp-3); border-top: 1px solid rgb(var(--ink-rgb) / .12); }
 .step::before { content: counter(step); font: 500 var(--fs-xs)/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--glow); } /* Sentinel's face has proportional figures: equal-width numbers keep the three steps' words on one edge */
-:root[data-site-theme="matrix"] .step::before { color: var(--muted-ink); }
+.step::before { color: light-dark(var(--glow), var(--muted-ink)); }
 .step h3 { margin: 0 0 var(--sp-1); font-size: var(--fs-lg); line-height: 1.35; }
 .step p { grid-column: 2; margin: 0; color: var(--muted); font-size: var(--fs-md); line-height: 1.6; }
 @media (min-width: 720px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--sp-5); } }

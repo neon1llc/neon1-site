@@ -5,7 +5,7 @@
 // contact links in the footer.
 
 // The page's own look decides the window's: light on awake, dark in the matrix (dark) theme
-const light = () => document.documentElement.dataset.siteTheme !== "matrix";
+const light = () => getComputedStyle(document.documentElement).getPropertyValue("--dark").trim() !== "1";
 
 // A document page asks about itself first. The title is the page's own h1 and the kind comes from its breadcrumb's section, never the address;
 // a page with no breadcrumb (a hub, the blog's front page) keeps the four standard questions

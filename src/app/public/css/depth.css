@@ -3,23 +3,23 @@
 
 /* The depth tokens. Light looks cast a soft green-black shade; dark looks, where a shadow can't be seen, lift the next
    surface and light its edge; Matrix lights it in neon */
-:root, .awake {
+:root {
   --depth-edge: rgb(18 36 26 / .13);
   --depth-shade: linear-gradient(to bottom, rgb(18 36 26 / .075), rgb(18 36 26 / .025) 40%, rgb(18 36 26 / 0));
   --depth-tint: rgb(255 255 255 / .62);
   --depth-glow: rgb(36 111 56 / .1);
 }
-:root[data-site-theme="matrix"] .awake {
-  --depth-edge: rgb(242 244 242 / .13);
-  --depth-shade: linear-gradient(to bottom, rgb(242 244 242 / .035), rgb(242 244 242 / 0));
-  --depth-tint: rgb(242 244 242 / .022);
-  --depth-glow: rgb(121 207 145 / .1);
+.awake {
+  --depth-edge: light-dark(rgb(18 36 26 / .13), rgb(242 244 242 / .13));
+  --depth-shade: linear-gradient(to bottom, light-dark(rgb(18 36 26 / .075), rgb(242 244 242 / .035)), light-dark(rgb(18 36 26 / .025), rgb(242 244 242 / .021)) 40%, light-dark(rgb(18 36 26 / 0), rgb(242 244 242 / 0)));
+  --depth-tint: light-dark(rgb(255 255 255 / .62), rgb(242 244 242 / .022));
+  --depth-glow: light-dark(rgb(36 111 56 / .1), rgb(121 207 145 / .1));
 }
-:root[data-site-style="matrix"][data-site-theme="matrix"] .awake {
-  --depth-edge: rgb(108 255 168 / .28);
-  --depth-shade: linear-gradient(to bottom, rgb(108 255 168 / .075), rgb(108 255 168 / .02) 45%, rgb(108 255 168 / 0));
-  --depth-tint: rgb(108 255 168 / .02);
-  --depth-glow: rgb(108 255 168 / .12);
+:root[data-effects="matrix"] .awake {
+  --depth-edge: light-dark(rgb(18 36 26 / .13), rgb(108 255 168 / .28));
+  --depth-shade: linear-gradient(to bottom, light-dark(rgb(18 36 26 / .075), rgb(108 255 168 / .075)), light-dark(rgb(18 36 26 / .025), rgb(108 255 168 / .02)) calc(40% + 5% * var(--dark, 0)), light-dark(rgb(18 36 26 / 0), rgb(108 255 168 / 0)));
+  --depth-tint: light-dark(rgb(255 255 255 / .62), rgb(108 255 168 / .02));
+  --depth-glow: light-dark(rgb(36 111 56 / .1), rgb(108 255 168 / .12));
 }
 
 /* A named theme (Harbor, Ember, Dusk, Ink) tints the sections with its own accent, never Sentinel's or Matrix's green */

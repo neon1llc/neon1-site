@@ -1,33 +1,24 @@
 /* css/amplify-consent.css - The visit-counting banner and its privacy settings. */
 
 .amplify-banner, .amplify-settings {
-  --consent-bg: var(--paper, #fff);
-  --consent-accent: var(--brand);
-  --consent-on: var(--paper, #fff);
-  color-scheme: light; /* native radios match the panel, not the page */
-  color: var(--ink);
+  --consent-bg: light-dark(var(--paper, #fff), #17110f);
+  --consent-accent: light-dark(var(--brand), #6cffa8);
+  --consent-on: light-dark(var(--paper, #fff), #0f0a0d);
+  color: light-dark(var(--ink), var(--m-ink));
   background: var(--consent-bg);
-  border: 1px solid rgb(var(--brand-rgb) / .3);
+  border: 1px solid light-dark(rgb(var(--brand-rgb) / .3), rgb(108 255 168 / .4));
   border-radius: var(--r-md);
   box-shadow: var(--lift-deep);
   font-size: var(--fs-ui);
   line-height: 1.5;
 }
-:root[data-site-theme="matrix"] :is(.amplify-banner, .amplify-settings) {
-  --consent-bg: #17110f;
-  --consent-accent: #6cffa8;
-  --consent-on: #0f0a0d;
-  color-scheme: dark;
-  color: var(--m-ink);
-  border-color: rgb(108 255 168 / .4);
-}
 /* The dark side of Harbor, Ember, Dusk, and Ink: the panel takes the theme's own accent and ground, not Matrix's green */
-:root[data-rule][data-site-theme="matrix"] :is(.amplify-banner, .amplify-settings) {
-  --consent-bg: var(--surface);
-  --consent-accent: var(--accent);
-  --consent-on: var(--accent-ink);
+:root[data-rule] :is(.amplify-banner, .amplify-settings) {
+  --consent-bg: light-dark(var(--paper, #fff), var(--surface));
+  --consent-accent: light-dark(var(--brand), var(--accent));
+  --consent-on: light-dark(var(--paper, #fff), var(--accent-ink));
   color: var(--ink);
-  border-color: rgb(var(--accent-rgb) / .4);
+  border-color: light-dark(rgb(var(--brand-rgb) / .3), rgb(var(--accent-rgb) / .4));
 }
 /* A corner card above Neo's launcher, so the page and Neo stay usable */
 .amplify-banner {

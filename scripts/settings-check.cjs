@@ -57,7 +57,7 @@ const PROBE = () => {
         await c.addInitScript((v) => { try { localStorage.setItem("neon1.prefs", JSON.stringify({ theme: v.theme, mode: v.mode, scale: v.scale, content: v.content, motion: "full" })); } catch {} }, s);
         const p = await c.newPage(); await p.goto(base + url, { waitUntil: "load" }); await p.waitForTimeout(url === "/" ? 2600 : 1200);
         await p.evaluate(() => document.querySelectorAll(".amplify-banner").forEach((e) => e.remove()));
-        const applied = await p.evaluate(() => [document.documentElement.dataset.ctlScale, document.documentElement.dataset.contentScale, document.documentElement.dataset.pair || document.documentElement.dataset.siteTheme].join("/"));
+        const applied = await p.evaluate(() => [document.documentElement.dataset.ctlScale, document.documentElement.dataset.contentScale, document.documentElement.getAttribute("data-pair")].join("/"));
         const r = await p.evaluate(PROBE); n++;
         const tag = `${name} ${url}`, at = `controls ${s.scale} content ${s.content} ${s.theme}-${s.mode}`;
         if (applied.split("/")[0] !== String(s.scale) || applied.split("/")[1] !== String(s.content)) add(`${tag}: the saved scales did not apply (${applied})`, at);

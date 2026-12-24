@@ -48,7 +48,7 @@ if (top && API) {
       st.setProperty("--pill-gap", Math.max(0, bar.getBoundingClientRect().bottom - low) + "px");
       const lift = liftOf(); capTop(bar, lift);
       // The light: the Matrix wordmark's glow above, strongest near it
-      const neon = root.dataset.siteStyle === "matrix" && root.dataset.siteTheme === "matrix";
+      const neon = root.dataset.effects === "matrix" && getComputedStyle(root).getPropertyValue("--dark").trim() === "1";
       const b = btn.getBoundingClientRect();
       let dx = 1, dy = 1.5, k = 3;
       if (neon && b.width) {

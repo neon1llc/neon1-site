@@ -1,6 +1,5 @@
 // src/app/public/js/theme.js - Theme (sentinel, matrix, harbor, ember, dusk, or ink), light/dark/system, size and motion from one record across the site.
-// A blocking head script sets the look before paint. data-site-theme retains the CSS compatibility values
-// awake/matrix; data-site-look names awake, plugged, providence, or desert-of-the-real.
+// A blocking head script sets the look before paint: the pair, its mode, and the effects layer (the page's CSS reads those and the role tokens).
 
 (() => {
   const root = document.documentElement;
@@ -66,7 +65,7 @@
   // The theme's palette, size and motion on the root, before first paint; the structure and light or dark follow below
   function extras() {
     const r = rec(), pair = r.theme;
-    if (pair) { root.dataset.pair = pair; root.dataset.pairMode = mode(); } else { delete root.dataset.pair; delete root.dataset.pairMode; }
+    if (pair) { root.setAttribute("data-pair", pair); root.setAttribute("data-pair-mode", mode()); } else { root.removeAttribute("data-pair"); root.removeAttribute("data-pair-mode"); }
     // The marks the stylesheets read in place of a theme's name: the quiet accent blend (harbor, ember, dusk, ink) and the effects layer (matrix)
     if (PAIRS.includes(r.theme)) root.dataset.rule = "blend"; else delete root.dataset.rule;
     if (r.theme === "matrix") root.dataset.effects = "matrix"; else delete root.dataset.effects;
@@ -80,17 +79,21 @@
   if (read(OWN) === null && !cookieRec() && rec().mode !== "system") write("neon1.mode", mode());
 
   // ---- Applying it: the attributes the CSS keys on, the switch's state, the browser bar's color ----
+  // What is on screen now (the look, its family, and its mode); the page itself carries only the pair attributes
+  let shownLook = null, shownStyle = null, shownTheme = null;
+  // The home page's two screenshots of a screen (light and dark): the one for the mode in use is shown, the other hidden
+  const shots = () => { if (document.querySelectorAll) document.querySelectorAll(".portal-shot img").forEach((i) => { i.hidden = i.classList.contains("ps-dark") !== dark(shownLook); }); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", shots);
   const BAR = { providence: "#F5F8F4", "desert-of-the-real": "#121A14" };
   function apply(look) {
     const biz = look === "providence" || look === "desert-of-the-real";
-    root.dataset.siteStyle = biz ? "sentinel" : "matrix";
-    root.dataset.siteLook = look;
-    root.dataset.siteTheme = dark(look) ? "matrix" : "awake";
+    shownStyle = biz ? "sentinel" : "matrix";
+    shownLook = look;
+    shownTheme = dark(look) ? "matrix" : "awake";
     document.querySelectorAll(".theme-sw").forEach((b) => {
       b.setAttribute("aria-checked", String(dark(look)));
       b.title = "light or dark";
     });
-    document.querySelectorAll("[data-look]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.look === "sentinel") === biz)));
     // Light pages (the Knowledge Center, the blog) tint the browser's bar paper; in plugged it takes the dark ground; sentinel takes its own
     // plain grounds on every page, the landing included (its black belongs to the rain). The home page's bar color is otherwise left alone
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -105,7 +108,8 @@
       if (meta.dataset.tinted) { const fresh = meta.cloneNode(true); meta.replaceWith(fresh); }
       document.querySelector('meta[name="theme-color"]').dataset.tinted = "1";
     }
-    document.dispatchEvent(new CustomEvent("n1:theme", { detail: { theme: root.dataset.siteTheme, look, style: root.dataset.siteStyle } }));
+    shots();
+    document.dispatchEvent(new CustomEvent("n1:theme", { detail: { theme: shownTheme, look, style: shownStyle } }));
   }
 
   // ---- A change eases, on the shared motion length; reduced motion makes it a plain change ----
@@ -154,17 +158,17 @@
     const current = ++revision;
     const next = wantedLook();
     extras();
-    if (root.dataset.siteLook === next) { if (PAIRS.includes(rec().theme)) apply(next); return; }
+    if (shownLook === next) { if (PAIRS.includes(rec().theme)) apply(next); return; }
     // Sentinel to Matrix: the light page goes down to the dark and the rain page comes up out of it. The browser's own fade between the two
     // let the light page show through the dark one as a grey haze, with the rain's glass area darker than the rest
-    if (root.dataset.siteStyle === "sentinel" && (next === "awake" || next === "plugged") && !root.dataset.pill && !still.matches && root.dataset.motion !== "off" && typeof document.startViewTransition === "function") {
+    if (shownStyle === "sentinel" && (next === "awake" || next === "plugged") && !root.dataset.pill && !still.matches && root.dataset.motion !== "off" && typeof document.startViewTransition === "function") {
       root.classList.add("dusk-vt");
       const done = () => root.classList.remove("dusk-vt");
       try { const vt = document.startViewTransition(() => { if (current === revision) apply(wantedLook()); }); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); apply(next); }
       return;
     }
-    if (next === "providence" || next === "desert-of-the-real" || root.dataset.siteStyle === "sentinel") { apply(next); return; }
-    if (root.dataset.siteTheme === "matrix") dawn(() => { if (current === revision) apply(wantedLook()); });
+    if (next === "providence" || next === "desert-of-the-real" || shownStyle === "sentinel") { apply(next); return; }
+    if (shownTheme === "matrix") dawn(() => { if (current === revision) apply(wantedLook()); });
     else { shift(next); apply(next); }
   }
 
@@ -175,7 +179,7 @@
   // Sentinel's bar is plain and light from the first paint. js/page.js sets the same classes, but as a module it runs after the
   // page has shown, so the landing's bar used to start as Matrix glass and fade to light on every visit. The observer catches the
   // header as the parser adds it; its callback runs before the browser can paint that header
-  if (root.dataset.siteStyle === "sentinel") {
+  if (shownStyle === "sentinel") {
     const settle = () => {
       const bar = document.querySelector("header.n1-bar");
       if (!bar) return false;
@@ -191,7 +195,7 @@
   }
 
   // The landing names the modules and the font its Matrix look uses. Only a Matrix visitor preloads them, so Sentinel downloads none
-  if (root.dataset.siteStyle === "matrix" && document.head) {
+  if (shownStyle === "matrix" && document.head) {
     const hint = (rel, href, extra = {}) => {
       const link = document.createElement("link");
       Object.assign(link, { rel, href }, extra);
@@ -293,7 +297,7 @@
   // fade on the next move, and one who switches to Sentinel loses it, though the page loaded the other way
   let sheet = null;
   const optIn = () => {
-    if (sheet || document.documentElement.dataset.siteStyle === "sentinel") return;
+    if (sheet || document.documentElement.dataset.effects !== "matrix") return;
     try {
       const next = new CSSStyleSheet();
       next.replaceSync("@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }");
@@ -316,7 +320,7 @@
   // back from history before it has opted in. Only that one skip is silenced
   addEventListener("unhandledrejection", (e) => { if (e.reason?.name === "InvalidStateError" && /^Transition was aborted/.test(e.reason.message ?? "")) e.preventDefault(); });
   // The sentinel theme has no page effects at all, so pages simply change
-  if (document.documentElement.dataset.siteStyle === "sentinel") return;
+  if (document.documentElement.dataset.effects !== "matrix") return;
   let inside = false;
   try { inside = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch { /* treat as outside */ }
   if (inside) optIn();
