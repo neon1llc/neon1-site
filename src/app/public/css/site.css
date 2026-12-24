@@ -577,7 +577,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .shots-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .shots-track[data-live] .shot.is-current { cursor: zoom-in; }
 /* A 24px target around an 8px dot; the current one is a longer bar, so it isn't told by color alone */
-.shots-dot { box-sizing: content-box; width: 8px; height: 8px; padding: 0; border: 8px solid transparent; border-radius: 50%; background: rgb(var(--ink-rgb) / .45); background-clip: padding-box; cursor: pointer; touch-action: manipulation;
+.shots-dot { box-sizing: content-box; width: 8px; height: 8px; padding: 0; border: 8px solid transparent; border-radius: 50%; background: rgb(var(--ink-rgb) / .52); background-clip: padding-box; cursor: pointer; touch-action: manipulation;
   transition: width var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
 .shots-dot[aria-current="true"] { width: 24px; border-radius: var(--r-pill); background-color: var(--brand); }
 /* On touch, every dot row takes the phone controls' 44px target (below): the hit area grows into the row's margins, the line stays where it was */
@@ -633,7 +633,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 :is(.awake :is(p, li, dd), .kc-text, .case-body, .say) a:not(.ext, .btn, .btn-primary, .row, .card, .kc-card, .go) {
   color: var(--brand); text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 /* Fields: a visible edge (>= 3:1 on the surface), labels one step softer than typed text, placeholders at the faint level */
-:root .cform :is(textarea, input, select) { border-color: light-dark(rgb(var(--ink-rgb) / .2), rgb(var(--ink-rgb) / .45)); }
+:root .cform :is(textarea, input, select) { border-color: light-dark(rgb(var(--ink-rgb) / .52), rgb(var(--ink-rgb) / .45)); }
 :root .ctopic .pick { border-color: light-dark(rgb(var(--ink-rgb) / .18), rgb(var(--ink-rgb) / .45)); }
 :root .cform [aria-invalid="true"] { border-color: var(--err); }
 :root :is(.cform label, .ctopic legend) { color: light-dark(var(--ink), var(--ink-soft)); }
