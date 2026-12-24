@@ -140,7 +140,9 @@
     if (still.matches || root.dataset.motion === "off" || root.dataset.pill) { change(); return; } // the landing's pill brings its own transition
     root.classList.remove("flick-on", "flick-off", "theme-shift");
     const done = () => root.classList.remove("dawn-vt", "theme-dawn");
-    if (typeof document.startViewTransition === "function") {
+    // On the landing's rain screen everything stays dark but the logo's and Neo's glow, so they fade on the page itself: a view transition's
+    // pictures of them vanished in Safari until it ended
+    if (typeof document.startViewTransition === "function" && root.dataset.rainScreen === undefined) {
       root.classList.add("dawn-vt");
       try { const vt = document.startViewTransition(change); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); change(); }
     } else {

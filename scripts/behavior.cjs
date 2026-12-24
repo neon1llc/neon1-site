@@ -2550,9 +2550,11 @@ check("browser", "home: the Matrix landing is dark in light mode too, and the li
       try {
         await page.waitForSelector(".rainctl.on", { state: "attached" });
         await page.locator(".n1chat-launch").waitFor();
+        // The visit-counting card only comes with a collector (none here): a stand-in with its classes takes the same colors
+        await page.evaluate(() => { const card = document.createElement("div"); card.className = "amplify-banner"; card.innerHTML = '<p>card</p><div class="amplify-buttons"><button class="btn">OK</button></div>'; document.body.append(card); });
         const knob = await page.locator(".theme-sw").evaluate((el) => [el.getAttribute("aria-checked"), new DOMMatrix(getComputedStyle(el.querySelector(".theme-knob")).transform).m41 > 0]);
         expect(knob[0] === String(mode === "dark") && knob[1] === (mode === "dark"), "the switch on the landing does not show the visitor's mode", { mode, knob });
-        const read = () => page.evaluate(() => [...document.querySelectorAll(".n1-bar, #menuBtn, .rainctl button, .pill-slot, .hero .brand")].map((el) => {
+        const read = () => page.evaluate(() => [...document.querySelectorAll(".n1-bar, #menuBtn, .rainctl button, .pill-slot, .hero .brand, .amplify-banner, .amplify-banner .btn")].map((el) => {
           const s = getComputedStyle(el);
           return [el.className || el.textContent.trim(), s.color, s.backgroundColor, s.borderTopColor].join(" ");
         }));
@@ -2600,6 +2602,8 @@ check("browser", "home: the logo and Neo's button fade their glow on a mode chan
     await page.waitForSelector(".rainctl.on", { state: "attached" });
     await page.locator(".n1chat-launch").waitFor();
     await page.waitForTimeout(1500);
+    // Turning light on the landing takes no view transition (Safari lost the two marks inside one)
+    await page.evaluate(() => { const real = document.startViewTransition?.bind(document); window.__vt = 0; if (real) document.startViewTransition = (f) => { window.__vt++; return real(f); }; });
     for (const turn of ["on", "off"]) {
       const low = await page.evaluate(() => new Promise((done) => {
         const marks = [".n1-bar .n1-logo", ".n1chat-launch"].map((q) => document.querySelector(q));
@@ -2610,6 +2614,7 @@ check("browser", "home: the logo and Neo's button fade their glow on a mode chan
       }));
       expect(low === 1, `the logo or Neo's button blinked turning dark ${turn}`, low);
     }
+    expect(await page.evaluate(() => window.__vt) === 0, "the landing changed mode through a view transition");
     expect(!errors.length, "page errors", errors);
   } finally { await context.close(); }
 });

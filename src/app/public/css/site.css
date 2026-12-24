@@ -778,8 +778,9 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* The Matrix landing is dark in either mode (docs/DESIGN.md, "The Matrix landing"): everything on the rain screen takes Matrix's
    dark side, the same values as shared/pairs.css "matrix.dark" (make behavior compares the two modes). The switch still shows and
    changes the visitor's mode, which applies below the landing. html: outranks the light side's own rule for the bar */
-html:root[data-effects="matrix"][data-rain-screen] :is(.n1-bar, .top, .rainctl, .n1chat-launch, .n1chat) {
+html:root[data-effects="matrix"][data-rain-screen] :is(.n1-bar, .top, .rainctl, .n1chat-launch, .n1chat, .amplify-banner) {
   color-scheme: dark;
+  --brand: #6CFFA8; --brand-rgb: 108 255 168;
   --accent: #6CFFA8; --accent-rgb: 108 255 168; --accent-ink: #0F0A0D; --accent-soft: rgb(108 255 168 / .1); --accent-wash: var(--accent-soft); --focus: #6CFFA8; --leaf: #6CFFA8;
   --paper: #0F0A0D; --page: #0F0A0D; --page-rgb: 15 10 13; --bg: #0F0A0D; --frame: #0D0208; --glow: #00E676;
   --ink: #EDF1ED; --ink-rgb: 237 241 237; --text: #EDF1ED; --ink-soft: #E3E7E4; --muted-ink: #CBD1CC; --muted: #CBD1CC; --faint: #B1B8B2;
