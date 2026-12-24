@@ -125,6 +125,8 @@ final class EditorTests: XCTestCase {
       guard let f = field(part) else { fail("no field at \(name)"); continue }
       js("p.take()")
       press(f.0, f.1); rest(1.6)
+      // (a new simulator's first keyboard is covered by a tip)
+      for q in [app.buttons["Continue"], XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"]] where q.exists { q.tap(); rest(1); note("the keyboard's tip closed") }
       snap("\(name) tapped"); check("\(name) tapped", keys: true); frames("\(name) tapped")
       app.typeText("Words"); rest(0.4); check("\(name) typed", keys: true)
       if !((js("return document.querySelector('.kc-editing').textContent.includes('Words')") as? NSNumber)?.boolValue ?? false) { fail("\(name): the words did not arrive") }
