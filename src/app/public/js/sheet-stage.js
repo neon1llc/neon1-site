@@ -8,6 +8,7 @@ const MAX = 4;
 // Let go under print size, a pinch goes on to the whole page when it is most of the way there, else back to print size
 const GIVE = 0.8;
 const still = matchMedia("(prefers-reduced-motion: reduce)");
+const touch = matchMedia("(pointer: coarse)");
 
 // frame() is the element round the document shown, sheet() the document, least() the size at which it is whole on the page,
 // dock the toolbar at the foot, and can() whether it is there (a wide window has it at the top). seen() brings the cursor into view. change() runs as the stage opens and closes
@@ -15,10 +16,11 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
   const hold = document.createElement("div");
   hold.className = "kc-hold";
   const root = document.documentElement, vv = window.visualViewport;
-  let on = false, size = 1, box = null, pinch = null, tween = 0, away = 0;
+  let on = false, size = 1, box = null, pinch = null, tween = 0, away = 0, coming = false;
   // Whether the view is well short of the window, as a keyboard leaves it
   const short = () => !!vv && root.clientHeight - vv.height * vv.scale > 120;
-  const land = () => { clearTimeout(away); dock.classList.remove("is-away"); };
+  const land = () => { clearTimeout(away); coming = false; dock.classList.remove("is-away"); };
+  const hide = (ms) => { dock.classList.add("is-away"); clearTimeout(away); away = setTimeout(land, ms); };
 
   // The room the document takes at this size. A transform takes none, so margins make up the difference
   const room = () => {
@@ -71,11 +73,8 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
     change();
     // An iPhone whose keyboard is still going down draws what is fixed to the screen away from its place once the page
     // scrolls, so the toolbar comes back when the keyboard has gone
-    if (short()) {
-      dock.classList.add("is-away");
-      clearTimeout(away);
-      away = setTimeout(land, 700);
-    }
+    coming = false;
+    if (short()) hide(700);
     if (at) scrollBy({ top: s.getBoundingClientRect().top + at.y * (s.getBoundingClientRect().height / s.offsetHeight) - y, behavior: "instant" });
   };
 
@@ -173,14 +172,18 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
   let wrote = false, old = 0;
   const STALE = 600;
   vv?.addEventListener("resize", () => { old = 0; });
+  // An iPhone moves the view about while its keyboard comes up and tells the page a few frames late, so the toolbar
+  // waits until the view has stood still, or until it's clear that no keyboard is coming
+  for (const type of ["resize", "scroll"]) vv?.addEventListener(type, () => { if (coming) hide(150); });
   // (quiet: nothing to bring into view, since the point pressed is held where it was)
   const place = (quiet = false) => {
     const writing = writes(), now = performance.now();
     if (!writing) old = 0;
     else if (!wrote && short()) old = now;
+    if (writing && !wrote && touch.matches) { coming = true; hide(700); }
     wrote = writing;
     const k = vv?.scale ?? 1, keys = writing && short() && !(old && now - old < STALE), lifted = keys || k > 1.02;
-    if (on || !short()) land();
+    if (!(coming && writing) && (on || !short())) land();
     dock.classList.toggle("is-lifted", keys);
     if (lifted) {
       dock.style.top = "0";
