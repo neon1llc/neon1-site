@@ -104,9 +104,12 @@ export function entryHtml(md, repo, tag) {
     if (head) { flushPara(); flushList(); out.push(`<p class="kc-rel-kind">${inline(head[1], repo, tag)}</p>`); continue }
     if (item) { flushPara(); list ??= []; list.push({ text: item[1], sub: [] }); continue }
     if (sub && list) { list.at(-1).sub.push(sub[1]); continue }
-    // A wrapped line continues the bullet or paragraph above it
-    if (list) list.at(-1).text += " " + line.trim()
-    else para.push(line.trim())
+    // A wrapped line continues the bullet (nested or not) or paragraph above it
+    if (list) {
+      const last = list.at(-1)
+      if (last.sub.length) last.sub[last.sub.length - 1] += " " + line.trim()
+      else last.text += " " + line.trim()
+    } else para.push(line.trim())
   }
   flushPara(); flushList()
   return out.join("\n")

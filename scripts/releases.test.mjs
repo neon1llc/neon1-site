@@ -27,6 +27,14 @@ test("entries render escaped, with labels, nested bullets, and repository links 
   assert.match(html, /wrapped on\.<ul><li>nested<\/li><\/ul>/)
 })
 
+// A wrapped line continues the bullet right above it, nested or not; parent bullets and paragraphs wrap as they did
+test("a wrapped line stays with its own bullet", () => {
+  const render = (md) => entryHtml(md, "neon1-chat", "v0.2.2")
+  assert.equal(render("- Parent\n  - Nested text that\n    continues here"), "<ul>\n<li>Parent<ul><li>Nested text that continues here</li></ul></li>\n</ul>")
+  assert.equal(render("- Parent text that\n  continues here"), "<ul>\n<li>Parent text that continues here</li>\n</ul>")
+  assert.equal(render("Paragraph text that\ncontinues here"), "<p>Paragraph text that continues here</p>")
+})
+
 // Dates come from the changelog, else the tag, else the next newer entry; products interleave by date
 test("gather dates and orders releases across products", () => {
   const dir = mkdtempSync(join(tmpdir(), "rel-test-"))

@@ -116,6 +116,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Fixed
+- On the releases page, a nested bullet written over more than one line stays whole. Its later lines were added to the bullet above it.
 - A script that imports a file only to run it (`import "./a.js";`) keeps working once the build joins it with others. Followed by another import, its path stayed relative, so the joined script would not load.
 - Neo's button comes back on its own after it steps aside for a field that then moves away. It could stay hidden until the next scroll.
 - Every page prints on white paper in readable colors, without the bar and footer. A dark theme printed dark sheets, and the home page cut cards in two.
