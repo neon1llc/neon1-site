@@ -6,7 +6,9 @@
   if (!line || line.id !== "rb-sent") return;
   // A short name for the browser: "Safari 17", not the whole agent string
   const browserName = () => {
-    const m = /(Edg|OPR|Firefox|Chrome|CriOS|FxiOS|Version)\/(\d+)/.exec(navigator.userAgent);
+    // Edge and Opera also say Chrome, earlier in the string, so their own names are looked for first
+    const ua = navigator.userAgent;
+    const m = /(Edg|OPR)\/(\d+)/.exec(ua) || /(Firefox|Chrome|CriOS|FxiOS|Version)\/(\d+)/.exec(ua);
     const name = { Edg: "Edge", OPR: "Opera", CriOS: "Chrome", FxiOS: "Firefox", Version: "Safari" }[m?.[1]] || m?.[1];
     return m ? `${name} ${m[2]}` : "your browser";
   };
