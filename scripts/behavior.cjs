@@ -3362,6 +3362,29 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
     } finally { await context.close(); }
   });
 
+  // An iPhone can still give the height a keyboard left when the next writing starts
+  check("browser", "on a phone the toolbar takes no notice of the last keyboard's height when writing starts again, and rises with the new one", async () => {
+    const { page, context } = await open({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, init: () => {
+      const view = visualViewport, tall = Object.getOwnPropertyDescriptor(VisualViewport.prototype, "height");
+      let keys = 300;
+      Object.defineProperty(view, "height", { get: () => tall.get.call(view) - keys });
+      window.__keys = (n) => { keys = n; view.dispatchEvent(new Event("resize")); };
+    } }, FORM);
+    const foot = () => page.evaluate(() => Math.round(document.querySelector(".kc-dock").getBoundingClientRect().bottom));
+    try {
+      await ready(page);
+      await first(page).tap();
+      await page.waitForTimeout(250);
+      expect(await foot() === 664, "the toolbar rose to a keyboard that had gone", await foot());
+      await page.evaluate(() => __keys(0));
+      await page.waitForTimeout(100);
+      expect(await foot() === 664, "the toolbar left the foot", await foot());
+      await page.evaluate(() => __keys(280));
+      await page.waitForTimeout(100);
+      expect(await foot() === 384, "the toolbar did not rise with the keyboard", await foot());
+    } finally { await context.close(); }
+  });
+
   // The view's height stands in for a keyboard, and events with two touches for two fingers (Playwright has neither)
   check("browser", "on a phone only the document zooms: at any size, with a keyboard or without, the toolbar is its own size at the foot, its menus sit on it, and the line being written shows", async () => {
     const { page, context, errors } = await open({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, init: () => {

@@ -168,9 +168,18 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
   // nothing otherwise: an iPhone can go on giving the old one after the keyboard has gone
   const writes = () => !!document.activeElement?.matches?.("[contenteditable=true], textarea, input:not([type=checkbox])");
   let was = "";
+  // A view already short as the writing starts still has the last keyboard's height. The new one says its own as it comes;
+  // one that never went says nothing, so after a moment the height counts
+  let wrote = false, old = 0;
+  const STALE = 600;
+  vv?.addEventListener("resize", () => { old = 0; });
   // (quiet: nothing to bring into view, since the point pressed is held where it was)
   const place = (quiet = false) => {
-    const k = vv?.scale ?? 1, keys = writes() && short(), lifted = keys || k > 1.02;
+    const writing = writes(), now = performance.now();
+    if (!writing) old = 0;
+    else if (!wrote && short()) old = now;
+    wrote = writing;
+    const k = vv?.scale ?? 1, keys = writing && short() && !(old && now - old < STALE), lifted = keys || k > 1.02;
     if (on || !short()) land();
     dock.classList.toggle("is-lifted", keys);
     if (lifted) {
@@ -180,10 +189,10 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
       dock.style.transform = `translate(${vv.offsetLeft}px, ${vv.offsetTop + vv.height - dock.offsetHeight / k}px) scale(${1 / k})`;
     } else for (const p of ["top", "bottom", "width", "transform"]) dock.style.removeProperty(p);
     if (!on) return;
-    const top = keys ? vv.offsetTop : 0, tall = (keys ? vv.height * k : root.clientHeight) - dock.offsetHeight, now = `${top} ${tall}`;
+    const top = keys ? vv.offsetTop : 0, tall = (keys ? vv.height * k : root.clientHeight) - dock.offsetHeight, fits = `${top} ${tall}`;
     box.style.top = `${top}px`;
     box.style.height = `${tall}px`;
-    if (now !== was) { was = now; if (!pinch && !quiet) seen(); }
+    if (fits !== was) { was = fits; if (!pinch && !quiet) seen(); }
   };
 
   return {
