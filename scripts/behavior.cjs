@@ -1138,9 +1138,11 @@ check("browser", "home: a moving cursor or finger leaves a wake in the dots, a t
           let last = e.scrollLeft; window.travel = 0;
           e.addEventListener("scroll", () => { const d = Math.abs(e.scrollLeft - last); last = e.scrollLeft; if (d < 400) window.travel += d; });
           return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-        await cdp.send("Input.synthesizeScrollGesture", { x: strip.x, y: strip.y, xDistance: -200, yDistance: 0, speed: 1600, gestureSourceType: "touch" });
+        // Touch events, not DevTools' made-up scroll gesture, which moves nothing in headless Chromium on Linux
+        const swipe = async (x, y, dx, dy) => { await touch("touchStart", x, y); for (let i = 1; i <= 10; i++) { await touch("touchMove", x + dx * i / 10, y + dy * i / 10); await page.waitForTimeout(16); } await touch("touchEnd"); await page.waitForTimeout(400); };
+        await swipe(strip.x + 90, strip.y, -200, 0);
         expect(await page.evaluate(() => window.travel) > 60, "a swipe no longer moves the words");
-        await cdp.send("Input.synthesizeScrollGesture", { x: width / 2, y, xDistance: 0, yDistance: -300, speed: 1600, gestureSourceType: "touch" });
+        await swipe(width / 2, y, 0, -300);
         expect(await page.evaluate(() => scrollY) > 200, "a finger on the dots no longer scrolls the page");
       }
       expect(!errors.length, "page errors", errors);
