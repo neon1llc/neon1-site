@@ -1097,13 +1097,14 @@ check("browser", "home: a moving cursor or finger leaves a wake in the dots, a t
     const { page, context, errors } = await open(options);
     try {
       let bare = 0;
-      await page.route("**/*.js*", async (r) => {
-        const response = await r.fetch(), body = await response.text(), out = body.replace(/PUSH ?= ?0?\.1\b/, "PUSH=0").replace(/SWELL ?= ?0?\.4\b/, "SWELL=0");
-        if (out !== body) bare++;
+      // By their neighbors in the tuning line (LEVEL before the push, TAP before the swell), since a build shortens the names
+      await page.route("**/js/hero-sea.js*", async (r) => {
+        const response = await r.fetch(), body = await response.text();
+        const out = body.replace(/(= ?1e-4, ?[\w$]+ ?= ?)0?\.1,/, (m, k) => { bare++; return k + "0,"; }).replace(/(= ?3, ?[\w$]+ ?= ?)0?\.4,/, (m, k) => { bare++; return k + "0,"; });
         return r.fulfill({ response, body: out });
       });
       await page.reload({ waitUntil: "load" });
-      expect(bare === 1, "the swell and the push were not found to zero", bare);
+      expect(bare === 2, "the swell and the push were not found to zero", bare);
       await page.waitForSelector(".hero-sea.on");
       const cdp = await context.newCDPSession(page), finger = name === "finger";
       const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
@@ -1132,9 +1133,13 @@ check("browser", "home: a moving cursor or finger leaves a wake in the dots, a t
       if (finger) {
         await touch("touchEnd");
         await page.evaluate(() => { document.documentElement.dataset.motion = "on"; });
-        const strip = await page.evaluate(() => { const e = document.getElementById("pfStrip"), r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, left: e.scrollLeft }; });
+        const strip = await page.evaluate(() => { const e = document.getElementById("pfStrip"), r = e.getBoundingClientRect();
+          // How far the words travel, leaving out the row's jump back to its middle copy, which on a slow machine lands before the next line reads it
+          let last = e.scrollLeft; window.travel = 0;
+          e.addEventListener("scroll", () => { const d = Math.abs(e.scrollLeft - last); last = e.scrollLeft; if (d < 400) window.travel += d; });
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
         await cdp.send("Input.synthesizeScrollGesture", { x: strip.x, y: strip.y, xDistance: -200, yDistance: 0, speed: 1600, gestureSourceType: "touch" });
-        expect(await page.evaluate(() => document.getElementById("pfStrip").scrollLeft) - strip.left > 60, "a swipe no longer moves the words");
+        expect(await page.evaluate(() => window.travel) > 60, "a swipe no longer moves the words");
         await cdp.send("Input.synthesizeScrollGesture", { x: width / 2, y, xDistance: 0, yDistance: -300, speed: 1600, gestureSourceType: "touch" });
         expect(await page.evaluate(() => scrollY) > 200, "a finger on the dots no longer scrolls the page");
       }
