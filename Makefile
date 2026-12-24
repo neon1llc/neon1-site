@@ -52,7 +52,7 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: settings first-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior ink history perf serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny
+.PHONY: settings first-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior ink history perf serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
 
 
 ##@ Checks
@@ -384,6 +384,9 @@ nav: ## Check the menu button and mode switch match (height, pill, border) and n
 
 radius: ## Check every corner radius is drawn from the shared scale (--r-xs, --r-md, --r-lg, --r-pill)
 	node scripts/radius-check.mjs src/app/public
+
+print: ## Print one page of each kind from six looks: white paper, readable text, no bar or footer, and the screen's look back after
+	node scripts/print-check.cjs $(SITE_DIR)
 
 ink: ## Check the footer icons are within 0.5px of the x-height midline
 	node scripts/ink-check.cjs

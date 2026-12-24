@@ -116,6 +116,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Fixed
 - Neo's button comes back on its own after it steps aside for a field that then moves away. It could stay hidden until the next scroll.
+- Every page prints on white paper in readable colors, without the bar and footer. A dark theme printed dark sheets, and the home page cut cards in two.
+- Matrix light: links and small labels are the dark green that reads on light, not the bright green meant for the dark side.
 - Typing in a Knowledge Center form or template no longer lays every page out again at each key, and a change in the window's size does only when the page's own width changes.
 - Long writing in a form or template is never cut off: a table cell and a blank in a sentence take more lines, and an answer longer than a page goes on on the next. The download has the same pages as the screen.
 - A form's toolbar no longer stays over an example, where it changed the reader's own document out of sight.

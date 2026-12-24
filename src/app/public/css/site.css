@@ -604,6 +604,8 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* A phone on its side: the screen takes the height, and the controls sit over its lower edge */
 @media (max-height: 480px) { .sv-slide { --fit: min(100vw - var(--sp-7) * 2, (100dvh - var(--sp-4) * 2) * 5 / 3); } .sv-name { display: none; } .sv-bar { justify-content: space-between; inset: auto var(--sp-2) calc(50% - 22px); } }
 .sv-name { min-width: 14ch; margin: 0; font: var(--fs-sm) var(--mono); color: var(--ink-soft); text-align: center; }
+/* On paper no screen is a whole sheet, and a card or picture isn't cut across two */
+@media print { .pill-slot { display: none !important; } .hero, :root[data-pace] .view, :root[data-pace] .view.contact { min-height: 0 !important; } .hero { padding-block: var(--sp-6) !important; } :is(.svc, .case, .shot, .row) { break-inside: avoid; } h2 { break-after: avoid; } .shots-track { -webkit-mask-image: none; mask-image: none; } }
 @media print { .shots-track { flex-wrap: wrap; overflow: visible; padding-inline: 0; } .shots-nav, .shots-dots { display: none; } .shots-track[data-live] .shot { opacity: 1; animation: none; } }
 /* Under the cards: the other work, an always visible list. One ruled line per piece: its title, then the dates and kind at the right (under it on a phone).
    After Stripe's customer stories (the number first) and the dated one-line rows of Linear's and Vercel's changelogs */

@@ -263,6 +263,11 @@ jobs:
       - name: nav check (menu button and mode switch match and hold still)
         if: matrix.shard == '1' || strategy.job-total == 1
         run: node scripts/nav-check.cjs
+      - name: print check (white paper from every look)
+        if: matrix.shard == '1' || strategy.job-total == 1
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/print-check.cjs src/app/public
       - name: radius check (every corner from the shared scale)
         if: matrix.shard == '1' || strategy.job-total == 1
         run: node scripts/radius-check.mjs src/app/public

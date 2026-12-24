@@ -63,12 +63,14 @@
     write("neon1.theme.shared", "1");
   }
   // The theme's palette, size and motion on the root, before first paint; the structure and light or dark follow below
+  // On paper: the light side of the theme and no effects, whatever is chosen
+  let paper = false;
   function extras() {
     const r = rec(), pair = r.theme;
-    if (pair) { root.setAttribute("data-pair", pair); root.setAttribute("data-pair-mode", mode()); } else { root.removeAttribute("data-pair"); root.removeAttribute("data-pair-mode"); }
+    if (pair) { root.setAttribute("data-pair", pair); root.setAttribute("data-pair-mode", paper ? "light" : mode()); } else { root.removeAttribute("data-pair"); root.removeAttribute("data-pair-mode"); }
     // The marks the stylesheets read in place of a theme's name: the quiet accent blend (harbor, ember, dusk, ink) and the effects layer (matrix)
     if (PAIRS.includes(r.theme)) root.dataset.rule = "blend"; else delete root.dataset.rule;
-    if (r.theme === "matrix") root.dataset.effects = "matrix"; else delete root.dataset.effects;
+    if (r.theme === "matrix" && !paper) root.dataset.effects = "matrix"; else delete root.dataset.effects;
     if (root.style && root.style.setProperty) root.style.setProperty("--ctl-user", String(r.scale / 100));
     if (root.style && root.style.setProperty) root.style.setProperty("--content-user", String(r.content / 100));
     root.dataset.ctlScale = String(r.scale); root.dataset.contentScale = String(r.content);
@@ -82,7 +84,7 @@
   // What is on screen now (the look, its family, and its mode); the page itself carries only the pair attributes
   let shownLook = null, shownStyle = null, shownTheme = null;
   // The home page's two screenshots of a screen (light and dark): the one for the mode in use is shown, the other hidden
-  const shots = () => { if (document.querySelectorAll) document.querySelectorAll(".portal-shot img").forEach((i) => { i.hidden = i.classList.contains("ps-dark") !== dark(shownLook); }); };
+  const shots = () => { if (document.querySelectorAll) document.querySelectorAll(".portal-shot img").forEach((i) => { i.hidden = i.classList.contains("ps-dark") !== (dark(shownLook) && !paper); }); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", shots);
   const BAR = { providence: "#F5F8F4", "desert-of-the-real": "#121A14" };
   function apply(look) {
@@ -232,6 +234,12 @@
     if (!e.persisted) return;
     change();
   });
+  // Printing: the paper's look goes on before the sheets are drawn and comes off after. Some browsers announce it with the events,
+  // some only through the media query
+  const print = (on) => { if (paper !== on) { paper = on; extras(); shots(); } };
+  addEventListener("beforeprint", () => print(true));
+  addEventListener("afterprint", () => print(false));
+  matchMedia("print").addEventListener?.("change", (e) => print(e.matches));
   // A tab brought forward may have slept through a change made elsewhere
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;

@@ -244,3 +244,17 @@ test('a Sentinel page entered from another neon1 page never fades', () => {
   const p = page({}, { fresh: true, adopt: true, referrer: 'https://neon1.test/' });
   assert.equal(fading(p), 0);
 });
+
+// ---- Paper is light whatever is chosen, and the choice survives it ----
+test('printing shows the light side without effects, then the chosen look again', () => {
+  const p = page({ 'neon1.theme': 'matrix' });
+  const saved = JSON.stringify([...p.storage]);
+  const look = () => [p.root.getAttribute('data-pair'), p.root.getAttribute('data-pair-mode'), p.root.dataset.effects];
+  const before = look();
+  assert.deepEqual(before, ['matrix', 'dark', 'matrix']);
+  p.listeners.beforeprint();
+  assert.deepEqual(look(), ['matrix', 'light', undefined]);
+  p.listeners.afterprint();
+  assert.deepEqual(look(), before);
+  assert.equal(JSON.stringify([...p.storage]), saved);
+});

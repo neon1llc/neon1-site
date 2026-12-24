@@ -354,6 +354,8 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .awake { position: relative; z-index: 2; color: var(--text);
   background: linear-gradient(to bottom, rgb(var(--page-rgb) / 0) 0, rgb(var(--page-rgb) / .7) 140px, var(--paper) 280px);
   --text: var(--ink); --muted: var(--muted-ink); --glow: var(--brand); --mid: var(--mark); --panel: var(--surface); --line: rgb(var(--brand-rgb) / .16); }
+/* Words and rules on paper take the accent: Matrix's light side keeps the bright tube green for its first screen, and it can't be read here */
+html:root[data-pair][data-pair-mode] :is(.awake, .case-layer, .pi-rail) { --glow: var(--brand); }
 .awake .btn-primary { background: var(--brand); border-color: var(--brand); color: var(--paper); }
 .awake .btn-primary:hover { box-shadow: 0 6px 18px rgb(var(--brand-rgb) / .25); }
 /* Ghost buttons on the light page take the brand green, not the dark-mode neon; hover keeps the light green wash */
@@ -498,3 +500,12 @@ a.ext[href^="tel:"] .ext-end::after { vertical-align: var(--ink-arrow-lift-cap, 
 /* No page scrolls sideways at any text size: a component that is wider than a very large text size allows (the theme pill, the services wheel's fade edge, the contact topics) is cut at the screen edge, not dragged across it */
 html, body { overflow-x: clip; }
 .ctopic .pick { max-width: 100%; min-width: 0; }
+
+/* ---- Printing: every page on white paper in its theme's light colors (js/theme.js), without the bar, the footer, or anything open over it ---- */
+@media print {
+  html { color-scheme: only light !important; }
+  html, body, .awake, .awake > main { background: #fff !important; }
+  /* Colors change at once: the sheet is drawn right after the repaint, and a fade would leave it halfway to light */
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .n1-bar, .menu, footer, .skip, .veil, canvas, dialog, .n1chat, .n1chat-launch, .foot-neo { display: none !important; }
+}
