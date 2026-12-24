@@ -42,6 +42,8 @@ if (form) {
   document.addEventListener("n1:theme", () => { theme = currentTheme(); });
 
   prefillWhere(form.elements.where);
+  // Kept for the next one: "Send more" starts on the same page
+  const where = form.elements.where.value;
   watchDirection(form.elements.where);
   // Safari does not focus a dropdown when it is pressed, so the focus ring would wait until a choice; press focuses it, as in 1NEON
   form.elements.where.addEventListener("pointerdown", (e) => { if (document.activeElement !== e.currentTarget) e.currentTarget.focus({ preventScroll: true }); });
@@ -156,11 +158,13 @@ if (form) {
     submit.disabled = true;
     status.className = "rb-status";
     status.textContent = "Sending…";
+    // Nothing typed after Send is wiped unsent: the fields are held until this one is done
+    const hold = (on) => { for (const el of form.querySelectorAll("input, textarea, select, button")) if (el.type !== "submit") el.disabled = on; };
     const f = form.elements;
     let answer;
     try {
       const gateAnswer = await gate.take();
-      const r = await post("/1NEON/api/bug", {
+      const sending = post("/1NEON/api/bug", {
         headers: { "content-type": "application/json", "x-1neon": "1" },
         body: JSON.stringify({
           where: f.where.value,
@@ -172,7 +176,11 @@ if (form) {
           ...(gateAnswer ? { gate: gateAnswer } : {}),
         }),
       }, WAIT);
+      // The values are read; the fields are held while they are on their way
+      hold(true);
+      const r = await sending;
       if (!r.ok) {
+        hold(false);
         const j = await r.json().catch(() => ({}));
         // The server's checks answer field by field; each message goes under its field
         const fields = j.error === "check_fields" && j.current?.fields;
@@ -193,7 +201,8 @@ if (form) {
       answer = await r.json();
     } catch (err) {
       // The draft is kept. An aborted wait is an unknown outcome, so it says to check before sending again
-      status.textContent = err.name === "AbortError" ? UNSURE : NO_NET;
+      status.textContent = navigator.onLine === false ? NO_NET : UNSURE;
+      hold(false);
       status.className = "rb-status err";
       return;
     } finally {
@@ -232,6 +241,7 @@ if (form) {
       a.href = "mailto:hello@neon1.tech"; a.textContent = "hello@neon1.tech";
       note.append(a, ".");
     }
+    hold(false);
     form.reset();
     picked = [];
     drawList();

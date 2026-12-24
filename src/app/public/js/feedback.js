@@ -33,6 +33,8 @@ if (form) {
   document.addEventListener("n1:theme", () => { theme = currentTheme(); });
 
   prefillWhere(form.elements.where);
+  // Kept for the next one: "Send more" starts on the same page
+  const where = form.elements.where.value;
   watchDirection(form.elements.kind);
   watchDirection(form.elements.where);
   // Safari does not focus a dropdown when it is pressed, so the focus ring would wait until a choice; press focuses it, as in 1NEON
@@ -100,11 +102,13 @@ if (form) {
     submit.disabled = true;
     status.className = "rb-status";
     status.textContent = "Sending…";
+    // Nothing typed after Send is wiped unsent: the fields are held until this one is done
+    const hold = (on) => { for (const el of form.querySelectorAll("input, textarea, select, button")) if (el.type !== "submit") el.disabled = on; };
     const f = form.elements;
     let answer;
     try {
       const gateAnswer = await gate.take();
-      const r = await post("/1NEON/api/feedback", {
+      const sending = post("/1NEON/api/feedback", {
         headers: { "content-type": "application/json", "x-1neon": "1" },
         body: JSON.stringify({
           kind: f.kind.value,
@@ -116,7 +120,11 @@ if (form) {
           ...(gateAnswer ? { gate: gateAnswer } : {}),
         }),
       }, WAIT);
+      // The values are read; the fields are held while they are on their way
+      hold(true);
+      const r = await sending;
       if (!r.ok) {
+        hold(false);
         const j = await r.json().catch(() => ({}));
         // The server's checks answer field by field; each message goes under its field
         const fields = j.error === "check_fields" && j.current?.fields;
@@ -137,7 +145,8 @@ if (form) {
       answer = await r.json();
     } catch (err) {
       // The draft is kept. An aborted wait is an unknown outcome, so it says to check before sending again
-      status.textContent = err.name === "AbortError" ? UNSURE : NO_NET;
+      status.textContent = navigator.onLine === false ? NO_NET : UNSURE;
+      hold(false);
       status.className = "rb-status err";
       return;
     } finally {
@@ -147,6 +156,7 @@ if (form) {
 
     // It is in: the reference to quote
     document.getElementById("rb-ref").textContent = answer.ref;
+    hold(false);
     form.reset();
     if (where) form.elements.where.value = where;
     status.textContent = "";

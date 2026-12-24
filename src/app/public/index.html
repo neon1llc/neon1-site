@@ -178,7 +178,7 @@
           <p class="pitch-for"><span class="pf-lead" aria-hidden="true">engineering for</span> <span class="pf-strip" id="pfStrip" role="group" aria-roledescription="carousel" aria-label="Who neon1 works for: use the left and right arrow keys to change the word" tabindex="0"><span class="pf-track"><span class="pf-w" aria-hidden="true">small businesses</span><span class="pf-w" aria-hidden="true">teams</span><span class="pf-w" aria-hidden="true">offices</span><span class="pf-w" aria-hidden="true">teachers</span><span class="pf-w" aria-hidden="true">students</span><span class="pf-w" aria-hidden="true">parents</span><span class="pf-w" aria-hidden="true">families</span><span class="pf-w pf-you" aria-hidden="true">you</span></span></span></p>
           <!-- Closed (no height) until the words land on "you", then it grows downward between the line and the links; Enter takes the words to the contact form -->
           <div class="pitch-ask-wrap" id="pitchAskWrap"><div class="pitch-ask-in">
-            <form class="pitch-ask" id="pitchAsk" action="/#contact" novalidate>
+            <form class="pitch-ask" id="pitchAsk" action="/#contact" method="post" novalidate>
               <label class="sr" for="pitchAskIn">Describe what you need</label>
               <input id="pitchAskIn" name="ask" type="text" maxlength="300" autocomplete="off" enterkeyhint="go" placeholder="Describe what you need" />
             </form>
@@ -583,7 +583,7 @@
                It posts to 1NEON's contact route, which mails neon1's inbox only -->
           <details class="n1-fold fold cfold" id="cfold" data-focus-label hidden>
         <summary>send a message</summary>
-        <form class="cform" id="cform" novalidate>
+        <form class="cform" id="cform" method="post" novalidate>
           <fieldset class="ctopic">
             <legend>Topics <span class="opt">pick any</span></legend>
             <!-- The seven services, named and ordered as the corpus Services page lists them; the values are the ones 1NEON's contact route accepts -->

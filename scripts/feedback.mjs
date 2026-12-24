@@ -53,7 +53,7 @@ const main = `${band({
       <div class="rb-inner">
         <!-- The form shows at once; only without JavaScript (it can't send) is it swapped for the email link -->
         <noscript><link rel="stylesheet" href="/css/rb-nojs.css"><p class="rb-nojs">This form needs JavaScript. Email <a class="ext" href="mailto:hello@neon1.tech?subject=Feedback"><span class="ext-end">hello@neon1.tech</span></a> instead.</p></noscript>
-        <form class="rb-form" id="rb-form" novalidate>
+        <form class="rb-form" id="rb-form" method="post" novalidate>
           <label><span>What kind?<span class="req" aria-hidden="true">*</span></span><select name="kind" required>
             <option value="">Pick one</option>
 ${KIND.map(([v, t]) => `            <option value="${v}">${t}</option>`).join("\n")}

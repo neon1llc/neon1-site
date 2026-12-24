@@ -183,6 +183,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A click on a book a call link is counted again: the counter matched a retired Calendly path, so no booking was ever counted.
 - The contact section speaks to you, not as "me": "Describe what you're working on", "Your message goes only to neon1's inbox", and "Sent. neon1 will reply to".
 
+- The feedback and bug report forms confirm after sending, hold their fields while sending, and say when a send can't be confirmed; no form puts what was typed in the address if its script fails to load; a No to counting holds, including one clicked while counting is starting or saved in another tab.
 - Contact and report-a-bug fields have a visible edge in Matrix, and the dots under the 1NEON screens are dark enough to see.
 - The red pill on the home page fetches the rain before it holds the page for the switch, so a slow connection no longer freezes the screen for several seconds.
 ### Removed
