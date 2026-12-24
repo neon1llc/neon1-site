@@ -3156,6 +3156,53 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
     } finally { await context.close(); }
   });
 
+  for (const [label, phone] of [["phone", true], ["desktop", false]]) check("browser", `a press past the end of a line writes at its end, Enter adds one more of the part it is in, and Enter again goes on below it, each a step to undo (${label})`, async () => {
+    const { page, context, errors } = await open(phone ? { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } }, FORM);
+    const words = (t) => ({ type: "paragraph", ...(t && { content: [{ type: "text", text: t }] }) });
+    const item = (type, ...kids) => ({ type, content: kids });
+    const cell = (t) => ({ type: "tableCell", attrs: { class: "write" }, content: [words(t)] });
+    const lines = (...kids) => ({ type: "fields", content: [{ type: "field", attrs: { kind: "f-wide", lines: 3 }, content: [{ type: "fieldLabel" }, { type: "fieldAnswer", content: kids }] }] });
+    // Each part, and how many Enters after the first lead out of it
+    const parts = {
+      bullets: [item("bulletList", item("listItem", words("end"))), 1],
+      steps: [{ ...item("orderedList", item("listItem", words("end"))), attrs: { class: "steps" } }, 1],
+      checklist: [item("taskList", item("taskItem", words("end"))), 1],
+      nested: [item("bulletList", item("listItem", words("one"), item("bulletList", item("listItem", words("end"))))), 2],
+      note: [{ type: "callout", attrs: { class: "callout note" }, content: [{ ...words("Note"), attrs: { class: "callout-title" } }, words("end")] }, 1],
+      quote: [item("blockquote", words("end")), 1],
+      table: [item("table", item("tableRow", cell("a"), cell("b")), item("tableRow", cell("c"), cell("end"))), 1],
+      answer: [lines(words("end")), 1],
+      "list in an answer": [lines(item("bulletList", item("listItem", words("end")))), 2],
+      "list in a cell": [item("table", item("tableRow", cell("a"), { ...cell(), content: [item("bulletList", item("listItem", words("end")))] })), 3],
+    };
+    try {
+      await page.waitForSelector(".kc-editing");
+      for (const [name, [part, out]] of Object.entries(parts)) {
+        await page.evaluate((json) => {
+          const { editor } = document.querySelector(".kc-editing"), { state } = editor, node = (j) => state.schema.nodeFromJSON(j);
+          editor.view.dispatch(state.tr.replaceWith(0, state.doc.content.size, [node({ type: "heading", attrs: { level: 2, id: "top" }, content: [{ type: "text", text: "Top" }] }), node(json), node({ type: "paragraph", content: [{ type: "text", text: "below" }] })]));
+        }, part);
+        await page.waitForTimeout(500);
+        const spot = await page.evaluate(() => {
+          const p = [...document.querySelectorAll(".kc-editing p")].find((n) => n.textContent === "end"), r = p.getBoundingClientRect();
+          return [r.right - 4, r.top + r.height / 2];
+        });
+        await (phone ? page.touchscreen.tap(...spot) : page.mouse.click(...spot));
+        await page.waitForTimeout(phone ? 300 : 80);
+        const now = () => page.evaluate(() => { const { doc, selection: { $head } } = document.querySelector(".kc-editing").editor.state; return { doc: JSON.stringify(doc), lines: doc.child(1).content.size, line: $head.parent.textContent, end: $head.parentOffset === $head.parent.content.size, deep: $head.depth, top: $head.index(0) }; });
+        const seen = [await now()];
+        expect(seen[0].line === "end" && seen[0].end, "the press did not land at the end of its line", { name, at: seen[0] });
+        for (let i = 0; i <= out; i++) { await page.keyboard.press("Enter"); await page.waitForTimeout(30); seen.push(await now()); }
+        expect(seen[1].lines > seen[0].lines && seen[1].deep > 1 && !seen[1].line, "Enter did not add one more", { name, seen });
+        const last = seen.at(-1);
+        expect(last.deep === 1 && last.top === 2 && last.lines <= seen[0].lines, "Enter again did not go on below", { name, last });
+        for (let i = seen.length - 2; i >= 0; i--) { await page.keyboard.press("ControlOrMeta+z"); const back = await now(); expect(back.doc === seen[i].doc, "undo is not one step for each Enter", { name, step: i, back: back.doc, was: seen[i].doc }); }
+        if (await page.locator(".kc-stage").count()) { await page.locator(".kc-lens").tap(); await page.waitForTimeout(400); }
+      }
+      expect(!errors.length, "script errors", errors);
+    } finally { await context.close(); }
+  });
+
   // The view's height stands in for a keyboard, and events with two touches for two fingers (Playwright has neither)
   check("browser", "on a phone only the document zooms: at any size, with a keyboard or without, the toolbar is its own size at the foot, its menus sit on it, and the line being written shows", async () => {
     const { page, context, errors } = await open({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, init: () => {

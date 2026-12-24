@@ -260,6 +260,62 @@ export const Removing = Extension.create({
   },
 });
 
+// ---- Going on, and leaving ----
+// Enter at the end of a part adds one more of its kind, and Enter again on that empty one takes it back out and goes on
+// below, as in Google Docs, Word, and Notion. Lists, notes, and quotes do so on their own (ProseMirror); this adds the
+// rest: a table's last cell adds a row, and an answer of several lines leads on to the next place to write
+let grown = null; // the row Enter added last, while nothing is written in it
+const goOn = (editor) => {
+  // Each Enter is a step of its own to undo (prosemirror-history's closeHistory)
+  editor.view.dispatch(editor.state.tr.setMeta("closeHistory$", true));
+  const { state } = editor, { selection } = state, { $from, empty } = selection;
+  if (!empty) return false;
+  const row = depthOf($from, "tableRow"), answer = depthOf($from, "fieldAnswer");
+  if (row && $from.node(row) === grown) {
+    const table = $from.node(row - 1), from = $from.before(row), below = $from.after(row - 1) - grown.nodeSize;
+    grown = null;
+    if (table.childCount < 2) return false;
+    const tr = state.tr.delete(from, from + $from.node(row).nodeSize), next = tr.doc.resolve(below).nodeAfter;
+    if (next?.type.name !== "paragraph" || next.content.size) tr.insert(below, state.schema.nodes.paragraph.create());
+    editor.view.dispatch(cursorIn(tr, below + 1));
+    return true;
+  }
+  const box = row ? row + 1 : answer;
+  // Only at the very end of the last line of the cell or answer
+  if (!box || $from.depth !== box + 1 || $from.pos !== $from.end(box) - 1) return false;
+  const spare = !$from.parent.content.size && $from.node(box).childCount > 1;
+  if (row) {
+    const table = $from.node(row - 1);
+    if ($from.index(row - 1) !== table.childCount - 1 || $from.index(row) !== $from.node(row).childCount - 1) return false;
+    // (the line left empty after a list in the cell goes)
+    const tr = spare ? state.tr.delete($from.before(), $from.after()) : state.tr;
+    const cells = [];
+    $from.node(row).forEach((c) => cells.push(state.schema.nodes.tableCell.create({ ...c.attrs, rowspan: 1, class: "write" }, state.schema.nodes.paragraph.create())));
+    const at = tr.mapping.map($from.after(row));
+    tr.insert(at, state.schema.nodes.tableRow.create(null, cells));
+    editor.view.dispatch(cursorIn(tr, at + 3));
+    const { $from: $now } = editor.state.selection;
+    grown = $now.node(depthOf($now, "tableRow"));
+    return true;
+  }
+  if (!spare) return false;
+  const tr = state.tr.delete($from.before(), $from.after()), end = tr.mapping.map($from.end(box));
+  let to = null;
+  tr.doc.nodesBetween(end, tr.doc.content.size, (n, pos) => {
+    if (to !== null || ["fieldLabel", "signParty"].includes(n.type.name)) return false;
+    if (n.isTextblock && pos >= end) to = pos + 1;
+    return to === null;
+  });
+  if (to === null) return false;
+  editor.view.dispatch(cursorIn(tr, to));
+  return true;
+};
+export const GoingOn = Extension.create({
+  name: "goingOn",
+  priority: 1050,
+  addKeyboardShortcuts() { return { Enter: () => goOn(this.editor) }; },
+});
+
 // ---- Naming headings ----
 // Every section heading has an address of its own, so "On this page" (js/knowledge-toc.js) can list and reach one the
 // writer added. Splitting a heading gives both halves the same one, and the first keeps it

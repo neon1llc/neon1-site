@@ -116,6 +116,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Fixed
+- Writing in a form or template, Enter at the end of a table's last cell adds a row, and in a long answer Enter on an empty last line goes on to the next place to write. As in lists, notes, and quotes, Enter on the empty part takes it back out and goes on below, and Undo takes one Enter at a time.
 - On this page names the section whose heading is at the top, on every Knowledge Center page. On a form or template it could say "3 of 4" with no title, or a section too far, once the editor had redrawn a heading; now its list follows the headings as they are written, renamed, added, or taken out.
 - The bars at the top of a form or template are solid, so in the dark they no longer turn gray over the white pages.
 - On a phone, zooming in a form or template zooms only the document. The toolbar keeps its size at the foot of the screen or right above the keyboard, its menus open on it without putting the keyboard away, and the line being written stays in sight.
