@@ -316,6 +316,28 @@ export const GoingOn = Extension.create({
   addKeyboardShortcuts() { return { Enter: () => goOn(this.editor) }; },
 });
 
+// ---- Pasting ----
+// Plain text goes in as it was copied. The editor's own list takes any line that opens with a letter or two and a dot for
+// an item ("OK. I will call", "A. Smith called") and drops those letters, so only lines numbered one after another reach it
+const MARKED = /^\s*(?:\d+|[a-zA-Z])[.)]\s/;
+export const PlainPaste = Extension.create({
+  name: "plainPaste",
+  priority: 1100,
+  addProseMirrorPlugins: () => [new Plugin({
+    key: new PluginKey("plainPaste"),
+    props: {
+      handlePaste(view, e) {
+        const copied = e.clipboardData, t = copied?.getData("text/plain") ?? "", lines = t.split(/[\r\n]+/).filter((l) => l.trim());
+        if (!lines.length || copied.getData("text/html") || !/^\s*\w+[.)]\s/.test(lines[0]) || lines.length > 1 && lines.every((l) => MARKED.test(l))) return false;
+        const { state } = view, marks = state.storedMarks ?? state.selection.$from.marks();
+        const doc = state.schema.nodes.doc.create(null, lines.map((l) => state.schema.nodes.paragraph.create(null, state.schema.text(l, marks))));
+        view.dispatch(state.tr.replaceSelection(doc.slice(1, doc.content.size - 1)).scrollIntoView().setMeta("paste", true).setMeta("uiEvent", "paste"));
+        return true;
+      },
+    },
+  })],
+});
+
 // ---- Naming headings ----
 // Every section heading has an address of its own, so "On this page" (js/knowledge-toc.js) can list and reach one the
 // writer added. Splitting a heading gives both halves the same one, and the first keeps it

@@ -14,7 +14,7 @@
 
 import { Editor, Extension, Plugin, PluginKey, Decoration, DecorationSet } from "./vendor/tiptap-3.35.2.min.js";
 import { fromPage, extensions, carry, bones, setList, listAt, takesList, writable, upgrade } from "./doc-model.js";
-import { GoingOn, HeadingIds, Removing, add, canAdd, headAt, partAt, removePart, setHeading } from "./doc-blocks.js";
+import { GoingOn, HeadingIds, PlainPaste, Removing, add, canAdd, headAt, partAt, removePart, setHeading } from "./doc-blocks.js";
 import { toolMenu } from "./tool-menu.js";
 import { makeStage } from "./sheet-stage.js";
 import { paginate, fit, lineStart, gapLine, PHONE } from "./sheet.js";
@@ -123,7 +123,7 @@ if (sheet && body && actions) {
     injectCSS: false,
     content: original,
     editorProps: { scrollMargin: room, scrollThreshold: room, attributes: { class: "doc kc-editing", "aria-label": head.title?.textContent.trim() || "Document", spellcheck: "true" } },
-    extensions: [...extensions(), Removing, GoingOn, HeadingIds, Pages],
+    extensions: [...extensions(), Removing, GoingOn, PlainPaste, HeadingIds, Pages],
   });
 
   // ---- The draft: what was written here before ----
@@ -143,11 +143,10 @@ if (sheet && body && actions) {
     const asLeft = readable && (draft.rev === rev || draft.own);
     const moved = asLeft ? null : carry(draft.doc, blank, readable);
     const doc = moved ? moved.doc ?? draft.doc : draft.doc;
-    const filled = draft.head?.filled;
-    const values = asLeft ? draft.head : filled ? { filled } : {};
-    if (moved?.doc && !moved.count) return false;
+    // (the title and date are the writer's own whatever the edition, even with nothing else written)
+    if (moved?.doc && !moved.count && !Object.keys(draft.head ?? {}).length) return false;
     setDoc(doc);
-    setHead(values);
+    setHead(draft.head);
     return true;
   };
   let dirty = restore(read());
@@ -282,7 +281,7 @@ if (sheet && body && actions) {
   const follow = () => {
     if (timer || document.hasFocus() && editor.isFocused) return;
     const draft = read();
-    if (JSON.stringify(draft?.doc ?? blank) === JSON.stringify(editor.getJSON())) return;
+    if (JSON.stringify([draft?.doc ?? blank, draft?.head ?? {}]) === JSON.stringify([editor.getJSON(), headNow()])) return;
     dirty = restore(draft);
     if (!dirty) { setDoc(blank); setHead(); }
     refresh();

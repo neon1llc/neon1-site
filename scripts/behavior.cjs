@@ -3444,6 +3444,53 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
     } finally { await context.close(); }
   });
 
+  check("browser", "a title and date changed on their own are kept for a new edition of the document, and by a second tab", async () => {
+    const DATED = "/knowledge/forms/incident-and-restore/", DATED_KEY = "neon1.fill.forms-incident-and-restore";
+    const { page, context } = await open({}, DATED);
+    const heads = (p) => p.evaluate(() => [...document.querySelectorAll(".kc-head-field")].map((e) => e.textContent));
+    try {
+      await ready(page);
+      const other = await context.newPage();
+      await other.goto(origin + DATED);
+      await ready(other);
+      const [title, date] = [page.locator(".titles h1"), page.locator(".titles .filled .blank")];
+      await title.fill("Front desk intake");
+      await date.fill("December 24");
+      await page.waitForTimeout(500);
+      expect((await heads(other)).join() === "Front desk intake,December 24", "the second tab did not take the title and date", await heads(other));
+      await first(other).click();
+      await other.keyboard.type("Dana Kim");
+      await other.waitForTimeout(500);
+      const head = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)).head, DATED_KEY);
+      expect((await head()).title === "Front desk intake", "the second tab wrote over the title", await head());
+      await other.close();
+      // The same draft with nothing in its body, as if written on an earlier edition
+      await page.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); d.doc = JSON.parse(JSON.stringify(d.doc).replace("Dana Kim", " ")); d.rev = 1; d.own = false; localStorage.setItem(k, JSON.stringify(d)); }, DATED_KEY);
+      const later = await context.newPage();
+      await later.goto(origin + DATED);
+      await ready(later);
+      expect((await heads(later)).join() === "Front desk intake,December 24", "a new edition dropped the title or date", await heads(later));
+    } finally { await context.close(); }
+  });
+
+  check("browser", "plain text pasted into a document keeps every word, and only lines numbered one after another become a list", async () => {
+    const { page, context } = await open({}, FORM);
+    try {
+      await ready(page);
+      for (const [text, list] of [["OK. I will call tomorrow", false], ["no. 5 is broken", false], ["A. Smith called", false], ["2026. A good year", false], ["OK. One\nTwo", false], ["1. one\n2. two", true], ["a) one\nb) two", true]]) {
+        const got = await page.evaluate((t) => {
+          const { editor } = document.querySelector(".kc-editing"), copied = new DataTransfer();
+          editor.commands.setContent({ type: "doc", content: [{ type: "paragraph" }] });
+          editor.commands.focus("start");
+          copied.setData("text/plain", t);
+          editor.view.dom.dispatchEvent(new ClipboardEvent("paste", { clipboardData: copied, bubbles: true, cancelable: true }));
+          return { list: !!editor.view.dom.querySelector("ol"), words: editor.getText({ blockSeparator: "\n" }).trim() };
+        }, text);
+        expect(got.list === list && (list || got.words === text), "the paste changed", { text, got });
+      }
+    } finally { await context.close(); }
+  });
+
   check("browser", "a form is back to its screen layout at the first touch when a browser never says printing ended", async () => {
     const { page, context } = await open({}, FORM);
     try {

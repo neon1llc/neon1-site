@@ -116,6 +116,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Fixed
+- A form or template keeps a title and date changed on their own when a new edition of the document comes out, and another tab with the same document open takes them instead of writing over them.
+- Plain text pasted into a form or template keeps its first word: "OK. I will call" and "A. Smith called" no longer turn into a list item without it. Lines numbered one after another still become a list.
 - On an iPhone, going back to the whole page of a form or template with the keyboard up no longer shows the toolbar jumping for a moment: it comes back once the keyboard has gone.
 - In Matrix light mode the neon1 logo stays readable while the page scrolls from the first screen into the white page.
 -- Offline, or if the Settings code can't load, pressing the gear no longer repeats without end.
