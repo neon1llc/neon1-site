@@ -476,12 +476,12 @@ let base;
     const { ctx, page } = await portal(browser);
     await page.evaluate(() => {
       window.heard = [];
-      window.tab = window.widget.addTab({ id: "pradeep", label: "neon1", hint: "Replies by email", launcher: { label: "ask Neo or neon1", aria: "Ask Neo or message neon1" }, onselect: (on) => window.heard.push(on) });
+      window.tab = window.widget.addTab({ id: "pradeep", label: "neon1", hint: "Replies by email", launcher: { label: "ask Neo", aria: "Ask Neo" }, onselect: (on) => window.heard.push(on) });
       window.tab.el.append(Object.assign(document.createElement("p"), { id: "mine", textContent: "the other conversation" }));
     });
     assert.deepEqual(await page.$$eval(".n1chat-tab", (b) => b.map((x) => x.firstChild.textContent === "" ? x.textContent : x.textContent)), ["Neo", "neon1"]);
     assert.equal(await page.$eval(".n1chat-launch .n1chat-label", (n) => n.textContent), "");
-    assert.equal(await page.getAttribute(sel.launch, "aria-label"), "Ask Neo or message neon1");
+    assert.equal(await page.getAttribute(sel.launch, "aria-label"), "Ask Neo");
     await page.evaluate(() => window.tab.badge(3));
     assert.equal(await page.$eval(".n1chat-launch .n1chat-badge", (n) => n.textContent), "3");
     assert.match(await page.getAttribute(sel.launch, "aria-label"), /message neon1, 3 new/);
