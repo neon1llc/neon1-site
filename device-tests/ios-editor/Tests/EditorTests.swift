@@ -96,6 +96,12 @@ final class EditorTests: XCTestCase {
       if gap > worst { worst = gap; what = "dock \(d) vv \(v) root \(r)" }
     }
     note("     \(when): \(all.count) frames, furthest from its place \(worst) \(what)")
+    if when.hasSuffix("tapped") {
+      // How the view and the toolbar moved, each change once: ms, view's top and height, toolbar's top or - while it's hidden
+      var was = "", line = ""
+      for f in all { guard let v = nums(f["vv"]) else { continue }; let k = "\(Int(v[1]))+\(Int(v[3])) \(nums(f["dock"]).map { String(Int($0[1])) } ?? "-")"; if k != was { was = k; line += "\(f["t"] ?? 0): \(k) | " } }
+      note("     moves: \(line)")
+    }
     if worst > 12 { fail("\(when): on the way the toolbar was \(worst)px off its place, \(away) ms in all, \(what)") }
   }
   func field(_ part: Double) -> (Double, Double)? {
@@ -139,6 +145,10 @@ final class EditorTests: XCTestCase {
     open(); rest(2)
     let ready = js("for (let i = 0; i < 60 && !document.querySelector('.kc-sheet[data-ready] .kc-editing'); i++) await new Promise((r) => setTimeout(r, 200)); return !!document.querySelector('.kc-editing')")
     note("ready \(ready)")
+    // What an earlier run wrote is still there, so it starts from a blank form
+    js("setTimeout(() => { localStorage.clear(); sessionStorage.clear(); location.reload(); }, 50)"); rest(4)
+    js("for (let i = 0; i < 60 && !document.querySelector('.kc-sheet[data-ready] .kc-editing'); i++) await new Promise((r) => setTimeout(r, 200))")
+    note("starts blank: \(js("return !document.querySelector('.kc-editing').textContent.includes('Words')"))")
     learn(); snap("open")
     for (part, name) in [(0.1, "top"), (0.5, "middle"), (0.95, "foot")] {
       guard let f = field(part) else { fail("no field at \(name)"); continue }
@@ -224,10 +234,13 @@ final class EditorTests: XCTestCase {
     XCTAssert(bad.isEmpty, bad.joined(separator: "\n"))
   }
   func testSafari() {
+    XCUIApplication().terminate()
     kind = "safari"; app = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
     round { app.activate(); _ = app.wait(for: .runningForeground, timeout: 20) }
   }
   func testBars() {
+    // (Safari's page would answer in the app's place)
+    XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").terminate()
     kind = "bars"; app = XCUIApplication()
     app.launchEnvironment["PAGE"] = page
     round { app.launch() }
