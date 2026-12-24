@@ -3037,10 +3037,12 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
     const all = () => page.evaluate(() => document.querySelector(".kc-editing").innerText.replace(/\s+/g, " ").trim() + document.querySelectorAll(".kc-editing .f-label").length);
     // Highlights from the first letter of one place to the last of another
     const mark = async (from, to) => {
+      // (the editor puts its own cursor back a moment after it takes focus)
+      await page.evaluate(() => document.querySelector(".kc-editing").focus());
+      await page.waitForTimeout(100);
       await page.evaluate(([a, b]) => {
         const all = [...document.querySelectorAll(".kc-editing .f-label, .kc-editing .f-answer")], r = document.createRange();
         r.setStart(all[a].firstChild, 0); r.setEnd(all[b], all[b].childNodes.length);
-        document.querySelector(".kc-editing").focus();
         getSelection().removeAllRanges(); getSelection().addRange(r);
       }, [from, to]);
       await page.waitForTimeout(150);
