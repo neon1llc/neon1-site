@@ -686,6 +686,9 @@ li:has(.blank ~ .blank) .blank:not(.blank-line) {
 .f-line + .f-line { margin-top: 4pt; }
 .f-sig .f-line { min-height: 34pt; }
 .f-filled { display: flex; align-items: flex-end; padding-bottom: 2pt; }
+/* On a form or template an answer already printed runs over ruled lines, as one written on its page does (css/fill.css) */
+body.fillable .f-filled { display: block; min-height: 26pt; margin-top: -4pt; padding: 0; border: 0; line-height: 26pt; background: repeating-linear-gradient(to bottom, transparent 0 25.25pt, #4f5a53 25.25pt 26pt); }
+body.fillable .f-filled > span { position: relative; top: 3.75pt; }
 /* An answer under the sentence that asks for it: close to it, and never on another page. The gap is the sentence's and
    the block's own, since a field pulled up by itself would leave its top edge behind at a page break */
 p:has(+ .fields > .f-area) { margin-bottom: 1pt; break-after: avoid; }

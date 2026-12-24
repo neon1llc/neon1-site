@@ -6,7 +6,9 @@
   const wrap = document.currentScript?.previousElementSibling;
   const sheet = wrap?.querySelector(":scope > .kc-sheet");
   if (!sheet) return;
-  if (wrap.clientWidth < 600) wrap.classList.add("kc-flow");
+  let column = false;
+  try { column = localStorage.getItem("neon1.fill.view") === "column"; } catch { /* storage blocked: the pages */ }
+  if (column && wrap.clientWidth < 600) wrap.classList.add("kc-flow");
   else {
     const scale = Math.min(1, wrap.clientWidth / (8.5 * 96));
     sheet.style.setProperty("--fit", String(scale));

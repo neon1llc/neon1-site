@@ -7,6 +7,9 @@
 .kc-sheet-wrap { position: relative; min-width: 0; margin: var(--sp-4) 0 var(--sp-5); overflow: clip; overflow-clip-margin: var(--sp-2); contain: inline-size; }
 /* With scripts off nothing scales the sheet (js/sheet-fit.js), so it scrolls sideways in its own frame instead of being cut */
 @media (scripting: none) { .kc-sheet-wrap { overflow: auto hidden; } }
+/* A phone gives the pages its whole width, and at print size they pan sideways in their frame (js/fill.js zoom) */
+@media (max-width: 620px) { .kc-sheet-wrap:not(.kc-flow) { margin-inline: calc(50% - 50vw + var(--sp-1)); } }
+.kc-sheet-wrap.kc-zoomed { overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 .kc-sheet-wrap .kc-sheet {
   --fit: 1;
   position: relative;
@@ -32,14 +35,18 @@
   position: absolute;
   left: 0.75in;
   right: 0.75in;
-  bottom: 0.3in;
+  bottom: 14.8pt;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: end;
   font: 7pt/1.5 "JetBrains Mono", ui-monospace, monospace;
   color: #59625c;
 }
+/* The column names again, above a table's first row on a page it runs onto (js/sheet.js drawHeads) */
+.sheet-head { position: absolute; top: 0.65in; }
+.kc-sheet .sheet-head table { margin: 0; table-layout: fixed; }
 .sheet-foot-doc > span, .sheet-foot-n > span { display: block; }
+.sheet-foot-doc:has(> .sheet-foot-initials) > span:first-child { position: relative; top: -1.5pt; }
 .sheet-foot-slogan { font: italic 600 8.5pt/1.5 "Figtree", system-ui, sans-serif; color: #246F38; }
 .sheet-foot-n { text-align: right; }
 .sheet-foot .sheet-foot-initials { display: inline-grid; grid-template-columns: auto auto 0.5in auto 0.5in; gap: 4pt; align-items: end; font-family: "Figtree", system-ui, sans-serif; white-space: nowrap; }
@@ -57,7 +64,7 @@
 .kc-viewing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: var(--sp-4) 0 0; padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--brand); background: rgb(var(--brand-rgb) / .06); font-size: var(--fs-sm); color: var(--muted); }
 
 /* ---- What can be written: a light wash on hover and focus; nothing that would print ---- */
-.kc-sheet .kc-editing { outline: none; word-wrap: break-word; white-space: pre-wrap; white-space: break-spaces; caret-color: #246F38; }
+.kc-sheet .kc-editing { outline: none; word-wrap: break-word; white-space: pre-wrap; caret-color: #246F38; }
 .kc-sheet .kc-editing [contenteditable="false"] { white-space: normal; }
 .kc-sheet ::selection { background: rgb(36 111 56 / .2); }
 .ProseMirror-gapcursor { display: none; position: absolute; pointer-events: none; }
@@ -81,7 +88,7 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
   box-sizing: border-box;
   min-height: calc(var(--lines) * (var(--row) + 4pt) + var(--hair));
   margin-top: calc(-4pt - var(--hair));
-  padding: 0 0 0 1pt;
+  padding: 0;
   line-height: calc(var(--row) + 4pt);
   /* At least a screen pixel thick once scaled, so a line never vanishes on a small screen */
   --hair: max(0.75pt, 1px / var(--fit));
@@ -98,6 +105,8 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
    with their words */
 .kc-sheet .kc-editing .f-answer { --up: calc((var(--row) + 4pt - 1.5em) / 2); }
 .kc-sheet .kc-editing .f-answer :is(p, ul, ol, li) { margin: 0; }
+/* Written words sit just over their line, where the PDF prints an answer it already has (print.css .f-filled) */
+.kc-sheet .kc-editing .f-answer > * { position: relative; top: 3.75pt; }
 .kc-sheet .kc-editing .f-answer ul:has(> li.task) { padding: 0; background: none; }
 .kc-sheet .kc-editing .f-answer ul > li:not(.task)::before { top: calc(var(--up) + .42em); }
 .kc-sheet .kc-editing .f-answer li.task::before { top: calc(var(--up) + 2.5pt); }
@@ -106,7 +115,7 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 .kc-sheet .kc-editing .f-answer ol.steps > li { padding-bottom: 0; }
 .kc-sheet .kc-editing .f-answer ol.steps > li::before { top: calc((var(--row) + 4pt - 1.28em) / 2 + 1pt); }
 .kc-sheet .kc-editing .f-answer ol.steps > li:not(:last-child)::after { top: calc(var(--up) + 1.4em); bottom: calc(-1 * var(--up)); }
-.kc-sheet .kc-editing .f-label { min-height: 1.45em; cursor: text; }
+.kc-sheet .kc-editing .f-label { min-height: 1.4em; cursor: text; }
 .kc-sheet .kc-editing .is-empty[data-placeholder]::before { content: attr(data-placeholder); color: #59625c; pointer-events: none; }
 .kc-sheet .kc-editing .f-area > .f-label:not(:focus-within).is-empty { display: none; }
 
@@ -141,15 +150,20 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
 .kc-sheet :has(> input.blank-line) > :is(br.ProseMirror-trailingBreak, img.ProseMirror-separator) { display: none !important; }
 /* A blank in a sentence in a table cell is the printed 0.9in line, never wider than its cell */
 .kc-sheet td input.blank { width: 0.9in; min-width: 0.9in; max-width: 100%; }
+/* (a cell's words are a paragraph here and bare text in print, so the sentence's own blank widths don't apply) */
+.kc-sheet .kc-editing td p input.blank:not(.blank-line) { min-width: 0.9in !important; }
 /* A cell that is all blank takes writing from edge to edge, the cell's own padding inside it, as tall as it prints */
 .kc-sheet .kc-editing td:has(> p > input.blank-line:only-of-type), .kc-sheet .kc-editing td:has(> input.blank-line) { padding: 0; }
-.kc-sheet td input.blank.blank-line { display: block; width: 100%; height: calc(1.4em + 8pt); padding: 4pt 6pt; border-bottom: 0; }
+.kc-sheet td input.blank.blank-line { display: block; width: 100%; min-width: calc(0.9in + 12pt); max-width: none; height: calc(1.4em + 8pt); padding: 4pt 6pt; border-bottom: 0; }
 /* A choice's box is drawn as it prints, in the middle of a control 24px across on any screen; the control's own margins
    give back what it adds, so the words around it stay where they print */
 .kc-sheet input.check { --box: 9pt; --tap: max(var(--box), calc(24.5px / var(--fit))); --in: calc((var(--tap) - var(--box)) / 2); appearance: none; box-sizing: border-box; width: var(--tap); height: var(--tap); margin: calc(-1 * var(--in)) calc(4pt - var(--in)) calc(-1 * var(--in)) calc(-1 * var(--in)); border: 0; background: none; cursor: pointer; }
 .kc-sheet .check ~ input.check { margin-left: calc(12pt - var(--in)); }
 .kc-sheet input.check::before { content: ""; position: absolute; inset: var(--in); border: 1pt solid var(--brand); border-radius: 2.5pt; background: #fff; }
 .kc-sheet input.check.on::after { left: calc(var(--in) + 3pt); top: calc(var(--in) + 1pt); }
+/* The pages keep the printed size on a phone too, where the site's own fields are 16px (js/fill.js pin holds off the
+   zoom an iPhone makes into smaller ones) */
+.kc-sheet-wrap:not(.kc-flow) input.blank { font-size: inherit !important; }
 .kc-sheet input.blank:focus { outline: none; border-bottom-color: #246F38; }
 
 /* Checklists: the printed box is the checkbox */
@@ -201,7 +215,10 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
 .kc-sheet .f[data-lines="1"] > .f-answer { background-image: none; }
 .kc-sheet .kc-head-field { cursor: text; border-radius: 2pt; }
 /* The day it was filled in reads as writing: in ink, clear of its line */
-.kc-sheet .titles .filled .kc-head-field { min-height: 1.3em; padding: 0 2pt 1pt; color: var(--ink); text-align: center; }
+.kc-sheet .titles .filled .kc-head-field { min-height: 1.05em; padding: 0 2pt; color: var(--ink); text-align: center; }
+/* Empty, its line sits on the words' baseline as the printed blank's does, not a cursor's depth under it */
+.kc-sheet .titles .filled .kc-head-field:empty { overflow: hidden; }
+.kc-sheet .titles .filled { cursor: text; }
 
 
 /* ---- The toolbar: over the document, staying in reach while it scrolls ---- */
@@ -301,9 +318,8 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
   .kc-actions-quiet .btn { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
 }
 
-/* ---- A phone: the same document at the screen's width and the site's own text sizes, one field to a row, since a whole
-   Letter page there would draw its labels at 5px. js/sheet.js sets kc-flow by the frame's width, and takes it off to
-   cut the pages when it's printed ---- */
+/* ---- One column, when a phone's reader asks for it: the same document at the screen's width and the site's own text
+   sizes, one field to a row. js/sheet.js sets kc-flow, and takes it off to cut the pages when it's printed ---- */
 .kc-flow > .kc-sheet {
   --fs-xs: 12px; --fs-sm: 13px; --fs-ui: 14px; --fs-md: 16px; --fs-base: 16px; --fs-lg: 18px; --fs-xl: 18px; --fs-2xl: 24px; --fs-3xl: 24px; --fs-4xl: 32px;
   --sp-0: 2px; --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
@@ -372,7 +388,7 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
      block whole, with the space above it, and every page after would slip */
   html.kc-paper .kc-sheet .kc-push { break-before: page; margin-top: 0 !important; border-top-width: 0.65in !important; }
   html.kc-paper .kc-sheet tr.kc-push { border-top-width: 0 !important; }
-  html.kc-paper .kc-sheet tr.kc-push > * { border-top-width: 0.65in; }
+  html.kc-paper .kc-sheet tr.kc-push > * { border-top-width: calc(0.65in + var(--head, 0px)); }
   html.kc-printing .kc-sheet .kc-editing .f-answer, html.kc-printing .kc-sheet input.blank, html.kc-printing .kc-head-field { background-color: transparent !important; }
   html.kc-printing .is-empty[data-placeholder]::before { content: none !important; }
 }

@@ -231,7 +231,7 @@ const Blank = Node.create({
   parseHTML: () => [{ tag: "span.blank", priority: 60 }],
   renderHTML: ({ node, HTMLAttributes }) => ["span", mergeAttributes(HTMLAttributes, { class: node.attrs.line ? "blank blank-line" : "blank" })],
   addNodeView: () => ({ node, getPos, editor }) => {
-    const input = make("input", { type: "text", className: "blank f-inline", value: node.attrs.value, autocomplete: "off" });
+    const input = make("input", { type: "text", className: "blank f-inline", size: 1, value: node.attrs.value, autocomplete: "off" });
     input.addEventListener("input", () => {
       const pos = getPos();
       if (typeof pos === "number") editor.view.dispatch(editor.view.state.tr.setNodeMarkup(pos, undefined, { value: input.value }));

@@ -66,6 +66,19 @@ function pageHtml(d) {
 // Pages in a printed PDF: Chromium writes each page's dictionary uncompressed
 const pageCount = (buf) => (buf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length
 
+// Forms and templates break where their pages do on the site: js/sheet.js cuts both, so what someone writes on is the
+// page this prints. It runs here as a plain script, since a page opened from a file can't import modules
+const SHEET = `(() => {${readFileSync(join(root, "src", "app", "public", "js", "sheet.js"), "utf8").replace(/^export /gm, "")}; window.sheetBreaks = breaks; })()`
+// Lays the body out at the printed width with the page's margins, as js/sheet.js measures it, then starts a sheet of
+// paper at each block it names
+const asOnSite = () => {
+  const s = document.body.style
+  Object.assign(s, { width: "8.5in", padding: "0.65in 0.75in 0.85in" })
+  const at = window.sheetBreaks(document.body)
+  Object.assign(s, { width: "", padding: "" })
+  for (const el of at) Object.assign(el.style, { breakBefore: "page", marginTop: "0" })
+}
+
 const browser = await chromium.launch()
 // The footer's fonts travel as data under their own names: Chromium's footer template loads nothing by URL, and
 // uses a data font only once the page itself has loaded the same face (document.fonts.load below)
@@ -86,7 +99,9 @@ for (const d of docs) {
   await page.evaluate(() => document.fonts.ready)
   await page.addStyleTag({ content: FOOT_FONTS })
   await page.evaluate(() => Promise.all(["7pt 'Foot Mono'", "7pt 'Foot Sans'", "bold 7pt 'Foot Sans'", "italic 600 8.5pt 'Foot Sans'"].map((f) => document.fonts.load(f))))
-  const plan = await page.evaluate(paginate, { H: PAGE_H })
+  const fillable = FILLABLE.includes(d.type)
+  if (fillable) await page.addScriptTag({ content: SHEET })
+  const plan = fillable ? await page.evaluate(asOnSite) : await page.evaluate(paginate, { H: PAGE_H })
   const out = join(resolve(siteDir), d.pdf.slice(1))
   mkdirSync(dirname(out), { recursive: true })
   // Prints the page to Letter at the stylesheet's page size
@@ -102,15 +117,15 @@ for (const d of docs) {
   })
   let pdf = await print()
   // The estimate can miss a page that spills over or comes up short, so try the snug setting on any document past
-  // one page and keep it when it prints on fewer pages. The site's pages (js/sheet.js) make the same try
+  // one page and keep it when it prints on fewer pages
   const n = pageCount(pdf)
-  if (!plan.snug && n > 1) {
+  if (!fillable && !plan.snug && n > 1) {
     await page.evaluate(paginate, { H: PAGE_H, snug: true })
     const tight = await print()
     if (pageCount(tight) < n) pdf = tight
   }
   // A read still a little over one page closes its lists up too. Forms keep their spacing, so the page matches its PDF
-  if (pageCount(pdf) === 2 && !FILLABLE.includes(d.type)) {
+  if (pageCount(pdf) === 2 && !fillable) {
     await page.reload({ waitUntil: "load" })
     await page.addStyleTag({ content: FOOT_FONTS })
     await page.evaluate(() => Promise.all(["7pt 'Foot Mono'", "7pt 'Foot Sans'", "bold 7pt 'Foot Sans'", "italic 600 8.5pt 'Foot Sans'"].map((f) => document.fonts.load(f))))

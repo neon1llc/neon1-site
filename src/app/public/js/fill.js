@@ -14,7 +14,7 @@
 
 import { Editor, Extension, Plugin, PluginKey, Decoration, DecorationSet } from "./vendor/tiptap-3.35.2.min.js";
 import { fromPage, extensions, carry, bones, setList, listAt, takesList, upgrade } from "./doc-model.js";
-import { paginate, fit } from "./sheet.js";
+import { paginate, fit, PHONE } from "./sheet.js";
 
 const sheet = document.querySelector(".kc-sheet[data-fill]");
 const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
@@ -63,6 +63,9 @@ if (sheet && body && actions) {
     el.addEventListener("input", () => changed());
   }
 
+  // The whole "Filled in" line takes the press, since the space it prints is lower than a finger
+  head.filled?.parentElement.addEventListener("click", () => head.filled.focus());
+
   // ---- Pages: each block the editor draws is moved past a page's foot by a decoration, never by touching its DOM ----
   const pages = new PluginKey("pages");
   const Pages = Extension.create({
@@ -82,11 +85,11 @@ if (sheet && body && actions) {
   };
   const move = (pushes) => {
     const decos = [];
-    for (const el of sheet.querySelectorAll(".kc-push")) if (!body.contains(el) && !pushes.has(el)) { el.classList.remove("kc-push"); el.style.removeProperty("--push"); }
-    for (const [el, px] of pushes) {
+    for (const el of sheet.querySelectorAll(".kc-push")) if (!body.contains(el) && !pushes.has(el)) { el.classList.remove("kc-push"); el.style.removeProperty("--push"); el.style.removeProperty("--head"); }
+    for (const [el, { px, head }] of pushes) {
       const pos = body.contains(el) ? nodeAt(el) : null;
-      if (pos === null) { el.classList.add("kc-push"); el.style.setProperty("--push", `${px}px`); continue; }
-      decos.push(Decoration.node(pos, pos + editor.state.doc.nodeAt(pos).nodeSize, { class: "kc-push", style: `--push: ${px}px` }));
+      if (pos === null) { el.classList.add("kc-push"); el.style.setProperty("--push", `${px}px`); el.style.setProperty("--head", `${head}px`); continue; }
+      decos.push(Decoration.node(pos, pos + editor.state.doc.nodeAt(pos).nodeSize, { class: "kc-push", style: `--push: ${px}px; --head: ${head}px` }));
     }
     editor.view.dispatch(editor.state.tr.setMeta(pages, DecorationSet.create(editor.state.doc, decos)).setMeta("addToHistory", false));
   };
@@ -145,27 +148,83 @@ if (sheet && body && actions) {
   let shown = sheet;
   let queued = false;
   let typed = false;
-  // While printing, the pages laid out for paper stay as they are: the printer's own resizes don't redo them
+  let settle = 0;
+  const printing = () => document.documentElement.classList.contains("kc-printing");
+  const frame = () => shown.parentElement;
+  // A phone shows the pages whole and brings them to print size to write on, or shows one column when asked to
+  const phone = () => frame().clientWidth < PHONE;
+  const VIEW = "neon1.fill.view";
+  let column = false;
+  try { column = localStorage.getItem(VIEW) === "column"; } catch { /* storage blocked: the pages */ }
+  let zoomed = false;
+  // While printing, the pages laid out for paper stay as they are: the printer's own resizes don't redo them.
+  // Each frame of typing only moves what no longer fits; the rest, trying the snugger setting and telling the page's
+  // index about its headings, waits for a pause
   const layout = () => {
-    if (queued || document.documentElement.classList.contains("kc-printing")) return;
+    clearTimeout(settle);
+    if (queued || printing()) return;
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      paginate(shown, shown === sheet ? { move } : {});
-      fit(shown);
-      // A line pushed onto the next page while it is being typed takes the screen with it
-      if (typed && editor.isFocused) editor.view.dispatch(editor.state.tr.scrollIntoView());
+      if (printing()) return;
+      const quick = typed;
       typed = false;
-      // "On this page" finds its headings again in the redrawn pages
-      document.dispatchEvent(new CustomEvent("kc:content"));
+      const flow = column && phone();
+      paginate(shown, { flow, quick, ...(shown === sheet && { move }) });
+      if (flow || !phone()) zoomed = false;
+      frame().classList.toggle("kc-zoomed", zoomed);
+      fit(shown, zoomed ? 1 : undefined);
+      // A line pushed onto the next page while it is being typed takes the screen with it
+      if (quick && editor.isFocused) editor.view.dispatch(editor.state.tr.scrollIntoView());
+      if (quick) settle = setTimeout(layout, 600);
+      else document.dispatchEvent(new CustomEvent("kc:content"));
+      syncView();
     });
   };
-  layout();
-  document.fonts?.ready.then(layout);
-  // Only a new width moves the page breaks: a phone's bars showing and hiding as it scrolls change just the height
-  let width = innerWidth;
-  addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; layout(); } });
+  // Only a new width lays the pages out again. It is the frame's own width: pinching to zoom changes the window's on
+  // an iPhone, and laying every page out again in the middle of a pinch is what froze the page
+  let width = wrap.clientWidth;
+  new ResizeObserver(() => {
+    const w = frame().clientWidth;
+    if (w && w !== width) { width = w; layout(); }
+  }).observe(wrap.parentElement);
   sheet.addEventListener("load", layout, true);
+
+  // Where the writing is on the screen: the cursor, or the blank or title being filled in
+  const writingAt = () => {
+    if (editor.isFocused) return editor.view.coordsAtPos(editor.state.selection.head);
+    return sheet.contains(document.activeElement) ? document.activeElement.getBoundingClientRect() : null;
+  };
+  // Between the whole page and print size, keeping a point of the page (x, y on the screen) where it is, and the
+  // writing in view. The page breaks are the same at any size, so nothing is laid out again
+  const zoom = (on, x, y) => {
+    const box = frame(), k = shown.getBoundingClientRect().width / shown.offsetWidth, r = shown.getBoundingClientRect();
+    const at = { x: (x - r.left) / k, y: (y - r.top) / k };
+    zoomed = on;
+    box.classList.toggle("kc-zoomed", on);
+    const next = fit(shown, on ? 1 : undefined), left = box.getBoundingClientRect().left;
+    box.scrollLeft = at.x * next - (x - left);
+    const caret = on && writingAt();
+    if (caret && (caret.left < left + 16 || caret.left > left + box.clientWidth - 48)) box.scrollLeft += caret.left - left - 24;
+    scrollBy({ top: shown.getBoundingClientRect().top + at.y * next - y, behavior: "instant" });
+    syncView();
+  };
+  // An iPhone zooms the window into any field whose text is under 16px as it takes the cursor. The pages have their own
+  // zoom, so the field pressed is 16px for that moment, held at its printed size so nothing around it moves
+  const pin = (el) => {
+    if (!el.matches("input.blank")) return;
+    const { width, height } = getComputedStyle(el);
+    for (const [k, v] of Object.entries({ "font-size": "16px", width, height, "min-width": "0", "field-sizing": "fixed" })) el.style.setProperty(k, v, "important");
+    setTimeout(() => { for (const k of ["font-size", "width", "height", "min-width", "field-sizing"]) el.style.removeProperty(k); }, 700);
+  };
+  // The first press on a page brings it to print size around the finger, as Word's page view does on a phone. A box is
+  // ticked where it is. It waits for the cursor, which the press puts down before the page changes size
+  let wrote = false;
+  sheet.addEventListener("pointerdown", (e) => { wrote = sheet.contains(document.activeElement); if (e.pointerType === "touch" && !column) pin(e.target); });
+  sheet.addEventListener("click", (e) => {
+    if (zoomed || wrote || !phone() || column || e.target.closest("input.check, li.task > label")) return;
+    requestAnimationFrame(() => { if (!zoomed) zoom(true, e.clientX, e.clientY); });
+  });
 
   // ---- Saving: the whole document, a moment after each change ----
   let timer = 0;
@@ -216,6 +275,8 @@ if (sheet && body && actions) {
     colAdd: "M3 3h9v18H3zM7.5 3v18M16 12h5M18.5 9.5v5",
     rowDel: "M3 4h18v9H3zM3 8.5h18M9.5 18.5h5",
     colDel: "M3 3h9v18H3zM7.5 3v18M16 12h5",
+    zoomIn: "M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13M15.5 15.5 20 20M10.5 7.5v6M7.5 10.5h6",
+    zoomOut: "M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13M15.5 15.5 20 20M7.5 10.5h6",
   };
   const tools = [
     { id: "undo", label: "Undo", run: (c) => c.undo(), can: () => editor.can().undo() },
@@ -255,6 +316,15 @@ if (sheet && body && actions) {
     buttons.push([b, t]);
     bar.append(b);
   }
+  // On a phone the toolbar starts with the page's size: whole, or print size
+  const lens = make("button", { type: "button", className: "kc-tool" });
+  lens.addEventListener("pointerdown", (e) => e.preventDefault());
+  lens.addEventListener("click", () => {
+    const c = writingAt(), r = frame().getBoundingClientRect(), v = window.visualViewport;
+    zoom(!zoomed, c?.left ?? r.left + r.width / 2, c?.top ?? (v?.height ?? innerHeight) / 2);
+  });
+  const lensSep = make("span", { className: "kc-tools-sep" });
+  bar.prepend(lens, lensSep);
   let wasInTable = false;
   const syncTools = () => {
     const inTable = editor.isActive("table"), list = listAt(editor.state)?.style;
@@ -274,9 +344,9 @@ if (sheet && body && actions) {
   syncTools();
   // On narrower screens the toolbar waits at the foot of the screen while writing, above the keyboard if one is open
   const writing = () => {
-    const on = sheet.contains(document.activeElement) || bar.contains(document.activeElement);
+    const on = zoomed || sheet.contains(document.activeElement) || bar.contains(document.activeElement);
     bar.classList.toggle("is-writing", on);
-    if (on) lift();
+    if (on) place();
     document.documentElement.classList.toggle("kc-writing", on);
   };
   document.addEventListener("focusin", writing);
@@ -286,16 +356,19 @@ if (sheet && body && actions) {
   // view's place and zoom inside the page; the bar is drawn 1/zoom smaller across zoom times the width)
   const vv = window.visualViewport;
   const docked = matchMedia("(max-width: 1139px)");
-  const lift = () => {
+  // Once a frame, and only while it's showing: a pinch or a pan sends many of these
+  const place = () => {
     if (!vv || !docked.matches) { bar.style.removeProperty("width"); bar.style.removeProperty("transform"); return; }
-    const k = vv.scale;
+    if (!bar.classList.contains("is-writing")) return;
+    const k = vv.scale, h = bar.offsetHeight / k;
     bar.style.width = `${vv.width * k}px`;
-    bar.style.transform = `translate(${vv.offsetLeft}px, ${vv.offsetTop + vv.height - bar.offsetHeight / k}px) scale(${1 / k})`;
+    bar.style.transform = `translate(${vv.offsetLeft}px, ${vv.offsetTop + vv.height - h}px) scale(${1 / k})`;
   };
+  let lifting = 0;
+  const lift = () => { lifting ||= requestAnimationFrame(() => { lifting = 0; place(); }); };
   vv?.addEventListener("resize", lift);
   vv?.addEventListener("scroll", lift);
   docked.addEventListener("change", lift);
-  lift();
 
   // ---- The actions: download the pages, see an example, start over. The page is the document and always takes
   // writing, so there's no preview to switch to; untouched, it downloads as the blank ----
@@ -310,6 +383,25 @@ if (sheet && body && actions) {
   status.setAttribute("aria-live", "polite");
   for (const a of examples) a.querySelector(".kc-sr")?.remove();
   quiet.append(clear);
+  // A phone can have the document as one column of large text instead, and remembers it
+  const view = make("button", { type: "button", className: "btn btn-ghost kc-view" });
+  view.addEventListener("click", () => {
+    column = !column;
+    zoomed = false;
+    try { if (column) localStorage.setItem(VIEW, "column"); else localStorage.removeItem(VIEW); } catch { /* this visit only */ }
+    layout();
+  });
+  quiet.append(view);
+  const syncView = () => {
+    const small = phone(), size = zoomed ? "Show the whole page" : "Zoom in to write";
+    view.hidden = !small;
+    view.textContent = column ? "Page view" : "One column";
+    lens.hidden = lensSep.hidden = !small || column;
+    if (lens.title !== size) { lens.title = size; lens.setAttribute("aria-label", size); lens.innerHTML = icon(P[zoomed ? "zoomOut" : "zoomIn"]); }
+    writing();
+  };
+  layout();
+  document.fonts?.ready.then(layout);
   actions.after(status);
 
   // Starting over puts the printed document back and offers the draft again for a few seconds, instead of asking first

@@ -30,7 +30,7 @@ export function field(label, lines = 1, value = "") {
   const kind = fieldKind(name)
   const wide = lines > 1 ? " f-wide" : ""
   const first = value
-    ? `<span class="f-line f-filled">${value}</span>`
+    ? `<span class="f-line f-filled"><span>${value}</span></span>`
     : `<span class="f-line" role="img" aria-label="${esc(name)}, to fill in"></span>`
   const more = '<span class="f-line" aria-hidden="true"></span>'.repeat(Math.max(0, lines - 1))
   return `<div class="f${kind ? ` ${kind}` : ""}${wide}"><span class="f-label">${name}</span>${first}${more}</div>`
@@ -105,6 +105,8 @@ export function moreLines(html) {
 export function lineBlanks(html) {
   return html.replace(/<(p|li|td)([^>]*)>(\s*)<span class="blank"([^>]*)><\/span>(\s*)<\/\1>/g,
     (m, tag, attrs, a, rest, b) => `<${tag}${attrs}>${a}<span class="blank blank-line"${rest}></span>${b}</${tag}>`)
+    // (a checklist item's blank sits in the label beside its box)
+    .replace(/(<label>\s*<input type="checkbox"[^>]*>\s*<span class="blank)("[^>]*><\/span>\s*<\/label>)/g, "$1 blank-line$2")
 }
 
 // One block of fields: its write-in fields hold spans only, so the first </div></div> closes it

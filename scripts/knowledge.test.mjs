@@ -351,7 +351,7 @@ test("form fields: a row of labels with lines, a longer answer, prose with lines
   const table = `<table><thead><tr><th></th><th>Client</th><th>neon1 LLC</th></tr></thead><tbody><tr><td>Name</td><td>${b}</td><td>Pradeep Tathineni</td></tr><tr><td>Signature</td><td>${b}</td><td>${b}</td></tr></tbody></table>`
   const sign = formFields(table)
   assert.match(sign, /^<div class="sign-blocks"><div class="sign"><p class="sign-party">Client<\/p>/)
-  assert.match(sign, /<span class="f-line f-filled">Pradeep Tathineni<\/span>/)
+  assert.match(sign, /<span class="f-line f-filled"><span>Pradeep Tathineni<\/span><\/span>/)
   assert.match(sign, /<div class="f f-sig"><span class="f-label">Signature<\/span>/)
   // An ordinary table keeps its cells; a cell that holds only a blank is a line to write on
   const other = `<table><thead><tr><th></th><th>Before</th></tr></thead><tbody><tr><td>Scope</td><td>${b}</td></tr></tbody></table>`
@@ -363,6 +363,8 @@ test("form fields: a lone blank is a whole line, one in a sentence stays inline,
   const b = '<span class="blank" role="img" aria-label="blank to fill in"></span>'
   assert.equal(formFields(`<li>within ${b} days</li>`), `<li>within ${b} days</li>`)
   assert.match(formFields(`<li>${b}</li>`), /class="blank blank-line"/)
+  assert.match(formFields(`<li class="task"><label><input type="checkbox"> ${b}</label></li>`), /class="blank blank-line"/)
+  assert.doesNotMatch(formFields(`<li class="task"><label><input type="checkbox"> Within ${b}</label></li>`), /blank-line/)
   assert.match(formFields(`<td>Within ${b}</td>`), /^<td>Within <span class="blank" /)
   const signer = formFields(`<p><strong>Name:</strong> ${b}</p>\n<p><strong>Signature:</strong> ${b}</p>\n<p><strong>Date:</strong> ${b}</p>\n<p>Next</p>`)
   assert.match(signer, /^<div class="signoff"><div class="fields">[\s\S]*f-short[\s\S]*<\/div><\/div><\/div>\n<p>Next<\/p>$/)
@@ -374,7 +376,7 @@ test("form fields: a short printed value sits on its line beside blank ones", as
   const { formFields } = await import("./forms-lib.mjs")
   const b = '<span class="blank" role="img" aria-label="blank to fill in"></span>'
   const out = formFields(`<p><strong>Prepared by:</strong> Pradeep Tathineni, neon1 <strong>Prepared for:</strong> ${b}</p>`)
-  assert.match(out, /<span class="f-label">Prepared by<\/span><span class="f-line f-filled">Pradeep Tathineni, neon1<\/span>/)
+  assert.match(out, /<span class="f-label">Prepared by<\/span><span class="f-line f-filled"><span>Pradeep Tathineni, neon1<\/span><\/span>/)
   // A long sentence after a label is prose, not a field
   const prose = `<p><strong>Note:</strong> ${"word ".repeat(20)}and then ${b}</p>`
   assert.equal(formFields(prose), prose)

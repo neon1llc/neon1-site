@@ -2832,6 +2832,44 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) chec
   } finally { await context.close(); }
 });
 
+// A phone shows a form's PDF pages, not a layout of its own. A press zooms them to print size with the cursor in view, the toolbar
+// goes back to the whole page, and one column stays a choice. A window's resize that leaves the frame as wide, as an iPhone's
+// pinch sends, lays nothing out again (js/fill.js)
+if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) check("browser", "on a phone a form is its PDF pages: a press zooms in to write, a button shows the whole page, and a pinch lays nothing out again", async () => {
+  const { page, context, errors } = await open({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true }, "/knowledge/forms/discovery/");
+  try {
+    await page.waitForSelector(".kc-sheet[data-ready] .sheet-page", { timeout: 15000 });
+    const state = () => page.evaluate(() => {
+      const sheet = document.querySelector(".kc-sheet"), wrap = sheet.parentElement, g = getSelection();
+      const r = g.rangeCount && sheet.contains(g.anchorNode) ? g.getRangeAt(0).getBoundingClientRect() : null;
+      return { fit: +sheet.style.getPropertyValue("--fit"), pages: sheet.querySelectorAll(".sheet-page").length, wide: document.documentElement.scrollWidth - innerWidth, frame: wrap.clientWidth, caret: r && r.left };
+    });
+    const first = await state();
+    expect(first.pages > 1 && first.fit < 0.6 && first.wide <= 0, "the phone does not show whole pages", first);
+    const spot = await page.evaluate(() => { const f = document.querySelectorAll(".kc-sheet .f-answer")[1]; f.scrollIntoView({ block: "center", behavior: "instant" }); const r = f.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await page.touchscreen.tap(...spot);
+    await page.waitForFunction(() => document.querySelector(".kc-sheet").style.getPropertyValue("--fit") === "1");
+    await page.keyboard.type("Zoomed");
+    await page.waitForTimeout(900);
+    const near = await state();
+    expect(near.caret > 0 && near.caret < 390 && near.wide <= 0 && near.pages === first.pages, "zoomed in, the cursor is off the screen or the pages changed", near);
+    const again = await page.evaluate(async () => {
+      let n = 0;
+      document.addEventListener("kc:content", () => n++);
+      for (let i = 0; i < 20; i++) { dispatchEvent(new Event("resize")); window.visualViewport.dispatchEvent(new Event("resize")); await new Promise(requestAnimationFrame); }
+      return n;
+    });
+    expect(again === 0, "a resize that leaves the page as wide lays it out again", { again });
+    await page.locator(".kc-tool").first().tap();
+    expect((await state()).fit === first.fit, "the toolbar did not go back to the whole page", await state());
+    await page.locator(".kc-view").tap();
+    await page.waitForSelector(".kc-flow");
+    await page.locator(".kc-view").tap();
+    await page.waitForSelector(".kc-sheet-wrap:not(.kc-flow) .sheet-page");
+    expect((await state()).pages === first.pages && !errors.length, "page view does not come back", { state: await state(), errors });
+  } finally { await context.close(); }
+});
+
 // A form always opens whole and ready to write, whatever this browser holds from before; writing is never lost, and a
 // page that can't load its editor says so (js/fill.js, js/sheet-fit.js)
 if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
