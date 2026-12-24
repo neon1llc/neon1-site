@@ -143,7 +143,8 @@ jobs:
           cache-dependency-path: knowledge/package-lock.json
       - run: make content
       # One stylesheet per page and as few scripts as keep their order; the browser checks and the deploy both get this output
-      - run: make bundle BUNDLE_FLAGS=--in-place
+      # A rollback to a release from before bundling (v0.89.0 and earlier) ships its pages as they are
+      - run: if grep -q '^bundle:' Makefile; then make bundle BUNDLE_FLAGS=--in-place; else echo "this release has no bundle step"; fi
       # A tar keeps hidden files (.well-known) and modes exactly
       - run: tar czf "$RUNNER_TEMP/site.tgz" -C src/app/public .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -250,26 +251,26 @@ jobs:
           ONLY: ${{ needs.changes.outputs.only }}
         run: node scripts/behavior.cjs src/app/public
       - name: make ink (footer icons on the x-height midline)
-        if: matrix.shard == '1' || strategy.job-total == 1
+        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/ink-check.cjs') != ''
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/ink-check.cjs
       - name: settings check (scales x themes on each page type)
-        if: matrix.shard == '1' || strategy.job-total == 1
+        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/settings-check.cjs') != ''
         run: node scripts/settings-check.cjs
       - name: first-load check (the pill fades in from 0 once styled; no theme flash or shift)
-        if: matrix.shard == '1' || strategy.job-total == 1
+        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/first-load.cjs') != ''
         run: node scripts/first-load.cjs
       - name: nav check (menu button and mode switch match and hold still)
-        if: matrix.shard == '1' || strategy.job-total == 1
+        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/nav-check.cjs') != ''
         run: node scripts/nav-check.cjs
       - name: print check (white paper from every look)
-        if: matrix.shard == '1' || strategy.job-total == 1
+        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/print-check.cjs') != ''
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/print-check.cjs src/app/public
       - name: radius check (every corner from the shared scale)
-        if: matrix.shard == '1' || strategy.job-total == 1
+        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/radius-check.mjs') != ''
         run: node scripts/radius-check.mjs src/app/public
 
   # Back, Forward, and reload at the exact spot, for every menu, button, footer, card, and cross-page link, on an iPhone profile in
