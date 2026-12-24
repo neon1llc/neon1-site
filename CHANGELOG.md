@@ -116,6 +116,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Fixed
+- On an iPhone, going back to the whole page of a form or template with the keyboard up no longer shows the toolbar jumping for a moment: it comes back once the keyboard has gone.
 -- Offline, or if the Settings code can't load, pressing the gear no longer repeats without end.
 - In Matrix, the logo stays readable while the bar turns between dark and white, on scrolling and on a mode change.
 - In Settings, Matrix's light preview no longer glows.
