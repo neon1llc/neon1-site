@@ -775,6 +775,40 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .client-quote p { margin: 0; font-size: var(--fs-xl); line-height: 1.5; color: var(--ink); }
 .client-quote figcaption { margin-top: var(--sp-3); font: 500 var(--fs-ui)/1.5 var(--mono); color: var(--muted); }
 
+/* The Matrix landing is dark in either mode (docs/DESIGN.md, "The Matrix landing"): everything on the rain screen takes Matrix's
+   dark side, the same values as shared/pairs.css "matrix.dark" (make behavior compares the two modes). The switch still shows and
+   changes the visitor's mode, which applies below the landing. html: outranks the light side's own rule for the bar */
+html:root[data-effects="matrix"][data-rain-screen] :is(.n1-bar, .top, .rainctl, .n1chat-launch, .n1chat, .amplify-banner) {
+  color-scheme: dark;
+  --brand: #6CFFA8; --brand-rgb: 108 255 168;
+  --accent: #6CFFA8; --accent-rgb: 108 255 168; --accent-ink: #0F0A0D; --accent-soft: rgb(108 255 168 / .1); --accent-wash: var(--accent-soft); --focus: #6CFFA8; --leaf: #6CFFA8;
+  --paper: #0F0A0D; --page: #0F0A0D; --page-rgb: 15 10 13; --bg: #0F0A0D; --frame: #0D0208; --glow: #00E676;
+  --ink: #EDF1ED; --ink-rgb: 237 241 237; --text: #EDF1ED; --ink-soft: #E3E7E4; --muted-ink: #CBD1CC; --muted: #CBD1CC; --faint: #B1B8B2;
+  --m-ink: #EDF1ED; --m-ink-soft: #E3E7E4; --m-muted: #CBD1CC; --m-faint: #B1B8B2;
+  --surface: #17110F; --surface-rgb: 23 17 15; --surface-2: #0A0608; --panel: #17110F; --card-top: #261E1C; --card-bottom: #17110F;
+  --line: rgb(237 241 237 / .14); --line-strong: rgb(237 241 237 / .6); --field-line: rgb(237 241 237 / .6); --ctl-line: rgb(237 241 237 / .6);
+  --err: #FF8A80; --red: #FF8A80; --warn: #FFB547; --amber: #FFB547; --ok: #7CC59A; --band-bg: #17110F;
+  --l1: #50B67A; --l2: #63E799; --l3: #89FFB9; --l4: #A7FFCB; --badge-ink: #0F0A0D;
+  --sel-arr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 95 80'%3E%3Cpolygon points='0,40 37,3 48.03,14.03 29.86,32.2 95,32.2 95,47.8 29.86,47.8 48.03,65.97 37,77' fill='%236CFFA8'/%3E%3C/svg%3E");
+  --dark: 1;
+  --lift-1: inset 0 1px 0 rgb(108 255 168 / .1), 0 0 0 1px rgb(108 255 168 / .05), 0 12px 28px -14px rgb(108 255 168 / .22); --lift-2: inset 0 1px 0 rgb(108 255 168 / .16), 0 0 0 1px rgb(108 255 168 / .1), 0 16px 34px -14px rgb(108 255 168 / .32);
+  --deep-shadow-rgb: 0 0 0; --lift-deep: 0 3px 5px rgb(0 0 0 / .82), 0 12px 20px -7px rgb(0 0 0 / .98);
+  --accent-blend: linear-gradient(90deg, #6CFFA8, #6CFFA8); --accent-blend-a: #6CFFA8; --accent-blend-b: #6CFFA8;
+}
+/* The bar and the landing take their words' color from the page's body, which keeps the light side: give them their own */
+html:root[data-effects="matrix"][data-rain-screen] :is(.n1-bar, .top) { color: var(--ink); }
+
+/* The mode switch alone still shows the visitor's own mode: knob at the sun, sun lit */
+html:root[data-effects="matrix"][data-rain-screen]:has(.theme-sw[aria-checked="false"]) .theme-sw { --dark: 0; }
+html:root[data-effects="matrix"][data-rain-screen]:has(.theme-sw[aria-checked="false"]) .theme-sw .theme-sun { color: var(--brand); }
+html:root[data-effects="matrix"][data-rain-screen]:has(.theme-sw[aria-checked="false"]) .theme-sw .theme-moon { color: var(--muted-ink); }
+
+/* The logo and Neo's launcher follow the visitor's mode: in light both are Matrix green at full strength with no glow (dark keeps the glow) */
+html:root[data-effects="matrix"][data-rain-screen]:has(.theme-sw[aria-checked="false"]) .n1-bar .n1-logo { color: #6CFFA8; text-shadow: none; }
+html:root[data-effects="matrix"][data-rain-screen]:has(.theme-sw[aria-checked="false"]) .n1-bar .n1-logo svg { filter: none; }
+html:root[data-effects="matrix"][data-rain-screen]:has(.theme-sw[aria-checked="false"]) .n1chat-launch:not(.n1chat-light) { box-shadow: none; }
+html:root[data-effects="matrix"][data-rain-screen]:has(.theme-sw[aria-checked="false"]) .n1chat-launch:not(.n1chat-light) svg { filter: none; }
+
 /* The rain's switches get a backing and a visible edge, so they read over the falling words (R04) */
 .rainctl button { color: #9dc0a5; background: rgb(var(--page-rgb, 2 8 4) / .88); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-color: rgba(0, 255, 65, .4); }
 

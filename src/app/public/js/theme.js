@@ -140,7 +140,9 @@
     if (still.matches || root.dataset.motion === "off" || root.dataset.pill) { change(); return; } // the landing's pill brings its own transition
     root.classList.remove("flick-on", "flick-off", "theme-shift");
     const done = () => root.classList.remove("dawn-vt", "theme-dawn");
-    if (typeof document.startViewTransition === "function") {
+    // On the landing's rain screen everything stays dark but the logo's and Neo's glow, so they fade on the page itself: a view transition's
+    // pictures of them vanished in Safari until it ended
+    if (typeof document.startViewTransition === "function" && root.dataset.rainScreen === undefined) {
       root.classList.add("dawn-vt");
       try { const vt = document.startViewTransition(change); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); change(); }
     } else {
@@ -159,6 +161,13 @@
   function change() {
     const current = ++revision;
     const next = wantedLook();
+    // Lighting up in Matrix: the classes go on before extras() switches the colors, so the logo's and Neo's glow starts from dark with its own
+    // fade (css/frame.css, "Neon"). Set after, the fade had already started on the page's short timing
+    const matrix = shownStyle === "matrix" && shownLook !== next && next !== "providence" && next !== "desert-of-the-real";
+    if (matrix && shownTheme !== "matrix") shift(next);
+    // Matrix going light: the colors switch inside the dawn, so it starts from the dark page. Switched before, the "old" picture was
+    // already light, and the logo's and Neo's glow snapped off instead of fading
+    if (matrix && shownTheme === "matrix") { dawn(() => { if (current === revision) { extras(); apply(wantedLook()); } }); return; }
     extras();
     if (shownLook === next) { if (PAIRS.includes(rec().theme)) apply(next); return; }
     // Sentinel to Matrix: the light page goes down to the dark and the rain page comes up out of it. The browser's own fade between the two
@@ -170,8 +179,7 @@
       return;
     }
     if (next === "providence" || next === "desert-of-the-real" || shownStyle === "sentinel") { apply(next); return; }
-    if (shownTheme === "matrix") dawn(() => { if (current === revision) apply(wantedLook()); });
-    else { shift(next); apply(next); }
+    apply(next);
   }
 
   apply(wantedLook());
@@ -358,7 +366,7 @@ addEventListener("load", () => {
   let loading;
   const load = () => (loading ||= Promise.all(["look", "prefs", "pairs", "gear"].map((m) => import(`/shared/ui/${m}.js`)).concat(import("/shared/ui/settings.js"))).catch(() => { loading = null; }));
   const gear = (e) => e.target.closest?.("[data-n1-settings-open]");
-  document.addEventListener("click", (e) => { const b = gear(e); if (b && !customElements.get("n1-settings")) { e.preventDefault(); load().then(() => b.click()); } }, true);
+  document.addEventListener("click", (e) => { const b = gear(e); if (b && !customElements.get("n1-settings")) { e.preventDefault(); load().then(() => customElements.get("n1-settings") && b.click()); } }, true);
   for (const type of ["pointerover", "focusin", "touchstart"]) document.addEventListener(type, (e) => { if (gear(e)) load(); }, { capture: true, passive: true });
   const later = () => (window.requestIdleCallback ? requestIdleCallback(() => document.querySelector("n1-settings") && load(), { timeout: 8000 }) : setTimeout(() => document.querySelector("n1-settings") && load(), 4000));
   if (document.readyState === "complete") later(); else addEventListener("load", later, { once: true });
