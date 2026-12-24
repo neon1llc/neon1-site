@@ -7,6 +7,7 @@
 
 import { swap, watchDirection } from "/shared/motion.js";
 import { startGate } from "/js/form-gate.js";
+import { prefillWhere } from "/js/where-from.js";
 
 const form = document.getElementById("rb-form");
 if (form) {
@@ -31,20 +32,6 @@ if (form) {
   let picked = [];
 
   // ---- What the page captures ----
-  // A link from another neon1 page names where it is (?from=), else the page it came from says; a person can change it
-  const FROM = new Set(["site", "1neon", "demo", "walkthrough", "neo", "kc", "blog", "other"]);
-  function guessWhere(ref) {
-    const from = new URLSearchParams(location.search).get("from")?.toLowerCase();
-    if (from && FROM.has(from)) return from;
-    let p = "";
-    try { const u = new URL(ref); if (u.origin === location.origin) p = u.pathname; } catch { /* no referrer */ }
-    if (/^\/1NEON\/live/i.test(p)) return "walkthrough";
-    if (/^\/1NEON\/(example|demo)/i.test(p)) return "demo";
-    if (/^\/1NEON/i.test(p)) return "1neon";
-    if (p.startsWith("/knowledge")) return "kc";
-    if (p.startsWith("/blog")) return "blog";
-    return p ? "site" : "";
-  }
   // The page they came from, as far as the browser says: the full address from a neon1 page, only the site from elsewhere
   const referrer = document.referrer || "";
   const currentTheme = () => (getComputedStyle(document.documentElement).getPropertyValue("--dark").trim() === "1" ? "matrix" : "awake");
@@ -54,8 +41,7 @@ if (form) {
   // The theme is read again at send time (js/sent-line.js keeps the line under the form in step)
   document.addEventListener("n1:theme", () => { theme = currentTheme(); });
 
-  const where = guessWhere(referrer);
-  if (where) form.elements.where.value = where;
+  prefillWhere(form.elements.where);
   watchDirection(form.elements.where);
   // Safari does not focus a dropdown when it is pressed, so the focus ring would wait until a choice; press focuses it, as in 1NEON
   form.elements.where.addEventListener("pointerdown", (e) => { if (document.activeElement !== e.currentTarget) e.currentTarget.focus({ preventScroll: true }); });

@@ -9,7 +9,7 @@
 // folder is built by make content and never committed. It is left out of the sitemap and asks search engines to skip it.
 //
 // The ?from= values the page understands (the "Where?" options) are the keys in WHERE below; other pages link
-// here with one of them, such as /report-bug/?from=neo, and js/report-bug.js has the same list for its prefill.
+// here with one of them, such as /report-bug/?from=neo, and js/where-from.js sets the dropdown from it.
 
 import { readFileSync } from "node:fs"
 import { join } from "node:path"

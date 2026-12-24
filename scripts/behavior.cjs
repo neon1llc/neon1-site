@@ -2327,6 +2327,23 @@ check("browser", "report-bug: a form-gate answer with no difficulty in it leaves
   } finally { await context.close(); }
 });
 
+// The dropdown's own options are the list of places, so a place added to the form needs nothing in the script
+check("browser", "report-bug, feedback: the dropdown opens on the page a link names, and on nothing for a name it doesn't offer", async () => {
+  for (const url of ["/report-bug/", "/feedback/"]) {
+    const { page, context, errors } = await open({}, `${url}?from=neo`);
+    try {
+      const where = page.locator('select[name="where"]');
+      for (const value of await where.locator("option:not([value=''])").evaluateAll((all) => all.map((o) => o.value))) {
+        await page.goto(new URL(`${url}?from=${value}`, page.url()).href);
+        expect(await where.inputValue() === value, `${url}?from=${value} doesn't choose it`, await where.inputValue());
+      }
+      await page.goto(new URL(`${url}?from=moon`, page.url()).href);
+      expect(await where.inputValue() === "", `${url}?from=moon chooses something`, await where.inputValue());
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
 check("browser", "report-bug: a screenshot over the limit is left out with a message naming the file, its size, and the limit", async () => {
   const { page, context, errors } = await open({}, "/report-bug/");
   try {
