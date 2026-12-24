@@ -87,7 +87,8 @@ function bundleCss(html) {
 
 // A deferred script tag: a module, or a classic script with defer; its kind and source
 const SCRIPT = /<script (?:type="module" src="(\/[\w./-]+\.js)"|src="(\/[\w./-]+\.js)" defer|defer src="(\/[\w./-]+\.js)")><\/script>/g;
-const IMPORT = /^import\s+(?:([\s\S]*?)\s+from\s+)?["']([^"']+)["'];?[ \t]*$/gm;
+// What is imported holds no quote or semicolon, so the match can't run from a side-effect import into the next statement
+const IMPORT = /^import\s+(?:([^"';]*?)\s+from\s+)?["']([^"']+)["'];?[ \t]*$/gm;
 
 // A module's static imports, with relative paths made absolute; null when it can't join others (it exports)
 function moduleParts(url) {

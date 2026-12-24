@@ -109,8 +109,10 @@ function initialize() {
 
   // Saving any choice also answers the notice; all No turns counting off and deletes this choice's events
   async function save() {
-    if (busy || signal) return;
+    if (signal) return;
     const choices = choicesFromForm();
+    // A click while counting is still being set up is kept and applied after it
+    while (busy) await new Promise((resolve) => setTimeout(resolve, 100));
     const done = categoryKeys.some(name => choices[name]) ? await allow(choices, { replace: true }) : await turnOff();
     if (done) { dismissNotice(); if (dialog.open) dialog.close(); }
   }
@@ -188,8 +190,17 @@ function initialize() {
       if (!await turnOff()) return false;
     }
     busy = true;
+    const stored = () => { try { return localStorage.getItem(key); } catch { return null; } };
+    const before = stored();
     try {
       const result = await request("consent", "POST", { analytics: true, version, choices });
+      // A No saved meanwhile in another tab stands
+      if (stored() !== before && readChoice()?.choice !== "allowed") {
+        await request("consent", "DELETE").catch(() => {});
+        choice = readChoice();
+        stop();
+        return false;
+      }
       if (!writeChoice({ choice: "allowed", choices, expiresAt: result.sessionExpiresAt })) {
         await request("consent", "DELETE").catch(() => {});
         throw new Error("Preference unavailable");
