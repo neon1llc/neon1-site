@@ -3112,6 +3112,50 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
     } finally { await context.close(); }
   });
 
+  for (const [label, phone] of [["phone", true], ["desktop", false]]) check("browser", `On this page names the section at the top of a form, before and after its headings are renamed, added, and taken out (${label})`, async () => {
+    const { page, context, errors } = await open(phone ? { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } }, FORM);
+    const agree = async (when) => {
+      for (const part of [0, 0.15, 0.4, 0.7, 1]) {
+        await page.evaluate((f) => { const r = document.querySelector(".kc-sheet-wrap").getBoundingClientRect(); scrollTo({ top: scrollY + r.top - 150 + f * (r.height - 300), behavior: "instant" }); }, part);
+        const look = () => page.evaluate(() => {
+          const fold = document.querySelector(".kc-toc-fold"), docked = fold.classList.contains("docked"), side = document.querySelector(".kc-toc-side");
+          const list = fold.offsetHeight ? fold : side, edge = document.querySelector(".n1-bar").getBoundingClientRect().bottom + (docked ? fold.offsetHeight : 0);
+          const heads = [...document.querySelectorAll(".kc-editing h2")], names = heads.map((h) => h.textContent.trim());
+          let at = heads.filter((h) => h.getBoundingClientRect().top <= edge + 56).length - 1;
+          if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) at = heads.length - 1;
+          const links = [...list.querySelectorAll(":scope > ol > li > a")], parts = [...fold.querySelectorAll(".kc-toc-line i")].map((i) => Number(i.style.getPropertyValue("--p")));
+          return { at, names: names.join(), listed: links.map((a) => a.textContent.trim()).join(), marked: links.findIndex((a) => a.classList.contains("is-current")), says: docked ? fold.querySelector("summary span").textContent : "", should: !docked ? "" : at < 0 ? `${names.length} sections` : `${at + 1} of ${names.length} \u00b7 ${names[at]}`, parts, line: parts.length === names.length && parts.every((p, i) => (i < at ? p === 1 : i > at ? p === 0 : true)) };
+        });
+        const right = (s) => s.names === s.listed && s.at === s.marked && s.says === s.should && s.line;
+        let s = await look();
+        for (let i = 0; i < 12 && !right(s); i++) { await page.waitForTimeout(100); s = await look(); }
+        expect(right(s), "On this page and the page disagree", { when, part, s });
+      }
+    };
+    // A cursor at the end of a heading; on a phone the page then goes back to its whole width
+    const write = async (nth, keys) => {
+      const h = page.locator(".kc-editing h2").nth(nth);
+      await h.scrollIntoViewIfNeeded();
+      await (phone ? h.tap() : h.click());
+      await page.waitForTimeout(150);
+      await page.keyboard.press("End");
+      await keys();
+      if (await page.locator(".kc-stage").count()) await page.locator(".kc-lens").tap();
+      await page.waitForTimeout(700);
+    };
+    try {
+      await page.waitForSelector(".kc-editing h2");
+      await agree("as it opens");
+      await write(1, () => page.keyboard.type(" today"));
+      await agree("a heading renamed");
+      await write(0, async () => { await page.keyboard.press("Enter"); await page.keyboard.type("Added"); await page.click('.kc-tool[title="Numbers"]'); await page.click('.kc-menu-item:has-text("Numbered heading")'); });
+      await agree("a heading added");
+      await write(2, async () => { await page.keyboard.press("Home"); await page.keyboard.press("Backspace"); });
+      await agree("a heading made text");
+      expect(!errors.length, "script errors", errors);
+    } finally { await context.close(); }
+  });
+
   // The view's height stands in for a keyboard, and events with two touches for two fingers (Playwright has neither)
   check("browser", "on a phone only the document zooms: at any size, with a keyboard or without, the toolbar is its own size at the foot, its menus sit on it, and the line being written shows", async () => {
     const { page, context, errors } = await open({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, init: () => {

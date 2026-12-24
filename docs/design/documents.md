@@ -12,7 +12,7 @@ Every document has the same parts, in this order. Leave out a part that has noth
 | Summary | The document's summary paragraph | Under the title, large and muted |
 | Parts | "On this page" | Forms only: a row of numbered chips, one a part, when there are two to six |
 | Short version | Same | A mist panel with a mono label |
-| Sections | `h2` heads with "On this page" | Heavy ink heads, no rule; a form's carry a green part number |
+| Sections | `h2` heads with "On this page", which names the last one within 56px of the bars, none before the first; where the text can be written, its list follows the heads as they change (`js/knowledge-toc.js`) | Heavy ink heads, no rule; a form's carry a green part number |
 | Body | Prose and the blocks below | Same blocks, sized in points |
 | Colophon | Edition and date | The footer on every page: the document left, the slogan centered, the edition and month over the page of how many right |
 

@@ -14,7 +14,7 @@
 
 import { Editor, Extension, Plugin, PluginKey, Decoration, DecorationSet } from "./vendor/tiptap-3.35.2.min.js";
 import { fromPage, extensions, carry, bones, setList, listAt, takesList, writable, upgrade } from "./doc-model.js";
-import { Removing, add, canAdd, headAt, partAt, removePart, setHeading } from "./doc-blocks.js";
+import { HeadingIds, Removing, add, canAdd, headAt, partAt, removePart, setHeading } from "./doc-blocks.js";
 import { toolMenu } from "./tool-menu.js";
 import { makeStage } from "./sheet-stage.js";
 import { paginate, fit, lineStart, gapLine, PHONE } from "./sheet.js";
@@ -123,7 +123,7 @@ if (sheet && body && actions) {
     injectCSS: false,
     content: original,
     editorProps: { scrollMargin: room, scrollThreshold: room, attributes: { class: "doc kc-editing", "aria-label": head.title?.textContent.trim() || "Document", spellcheck: "true" } },
-    extensions: [...extensions(), Removing, Pages],
+    extensions: [...extensions(), Removing, HeadingIds, Pages],
   });
 
   // ---- The draft: what was written here before ----

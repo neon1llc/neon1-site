@@ -1,7 +1,7 @@
 // src/app/public/js/doc-blocks.js - Adding and removing the parts of a document while it is written: headings, fields,
 // tables, notes, signatures, and the rest. What each one is stays in js/doc-model.js; js/fill.js draws the menus.
 
-import { Extension, TextSelection } from "./vendor/tiptap-3.35.2.min.js";
+import { Extension, Plugin, PluginKey, TextSelection } from "./vendor/tiptap-3.35.2.min.js";
 
 // ---- Adding ----
 const text = (t) => (t ? [{ type: "text", text: t }] : []);
@@ -258,4 +258,34 @@ export const Removing = Extension.create({
     const back = () => press(this.editor, true), ahead = () => press(this.editor, false);
     return { Backspace: back, "Shift-Backspace": back, "Mod-Backspace": () => (this.editor.state.selection.empty ? false : back()), Delete: ahead };
   },
+});
+
+// ---- Naming headings ----
+// Every section heading has an address of its own, so "On this page" (js/knowledge-toc.js) can list and reach one the
+// writer added. Splitting a heading gives both halves the same one, and the first keeps it
+export const HeadingIds = Extension.create({
+  name: "headingIds",
+  addProseMirrorPlugins: () => [new Plugin({
+    key: new PluginKey("headingIds"),
+    appendTransaction: (trs, _, state) => {
+      if (!trs.some((t) => t.docChanged)) return null;
+      const used = new Set(), bare = [];
+      state.doc.descendants((n, pos) => {
+        if (n.type.name === "heading") {
+          if (n.attrs.id && !used.has(n.attrs.id)) used.add(n.attrs.id);
+          else if (n.attrs.id || n.attrs.level === 2) bare.push(pos);
+        }
+        return !n.isTextblock;
+      });
+      if (!bare.length) return null;
+      const tr = state.tr;
+      let i = 1;
+      for (const pos of bare) {
+        while (used.has(`section-${i}`) || document.getElementById(`section-${i}`)) i++;
+        used.add(`section-${i}`);
+        tr.setNodeAttribute(pos, "id", `section-${i}`);
+      }
+      return tr.setMeta("addToHistory", false);
+    },
+  })],
 });

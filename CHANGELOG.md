@@ -116,6 +116,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Fixed
+- On this page names the section whose heading is at the top, on every Knowledge Center page. On a form or template it could say "3 of 4" with no title, or a section too far, once the editor had redrawn a heading; now its list follows the headings as they are written, renamed, added, or taken out.
+- The bars at the top of a form or template are solid, so in the dark they no longer turn gray over the white pages.
 - On a phone, zooming in a form or template zooms only the document. The toolbar keeps its size at the foot of the screen or right above the keyboard, its menus open on it without putting the keyboard away, and the line being written stays in sight.
 - On the releases page, a nested bullet written over more than one line stays whole. Its later lines were added to the bullet above it.
 - A script that imports a file only to run it (`import "./a.js";`) keeps working once the build joins it with others. Followed by another import, its path stayed relative, so the joined script would not load.
