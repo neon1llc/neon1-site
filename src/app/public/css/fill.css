@@ -100,6 +100,10 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 .kc-sheet .f[data-lines="5"] { --lines: 5; }
 .kc-sheet .f[data-lines="6"], .kc-sheet .f[data-lines="7"], .kc-sheet .f[data-lines="8"] { --lines: 6; }
 .kc-sheet .f-sig { --row: 34pt; }
+/* From one line of writing to the next. Some browsers (Safari on iOS 18) set lines at whole pixels, so the drawn lines
+   keep to those there and don't drift from the words (js/fill.js) */
+.kc-sheet :is(.f, .f-sig) { --step: calc(var(--row) + 4pt); }
+.kc-whole-lines .kc-sheet :is(.f, .f-sig) { --step: round(down, calc(var(--row) + 4pt), 1px); }
 /* Each row of writing is a line box 4pt taller than the printed line, with the 4pt above it: the answer starts 4pt up
    (and its line's thickness, which the last row's line box leaves no room for),
    into the label's gap, so it takes exactly the printed lines' height and the page breaks where the PDF's do */
@@ -108,7 +112,7 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
   min-height: calc(var(--lines) * (var(--row) + 4pt) + var(--hair));
   margin-top: calc(-4pt - var(--hair));
   padding: 0;
-  line-height: calc(var(--row) + 4pt);
+  line-height: var(--step);
   /* At least a screen pixel thick once scaled, so a line never vanishes on a small screen */
   --hair: max(0.75pt, 1px / var(--fit));
   /* The last line is the answer's own border; any above it are drawn, so every line prints crisp. (Drawing the last
@@ -116,13 +120,13 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
   border-bottom: var(--hair) solid #4f5a53;
   /* The drawing starts and ends on a line: Chromium samples an image's edges from its far side, and an empty edge came
      out as a faint rule through the label at the field's top */
-  background: repeating-linear-gradient(to bottom, #4f5a53 0 var(--hair), transparent var(--hair) calc(var(--row) + 4pt)) 0 calc(var(--row) + 4pt) / 100% calc(100% - 2 * (var(--row) + 4pt) + var(--hair)) no-repeat;
+  background: repeating-linear-gradient(to bottom, #4f5a53 0 var(--hair), transparent var(--hair) var(--step)) 0 var(--step) / 100% calc(100% - 2 * var(--step) + var(--hair)) no-repeat;
   cursor: text;
 }
-.kc-sheet .kc-editing .f-sig > .f-answer { font: italic 500 13pt/calc(var(--row) + 4pt) var(--body); }
+.kc-sheet .kc-editing .f-sig > .f-answer { font: italic 500 13pt/var(--step) var(--body); }
 /* What is written in an answer keeps to its lines: every paragraph and list item a line each, a list's markers level
    with their words */
-.kc-sheet .kc-editing .f-answer { --up: calc((var(--row) + 4pt - 1.5em) / 2); }
+.kc-sheet .kc-editing .f-answer { --up: calc((var(--step) - 1.5em) / 2); }
 .kc-sheet .kc-editing .f-answer :is(p, ul, ol, li) { margin: 0; }
 /* Written words sit just over their line, where the PDF prints an answer it already has (print.css .f-filled) */
 .kc-sheet .kc-editing .f-answer > * { position: relative; top: calc(3.75pt + var(--hair)); }
@@ -132,7 +136,7 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 .kc-sheet .kc-editing .f-answer li.task[data-checked="true"]::after { top: calc(var(--up) + 3.5pt); }
 .kc-sheet .kc-editing .f-answer li.task > label { margin-top: var(--up); }
 .kc-sheet .kc-editing .f-answer ol.steps > li { padding-bottom: 0; }
-.kc-sheet .kc-editing .f-answer ol.steps > li::before { top: calc((var(--row) + 4pt - 1.28em) / 2 - 1.5pt); }
+.kc-sheet .kc-editing .f-answer ol.steps > li::before { top: calc((var(--step) - 1.28em) / 2 - 1.5pt); }
 .kc-sheet .kc-editing .f-answer ol.steps > li:not(:last-child)::after { top: calc(var(--up) + 1.4em); bottom: calc(-1 * var(--up)); }
 .kc-sheet .kc-editing .f-label { min-height: 1.4em; cursor: text; }
 .kc-sheet .kc-editing .is-empty[data-placeholder]::before { content: attr(data-placeholder); color: #59625c; pointer-events: none; }
@@ -406,8 +410,8 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 .kc-flow .kc-sheet table:has(td[data-label]) :is(td:first-child:not([data-label]) ~ td:last-child:nth-child(even), td[data-label]:first-child ~ td:last-child:nth-child(odd)).write { grid-column: 1 / -1; }
 .kc-flow .kc-sheet td.write[data-label] > :last-child { min-height: 32px; border-bottom: 0.75pt solid #4f5a53; }
 
-.kc-papers { --shrink: 0.95; display: none; width: 8.5in; margin: 0; }
-.kc-paper { width: 8.5in; height: calc(11in * var(--shrink)); overflow: hidden; line-height: 0; text-align: center; break-after: page; break-inside: avoid; }
+.kc-papers { --shrink: 0.76; display: none; width: 100%; margin: 0; }
+.kc-paper { width: 100%; height: calc(11in * var(--shrink)); overflow: hidden; line-height: 0; text-align: center; break-after: page; break-inside: avoid; }
 .kc-paper:last-child { break-after: auto; }
 .kc-paper .kc-paper-page { display: inline-block; width: calc(8.5in * var(--shrink)); height: calc(11in * var(--shrink)); margin: 0 !important; overflow: hidden; text-align: left; vertical-align: top; }
 .kc-paper .kc-sheet .kc-editing .f-answer > .kc-rule { position: absolute; left: 0; right: 0; height: 0.75pt; background: #4f5a53; }

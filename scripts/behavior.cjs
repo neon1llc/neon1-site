@@ -2893,7 +2893,7 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) chec
       return { boxes: boxes.length, tall: boxes.map((b) => b.offsetHeight), foot: boxes.every((b, i) => { const r = b.getBoundingClientRect(), f = b.querySelectorAll(".sheet-foot")[i].getBoundingClientRect(); return f.top > r.top + r.height * .85 && f.bottom <= r.bottom; }),
         rules: boxes[0].querySelectorAll(".kc-rule").length, drawn: getComputedStyle(boxes[0].querySelector(".kc-rule")).position, words: boxes[0].querySelectorAll(".f-answer")[3].textContent.length };
     });
-    expect(paper.boxes === pages && paper.tall.every((t) => t < 1010) && paper.foot && paper.rules > 40 && paper.drawn === "absolute" && paper.words > 3000, "the pages Safari prints are not the ones on the screen", { pages, paper });
+    expect(paper.boxes === pages && paper.tall.every((t) => t < 810) && paper.foot && paper.rules > 40 && paper.drawn === "absolute" && paper.words > 3000, "the pages Safari prints are not the ones on the screen", { pages, paper });
     await page.evaluate(() => dispatchEvent(new Event("afterprint")));
     expect((await page.locator(".kc-papers").count()) === 0 && !errors.length, "the printed copies stay on the page", errors);
   } finally { await context.close(); }

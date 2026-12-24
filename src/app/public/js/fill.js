@@ -150,6 +150,11 @@ if (sheet && body && actions) {
   let dirty = restore(read());
 
   const wrap = sheet.parentElement;
+  // Whether lines of writing are set at whole pixels here (css/fill.css --step)
+  const probe = make("div", { style: "position: absolute; visibility: hidden; font: 14px/34.6667px sans-serif; white-space: pre", textContent: "1\n2\n3\n4" });
+  document.body.append(probe);
+  document.documentElement.classList.toggle("kc-whole-lines", probe.getBoundingClientRect().height < 137);
+  probe.remove();
   const unsaved = make("p", { className: "kc-viewing", textContent: "This browser isn\u2019t keeping your writing. Download the PDF before you leave." });
   unsaved.setAttribute("role", "status");
 
@@ -571,8 +576,8 @@ if (sheet && body && actions) {
   // the printer has no breaks of its own to make (css/fill.css)
   const root = document.documentElement;
   // Safari, and every browser on an iPhone, puts its own margins round a page and cuts it where its paper ends, which
-  // isn't where ours do. There each page prints as a box of its own: a copy of the sheet that shows that page alone, a
-  // little under full size so it fits inside those margins. Its ruled lines are drawn as boxes, since a printed
+  // isn't where ours do. There each page prints as a box of its own: a copy of the sheet that shows that page alone, at
+  // the size that fits inside those margins and the date and address Safari prints in them (iOS 18: 0.76 does, 0.8 doesn't). Its ruled lines are drawn as boxes, since a printed
   // gradient comes out black there
   const OWN_PAPER = CSS.supports("font: -apple-system-body");
   let papers = null;
@@ -583,7 +588,7 @@ if (sheet && body && actions) {
     copy.querySelectorAll("textarea, input").forEach((el, i) => { if (el.type === "checkbox") el.checked = typed[i].checked; else el.value = typed[i].value; });
     copy.querySelectorAll(".f-answer").forEach((a, i) => {
       a.style.backgroundImage = "none";
-      for (let y = rules[i].row; y < rules[i].tall - 4; y += rules[i].row) a.append(make("i", { className: "kc-rule", style: `top: ${y}px` }));
+      for (let y = rules[i].row; y < rules[i].tall - rules[i].row / 2; y += rules[i].row) a.append(make("i", { className: "kc-rule", style: `top: ${y}px` }));
     });
     for (const el of copy.querySelectorAll("[contenteditable]")) el.removeAttribute("contenteditable");
     papers = make("div", { className: "kc-papers", ariaHidden: "true" });
