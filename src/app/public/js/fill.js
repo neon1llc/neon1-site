@@ -322,6 +322,7 @@ if (sheet && body && actions) {
     danger: "M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 1 1 0-17M12 8v5M12 16h.01",
     trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
     field: "M4 6h6M4 11h16v5H4z",
+    lineAdd: "M20 5v6a3 3 0 0 1-3 3H5M9 10l-4 4 4 4",
     table: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14M15 5v14",
     rowAdd: "M3 4h18v9H3zM3 8.5h18M12 16v5M9.5 18.5h5",
     colAdd: "M3 3h9v18H3zM7.5 3v18M16 12h5M18.5 9.5v5",
@@ -346,6 +347,8 @@ if (sheet && body && actions) {
       ["Blocks", [part("table", "Table"), part("figures", "Key figures"), part("note", "Note"), part("warning", "Warning"), part("danger", "Important")]],
     ],
     table: [[null, [
+      // Enter at the end of the last cell adds a row, and a phone's keys have no Shift and Enter
+      tableItem("lineAdd", "Add a line in the cell", (c) => c.splitBlock()),
       tableItem("rowAdd", "Add a row", (c) => c.addRowAfter(), true), tableItem("rowDel", "Remove the row", (c) => c.deleteRow()),
       tableItem("colAdd", "Add a column", (c) => c.addColumnAfter(), true), tableItem("colDel", "Remove the column", (c) => c.deleteColumn()),
       tableItem("trash", "Remove the table", (c) => c.deleteTable()),

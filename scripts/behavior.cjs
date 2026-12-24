@@ -3199,6 +3199,18 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
         for (let i = seen.length - 2; i >= 0; i--) { await page.keyboard.press("ControlOrMeta+z"); const back = await now(); expect(back.doc === seen[i].doc, "undo is not one step for each Enter", { name, step: i, back: back.doc, was: seen[i].doc }); }
         if (await page.locator(".kc-stage").count()) { await page.locator(".kc-lens").tap(); await page.waitForTimeout(400); }
       }
+      // A second line in a table's last cell, where Enter adds a row
+      const cell = page.locator(".kc-editing").getByText("end", { exact: true });
+      await page.evaluate((json) => { const { editor } = document.querySelector(".kc-editing"), { state } = editor; editor.view.dispatch(state.tr.replaceWith(0, state.doc.content.size, state.schema.nodeFromJSON(json))); }, parts.table[0]);
+      await page.waitForTimeout(500);
+      await (phone ? cell.tap() : cell.click());
+      await page.waitForTimeout(300);
+      await page.keyboard.press("End");
+      await page.click('.kc-tool[title="Table"]');
+      await page.click('.kc-menu-item:has-text("Add a line in the cell")');
+      await page.keyboard.type("second");
+      const table = await page.evaluate(() => { const t = document.querySelector(".kc-editing table"); return { rows: t.rows.length, last: [...t.rows[t.rows.length - 1].cells].at(-1).innerText.trim().split(/\n+/) }; });
+      expect(table.rows === 2 && table.last.join() === "end,second", "the Table menu did not add a line in the last cell", table);
       expect(!errors.length, "script errors", errors);
     } finally { await context.close(); }
   });
