@@ -3064,7 +3064,7 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
       }
       // A field highlighted whole goes; so does what is between two of them, and one Undo brings it back
       const fields = await count(".f-label"), was = await all();
-      await mark(4, 5);
+      await mark(2, 3);
       await page.keyboard.press("Delete");
       expect(await count(".f-label") === fields - 1, "a highlighted field is still there", { fields, now: await count(".f-label") });
       await page.locator('.kc-tool[title="Undo"]').click();
