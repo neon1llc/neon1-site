@@ -159,6 +159,13 @@
   function change() {
     const current = ++revision;
     const next = wantedLook();
+    // Lighting up in Matrix: the classes go on before extras() switches the colors, so the logo's and Neo's glow starts from dark with its own
+    // fade (css/frame.css, "Neon"). Set after, the fade had already started on the page's short timing
+    const matrix = shownStyle === "matrix" && shownLook !== next && next !== "providence" && next !== "desert-of-the-real";
+    if (matrix && shownTheme !== "matrix") shift(next);
+    // Matrix going light: the colors switch inside the dawn, so it starts from the dark page. Switched before, the "old" picture was
+    // already light, and the logo's and Neo's glow snapped off instead of fading
+    if (matrix && shownTheme === "matrix") { dawn(() => { if (current === revision) { extras(); apply(wantedLook()); } }); return; }
     extras();
     if (shownLook === next) { if (PAIRS.includes(rec().theme)) apply(next); return; }
     // Sentinel to Matrix: the light page goes down to the dark and the rain page comes up out of it. The browser's own fade between the two
@@ -170,8 +177,7 @@
       return;
     }
     if (next === "providence" || next === "desert-of-the-real" || shownStyle === "sentinel") { apply(next); return; }
-    if (shownTheme === "matrix") dawn(() => { if (current === revision) apply(wantedLook()); });
-    else { shift(next); apply(next); }
+    apply(next);
   }
 
   apply(wantedLook());

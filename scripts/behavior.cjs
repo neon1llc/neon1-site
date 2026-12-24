@@ -2540,6 +2540,80 @@ check("browser", "pill: a slow rain download leaves the page live, then switches
   } finally { await context.close(); }
 });
 
+// The Matrix landing is dark in either mode (docs/DESIGN.md, "The Matrix landing"): every color on the rain screen, at rest, hovered,
+// with a switch turned on, with the menu or Neo open, must read the same in light as in dark. The mode switch's own knob shows the choice
+check("browser", "home: the Matrix landing is dark in light mode too, and the light mode applies below it", async () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    const seenIn = {};
+    for (const mode of ["light", "dark"]) {
+      const { page, context, errors } = await open({ viewport, init: (m) => { localStorage.setItem("neon1.style", "matrix"); localStorage.setItem("neon1.mode", m); }, initArg: mode });
+      try {
+        await page.waitForSelector(".rainctl.on", { state: "attached" });
+        await page.locator(".n1chat-launch").waitFor();
+        const knob = await page.locator(".theme-sw").evaluate((el) => [el.getAttribute("aria-checked"), new DOMMatrix(getComputedStyle(el.querySelector(".theme-knob")).transform).m41 > 0]);
+        expect(knob[0] === String(mode === "dark") && knob[1] === (mode === "dark"), "the switch on the landing does not show the visitor's mode", { mode, knob });
+        const read = () => page.evaluate(() => [...document.querySelectorAll(".n1-bar, #menuBtn, .rainctl button, .pill-slot, .hero .brand")].map((el) => {
+          const s = getComputedStyle(el);
+          return [el.className || el.textContent.trim(), s.color, s.backgroundColor, s.borderTopColor].join(" ");
+        }));
+        const marks = await page.evaluate(() => [".n1-bar .n1-logo", ".n1chat-launch"].map((q) => {
+          const el = document.querySelector(q), s = getComputedStyle(el);
+          return { color: s.color, glow: [s.textShadow, s.boxShadow, getComputedStyle(el.querySelector("svg")).filter].some((v) => /rgba?\((?!0, 0, 0, 0)/.test(v)) };
+        }));
+        expect(marks.every((m) => m.color === "rgb(108, 255, 168)" && m.glow === (mode === "dark")), "the logo and Neo's button are not Matrix green, glowing only in dark", { mode, marks });
+        const looks = { rest: await read() };
+        await page.locator('.rainctl [data-rain="pause"]').click();
+        await page.locator('.rainctl [data-rain="mode"]').hover();
+        await page.waitForTimeout(500);
+        looks.used = await read();
+        if (viewport.width < 1041) {
+          await page.locator("#menuBtn").click();
+          await page.waitForTimeout(600);
+          looks.menu = await page.evaluate(() => [...document.querySelectorAll("#menu a, #menuBtn")].map((el) => getComputedStyle(el).color));
+          await page.locator("#menuBtn").click();
+          await page.waitForSelector("#menu", { state: "hidden" });
+        }
+        await page.locator(".n1chat-launch").click();
+        await page.locator(".n1chat").waitFor();
+        await page.waitForTimeout(600);
+        looks.neo = await page.locator(".n1chat").evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+        await page.keyboard.press("Escape");
+        seenIn[mode] = looks;
+        // Below the landing the visitor's own mode is back
+        await page.evaluate(() => scrollTo(0, document.querySelector(".view").getBoundingClientRect().top + scrollY + 200));
+        await page.waitForFunction(() => !document.documentElement.hasAttribute("data-rain-screen"));
+        await page.waitForTimeout(500);
+        const below = await page.locator(".n1-bar").evaluate((el) => getComputedStyle(el).colorScheme);
+        expect(below === mode, "the bar below the landing does not follow the mode", { mode, below });
+        expect(!errors.length, "page errors", errors);
+      } finally { await context.close(); }
+    }
+    for (const state of Object.keys(seenIn.dark)) expect(JSON.stringify(seenIn.light[state]) === JSON.stringify(seenIn.dark[state]),
+      `the Matrix landing differs between light and dark (${state}, ${viewport.width}px)`, { light: seenIn.light[state], dark: seenIn.dark[state] });
+  }
+});
+
+// Pradeep, 2026-12-24: on a mode change the logo and Neo's button fade their glow and never blink: their opacity stays put through the whole switch
+check("browser", "home: the logo and Neo's button fade their glow on a mode change with no blink", async () => {
+  const { page, context, errors } = await open({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference", init: () => { localStorage.setItem("neon1.style", "matrix"); } });
+  try {
+    await page.waitForSelector(".rainctl.on", { state: "attached" });
+    await page.locator(".n1chat-launch").waitFor();
+    await page.waitForTimeout(1500);
+    for (const turn of ["on", "off"]) {
+      const low = await page.evaluate(() => new Promise((done) => {
+        const marks = [".n1-bar .n1-logo", ".n1chat-launch"].map((q) => document.querySelector(q));
+        let low = 1; const t0 = performance.now();
+        document.querySelector(".theme-sw").click();
+        const step = () => { for (const el of marks) low = Math.min(low, +getComputedStyle(el).opacity); if (performance.now() - t0 < 3600) requestAnimationFrame(step); else done(low); };
+        requestAnimationFrame(step);
+      }));
+      expect(low === 1, `the logo or Neo's button blinked turning dark ${turn}`, low);
+    }
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
 // A theme is only a palette: every theme and mode leaves the layout where it is. Each page is opened under all six themes in light and dark; the boxes of its landmarks
 // must match the first theme's to the pixel (the landing's rain page and the open menu excepted), nothing may scroll sideways, and nothing may throw
 check("browser", "themes: every theme and mode lays the pages out in the same boxes, with no sideways scroll and no errors (item 28)", async () => {
