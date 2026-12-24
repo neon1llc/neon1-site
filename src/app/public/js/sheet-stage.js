@@ -174,7 +174,7 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
   vv?.addEventListener("resize", () => { old = 0; });
   // An iPhone moves the view about while its keyboard comes up and tells the page a few frames late, so the toolbar
   // waits until the view has stood still, or until it's clear that no keyboard is coming
-  for (const type of ["resize", "scroll"]) vv?.addEventListener(type, () => { if (coming) hide(150); });
+  for (const type of ["resize", "scroll"]) vv?.addEventListener(type, () => { if (coming) hide(300); });
   // (quiet: nothing to bring into view, since the point pressed is held where it was)
   const place = (quiet = false) => {
     const writing = writes(), now = performance.now();

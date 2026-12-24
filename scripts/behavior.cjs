@@ -3383,7 +3383,7 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
       expect(await foot() === 664, "the toolbar left the foot", await foot());
       for (const n of [120, 200, 280]) { await page.evaluate((n) => __keys(n), n); await page.waitForTimeout(60); }
       expect(!await shown(), "the toolbar showed while the keyboard was still coming");
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(450);
       expect(await shown(), "the toolbar did not come back over the keyboard");
       expect(await foot() === 384, "the toolbar did not rise with the keyboard", await foot());
     } finally { await context.close(); }
