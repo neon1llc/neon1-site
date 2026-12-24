@@ -2664,6 +2664,24 @@ check("browser", "home: in Matrix the logo stays readable as the bar changes, sc
   }
 });
 
+// If the settings module can't load (offline), a press of the gear ends there: it once pressed itself again for ever
+check("browser", "settings: a module that fails to load ends the gear press, with no loop", async () => {
+  const { page, context, errors } = await open({ viewport: { width: 390, height: 844 } });
+  try {
+    await context.route("**/shared/ui/settings.js*", (r) => r.abort());
+    await page.waitForLoadState("load");
+    const presses = await page.evaluate(() => new Promise((done) => {
+      let n = 0;
+      // Capped, so a looping build fails here instead of hanging
+      addEventListener("click", (e) => { if (e.target.closest("[data-n1-settings-open]") && ++n > 20) e.stopImmediatePropagation(); }, true);
+      document.querySelector("[data-n1-settings-open]").click();
+      setTimeout(() => done(n), 1500);
+    }));
+    expect(presses === 1, "the gear pressed itself again after the module failed", presses);
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
 // A theme is only a palette: every theme and mode leaves the layout where it is. Each page is opened under all six themes in light and dark; the boxes of its landmarks
 // must match the first theme's to the pixel (the landing's rain page and the open menu excepted), nothing may scroll sideways, and nothing may throw
 check("browser", "themes: every theme and mode lays the pages out in the same boxes, with no sideways scroll and no errors (item 28)", async () => {

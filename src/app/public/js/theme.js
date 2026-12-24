@@ -366,7 +366,7 @@ addEventListener("load", () => {
   let loading;
   const load = () => (loading ||= Promise.all(["look", "prefs", "pairs", "gear"].map((m) => import(`/shared/ui/${m}.js`)).concat(import("/shared/ui/settings.js"))).catch(() => { loading = null; }));
   const gear = (e) => e.target.closest?.("[data-n1-settings-open]");
-  document.addEventListener("click", (e) => { const b = gear(e); if (b && !customElements.get("n1-settings")) { e.preventDefault(); load().then(() => b.click()); } }, true);
+  document.addEventListener("click", (e) => { const b = gear(e); if (b && !customElements.get("n1-settings")) { e.preventDefault(); load().then(() => customElements.get("n1-settings") && b.click()); } }, true);
   for (const type of ["pointerover", "focusin", "touchstart"]) document.addEventListener(type, (e) => { if (gear(e)) load(); }, { capture: true, passive: true });
   const later = () => (window.requestIdleCallback ? requestIdleCallback(() => document.querySelector("n1-settings") && load(), { timeout: 8000 }) : setTimeout(() => document.querySelector("n1-settings") && load(), 4000));
   if (document.readyState === "complete") later(); else addEventListener("load", later, { once: true });

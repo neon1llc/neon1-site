@@ -116,7 +116,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Fixed
--- In Matrix, the logo stays readable while the bar turns between dark and white, on scrolling and on a mode change.
+-- Offline, or if the Settings code can't load, pressing the gear no longer repeats without end.
+- In Matrix, the logo stays readable while the bar turns between dark and white, on scrolling and on a mode change.
 - In Settings, Matrix's light preview no longer glows.
  The Matrix landing stays dark in light mode: the bar, mode switch, menu button, pills, rain controls, and Neo's panel no longer take the light colors there. The logo and Neo's button are Matrix green without glow in light and glowing in dark, and on a mode change their glow only fades, with no blink, in Safari too. The visit-counting card is dark there as well.
 - The line under the bug report and feedback forms names Edge and Opera on a computer. It called both Chrome.
