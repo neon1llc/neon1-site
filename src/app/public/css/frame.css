@@ -159,9 +159,9 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* Skip link: hidden above the bar until it gets keyboard focus */
-.skip { position: fixed; left: 12px; top: calc(-1 * var(--chrome-h, 64px)); z-index: 30; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-xs);
+.skip { position: fixed; left: 12px; top: 12px; transform: translateY(-300%); z-index: 30; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-xs);
   font: 500 var(--fs-ui) var(--mono); color: var(--void); background: var(--neon); text-decoration: none; }
-.skip:focus { top: 12px; }
+.skip:focus { transform: none; }
 
 /* ---- Buttons: one system, 44px tall with small corners (primary, ghost, and the round chip) ---- */
 .btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-5); border: 1px solid var(--glow); border-radius: var(--r-xs);
@@ -284,7 +284,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
  * the rain's green (whatever the light/dark mode, since the menu sits over the rain), Sentinel its own surface; every card has a vertical
  * gradient, lit at the top (--card-top to --card-bottom), and the deep shadow (--lift-deep) under it */
 :root { --menu-ease: var(--ease-open); --menu-t: .4s; --menu-t-out: .25s; --menu-step: 45ms; --menu-step-out: 20ms; --menu-open: 800ms; --menu-close: 440ms; --menu-rm: 120ms; --menu-scrim: .25s; --menu-scrim-out: .25s; --menu-scrim-delay: 0s; }
-.menu::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgb(var(--page-rgb) / .94); }
+.menu::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgb(var(--page-rgb) / 1); }
 .menu ul { list-style: none; margin: 0 0 auto auto; padding: 0; display: grid; gap: var(--sp-2); inline-size: min(440px, 100%); }
 .menu li { transform-origin: top right; background: linear-gradient(to bottom, var(--card-top), var(--card-bottom)); border: 1px solid rgb(var(--brand-rgb) / .28); border-radius: var(--r-md); box-shadow: var(--lift-deep); }
 .menu li:has(> a:is(:hover, :focus-visible)) { border-color: var(--brand); }

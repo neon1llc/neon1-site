@@ -29,6 +29,7 @@ const WHERE = [
   ["1neon", "1NEON"],
   ["demo", "1NEON demo"],
   ["walkthrough", "1NEON live walkthrough"],
+  ["bright", "bright"],
   ["neo", "Neo chat"],
   ["kc", "Knowledge Center"],
   ["blog", "Blog"],

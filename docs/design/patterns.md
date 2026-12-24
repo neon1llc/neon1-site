@@ -12,7 +12,7 @@ Use these words in reviews, issues, and docs so a note points at one thing:
 - **Card**: a bordered box of content in a section.
 - **Card head**: a card's title, and its one line of description when it has one, over the card's rule.
 - **Card group**: a labeled group inside one card, such as Overdue in Coming up, or Passkey in Two-step verification.
-- **Chat window**: Neo's window on every surface. With more than one conversation its head is one neon1 mark, then the names as tabs (Neo, Trin, Chat); only the selected name is underlined, and the launcher is the mark alone.
+- **Chat window**: Neo's window on every surface. With more than one conversation its head is one neon1 mark, then the names as tabs (Neo, Project, Chat; Project only inside a 1NEON organization); only the selected name is underlined, and the launcher is the mark alone.
 
 ## Placement first
 

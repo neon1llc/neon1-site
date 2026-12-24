@@ -95,7 +95,7 @@ for (const p of PATHS) for (const id of p.ids) if (!corpus.byId.has(id)) {
 function pathsSection() {
   return `    <section class="kc-paths" aria-labelledby="kc-paths-h">
       <div class="kc-shelf-head">
-        <h2 id="kc-paths-h">Start here<span class="kc-n"> ${new Set(PATHS.flatMap((p) => p.ids)).size}</span></h2>
+        <h2 id="kc-paths-h">Start here<span class="kc-n" aria-hidden="true"> ${new Set(PATHS.flatMap((p) => p.ids)).size}</span></h2>
         <div class="kc-shelf-desc"><p>Four ways in, by need.</p></div>
       </div>
       <ul class="kc-path-list">
@@ -133,9 +133,9 @@ function shelfDocs(s) {
   return { lead, rest, other, dev }
 }
 const groupCount = (g) => new Set(g.shelves.flatMap((s) => Object.values(shelfDocs(s)).flat().map((d) => d.id))).size
-const countMark = (g) => `<span class="kc-n"> ${groupCount(g)}</span>`
+const countMark = (g) => `<span class="kc-n" aria-hidden="true"> ${groupCount(g)}</span>`
 const shelfCount = (s) => new Set(Object.values(shelfDocs(s)).flat().map((d) => d.id)).size
-const shelfMark = (s) => `<span class="kc-n"> ${shelfCount(s)}</span>`
+const shelfMark = (s) => `<span class="kc-n" aria-hidden="true"> ${shelfCount(s)}</span>`
 
 // On a phone a long shelf shows its first three cards and this button for the rest (js/knowledge-groups.js
 // reveals it and opens the shelf); without scripts every card shows and the button stays hidden
