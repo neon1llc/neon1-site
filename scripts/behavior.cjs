@@ -2619,6 +2619,51 @@ check("browser", "home: the logo and Neo's button fade their glow on a mode chan
   } finally { await context.close(); }
 });
 
+// Pradeep, 2026-12-24: below the landing the logo is readable at every frame, while scrolling either way and through a mode change
+check("browser", "home: in Matrix the logo stays readable as the bar changes, scrolling and switching mode", async () => {
+  for (const viewport of [{ width: 390, height: 700 }, { width: 1280, height: 700 }]) {
+    const { page, context, errors } = await open({ viewport, reducedMotion: "no-preference", init: () => { localStorage.setItem("neon1.style", "matrix"); if (!sessionStorage.n1) { sessionStorage.n1 = 1; localStorage.setItem("neon1.mode", "light"); } } });
+    try {
+      await page.waitForSelector(".rainctl.on", { state: "attached" });
+      await page.waitForTimeout(1200);
+      const faint = await page.evaluate(async () => {
+        const bar = document.querySelector(".n1-bar"), logo = bar.querySelector(".n1-logo");
+        const lum = (c) => c.slice(0, 3).map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const bad = [], frame = () => new Promise(requestAnimationFrame);
+        // Over the rain the bar is clear glass on the dark page; below it, its own ground
+        const look = (at) => {
+          if (document.documentElement.hasAttribute("data-rain-screen")) return;
+          const [a, b] = [getComputedStyle(logo).color, getComputedStyle(bar).backgroundColor].map((s) => lum(s.match(/[\d.]+/g).map(Number)));
+          const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          if (ratio < 3 && bad.length < 5) bad.push({ at, ratio: +ratio.toFixed(2) });
+        };
+        const top = document.querySelector(".view").getBoundingClientRect().top + scrollY;
+        for (const step of [4, 90]) for (const [from, to] of [[top - 200, top + 200], [top + 200, top - 200]]) {
+          const sign = Math.sign(to - from);
+          for (let y = from; sign * (to - y) >= 0; y += sign * step) { scrollTo(0, y); await frame(); look(`scroll ${sign} by ${step}`); }
+        }
+        scrollTo(0, top + 200);
+        await new Promise((r) => setTimeout(r, 500));
+        for (const turn of ["dark", "light"]) {
+          document.querySelector(".theme-sw").click();
+          const end = performance.now() + 2600;
+          while (performance.now() < end) {
+            await frame(); look(`turning ${turn}`);
+            // Inside a dawn the old bar's picture must not show under the new logo
+            if (document.documentElement.classList.contains("dawn-vt") && document.getAnimations().length) {
+              const old = getComputedStyle(document.documentElement, "::view-transition-old(n1-bar)").opacity;
+              if (old !== "0" && bad.length < 5) bad.push({ at: "dawn", old });
+            }
+          }
+        }
+        return bad;
+      });
+      expect(!faint.length, "the logo was faint on the bar", faint);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
 // A theme is only a palette: every theme and mode leaves the layout where it is. Each page is opened under all six themes in light and dark; the boxes of its landmarks
 // must match the first theme's to the pixel (the landing's rain page and the open menu excepted), nothing may scroll sideways, and nothing may throw
 check("browser", "themes: every theme and mode lays the pages out in the same boxes, with no sideways scroll and no errors (item 28)", async () => {
