@@ -6,7 +6,7 @@
  * Without this the browser's own light canvas showed through the rain's veil as a gray page, and the bar's links stood in a plain list. */
 
 /* The landing in Matrix is the rain's black in both modes, until its body has its own ground (body.woke) */
-:where(:root[data-pace="index"][data-effects="matrix"]:not(:has(body.woke))) { background: #0D0208; color-scheme: dark; }
+:root[data-pace="index"][data-effects="matrix"]:not(:has(body.woke)) { background: #0D0208; color-scheme: dark; }
 
 /* The bar: fixed, 64px, the logo at the left on the content's line (shared/neon1.css), and nothing else until css/frame.css lays out its links, switches, and menu button.
  * :where() keeps the hiding at no specificity, so any rule frame.css gives those items wins */
