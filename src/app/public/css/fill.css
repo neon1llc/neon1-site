@@ -339,6 +339,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
   .kc-dock:not(.is-writing) { visibility: hidden; }
   /* Between it and the keyboard an iPhone floats its own bar: the toolbar's ground goes on under it */
   .kc-dock.is-lifted::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 100vh; background: var(--paper); }
+  .kc-dock.is-away { visibility: hidden; }
   .kc-tools {
     flex-wrap: nowrap;
     padding: var(--sp-1) max(var(--sp-2), env(safe-area-inset-right)) max(var(--sp-1), env(safe-area-inset-bottom)) max(var(--sp-2), env(safe-area-inset-left));

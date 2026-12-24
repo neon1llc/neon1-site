@@ -15,7 +15,10 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
   const hold = document.createElement("div");
   hold.className = "kc-hold";
   const root = document.documentElement, vv = window.visualViewport;
-  let on = false, size = 1, box = null, pinch = null, tween = 0;
+  let on = false, size = 1, box = null, pinch = null, tween = 0, away = 0;
+  // Whether the view is well short of the window, as a keyboard leaves it
+  const short = () => !!vv && root.clientHeight - vv.height * vv.scale > 120;
+  const land = () => { clearTimeout(away); dock.classList.remove("is-away"); };
 
   // The room the document takes at this size. A transform takes none, so margins make up the difference
   const room = () => {
@@ -66,6 +69,13 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
     root.classList.remove("kc-staged");
     hold.remove();
     change();
+    // An iPhone whose keyboard is still going down draws what is fixed to the screen away from its place once the page
+    // scrolls, so the toolbar comes back when the keyboard has gone
+    if (short()) {
+      dock.classList.add("is-away");
+      clearTimeout(away);
+      away = setTimeout(land, 700);
+    }
     if (at) scrollBy({ top: s.getBoundingClientRect().top + at.y * (s.getBoundingClientRect().height / s.offsetHeight) - y, behavior: "instant" });
   };
 
@@ -160,7 +170,8 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
   let was = "";
   // (quiet: nothing to bring into view, since the point pressed is held where it was)
   const place = (quiet = false) => {
-    const k = vv?.scale ?? 1, keys = !!vv && writes() && root.clientHeight - vv.height * k > 120, lifted = keys || k > 1.02;
+    const k = vv?.scale ?? 1, keys = writes() && short(), lifted = keys || k > 1.02;
+    if (on || !short()) land();
     dock.classList.toggle("is-lifted", keys);
     if (lifted) {
       dock.style.top = "0";
