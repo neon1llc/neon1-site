@@ -2832,6 +2832,39 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) chec
   } finally { await context.close(); }
 });
 
+// What is written never gets cut off, and the download is the pages on the screen: a long paragraph goes on on the next page, a cell and a
+// blank in a sentence take more lines, and a list picked in an empty cell is in that cell
+if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) check("browser", "long writing in a form is never cut off, and it prints on the same pages as the screen shows", async () => {
+  const { page, context, errors } = await open({}, "/knowledge/forms/discovery/");
+  const words = "Copied by hand from the shared mailbox every morning by two people who also answer the phone. ";
+  try {
+    await page.waitForSelector(".kc-sheet[data-ready] .kc-editing", { timeout: 15000 });
+    await page.locator(".kc-sheet .f-answer").nth(3).click();
+    await page.keyboard.insertText(words.repeat(40));
+    const cells = page.locator(".kc-sheet td.write");
+    await cells.nth(0).click();
+    await page.keyboard.insertText(words);
+    await cells.nth(2).click();
+    await page.locator('.kc-tool[title="Connected steps"]').click();
+    await page.keyboard.type("First");
+    await page.waitForTimeout(900);
+    const state = () => page.evaluate(() => {
+      const box = (el) => el.getBoundingClientRect(), sheet = document.querySelector(".kc-sheet"), k = box(sheet).width / sheet.offsetWidth;
+      const r = document.createRange(), margins = [...sheet.querySelectorAll(".sheet-margin")].map(box);
+      r.selectNodeContents(sheet.querySelectorAll(".f-answer")[3]);
+      const hidden = [...r.getClientRects()].filter((t) => t.width > 40 * k && t.height < 30 * k && margins.some((m) => t.top + t.height / 2 > m.top && t.top + t.height / 2 < m.bottom)).length;
+      const cell = sheet.querySelector("td.write");
+      return { pages: sheet.querySelectorAll(".sheet-page").length, gaps: sheet.querySelectorAll(".kc-gap").length, hidden, tall: cell.offsetHeight, steps: cell.closest("table").querySelector("td.write > ol.steps")?.textContent };
+    });
+    const screen = await state();
+    expect(screen.gaps > 0 && screen.hidden === 0, "a long paragraph is not cut between its pages", screen);
+    expect(screen.tall > 40 && screen.steps === "First", "a cell cuts its writing off, or its list is not in it", screen);
+    await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
+    const paper = await state();
+    expect(paper.pages === screen.pages && !errors.length, "the download has other pages than the screen", { screen, paper, errors });
+  } finally { await context.close(); }
+});
+
 // A phone shows a form's PDF pages, not a layout of its own. A press zooms them to print size with the cursor in view, the toolbar
 // goes back to the whole page, and one column stays a choice. A window's resize that leaves the frame as wide, as an iPhone's
 // pinch sends, lays nothing out again (js/fill.js)
@@ -2904,7 +2937,7 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
     const styles = { "Bulleted list": "ul:not([data-type])", "Numbered list": "ol:not(.steps)", "Connected steps": "ol.steps", Checklist: "ul[data-type=taskList]" };
     try {
       await ready(page);
-      for (const place of [".kc-editing > p", "ol.steps > li p", ".kc-editing ul:not([data-type]) > li p", ".callout p", ".sign .f-answer p"]) for (const [name, sel] of Object.entries(styles)) {
+      for (const place of [".kc-editing > p", "ol.steps > li p", ".kc-editing ul:not([data-type]) > li p", ".callout p:not(.callout-title)", ".sign .f-answer p"]) for (const [name, sel] of Object.entries(styles)) {
         await page.evaluate((q) => {
           const el = [...document.querySelectorAll(q)].find((e) => e.textContent.trim() || e.closest(".f-answer")), r = document.createRange();
           r.selectNodeContents(el); r.collapse(true);

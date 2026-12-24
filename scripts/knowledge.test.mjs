@@ -420,6 +420,12 @@ test("a draft from an earlier edition gives its answers to the document as it is
   // A draft from before answers held paragraphs reads the same
   const before = doc({ type: "field", content: [{ type: "fieldLabel", content: text("Project") }, { type: "fieldAnswer", content: text("Clinic intake") }] }, { type: "field", content: [{ type: "fieldLabel", content: text("Approver") }, { type: "fieldAnswer" }] })
   assert.deepEqual(upgrade(before), old)
+  // What was written in a cell's box, from before a cell held text, moves into the cell as it is now
+  const cell = (inner, attrs) => ({ type: "tableCell", ...(attrs ? { attrs } : {}), content: [{ type: "paragraph", ...(inner ? { content: inner } : {}) }] })
+  const table = (kid) => doc({ type: "table", content: [{ type: "tableRow", content: [cell(text("Check")), cell(text("Seen"))] }, { type: "tableRow", content: [cell(text("Main task")), kid] }] })
+  const boxed = upgrade(table(cell([{ type: "blank", attrs: { value: "Works", line: true } }])))
+  assert.deepEqual(boxed, table(cell(text("Works"), { class: "write" })))
+  assert.equal(carry(boxed, table(cell(null, { class: "write" })), true).doc.content[0].content[1].content[1].content[0].content[0].text, "Works")
   // Two documents that differ only in answers have the same bones
   assert.equal(bones(old), bones(doc(field("Project", ""), field("Approver", "Dana"))))
   assert.notEqual(bones(old), bones(now))

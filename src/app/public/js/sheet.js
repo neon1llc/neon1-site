@@ -9,8 +9,9 @@
 // who would rather have the document as one column of large text can switch to it (css/fill.css .kc-flow); it is
 // still cut into the same pages when it's printed.
 //
-// Pages fall between blocks, never through one: a block that would cross the foot of a page moves to the next, and a
-// heading or an introducing sentence moves with the block after it. A table that runs on repeats its column names. How
+// Pages fall between blocks, not through one: a block that would cross the foot of a page moves to the next, and a
+// heading or an introducing sentence moves with the block after it. Only a paragraph too long for a page is cut, between
+// two of its lines. A table that runs on repeats its column names. How
 // a block moves is the caller's: js/fill.js moves the editor's blocks through its decorations, everything else gets a
 // class and a CSS variable here.
 
@@ -26,78 +27,142 @@ const leads = (el) => /^H[1-4]$/.test(el.tagName) || el.matches("p.sign-party, p
 // A table's row of column names, or null
 const headRow = (tr) => { const first = tr.closest("table").rows[0]; return first !== tr && [...first.cells].every((c) => c.tagName === "TH") ? first : null; };
 
-// The space above a block that starts a new page
-const pushOf = (el) => (el.classList.contains("kc-push") ? parseFloat(el.style.getPropertyValue("--push")) || 0 : 0);
+// What sits side by side, and how a block's own blocks are drawn
+const BESIDE = ".fields, .sign-blocks, tr";
+const BLOCK = /^(block|flex|grid|table|list-item)/;
 
+// The blocks of a sheet in reading order: { els } to keep whole, { el, lines } a paragraph to cut between its lines, or
+// { cols } blocks side by side, each with units of its own (a row of fields or cells taller than a page's worth).
 // (An editor table's column widths, colgroup, measure as tall as the table, so they are no block of their own)
 function units(root, out = []) {
+  const rows = [], beside = root.matches(BESIDE);
   for (const el of root.children) {
-    if (el.matches(".sheet-pages, .ProseMirror-gapcursor, .ProseMirror-trailingBreak, colgroup, script, style, template") || !el.getClientRects().length) continue;
-    // (less its own push, or a short block pushed far would count as tall and be cut up)
-    if (el.matches(WHOLE) && el.offsetHeight - pushOf(el) <= BODY * 0.85) out.push(el);
-    else if (el.children.length) units(el, out);
-    else out.push(el);
+    if (el.matches(".sheet-pages, .sheet-margins, .kc-gap, .ProseMirror-gapcursor, .ProseMirror-trailingBreak, colgroup, script, style, template") || !el.getClientRects().length) continue;
+    const last = rows.at(-1);
+    if (beside && last && Math.abs(last[0].getBoundingClientRect().top - el.getBoundingClientRect().top) < 1) last.push(el);
+    else rows.push([el]);
+  }
+  for (const els of rows) {
+    const [el] = els, h = el.offsetHeight, fits = h <= BODY * 0.85;
+    if (els.length > 1) out.push(fits && root.tagName !== "TR" ? { els } : { el, cols: els.map((e) => units(e)) });
+    else if (fits && el.matches(`${WHOLE}, .f`)) out.push({ els });
+    else if ([...el.children].some((k) => !k.matches(".kc-gap") && BLOCK.test(getComputedStyle(k).display))) units(el, out);
+    else out.push(!fits && el.textContent.trim() ? { el, lines: true } : { els });
   }
   return out;
 }
 
-// Every block with its place as it would be with no pushes at all: its place now, less the pushes at or before it (a push
-// is a transparent top border, so it moves the block's content and everything after, not its own top). Read once from
-// the page, since each read after a change makes the browser lay the page out again; everything after is sums
+// Each unit with its place on the sheet as it is with nothing moved (css/fill.css .kc-measure takes every push and gap
+// away while this reads), so what was done before never changes what is done now: the pages on the screen, the ones
+// printed, and the ones after a reload are cut from the same numbers
 function measure(sheet) {
   const box = sheet.getBoundingClientRect(), scale = box.width / sheet.offsetWidth || 1;
-  let applied = 0;
-  return units(sheet).map((el) => {
-    const own = pushOf(el);
-    const r = el.getBoundingClientRect(), row = el.tagName === "TR" ? headRow(el) : null;
-    const u = { el, top: (r.top - box.top) / scale - applied, h: r.height / scale - own, head: row ? row.getBoundingClientRect().height / scale - pushOf(row) : 0, rank: /^H[23]$/.test(el.tagName) ? el.tagName : "", leads: leads(el) };
-    applied += own;
-    return u;
+  const read = (list) => list.map((u) => {
+    const el = u.el ?? u.els[0], r = el.getBoundingClientRect(), row = el.tagName === "TR" ? headRow(el) : null;
+    const out = { ...u, el, top: (r.top - box.top) / scale, h: r.height / scale, head: row ? row.getBoundingClientRect().height / scale : 0, rank: /^H[23]$/.test(el.tagName) ? el.tagName : "", leads: !u.cols && leads(el) };
+    if (u.lines) out.lines = lineTops(el).map((y) => (y - box.top) / scale);
+    if (u.cols) out.cols = u.cols.map(read);
+    return out;
   });
+  return read(units(sheet));
 }
 
-// The pushes in place now, read from the page itself, since the editor redraws its blocks
-const current = (sheet) => new Map([...sheet.querySelectorAll(".kc-push")].map((el) => [el, pushOf(el)]));
+// Where each line of a paragraph starts, on the screen
+function lineTops(el) {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const k = el.getBoundingClientRect().height / el.offsetHeight || 1, lh = parseFloat(getComputedStyle(el).lineHeight) * k, tops = [];
+  for (const r of range.getClientRects()) {
+    if (!r.height) continue;
+    const top = (r.top + r.bottom - lh) / 2;
+    if (!tops.length || top > tops.at(-1) + lh / 2) tops.push(top);
+  }
+  return tops;
+}
+// The place in a paragraph's text where its line n starts, as { node, offset }: the first letter on that line
+export function lineStart(el, n) {
+  const y = lineTops(el)[n], range = document.createRange(), walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const under = (node, at) => {
+    range.setStart(node, at);
+    range.setEnd(node, at + 1);
+    const r = [...range.getClientRects()].at(-1);
+    return !!r && (r.top + r.bottom) / 2 > y;
+  };
+  while (walk.nextNode()) {
+    const node = walk.currentNode;
+    if (!node.data || !under(node, node.data.length - 1)) continue;
+    let lo = 0, hi = node.data.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (under(node, mid)) hi = mid; else lo = mid + 1; }
+    return { node, offset: lo };
+  }
+  return null;
+}
 
-// The pushes that keep every block off a page boundary: a Map of element to { px, head, page }, head being the
-// room for the column names repeated above a row and page the page it starts
+// What keeps every block off a page boundary. pushes: a Map of element to { px, head, page }, head being the room for
+// the column names repeated above a row and page the page it starts. gaps: the paragraphs cut between lines, each
+// { el, line, px, paper }, px the space put before that line and paper what of it is on the next page when printed
 function plan(natural, gap, skip = new Set()) {
   const pitch = PAGE.h + gap;
-  const pushes = new Map();
-  const sections = [];
-  let shift = 0;
-  for (let i = 0; i < natural.length; i++) {
-    const u = natural[i];
-    const y = u.top + shift;
-    const page = Math.floor(y / pitch);
-    const end = page * pitch + PAGE.h - PAGE.bottom;
-    const atTop = y <= page * pitch + PAGE.top + u.head + 1;
-    // A section (a heading and what follows, to the next heading of its rank) that fits on a page starts a new one
-    // rather than split, when that leaves at most a third of a page empty: an acceptance stays with its signatures
-    if (u.rank && !atTop) {
-      const next = natural.findIndex((n, k) => k > i && n.rank && n.rank <= u.rank);
-      const last = natural[(next < 0 ? natural.length : next) - 1];
-      const size = last.top + last.h - u.top;
-      if (!skip.has(u.el) && y + size > end + 0.5 && size <= BODY && end - y <= BODY / (u.rank === "H2" ? 3 : 4)) {
-        const px = (page + 1) * pitch + PAGE.top - y;
-        pushes.set(u.el, { px, head: 0, page: page + 1 });
-        sections.push(u.el);
-        shift += px;
+  const pushes = new Map(), gaps = [], sections = [];
+  // Places units one under another, moved down by shift so far, and returns the shift after the last
+  const run = (list, shift) => {
+    for (let i = 0; i < list.length; i++) {
+      const u = list[i];
+      const y = u.top + shift;
+      const page = Math.floor(y / pitch);
+      const end = page * pitch + PAGE.h - PAGE.bottom;
+      const atTop = y <= page * pitch + PAGE.top + u.head + 1;
+      // A section (a heading and what follows, to the next heading of its rank) that fits on a page starts a new one
+      // rather than split, when that leaves at most a third of a page empty: an acceptance stays with its signatures
+      if (u.rank && !atTop) {
+        const next = list.findIndex((n, k) => k > i && n.rank && n.rank <= u.rank);
+        const last = list[(next < 0 ? list.length : next) - 1];
+        const size = last.top + last.h - u.top;
+        if (!skip.has(u.el) && y + size > end + 0.5 && size <= BODY && end - y <= BODY / (u.rank === "H2" ? 3 : 4)) {
+          const px = (page + 1) * pitch + PAGE.top - y;
+          pushes.set(u.el, { px, head: 0, page: page + 1 });
+          sections.push(u.el);
+          shift += px;
+          continue;
+        }
+      }
+      if (y + u.h <= end + 0.5) continue;
+      if (u.cols) {
+        // Each column is cut on its own, and the row ends where the longest of them does
+        const foot = (c) => (c.length ? c.at(-1).top + c.at(-1).h : u.top), from = shift;
+        shift = Math.max(...u.cols.map((c) => foot(c) + run(c, from))) - Math.max(...u.cols.map(foot));
         continue;
       }
+      if (u.lines) {
+        const lh = u.lines[1] - u.lines[0] || u.h, ruled = u.el.closest(".f-answer");
+        for (let n = 0; n < u.lines.length; n++) {
+          const at = u.lines[n] + shift, on = Math.floor(at / pitch);
+          if (at + lh <= on * pitch + PAGE.h - PAGE.bottom + 0.5) continue;
+          let px = (on + 1) * pitch + PAGE.top - at;
+          // An answer's drawn lines go on in step, so the writing stays on them
+          if (ruled && n) px = Math.ceil(px / lh - 0.01) * lh;
+          if (n) gaps.push({ el: u.el, line: n, px, paper: px - ((on + 1) * pitch - at) });
+          else pushes.set(u.el, { px, head: 0, page: on + 1 });
+          shift += px;
+        }
+        continue;
+      }
+      if (u.h > BODY || atTop) continue;
+      // Move the leading heading or sentence too, when it sits on the same page just above
+      let first = i;
+      while (first > 0 && list[first - 1].leads && !pushes.has(list[first - 1].el) && Math.floor((list[first - 1].top + shift) / pitch) === page && list[first - 1].top + shift > page * pitch + PAGE.top + 1) first--;
+      const { els, el, top, head } = list[first];
+      const px = (page + 1) * pitch + PAGE.top + head - (top + shift);
+      const push = { px, head, page: page + 1 };
+      for (const e of els ?? [el]) pushes.set(e, push);
+      shift += px;
     }
-    if (y + u.h <= end + 0.5 || u.h > BODY || atTop) continue;
-    // Move the leading heading or sentence too, when it sits on the same page just above
-    let first = i;
-    while (first > 0 && natural[first - 1].leads && !pushes.has(natural[first - 1].el) && Math.floor((natural[first - 1].top + shift) / pitch) === page && natural[first - 1].top + shift > page * pitch + PAGE.top + 1) first--;
-    const { el, top, head } = natural[first];
-    const px = (page + 1) * pitch + PAGE.top + head - (top + shift);
-    pushes.set(el, { px, head, page: page + 1 });
-    shift += px;
-  }
+    return shift;
+  };
+  const shift = run(natural, 0);
   const bottom = natural.length ? natural.at(-1).top + natural.at(-1).h + shift : 0;
   const pages = Math.max(1, Math.ceil((bottom + PAGE.bottom) / pitch));
-  return { pushes, pages, sections, last: (bottom - (pages - 1) * pitch - PAGE.top) / BODY };
+  return { pushes, gaps, pages, sections, last: (bottom - (pages - 1) * pitch - PAGE.top) / BODY };
 }
 
 // The last-page guard the other PDFs have too (scripts/doc-page.mjs paginate): a last page under a quarter full undoes
@@ -142,36 +207,48 @@ function snugged(sheet, gap) {
 // Where a sheet laid out at the printed size breaks: the blocks that start each new page (scripts/knowledge-pdf.mjs)
 export const breaks = (sheet) => [...snugged(sheet, 0).pushes.keys()];
 
-// The pages behind the text: a white Letter page each, with the running footer on its foot
+// The pages: a white Letter page each behind the text, and over it the margins at its head and at its foot, with the
+// running footer
 function drawPages(sheet, count, gap) {
-  let layer = sheet.querySelector(":scope > .sheet-pages");
-  if (!layer) {
-    layer = document.createElement("div");
-    layer.className = "sheet-pages";
-    layer.setAttribute("aria-hidden", "true");
-    sheet.prepend(layer);
-  }
+  const layer = (name) => {
+    let el = sheet.querySelector(`:scope > .${name}`);
+    if (!el) {
+      el = document.createElement("div");
+      el.className = name;
+      el.setAttribute("aria-hidden", "true");
+      sheet.prepend(el);
+    }
+    return el;
+  };
+  const margins = layer("sheet-margins"), pages = layer("sheet-pages");
   const { footKind, footDoc, footEdition, initials } = sheet.dataset;
-  while (layer.children.length > count) layer.lastChild.remove();
-  while (layer.children.length < count) {
-    const page = document.createElement("div");
+  while (pages.children.length > count) { pages.lastChild.remove(); margins.lastChild.remove(); }
+  while (pages.children.length < count) {
+    const page = document.createElement("div"), edge = document.createElement("div");
     page.className = "sheet-page";
-    page.innerHTML = `<div class="sheet-foot"><span class="sheet-foot-doc"><span></span><span></span></span><b class="sheet-foot-slogan">1 is glad to be of service.</b><span class="sheet-foot-n"><span></span><span></span></span></div>`;
-    const [what, doc] = page.querySelectorAll(".sheet-foot-doc > span");
+    edge.className = "sheet-edge";
+    edge.innerHTML = `<div class="sheet-margin sheet-margin-top"></div><div class="sheet-margin sheet-margin-foot"><div class="sheet-foot"><span class="sheet-foot-doc"><span></span><span></span></span><b class="sheet-foot-slogan">1 is glad to be of service.</b><span class="sheet-foot-n"><span></span><span></span></span></div></div><div class="sheet-gap"></div>`;
+    const [what, doc] = edge.querySelectorAll(".sheet-foot-doc > span");
     if (footKind) what.textContent = footKind; else what.remove();
     doc.textContent = footDoc ?? "";
-    page.querySelector(".sheet-foot-n > span").textContent = footEdition ?? "";
+    edge.querySelector(".sheet-foot-n > span").textContent = footEdition ?? "";
     if (initials) {
-      page.querySelector(".sheet-foot-doc").insertAdjacentHTML("beforeend", `<span class="sheet-foot-initials"><b>Initials</b> <span></span> <em></em> neon1 <em></em></span>`);
-      page.querySelector(".sheet-foot-initials span").textContent = initials;
+      edge.querySelector(".sheet-foot-doc").insertAdjacentHTML("beforeend", `<span class="sheet-foot-initials"><b>Initials</b> <span></span> <em></em> neon1 <em></em></span>`);
+      edge.querySelector(".sheet-foot-initials span").textContent = initials;
     }
-    layer.append(page);
+    pages.append(page);
+    margins.append(edge);
   }
   // Every page says which of how many it is. Written only when it changes, so typing redraws nothing here
   const set = (el, prop, value) => { if (el[prop] !== value) el[prop] = value; };
-  [...layer.children].forEach((p, k) => {
-    set(p.querySelector(".sheet-foot-n > span:last-child"), "textContent", `${k + 1} / ${count}`);
-    set(p.style, "top", `${k * (PAGE.h + gap)}px`);
+  [...pages.children].forEach((p, k) => {
+    const y = k * (PAGE.h + gap), edge = margins.children[k], [head, foot, between] = edge.children;
+    set(edge.querySelector(".sheet-foot-n > span:last-child"), "textContent", `${k + 1} / ${count}`);
+    set(p.style, "top", `${y}px`);
+    set(head.style, "top", `${y}px`);
+    set(foot.style, "top", `${y + PAGE.h - PAGE.bottom}px`);
+    set(between.style, "top", `${y + PAGE.h + 1}px`);
+    set(between.style, "display", gap && k < count - 1 ? "" : "none");
   });
   set(sheet.style, "height", `${count * (PAGE.h + gap) - gap}px`);
 }
@@ -204,40 +281,95 @@ function drawHeads(sheet, pushes) {
   }
 }
 
-// The default move: a class and --push on each pushed element, which css/fill.css turns into space above it
-const moveByClass = (sheet) => (pushes) => {
+// The space between two lines of a paragraph that goes on on the next page
+export function gapLine(px, paper) {
+  const el = document.createElement("span");
+  el.className = "kc-gap";
+  el.contentEditable = "false";
+  el.style.setProperty("--gap-h", `${px}px`);
+  el.style.setProperty("--gap-paper", `${paper}px`);
+  return el;
+}
+
+// The default move, for a sheet nobody writes on: a class and its size on each moved block, which css/fill.css turns
+// into space above it, and a gap inside each cut paragraph. Says whether anything changed
+const moveByClass = (sheet) => (pushes, gaps, tall) => {
+  const now = JSON.stringify([[...pushes.values()], gaps.map(({ line, px }) => [line, px]), [...tall.values()]]);
+  if (sheet.dataset.moved === now) return false;
+  sheet.dataset.moved = now;
+  for (const el of sheet.querySelectorAll(".kc-gap")) { const p = el.parentNode; el.remove(); p.normalize(); }
   for (const el of sheet.querySelectorAll(".kc-push")) if (!pushes.has(el)) { el.classList.remove("kc-push"); el.style.removeProperty("--push"); el.style.removeProperty("--head"); }
   for (const [el, { px, head }] of pushes) { el.classList.add("kc-push"); el.style.setProperty("--push", `${px}px`); el.style.setProperty("--head", `${head}px`); }
+  for (const el of sheet.querySelectorAll(".kc-tall")) el.classList.remove("kc-tall");
+  for (const [el, px] of tall) { el.classList.add("kc-tall"); el.style.setProperty("--tall", `${px}px`); }
+  for (const { el, line, px, paper } of [...gaps].reverse()) {
+    const at = lineStart(el, line);
+    if (at) at.node.splitText(at.offset).before(gapLine(px, paper));
+  }
+  return true;
 };
 
 // A frame narrower than this is a phone's: its pages are too small to write on as they are
 export const PHONE = 600;
 
-// Lays a sheet out as pages, and says whether anything moved. move(pushes) applies the pushes (a Map of element to
-// { px, head }) and returns nothing. flow shows one column of large text instead of pages. quick keeps the snug setting as it is, for the frames while
+// How tall each sheet's writing was when it was last laid out
+const heights = new WeakMap();
+
+// Lays a sheet out as pages, and says whether anything moved. move(pushes, gaps, tall) puts the space in and says whether
+// that changed anything; it is asked while the sheet is drawn without any, so it can find a gap's place (lineStart).
+// flow shows one column of large text instead of pages. quick keeps the snug setting as it is, for the frames while
 // someone types: trying both settings lays the whole document out twice more
 export function paginate(sheet, { move, flow = false, quick = false, gap = sheet.closest(".kc-printing") ? 0 : GAP } = {}) {
   const apply = move ?? moveByClass(sheet);
   sheet.parentElement.classList.toggle("kc-flow", flow);
   if (flow) {
-    if (current(sheet).size) apply(new Map());
-    sheet.querySelector(":scope > .sheet-pages")?.remove();
+    apply(new Map(), [], new Map());
+    for (const el of sheet.querySelectorAll(":scope > :is(.sheet-pages, .sheet-margins)")) el.remove();
     sheet.style.removeProperty("height");
     sheet.classList.remove("snug");
     return true;
   }
-  let next = quick ? guarded(sheet, gap) : snugged(sheet, gap), moved = false;
-  // A second pass checks the first: a moved block's margins can fold differently, so it measures what was done
-  for (let pass = 0; pass < 3; pass++) {
-    const now = current(sheet);
-    drawPages(sheet, next.pages, gap);
-    if (next.pushes.size === now.size && [...next.pushes].every(([el, { px }]) => Math.abs((now.get(el) ?? -1) - px) < 0.5)) break;
-    apply(next.pushes);
-    moved = true;
-    next = guarded(sheet, gap);
+  // Writing that leaves the document as tall as it was moves nothing, which is nearly every key
+  const tall = () => [...sheet.children].reduce((sum, el) => sum + (el.matches(".sheet-pages, .sheet-margins") ? 0 : el.offsetHeight), 0);
+  if (quick && heights.get(sheet) === tall()) return false;
+  sheet.classList.add("kc-measure");
+  const next = quick ? guarded(sheet, gap) : snugged(sheet, gap);
+  const moved = apply(next.pushes, next.gaps, new Map());
+  sheet.classList.remove("kc-measure");
+  drawPages(sheet, next.pages, gap);
+  if (moved) settle(sheet, next, gap, apply);
+  // A printer lays a row of fields out before it cuts what's in it, and would print what follows over the rest; so on
+  // paper each one that is cut is given the height it has here
+  if (!gap) {
+    const tall = new Map();
+    for (const { el } of [...next.gaps, ...[...next.pushes.keys()].map((el) => ({ el }))]) for (let up = el.parentElement; up && up !== sheet; up = up.parentElement) if (up.matches(".fields, .sign-blocks, .sign, .f, .f-answer")) tall.set(up, up.offsetHeight);
+    if (tall.size) { sheet.classList.add("kc-measure"); apply(next.pushes, next.gaps, tall); sheet.classList.remove("kc-measure"); }
   }
   drawHeads(sheet, next.pushes);
+  heights.set(sheet, tall());
   return moved;
+}
+
+// A moved block's margins can fold differently from where it was measured, so where each landed is checked against the
+// top of its page and the difference made up
+function settle(sheet, { pushes, gaps }, gap, apply) {
+  const box = sheet.getBoundingClientRect(), k = box.width / sheet.offsetWidth || 1;
+  const seen = new Set();
+  let made = 0, off = false;
+  for (const [el, p] of pushes) {
+    // (blocks side by side share one push)
+    if (seen.has(p)) continue;
+    seen.add(p);
+    const miss = p.page * (PAGE.h + gap) + PAGE.top + p.head - ((el.getBoundingClientRect().top - box.top) / k + p.px) - made;
+    if (Math.abs(miss) < 0.5 || Math.abs(miss) > PAGE.top || p.px + miss < 0) continue;
+    p.px += miss;
+    made += miss;
+    off = true;
+  }
+  if (!off) return;
+  sheet.classList.add("kc-measure");
+  apply(pushes, gaps, new Map());
+  sheet.classList.remove("kc-measure");
 }
 
 // Fits the sheet to its frame's width, never larger than print size, or to the scale asked for

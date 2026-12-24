@@ -29,6 +29,14 @@ export function fromPage(root) {
     out.dataset.kind = [...f.classList].filter((c) => c !== "f").join(" ");
     f.replaceWith(out);
   }
+  // A blank that is all of its cell, item, or paragraph is a place to write, not a box in a sentence: ordinary text that
+  // wraps, grows, and takes a list. (js/sheet.js and css/fill.css draw it as the printed line)
+  for (const b of doc.querySelectorAll(".blank-line")) {
+    const cell = b.closest("td"), box = b.parentElement;
+    if (cell) { cell.className = "write"; cell.innerHTML = "<p></p>"; }
+    else if (box.matches("p")) { box.className = "line"; b.remove(); }
+    else b.replaceWith(make("p", { className: "line" }));
+  }
   for (const ul of doc.querySelectorAll("ul")) {
     if (!ul.querySelector(":scope > li.task")) continue;
     ul.dataset.type = "taskList";
@@ -37,7 +45,7 @@ export function fromPage(root) {
       const box = label.querySelector("input[type=checkbox]");
       const checked = !!box?.hasAttribute("checked");
       box?.remove();
-      const item = make("li", { innerHTML: `<p>${label.innerHTML.trim()}</p>` });
+      const item = make("li", { innerHTML: label.querySelector("p.line") ? '<p class="line"></p>' : `<p>${label.innerHTML.trim()}</p>` });
       item.dataset.type = "taskItem";
       item.dataset.checked = String(checked);
       li.replaceWith(item);
@@ -49,14 +57,22 @@ export function fromPage(root) {
 // ---- A draft against the document it was written on ----
 const textOf = (n) => n.text ?? (n.content ?? []).map(textOf).join("");
 const EMPTY = () => [{ type: "paragraph" }];
+const isPlace = (n) => ["write", "line"].includes(n?.attrs?.class);
+// A block's words as a name for what's beside it; what someone wrote in a place is never one
+const nameOf = (n) => (isPlace(n) ? "" : textOf(n));
 const isEmpty = (nodes) => !(nodes ?? []).some((n) => textOf(n).trim() || (n.content ?? []).length);
 
 // An answer holds paragraphs and lists. In a draft from before it could take lists its text sat in it directly, so it
-// goes into a paragraph here
+// goes into a paragraph here. A blank that was all of its cell or paragraph was a box, and its words become text
 export function upgrade(doc) {
   const walk = (n) => {
     if (n.type === "fieldAnswer" && (n.content ?? []).every((k) => ["text", "hardBreak", "blank", "check"].includes(k.type))) n.content = [{ type: "paragraph", ...(n.content?.length ? { content: n.content } : {}) }];
-    else (n.content ?? []).forEach(walk);
+    const lone = n.type === "tableCell" && n.content?.length === 1 ? n.content[0] : n, blank = lone.type === "paragraph" && lone.content?.length === 1 && lone.content[0].type === "blank" ? lone.content[0] : null;
+    if (blank) {
+      n.attrs = { ...n.attrs, class: n === lone ? "line" : "write" };
+      if (blank.attrs?.value) lone.content = [{ type: "text", text: blank.attrs.value }];
+      else delete lone.content;
+    } else (n.content ?? []).forEach(walk);
   };
   if (doc) walk(doc);
   return doc;
@@ -79,17 +95,21 @@ function places(doc) {
     if (n.type === "sign") party = textOf(kids[0] ?? {});
     if (n.type === "field") {
       const [label, answer] = kids;
-      if (answer) add(`${party} ${textOf(label ?? {})}`, { filled: !isEmpty(answer.content), get: () => answer.content, set: (v) => { answer.content = v; } });
-    } else if (n.type === "taskItem") add(`task ${textOf(kids[0] ?? {})}`, { filled: !!n.attrs?.checked, get: () => n.attrs?.checked, set: (v) => { n.attrs = { ...n.attrs, checked: v }; } });
-    else if (n.type === "blank") add(`blank ${cell} ${around}`, { filled: !!n.attrs?.value?.trim(), get: () => n.attrs?.value, set: (v) => { n.attrs = { ...n.attrs, value: v }; } });
+      if (answer) add(`${party} ${textOf(label ?? {})}`, { kind: "blocks", none: EMPTY, filled: !isEmpty(answer.content), get: () => answer.content, set: (v) => { answer.content = v; } });
+    } else if (n.type === "tableCell" && isPlace(n)) {
+      add(`blank ${cell} ${around}`, { kind: "blocks", none: EMPTY, filled: !isEmpty(kids), get: () => n.content, set: (v) => { n.content = v; } });
+      return;
+    } else if (n.type === "paragraph" && isPlace(n)) add(`blank ${cell} ${around}`, { kind: "words", none: () => null, filled: !!textOf(n).trim(), get: () => n.content, set: (v) => { if (v) n.content = v; else delete n.content; } });
+    else if (n.type === "taskItem") add(`task ${nameOf(kids[0] ?? {})}`, { kind: "tick", none: () => false, filled: !!n.attrs?.checked, get: () => n.attrs?.checked, set: (v) => { n.attrs = { ...n.attrs, checked: v }; } });
+    else if (n.type === "blank") add(`blank ${cell} ${around}`, { kind: "value", none: () => "", filled: !!n.attrs?.value?.trim(), get: () => n.attrs?.value, set: (v) => { n.attrs = { ...n.attrs, value: v }; } });
     if (n.type === "table") {
       const heads = (kids[0]?.content ?? []).map(textOf);
-      kids.forEach((row) => (row.content ?? []).forEach((c, i) => walk(c, "", party, `${i ? textOf(row.content[0]) : ""} ${heads[i] ?? ""}`)));
+      kids.forEach((row) => (row.content ?? []).forEach((c, i) => walk(c, "", party, `${i ? nameOf(row.content[0]) : ""} ${heads[i] ?? ""}`)));
       return;
     }
-    const text = ["paragraph", "heading"].includes(n.type) && textOf(n).trim() ? textOf(n) : around;
+    const text = ["paragraph", "heading"].includes(n.type) && nameOf(n).trim() ? nameOf(n) : around;
     kids.forEach((k, i) => {
-      if (k.type === "check") add(`choice ${cell} ${textOf(kids[i + 1] ?? {})}`, { filled: !!k.attrs?.on, get: () => k.attrs?.on, set: (v) => { k.attrs = { ...k.attrs, on: v }; } });
+      if (k.type === "check") add(`choice ${cell} ${textOf(kids[i + 1] ?? {})}`, { kind: "tick", none: () => false, filled: !!k.attrs?.on, get: () => k.attrs?.on, set: (v) => { k.attrs = { ...k.attrs, on: v }; } });
       else walk(k, text, party, cell);
     });
   };
@@ -100,8 +120,9 @@ function places(doc) {
 // A document without what was written in its places, as one string: two with the same bones differ only in answers
 export function bones(doc) {
   const bare = structuredClone(doc);
-  for (const p of places(bare).values()) if (p.filled) p.set(Array.isArray(p.get()) ? EMPTY() : typeof p.get() === "boolean" ? false : "");
-  return JSON.stringify(bare);
+  for (const p of places(bare).values()) if (p.filled) p.set(p.none());
+  // (a node with nothing set reads the same with its attributes listed or left out)
+  return JSON.stringify(bare, (k, v) => (k === "attrs" && v && Object.values(v).every((x) => x === null) ? undefined : v));
 }
 
 // Moves what was written in an earlier edition into the document as it is now: { doc, count } with how many answers it
@@ -115,7 +136,7 @@ export function carry(from, to, readable) {
     if (!p.filled) continue;
     count++;
     const home = now.get(key);
-    if (home) home.set(p.get());
+    if (home?.kind === p.kind) home.set(p.get());
     else left.push(p);
   }
   if (left.length && readable) return { doc: null, count };
@@ -217,6 +238,7 @@ const blankName = (input) => {
   }
   return input.closest("p, li")?.textContent.trim().slice(0, 60) || "Blank";
 };
+let pen = null;
 const Blank = Node.create({
   name: "blank",
   group: "inline",
@@ -225,14 +247,30 @@ const Blank = Node.create({
   selectable: false,
   addAttributes: () => ({
     value: { default: "", parseHTML: (el) => el.dataset.value ?? "", renderHTML: (a) => ({ "data-value": a.value }) },
-    // Alone in its paragraph, item, or cell, a blank is a whole line to write on (forms-lib marks it blank-line)
-    line: { default: false, parseHTML: (el) => el.classList.contains("blank-line"), renderHTML: () => ({}) },
   }),
   parseHTML: () => [{ tag: "span.blank", priority: 60 }],
-  renderHTML: ({ node, HTMLAttributes }) => ["span", mergeAttributes(HTMLAttributes, { class: node.attrs.line ? "blank blank-line" : "blank" })],
+  renderHTML: ({ node, HTMLAttributes }) => ["span", mergeAttributes(HTMLAttributes, { class: "blank" })],
   addNodeView: () => ({ node, getPos, editor }) => {
-    const input = make("input", { type: "text", className: "blank f-inline", size: 1, value: node.attrs.value, autocomplete: "off" });
+    // A text area, since a one-line input cuts off what is longer than its line: it widens with the writing up to its
+    // cell or paragraph, then takes more lines
+    const input = make("textarea", { className: "blank f-inline", rows: 1, value: node.attrs.value, autocomplete: "off" });
+    const grow = () => {
+      for (const k of ["width", "height"]) input.style.removeProperty(k);
+      input.classList.remove("tall");
+      if (!input.value || !input.isConnected) return;
+      const css = getComputedStyle(input), least = input.offsetWidth, most = input.parentElement.clientWidth;
+      pen ??= document.createElement("canvas").getContext("2d");
+      pen.font = css.font;
+      const wide = Math.ceil(pen.measureText(input.value).width) + 6;
+      if (wide > least) input.style.width = `${Math.min(wide, most)}px`;
+      if (wide <= most) return;
+      input.classList.add("tall");
+      input.style.height = "0";
+      input.style.height = `${input.scrollHeight + 1}px`;
+    };
     input.addEventListener("input", () => {
+      if (/[\r\n]/.test(input.value)) input.value = input.value.replace(/\s*[\r\n]+\s*/g, " ");
+      grow();
       const pos = getPos();
       if (typeof pos === "number") editor.view.dispatch(editor.view.state.tr.setNodeMarkup(pos, undefined, { value: input.value }));
     });
@@ -248,19 +286,13 @@ const Blank = Node.create({
       const pos = getPos();
       if (typeof pos === "number") editor.chain().focus().setTextSelection(pos + 1).run();
     });
-    // A blank alone in its paragraph, item, or cell is a full-width line, as it prints; words written around it
-    // put it back in the sentence
-    const solo = () => {
-      const pos = getPos();
-      if (typeof pos === "number") input.classList.toggle("blank-line", editor.state.doc.resolve(pos).parent.childCount === 1);
-    };
-    requestAnimationFrame(() => { input.setAttribute("aria-label", blankName(input)); solo(); });
+    requestAnimationFrame(() => { input.setAttribute("aria-label", blankName(input)); grow(); });
+    document.fonts?.ready.then(grow);
     return {
       dom: input,
       update: (n) => {
         if (n.type.name !== "blank") return false;
-        if (input.value !== n.attrs.value) input.value = n.attrs.value;
-        solo();
+        if (input.value !== n.attrs.value) { input.value = n.attrs.value; grow(); }
         return true;
       },
       stopEvent: () => true,
@@ -321,7 +353,7 @@ const cellNames = (doc) => {
     const heads = [];
     table.firstChild.forEach((c) => heads.push(c.type.name === "tableHeader" ? c.textContent.trim() : ""));
     const writes = new Set();
-    table.forEach((row) => row.forEach((cell, _, c) => cell.descendants((n) => { if (n.type.name === "blank") writes.add(c); })));
+    table.forEach((row) => row.forEach((cell, _, c) => { if (cell.attrs.class === "write") writes.add(c); cell.descendants((n) => { if (n.type.name === "blank") writes.add(c); }); }));
     if (heads.length < 3 && !writes.size) return false;
     table.forEach((row, rowAt, r) => {
       if (r) row.forEach((cell, cellAt, c) => {
@@ -361,19 +393,75 @@ export function listAt(state) {
   }
   return null;
 }
-// Whether a list can go here: anywhere but a field's label and a signer's name
-export const takesList = (state) => !["fieldLabel", "signParty"].includes(state.selection.$from.parent.type.name);
-// Gives the lines selected a list style: the style they already have turns them back into plain text, one kind of
-// list becomes another in place, and lines beside a list never join it, since it may be of another style
+// Whether a paragraph can be a list's line: any but a field's label, a signer's name, and a callout's title
+const listable = (n) => ["paragraph", "heading"].includes(n.type.name) && !/\bcallout-title\b/.test(n.attrs.class ?? "");
+export const takesList = (state) => {
+  const { $from, from, to } = state.selection;
+  if (from === to) return listable($from.parent);
+  let any = false;
+  state.doc.nodesBetween(from, to, (n) => { any ||= listable(n); return !any; });
+  return any;
+};
+// A list redrawn in another style, the lists inside its items along with it when deep
+const restyle = (schema, list, style, deep) => {
+  const { type, class: name } = LISTS[style], items = [];
+  list.forEach((item) => {
+    const kids = [];
+    item.forEach((k) => kids.push(deep && styleOf(k) ? restyle(schema, k, style, deep) : k));
+    items.push(schema.nodes[style === "checks" ? "taskItem" : "listItem"].create(null, kids));
+  });
+  return schema.nodes[type].create({ class: name }, items);
+};
+// Gives the lines selected a list style, whatever holds them: text, a table's cells, a callout, or several answers at
+// once, each keeping its own. The style they already have turns them back into plain text, and one kind of list
+// becomes another in place. Lines beside a list never join it, since it may be of another style
 export function setList(editor, style) {
-  if (!takesList(editor.state)) return false;
-  const want = LISTS[style], here = listAt(editor.state), chain = editor.chain().focus();
-  if (here?.style === style) return chain.liftListItem(style === "checks" ? "taskItem" : "listItem").run();
-  if (here && here.style !== "checks" && style !== "checks") {
-    return chain.command(({ tr, state }) => { tr.setNodeMarkup(here.pos, state.schema.nodes[want.type], { class: want.class }); return true; }).run();
+  const { state } = editor, { schema, selection: { from, to, anchor, head } } = state;
+  if (!takesList(state)) return false;
+  const here = listAt(state);
+  // (all of a list selected comes back as text at once, the lists inside it too)
+  let last = 0;
+  here?.node.descendants((n, at) => { if (n.isTextblock) last = here.pos + 1 + at + n.nodeSize - 1; });
+  const whole = here && from !== to && from <= here.pos + 3 && to >= last;
+  if (here?.style === style && !whole) {
+    // Out of every list it is in, so an indented line comes back as text too
+    for (let k = 0, at = here; at && k < 8; k++, at = listAt(editor.state)) if (!editor.chain().focus().liftListItem(at.style === "checks" ? "taskItem" : "listItem").run()) break;
+    return true;
   }
-  // A checklist's items are of another kind, so its lines go back to text and are wrapped again
-  return chain.clearNodes().wrapInList(want.type, want.class ? { class: want.class } : {}).run();
+  // The runs of lines side by side in one place, each to become one list: { pos, nodes }
+  const runs = [];
+  if (here) runs.push({ pos: here.pos, nodes: [here.node] });
+  else state.doc.nodesBetween(from, to, (n, pos, parent) => {
+    if (!listable(n) && !styleOf(n)) return !n.isTextblock;
+    const last = runs.at(-1);
+    if (last && last.parent === parent && last.end === pos) { last.nodes.push(n); last.end += n.nodeSize; } else runs.push({ parent, pos, nodes: [n], end: pos + n.nodeSize });
+    return false;
+  });
+  if (!runs.length) return false;
+  const done = runs.every((r) => r.nodes.every((n) => styleOf(n) === style));
+  const lines = (n) => { const out = []; n.descendants((k) => { if (k.isTextblock) out.push(k); return !k.isTextblock; }); return out; };
+  const tr = state.tr;
+  for (const { pos, nodes } of runs.reverse()) {
+    let made;
+    if (done) made = nodes.flatMap(lines);
+    else if (here) made = [restyle(schema, here.node, style, from !== to)];
+    else {
+      const items = [];
+      for (const n of nodes) {
+        if (styleOf(n)) restyle(schema, n, style, true).forEach((item) => items.push(item));
+        else items.push(schema.nodes[style === "checks" ? "taskItem" : "listItem"].create(null, schema.nodes.paragraph.create(null, n.content)));
+      }
+      made = [schema.nodes[LISTS[style].type].create({ class: LISTS[style].class }, items)];
+    }
+    tr.replaceWith(pos, pos + nodes.reduce((sum, n) => sum + n.nodeSize, 0), made);
+  }
+  // The cursor keeps its line and place: the lines are the same ones, in the same order
+  const place = (at) => { let n = -1, off = 0; state.doc.descendants((k, pos) => { if (k.isTextblock && pos < at) { n++; off = at - pos - 1; } return !k.isTextblock; }); return [n, off]; };
+  const find = ([want, off]) => { let n = -1, out = 0; tr.doc.descendants((k, pos) => { if (k.isTextblock && ++n === want) out = pos + 1 + Math.min(off, k.content.size); return !k.isTextblock; }); return out; };
+  tr.setSelection(TextSelection.create(tr.doc, find(place(anchor)), find(place(head))));
+  editor.view.dispatch(tr.scrollIntoView());
+  editor.view.focus();
+  return true;
 }
 // A step that opens in bold prints that lead on a line of its own (shared/doc.css), without the space after it. The
 // stylesheet can't tell a lead from bold further along, so the item says when it has one
@@ -408,6 +496,7 @@ const StepLeads = Extension.create({
 // into the one before
 const FieldKeys = Extension.create({
   name: "fieldKeys",
+  priority: 1000,
   addKeyboardShortcuts() {
     const editor = this.editor;
     // Where in a field the cursor is: its label or party name, or its answer (and whether in a list there)
@@ -428,7 +517,25 @@ const FieldKeys = Extension.create({
       });
       return found;
     };
+    // Selects what is written in the answer or cell the cursor is in; the whole document when that already is
+    const selectPlace = () => {
+      const { $from, $to } = editor.state.selection;
+      for (let d = $from.depth; d > 0; d--) {
+        if (!["fieldAnswer", "tableCell"].includes($from.node(d).type.name)) continue;
+        const all = TextSelection.between(editor.state.doc.resolve($from.start(d)), editor.state.doc.resolve($from.end(d)));
+        if ($to.pos > $from.end(d) || all.from >= $from.pos && all.to <= $to.pos) return false;
+        editor.view.dispatch(editor.state.tr.setSelection(all));
+        return true;
+      }
+      return false;
+    };
     return {
+      "Mod-a": selectPlace,
+      // Google Docs' and Word's own keys for a list, and the next one down for connected steps
+      "Mod-Shift-6": () => setList(editor, "steps"),
+      "Mod-Shift-7": () => setList(editor, "numbers"),
+      "Mod-Shift-8": () => setList(editor, "bullets"),
+      "Mod-Shift-9": () => setList(editor, "checks"),
       Enter: () => {
         const at = inField();
         if (!at || at.list || at.field?.attrs.lines > 1) return false;
@@ -444,8 +551,7 @@ const FieldKeys = Extension.create({
   },
 });
 
-// Everything the editor knows: ordinary text from TipTap's kit, then neon1's blocks
-// The answer the caret is in carries has-focus, so css/fill.css can outline the field being written. Focus lands on the
+// The answer, cell, or blank line the caret is in carries has-focus, so css/fill.css can outline the field being written. Focus lands on the
 // editor as a whole, so :focus-within can't tell one answer from another (TipTap's Focus extension, in a few lines)
 const FocusedAnswer = Extension.create({
   name: "focusedAnswer",
@@ -455,7 +561,7 @@ const FocusedAnswer = Extension.create({
       decorations(state) {
         const { $from } = state.selection;
         for (let d = $from.depth; d > 0; d--) {
-          if ($from.node(d).type.name === "fieldAnswer") return DecorationSet.create(state.doc, [Decoration.node($from.before(d), $from.after(d), { class: "has-focus" })]);
+          if ($from.node(d).type.name === "fieldAnswer" || isPlace($from.node(d))) return DecorationSet.create(state.doc, [Decoration.node($from.before(d), $from.after(d), { class: "has-focus" })]);
         }
         return DecorationSet.empty;
       },
@@ -464,6 +570,17 @@ const FocusedAnswer = Extension.create({
 });
 
 // The editor's extensions: headings 2-4, links that don't open on click, fixed tables, tasks, placeholders, and the document's own nodes (fields, blanks, signing blocks)
+// A row, column, or table someone adds is there to write in, so its empty cells are drawn and sized like the printed blanks
+export const writable = (editor) => {
+  const { state } = editor, { $from } = state.selection, tr = state.tr;
+  for (let d = $from.depth; d > 0; d--) {
+    if ($from.node(d).type.name !== "table") continue;
+    $from.node(d).descendants((n, pos) => { if (n.type.name === "tableCell" && !n.attrs.class && !n.textContent && n.childCount === 1) tr.setNodeMarkup($from.start(d) + pos, undefined, { ...n.attrs, class: "write" }); return n.type.name !== "tableCell"; });
+    break;
+  }
+  if (tr.docChanged) editor.view.dispatch(tr);
+};
+
 export const extensions = () => [
   StarterKit.configure({ heading: { levels: [2, 3, 4] }, codeBlock: false, link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: null } } }),
   TableKit.configure({ table: { resizable: false, renderWrapper: false, View: null } }),

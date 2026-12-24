@@ -114,7 +114,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Mission and promise, The names, and the glossary leave the Knowledge Center; their old addresses open them on GitHub.
 
 ### Fixed
-- Zooming, panning, and typing in a Knowledge Center form or template no longer stall. A pinch laid every page out again, many times, and so did each key.
+- Typing in a Knowledge Center form or template no longer lays every page out again at each key, and a change in the window's size does only when the page's own width changes.
+- Long writing in a form or template is never cut off: a table cell and a blank in a sentence take more lines, and an answer longer than a page goes on on the next. The download has the same pages as the screen.
+- A form's toolbar no longer stays over an example, where it changed the reader's own document out of sight.
 - A checklist item in a form or template that is only a blank prints a full-width line to write on.
 - Touch targets hold at every Controls size: the bar's mode switch and menu button, the landing pill, Neo's launcher and the rain controls each keep a centered 44px hit area (at Controls 50% they were 14px, 5px and 24px), and the rain controls (grid, text, pause) now follow the Controls slider like every other control. `make settings` runs nine Controls x Content pairs (mismatched included) through all six themes in light and dark on the landing, Knowledge Center and a blog page, desktop and iPhone, and checks overflow, hit size, contrast, clipping and which slider each part follows.
 - Neo's launcher glows on the Matrix landing, in light and dark, with the same tube glow as everywhere else in Matrix: the glow rules were limited to pages below the rain and a weaker copy won on the landing; both are now one rule. The launcher fades in once when built (circle, mark and glow as one), where it used to appear at full strength. The first-load check covers it.

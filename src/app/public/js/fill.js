@@ -13,8 +13,8 @@
 // confirmation.
 
 import { Editor, Extension, Plugin, PluginKey, Decoration, DecorationSet } from "./vendor/tiptap-3.35.2.min.js";
-import { fromPage, extensions, carry, bones, setList, listAt, takesList, upgrade } from "./doc-model.js";
-import { paginate, fit, PHONE } from "./sheet.js";
+import { fromPage, extensions, carry, bones, setList, listAt, takesList, writable, upgrade } from "./doc-model.js";
+import { paginate, fit, lineStart, gapLine, PHONE } from "./sheet.js";
 
 const sheet = document.querySelector(".kc-sheet[data-fill]");
 const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
@@ -83,15 +83,28 @@ if (sheet && body && actions) {
     } catch { /* not the editor's */ }
     return null;
   };
-  const move = (pushes) => {
+  const move = (pushes, gaps, tall) => {
     const decos = [];
     for (const el of sheet.querySelectorAll(".kc-push")) if (!body.contains(el) && !pushes.has(el)) { el.classList.remove("kc-push"); el.style.removeProperty("--push"); el.style.removeProperty("--head"); }
     for (const [el, { px, head }] of pushes) {
       const pos = body.contains(el) ? nodeAt(el) : null;
       if (pos === null) { el.classList.add("kc-push"); el.style.setProperty("--push", `${px}px`); el.style.setProperty("--head", `${head}px`); continue; }
-      decos.push(Decoration.node(pos, pos + editor.state.doc.nodeAt(pos).nodeSize, { class: "kc-push", style: `--push: ${px}px; --head: ${head}px` }));
+      const style = `--push: ${px}px; --head: ${head}px`;
+      decos.push(Decoration.node(pos, pos + editor.state.doc.nodeAt(pos).nodeSize, { class: "kc-push", style }, { key: style }));
     }
+    for (const [el, px] of tall) {
+      const pos = nodeAt(el), style = `--tall: ${px}px`;
+      if (pos !== null) decos.push(Decoration.node(pos, pos + editor.state.doc.nodeAt(pos).nodeSize, { class: "kc-tall", style }, { key: style }));
+    }
+    for (const { el, line, px, paper } of gaps) {
+      const at = lineStart(el, line);
+      if (at) decos.push(Decoration.widget(editor.view.posAtDOM(at.node, at.offset), () => gapLine(px, paper), { side: -1, ignoreSelection: true, key: `gap ${px} ${paper}` }));
+    }
+    // Nothing is redrawn when everything is already where it belongs
+    const key = (list) => list.map((d) => `${d.from} ${d.to} ${d.spec.key}`).sort().join();
+    if (key(pages.getState(editor.state).find()) === key(decos)) return false;
     editor.view.dispatch(editor.state.tr.setMeta(pages, DecorationSet.create(editor.state.doc, decos)).setMeta("addToHistory", false));
+    return true;
   };
 
   body.replaceChildren();
@@ -157,6 +170,10 @@ if (sheet && body && actions) {
   let column = false;
   try { column = localStorage.getItem(VIEW) === "column"; } catch { /* storage blocked: the pages */ }
   let zoomed = false;
+  // At print size before the phone was turned on its side, where the page fits without it
+  let turned = false;
+  // The next layout brings the writing back into view
+  let follows = false;
   // While printing, the pages laid out for paper stay as they are: the printer's own resizes don't redo them.
   // Each frame of typing only moves what no longer fits; the rest, trying the snugger setting and telling the page's
   // index about its headings, waits for a pause
@@ -170,12 +187,17 @@ if (sheet && body && actions) {
       const quick = typed;
       typed = false;
       const flow = column && phone();
-      paginate(shown, { flow, quick, ...(shown === sheet && { move }) });
-      if (flow || !phone()) zoomed = false;
+      const at = !quick && editor.isFocused && editor.view.coordsAtPos(editor.state.selection.head), seen = at && at.top > 0 && at.bottom < (window.visualViewport?.height ?? innerHeight);
+      const moved = paginate(shown, { flow, quick, ...(shown === sheet && { move }) });
+      if (flow) zoomed = turned = false;
+      else if (zoomed && !phone()) { zoomed = false; turned = true; }
+      else if (turned && phone()) { zoomed = true; turned = false; }
       frame().classList.toggle("kc-zoomed", zoomed);
       fit(shown, zoomed ? 1 : undefined);
       // A line pushed onto the next page while it is being typed takes the screen with it
-      if (quick && editor.isFocused) editor.view.dispatch(editor.state.tr.scrollIntoView());
+      if (quick && editor.isFocused || seen && moved) editor.view.dispatch(editor.state.tr.scrollIntoView());
+      if (follows) bringBack();
+      follows = false;
       if (quick) settle = setTimeout(layout, 600);
       else document.dispatchEvent(new CustomEvent("kc:content"));
       syncView();
@@ -186,7 +208,7 @@ if (sheet && body && actions) {
   let width = wrap.clientWidth;
   new ResizeObserver(() => {
     const w = frame().clientWidth;
-    if (w && w !== width) { width = w; layout(); }
+    if (w && w !== width) { width = w; follows = true; layout(); }
   }).observe(wrap.parentElement);
   sheet.addEventListener("load", layout, true);
 
@@ -194,6 +216,13 @@ if (sheet && body && actions) {
   const writingAt = () => {
     if (editor.isFocused) return editor.view.coordsAtPos(editor.state.selection.head);
     return sheet.contains(document.activeElement) ? document.activeElement.getBoundingClientRect() : null;
+  };
+  // Brings the writing to the middle of what is on the screen, when it isn't on it
+  const bringBack = () => {
+    const c = writingAt(), box = frame(), v = window.visualViewport, tall = v?.height ?? innerHeight, left = box.getBoundingClientRect().left;
+    if (!c) return;
+    if (zoomed && (c.left < left + 16 || c.left > left + box.clientWidth - 48)) box.scrollLeft += c.left - left - 24;
+    if (c.top < room.top || c.bottom > tall - room.bottom) scrollBy({ top: c.top - (room.top + tall - room.bottom) / 2, behavior: "instant" });
   };
   // Between the whole page and print size, keeping a point of the page (x, y on the screen) where it is, and the
   // writing in view. The page breaks are the same at any size, so nothing is laid out again
@@ -204,27 +233,27 @@ if (sheet && body && actions) {
     box.classList.toggle("kc-zoomed", on);
     const next = fit(shown, on ? 1 : undefined), left = box.getBoundingClientRect().left;
     box.scrollLeft = at.x * next - (x - left);
-    const caret = on && writingAt();
-    if (caret && (caret.left < left + 16 || caret.left > left + box.clientWidth - 48)) box.scrollLeft += caret.left - left - 24;
     scrollBy({ top: shown.getBoundingClientRect().top + at.y * next - y, behavior: "instant" });
+    if (shown === sheet) bringBack();
     syncView();
   };
   // An iPhone zooms the window into any field whose text is under 16px as it takes the cursor. The pages have their own
   // zoom, so the field pressed is 16px for that moment, held at its printed size so nothing around it moves
   const pin = (el) => {
-    if (!el.matches("input.blank")) return;
+    if (!el.matches("textarea.blank")) return;
     const { width, height } = getComputedStyle(el);
-    for (const [k, v] of Object.entries({ "font-size": "16px", width, height, "min-width": "0", "field-sizing": "fixed" })) el.style.setProperty(k, v, "important");
-    setTimeout(() => { for (const k of ["font-size", "width", "height", "min-width", "field-sizing"]) el.style.removeProperty(k); }, 700);
+    for (const [k, v] of Object.entries({ "font-size": "16px", width, height, "min-width": "0" })) el.style.setProperty(k, v, "important");
+    setTimeout(() => { for (const k of ["font-size", "width", "height", "min-width"]) el.style.removeProperty(k); }, 700);
   };
   // The first press on a page brings it to print size around the finger, as Word's page view does on a phone. A box is
   // ticked where it is. It waits for the cursor, which the press puts down before the page changes size
   let wrote = false;
   sheet.addEventListener("pointerdown", (e) => { wrote = sheet.contains(document.activeElement); if (e.pointerType === "touch" && !column) pin(e.target); });
-  sheet.addEventListener("click", (e) => {
-    if (zoomed || wrote || !phone() || column || e.target.closest("input.check, li.task > label")) return;
+  const press = (e) => {
+    if (zoomed || wrote || !phone() || column || e.target.closest(shown === sheet ? "input.check, li.task > label" : "a[href]")) return;
     requestAnimationFrame(() => { if (!zoomed) zoom(true, e.clientX, e.clientY); });
-  });
+  };
+  sheet.addEventListener("click", press);
 
   // ---- Saving: the whole document, a moment after each change ----
   let timer = 0;
@@ -282,6 +311,11 @@ if (sheet && body && actions) {
     { id: "undo", label: "Undo", run: (c) => c.undo(), can: () => editor.can().undo() },
     { id: "redo", label: "Redo", run: (c) => c.redo(), can: () => editor.can().redo() },
     "|",
+    { id: "ul", label: "Bulleted list", list: "bullets" },
+    { id: "ol", label: "Numbered list", list: "numbers" },
+    { id: "steps", label: "Connected steps", list: "steps" },
+    { id: "task", label: "Checklist", list: "checks" },
+    "|",
     { id: "bold", label: "Bold", run: (c) => c.toggleBold(), on: ["bold"] },
     { id: "italic", label: "Italic", run: (c) => c.toggleItalic(), on: ["italic"] },
     { id: "link", label: "Add link", on: ["link"], run: (c) => {
@@ -291,14 +325,10 @@ if (sheet && body && actions) {
     } },
     "|",
     { id: "h", label: "Heading", run: (c) => c.toggleHeading({ level: 2 }), on: ["heading", { level: 2 }] },
-    { id: "ul", label: "Bulleted list", list: "bullets" },
-    { id: "ol", label: "Numbered list", list: "numbers" },
-    { id: "steps", label: "Connected steps", list: "steps" },
-    { id: "task", label: "Checklist", list: "checks" },
     { id: "field", label: "Add a field", run: (c) => c.insertContent({ type: "fields", content: [{ type: "field", content: [{ type: "fieldLabel" }, { type: "fieldAnswer", content: [{ type: "paragraph" }] }] }] }) },
-    { id: "table", label: "Add a table", run: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }), outside: true },
-    { id: "rowAdd", label: "Add a row", run: (c) => c.addRowAfter(), inside: true },
-    { id: "colAdd", label: "Add a column", run: (c) => c.addColumnAfter(), inside: true },
+    { id: "table", label: "Add a table", run: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }), outside: true, adds: true },
+    { id: "rowAdd", label: "Add a row", run: (c) => c.addRowAfter(), inside: true, adds: true },
+    { id: "colAdd", label: "Add a column", run: (c) => c.addColumnAfter(), inside: true, adds: true },
     { id: "rowDel", label: "Remove the row", run: (c) => c.deleteRow(), inside: true },
     { id: "colDel", label: "Remove the column", run: (c) => c.deleteColumn(), inside: true },
   ];
@@ -312,12 +342,16 @@ if (sheet && body && actions) {
     if (t.on || t.list) b.setAttribute("aria-pressed", "false");
     // A press never takes the cursor out of the document
     b.addEventListener("pointerdown", (e) => e.preventDefault());
-    b.addEventListener("click", () => (t.list ? setList(editor, t.list) : t.run(editor.chain().focus()).run()));
+    b.addEventListener("click", () => {
+      if (t.list) return setList(editor, t.list);
+      t.run(editor.chain().focus()).run();
+      if (t.adds) writable(editor);
+    });
     buttons.push([b, t]);
     bar.append(b);
   }
   // On a phone the toolbar starts with the page's size: whole, or print size
-  const lens = make("button", { type: "button", className: "kc-tool" });
+  const lens = make("button", { type: "button", className: "kc-tool kc-lens" });
   lens.addEventListener("pointerdown", (e) => e.preventDefault());
   lens.addEventListener("click", () => {
     const c = writingAt(), r = frame().getBoundingClientRect(), v = window.visualViewport;
@@ -344,7 +378,7 @@ if (sheet && body && actions) {
   syncTools();
   // On narrower screens the toolbar waits at the foot of the screen while writing, above the keyboard if one is open
   const writing = () => {
-    const on = zoomed || sheet.contains(document.activeElement) || bar.contains(document.activeElement);
+    const on = zoomed || shown === sheet && sheet.contains(document.activeElement) || bar.contains(document.activeElement);
     bar.classList.toggle("is-writing", on);
     if (on) place();
     document.documentElement.classList.toggle("kc-writing", on);
@@ -397,6 +431,7 @@ if (sheet && body && actions) {
     view.hidden = !small;
     view.textContent = column ? "Page view" : "One column";
     lens.hidden = lensSep.hidden = !small || column;
+    bar.hidden = shown !== sheet && lens.hidden;
     if (lens.title !== size) { lens.title = size; lens.setAttribute("aria-label", size); lens.innerHTML = icon(P[zoomed ? "zoomOut" : "zoomIn"]); }
     writing();
   };
@@ -474,7 +509,9 @@ if (sheet && body && actions) {
     exWrap = null;
     banner.remove();
     wrap.hidden = false;
+    bar.classList.remove("is-viewing");
     bar.hidden = false;
+    zoomed = turned = false;
     shown = sheet;
     for (const a of examples) a.removeAttribute("aria-current");
     refresh();
@@ -501,10 +538,14 @@ if (sheet && body && actions) {
         exWrap.innerHTML = html;
         wrap.after(exWrap);
         wrap.hidden = true;
-        bar.hidden = true;
+        zoomed = turned = false;
+        // Nothing here is written on: the toolbar goes, or on a phone keeps only the page's size
+        bar.classList.add("is-viewing");
         banner.replaceChildren(make("span", { textContent: title }), back);
         exWrap.before(banner);
         shown = exWrap.querySelector(".kc-sheet");
+        shown.addEventListener("click", press);
+        wrote = false;
         for (const x of examples) x.toggleAttribute("aria-current", x === a);
         refresh();
         layout();

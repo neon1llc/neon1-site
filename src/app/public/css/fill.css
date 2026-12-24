@@ -20,7 +20,16 @@
 }
 .kc-sheet:has(> .sheet-pages) { background: none; }
 .sheet-pages { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.kc-sheet-wrap { isolation: isolate; }
+/* The margins at the foot and head of each page lie over the writing, footer and all, so a panel or a rule that runs
+   from one page onto the next stops at the edge of the text, as it does on paper */
+.sheet-margins { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.sheet-margin { position: absolute; left: 0; right: 0; background: #fff; }
+.sheet-margin-top { height: 0.65in; }
+.sheet-margin-foot { height: 0.85in; }
+.sheet-gap { position: absolute; left: -1px; right: -1px; height: 22px; background: var(--page); }
+:root[data-effects="matrix"] .sheet-gap { background: var(--void); }
+/* (measuring takes the pushes out and puts them back, which scroll anchoring would answer by moving the page) */
+.kc-sheet-wrap { isolation: isolate; overflow-anchor: none; }
 .sheet-page {
   position: absolute;
   left: 0;
@@ -52,12 +61,15 @@
 .sheet-foot .sheet-foot-initials { display: inline-grid; grid-template-columns: auto auto 0.5in auto 0.5in; gap: 4pt; align-items: end; font-family: "Figtree", system-ui, sans-serif; white-space: nowrap; }
 .sheet-foot .sheet-foot-initials em { height: 11pt; border-bottom: 0.6pt solid #59625c; }
 /* A block moved past the foot of a page (js/sheet.js): the space above it, kept clear of its own margins */
-.kc-sheet .kc-push { border-top: var(--push) solid transparent !important; }
-.kc-sheet tr.kc-push > * { border-top: var(--push) solid transparent; }
+.kc-sheet:not(.kc-measure) .kc-push { border-top: var(--push) solid transparent !important; background-clip: padding-box; }
+.kc-sheet:not(.kc-measure) tr.kc-push > * { border-top: var(--push) solid transparent; background-clip: padding-box; }
+/* A paragraph longer than its page goes on at the top of the next: the space between the two lines */
+.kc-sheet .kc-gap { display: block; height: var(--gap-h); pointer-events: none; user-select: none; }
+.kc-sheet.kc-measure .kc-gap { display: none; }
 /* Collapsed borders split a row's push with the row above, so the editor's tables keep their borders apart; with
    rules only under cells they look the same */
 .kc-sheet .kc-editing table { border-collapse: separate; border-spacing: 0; }
-.kc-sheet tr.kc-push { border-top: 0 !important; }
+.kc-sheet:not(.kc-measure) tr.kc-push { border-top: 0 !important; }
 .kc-example-wrap .kc-sheet { cursor: default; }
 /* Out of sight, its room kept, until js/fill.js has cut it into pages (js/sheet-fit.js adds it, and takes it off by 2.5s at the latest) */
 @media screen { .kc-sheet.kc-pending { visibility: hidden; } }
@@ -113,14 +125,15 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 .kc-sheet .kc-editing .f-answer li.task[data-checked="true"]::after { top: calc(var(--up) + 3.5pt); }
 .kc-sheet .kc-editing .f-answer li.task > label { margin-top: var(--up); }
 .kc-sheet .kc-editing .f-answer ol.steps > li { padding-bottom: 0; }
-.kc-sheet .kc-editing .f-answer ol.steps > li::before { top: calc((var(--row) + 4pt - 1.28em) / 2 + 1pt); }
+.kc-sheet .kc-editing .f-answer ol.steps > li::before { top: calc((var(--row) + 4pt - 1.28em) / 2 - 1.5pt); }
 .kc-sheet .kc-editing .f-answer ol.steps > li:not(:last-child)::after { top: calc(var(--up) + 1.4em); bottom: calc(-1 * var(--up)); }
 .kc-sheet .kc-editing .f-label { min-height: 1.4em; cursor: text; }
 .kc-sheet .kc-editing .is-empty[data-placeholder]::before { content: attr(data-placeholder); color: #59625c; pointer-events: none; }
 .kc-sheet .kc-editing .f-area > .f-label:not(:focus-within).is-empty { display: none; }
 
-/* A blank in a sentence or a table cell is the printed blank, as wide as what's typed */
-.kc-sheet input.blank {
+/* A blank in a sentence is the printed blank (print.css gives its least width), widened to what's typed in it */
+.kc-sheet textarea.blank {
+  width: 0;
   padding: 0 1pt;
   border: 0;
   border-bottom: 0.75pt solid #7f9787;
@@ -128,33 +141,42 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
   background: transparent;
   color: inherit;
   font: inherit;
-  line-height: inherit;
-  field-sizing: content;
+  line-height: 1.05em;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
-.kc-sheet input.blank.blank-line { field-sizing: fixed; }
+/* Longer than its cell or line, it takes as many lines as it needs (js/doc-model.js grow) */
+.kc-sheet textarea.blank.tall { line-height: 1.3; }
 /* Sized as print sizes it: the border inside the height (print.css sets border-box), the box's bottom on the text's
    bottom, as an empty printed blank's is, not the input's own text baseline */
-.kc-sheet input.blank { box-sizing: border-box; vertical-align: text-bottom; }
+.kc-sheet textarea.blank { box-sizing: border-box; vertical-align: text-bottom; }
 /* A blank in a sentence takes presses a little above its line too: padding reaches up into the gap to the line above
    and the margin takes it back, so nothing moves and only the line's own box shows. The narrowest gap between two
-   blanks in any form is 3pt, so one never covers another. A whole-line blank is already a line tall */
-.kc-sheet input.blank:not(.blank-line) {
+   blanks in any form is 3pt, so one never covers another */
+.kc-sheet textarea.blank {
   --reach: 2.5pt;
   height: calc(1.05em + var(--reach));
   padding-top: var(--reach);
   margin-top: calc(-1 * var(--reach));
   background-clip: content-box;
 }
-html.kc-printing .kc-sheet input.blank { --reach: 0px; }
-/* The editor's markers around a whole-line blank would add empty lines beside it */
-.kc-sheet :has(> input.blank-line) > :is(br.ProseMirror-trailingBreak, img.ProseMirror-separator) { display: none !important; }
+html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 /* A blank in a sentence in a table cell is the printed 0.9in line, never wider than its cell */
-.kc-sheet td input.blank { width: 0.9in; min-width: 0.9in; max-width: 100%; }
+.kc-sheet td textarea.blank { width: 0.9in; min-width: 0.9in; max-width: 100%; }
 /* (a cell's words are a paragraph here and bare text in print, so the sentence's own blank widths don't apply) */
-.kc-sheet .kc-editing td p input.blank:not(.blank-line) { min-width: 0.9in !important; }
-/* A cell that is all blank takes writing from edge to edge, the cell's own padding inside it, as tall as it prints */
-.kc-sheet .kc-editing td:has(> p > input.blank-line:only-of-type), .kc-sheet .kc-editing td:has(> input.blank-line) { padding: 0; }
-.kc-sheet td input.blank.blank-line { display: block; width: 100%; min-width: calc(0.9in + 12pt); max-width: none; height: calc(1.4em + 8pt); padding: 4pt 6pt; border-bottom: 0; }
+.kc-sheet .kc-editing td p textarea.blank { min-width: 0.9in !important; }
+/* A cell that is all blank is ordinary text, and its width comes from the printed blank, not from what is written, so
+   writing never moves the table's columns; a long answer makes its row taller */
+.kc-sheet td.write { cursor: text; }
+.kc-sheet td.write > * { contain: inline-size; contain-intrinsic-inline-size: 0.9in; overflow-wrap: anywhere; }
+.kc-sheet table:has(tr:first-child > :nth-child(7)) td.write > * { contain-intrinsic-inline-size: 0.45in; }
+/* A blank that is all of its line: the printed rule under it, and room for as many lines as it takes */
+.kc-sheet td.write > :last-child, .kc-sheet td.write > :last-child > :last-child { margin-bottom: 0; }
+.kc-sheet td.write ul:has(> li.task) { padding: 0; background: none; }
+.kc-sheet p.line { min-height: 20pt; border-bottom: 0.75pt solid #7f9787; }
+.kc-sheet li.task p.line { min-height: 0; }
 /* A choice's box is drawn as it prints, in the middle of a control 24px across on any screen; the control's own margins
    give back what it adds, so the words around it stay where they print */
 .kc-sheet input.check { --box: 9pt; --tap: max(var(--box), calc(24.5px / var(--fit))); --in: calc((var(--tap) - var(--box)) / 2); appearance: none; box-sizing: border-box; width: var(--tap); height: var(--tap); margin: calc(-1 * var(--in)) calc(4pt - var(--in)) calc(-1 * var(--in)) calc(-1 * var(--in)); border: 0; background: none; cursor: pointer; }
@@ -163,8 +185,8 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
 .kc-sheet input.check.on::after { left: calc(var(--in) + 3pt); top: calc(var(--in) + 1pt); }
 /* The pages keep the printed size on a phone too, where the site's own fields are 16px (js/fill.js pin holds off the
    zoom an iPhone makes into smaller ones) */
-.kc-sheet-wrap:not(.kc-flow) input.blank { font-size: inherit !important; }
-.kc-sheet input.blank:focus { outline: none; border-bottom-color: #246F38; }
+.kc-sheet-wrap:not(.kc-flow) textarea.blank { font-size: inherit !important; }
+.kc-sheet textarea.blank:focus { outline: none; border-bottom-color: #246F38; }
 
 /* Checklists: the printed box is the checkbox */
 .kc-sheet .kc-editing li.task { padding-left: 18pt; }
@@ -181,17 +203,17 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
    shows at a glance on any screen, touch included; deeper under a mouse and deepest while written in. The title and
    dates take writing too, but only the day it's filled in is asked for, so only it carries the wash. None prints */
 @media screen {
-  .kc-sheet .kc-editing .f-answer, .kc-sheet input.blank, .kc-sheet .titles .filled .kc-head-field { background-color: rgb(36 111 56 / .05); }
+  .kc-sheet .kc-editing .f-answer, .kc-sheet :is(textarea.blank, td.write, p.line), .kc-sheet .titles .filled .kc-head-field { background-color: rgb(36 111 56 / .05); }
 }
 @media (hover: hover) {
-  .kc-sheet .kc-editing .f-answer:hover, .kc-sheet input.blank:hover, .kc-sheet .kc-head-field:hover { background-color: rgb(36 111 56 / .08); }
+  .kc-sheet .kc-editing .f-answer:hover, .kc-sheet :is(textarea.blank, td.write, p.line):hover, .kc-sheet .kc-head-field:hover { background-color: rgb(36 111 56 / .08); }
 }
-.kc-sheet .kc-editing.ProseMirror-focused .f-answer.has-focus, .kc-sheet input.blank:focus, .kc-sheet .kc-head-field:focus { background-color: rgb(36 111 56 / .1); outline: none; }
+.kc-sheet .kc-editing.ProseMirror-focused :is(.f-answer, .write, .line).has-focus, .kc-sheet textarea.blank:focus, .kc-sheet .kc-head-field:focus { background-color: rgb(36 111 56 / .1); outline: none; }
 /* And a 2px underline in the paper's ink on the line being written, so it stands out at a glance (WCAG 2.4.7). An
    outline would cross the label above the line. Divided by --fit so it stays 2 screen pixels however far the page is
    scaled down; screen only, so nothing of it prints */
 @media screen {
-  .kc-sheet .kc-editing.ProseMirror-focused .f-answer.has-focus, .kc-sheet input.blank:focus, .kc-sheet .kc-head-field:focus { box-shadow: inset 0 calc(-2px / var(--fit)) 0 var(--brand); }
+  .kc-sheet .kc-editing.ProseMirror-focused :is(.f-answer, .write, .line).has-focus, .kc-sheet textarea.blank:focus, .kc-sheet .kc-head-field:focus { box-shadow: inset 0 calc(-2px / var(--fit)) 0 var(--brand); }
 }
 /* A field's answer space sits in the mist panel (print.css .f): on screen its writing area is the paper showing
    through, whiter under a mouse and white while written in, so it reads as the place to write. None prints */
@@ -200,8 +222,8 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
   .kc-sheet .kc-editing .f-answer { background-color: var(--field, rgb(255 255 255 / .5)); box-shadow: inset 0 4pt 0 var(--gap, var(--mist)); }
   .kc-sheet .kc-editing .f-label { position: relative; z-index: 1; }
   /* So do the blanks on a mist panel: a checklist's, and on a phone a table cell's */
-  .kc-sheet :is(li.task, .callout) input.blank:not(:hover, :focus), .kc-flow .kc-sheet td[data-label] input.blank-line:not(:hover, :focus) { background-color: rgb(255 255 255 / .5); }
-  .kc-sheet :is(li.task, .callout) input.blank:is(:hover, :focus), .kc-flow .kc-sheet td[data-label] input.blank-line:is(:hover, :focus) { background-color: #fff; }
+  .kc-sheet :is(li.task, .callout) :is(textarea.blank, p.line):not(:hover, :focus, .has-focus) { background-color: rgb(255 255 255 / .5); }
+  .kc-sheet :is(li.task, .callout) :is(textarea.blank, p.line):is(:hover, :focus, .has-focus) { background-color: #fff; }
   /* A signature block prints on bare paper, so its answers carry the wash themselves */
   .kc-sheet-wrap:not(.kc-flow) .sign { --field: rgb(36 111 56 / .05); --field-over: rgb(36 111 56 / .08); --field-on: rgb(36 111 56 / .1); --gap: #fff; }
   .kc-sheet .kc-editing.ProseMirror-focused .f-answer.has-focus { box-shadow: inset 0 4pt 0 var(--gap, var(--mist)), inset 0 calc(-2px / var(--fit)) 0 var(--brand); }
@@ -210,9 +232,6 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
   .kc-sheet .kc-editing .f-answer:hover { background-color: var(--field-over, rgb(255 255 255 / .75)); }
 }
 .kc-sheet .kc-editing.ProseMirror-focused .f-answer.has-focus { background-color: var(--field-on, #fff); }
-/* One line to write on is the answer's own border; the gradient that draws the lines above it has none to draw, and
-   at a hairline's height it would leave a rule along the top of the field */
-.kc-sheet .f[data-lines="1"] > .f-answer { background-image: none; }
 .kc-sheet .kc-head-field { cursor: text; border-radius: 2pt; }
 /* The day it was filled in reads as writing: in ink, clear of its line */
 .kc-sheet .titles .filled .kc-head-field { min-height: 1.05em; padding: 0 2pt; color: var(--ink); text-align: center; }
@@ -254,7 +273,9 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
 .kc-tool[aria-pressed="true"] { background: rgb(var(--brand-rgb) / .12); color: var(--brand); }
 .kc-tool:disabled { color: rgb(var(--ink-rgb) / .3); cursor: default; background: transparent; }
 .kc-tool:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
-.kc-tool[hidden] { display: none; }
+.kc-tool[hidden], .kc-tools[hidden], .kc-tools-sep[hidden] { display: none; }
+/* Over an example there is nothing to format, only the page's size on a phone */
+.kc-tools.is-viewing > :not(.kc-lens) { display: none; }
 .kc-tools-sep { width: 1px; height: 20px; margin: 0 var(--sp-1); background: var(--line); }
 
 /* ---- Actions: the PDF leads; the example and starting over stay quiet ---- */
@@ -343,18 +364,18 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
 .kc-flow .kc-sheet .sign { gap: var(--sp-2); }
 .kc-flow .kc-sheet .sign .f { flex: none; padding: var(--sp-2) var(--sp-3) var(--sp-3); background: var(--mist); }
 /* 16px, so a phone doesn't zoom the page in when a field is tapped */
-.kc-flow .kc-sheet :is(.titles .filled, .titles .filled .kc-head-field, input.blank) { font-size: 16px; }
+.kc-flow .kc-sheet :is(.titles .filled, .titles .filled .kc-head-field, textarea.blank) { font-size: 16px; }
 /* Sentences with blanks in them get room for a finger between the lines */
-.kc-flow .kc-sheet :is(p, li, td):has(> :is(input, span).blank:not(.blank-line)), .kc-flow .kc-sheet :is(p, td):has(> .check) { line-height: 1.8; }
+.kc-flow .kc-sheet :is(p, li, td):has(> :is(textarea, span).blank), .kc-flow .kc-sheet :is(p, td):has(> .check) { line-height: 1.8; }
 .kc-flow .kc-sheet td:has(.check) { white-space: nowrap; }
 .kc-flow .kc-sheet li.task p { line-height: 1.5; }
-.kc-flow .kc-sheet input.blank:not(.blank-line) { --reach: 8px; min-width: 6em; max-width: 100%; }
+.kc-flow .kc-sheet textarea.blank { --reach: 8px; min-width: 6em; max-width: 100%; }
 /* Checklists: the box and its row a fingertip tall */
 .kc-flow .kc-sheet li.task { margin: 0; padding: var(--sp-2) 0 var(--sp-2) var(--sp-6); }
 .kc-flow .kc-sheet li.task::before { top: 11px; width: 18px; height: 18px; }
 .kc-flow .kc-sheet li.task:has(input[checked])::after, .kc-flow .kc-sheet li.task[data-checked="true"]::after { left: 6px; top: 13px; width: 6px; height: 11px; }
 .kc-flow .kc-sheet .kc-editing li.task > label { left: -11px; top: 0; width: 40px; height: 40px; }
-.kc-flow .kc-sheet li.task .blank-line { height: 28px; }
+.kc-flow .kc-sheet p.line, .kc-flow .kc-sheet li.task p.line { min-height: 28px; font-size: 16px; }
 .kc-flow .kc-sheet .check { vertical-align: -4px; }
 .kc-flow .kc-sheet span.check { width: 18px; height: 18px; margin-right: var(--sp-2); }
 .kc-flow .kc-sheet .check ~ span.check { margin-left: var(--sp-5); }
@@ -371,10 +392,10 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
 .kc-flow .kc-sheet table:has(td[data-label]) td { grid-column: 1 / -1; min-width: 0; padding: 0; border: 0; text-align: left; }
 .kc-flow .kc-sheet table:has(td[data-label]) td:first-child:not([data-label]) { font-weight: 700; }
 .kc-flow .kc-sheet td[data-label]::before { content: attr(data-label); display: block; font: 650 var(--fs-ui)/1.5 var(--body); color: var(--ink); }
-.kc-flow .kc-sheet table:has(td[data-label]) td[data-label]:has(.blank-line) { grid-column: auto; display: flex; flex-direction: column; justify-content: space-between; padding: var(--sp-2) var(--sp-3) var(--sp-3); border-radius: 6pt; background: var(--mist); }
+.kc-flow .kc-sheet table:has(td[data-label]) td.write[data-label] { grid-column: auto; display: flex; flex-direction: column; justify-content: space-between; font-size: 16px; padding: var(--sp-2) var(--sp-3) var(--sp-3); border-radius: 6pt; background: var(--mist); }
 /* One left over takes the whole line */
-.kc-flow .kc-sheet table:has(td[data-label]) :is(td:first-child:not([data-label]) ~ td:last-child:nth-child(even), td[data-label]:first-child ~ td:last-child:nth-child(odd)):has(.blank-line) { grid-column: 1 / -1; }
-.kc-flow .kc-sheet td[data-label] .blank-line { display: block; width: 100%; min-width: 0; height: 32px; padding: 0 1pt; border-bottom: 0.75pt solid #4f5a53; }
+.kc-flow .kc-sheet table:has(td[data-label]) :is(td:first-child:not([data-label]) ~ td:last-child:nth-child(even), td[data-label]:first-child ~ td:last-child:nth-child(odd)).write { grid-column: 1 / -1; }
+.kc-flow .kc-sheet td.write[data-label] > :last-child { min-height: 32px; border-bottom: 0.75pt solid #4f5a53; }
 
 /* ---- Printing: only the pages, one to a sheet of paper, at full size and without the gaps between them ---- */
 @media print {
@@ -386,9 +407,11 @@ html.kc-printing .kc-sheet input.blank { --reach: 0px; }
   html.kc-printing .sheet-page { box-shadow: none; }
   /* A moved block starts a new sheet of paper, its text the top margin down. The printer would otherwise move the
      block whole, with the space above it, and every page after would slip */
+  html.kc-paper .kc-sheet .kc-tall { min-height: var(--tall); }
+  html.kc-paper .kc-sheet .kc-gap { break-before: page; height: var(--gap-paper); }
   html.kc-paper .kc-sheet .kc-push { break-before: page; margin-top: 0 !important; border-top-width: 0.65in !important; }
   html.kc-paper .kc-sheet tr.kc-push { border-top-width: 0 !important; }
   html.kc-paper .kc-sheet tr.kc-push > * { border-top-width: calc(0.65in + var(--head, 0px)); }
-  html.kc-printing .kc-sheet .kc-editing .f-answer, html.kc-printing .kc-sheet input.blank, html.kc-printing .kc-head-field { background-color: transparent !important; }
+  html.kc-printing .kc-sheet .kc-editing .f-answer, html.kc-printing .kc-sheet :is(textarea.blank, td.write, p.line), html.kc-printing .kc-head-field { background-color: transparent !important; }
   html.kc-printing .is-empty[data-placeholder]::before { content: none !important; }
 }
