@@ -88,6 +88,8 @@
 .ProseMirror-focused .ProseMirror-gapcursor { display: block; }
 img.ProseMirror-separator { display: inline !important; width: 0 !important; height: 0 !important; margin: 0 !important; border: 0 !important; }
 .ProseMirror-hideselection *::selection { background: transparent; }
+/* A part selected whole, which the next Backspace or Delete takes out (js/doc-blocks.js) */
+@media screen { .kc-sheet .kc-editing .ProseMirror-selectednode { outline: 2px solid var(--brand); outline-offset: 2px; background-color: rgb(36 111 56 / .14); } }
 
 /* A long address or link wraps in its answer, and never widens a signer's column */
 .kc-sheet .kc-editing .f-answer { overflow-wrap: anywhere; }
@@ -132,6 +134,7 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 .kc-sheet .kc-editing .f-answer > * { position: relative; top: calc(3.75pt + var(--hair)); }
 .kc-sheet .kc-editing .f-answer ul:has(> li.task) { padding: 0; background: none; }
 .kc-sheet .kc-editing .f-answer ul > li:not(.task)::before { top: calc(var(--up) + .42em); }
+.kc-sheet .kc-editing .f-answer ul.dots > li:not(.task)::before { top: calc(var(--up) + .55em); }
 .kc-sheet .kc-editing .f-answer li.task::before { top: calc(var(--up) + 2.5pt); }
 .kc-sheet .kc-editing .f-answer li.task[data-checked="true"]::after { top: calc(var(--up) + 3.5pt); }
 .kc-sheet .kc-editing .f-answer li.task > label { margin-top: var(--up); }
@@ -289,6 +292,25 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 .kc-tools.is-viewing > :not(.kc-lens) { display: none; }
 .kc-tools-sep { width: 1px; height: 20px; margin: 0 var(--sp-1); background: var(--line); }
 
+/* A button that opens a menu carries a small chevron, pointing the way the menu opens (js/tool-menu.js) */
+.kc-tool.has-menu { grid-auto-flow: column; justify-content: center; gap: 3px; width: 44px; }
+.kc-tool.has-menu::after { content: ""; width: 4px; height: 4px; margin-top: -2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.kc-tool.is-on, .kc-tool[aria-expanded="true"] { background: rgb(var(--brand-rgb) / .12); color: var(--brand); }
+.kc-menu { position: fixed; top: 0; left: 0; z-index: 40; box-sizing: border-box; min-width: 200px; max-width: calc(100vw - 16px); padding: var(--sp-1); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); box-shadow: 0 8px 24px rgb(var(--ink-shadow-rgb) / .14); transform-origin: 0 0; animation: kc-menu-in var(--t-fast) var(--ease); }
+.kc-menu[hidden] { display: none; }
+@keyframes kc-menu-in { from { opacity: 0; } }
+.kc-menu-group + .kc-menu-group { margin-top: var(--sp-1); padding-top: var(--sp-1); border-top: 1px solid var(--line); }
+.kc-menu.is-grouped { width: 392px; }
+.kc-menu.is-grouped .kc-menu-group { display: grid; grid-template-columns: 1fr 1fr; }
+.kc-menu-title { grid-column: 1 / -1; margin: 0; padding: var(--sp-1) var(--sp-2) 0; font: 600 var(--fs-xs)/1.5 var(--sans); color: var(--muted); }
+.kc-menu-item { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: 36px; padding: 0 var(--sp-2); border: 0; border-radius: var(--r-md); background: transparent; color: var(--ink); font: 500 var(--fs-ui)/1.3 var(--sans); text-align: left; cursor: pointer; transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.kc-menu-item svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.kc-menu-item[aria-checked="true"] { background: rgb(var(--brand-rgb) / .12); color: var(--brand); }
+.kc-menu-item:disabled { color: rgb(var(--ink-rgb) / .3); cursor: default; }
+.kc-menu-item:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+@media (hover: hover) { .kc-menu-item:not(:disabled, [aria-checked="true"]):hover { background: rgb(var(--ink-rgb) / .06); } }
+@media (pointer: coarse) { .kc-menu-item { min-height: var(--hit); } }
+
 /* ---- Actions: the PDF leads; the example and starting over stay quiet ---- */
 .kc-actions.kc-actions-fill { align-items: center; }
 /* Its icons are cropped to their ink (fill.js), so they take the width their viewBox gives at the 18px height */
@@ -306,7 +328,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 .kc-actions-fill .btn[hidden] { display: none; }
 
 @media (pointer: coarse) {
-  .kc-tool { width: 44px; height: 44px; }
+  .kc-tool, .kc-tool.has-menu { width: 44px; height: 44px; }
 }
 
 /* Under the side index's width the index docks under the top bar, so the toolbar sits at the foot of the screen
@@ -339,6 +361,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
   .kc-tools::-webkit-scrollbar { display: none; }
   .kc-tools-sep { flex: none; }
   .kc-tool { flex: none; }
+  .kc-tool.has-menu::after { margin-top: 2px; transform: rotate(-135deg); }
   /* The way back to the whole page stays in reach however far the tools are scrolled */
   .kc-lens { position: sticky; left: 0; z-index: 1; background: var(--paper); }
 }

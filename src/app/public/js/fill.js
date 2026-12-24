@@ -9,11 +9,13 @@
 //
 // The editor is TipTap on ProseMirror (js/vendor, MIT, made by scripts/vendor-editor.sh). Taken from: Google Docs and
 // Word's print layout (one document on page sheets under a toolbar), Notion's checklists (Enter adds the next item,
-// Backspace on an empty one removes it), GOV.UK's forms (the label above its answer), and Gmail's undo in place of a
+// Backspace on an empty one removes it) and its two-press removal of a block (js/doc-blocks.js), GOV.UK's forms (the label above its answer), and Gmail's undo in place of a
 // confirmation.
 
 import { Editor, Extension, Plugin, PluginKey, Decoration, DecorationSet } from "./vendor/tiptap-3.35.2.min.js";
 import { fromPage, extensions, carry, bones, setList, listAt, takesList, writable, upgrade } from "./doc-model.js";
+import { Removing, add, canAdd, headAt, partAt, removePart, setHeading } from "./doc-blocks.js";
+import { toolMenu } from "./tool-menu.js";
 import { paginate, fit, lineStart, gapLine, PHONE } from "./sheet.js";
 
 const sheet = document.querySelector(".kc-sheet[data-fill]");
@@ -120,7 +122,7 @@ if (sheet && body && actions) {
     injectCSS: false,
     content: original,
     editorProps: { scrollMargin: room, scrollThreshold: room, attributes: { class: "doc kc-editing", "aria-label": head.title?.textContent.trim() || "Document", spellcheck: "true" } },
-    extensions: [...extensions(), Pages],
+    extensions: [...extensions(), Removing, Pages],
   });
 
   // ---- The draft: what was written here before ----
@@ -334,11 +336,28 @@ if (sheet && body && actions) {
     italic: "M10 5h8M6 19h8M14 5l-4 14",
     link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
     h: "M6 5v14M18 5v14M6 12h12",
-    // The list icons are their own markers: the quarter curve, the numbers, the numbers on their rail, and the box
-    ul: "M10 6h10M10 12h10M10 18h10M3.5 4.5H5a2 2 0 0 1 2 2V8M3.5 10.5H5a2 2 0 0 1 2 2V14M3.5 16.5H5a2 2 0 0 1 2 2V20",
-    ol: "M10 6h10M10 12h10M10 18h10M4 4h1v4M4 10.5a1 1 0 0 1 2 .5L4 14h2M4 16h2l-1 1.5a1 1 0 1 1-1 1.5",
+    // The two list menus carry the plain icons every editor has; inside, each style's icon is its own marker
+    bullets: "M10 6h10M10 12h10M10 18h10M4.5 6h.01M4.5 12h.01M4.5 18h.01",
+    numbers: "M10 6h10M10 12h10M10 18h10M4 4h1v4M4 10.5a1 1 0 0 1 2 .5L4 14h2M4 16h2l-1 1.5a1 1 0 1 1-1 1.5",
+    curves: "M10 6h10M10 12h10M10 18h10M3.5 4.5H5a2 2 0 0 1 2 2V8M3.5 10.5H5a2 2 0 0 1 2 2V14M3.5 16.5H5a2 2 0 0 1 2 2V20",
     steps: "M12 6h8M12 18h8M8.5 6a2.75 2.75 0 1 1-5.5 0a2.75 2.75 0 1 1 5.5 0M8.5 18a2.75 2.75 0 1 1-5.5 0a2.75 2.75 0 1 1 5.5 0M5.75 8.75v6.5",
     task: "M4 5h5v5H4zM13 7.5h7M4 14l2 2 3.5-3.5M13 16.5h7",
+    numbered: "M3.5 7.5 5.5 6v12M10.5 6v12M20 6v12M10.5 12H20",
+    plus: "M12 5v14M5 12h14",
+    sub: "M7 8v11M17 8v11M7 13.5h10",
+    small: "M8.5 11v8M15.5 11v8M8.5 15h7",
+    quote: "M5 5v14M10 8h10M10 12h10M10 16h6",
+    line: "M3 12h18",
+    beside: "M3 7h8v10H3zM15 12h6M18 9v6",
+    long: "M4 4h6M4 8h16v12H4zM7 12.5h10M7 16h7",
+    blank: "M3 8h4M17 8h4M3 17h3M8.5 17h7M18 17h3",
+    choice: "M3 9h6v6H3zM15 9h6v6h-6zM4.5 12l1.2 1.2L8 10.7",
+    signatures: "M3 19h18M5 15c2-6 4-9 5.5-8S9 15 11 15s2-4 3.5-4 .5 3 2 3H19",
+    figures: "M4 5h6M4 10h4M14 5h6M14 10h4M4 15h6M4 19h4M14 15h6M14 19h4",
+    note: "M4 5h16v14H4zM8 10h8M8 14h5",
+    warning: "M12 4 21 19H3zM12 10v4M12 16.5h.01",
+    danger: "M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 1 1 0-17M12 8v5M12 16h.01",
+    trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
     field: "M4 6h6M4 11h16v5H4z",
     table: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14M15 5v14",
     rowAdd: "M3 4h18v9H3zM3 8.5h18M12 16v5M9.5 18.5h5",
@@ -348,14 +367,36 @@ if (sheet && body && actions) {
     zoomIn: "M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13M15.5 15.5 20 20M10.5 7.5v6M7.5 10.5h6",
     zoomOut: "M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13M15.5 15.5 20 20M7.5 10.5h6",
   };
+  // A menu is one button that opens over the toolbar (js/tool-menu.js): the bullets, the numbers, everything else a
+  // document can hold, and in a table its rows and columns
+  const counts = !!sheet.querySelector(".fam-form");
+  const listItem = (id, label, list) => ({ id, label, run: () => setList(editor, list), can: () => takesList(editor.state), on: () => listAt(editor.state)?.style === list });
+  const headItem = (id, label, kind) => ({ id, label, run: () => setHeading(editor, kind, counts), on: () => headAt(editor.state, counts) === kind });
+  const part = (id, label, what = id) => ({ id, label, run: () => add(editor, what), can: () => canAdd(editor.state, what) });
+  const tableItem = (id, label, run, adds) => ({ id, label, run: () => { run(editor.chain().focus()).run(); if (adds) writable(editor); } });
+  const MENUS = {
+    bullets: [[null, [listItem("curves", "Curves", "bullets"), listItem("bullets", "Dots", "dots"), listItem("task", "Checklist", "checks")]]],
+    numbers: [[null, [listItem("numbers", "Numbers", "numbers"), listItem("steps", "Connected steps", "steps"), headItem("numbered", "Numbered heading", "numbered")]]],
+    add: [
+      ["Text", [headItem("h", "Heading", "heading"), headItem("sub", "Subheading", "sub"), headItem("small", "Small heading", "small"), part("quote", "Quote"), part("line", "Line")]],
+      ["To fill in", [part("field", "Field"), part("beside", "Field beside"), part("long", "Long answer"), part("blank", "Blank"), part("choice", "Yes or no"), part("signatures", "Signatures")]],
+      ["Blocks", [part("table", "Table"), part("figures", "Key figures"), part("note", "Note"), part("warning", "Warning"), part("danger", "Important")]],
+    ],
+    table: [[null, [
+      tableItem("rowAdd", "Add a row", (c) => c.addRowAfter(), true), tableItem("rowDel", "Remove the row", (c) => c.deleteRow()),
+      tableItem("colAdd", "Add a column", (c) => c.addColumnAfter(), true), tableItem("colDel", "Remove the column", (c) => c.deleteColumn()),
+      tableItem("trash", "Remove the table", (c) => c.deleteTable()),
+    ]]],
+  };
   const tools = [
     { id: "undo", label: "Undo", run: (c) => c.undo(), can: () => editor.can().undo() },
     { id: "redo", label: "Redo", run: (c) => c.redo(), can: () => editor.can().redo() },
     "|",
-    { id: "ul", label: "Bulleted list", list: "bullets" },
-    { id: "ol", label: "Numbered list", list: "numbers" },
-    { id: "steps", label: "Connected steps", list: "steps" },
-    { id: "task", label: "Checklist", list: "checks" },
+    { id: "bullets", label: "Bullets", menu: "bullets" },
+    { id: "numbers", label: "Numbers", menu: "numbers" },
+    { id: "plus", label: "Add", menu: "add" },
+    { id: "table", label: "Table", menu: "table", inside: true },
+    { id: "trash", label: "Remove", part: true },
     "|",
     { id: "bold", label: "Bold", run: (c) => c.toggleBold(), on: ["bold"] },
     { id: "italic", label: "Italic", run: (c) => c.toggleItalic(), on: ["italic"] },
@@ -364,30 +405,21 @@ if (sheet && body && actions) {
       if (href === null) return c;
       return href.trim() ? c.extendMarkRange("link").setLink({ href: href.trim() }) : c.extendMarkRange("link").unsetLink();
     } },
-    "|",
-    { id: "h", label: "Heading", run: (c) => c.toggleHeading({ level: 2 }), on: ["heading", { level: 2 }] },
-    { id: "field", label: "Add a field", run: (c) => c.insertContent({ type: "fields", content: [{ type: "field", content: [{ type: "fieldLabel" }, { type: "fieldAnswer", content: [{ type: "paragraph" }] }] }] }) },
-    { id: "table", label: "Add a table", run: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }), outside: true, adds: true },
-    { id: "rowAdd", label: "Add a row", run: (c) => c.addRowAfter(), inside: true, adds: true },
-    { id: "colAdd", label: "Add a column", run: (c) => c.addColumnAfter(), inside: true, adds: true },
-    { id: "rowDel", label: "Remove the row", run: (c) => c.deleteRow(), inside: true },
-    { id: "colDel", label: "Remove the column", run: (c) => c.deleteColumn(), inside: true },
   ];
+  const docked = matchMedia("(max-width: 1139px)");
   const bar = make("div", { className: "kc-tools", role: "toolbar" });
   bar.setAttribute("aria-label", "Formatting");
   const buttons = [];
+  const menu = toolMenu({ below: () => !docked.matches, back: () => editor.view.focus() });
   for (const t of tools) {
     if (t === "|") { bar.append(make("span", { className: "kc-tools-sep" })); continue; }
     const b = make("button", { type: "button", className: "kc-tool", title: t.label, innerHTML: icon(P[t.id]) });
     b.setAttribute("aria-label", t.label);
-    if (t.on || t.list) b.setAttribute("aria-pressed", "false");
+    if (t.on) b.setAttribute("aria-pressed", "false");
     // A press never takes the cursor out of the document
     b.addEventListener("pointerdown", (e) => e.preventDefault());
-    b.addEventListener("click", () => {
-      if (t.list) return setList(editor, t.list);
-      t.run(editor.chain().focus()).run();
-      if (t.adds) writable(editor);
-    });
+    if (t.menu) menu.on(b, t.label, MENUS[t.menu].map(([name, items]) => [name, items.map((i) => ({ ...i, icon: icon(P[i.id]) }))]));
+    else b.addEventListener("click", () => { if (t.part) removePart(editor); else t.run(editor.chain().focus()).run(); });
     buttons.push([b, t]);
     bar.append(b);
   }
@@ -400,26 +432,28 @@ if (sheet && body && actions) {
   });
   const lensSep = make("span", { className: "kc-tools-sep" });
   bar.prepend(lens, lensSep);
-  let wasInTable = false;
-  const syncTools = () => {
-    const inTable = editor.isActive("table"), list = listAt(editor.state)?.style;
+  const syncTools = ({ transaction: tr } = {}) => {
+    const inTable = editor.isActive("table"), here = partAt(editor.state);
     for (const [b, t] of buttons) {
       if (t.inside) b.hidden = !inTable;
-      if (t.outside) b.hidden = inTable;
       if (t.on) b.setAttribute("aria-pressed", String(editor.isActive(...t.on)));
-      if (t.list) { b.setAttribute("aria-pressed", String(t.list === list)); b.disabled = !takesList(editor.state); }
+      if (t.menu) b.classList.toggle("is-on", ["bullets", "numbers"].includes(t.menu) && MENUS[t.menu].some(([, items]) => items.some((i) => i.on?.())));
       if (t.can) b.disabled = !t.can();
+      // Names what it takes out: the part the cursor is in. (A table's is in its own menu)
+      if (t.part) {
+        b.hidden = !here || inTable;
+        if (here) { b.title = `Remove the ${here.name}`; b.setAttribute("aria-label", b.title); }
+      }
     }
-    // Stepping into a table brings its row and column tools into view on a toolbar that scrolls sideways
-    if (inTable && !wasInTable) buttons.find(([, t]) => t.inside)?.[0].scrollIntoView({ block: "nearest", inline: "center" });
-    wasInTable = inTable;
+    // (laying the pages out again leaves an open menu open)
+    if (tr?.docChanged || tr?.selectionSet) menu.close();
   };
   editor.on("transaction", syncTools);
   wrap.before(bar);
   syncTools();
   // On narrower screens the toolbar waits at the foot of the screen while writing, above the keyboard if one is open
   const writing = () => {
-    const on = zoomed || shown === sheet && sheet.contains(document.activeElement) || bar.contains(document.activeElement);
+    const on = zoomed || shown === sheet && sheet.contains(document.activeElement) || bar.contains(document.activeElement) || menu.el.contains(document.activeElement);
     bar.classList.toggle("is-writing", on);
     if (on) place();
     document.documentElement.classList.toggle("kc-writing", on);
@@ -430,7 +464,6 @@ if (sheet && body && actions) {
   // stays at its own size along the zoomed view's foot, as Google Docs' mobile toolbar does (visualViewport gives the
   // view's place and zoom inside the page; the bar is drawn 1/zoom smaller across zoom times the width)
   const vv = window.visualViewport;
-  const docked = matchMedia("(max-width: 1139px)");
   // Once a frame, and only while it's showing: a pinch or a pan sends many of these
   const place = () => {
     if (!vv || !docked.matches) { bar.style.removeProperty("width"); bar.style.removeProperty("transform"); return; }
@@ -443,7 +476,7 @@ if (sheet && body && actions) {
   const lift = () => { lifting ||= requestAnimationFrame(() => { lifting = 0; place(); }); };
   vv?.addEventListener("resize", lift);
   vv?.addEventListener("scroll", lift);
-  docked.addEventListener("change", lift);
+  docked.addEventListener("change", () => { menu.close(); lift(); });
 
   // ---- The actions: download the pages, see an example, start over. The page is the document and always takes
   // writing, so there's no preview to switch to; untouched, it downloads as the blank ----

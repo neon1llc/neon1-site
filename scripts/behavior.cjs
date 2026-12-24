@@ -67,6 +67,11 @@ let browser, origin;
 const leaks = [], violations = [];
 
 // A fresh context per check: loopback only, CSP violations and page errors recorded
+// Picks from one of the document toolbar's menus (js/tool-menu.js)
+async function pickTool(page, menu, name) {
+  await page.locator(`.kc-tool[title="${menu}"]`).click();
+  await page.locator(".kc-menu-item", { hasText: new RegExp(`^${name}$`) }).click();
+}
 async function open(options = {}, url = "/") {
   const { init, initArg, ...contextOptions } = options;
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce", ...contextOptions });
@@ -2845,7 +2850,7 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) chec
     await cells.nth(0).click();
     await page.keyboard.insertText(words);
     await cells.nth(2).click();
-    await page.locator('.kc-tool[title="Connected steps"]').click();
+    await pickTool(page, "Numbers", "Connected steps");
     await page.keyboard.type("First");
     await page.waitForTimeout(900);
     const state = () => page.evaluate(() => {
@@ -2867,7 +2872,7 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) chec
     const side = await page.evaluate(() => [...document.querySelectorAll(".kc-sheet .f-answer")].findIndex((a) => a.closest(".fields")?.querySelectorAll(".f-answer").length > 1));
     for (const n of [side, side + 1]) {
       await page.locator(".kc-sheet .f-answer").nth(n).click();
-      await page.locator('.kc-tool[title="Connected steps"]').click();
+      await pickTool(page, "Numbers", "Connected steps");
       for (let i = 0; i < 12; i++) { await page.keyboard.insertText(words); await page.keyboard.press("Enter"); }
     }
     await page.waitForTimeout(900);
@@ -3001,10 +3006,10 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
 
   check("browser", "every list style can be picked anywhere in a document, answers included, and one becomes another in place", async () => {
     const { page, context, errors } = await open({}, "/knowledge/templates/business-associate-agreement/");
-    const styles = { "Bulleted list": "ul:not([data-type])", "Numbered list": "ol:not(.steps)", "Connected steps": "ol.steps", Checklist: "ul[data-type=taskList]" };
+    const styles = { Curves: ["Bullets", "ul:not([data-type], .dots)"], Dots: ["Bullets", "ul.dots"], Checklist: ["Bullets", "ul[data-type=taskList]"], Numbers: ["Numbers", "ol:not(.steps)"], "Connected steps": ["Numbers", "ol.steps"] };
     try {
       await ready(page);
-      for (const place of [".kc-editing > p", "ol.steps > li p", ".kc-editing ul:not([data-type]) > li p", ".callout p:not(.callout-title)", ".sign .f-answer p"]) for (const [name, sel] of Object.entries(styles)) {
+      for (const place of [".kc-editing > p", "ol.steps > li p", ".kc-editing ul:not([data-type]) > li p", ".callout p:not(.callout-title)", ".sign .f-answer p"]) for (const [name, [menu, sel]] of Object.entries(styles)) {
         await page.evaluate((q) => {
           const el = [...document.querySelectorAll(q)].find((e) => e.textContent.trim() || e.closest(".f-answer")), r = document.createRange();
           r.selectNodeContents(el); r.collapse(true);
@@ -3013,12 +3018,77 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
         }, place);
         await page.waitForTimeout(150);
         const at = () => page.evaluate((q) => { const n = getSelection().anchorNode, el = n.nodeType === 1 ? n : n.parentElement; return !!el.closest("ul, ol")?.matches(q); }, sel);
-        const button = page.locator(`.kc-tool[title="${name}"]`);
         if (await at()) continue;
-        await button.click();
+        await pickTool(page, menu, name);
         expect(await at(), "the list is not the style that was picked", { place, name });
-        expect((await button.getAttribute("aria-pressed")) === "true", "the picked style is not marked in the toolbar", { place, name });
+        await page.locator(`.kc-tool[title="${menu}"]`).click();
+        expect((await page.locator(".kc-menu [aria-checked=true]").allInnerTexts()).join() === name, "the picked style is not marked in its menu", { place, name });
+        await page.keyboard.press("Escape");
         await page.locator('.kc-tool[title="Undo"]').click();
+      }
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  });
+
+  check("browser", "every part of a document can be added from the menus, and comes out with Backspace, with Remove, or highlighted and deleted", async () => {
+    const { page, context, errors } = await open({}, FORM);
+    const parts = { Heading: "h2.plain", Subheading: "h3", "Small heading": "h4", Quote: "blockquote", Line: "hr", Field: ".fields", "Long answer": ".f-wide", Signatures: ".sign-blocks", Table: "table", "Key figures": ".figures", Note: ".callout.note", Warning: ".callout.warning", Important: ".callout.danger" };
+    const count = (sel) => page.locator(`.kc-editing ${sel}`).count();
+    const all = () => page.evaluate(() => document.querySelector(".kc-editing").innerText.replace(/\s+/g, " ").trim() + document.querySelectorAll(".kc-editing .f-label").length);
+    // Highlights from the first letter of one place to the last of another
+    const mark = async (from, to) => {
+      await page.evaluate(([a, b]) => {
+        const all = [...document.querySelectorAll(".kc-editing .f-label, .kc-editing .f-answer")], r = document.createRange();
+        r.setStart(all[a].firstChild, 0); r.setEnd(all[b], all[b].childNodes.length);
+        document.querySelector(".kc-editing").focus();
+        getSelection().removeAllRanges(); getSelection().addRange(r);
+      }, [from, to]);
+      await page.waitForTimeout(150);
+    };
+    try {
+      await ready(page);
+      await first(page).click();
+      await page.keyboard.type("Dana");
+      for (const [name, sel] of Object.entries(parts)) {
+        const before = await count(sel);
+        await pickTool(page, "Add", name);
+        expect(await count(sel) === before + 1, "the part was not added", { name });
+        if (name === "Heading") await page.keyboard.type("Goals");
+        if (name === "Heading") expect(await page.evaluate(() => getComputedStyle(document.querySelector(".kc-editing h2.plain"), "::before").content) === "none", "a plain heading is numbered");
+        const words = await all();
+        if (["Field", "Table", "Key figures", "Note"].includes(name)) {
+          // Backspace selects the part first, and the next press takes it out
+          for (let i = 0; i < 8 && await count(sel) > before; i++) { await page.waitForTimeout(320); await page.keyboard.press("Backspace"); if (name === "Note" && !i) { await page.locator(".kc-tool[title='Remove the note']").click(); } }
+          expect(await count(sel) === before, "the part does not come out", { name, words });
+        }
+      }
+      // A field highlighted whole goes; so does what is between two of them, and one Undo brings it back
+      const fields = await count(".f-label"), was = await all();
+      await mark(4, 5);
+      await page.keyboard.press("Delete");
+      expect(await count(".f-label") === fields - 1, "a highlighted field is still there", { fields, now: await count(".f-label") });
+      await page.locator('.kc-tool[title="Undo"]').click();
+      expect(await all() === was, "Undo did not bring the field back");
+      // A key held down never runs through the fields
+      await page.locator(".kc-sheet .f-answer").nth(1).click();
+      for (let i = 0; i < 30; i++) { await page.keyboard.down("Backspace"); await page.waitForTimeout(20); }
+      await page.keyboard.up("Backspace");
+      expect(await count(".f-label") >= fields, "a held Backspace took fields out", { fields, now: await count(".f-label") });
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  });
+
+  check("browser", "on a phone the toolbar's menus open upward, inside the screen, with the cursor still in the document", async () => {
+    const { page, context, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, FORM);
+    try {
+      await ready(page);
+      await first(page).tap();
+      for (const name of ["Bullets", "Numbers", "Add"]) {
+        await page.locator(`.kc-tool[title="${name}"]`).tap();
+        const at = await page.evaluate(() => { const m = document.querySelector(".kc-menu").getBoundingClientRect(), b = document.querySelector(".kc-tools").getBoundingClientRect(); return { left: m.left, right: innerWidth - m.right, top: m.top, over: b.top - m.bottom, hit: Math.min(...[...document.querySelectorAll(".kc-menu-item")].map((i) => i.offsetHeight)), writing: document.activeElement.classList.contains("kc-editing") }; });
+        expect(at.left >= 0 && at.right >= 0 && at.top >= 0 && at.over >= 0 && at.hit >= 44 && at.writing, "the menu is off the screen, under the toolbar, too small to press, or took the cursor", { name, at });
+        await page.locator(`.kc-tool[title="${name}"]`).tap();
+        expect(await page.locator(".kc-menu").isHidden(), "a second press does not close the menu", { name });
       }
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }

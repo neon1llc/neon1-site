@@ -238,6 +238,17 @@ const blankName = (input) => {
   }
   return input.closest("p, li")?.textContent.trim().slice(0, 60) || "Blank";
 };
+// Two to four numbers to remember, each over its label (shared/doc.css .figures draws the value first)
+const Figures = Node.create({
+  name: "figures",
+  group: "block",
+  content: "figure+",
+  parseHTML: () => [{ tag: "div.figures", priority: 60, contentElement: "dl" }],
+  renderHTML: () => ["div", { class: "figures" }, ["dl", 0]],
+});
+const Figure = Node.create({ name: "figure", content: "figureLabel figureValue", isolating: true, parseHTML: () => [{ tag: ".figures dl > div", priority: 60 }], renderHTML: () => ["div", 0] });
+const FigureLabel = Node.create({ name: "figureLabel", content: "text*", marks: "", isolating: true, parseHTML: () => [{ tag: ".figures dt", priority: 60 }], renderHTML: () => ["dt", 0] });
+const FigureValue = Node.create({ name: "figureValue", content: "text*", marks: "", isolating: true, parseHTML: () => [{ tag: ".figures dd", priority: 60 }], renderHTML: () => ["dd", 0] });
 let pen = null;
 const Blank = Node.create({
   name: "blank",
@@ -379,11 +390,15 @@ const CellNames = Extension.create({
 // picked here prints as the same list does in any document. A new style is a line here and its rule in those files
 export const LISTS = {
   bullets: { type: "bulletList", class: null },
+  dots: { type: "bulletList", class: "dots" },
   numbers: { type: "orderedList", class: null },
   steps: { type: "orderedList", class: "steps" },
   checks: { type: "taskList", class: null },
 };
-const styleOf = (node) => Object.keys(LISTS).find((k) => LISTS[k].type === node.type.name && (LISTS[k].class === "steps") === /\bsteps\b/.test(node.attrs.class ?? "")) ?? null;
+const styleOf = (node) => {
+  const kinds = Object.keys(LISTS).filter((k) => LISTS[k].type === node.type.name), names = (node.attrs.class ?? "").split(" ");
+  return kinds.find((k) => names.includes(LISTS[k].class)) ?? kinds.find((k) => !LISTS[k].class) ?? null;
+};
 // The innermost list around the selection: { node, pos, style }, or null
 export function listAt(state) {
   const { $from, to } = state.selection;
@@ -492,8 +507,7 @@ const StepLeads = Extension.create({
 });
 
 // Enter moves from a label to its answer and from a one-line answer to the next field; an answer drawn over several
-// lines, and a list in any answer, takes a new line instead. Backspace at the start of a field's text never merges it
-// into the one before
+// lines, and a list in any answer, takes a new line instead. (Backspace and Delete are js/doc-blocks.js)
 const FieldKeys = Extension.create({
   name: "fieldKeys",
   priority: 1000,
@@ -502,7 +516,7 @@ const FieldKeys = Extension.create({
     // Where in a field the cursor is: its label or party name, or its answer (and whether in a list there)
     const inField = () => {
       const { $from } = editor.state.selection;
-      if (["fieldLabel", "signParty"].includes($from.parent.type.name)) return { $from, end: $from.after() };
+      if (["fieldLabel", "signParty", "figureLabel", "figureValue"].includes($from.parent.type.name)) return { $from, end: $from.after() };
       for (let d = $from.depth; d > 0; d--) if ($from.node(d).type.name === "fieldAnswer") return { $from, end: $from.after(d), field: $from.node(d - 1), list: $from.depth > d + 1, first: $from.index(d) === 0 };
       return null;
     };
@@ -543,10 +557,6 @@ const FieldKeys = Extension.create({
         if (to !== null) editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, to)).scrollIntoView());
         return true;
       },
-      Backspace: () => {
-        const at = inField();
-        return !!at && !at.list && at.first !== false && editor.state.selection.empty && at.$from.parentOffset === 0;
-      },
     };
   },
 });
@@ -586,6 +596,6 @@ export const extensions = () => [
   TableKit.configure({ table: { resizable: false, renderWrapper: false, View: null } }),
   TaskList,
   TaskItem.configure({ nested: true, HTMLAttributes: { class: "task" } }),
-  Placeholder.configure({ includeChildren: true, showOnlyCurrent: false, placeholder: ({ node }) => (node.type.name === "fieldLabel" ? "Label" : node.type.name === "signParty" ? "Party" : "") }),
-  Classes, Callout, Signoff, Fields, Field, FieldLabel, FieldAnswer, SignBlocks, Sign, SignParty, Blank, Check, CellNames, StepLeads, FieldKeys, FocusedAnswer,
+  Placeholder.configure({ includeChildren: true, showOnlyCurrent: false, placeholder: ({ node }) => (node.type.name === "fieldLabel" ? "Label" : { signParty: "Party", figureLabel: "Label", figureValue: "0" }[node.type.name] ?? "") }),
+  Classes, Callout, Signoff, Fields, Field, FieldLabel, FieldAnswer, SignBlocks, Sign, SignParty, Figures, Figure, FigureLabel, FigureValue, Blank, Check, CellNames, StepLeads, FieldKeys, FocusedAnswer,
 ];
