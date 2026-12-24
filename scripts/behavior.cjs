@@ -2642,6 +2642,11 @@ check("browser", "home: in Matrix the logo stays readable as the bar changes, sc
           const sign = Math.sign(to - from);
           for (let y = from; sign * (to - y) >= 0; y += sign * step) { scrollTo(0, y); await frame(); look(`scroll ${sign} by ${step}`); }
         }
+        // Still over the rain but off the top, a late hand-over must not let the white page through the bar
+        scrollTo(0, 40);
+        await new Promise((r) => setTimeout(r, 300));
+        const ground = getComputedStyle(bar).backgroundColor.match(/[\d.]+/g).map(Number);
+        if (!document.documentElement.hasAttribute("data-rain-screen") || (ground[3] ?? 1) < 1) bad.push({ at: "off the top over the rain", ground });
         scrollTo(0, top + 200);
         await new Promise((r) => setTimeout(r, 500));
         for (const turn of ["dark", "light"]) {
