@@ -174,16 +174,21 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
   vv?.addEventListener("resize", () => { old = 0; });
   // An iPhone moves the view about while its keyboard comes up and tells the page a few frames late, so the toolbar
   // waits until the view has stood still, or until it's clear that no keyboard is coming
-  for (const type of ["resize", "scroll"]) vv?.addEventListener(type, () => { if (coming) hide(300); });
+  // (a slow one can still come once the toolbar shows at the foot, and it hides again for that)
+  let began = -Infinity;
+  const LATE = 2500;
+  vv?.addEventListener("resize", () => { if (coming || writes() && touch.matches && performance.now() - began < LATE) { coming = true; hide(300); } });
+  vv?.addEventListener("scroll", () => { if (coming) hide(300); });
   // (quiet: nothing to bring into view, since the point pressed is held where it was)
   const place = (quiet = false) => {
     const writing = writes(), now = performance.now();
     if (!writing) old = 0;
     else if (!wrote && short()) old = now;
-    if (writing && !wrote && touch.matches) { coming = true; hide(700); }
+    if (writing && !wrote && touch.matches) { coming = true; began = now; hide(700); }
+    if (!writing && wrote) coming = false;
     wrote = writing;
     const k = vv?.scale ?? 1, keys = writing && short() && !(old && now - old < STALE), lifted = keys || k > 1.02;
-    if (!(coming && writing) && (on || !short())) land();
+    if (!coming && (on || !short())) land();
     dock.classList.toggle("is-lifted", keys);
     if (lifted) {
       dock.style.top = "0";
@@ -203,6 +208,8 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
     get size() { return size; },
     get pinching() { return !!pinch; },
     open, close, watch, place: () => place(),
+    // A press opened it and the writing starts a moment later: the toolbar waits for that
+    wait() { if (touch.matches && !writes()) { coming = true; hide(400); } },
     // The document grew or shrank, or the screen turned
     refit() {
       if (!on || pinch) return;

@@ -421,6 +421,7 @@ if (sheet && body && actions) {
   // On narrower screens the toolbar waits at the foot of the screen while writing, above the keyboard if one is open
   const writing = () => {
     const on = stage.on || shown === sheet && sheet.contains(document.activeElement) || dock.contains(document.activeElement);
+    if (on && stage.on && !stage.pinching && !dock.classList.contains("is-writing")) stage.wait();
     dock.classList.toggle("is-writing", on);
     document.documentElement.classList.toggle("kc-writing", on);
     lift();

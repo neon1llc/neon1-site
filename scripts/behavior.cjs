@@ -3385,6 +3385,16 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
       expect(!await shown(), "the toolbar showed while the keyboard was still coming");
       await page.waitForTimeout(450);
       expect(await shown(), "the toolbar did not come back over the keyboard");
+      // A keyboard slower than that, with the view moved up under it a little later
+      await page.evaluate(() => { document.activeElement.blur(); __keys(0); });
+      await page.waitForTimeout(300);
+      await first(page).tap();
+      await page.waitForTimeout(900);
+      expect(await shown() && await foot() === 664, "with no keyboard the toolbar does not show at the foot", await foot());
+      await page.evaluate(() => __keys(280));
+      expect(!await shown(), "the toolbar showed while a slow keyboard was coming");
+      await page.waitForTimeout(450);
+      expect(await shown() && await foot() === 384, "the toolbar did not come back over the slow keyboard", await foot());
       expect(await foot() === 384, "the toolbar did not rise with the keyboard", await foot());
     } finally { await context.close(); }
   });
