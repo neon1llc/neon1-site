@@ -1133,9 +1133,13 @@ check("browser", "home: a moving cursor or finger leaves a wake in the dots, a t
       if (finger) {
         await touch("touchEnd");
         await page.evaluate(() => { document.documentElement.dataset.motion = "on"; });
-        const strip = await page.evaluate(() => { const e = document.getElementById("pfStrip"), r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, left: e.scrollLeft }; });
+        const strip = await page.evaluate(() => { const e = document.getElementById("pfStrip"), r = e.getBoundingClientRect();
+          // How far the words travel, leaving out the row's jump back to its middle copy, which on a slow machine lands before the next line reads it
+          let last = e.scrollLeft; window.travel = 0;
+          e.addEventListener("scroll", () => { const d = Math.abs(e.scrollLeft - last); last = e.scrollLeft; if (d < 400) window.travel += d; });
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
         await cdp.send("Input.synthesizeScrollGesture", { x: strip.x, y: strip.y, xDistance: -200, yDistance: 0, speed: 1600, gestureSourceType: "touch" });
-        expect(await page.evaluate(() => document.getElementById("pfStrip").scrollLeft) - strip.left > 60, "a swipe no longer moves the words");
+        expect(await page.evaluate(() => window.travel) > 60, "a swipe no longer moves the words");
         await cdp.send("Input.synthesizeScrollGesture", { x: width / 2, y, xDistance: 0, yDistance: -300, speed: 1600, gestureSourceType: "touch" });
         expect(await page.evaluate(() => scrollY) > 200, "a finger on the dots no longer scrolls the page");
       }
