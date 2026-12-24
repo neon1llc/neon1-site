@@ -2877,6 +2877,28 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) chec
   } finally { await context.close(); }
 });
 
+// Safari and iPhones put their own margins round a page, so there every page prints as a box of its own (js/fill.js paper)
+if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) check("browser", "in Safari a form prints each of its pages as a box of its own, lines and writing included", async () => {
+  const { page, context, errors } = await open({ init: () => { const own = CSS.supports.bind(CSS); CSS.supports = (...a) => a[0] === "font: -apple-system-body" || own(...a); } }, "/knowledge/forms/discovery/");
+  try {
+    await page.waitForSelector(".kc-sheet[data-ready] .kc-editing", { timeout: 15000 });
+    await page.locator(".kc-sheet .f-answer").nth(3).click();
+    await page.keyboard.insertText("Copied by hand from the shared mailbox every morning. ".repeat(60));
+    await page.waitForTimeout(900);
+    const pages = await page.locator(".sheet-page").count();
+    await page.emulateMedia({ media: "print" });
+    await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
+    const paper = await page.evaluate(() => {
+      const boxes = [...document.querySelectorAll(".kc-paper")];
+      return { boxes: boxes.length, tall: boxes.map((b) => b.offsetHeight), foot: boxes.every((b, i) => { const r = b.getBoundingClientRect(), f = b.querySelectorAll(".sheet-foot")[i].getBoundingClientRect(); return f.top > r.top + r.height * .85 && f.bottom <= r.bottom; }),
+        rules: boxes[0].querySelectorAll(".kc-rule").length, drawn: getComputedStyle(boxes[0].querySelector(".kc-rule")).position, words: boxes[0].querySelectorAll(".f-answer")[3].textContent.length };
+    });
+    expect(paper.boxes === pages && paper.tall.every((t) => t < 1010) && paper.foot && paper.rules > 40 && paper.drawn === "absolute" && paper.words > 3000, "the pages Safari prints are not the ones on the screen", { pages, paper });
+    await page.evaluate(() => dispatchEvent(new Event("afterprint")));
+    expect((await page.locator(".kc-papers").count()) === 0 && !errors.length, "the printed copies stay on the page", errors);
+  } finally { await context.close(); }
+});
+
 // A phone shows a form's PDF pages, not a layout of its own. A press zooms them to print size with the cursor in view, the toolbar
 // goes back to the whole page, and one column stays a choice. A window's resize that leaves the frame as wide, as an iPhone's
 // pinch sends, lays nothing out again (js/fill.js)
@@ -2907,6 +2929,14 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) chec
     expect(again === 0, "a resize that leaves the page as wide lays it out again", { again });
     await page.locator(".kc-tool").first().tap();
     expect((await state()).fit === first.fit, "the toolbar did not go back to the whole page", await state());
+    // In a table the toolbar moves on to the row tools, and the way back to the whole page stays in reach
+    await page.evaluate(() => document.activeElement.blur());
+    await page.locator(".kc-sheet td.write").first().tap();
+    await page.waitForFunction(() => document.querySelector(".kc-sheet").style.getPropertyValue("--fit") === "1");
+    await page.waitForTimeout(200);
+    const back = await page.evaluate(() => { const r = document.querySelector(".kc-lens").getBoundingClientRect(); return { left: r.left, on: !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(".kc-lens") }; });
+    expect(back.left >= 0 && back.on, "in a table the button back to the whole page is out of reach", back);
+    await page.locator(".kc-lens").tap();
     // An iPhone scrolls to where a field was before the page changed size, a moment after the press; the writing comes back
     await page.evaluate(() => document.activeElement.blur());
     const far = await page.evaluate(() => { const f = [...document.querySelectorAll(".kc-sheet .f-answer")].at(-1); f.scrollIntoView({ block: "center", behavior: "instant" }); const r = f.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, scrollY]; });

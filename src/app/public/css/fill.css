@@ -335,6 +335,8 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
   .kc-tools::-webkit-scrollbar { display: none; }
   .kc-tools-sep { flex: none; }
   .kc-tool { flex: none; }
+  /* The way back to the whole page stays in reach however far the tools are scrolled */
+  .kc-lens { position: sticky; left: 0; z-index: 1; background: var(--paper); }
 }
 
 /* Phones: the PDF button takes the row, and the quiet ones share the row under it evenly */
@@ -404,18 +406,29 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 .kc-flow .kc-sheet table:has(td[data-label]) :is(td:first-child:not([data-label]) ~ td:last-child:nth-child(even), td[data-label]:first-child ~ td:last-child:nth-child(odd)).write { grid-column: 1 / -1; }
 .kc-flow .kc-sheet td.write[data-label] > :last-child { min-height: 32px; border-bottom: 0.75pt solid #4f5a53; }
 
+.kc-papers { --shrink: 0.95; display: none; width: 8.5in; margin: 0; }
+.kc-paper { width: 8.5in; height: calc(11in * var(--shrink)); overflow: hidden; line-height: 0; text-align: center; break-after: page; break-inside: avoid; }
+.kc-paper:last-child { break-after: auto; }
+.kc-paper .kc-paper-page { display: inline-block; width: calc(8.5in * var(--shrink)); height: calc(11in * var(--shrink)); margin: 0 !important; overflow: hidden; text-align: left; vertical-align: top; }
+.kc-paper .kc-sheet .kc-editing .f-answer > .kc-rule { position: absolute; left: 0; right: 0; height: 0.75pt; background: #4f5a53; }
+.kc-paper .kc-sheet .kc-editing .f-answer { position: relative; }
+
 /* ---- Printing: only the pages, one to a sheet of paper, at full size and without the gaps between them ---- */
 @media print {
   @page { size: Letter; margin: 0; }
   html.kc-printing, html.kc-printing body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
-  html.kc-printing body *:not(.kc-print-path, .kc-print-path.kc-sheet *) { display: none !important; }
-  html.kc-printing .kc-print-path:not(.kc-sheet) { display: block !important; position: static !important; width: auto !important; max-width: none !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible !important; transform: none !important; background: none !important; box-shadow: none !important; }
+  html.kc-printing:not(.kc-own-paper) body *:not(.kc-print-path, .kc-print-path.kc-sheet *) { display: none !important; }
+  html.kc-printing:not(.kc-own-paper) .kc-print-path:not(.kc-sheet) { display: block !important; position: static !important; width: auto !important; max-width: none !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible !important; transform: none !important; background: none !important; box-shadow: none !important; }
   html.kc-printing .kc-sheet { --fit: 1 !important; transform: none !important; }
   html.kc-printing .sheet-page { box-shadow: none; }
   /* The sheet prints as one drawing exactly as many pages tall, cut only where its pages meet, where nothing is written:
      the browser moves nothing by itself, so the paper is the screen */
   html.kc-printing .kc-print-path.kc-sheet { contain: size; overflow: hidden; }
   html.kc-printing .kc-sheet * { break-inside: auto !important; break-before: auto !important; break-after: auto !important; }
+  /* Safari and iPhones: each page a box of its own (js/fill.js paper). An inline block is never cut */
+  html.kc-own-paper body > :not(.kc-papers) { display: none !important; }
+  html.kc-own-paper .kc-papers { display: block; }
+  html.kc-own-paper .kc-papers .kc-sheet { --fit: 1 !important; transform: scale(var(--shrink)) translateY(calc(var(--n) * -11in)) !important; contain: size; }
   html.kc-printing .kc-sheet .kc-editing .f-answer, html.kc-printing .kc-sheet :is(textarea.blank, td.write, p.line), html.kc-printing .kc-head-field { background-color: transparent !important; }
   html.kc-printing .is-empty[data-placeholder]::before { content: none !important; }
 }

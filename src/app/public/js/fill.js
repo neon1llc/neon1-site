@@ -570,6 +570,35 @@ if (sheet && body && actions) {
   // The pages are laid out without the gaps between them and printed as one drawing, Letter page after Letter page, so
   // the printer has no breaks of its own to make (css/fill.css)
   const root = document.documentElement;
+  // Safari, and every browser on an iPhone, puts its own margins round a page and cuts it where its paper ends, which
+  // isn't where ours do. There each page prints as a box of its own: a copy of the sheet that shows that page alone, a
+  // little under full size so it fits inside those margins. Its ruled lines are drawn as boxes, since a printed
+  // gradient comes out black there
+  const OWN_PAPER = CSS.supports("font: -apple-system-body");
+  let papers = null;
+  const paper = () => {
+    const rules = [...shown.querySelectorAll(".f-answer")].map((a) => ({ row: parseFloat(getComputedStyle(a).lineHeight), tall: a.clientHeight }));
+    const typed = [...shown.querySelectorAll("textarea, input")];
+    const copy = shown.cloneNode(true);
+    copy.querySelectorAll("textarea, input").forEach((el, i) => { if (el.type === "checkbox") el.checked = typed[i].checked; else el.value = typed[i].value; });
+    copy.querySelectorAll(".f-answer").forEach((a, i) => {
+      a.style.backgroundImage = "none";
+      for (let y = rules[i].row; y < rules[i].tall - 4; y += rules[i].row) a.append(make("i", { className: "kc-rule", style: `top: ${y}px` }));
+    });
+    for (const el of copy.querySelectorAll("[contenteditable]")) el.removeAttribute("contenteditable");
+    papers = make("div", { className: "kc-papers", ariaHidden: "true" });
+    const count = shown.querySelectorAll(".sheet-page").length;
+    for (let n = 0; n < count; n++) {
+      const one = n ? copy.cloneNode(true) : copy;
+      if (n) one.querySelectorAll("textarea, input").forEach((el, i) => { if (el.type === "checkbox") el.checked = typed[i].checked; else el.value = typed[i].value; });
+      one.style.setProperty("--n", n);
+      const clip = make("div", { className: "kc-paper-page kc-sheet-wrap" }), page = make("div", { className: "kc-paper" });
+      clip.append(one);
+      page.append(clip);
+      papers.append(page);
+    }
+    document.body.append(papers);
+  };
   // A browser that never says printing ended (some apps' built-in ones) is back at the first touch or key on the page
   const BACK = ["pointerdown", "keydown"];
   const before = () => {
@@ -578,11 +607,17 @@ if (sheet && body && actions) {
     for (const n of path.splice(0)) n.classList.remove("kc-print-path");
     for (let n = shown; n && n !== document.body; n = n.parentElement) { n.classList.add("kc-print-path"); path.push(n); }
     paginate(shown, shown === sheet ? { move, gap: 0 } : { gap: 0 });
+    papers?.remove();
+    papers = null;
+    if (OWN_PAPER) paper();
+    root.classList.toggle("kc-own-paper", !!papers);
     for (const e of BACK) addEventListener(e, after, { capture: true, once: true });
   };
   const after = () => {
     for (const e of BACK) removeEventListener(e, after, { capture: true });
-    root.classList.remove("kc-printing");
+    root.classList.remove("kc-printing", "kc-own-paper");
+    papers?.remove();
+    papers = null;
     for (const n of path.splice(0)) n.classList.remove("kc-print-path");
     layout();
   };
