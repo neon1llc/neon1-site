@@ -3113,7 +3113,7 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/discovery/index.html"))) chec
     await page.evaluate(() => document.activeElement.blur());
     await page.locator(".kc-sheet td.write").first().tap();
     await page.waitForFunction(() => document.querySelector(".kc-sheet").style.getPropertyValue("--fit") === "1");
-    await page.waitForTimeout(200);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector(".kc-dock")).visibility === "visible", null, { timeout: 2000 });
     const back = await page.evaluate(() => { const r = document.querySelector(".kc-lens").getBoundingClientRect(); return { left: r.left, on: !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(".kc-lens") }; });
     expect(back.left >= 0 && back.on, "in a table the button back to the whole page is out of reach", back);
     await page.locator(".kc-lens").tap();
@@ -3363,7 +3363,7 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
   });
 
   // An iPhone can still give the height a keyboard left when the next writing starts
-  check("browser", "on a phone the toolbar takes no notice of the last keyboard's height when writing starts again, and rises with the new one", async () => {
+  check("browser", "on a phone the toolbar takes no notice of the last keyboard's height when writing starts again, and shows over the new one once it stands still", async () => {
     const { page, context } = await open({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, init: () => {
       const view = visualViewport, tall = Object.getOwnPropertyDescriptor(VisualViewport.prototype, "height");
       let keys = 300;
@@ -3371,16 +3371,20 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
       window.__keys = (n) => { keys = n; view.dispatchEvent(new Event("resize")); };
     } }, FORM);
     const foot = () => page.evaluate(() => Math.round(document.querySelector(".kc-dock").getBoundingClientRect().bottom));
+    const shown = () => page.evaluate(() => getComputedStyle(document.querySelector(".kc-dock")).visibility === "visible");
     try {
       await ready(page);
       await first(page).tap();
       await page.waitForTimeout(250);
       expect(await foot() === 664, "the toolbar rose to a keyboard that had gone", await foot());
+      expect(!await shown(), "the toolbar showed before the keyboard had come");
       await page.evaluate(() => __keys(0));
       await page.waitForTimeout(100);
       expect(await foot() === 664, "the toolbar left the foot", await foot());
-      await page.evaluate(() => __keys(280));
-      await page.waitForTimeout(100);
+      for (const n of [120, 200, 280]) { await page.evaluate((n) => __keys(n), n); await page.waitForTimeout(60); }
+      expect(!await shown(), "the toolbar showed while the keyboard was still coming");
+      await page.waitForTimeout(300);
+      expect(await shown(), "the toolbar did not come back over the keyboard");
       expect(await foot() === 384, "the toolbar did not rise with the keyboard", await foot());
     } finally { await context.close(); }
   });
