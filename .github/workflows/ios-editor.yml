@@ -22,8 +22,11 @@ jobs:
         with: { name: site, path: "${{ runner.temp }}/site.tgz", retention-days: 1 }
   ios:
     needs: build
-    runs-on: macos-15
+    runs-on: ${{ matrix.on }}
     timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix: { on: [macos-15-intel, macos-15, macos-26] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -58,4 +61,4 @@ jobs:
           exit $code
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: "out-all", path: /tmp/editor-out, retention-days: 5 }
+        with: { name: "out-${{ matrix.on }}", path: /tmp/editor-out, retention-days: 5 }
