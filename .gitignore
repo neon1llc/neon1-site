@@ -27,3 +27,4 @@ src/app/public/feedback/
 
 # Python bytecode caches
 __pycache__/
+device-tests/ios-editor/*.xcodeproj

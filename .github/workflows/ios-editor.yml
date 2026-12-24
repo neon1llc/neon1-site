@@ -1,0 +1,63 @@
+# The document editor in iOS simulators with the software keyboard up. For the test/ios-editor-ci branch only
+name: ios-editor
+on:
+  push:
+    branches: [test/ios-editor-ci]
+permissions:
+  contents: read
+concurrency:
+  group: ios-editor
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 22 }
+      - run: npm ci --prefix knowledge && make dev-build CORPUS_TAG=content-clean && tar czf "$RUNNER_TEMP/site.tgz" -C .dev-build/site .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: site, path: "${{ runner.temp }}/site.tgz", retention-days: 1 }
+  ios:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [testSafari, testBars]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v7
+        with: { name: site, path: /tmp/dl }
+      - name: Set up
+        run: |
+          mkdir -p /tmp/site /tmp/editor-out && tar xzf /tmp/dl/site.tgz -C /tmp/site
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
+          which xcodegen || brew install -q xcodegen
+          cd device-tests/ios-editor && xcodegen -q
+          (nohup node server.cjs /tmp/site > /tmp/editor-out/server.log 2>&1 &)
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS-26")) | {k: .key, d: .value[] | select(.name == "iPhone 17")}] | sort_by(.k | capture("iOS-26-(?<m>[0-9]+)").m | tonumber) | last | .d.udid')
+          echo "ID=$id" >> "$GITHUB_ENV"; xcrun simctl list devices | grep "$id"
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id"
+          xcrun simctl spawn "$id" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          xcrun simctl spawn "$id" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true
+      - name: Build the test
+        run: cd device-tests/ios-editor && xcodebuild build-for-testing -quiet -project Editor.xcodeproj -scheme Editor -destination "id=$ID" -derivedDataPath /tmp/dd
+      - name: Run it
+        run: |
+          curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8090/knowledge/forms/discovery/
+          if [ "${{ matrix.test }}" = testSafari ]; then xcrun simctl openurl "$ID" http://127.0.0.1:8090/knowledge/forms/discovery/; sleep 25; xcrun simctl io "$ID" screenshot /tmp/editor-out/first.png; fi
+          xcrun simctl io "$ID" recordVideo --codec h264 -f /tmp/editor-out/run.mp4 & v=$!
+          cd device-tests/ios-editor; code=0
+          xcodebuild test-without-building -project Editor.xcodeproj -scheme Editor -destination "id=$ID" -derivedDataPath /tmp/dd -only-testing:EditorTests/EditorTests/${{ matrix.test }} > /tmp/editor-out/xcode.log 2>&1 || code=$?
+          kill -INT $v; wait $v || true
+          cat /tmp/editor-out/*.log | grep -v '^    t =' | tail -250
+          exit $code
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "out-${{ matrix.test }}", path: /tmp/editor-out, retention-days: 5 }

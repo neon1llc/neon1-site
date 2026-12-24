@@ -1,0 +1,21 @@
+name: Editor
+options: { bundleIdPrefix: tech.neon1.test, deploymentTarget: { iOS: "18.0" } }
+settings: { base: { CODE_SIGNING_ALLOWED: NO, SWIFT_VERSION: "5.0", GENERATE_INFOPLIST_FILE: YES } }
+targets:
+  Bars:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: tech.neon1.test.bars, INFOPLIST_KEY_UILaunchScreen_Generation: YES, INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight" } }
+    info: { path: App/Info.plist, properties: { NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }, UILaunchScreen: {}, UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight] } }
+  EditorTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    dependencies: [{ target: Bars }]
+    settings: { base: { TEST_TARGET_NAME: Bars } }
+    info: { path: Tests/Info.plist, properties: { NSAppTransportSecurity: { NSAllowsArbitraryLoads: true } } }
+schemes:
+  Editor:
+    build: { targets: { Bars: all, EditorTests: [test] } }
+    test: { targets: [EditorTests], gatherCoverageData: false }
