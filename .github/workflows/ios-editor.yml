@@ -23,11 +23,7 @@ jobs:
   ios:
     needs: build
     runs-on: macos-15
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        test: [testSafari, testBars]
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -51,13 +47,15 @@ jobs:
       - name: Run it
         run: |
           curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8090/knowledge/forms/discovery/
-          if [ "${{ matrix.test }}" = testSafari ]; then xcrun simctl openurl "$ID" http://127.0.0.1:8090/knowledge/forms/discovery/; sleep 25; xcrun simctl io "$ID" screenshot /tmp/editor-out/first.png; fi
-          xcrun simctl io "$ID" recordVideo --codec h264 -f /tmp/editor-out/run.mp4 & v=$!
+          xcrun simctl openurl "$ID" http://127.0.0.1:8090/knowledge/forms/discovery/; sleep 25; xcrun simctl io "$ID" screenshot /tmp/editor-out/first.png
           cd device-tests/ios-editor; code=0
-          xcodebuild test-without-building -project Editor.xcodeproj -scheme Editor -destination "id=$ID" -derivedDataPath /tmp/dd -only-testing:EditorTests/EditorTests/${{ matrix.test }} > /tmp/editor-out/xcode.log 2>&1 || code=$?
-          kill -INT $v; wait $v || true
-          cat /tmp/editor-out/*.log | grep -v '^    t =' | tail -250
+          for t in testBars testSafari; do
+            xcrun simctl io "$ID" recordVideo --codec h264 -f /tmp/editor-out/$t.mp4 & v=$!
+            xcodebuild test-without-building -project Editor.xcodeproj -scheme Editor -destination "id=$ID" -derivedDataPath /tmp/dd -only-testing:EditorTests/EditorTests/$t > /tmp/editor-out/$t.txt 2>&1 || code=$?
+            kill -INT $v; wait $v || true
+            grep -h BAD /tmp/editor-out/*.log || true; tail -5 /tmp/editor-out/$t.txt
+          done
           exit $code
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: "out-${{ matrix.test }}", path: /tmp/editor-out, retention-days: 5 }
+        with: { name: "out-all", path: /tmp/editor-out, retention-days: 5 }

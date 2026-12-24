@@ -13,7 +13,7 @@ targets:
     platform: iOS
     sources: [Tests]
     dependencies: [{ target: Bars }]
-    settings: { base: { TEST_TARGET_NAME: Bars } }
+    settings: { base: { TEST_TARGET_NAME: Bars, SWIFT_OBJC_BRIDGING_HEADER: Tests/Fingers.h, CLANG_ENABLE_OBJC_ARC: YES } }
     info: { path: Tests/Info.plist, properties: { NSAppTransportSecurity: { NSAllowsArbitraryLoads: true } } }
 schemes:
   Editor:

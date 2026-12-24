@@ -47,8 +47,9 @@ final class EditorTests: XCTestCase {
     guard let dock = nums(s["dock"]) else { fail("\(when): no toolbar \(s)"); return }
     let up = app.keyboards.firstMatch.exists && app.keyboards.firstMatch.frame.height > 100
     note("     \(when): dock \(dock) vv \(vv) root \(root) fit \(s["fit"] ?? 0) keys \(up) caret \(nums(s["caret"]) ?? []) stage \(nums(s["stage"]) ?? [])")
+    // (an iPhone can report the view's own shift apart from what is fixed to the screen, so both are its place)
     let foot = up ? vv[1] + vv[3] : root
-    if abs(dock[3] - foot) > 2 { fail("\(when): the toolbar's foot is at \(dock[3]), not \(foot)") }
+    if abs(dock[3] - foot) > 2 && !(up && abs(dock[3] - vv[3]) < 2) { fail("\(when): the toolbar's foot is at \(dock[3]), not \(foot)") }
     if abs(dock[2] - dock[0] - vv[2]) > 2 { fail("\(when): the toolbar is \(dock[2] - dock[0]) wide of \(vv[2])") }
     if dock[3] - dock[1] > 75 && vv[4] == 1 { fail("\(when): the toolbar is \(dock[3] - dock[1]) tall") }
     if abs(vv[4] - 1) > 0.02 { fail("\(when): the browser zoomed the page to \(vv[4])") }
@@ -73,7 +74,7 @@ final class EditorTests: XCTestCase {
     var worst = 0.0, what = ""
     for f in all {
       guard let d = nums(f["dock"]), let v = nums(f["vv"]), let r = (f["root"] as? NSNumber)?.doubleValue else { continue }
-      let gap = min(abs(d[3] - r), abs(d[3] - v[1] - v[3])) + abs(d[0] - v[0])
+      let gap = min(abs(d[3] - r), abs(d[3] - v[1] - v[3]), abs(d[3] - v[3])) + abs(d[0] - v[0])
       if gap > worst { worst = gap; what = "dock \(d) vv \(v) root \(r)" }
     }
     note("     \(when): \(all.count) frames, furthest from its place \(worst) \(what)")
@@ -84,9 +85,9 @@ final class EditorTests: XCTestCase {
     return nums(r).map(middle)
   }
   func tool(_ name: String) -> [Double]? { nums(js("const b = document.querySelector('.kc-tool[title=\"\(name)\"]'); if (!b || b.hidden) return null; b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 200)); return p.box(b)")) }
-  func pinch(_ by: Double) {
-    let web = app.webViews.firstMatch
-    web.pinch(withScale: by, velocity: by > 1 ? 2 : -2)
+  func pinch(_ from: Double, _ to: Double, y: Double = 150) {
+    let e = spread(CGPoint(x: 201 + off.x, y: y + off.y), from, to, 0.5) ?? ""
+    if !e.isEmpty { fail("pinch: \(e)") }
     rest(0.9)
   }
   func menus(_ when: String, _ names: [String]) {
@@ -132,12 +133,28 @@ final class EditorTests: XCTestCase {
       if !((js("return document.querySelector('.kc-editing').textContent.includes('Words')") as? NSNumber)?.boolValue ?? false) { fail("\(name): the words did not arrive") }
       menus(name, name == "middle" ? ["Bullets", "Numbers", "Add"] : ["Bullets"])
       if name == "middle" {
-        for (by, size) in [(1.7, "larger"), (2.5, "largest"), (0.5, "smaller")] {
-          js("p.take()"); pinch(by)
-          let s = look(); note("     pinched \(size): fit \(s["fit"] ?? 0)")
+        for (by, size) in [(1.7, "larger"), (3.0, "largest"), (0.5, "smaller")] {
+          let was = (look()["fit"] as? NSNumber)?.doubleValue ?? 0
+          js("p.take()"); if by > 1 { pinch(90, 90 * by) } else { pinch(300, 300 * by) }
+          let s = look(); let now = (s["fit"] as? NSNumber)?.doubleValue ?? 0
+          if by > 1 ? now < was * 1.2 : now > was * 0.8 { fail("pinched \(size): from \(was) to \(now)") }
+          note("     pinched \(size): fit \(s["fit"] ?? 0)")
           snap("pinched \(size)"); check("pinched \(size)"); frames("pinched \(size)")
           if nums(s["stage"]) != nil && app.keyboards.firstMatch.exists { menus("pinched \(size)", ["Bullets", "Add"]) }
         }
+      }
+      if name == "foot" {
+        js("p.take()"); pinch(320, 60)
+        if nums(look()["stage"]) != nil { fail("pinched in: the page did not go back to whole") }
+        snap("pinched in"); check("pinched in"); frames("pinched in")
+        // Opened by two fingers, with no keyboard, moved about, and closed again
+        js("document.querySelector('.kc-sheet').scrollIntoView({ block: 'start', behavior: 'instant' })"); rest(0.5)
+        js("p.take()"); pinch(80, 330, y: 350); snap("opened by a pinch"); check("opened by a pinch", keys: false)
+        if nums(look()["stage"]) == nil { fail("a pinch out did not open the page") }
+        at(300, 500).press(forDuration: 0.05, thenDragTo: at(120, 300)); rest(1); snap("moved about"); check("moved about", keys: false)
+        pinch(330, 60, y: 350); frames("pinched out and in")
+        if nums(look()["stage"]) != nil { fail("without a keyboard, pinched in: the page did not go back to whole") }
+        snap("closed by a pinch"); check("closed by a pinch", keys: false)
       }
       if nums(look()["stage"]) != nil { close(name) }
       js("p.take()")

@@ -1,6 +1,6 @@
 // What the editor looks like at each frame, kept for the test to read, and a way for the test to ask the page things
 (() => {
-  const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return r.width || r.height ? [r.left, r.top, r.right, r.bottom].map((n) => Math.round(n * 10) / 10) : null; };
+  const box = (e) => { if (!e || getComputedStyle(e).visibility === "hidden") return null; const r = e.getBoundingClientRect(); return r.width || r.height ? [r.left, r.top, r.right, r.bottom].map((n) => Math.round(n * 10) / 10) : null; };
   const caret = () => {
     const s = getSelection(), a = document.activeElement;
     if (!s.rangeCount || !a?.closest?.(".kc-sheet") || !a.isContentEditable) return null;
