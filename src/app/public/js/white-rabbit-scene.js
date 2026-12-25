@@ -11,6 +11,7 @@
 
 import * as T from "/js/vendor/three-0.187.0.rabbit.min.js";
 import { createSky, createShafts, LIGHT } from "/js/white-rabbit-sky.js";
+import { createFilm } from "/js/white-rabbit-film.js";
 import { furnish } from "/js/white-rabbit-room.js";
 import { createCar, unpacked } from "/js/white-rabbit-car.js";
 import { createWorld, SUNDIR } from "/js/white-rabbit-world.js";
@@ -584,12 +585,17 @@ export function createScene({ onLost, onSound = () => {} }) {
     tex.needsUpdate = true;
     const h = (SH * rh) / ch;
     fit = { h, d0: h / 2 / Math.tan(T.MathUtils.degToRad(20)), lines: (innerHeight * ratio * ch) / rh };
+    if (!film) {
+      const live = [car.group];
+      scene.traverse((o) => { const at = o.geometry && o.geometry.attributes; if (at && (at.aBeam || (at.aSeed && o.material.blending === T.AdditiveBlending))) live.push(o); });
+      film = createFilm({ renderer, scene, camera, live });
+    }
     path();
   }
 
   // Camera paths through the beats: where the camera is, and which way it looks (a unit direction, so a pause holds the
   // view still and a straight move out keeps the same look), each eased with monotone() on the beats' own progress
-  let posAt = null, dirAt = null, fovAt = null;
+  let posAt = null, dirAt = null, fovAt = null, film = null;
   function path() {
     const sz = SC.z, d0 = fit.d0;
     const v = (a) => (a.isVector3 ? a.clone() : new T.Vector3(...a));
@@ -735,7 +741,10 @@ export function createScene({ onLost, onSound = () => {} }) {
     const facingSun = Math.max(0, D.dot(SUNDIR)) ** 6;
     grade.uniforms.uFlare.value.set((sp.x + 1) / 2, (sp.y + 1) / 2, seen * s * facingSun * 0.9 * ramp(p, [[0.5, 0], [0.62, 1]]));
     grade.uniforms.uAspect.value = aspect;
-    composer.render();
+    // The walk out from the window: pre-rendered pictures, with the car, dust, and rays live over them
+    const filmed = film && film.draw(pr, s, grade.uniforms.uWhite.value);
+    if (!filmed || film.amount(pr) < 1) composer.render();
+    if (filmed) film.show();
 
     // Slow frames step the pixel ratio down, and bloom goes first. A gap over a second is time spent in a
     // hidden tab (animation frames stop there) or a stall, not a slow frame, so it isn't counted
@@ -783,7 +792,7 @@ export function createScene({ onLost, onSound = () => {} }) {
       }
     });
     if (tex) tex.dispose();
-    env.dispose(); carEnv.dispose(); sky.dispose(); world.dispose(); car.dispose(); bakedTextures.forEach((t) => t.dispose());
+    if (film) film.dispose(); env.dispose(); carEnv.dispose(); sky.dispose(); world.dispose(); car.dispose(); bakedTextures.forEach((t) => t.dispose());
     composer.passes.forEach((pass) => pass.dispose && pass.dispose());
     composer.dispose();
     renderer.dispose();

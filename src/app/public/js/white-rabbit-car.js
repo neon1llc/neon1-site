@@ -196,5 +196,5 @@ export function createCar({ scene, env, at, onSound = () => {} }) {
   // Frees what the scene's traversal doesn't reach; the meshes and materials go with the scene
   function dispose() { gone = true; paint.normalMap.dispose(); }
 
-  return { pick, toggle, update, box, ready, dispose, get running() { return running; }, get on() { return started >= 0; } };
+  return { group: car, pick, toggle, update, box, ready, dispose, get running() { return running; }, get on() { return started >= 0; } };
 }

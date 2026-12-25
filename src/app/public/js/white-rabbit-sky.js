@@ -31,7 +31,7 @@ const LAYERS = {
 };
 
 // Sunlight comes in steeper than the painted sun sits, so its patch lands on the floor
-export const LIGHT = new T.Vector3(-1.6, 1.5, -0.7).normalize();
+export const LIGHT = new T.Vector3(-30.2, 11.3, -12.4).normalize();
 
 // Clouds drift toward the right of the window, in widths of their layer a second
 const DRIFT = 0.006;
