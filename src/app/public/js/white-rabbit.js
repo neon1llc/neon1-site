@@ -196,6 +196,22 @@ export function whiteRabbit({ rain, root }) {
   addEventListener("pageshow", wake);
   addEventListener("focus", wake);
 
+  // ---- How much to load ----
+  // Three levels: the pre-rendered walk, the live scene alone (a slow link or a small device), and the still
+  // card (reduced motion or a data saver). Once the page has loaded and is idle, the scene's code and the
+  // walk's small pictures are fetched, so a click and a fast scroll have something to show at once
+  const link = navigator.connection;
+  const saver = () => !!(link && link.saveData);
+  const weak = () => !!(link && /2g|3g/.test(link.effectiveType)) || navigator.deviceMemory <= 2;
+  let slow = false;
+  function warm() {
+    if (reduce.matches || saver() || weak()) return;
+    loading = loading || import(SCENE);
+    loading.then((m) => m.warmFilm()).then((rate) => { slow = rate < 150e3; }).catch(() => { loading = null; });
+  }
+  const whenIdle = () => (window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 4000 }) : setTimeout(warm, 1500));
+  if (document.readyState === "complete") whenIdle(); else addEventListener("load", whenIdle, { once: true });
+
   // ---- Catching ----
   // The rabbit only drops in on the landing, with nothing open and the egg at rest
   const ready = () => state === "idle" && scrollY < 8 && menu.hidden && !body.classList.contains("case-open");
@@ -209,8 +225,8 @@ export function whiteRabbit({ rain, root }) {
     set("caught"); lock(true);
     body.classList.remove("white-rabbit-hover");
     target = p = v = 0; halted = prepared = handed = false; escape = rewind = null; cardP = 0;
-    mode = reduce.matches ? "card" : "scene";
-    if (mode === "card") why("reduced motion is on (prefers-reduced-motion: reduce), from the browser or the system's animation setting");
+    mode = reduce.matches || saver() ? "card" : "scene";
+    if (mode === "card") why(reduce.matches ? "reduced motion is on (prefers-reduced-motion: reduce), from the browser or the system's animation setting" : "the browser's data saver is on");
     root.dataset.mode = mode;
     openAudio();
     rain.halt((kind, ms) => sound && sound.glitch(kind, ms)).then(() => { if (g !== gen) return; halted = true; prepare(); });
@@ -235,7 +251,7 @@ export function whiteRabbit({ rain, root }) {
     loading.then((m) => {
       if (g !== gen || scene || state === "idle" || mode !== "scene") return;
       let made;
-      try { made = m.createScene({ onLost: () => { if (made === scene) { why("the WebGL context was lost"); fallback(); } }, onSound: (kind) => sound && sound.car(kind) }); }
+      try { made = m.createScene({ pictures: !weak() && !slow, onLost: () => { if (made === scene) { why("the WebGL context was lost"); fallback(); } }, onSound: (kind) => sound && sound.car(kind) }); }
       catch (e) { why("building the scene failed, usually no WebGL or GPU acceleration off", e); fallback(); return; }
       scene = made;
       prepare();

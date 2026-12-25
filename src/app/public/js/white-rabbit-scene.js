@@ -12,6 +12,7 @@
 import * as T from "/js/vendor/three-0.187.0.rabbit.min.js";
 import { createSky, createShafts, LIGHT } from "/js/white-rabbit-sky.js";
 import { createFilm } from "/js/white-rabbit-film.js";
+export { warmFilm } from "/js/white-rabbit-film.js";
 import { furnish } from "/js/white-rabbit-room.js";
 import { createCar, unpacked } from "/js/white-rabbit-car.js";
 import { createWorld, SUNDIR } from "/js/white-rabbit-world.js";
@@ -436,7 +437,7 @@ function outdoors(renderer) {
  * Builds the scene on a new canvas in #whiteRabbit; throws without WebGL. onLost() runs if the
  * context goes; onSound(kind) hears the car on the sill ("click", "crank", "fire", "stop")
  */
-export function createScene({ onLost, onSound = () => {} }) {
+export function createScene({ onLost, onSound = () => {}, pictures = true }) {
   const root = document.getElementById("whiteRabbit");
   const touch = matchMedia("(pointer: coarse)").matches;
   let ratio = Math.min(devicePixelRatio || 1, touch ? 1.5 : 2);
@@ -585,7 +586,7 @@ export function createScene({ onLost, onSound = () => {} }) {
     tex.needsUpdate = true;
     const h = (SH * rh) / ch;
     fit = { h, d0: h / 2 / Math.tan(T.MathUtils.degToRad(20)), lines: (innerHeight * ratio * ch) / rh };
-    if (!film) {
+    if (!film && pictures) {
       const live = [car.group];
       scene.traverse((o) => { const at = o.geometry && o.geometry.attributes; if (at && (at.aBeam || (at.aSeed && o.material.blending === T.AdditiveBlending))) live.push(o); });
       film = createFilm({ renderer, scene, camera, live, car });
