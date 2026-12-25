@@ -8,7 +8,7 @@ const DIR = "/media/white-rabbit/film/v2/";
 const P0 = [-0.95, 1.5, 0.6], L0 = [-2.4, 1.0, 0.6], P1 = [-2.25, 1.35, 0.6], L1 = [-4.6, 0.55, 0.6];
 const ASPECT = 1.6, LAST = 39, CYCLE = 5200;  // ms for one turn of the wind
 
-export function createFilm({ renderer, scene, camera, live }) {
+export function createFilm({ renderer, scene, camera, live, car }) {
   const have = new Map();  // frame -> [sun, cloud]
   let list = [], gone = false, loop = [], since = 0;
   const carPics = new Map(); let parked = false;  // frame -> [sun, cloud] of the car alone, on clear
