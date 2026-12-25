@@ -3490,11 +3490,15 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
       await page.evaluate(() => window.__view(300, 200));
       await page.waitForTimeout(900);
       await page.locator(".kc-lens").evaluate((b) => b.click());
+      // (it is whole for a moment first, before it says it has moved)
+      await page.evaluate(() => window.__view(0, 0));
+      await page.waitForTimeout(60);
+      expect(await bar() === "", "the toolbar showed as soon as the view was whole", await bar());
       await page.evaluate(() => window.__view(0, 200));
-      await page.waitForTimeout(200);
+      await page.waitForTimeout(600);
       expect(await bar() === "", "the toolbar showed while the view was still moving back", await bar());
       await page.evaluate(() => window.__view(0, 0));
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(500);
       expect(await bar() === "Zoom in to write,Undo,Redo", "the whole page did not keep its short toolbar", await bar());
       await page.locator('.kc-tool[title="Undo"]').tap();
       await page.waitForTimeout(300);
