@@ -44,6 +44,11 @@ const SETTLE = 400;        // ms after "go back" during which leftover scroll mo
 const FADE = 500;          // ms the card fades out for "go back" (reduced motion: a fade, no movement)
 const DOWN = ["ArrowDown", "PageDown", "End"], UP = ["ArrowUp", "PageUp", "Home"];
 const SCENE = "/js/white-rabbit-scene.js", SOUND = "/js/white-rabbit-sound.js";
+// The files the scene loads (the car comes in two cuts), fetched ahead so they are here when it is built
+const FILES = ["room.glb", "sky.webp", "clouds.webp", "flora-atlas.webp", "trees-atlas.webp", "trees-far.webp", "yard-garden.webp",
+  ...["carpet-normal", "floor-color", "floor-normal", "lawn-color", "lawn-normal", "leather-detail", "leather-normal", "plaster-normal", "walnut-color", "walnut-normal"].map((n) => `tex/${n}.webp`),
+  ...[3, 5, 6, 11, 15, 17, 18, 19, 20, 22, 23].map((n) => `lm/room-${n}.webp`), ...[24, 25, 26].map((n) => `lm/room-${n}.ao`),
+  ...[0, 1, 2, 8, 9, 10].flatMap((n) => [`lm2/room-${n}-sky.webp`, `lm2/room-${n}-sun.webp`])];
 
 // An earlier version saved a sound choice; there is no choice now, so the old key goes
 try { localStorage.removeItem("neon1.rabbit.sound"); } catch { /* storage blocked: nothing to clear */ }
@@ -202,6 +207,24 @@ export function whiteRabbit({ rain, root }) {
 
   // A catch stops the rain and starts loading the scene, usually done before the first scroll.
   // It opens a new entry: completions still pending from an earlier one are ignored from here on
+  // Into the browser's cache, at low priority; a failure only means the scene fetches that file itself
+  let fetched = null;
+  function fetchAhead() {
+    if (fetched || reduce.matches) return fetched;
+    const v = `?v=${document.querySelector('meta[name="version"]')?.content || "0"}`;
+    const get = (url) => fetch(url, { priority: "low" }).then((r) => r.arrayBuffer()).catch(() => {});
+    const car = matchMedia("(pointer: coarse)").matches ? "car-lite.glb" : "car.glb";
+    return (fetched = Promise.all([...[...FILES, car].map((f) => get(`/media/white-rabbit/${f}${v}`)), get("/media/white-rabbit/lm2/scales.json")]));
+  }
+  // With a mouse, the files (about 6 MB) come in once the page is loaded and idle. A phone can't say whether it
+  // is on cellular data, so there they wait for the catch
+  const idle = () => {
+    if (matchMedia("(pointer: coarse)").matches || navigator.connection?.saveData) return;
+    const go = () => { import(SCENE).then(fetchAhead).catch(() => {}); };  // the code first, so the files never hold it up
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 8000 }); else setTimeout(go, 3000);
+  };
+  if (document.readyState === "complete") idle(); else addEventListener("load", idle, { once: true });
+
   function catchIt() {
     clearTimeout(disposeTimer);
     const g = ++gen;
@@ -213,8 +236,10 @@ export function whiteRabbit({ rain, root }) {
     if (mode === "card") why("reduced motion is on (prefers-reduced-motion: reduce), from the browser or the system's animation setting");
     root.dataset.mode = mode;
     openAudio();
-    // The module is fetched now; the scene is built once the glitch has played, so building never stutters it
-    rain.halt((kind, ms) => sound && sound.glitch(kind, ms)).then(() => { if (g !== gen) return; halted = true; if (mode === "scene") load(); });
+    // Everything is fetched now; the scene is built once the glitch has played (building never stutters it)
+    // and its files are in (none is asked for twice)
+    const files = mode === "scene" ? fetchAhead() : null;
+    rain.halt((kind, ms) => sound && sound.glitch(kind, ms)).then(() => files).then(() => { if (g !== gen) return; halted = true; if (mode === "scene") load(); });
     if (mode === "scene") (loading = loading || import(SCENE)).catch(() => {}); else drop(); // a scene kept from the last entry isn't needed by the card
   }
 

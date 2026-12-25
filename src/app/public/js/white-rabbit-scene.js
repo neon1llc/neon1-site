@@ -633,7 +633,7 @@ export function createScene({ onLost, onSound = () => {} }) {
   }
 
   // What the first frame would otherwise stop for is done while the landing still shows: the programs are
-  // built off the main thread where the browser can, and the textures go up one per frame
+  // built off the main thread where the browser can, and the textures go up a few per frame
   let warmed = null;
   async function warm() {
     renderer.setRenderTarget(composer.readBuffer);
@@ -658,8 +658,9 @@ export function createScene({ onLost, onSound = () => {} }) {
         if (m) for (const v of [...Object.values(m), ...Object.values(m.uniforms || {}).map((u) => u.value)]) if (v && v.isTexture && v.image && !v.isRenderTargetTexture) maps.add(v);
       }
     });
-    for (const t of maps) {
-      await new Promise(requestAnimationFrame);
+    let at = 0;
+    for (const t of maps) {  // as many as fit in 12 ms, then let a frame by
+      if (performance.now() - at > 12) { await new Promise(requestAnimationFrame); at = performance.now(); }
       if (disposed) return;
       renderer.initTexture(t);
     }
