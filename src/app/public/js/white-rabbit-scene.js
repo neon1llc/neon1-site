@@ -73,6 +73,20 @@ const OPEN = [[0.79, 0.3], [0.85, 1]];
 // Getting up tilts the view (counterclockwise, in radians), and the walk bobs with each step
 const ROLL = [[0.51, 0], [0.55, 0.07], [0.58, -0.015], [0.6, 0]];
 const WALK = [0.59, 0.72], STEPS = 7;
+// How much of the sun an eye behind the window sees: the share of nine lines, spread over a few centimeters,
+// that pass the opening and miss the rails of both sashes (the lower one up by `open`), as room.js builds them
+function sunThrough(eye, open) {
+  const y0 = WINDOW.y - WINDOW.h / 2, y1 = WINDOW.y + WINDOW.h / 2, z0 = WINDOW.z - WINDOW.w / 2, z1 = WINDOW.z + WINDOW.w / 2;
+  const meet = WINDOW.y + 0.018, up = Math.min(1, Math.max(0, open)) * (meet - (y0 + 0.028) - 0.07), k = (-2 - eye.x) / SUNDIR.x;
+  let n = 0;
+  for (const dy of [-0.05, 0, 0.05]) for (const dz of [-0.05, 0, 0.05]) {
+    const y = eye.y + dy + SUNDIR.y * k, z = eye.z + dz + SUNDIR.z * k;
+    const rail = (y > meet - 0.03 && y < meet) || (y > meet - 0.05 + up && y < meet + up) || (y > y0 + 0.028 + up && y < y0 + 0.103 + up);
+    if (y > y0 && y < y1 && z > z0 + 0.03 && z < z1 - 0.03 && !rail) n++;
+  }
+  return n / 9;
+}
+
 // The lighting, screen, and grade below were timed on an earlier, shorter walk; this maps progress (the screen
 // part is kept short, so the first scrolls already move the view and never feel stuck)
 // onto that timeline (the room appearing, the window coming into view, the white-out)
@@ -260,14 +274,14 @@ const GRADE = {
         vec2 a = vec2(uAspect, 1.0), d = (vUv - uFlare.xy) * a;
         float r = length(d);
         vec3 warm = vec3(1.0, 0.9, 0.74);
-        vec3 f = warm * (exp(-r * 30.0) * 2.2 + exp(-r * 7.0) * 0.55 + exp(-r * 2.2) * 0.18);
+        vec3 f = warm * (exp(-r * 30.0) * 2.2 + exp(-r * 7.0) * 0.55 + exp(-r * 3.5) * 0.14);
         f += warm * exp(-abs(d.y) * 160.0) * exp(-abs(d.x) * 4.0) * 0.28;
         for (int i = 1; i <= 3; i++) {
           vec2 gp = mix(uFlare.xy, vec2(0.5), 1.0 + float(i) * 0.45);
           float gr = length((vUv - gp) * a);
           f += vec3(0.55, 0.75, 1.0) * (1.0 - smoothstep(0.0, 0.05 + 0.03 * float(i), gr)) * 0.06 / float(i);
         }
-        c = c * (1.0 - 0.12 * uFlare.z) + f * uFlare.z + warm * 0.1 * uFlare.z;
+        c = c * (1.0 - 0.12 * uFlare.z) + f * uFlare.z + warm * 0.03 * uFlare.z;
       }
       gl_FragColor = vec4(mix(c, uPaper, uWhite), t.a);
     }`,
@@ -450,7 +464,7 @@ export function createScene({ onLost, onSound = () => {} }) {
   const canvas = document.createElement("canvas");
   canvas.className = "white-rabbit-gl";
   canvas.setAttribute("aria-hidden", "true");
-  const renderer = new T.WebGLRenderer({ canvas, antialias: !touch, powerPreference: "high-performance" });
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   root.prepend(canvas);
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (!disposed) onLost(); });
   renderer.setPixelRatio(ratio);
@@ -601,7 +615,7 @@ export function createScene({ onLost, onSound = () => {} }) {
   scene.add(hemi, sun, glow);
 
   // ---- Postprocessing: the scene, light shafts, bloom on desktops, the grade, then sRGB output ----
-  const composer = new T.EffectComposer(renderer, new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: touch ? 0 : 4 }));
+  const composer = new T.EffectComposer(renderer, new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: 4 }));
   composer.addPass(new T.RenderPass(scene, camera));
   const shafts = createShafts({ touch });
   composer.addPass(shafts);
@@ -716,7 +730,7 @@ export function createScene({ onLost, onSound = () => {} }) {
 
   // ---- One frame ----
   const P = new T.Vector3(), L = new T.Vector3(), D = new T.Vector3(), sunAt = new T.Vector3(), stirV = new T.Vector3(), lastCam = new T.Vector3();
-  let frames = 0, spent = 0, lastFrame = 0, prev = 0, facing = 1, beat = 0, open = 0;
+  let frames = 0, spent = 0, lastFrame = 0, prev = 0, facing = 1, beat = 0, open = 0, flare = 0;
   function render(q, { speed = 0, still = false } = {}) {
     if (disposed || !posAt) return;
     const pr = progress(q);
@@ -813,22 +827,17 @@ export function createScene({ onLost, onSound = () => {} }) {
     // The camera's own speed stirs the dust it moves through
     if (dt > 0) sky.stir = stirV.subVectors(camera.position, lastCam).divideScalar(Math.max(dt, 1 / 120)).clampLength(0, 2);
     lastCam.copy(camera.position);
-    // The sun in the eyes: where it sits on screen, and how much of it reaches the camera: through the
-    // window opening while inside, past the clouds, and only when it is near the middle of the view
+    // The sun in the eyes, only for a viewer who is in its path: the sun in view, and a clear line to it past the
+    // window frame, the sash rails, and the clouds. It comes and goes over a few frames, never in one step
     sunAt.copy(camera.position).addScaledVector(SUNDIR, 1000);
     const sp = sunAt.clone().project(camera);
-    let seen = 0;
-    if (sp.z < 1 && Math.abs(sp.x) < 1.3 && Math.abs(sp.y) < 1.3) {
-      if (camera.position.x < -1.97) seen = 1;
-      else {
-        const k = (-1.95 - camera.position.x) / SUNDIR.x, hy = camera.position.y + SUNDIR.y * k, hz = camera.position.z + SUNDIR.z * k;
-        const y0 = WINDOW.y - WINDOW.h / 2, y1 = WINDOW.y + WINDOW.h / 2, z0 = WINDOW.z - WINDOW.w / 2, z1 = WINDOW.z + WINDOW.w / 2;
-        seen = T.MathUtils.smoothstep(Math.min(hy - y0, y1 - hy, hz - z0, z1 - hz), 0, 0.06);
-      }
-    }
+    const inView = sp.z < 1 ? 1 - T.MathUtils.smoothstep(Math.max(Math.abs(sp.x), Math.abs(sp.y)), 0.45, 1.1) : 0;
+    const clear = inView && (camera.position.x < -1.97 ? 1 : sunThrough(camera.position, open));
     camera.getWorldDirection(D);
     const facingSun = Math.max(0, D.dot(SUNDIR)) ** 6;
-    grade.uniforms.uFlare.value.set((sp.x + 1) / 2, (sp.y + 1) / 2, seen * s * facingSun * 0.9 * ramp(p, [[0.5, 0], [0.62, 1]]));
+    const glare = inView * clear * s * facingSun * 0.9 * ramp(p, [[0.5, 0], [0.62, 1]]);
+    flare = still ? glare : flare + (glare - flare) * (1 - Math.exp(-dt / 0.18));
+    grade.uniforms.uFlare.value.set((sp.x + 1) / 2, (sp.y + 1) / 2, flare);
     grade.uniforms.uAspect.value = aspect;
     composer.render();
 
