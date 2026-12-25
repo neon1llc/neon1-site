@@ -212,7 +212,7 @@ export function whiteRabbit({ rain, root }) {
   function fetchAhead() {
     if (fetched || reduce.matches) return fetched;
     const v = `?v=${document.querySelector('meta[name="version"]')?.content || "0"}`;
-    const get = (url) => fetch(url, { priority: "low" }).then((r) => r.arrayBuffer()).catch(() => {});
+    const get = (url) => Promise.resolve().then(() => fetch(url, { priority: "low" })).then((r) => r.arrayBuffer()).catch(() => {});
     const car = matchMedia("(pointer: coarse)").matches ? "car-lite.glb" : "car.glb";
     return (fetched = Promise.all([...[...FILES, car].map((f) => get(`/media/white-rabbit/${f}${v}`)), get("/media/white-rabbit/lm2/scales.json")]));
   }
