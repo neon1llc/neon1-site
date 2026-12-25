@@ -802,6 +802,7 @@ function* build({ onLost, onSound = () => {}, pictures = true }) {
     if (!still && lastFrame && now - lastFrame < 1000) {
       spent += now - lastFrame; frames++;
       if (frames === 30) {
+        if (spent / frames > 20 && film) film.ease();  // fewer pictures, never a change of look
         if (spent / frames > 20 && ratio > 1) {
           ratio = ratio > 1.25 ? 1.25 : 1; bloomOn = false;
           renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio); resize();

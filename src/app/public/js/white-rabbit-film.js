@@ -4,6 +4,7 @@
 
 import * as T from "/js/vendor/three-0.187.0.rabbit.min.js";
 
+const FROM = 0.51;  // where the earliest pictures begin, known before their index arrives
 const DIR = "/media/white-rabbit/film/v2/";
 const P0 = [-0.95, 1.5, 0.6], L0 = [-2.4, 1.0, 0.6], P1 = [-2.25, 1.35, 0.6], L1 = [-4.6, 0.55, 0.6];
 const ASPECT = 1.6, LAST = 39, CYCLE = 5200;  // ms for one turn of the wind
@@ -39,7 +40,8 @@ export function createFilm({ renderer, scene, camera, live, car }) {
   // fast scroll softens for a moment and never waits or shows a blank
   const touch = matchMedia("(pointer: coarse)").matches, AHEAD = touch ? 3 : 6;
   const sets = { plate: new Map(), car: new Map(), wind: new Map(), low: new Map() };  // key -> { blobs, tex, busy }
-  let seen_ = false, since_ = 0, lastF = 0;
+  // off: the walk reached the pictures' stretch before they had come, so this visit keeps the live look throughout
+  let was = null, off = false, lastF = 0, lean = false;  // lean: a slow device, so every other sharp picture
   let list = [], gone = false, poses = 0, since = 0, parked = false, lead = null;  // lead: the walk up to the open window
   const blank = document.createElement("canvas"); blank.width = blank.height = 1;
   const none = new T.CanvasTexture(blank);
@@ -132,7 +134,7 @@ export function createFilm({ renderer, scene, camera, live, car }) {
   const look = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3();
 
   // How much of the picture shows at this point of the walk
-  const amount = (pr) => (!list.length ? 0 : lead ? T.MathUtils.smoothstep(pr, lead.from - 0.02, lead.from) : T.MathUtils.smoothstep(pr, 0.83, 0.86));
+  const amount = (pr) => (off || !list.length ? 0 : lead ? T.MathUtils.smoothstep(pr, lead.from - 0.02, lead.from) : T.MathUtils.smoothstep(pr, 0.83, 0.86));
 
   // The camera picture k was taken from, the same way the live one is placed below
   const smooth = (x) => x * x * (3 - 2 * x), eye = new T.Vector3(), to = new T.Vector3(), up = new T.Vector3(0, 1, 0);
@@ -171,7 +173,9 @@ export function createFilm({ renderer, scene, camera, live, car }) {
   function draw(pr, sun, white) {
     if (go) { setTimeout(go, 800); go = null; }
     const alpha = amount(pr);
-    if (!list.length && lead && pr > lead.from) seen_ = true;  // the walk got here before the pictures did
+    const start = (lead ? lead.from : FROM) - 0.02;
+    if (!list.length && was !== null && was <= start && pr > start) off = true;
+    was = pr;
     camera.clearViewOffset();
     if (!alpha) return false;
     const e = T.MathUtils.clamp((camera.position.x - P0[0]) / (P1[0] - P0[0]), 0, 1);
@@ -183,7 +187,7 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     for (const k of list) { if (k <= f) lo = k; if (k >= f) { hi = k; break; } }
     const fast = Math.abs(f - lastF) > 1;  // more than a picture a frame: the small ones serve
     lastF = f;
-    if (!fast) { hold("car", (k) => Math.abs(k - f) <= AHEAD, f); hold("plate", (k) => Math.abs(k - f) <= AHEAD, f); }
+    if (!fast) { hold("car", (k) => Math.abs(k - f) <= AHEAD, f); hold("plate", (k) => Math.abs(k - f) <= AHEAD && (!lean || sets.low.has(k)), f); }
     const first = best(lo), second = best(hi);
     if (!first || !second) { camera.updateProjectionMatrix(); return false; }
     let [s0, c0] = first, [s1, c1] = second, mix = hi === lo ? 0 : T.MathUtils.smoothstep((f - lo) / (hi - lo), 0.3, 0.7), stirring = false;
@@ -196,9 +200,7 @@ export function createFilm({ renderer, scene, camera, live, car }) {
       if (now && next) { [s0, c0] = now; [s1, c1] = next; mix = at - k; stirring = true; }
     } else { since = 0; hold("wind", (j) => j <= 2); }
     u.a.value = s0; u.b.value = s1; u.c.value = c0; u.d.value = c1; u.mixF.value = mix;
-    since_ ||= performance.now();
-    const shown = seen_ ? Math.min(1, (performance.now() - since_) / 600) : 1;
-    u.alpha.value = alpha * shown;
+    u.alpha.value = alpha;
     // the car between two pictures takes the nearer one, so its edges never double
     const car_ = sets.car.get(f - lo < hi - f ? lo : hi), near = car_ && car_.tex;  // the same one the warp wc takes
     parked = !car.on && !!near;
@@ -260,5 +262,5 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     plate.geometry.dispose(); plate.material.dispose();
   }
 
-  return { draw, show, amount: (pr) => amount(pr) * (seen_ ? Math.min(1, since_ ? (performance.now() - since_) / 600 : 0) : 1), dispose, ready };
+  return { draw, show, amount, dispose, ready, ease: () => { lean = true; } };
 }
