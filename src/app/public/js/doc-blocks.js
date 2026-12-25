@@ -108,6 +108,11 @@ export const headAt = (state, counts) => {
   return (counts ? !plain(n) : NUMBER.test(n.textContent)) ? "numbered" : "heading";
 };
 export const setHeading = (editor, kind, counts) => {
+  // A list's line comes out of its list first, where a heading can stand
+  for (let k = 0; k < 8; k++) {
+    const { $from } = editor.state.selection, d = Math.max(depthOf($from, "listItem"), depthOf($from, "taskItem"));
+    if (!d || depthOf($from, "fieldAnswer") || depthOf($from, "table") || !editor.commands.liftListItem($from.node(d).type.name)) break;
+  }
   const { state } = editor, { $from } = state.selection, { heading, paragraph } = state.schema.nodes, tr = state.tr;
   const typed = !counts && kind === "numbered";
   const next = (before) => { let last = 0; state.doc.nodesBetween(0, before, (n) => { if (n.type === heading && n.attrs.level === 2) last = Number(n.textContent.match(NUMBER)?.[1] ?? last); return !n.isTextblock; }); return `${last + 1}. `; };
@@ -145,9 +150,11 @@ const climb = ($pos, d) => {
   }
   return d;
 };
-// The part the cursor is in, or the one selected: { pos, node, name }
+// The part the cursor is in, or the one selected: { pos, node, name }. A blank being written in is a control of its own,
+// with the document's cursor just after it
 export const partAt = (state) => {
   const { $from, node } = state.selection;
+  if (document.activeElement?.matches(".kc-editing textarea.blank") && $from.nodeBefore?.type.name === "blank") return { pos: $from.pos - 1, node: $from.nodeBefore, name: "blank" };
   if (node && PARTS[node.type.name]) return { pos: state.selection.from, node, name: PARTS[node.type.name] };
   for (let d = $from.depth; d > 0; d--) if (PARTS[$from.node(d).type.name]) { const up = climb($from, d); return { pos: $from.before(up), node: $from.node(up), name: PARTS[$from.node(d).type.name], inner: $from.node(d) }; }
   return null;
@@ -212,12 +219,13 @@ const removeRange = (editor) => {
 };
 
 // Backspace or Delete. Over a selection it takes out what is selected. At the start of a part it first selects the part,
-// so the reader sees what the next press removes; a key held down stops there, and never runs on through the document
-let armed = 0;
-const PAUSE = 300;
+// so the reader sees what the next press removes; a key held down stops there, and never runs on through the document.
+// A keyboard says when a key is held. A phone's may not, so there presses closer together than a finger makes count as held
+let armed = 0, repeats = false;
+const PAUSE = matchMedia("(pointer: coarse)").matches ? 300 : 0;
 const press = (editor, back) => {
   const { state } = editor, { selection } = state, { $from, empty } = selection, now = performance.now();
-  const held = now - armed < PAUSE;
+  const held = repeats || now - armed < PAUSE;
   if (selection.node) {
     if (held) { armed = now; return true; }
     const part = partAt(state);
@@ -258,20 +266,25 @@ export const Removing = Extension.create({
     const back = () => press(this.editor, true), ahead = () => press(this.editor, false);
     return { Backspace: back, "Shift-Backspace": back, "Mod-Backspace": () => (this.editor.state.selection.empty ? false : back()), Delete: ahead };
   },
+  addProseMirrorPlugins: () => [new Plugin({
+    key: new PluginKey("removing"),
+    props: { handleDOMEvents: { keydown: (_, e) => { repeats = e.repeat; return false; } } },
+  })],
 });
 
 // ---- Going on, and leaving ----
 // Enter at the end of a part adds one more of its kind, and Enter again on that empty one takes it back out and goes on
 // below, as in Google Docs, Word, and Notion. Lists, notes, and quotes do so on their own (ProseMirror); this adds the
-// rest: a table's last cell adds a row, and an answer of several lines leads on to the next place to write
+// rest: a table's last cell adds a row. A long answer keeps Enter, blank lines too, as any text does; Tab goes on
 let grown = null; // the row Enter added last, while nothing is written in it
 const goOn = (editor) => {
   // Each Enter is a step of its own to undo (prosemirror-history's closeHistory)
   editor.view.dispatch(editor.state.tr.setMeta("closeHistory$", true));
   const { state } = editor, { selection } = state, { $from, empty } = selection;
   if (!empty) return false;
-  const row = depthOf($from, "tableRow"), answer = depthOf($from, "fieldAnswer");
-  if (row && $from.node(row) === grown) {
+  const row = depthOf($from, "tableRow");
+  if (!row) return false;
+  if ($from.node(row) === grown) {
     const table = $from.node(row - 1), from = $from.before(row), below = $from.after(row - 1) - grown.nodeSize;
     grown = null;
     if (table.childCount < 2) return false;
@@ -280,34 +293,21 @@ const goOn = (editor) => {
     editor.view.dispatch(cursorIn(tr, below + 1));
     return true;
   }
-  const box = row ? row + 1 : answer;
-  // Only at the very end of the last line of the cell or answer
-  if (!box || $from.depth !== box + 1 || $from.pos !== $from.end(box) - 1) return false;
+  const box = row + 1;
+  // Only at the very end of the last line of the cell
+  if ($from.depth !== box + 1 || $from.pos !== $from.end(box) - 1) return false;
   const spare = !$from.parent.content.size && $from.node(box).childCount > 1;
-  if (row) {
-    const table = $from.node(row - 1);
-    if ($from.index(row - 1) !== table.childCount - 1 || $from.index(row) !== $from.node(row).childCount - 1) return false;
-    // (the line left empty after a list in the cell goes)
-    const tr = spare ? state.tr.delete($from.before(), $from.after()) : state.tr;
-    const cells = [];
-    $from.node(row).forEach((c) => cells.push(state.schema.nodes.tableCell.create({ ...c.attrs, rowspan: 1, class: "write" }, state.schema.nodes.paragraph.create())));
-    const at = tr.mapping.map($from.after(row));
-    tr.insert(at, state.schema.nodes.tableRow.create(null, cells));
-    editor.view.dispatch(cursorIn(tr, at + 3));
-    const { $from: $now } = editor.state.selection;
-    grown = $now.node(depthOf($now, "tableRow"));
-    return true;
-  }
-  if (!spare) return false;
-  const tr = state.tr.delete($from.before(), $from.after()), end = tr.mapping.map($from.end(box));
-  let to = null;
-  tr.doc.nodesBetween(end, tr.doc.content.size, (n, pos) => {
-    if (to !== null || ["fieldLabel", "signParty"].includes(n.type.name)) return false;
-    if (n.isTextblock && pos >= end) to = pos + 1;
-    return to === null;
-  });
-  if (to === null) return false;
-  editor.view.dispatch(cursorIn(tr, to));
+  const table = $from.node(row - 1);
+  if ($from.index(row - 1) !== table.childCount - 1 || $from.index(row) !== $from.node(row).childCount - 1) return false;
+  // (the line left empty after a list in the cell goes)
+  const tr = spare ? state.tr.delete($from.before(), $from.after()) : state.tr;
+  const cells = [];
+  $from.node(row).forEach((c) => cells.push(state.schema.nodes.tableCell.create({ ...c.attrs, rowspan: 1, class: "write" }, state.schema.nodes.paragraph.create())));
+  const at = tr.mapping.map($from.after(row));
+  tr.insert(at, state.schema.nodes.tableRow.create(null, cells));
+  editor.view.dispatch(cursorIn(tr, at + 3));
+  const { $from: $now } = editor.state.selection;
+  grown = $now.node(depthOf($now, "tableRow"));
   return true;
 };
 export const GoingOn = Extension.create({
