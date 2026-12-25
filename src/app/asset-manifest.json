@@ -477,10 +477,6 @@
       "sha256": "ba2cc54992d04c4e5cb2d146d6b7a8d196a4ad2f5222ea9aacad5d23fceb1930",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm/room-10.webp": {
-      "sha256": "e54d9fcc1e127868b3dc4eec83c1d5d8f6e82739dce64280897ef6ccedcebf67",
-      "asset": "room-bake"
-    },
     "media/white-rabbit/lm/room-11.webp": {
       "sha256": "cab843876ea0e00ed4cfe820e675a426907103bdb4863eb4750cdbc43be1171b",
       "asset": "room-bake"
@@ -529,10 +525,6 @@
       "sha256": "66045dc686b8f3e454e8d875d40c7d40a6bd8bd8d407bb3e73e53d6db78d0e17",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm/room-3.webp": {
-      "sha256": "3637d96e8f946ab184e99d0bde37e689bd2d25bc4032810713960821726697ce",
-      "asset": "room-bake"
-    },
     "media/white-rabbit/lm/room-5.webp": {
       "sha256": "7414c385a22621b750e61da98cc440d6daf6c5317c1eb37565a3b8ef83a7a83c",
       "asset": "room-bake"
@@ -547,10 +539,6 @@
     },
     "media/white-rabbit/lm/room-8.webp": {
       "sha256": "29b63c4400996ef960f97e7b239993cff472b18c91329fec0f90925d762cdfbf",
-      "asset": "room-bake"
-    },
-    "media/white-rabbit/lm/room-9.webp": {
-      "sha256": "3c94ba17dfc91d108fbfd6577f2b35a27a0e4272254fb77247da77641ada20ba",
       "asset": "room-bake"
     },
     "media/white-rabbit/lm3/room-0-sky.webp": {
@@ -569,14 +557,6 @@
       "sha256": "7e03b547002aec2866f369b2e128ea7a10124e2c63431c515e700e5d95ef9e8e",
       "asset": "room-light"
     },
-    "media/white-rabbit/lm3/room-10-sky.webp": {
-      "sha256": "f2f3041454f0460d92802f90f1b00f85e004100e916f0d4d3edb0c26a14dedbe",
-      "asset": "room-light"
-    },
-    "media/white-rabbit/lm3/room-10-sun.webp": {
-      "sha256": "053792c01ea9abbd8fb03b39a4e4ef2e09ddc6297bae3c3c65754c26cb0070a8",
-      "asset": "room-light"
-    },
     "media/white-rabbit/lm3/room-2-sky.webp": {
       "sha256": "e6eaedecc9b5b3a541e8abde764926c5d79f26c840f4fa97037442d0a00d9825",
       "asset": "room-light"
@@ -593,24 +573,12 @@
       "sha256": "b006e5842274eeddee16f5801c523926351a08165edfeffa904dac3a184df570",
       "asset": "room-light"
     },
-    "media/white-rabbit/lm3/room-9-sky.webp": {
-      "sha256": "07950093f4598f81ec52372d69eb63eb5d7dc61e014ae354fbc8678cb1f4c121",
-      "asset": "room-light"
-    },
-    "media/white-rabbit/lm3/room-9-sun.webp": {
-      "sha256": "23a1e4377a8e6b9c8cce3208973e2e816957747560ea3903cc8b03591648205e",
-      "asset": "room-light"
-    },
     "media/white-rabbit/lm3/scales.json": {
       "sha256": "2ebcb50aa4db45a1e742a9268e0a25a4684fe2a1b3932add5b712ebd15313489",
       "asset": "room-light"
     },
-    "media/white-rabbit/room-2.glb": {
-      "sha256": "6c49f87dc11e293182709373faf639624db6247307431b2b1dcd58c6fb9238c8",
-      "asset": "room-bake"
-    },
-    "media/white-rabbit/room.glb": {
-      "sha256": "b0ea342dab9fe10f16d87813e868c7571cc775912d8077e336cec597e01a4039",
+    "media/white-rabbit/room-3.glb": {
+      "sha256": "0b3673f1e283be0ef6151eeb09dc3b295c6c7ba88753f0dfffe22a5e23a0d5f6",
       "asset": "room-bake"
     },
     "media/white-rabbit/sky.webp": {

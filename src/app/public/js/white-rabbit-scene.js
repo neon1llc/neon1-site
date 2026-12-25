@@ -450,7 +450,7 @@ function outdoors(renderer) {
  * context goes; onSound(kind) hears the car on the sill ("click", "crank", "fire", "stop")
  */
 // walls, ceiling, floor, the wainscot's panels and its two greens
-const BAKED = new Set(["room-0", "room-1", "room-2", "room-8", "room-9", "room-10"]);
+const BAKED = new Set(["room-0", "room-1", "room-2", "room-8"]);
 // How strong the baked sky and sunlight are, set so the walk is as bright as it was with live light alone
 const FULL = { sky: 19.1, sun: 1.415 };  // the ranges the gains were set against
 const GAIN = { sky: 4.6, sun: 1.6, ceiling: 0.62 };  // the ceiling took the floor's colour before, not the window's light
@@ -509,7 +509,7 @@ export function createScene({ onLost, onSound = () => {} }) {
     material.needsUpdate = true;
     return material;
   }
-  const baked = new Promise((done) => new T.GLTFLoader().load("/media/white-rabbit/room-2.glb", (gltf) => {
+  const baked = new Promise((done) => new T.GLTFLoader().load("/media/white-rabbit/room-3.glb", (gltf) => {
     // Arriving after dispose: free the model and make no textures for a scene that is gone
     if (disposed) { gltf.scene.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); done(); return; }
     gltf.scene.updateMatrixWorld(true);
