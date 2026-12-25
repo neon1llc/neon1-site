@@ -739,8 +739,8 @@ export function createScene({ onLost, onSound = () => {} }) {
     hemi.color.copy(COOL).lerp(WARM, s);
     sun.intensity = light * (0.15 + 1.2 * s);
     fill.intensity = light * (0.55 + 0.35 * s);
-    uSky.value.copy(hemi.color).multiplyScalar(light * ramp(p, [[0.55, 3.5], [0.86, 1.3]]) * (window.__gain ? window.__gain[0] : GAIN.sky));
-    uSun.value.copy(WARM).multiplyScalar(light * s * (window.__gain ? window.__gain[1] : GAIN.sun));
+    uSky.value.copy(hemi.color).multiplyScalar(light * ramp(p, [[0.55, 3.5], [0.86, 1.3]]) * GAIN.sky);
+    uSun.value.copy(WARM).multiplyScalar(light * s * GAIN.sun);
     for (const [m, k] of glossy) m.envMapIntensity = k * light;
     car.update(time, light);
     // The lower sash goes up with the scroll; moving it redraws the shadows it throws
