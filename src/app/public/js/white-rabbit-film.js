@@ -74,7 +74,12 @@ export function createFilm({ renderer, scene, camera, live, car }) {
 
   const inFours = async (keys, each) => { for (let i = 0; i < keys.length && !gone; i += 4) await Promise.all(keys.slice(i, i + 4).map(each)); };
 
+  // Nothing of the pictures' own is fetched or decoded until the scene has been drawing for a moment, so a
+  // click costs no more than the scene itself
+  let go = null;
+  const drawing = new Promise((r) => { go = r; });
   const ready = (async () => {
+    await drawing;
     const { frames, cars, wind, lead: before, n } = await index();
     lead = before;
     await inFours(every2(frames), (f) => keep("low", f, "low/"));
@@ -164,6 +169,7 @@ export function createFilm({ renderer, scene, camera, live, car }) {
 
   // Puts the camera on the picture's own move, as far along as the walk's camera is, and draws
   function draw(pr, sun, white) {
+    if (go) { setTimeout(go, 800); go = null; }
     const alpha = amount(pr);
     if (!list.length && lead && pr > lead.from) seen_ = true;  // the walk got here before the pictures did
     camera.clearViewOffset();
