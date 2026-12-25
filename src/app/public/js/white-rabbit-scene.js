@@ -475,18 +475,17 @@ export function createScene({ onLost, onSound = () => {} }) {
   // The light each surface receives, worked out once in Blender in two parts, the window's sky and the sun
   // through it, so the sun still comes and goes with the clouds. The live lights keep lighting everything
   // that isn't baked (the chairs, the car)
-  const uSky = { value: new T.Color() }, uSun = { value: new T.Color() };
+  const uSky = { value: new T.Color() }, uSun = { value: new T.Color() }, uCool = { value: new T.Vector3(1, 1, 1) };
   function lit(material, share, range, [sky, sunlit]) {
     material.lightMap = sky; material.lightMapIntensity = 0;  // gives the shader the second UV map
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { uShare: { value: share }, uRange: { value: range }, uSky, uSun, uSunMap: { value: sunlit }, uToSun: { value: LIGHT } });
+      Object.assign(shader.uniforms, { uShare: { value: share }, uRange: { value: range }, uSky, uSun, uCool, uSunMap: { value: sunlit }, uToSun: { value: LIGHT } });
       const metal = material.isMeshStandardMaterial ? "(1.0 - metalnessFactor)" : "1.0";
-      shader.fragmentShader = "uniform float uShare; uniform vec2 uRange; uniform vec3 uSky, uSun, uToSun; uniform sampler2D uSunMap;\n" + shader.fragmentShader.replace("#include <aomap_fragment>", `
+      shader.fragmentShader = "uniform float uShare; uniform vec2 uRange; uniform vec3 uSky, uSun, uCool, uToSun; uniform sampler2D uSunMap;\n" + shader.fragmentShader.replace("#include <aomap_fragment>", `
         vec3 skyAt = texture2D(lightMap, vLightMapUv).rgb, sunAt_ = texture2D(uSunMap, vLightMapUv).rgb;
         // the maps are flat per surface: the grain of plaster and boards still catches the window's light
         float grain_ = 1.0 + 0.7 * dot(normal - nonPerturbedNormal, normalize((viewMatrix * vec4(uToSun, 0.0)).xyz));
-        vec3 light_ = (skyAt * skyAt * uRange.x * uSky + sunAt_ * sunAt_ * uRange.y * uSun) * uShare * clamp(grain_, 0.5, 1.5) * vec3(0.96, 1.0, 1.2);
-        // the warm bounce off the floor left the white walls yellow, so the baked light leans cool to keep them white
+        vec3 light_ = (skyAt * skyAt * uRange.x * uSky + sunAt_ * sunAt_ * uRange.y * uSun) * uShare * clamp(grain_, 0.5, 1.5) * uCool;
         // right beside the window the light runs far past the rest of the room: rolled off, so it never burns out
         light_ = min(light_, vec3(1.9)) + 0.3 * (1.0 - exp(-max(light_ - 1.9, 0.0)));
         reflectedLight.directDiffuse = vec3(0.0);
@@ -788,6 +787,9 @@ export function createScene({ onLost, onSound = () => {} }) {
     fill.intensity = light * (0.55 + 0.35 * s);
     uSky.value.copy(hemi.color).multiplyScalar(light * ramp(p, [[0.55, 3.5], [0.86, 1.3]]) * GAIN.sky);
     uSun.value.copy(WARM).multiplyScalar(light * s * GAIN.sun);
+    // In sun the warm bounce off the floor turns the white walls yellow, so the baked light leans cool;
+    // under cloud it is already neutral
+    uCool.value.set(1 - 0.04 * s, 1, 1 + 0.2 * s);
     for (const [m, k] of glossy) m.envMapIntensity = k * light;
     car.update(time, light);
     // The lower sash goes up with the scroll; moving it redraws the shadows it throws
