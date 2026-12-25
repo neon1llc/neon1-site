@@ -6,11 +6,11 @@ import * as T from "/js/vendor/three-0.187.0.rabbit.min.js";
 
 const DIR = "/media/white-rabbit/film/v2/";
 const P0 = [-0.95, 1.5, 0.6], L0 = [-2.4, 1.0, 0.6], P1 = [-2.25, 1.35, 0.6], L1 = [-4.6, 0.55, 0.6];
-const ASPECT = 1.6, LAST = 39;
+const ASPECT = 1.6, LAST = 39, CYCLE = 5200;  // ms for one turn of the wind
 
 export function createFilm({ renderer, scene, camera, live }) {
   const have = new Map();  // frame -> [sun, cloud]
-  let list = [], gone = false;
+  let list = [], gone = false, loop = [], since = 0;
   const loader = new T.TextureLoader();
   const load = (u) => loader.loadAsync(u).then((t) => { t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; });
   const ready = fetch(DIR + "frames.json", { cache: "no-store" }).then((r) => r.json()).then(async (frames) => {
@@ -21,6 +21,16 @@ export function createFilm({ renderer, scene, camera, live }) {
     };
     await one(frames[0]); await one(frames[frames.length - 1]);
     for (let i = 1; i < frames.length - 1; i += 4) await Promise.all(frames.slice(i, Math.min(i + 4, frames.length - 1)).map(one));
+    // the wind at the walk's end: the last view posed around one cycle
+    if (!gone && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const poses = await fetch(DIR + "wind.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : 0)).catch(() => 0);
+      const got = [];
+      for (let k = 0; k < poses; k += 4) await Promise.all(Array.from({ length: Math.min(4, poses - k) }, async (_, j) => {
+        const n = String(k + j).padStart(2, "0"), pair = await Promise.all([load(`${DIR}wind-sun-${n}.webp`), load(`${DIR}wind-cloud-${n}.webp`)]);
+        if (gone) pair.forEach((t) => t.dispose()); else got[k + j] = pair;
+      }));
+      if (!gone) loop = got;
+    }
   }).catch((e) => console.info("[white rabbit] film pictures failed", e));
 
   const u = { a: { value: null }, b: { value: null }, c: { value: null }, d: { value: null }, mixF: { value: 0 }, sun: { value: 1 }, white: { value: 0 }, alpha: { value: 1 }, crop: { value: new T.Vector2(1, 1) }, pan: { value: 0 } };
@@ -59,6 +69,13 @@ export function createFilm({ renderer, scene, camera, live }) {
     const [s0, c0] = have.get(lo), [s1, c1] = have.get(hi);
     u.a.value = s0; u.b.value = s1; u.c.value = c0; u.d.value = c1;
     u.mixF.value = hi === lo ? 0 : T.MathUtils.smoothstep((f - lo) / (hi - lo), 0.25, 0.75);
+    // standing at the end, the leaves stir; the cycle starts from the walk's last picture
+    if (loop.length && t === 1) {
+      since ||= performance.now();
+      const at = ((performance.now() - since) / CYCLE) % 1 * loop.length, k = Math.floor(at), next = loop[(k + 1) % loop.length];
+      u.a.value = loop[k][0]; u.b.value = next[0]; u.c.value = loop[k][1]; u.d.value = next[1];
+      u.mixF.value = at - k;
+    } else since = 0;
     u.sun.value = sun; u.white.value = white; u.alpha.value = alpha;
     // the same camera as the pictures; a screen wider than they are shows less top and bottom
     camera.position.set(...P0).lerp(b.set(...P1), t); look.set(...L0).lerp(a.set(...L1), t);
@@ -88,7 +105,7 @@ export function createFilm({ renderer, scene, camera, live }) {
 
   function dispose() {
     gone = true;
-    have.forEach((p) => p.forEach((t) => t.dispose()));
+    [...have.values(), ...loop].forEach((p) => p.forEach((t) => t.dispose()));
     plate.geometry.dispose(); plate.material.dispose();
   }
 
