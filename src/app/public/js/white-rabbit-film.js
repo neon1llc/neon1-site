@@ -72,15 +72,20 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     return pick;
   }
 
-  const u = { e: { value: none }, f: { value: none }, g: { value: none }, h: { value: none }, parked: { value: 0 }, a: { value: null }, b: { value: null }, c: { value: null }, d: { value: null }, mixF: { value: 0 }, sun: { value: 1 }, white: { value: 0 }, alpha: { value: 1 }, crop: { value: new T.Vector2(1, 1) }, pan: { value: 0 } };
+  const u = { e: { value: none }, f: { value: none }, g: { value: none }, h: { value: none }, parked: { value: 0 }, a: { value: null }, b: { value: null }, c: { value: null }, d: { value: null }, mixF: { value: 0 }, sun: { value: 1 }, white: { value: 0 }, alpha: { value: 1 }, crop: { value: new T.Vector2(1, 1) }, pan: { value: 0 }, wa: { value: new T.Matrix4() }, wb: { value: new T.Matrix4() }, wc: { value: new T.Matrix4() } };
   const plate = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
     uniforms: u, depthTest: false, depthWrite: false, transparent: true,
     vertexShader: "varying vec2 v; uniform vec2 crop; uniform float pan; void main() { v = (uv - 0.5) * crop + 0.5 + vec2(pan, 0.0); gl_Position = vec4(position.xy, 0.0, 1.0); }",
-    fragmentShader: `varying vec2 v; uniform sampler2D a, b, c, d; uniform sampler2D e, f, g, h; uniform float mixF, sun, white, alpha, parked;
+    fragmentShader: `varying vec2 v; uniform sampler2D a, b, c, d; uniform sampler2D e, f, g, h; uniform float mixF, sun, white, alpha, parked; uniform mat4 wa, wb, wc;
+      // where this pixel sits in a picture taken from a slightly different place
+      vec2 at(mat4 m) { vec3 p = (m * vec4(v, 1.0, 0.0)).xyz; return p.xy / p.z; }
       void main() {
-        vec3 lit = mix(texture2D(a, v).rgb, texture2D(b, v).rgb, mixF), dim = mix(texture2D(c, v).rgb, texture2D(d, v).rgb, mixF);
+        vec2 va = at(wa), vb = at(wb), vc = at(wc);
+        vec2 in_ = smoothstep(vec2(0.0), vec2(0.05), vb) * smoothstep(vec2(0.0), vec2(0.05), 1.0 - vb);
+        float m = mixF * in_.x * in_.y;  // the nearer picture does not reach the edges yet
+        vec3 lit = mix(texture2D(a, va).rgb, texture2D(b, vb).rgb, m), dim = mix(texture2D(c, va).rgb, texture2D(d, vb).rgb, m);
         vec3 pic = mix(dim, lit, sun);
-        vec4 se = texture2D(e, v), sf = texture2D(f, v), sg = texture2D(g, v), sh = texture2D(h, v);
+        vec4 se = texture2D(e, vc), sf = texture2D(f, vc), sg = texture2D(g, vc), sh = texture2D(h, vc);
         se.rgb *= se.a; sf.rgb *= sf.a; sg.rgb *= sg.a; sh.rgb *= sh.a;
         vec4 k = mix(mix(sg, sh, mixF), mix(se, sf, mixF), sun) * parked;
         pic = pic * (1.0 - k.a) + k.rgb;
@@ -99,6 +104,26 @@ export function createFilm({ renderer, scene, camera, live, car }) {
   // How much of the picture shows at this point of the walk
   const amount = (pr) => (!list.length ? 0 : lead ? T.MathUtils.smoothstep(pr, lead.from - 0.02, lead.from) : T.MathUtils.smoothstep(pr, 0.83, 0.86));
 
+  // The camera picture k was taken from, the same way the live one is placed below
+  const smooth = (x) => x * x * (3 - 2 * x), eye = new T.Vector3(), to = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+  function pose(k) {
+    const m = new T.Matrix4();
+    let fov;
+    if (k < 0) { const one = lead.cams[k + lead.cams.length - 1]; eye.set(...one.p); to.set(...one.l); fov = one.fov; }
+    else { const e = smooth(k / LAST); eye.set(...P0).lerp(b.set(...P1), e); to.set(...L0).lerp(a.set(...L1), e); fov = 62 - 2 * e; }
+    m.lookAt(eye, to, up).setPosition(eye);
+    return { m, p: eye.clone(), half: Math.tan(T.MathUtils.degToRad(fov / 2)) };
+  }
+  // Maps a point of the picture seen from `now` to the same point in the one taken from `then`, holding the window's
+  // wall still (and, once through it, the near garden), so neighbouring pictures lie on each other
+  function warp(out, now, then) {
+    const D = (now.p.x > -1.75 ? -2 : now.p.x - 5) - now.p.x;
+    const lens = (h) => new T.Matrix4().set(2 * h * ASPECT, 0, -h * ASPECT, 0, 0, 2 * h, -h, 0, 0, 0, -1, 0, 0, 0, 0, 1);
+    const shift = new T.Matrix4().set(1 + (now.p.x - then.p.x) / D, 0, 0, 0, (now.p.y - then.p.y) / D, 1, 0, 0, (now.p.z - then.p.z) / D, 0, 1, 0, 0, 0, 0, 1);
+    const turn = (m) => new T.Matrix4().extractRotation(m);
+    return out.copy(lens(then.half).invert()).multiply(turn(then.m).transpose()).multiply(shift).multiply(turn(now.m)).multiply(lens(now.half));
+  }
+
   // Puts the camera on the picture's own move, as far along as the walk's camera is, and draws
   function draw(pr, sun, white) {
     const alpha = amount(pr);
@@ -115,19 +140,19 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     hold("car", (k) => Math.abs(k - f) <= AHEAD);
     const first = best(lo), second = best(hi);
     if (!first || !second) { camera.updateProjectionMatrix(); return false; }
-    let [s0, c0] = first, [s1, c1] = second, mix = hi === lo ? 0 : T.MathUtils.smoothstep((f - lo) / (hi - lo), 0.25, 0.75);
+    let [s0, c0] = first, [s1, c1] = second, mix = hi === lo ? 0 : T.MathUtils.smoothstep((f - lo) / (hi - lo), 0.3, 0.7), stirring = false;
     // standing at the end, the leaves stir; the cycle starts from the walk's last picture
     if (poses && t === 1) {
       since ||= performance.now();
       const at = ((performance.now() - since) / CYCLE) % 1 * poses, k = Math.floor(at);
       hold("wind", (j) => (j - k + poses) % poses <= 3);
       const now = sets.wind.get(k).tex, next = sets.wind.get((k + 1) % poses).tex;
-      if (now && next) { [s0, c0] = now; [s1, c1] = next; mix = at - k; }
+      if (now && next) { [s0, c0] = now; [s1, c1] = next; mix = at - k; stirring = true; }
     } else { since = 0; hold("wind", (j) => j <= 2); }
     u.a.value = s0; u.b.value = s1; u.c.value = c0; u.d.value = c1; u.mixF.value = mix;
     u.alpha.value = alpha;
     // the car between two pictures takes the nearer one, so its edges never double
-    const car_ = sets.car.get(f - lo < hi - f ? lo : hi), near = car_ && car_.tex;
+    const car_ = sets.car.get(f - lo < hi - f ? lo : hi), near = car_ && car_.tex;  // the same one the warp wc takes
     parked = !car.on && !!near;
     u.e.value = u.f.value = near ? near[0] : none; u.g.value = u.h.value = near ? near[1] : none; u.parked.value = parked ? 1 : 0;
     u.sun.value = sun; u.white.value = white;
@@ -140,6 +165,12 @@ export function createFilm({ renderer, scene, camera, live, car }) {
       fov = one.fov + (two_.fov - one.fov) * m;
     }
     camera.lookAt(look);
+    const near_ = f - lo < hi - f ? lo : hi;
+    if (stirring) [u.wa, u.wb, u.wc].forEach((w) => w.value.identity());
+    else {
+      to.copy(look); const now = { p: camera.position.clone(), m: new T.Matrix4().lookAt(camera.position, to, up), half: Math.tan(T.MathUtils.degToRad(fov / 2)) };
+      warp(u.wa.value, now, pose(lo)); warp(u.wb.value, now, pose(hi)); warp(u.wc.value, now, pose(near_));
+    }
     const half = Math.tan(T.MathUtils.degToRad(fov / 2)), wider = camera.aspect > ASPECT;
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(wider ? (half * ASPECT) / camera.aspect : half));
     const w = wider ? 1 : camera.aspect / ASPECT;
