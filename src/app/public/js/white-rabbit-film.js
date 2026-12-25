@@ -13,11 +13,13 @@ const ROLL = [[0.51, 0], [0.55, 0.07], [0.58, -0.015], [0.6, 0]], WALK = [0.59, 
 const two = (n) => String(n).padStart(2, "0");
 const get = (u) => fetch(u).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${r.status} ${u}`))));
 const list_ = (name) => fetch(DIR + name, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-// Every other picture: the small soft set that stands in until the sharp ones are decoded
+// The small soft set that stands in until the sharp ones are decoded: every other picture, all on one sheet
+// for each light (small.json says which cell holds which), so it is two files and no decoding while scrolling
+const SHEETS = ["small-sun.webp", "small-cloud.webp"];
 const every2 = (keys) => keys.filter((f, i) => (f < 0 ? !(i % 2) : !(f % 2)) || i === keys.length - 1);
 // Keys below zero are the walk up to the window (files "in-..."), counting up to the yard's first picture
 const files = (lead, k, prefix) => {
-  const at = k < 0 ? (prefix.startsWith("low/") ? "low/in-" : "in-" + prefix) : prefix, n = k < 0 ? k + lead.cams.length - 1 : k;
+  const at = k < 0 ? "in-" + prefix : prefix, n = k < 0 ? k + lead.cams.length - 1 : k;
   return ["sun", "cloud"].map((w) => `${DIR}${at}${w}-${two(n)}.webp`);
 };
 async function index() {
@@ -28,9 +30,9 @@ async function index() {
 
 // Brings the small set into the browser's cache before any click. Resolves to the bytes a second it came at
 export async function warmFilm() {
-  const { frames, lead } = await index(), urls = every2(frames).flatMap((k) => files(lead, k, "low/")), t0 = performance.now();
+  const t0 = performance.now();
   let bytes = 0;
-  for (let i = 0; i < urls.length; i += 6) await Promise.all(urls.slice(i, i + 6).map((u) => get(u).then((b) => { bytes += b.size; }).catch(() => {})));
+  await Promise.all(["small.json", ...SHEETS].map((u) => get(DIR + u).then((b) => { bytes += b.size; }).catch(() => {})));
   return bytes / Math.max(0.001, (performance.now() - t0) / 1000);
 }
 
@@ -39,25 +41,44 @@ export function createFilm({ renderer, scene, camera, live, car }) {
   // main thread), and a small soft copy of every other one stands in until the sharp one is ready, so a
   // fast scroll softens for a moment and never waits or shows a blank
   const touch = matchMedia("(pointer: coarse)").matches, AHEAD = touch ? 3 : 6;
-  const sets = { plate: new Map(), car: new Map(), wind: new Map(), low: new Map() };  // key -> { blobs, tex, busy }
+  const sets = { plate: new Map(), car: new Map(), wind: new Map() };  // key -> { blobs, tex, busy }
   // off: the walk reached the pictures' stretch before they had come, so this visit keeps the live look throughout
   let was = null, off = false, lastF = 0, lean = false;  // lean: a slow device, so every other sharp picture
   let list = [], gone = false, poses = 0, since = 0, parked = false, lead = null;  // lead: the walk up to the open window
   const blank = document.createElement("canvas"); blank.width = blank.height = 1;
   const none = new T.CanvasTexture(blank);
+  // A phone held upright shows only a middle strip of each picture, so only that part is decoded. CUT is the
+  // strip's left edge and width, which holds the strip, its look to the left, and the blend's lean
+  let narrow = touch && camera.aspect < 0.75;  // until it is turned
+  const CUT = narrow ? [0.16, 0.6] : [0, 1], WHOLE = new T.Vector4(1, 1, 0, 0);
+  const PART = new T.Vector4(1 / CUT[1], 1, -CUT[0] / CUT[1], 0);  // picture place -> place in the cut texture
+  const small = new Map();  // key -> { tex, m }: cells of the two sheets
+  let sheets = [];
   // A picture that fails to come is skipped: its neighbour stands in
   async function keep(set, k, prefix) {
     const blobs = await Promise.all(files(lead, k, prefix).map(get)).catch(() => null);
     if (blobs && !gone) sets[set].set(k, { blobs, tex: null, busy: false });
   }
 
-  // WebKit decodes on the main thread, so only a couple run at once: a fast scroll shows the small
+  // Only a couple decode at once: a fast scroll shows the small
   // pictures and never pays for sharp ones it has already passed
-  let decoding = 0;
+  let decoding = 0, asked = 0;
+  // A phone hands its sharp pictures to a worker; one that can't start or answer leaves them to the page
+  let worker = null;
+  const waiting = new Map();
+  const here_ = (blobs, rect, how) => Promise.all(blobs.map((x) => (rect ? createImageBitmap(x, ...rect, how) : createImageBitmap(x, how))));
+  if (touch) try {
+    worker = new Worker("/js/white-rabbit-decode.js");
+    worker.onmessage = ({ data: { id, bits } }) => { const w = waiting.get(id); waiting.delete(id); if (w) bits ? w.done(bits) : w.fail(); };
+    worker.onerror = () => { worker = null; waiting.forEach((w) => w.fail()); waiting.clear(); };
+  } catch { worker = null; }
+  const bitmaps = (blobs, rect, how) => (worker ? new Promise((done, fail) => { const id = ++asked; waiting.set(id, { done, fail }); worker.postMessage({ id, blobs, rect, how }); }) : here_(blobs, rect, how));
   function decode(e) {
     if (e.tex || e.busy) return Promise.resolve();
     e.busy = true; decoding++;
-    return Promise.all(e.blobs.map((x) => createImageBitmap(x, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }))).then((bits) => {
+    const how = { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" };
+    const rect = narrow ? [Math.round(960 * CUT[0]), 0, Math.round(960 * CUT[1]), 600] : null;
+    return bitmaps(e.blobs, rect, how).then((bits) => {
       e.busy = false; decoding--;
       if (gone || !e.wanted) return bits.forEach((i) => i.close());
       e.tex = bits.map((i) => { const t = new T.CanvasTexture(i); t.flipY = false; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; });
@@ -71,20 +92,26 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     const want = [];
     sets[set].forEach((e, k) => { e.wanted = near(k); if (!e.wanted) release(e); else if (!e.tex && !e.busy) want.push([Math.abs(k - at), e]); });
     want.sort((x, y) => x[0] - y[0]);
-    for (const [, e] of want) { if (decoding >= 2) break; decode(e); }
+    for (const [, e] of want) { if (decoding >= 2) break;
+      decode(e); }
   }
 
-  const inFours = async (keys, each) => { for (let i = 0; i < keys.length && !gone; i += 4) await Promise.all(keys.slice(i, i + 4).map(each)); };
+  const inBatches = async (keys, n, each) => { for (let i = 0; i < keys.length && !gone; i += n) await Promise.all(keys.slice(i, i + n).map(each)); };
+  const inFours = (keys, each) => inBatches(keys, 4, each);
 
   // The small set comes first, and the scene waits a little for it (soon). The sharp pictures wait until the
   // scene has been drawing for a moment, so a click costs little more than the scene itself
   let go = null, here = null;
-  const drawing = new Promise((r) => { go = r; }), small = new Promise((r) => { here = r; });
+  const drawing = new Promise((r) => { go = r; }), soft = new Promise((r) => { here = r; });
   const ready = (async () => {
     const { frames, cars, wind, lead: before, n } = await index();
     lead = before;
-    await inFours(every2(frames), (f) => keep("low", f, "low/"));
-    for (const e of sets.low.values()) { if (gone) return; e.wanted = true; await decode(e); }
+    const [plan, ...blobs] = await Promise.all([list_("small.json"), ...SHEETS.map((u) => get(DIR + u))]);
+    const bits = await Promise.all(blobs.map((x) => createImageBitmap(x, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" })));
+    if (gone) return bits.forEach((i) => i.close());
+    sheets = bits.map((i) => { const t = new T.CanvasTexture(i); t.flipY = false; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; });
+    const rows = Math.ceil(plan.keys.length / plan.cols);
+    plan.keys.forEach((k, c) => small.set(k, { tex: sheets, m: new T.Vector4(1 / plan.cols, 1 / rows, (c % plan.cols) / plan.cols, (rows - 1 - Math.floor(c / plan.cols)) / rows) }));
     list = frames; here();
     await drawing;
     await inFours(touch ? every2(frames) : frames, (f) => keep("plate", f, ""));  // a phone takes every other sharp one
@@ -95,29 +122,33 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     }
   })().catch((e) => console.info("[white rabbit] film pictures failed", e)).finally(() => here());
 
-  // The sharp picture for frame k, or the nearest one that is ready, sharp or soft
+  // The sharp picture for frame k, or the nearest one that is ready, sharp or small: its two textures, where
+  // the picture sits in them (m), and which frame it is (k)
   function best(k) {
     const at = sets.plate.get(k);
-    if (at && at.tex) return at.tex;
+    if (at && at.tex) return { tex: at.tex, m: PART, k };
     let pick = null, far = 1e9;
-    for (const set of [sets.plate, sets.low]) set.forEach((e, j) => { if (e.tex && Math.abs(j - k) < far) { far = Math.abs(j - k); pick = e.tex; } });
+    for (const [set, m] of [[sets.plate, PART], [small, null]]) set.forEach((e, j) => { if (e.tex && Math.abs(j - k) < far) { far = Math.abs(j - k); pick = { tex: e.tex, m: m || e.m, k: j }; } });
     return pick;
   }
 
-  const u = { e: { value: none }, f: { value: none }, g: { value: none }, h: { value: none }, parked: { value: 0 }, a: { value: null }, b: { value: null }, c: { value: null }, d: { value: null }, mixF: { value: 0 }, sun: { value: 1 }, white: { value: 0 }, alpha: { value: 1 }, crop: { value: new T.Vector2(1, 1) }, pan: { value: 0 }, wa: { value: new T.Matrix4() }, wb: { value: new T.Matrix4() }, wc: { value: new T.Matrix4() } };
+  const u = { e: { value: none }, f: { value: none }, g: { value: none }, h: { value: none }, parked: { value: 0 }, a: { value: null }, b: { value: null }, c: { value: null }, d: { value: null }, mixF: { value: 0 }, sun: { value: 1 }, white: { value: 0 }, alpha: { value: 1 }, crop: { value: new T.Vector2(1, 1) }, pan: { value: 0 }, wa: { value: new T.Matrix4() }, wb: { value: new T.Matrix4() }, wc: { value: new T.Matrix4() }, ma: { value: WHOLE.clone() }, mb: { value: WHOLE.clone() }, mc: { value: PART.clone() } };
   const plate = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
     uniforms: u, depthTest: false, depthWrite: false, transparent: true,
     vertexShader: "varying vec2 v; uniform vec2 crop; uniform float pan; void main() { v = (uv - 0.5) * crop + 0.5 + vec2(pan, 0.0); gl_Position = vec4(position.xy, 0.0, 1.0); }",
-    fragmentShader: `varying vec2 v; uniform sampler2D a, b, c, d; uniform sampler2D e, f, g, h; uniform float mixF, sun, white, alpha, parked; uniform mat4 wa, wb, wc;
+    fragmentShader: `varying vec2 v; uniform sampler2D a, b, c, d; uniform sampler2D e, f, g, h; uniform float mixF, sun, white, alpha, parked; uniform mat4 wa, wb, wc; uniform vec4 ma, mb, mc;
+      // a place in the picture to the same place in the texture that holds it: a cell of a sheet, or a cut strip
+      vec2 in2(vec4 m, vec2 p) { return clamp(p, 0.002, 0.998) * m.xy + m.zw; }
       // where this pixel sits in a picture taken from a slightly different place
       vec2 at(mat4 m) { vec3 p = (m * vec4(v, 1.0, 0.0)).xyz; return p.xy / p.z; }
       void main() {
         vec2 va = at(wa), vb = at(wb), vc = at(wc);
         vec2 in_ = smoothstep(vec2(0.0), vec2(0.05), vb) * smoothstep(vec2(0.0), vec2(0.05), 1.0 - vb);
         float m = mixF * in_.x * in_.y;  // the nearer picture does not reach the edges yet
-        vec3 lit = mix(texture2D(a, va).rgb, texture2D(b, vb).rgb, m), dim = mix(texture2D(c, va).rgb, texture2D(d, vb).rgb, m);
+        vec2 ta = in2(ma, va), tb = in2(mb, vb), tc = in2(mc, vc);
+        vec3 lit = mix(texture2D(a, ta).rgb, texture2D(b, tb).rgb, m), dim = mix(texture2D(c, ta).rgb, texture2D(d, tb).rgb, m);
         vec3 pic = mix(dim, lit, sun);
-        vec4 se = texture2D(e, vc), sf = texture2D(f, vc), sg = texture2D(g, vc), sh = texture2D(h, vc);
+        vec4 se = texture2D(e, tc), sf = texture2D(f, tc), sg = texture2D(g, tc), sh = texture2D(h, tc);
         se.rgb *= se.a; sf.rgb *= sf.a; sg.rgb *= sg.a; sh.rgb *= sh.a;
         vec4 k = mix(mix(sg, sh, mixF), mix(se, sf, mixF), sun) * parked;
         pic = pic * (1.0 - k.a) + k.rgb;
@@ -173,6 +204,8 @@ export function createFilm({ renderer, scene, camera, live, car }) {
 
   // Puts the camera on the picture's own move, as far along as the walk's camera is, and draws
   function draw(pr, sun, white) {
+    // turned on its side, a phone needs the whole picture: the cut ones are let go and decoded again
+    if (narrow && camera.aspect >= 0.75) { narrow = false; PART.copy(WHOLE); u.mc.value.copy(WHOLE); Object.values(sets).forEach((set) => set.forEach(release)); }
     if (go) { setTimeout(go, 800); go = null; }
     const alpha = amount(pr);
     const start = Math.max(0.02, (lead ? lead.from : FROM) - 0.02);
@@ -189,19 +222,19 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     for (const k of list) { if (k <= f) lo = k; if (k >= f) { hi = k; break; } }
     const fast = Math.abs(f - lastF) > 1;  // more than a picture a frame: the small ones serve
     lastF = f;
-    if (!fast) { hold("car", (k) => Math.abs(k - f) <= AHEAD, f); hold("plate", (k) => Math.abs(k - f) <= AHEAD && (!lean || sets.low.has(k)), f); }
+    if (!fast) { hold("car", (k) => Math.abs(k - f) <= AHEAD, f); hold("plate", (k) => Math.abs(k - f) <= AHEAD && (!lean || small.has(k)), f); }
     const first = best(lo), second = best(hi);
     if (!first || !second) { camera.updateProjectionMatrix(); return false; }
-    let [s0, c0] = first, [s1, c1] = second, mix = hi === lo ? 0 : T.MathUtils.smoothstep((f - lo) / (hi - lo), pr < 0.37 ? 0.45 : 0.3, pr < 0.37 ? 0.55 : 0.7), stirring = false;  // out of the set, near things shift against far ones: a short blend doubles less
+    let [s0, c0] = first.tex, [s1, c1] = second.tex, m0 = first.m, m1 = second.m, mix = hi === lo ? 0 : T.MathUtils.smoothstep((f - lo) / (hi - lo), pr < 0.37 ? 0.45 : 0.3, pr < 0.37 ? 0.55 : 0.7), stirring = false;  // out of the set, near things shift against far ones: a short blend doubles less
     // standing at the end, the leaves stir; the cycle starts from the walk's last picture
     if (poses && t === 1) {
       since ||= performance.now();
       const at = ((performance.now() - since) / CYCLE) % 1 * poses, k = Math.floor(at);
       hold("wind", (j) => (j - k + poses) % poses <= 3);
       const now = sets.wind.get(k).tex, next = sets.wind.get((k + 1) % poses).tex;
-      if (now && next) { [s0, c0] = now; [s1, c1] = next; mix = at - k; stirring = true; }
+      if (now && next) { [s0, c0] = now; [s1, c1] = next; m0 = m1 = PART; mix = at - k; stirring = true; }
     } else { since = 0; hold("wind", (j) => j <= 2); }
-    u.a.value = s0; u.b.value = s1; u.c.value = c0; u.d.value = c1; u.mixF.value = mix;
+    u.ma.value.copy(m0); u.mb.value.copy(m1); u.a.value = s0; u.b.value = s1; u.c.value = c0; u.d.value = c1; u.mixF.value = mix;
     u.alpha.value = alpha;
     // the car between two pictures takes the nearer one, so its edges never double
     const car_ = sets.car.get(f - lo < hi - f ? lo : hi), near = car_ && car_.tex;  // the same one the warp wc takes
@@ -228,7 +261,7 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     else {
       camera.updateMatrixWorld(); const now = { p: camera.position.clone(), m: camera.matrixWorld.clone(), half: Math.tan(T.MathUtils.degToRad(fov / 2)) };
       const set = pr < 0.37;
-      warp(u.wa.value, now, pose(lo), set); warp(u.wb.value, now, pose(hi), set); warp(u.wc.value, now, pose(near_), set);
+      warp(u.wa.value, now, pose(first.k), set); warp(u.wb.value, now, pose(second.k), set); warp(u.wc.value, now, pose(near_), set);
     }
     const half = Math.tan(T.MathUtils.degToRad(fov / 2)), wider = camera.aspect > ASPECT;
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(wider ? (half * ASPECT) / camera.aspect : half));
@@ -260,7 +293,9 @@ export function createFilm({ renderer, scene, camera, live, car }) {
 
   function dispose() {
     gone = true;
+    if (worker) worker.terminate();
     Object.values(sets).forEach((set) => set.forEach(release));
+    sheets.forEach((t) => { t.image.close(); t.dispose(); });
     none.dispose();
     plate.geometry.dispose(); plate.material.dispose();
   }
