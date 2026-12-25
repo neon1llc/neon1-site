@@ -3490,6 +3490,10 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
       await page.evaluate(() => window.__view(300, 200));
       await page.waitForTimeout(900);
       await page.locator(".kc-lens").evaluate((b) => b.click());
+      // Safari's view can stay short a while, and say nothing
+      await page.evaluate(() => window.__view(300, 0));
+      await page.waitForTimeout(600);
+      expect(await bar() === "", "the toolbar showed while the view was still short", await bar());
       // (it is whole for a moment first, before it says it has moved)
       await page.evaluate(() => window.__view(0, 0));
       await page.waitForTimeout(60);

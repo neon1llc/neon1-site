@@ -22,7 +22,7 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
   // The view can be its full height again and still be on its way back from where the keyboard had moved it
   const adrift = () => !!vv && vv.scale < 1.02 && vv.offsetTop > 1;
   const land = () => { clearTimeout(away); coming = false; leaving = 0; dock.classList.remove("is-away"); };
-  const hide = (ms) => { dock.classList.add("is-away"); clearTimeout(away); away = setTimeout(() => (leaving && adrift() && performance.now() - leaving < 2000 ? hide(100) : land()), ms); };
+  const hide = (ms) => { dock.classList.add("is-away"); clearTimeout(away); away = setTimeout(() => (leaving && (short() || adrift()) && performance.now() - leaving < 1500 ? hide(100) : land()), ms); };
 
   // The room the document takes at this size. A transform takes none, so margins make up the difference
   const room = () => {
