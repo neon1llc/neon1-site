@@ -3472,7 +3472,14 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
   });
 
   check("browser", "on a phone the whole page keeps Undo and Redo after writing, while the document is on the screen", async () => {
-    const { page, context } = await open({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }, FORM);
+    // An iPhone's view gets its height back before its place when the keyboard goes
+    const { page, context } = await open({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, init: () => {
+      const view = visualViewport, tall = Object.getOwnPropertyDescriptor(VisualViewport.prototype, "height");
+      let keys = 0, off = 0;
+      Object.defineProperty(view, "height", { get: () => tall.get.call(view) - keys });
+      Object.defineProperty(view, "offsetTop", { get: () => off });
+      window.__view = (k, o) => { keys = k; off = o; view.dispatchEvent(new Event("resize")); view.dispatchEvent(new Event("scroll")); };
+    } }, FORM);
     const bar = () => page.evaluate(() => (getComputedStyle(document.querySelector(".kc-dock")).visibility === "hidden" ? "" : [...document.querySelectorAll(".kc-tool")].filter((b) => b.offsetWidth).map((b) => b.title).join()));
     try {
       await ready(page);
@@ -3480,8 +3487,14 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
       await first(page).tap();
       await page.waitForTimeout(900);
       await page.keyboard.type("Dana");
-      await page.locator(".kc-lens").tap();
+      await page.evaluate(() => window.__view(300, 200));
       await page.waitForTimeout(900);
+      await page.locator(".kc-lens").evaluate((b) => b.click());
+      await page.evaluate(() => window.__view(0, 200));
+      await page.waitForTimeout(200);
+      expect(await bar() === "", "the toolbar showed while the view was still moving back", await bar());
+      await page.evaluate(() => window.__view(0, 0));
+      await page.waitForTimeout(300);
       expect(await bar() === "Zoom in to write,Undo,Redo", "the whole page did not keep its short toolbar", await bar());
       await page.locator('.kc-tool[title="Undo"]').tap();
       await page.waitForTimeout(300);

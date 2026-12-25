@@ -19,6 +19,8 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
   let on = false, size = 1, box = null, pinch = null, tween = 0, away = 0, coming = false;
   // Whether the view is well short of the window, as a keyboard leaves it
   const short = () => !!vv && root.clientHeight - vv.height * vv.scale > 120;
+  // The view can be its full height again and still be on its way back from where the keyboard had moved it
+  const adrift = () => !!vv && vv.scale < 1.02 && vv.offsetTop > 1;
   const land = () => { clearTimeout(away); coming = false; dock.classList.remove("is-away"); };
   const hide = (ms) => { dock.classList.add("is-away"); clearTimeout(away); away = setTimeout(land, ms); };
 
@@ -74,7 +76,7 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
     // An iPhone whose keyboard is still going down draws what is fixed to the screen away from its place once the page
     // scrolls, so the toolbar comes back when the keyboard has gone
     coming = false;
-    if (short()) hide(700);
+    if (short() || adrift()) hide(1000);
     if (at) scrollBy({ top: s.getBoundingClientRect().top + at.y * (s.getBoundingClientRect().height / s.offsetHeight) - y, behavior: "instant" });
   };
 
@@ -188,7 +190,7 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
     if (!writing && wrote) coming = false;
     wrote = writing;
     const k = vv?.scale ?? 1, keys = writing && short() && !(old && now - old < STALE), lifted = keys || k > 1.02;
-    if (!coming && (on || !short())) land();
+    if (!coming && (on || !(short() || adrift()))) land();
     dock.classList.toggle("is-lifted", keys);
     if (lifted) {
       dock.style.top = "0";
