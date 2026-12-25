@@ -9,40 +9,64 @@ const P0 = [-0.95, 1.5, 0.6], L0 = [-2.4, 1.0, 0.6], P1 = [-2.25, 1.35, 0.6], L1
 const ASPECT = 1.6, LAST = 39, CYCLE = 5200;  // ms for one turn of the wind
 
 export function createFilm({ renderer, scene, camera, live, car }) {
-  const have = new Map();  // frame -> [sun, cloud]
-  let list = [], gone = false, loop = [], since = 0;
-  const carPics = new Map(); let parked = false;  // frame -> [sun, cloud] of the car alone, on clear
+  // Every picture's bytes come down once. Only the ones near the walk's place are held decoded (off the
+  // main thread), and a small soft copy of every other one stands in until the sharp one is ready, so a
+  // fast scroll softens for a moment and never waits or shows a blank
+  const touch = matchMedia("(pointer: coarse)").matches, AHEAD = touch ? 3 : 6;
+  const sets = { plate: new Map(), car: new Map(), wind: new Map(), low: new Map() };  // key -> { blobs, tex, busy }
+  let list = [], gone = false, poses = 0, since = 0, parked = false;
   const blank = document.createElement("canvas"); blank.width = blank.height = 1;
   const none = new T.CanvasTexture(blank);
-  const loader = new T.TextureLoader();
-  const load = (u) => loader.loadAsync(u).then((t) => { t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; });
-  const ready = fetch(DIR + "frames.json", { cache: "no-store" }).then((r) => r.json()).then(async (frames) => {
-    const one = async (f) => {
-      const n = String(f).padStart(2, "0"), pair = await Promise.all([load(`${DIR}sun-${n}.webp`), load(`${DIR}cloud-${n}.webp`)]);
-      if (gone) return pair.forEach((t) => t.dispose());
-      have.set(f, pair); list = [...have.keys()].sort((a, b) => a - b);
-    };
-    await one(frames[0]); await one(frames[frames.length - 1]);
-    for (let i = 1; i < frames.length - 1; i += 4) await Promise.all(frames.slice(i, Math.min(i + 4, frames.length - 1)).map(one));
-    // the parked car, rendered with the pictures; the live model stands in once it is started
-    const cars = await fetch(DIR + "car.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-    const got = new Map();
-    await Promise.all(cars.map(async (f) => {
-      const n = String(f).padStart(2, "0"), pair = await Promise.all([load(`${DIR}car-sun-${n}.webp`), load(`${DIR}car-cloud-${n}.webp`)]);
-      if (gone) pair.forEach((t) => t.dispose()); else got.set(f, pair);
-    }));
-    got.forEach((pair, f) => carPics.set(f, pair));
-    // the wind at the walk's end: the last view posed around one cycle
-    if (!gone && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const poses = await fetch(DIR + "wind.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : 0)).catch(() => 0);
-      const got = [];
-      for (let k = 0; k < poses; k += 4) await Promise.all(Array.from({ length: Math.min(4, poses - k) }, async (_, j) => {
-        const n = String(k + j).padStart(2, "0"), pair = await Promise.all([load(`${DIR}wind-sun-${n}.webp`), load(`${DIR}wind-cloud-${n}.webp`)]);
-        if (gone) pair.forEach((t) => t.dispose()); else got[k + j] = pair;
-      }));
-      if (!gone) loop = got;
+  const two = (n) => String(n).padStart(2, "0");
+  const get = (u) => fetch(u).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${r.status} ${u}`))));
+  const list_ = (name) => fetch(DIR + name, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
+  async function keep(set, k, prefix) {
+    const blobs = await Promise.all(["sun", "cloud"].map((w) => get(`${DIR}${prefix}${w}-${two(k)}.webp`)));
+    if (!gone) sets[set].set(k, { blobs, tex: null, busy: false });
+  }
+
+  function decode(e) {
+    if (e.tex || e.busy) return;
+    e.busy = true;
+    Promise.all(e.blobs.map((x) => createImageBitmap(x, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }))).then((bits) => {
+      e.busy = false;
+      if (gone || !e.wanted) return bits.forEach((i) => i.close());
+      e.tex = bits.map((i) => { const t = new T.CanvasTexture(i); t.flipY = false; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; });
+    }).catch(() => { e.busy = false; });
+  }
+
+  const release = (e) => { if (e.tex) { e.tex.forEach((t) => { t.image.close(); t.dispose(); }); e.tex = null; } };
+
+  // Holds decoded what `near` says, lets the rest go
+  function hold(set, near) {
+    sets[set].forEach((e, k) => { e.wanted = near(k); if (e.wanted) decode(e); else release(e); });
+  }
+
+  const inFours = async (keys, each) => { for (let i = 0; i < keys.length && !gone; i += 4) await Promise.all(keys.slice(i, i + 4).map(each)); };
+
+  const ready = (async () => {
+    const [frames, cars, wind] = await Promise.all([list_("frames.json"), list_("car.json"), list_("wind.json")]);
+    const small = frames.filter((f, i) => !(i % 2) || i === frames.length - 1);
+    await inFours(small, (f) => keep("low", f, "low/"));
+    hold("low", () => true);
+    list = frames;
+    await inFours(frames, (f) => keep("plate", f, ""));
+    await inFours(cars || [], (f) => keep("car", f, "car-"));
+    if (wind && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      await inFours([...Array(wind).keys()], (k) => keep("wind", k, "wind-"));
+      poses = wind;
     }
-  }).catch((e) => console.info("[white rabbit] film pictures failed", e));
+  })().catch((e) => console.info("[white rabbit] film pictures failed", e));
+
+  // The sharp picture for frame k, or the nearest one that is ready, sharp or soft
+  function best(k) {
+    const at = sets.plate.get(k);
+    if (at && at.tex) return at.tex;
+    let pick = null, far = 1e9;
+    for (const set of [sets.plate, sets.low]) set.forEach((e, j) => { if (e.tex && Math.abs(j - k) < far) { far = Math.abs(j - k); pick = e.tex; } });
+    return pick;
+  }
 
   const u = { e: { value: none }, f: { value: none }, g: { value: none }, h: { value: none }, parked: { value: 0 }, a: { value: null }, b: { value: null }, c: { value: null }, d: { value: null }, mixF: { value: 0 }, sun: { value: 1 }, white: { value: 0 }, alpha: { value: 1 }, crop: { value: new T.Vector2(1, 1) }, pan: { value: 0 } };
   const plate = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
@@ -69,7 +93,7 @@ export function createFilm({ renderer, scene, camera, live, car }) {
   const look = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3();
 
   // How much of the picture shows at this point of the walk
-  const amount = (pr) => (have.has(0) ? T.MathUtils.smoothstep(pr, 0.83, 0.86) : 0);
+  const amount = (pr) => (list.length ? T.MathUtils.smoothstep(pr, 0.83, 0.86) : 0);
 
   // Puts the camera on the picture's own move, as far along as the walk's camera is, and draws
   function draw(pr, sun, white) {
@@ -82,21 +106,26 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     const f = LAST * (0.5 - Math.sin(Math.asin(1 - 2 * t) / 3));
     let lo = list[0], hi = list[list.length - 1];
     for (const k of list) { if (k <= f) lo = k; if (k >= f) { hi = k; break; } }
-    const [s0, c0] = have.get(lo), [s1, c1] = have.get(hi);
-    u.a.value = s0; u.b.value = s1; u.c.value = c0; u.d.value = c1;
-    u.mixF.value = hi === lo ? 0 : T.MathUtils.smoothstep((f - lo) / (hi - lo), 0.25, 0.75);
+    hold("plate", (k) => Math.abs(k - f) <= AHEAD);
+    hold("car", (k) => Math.abs(k - f) <= AHEAD);
+    const first = best(lo), second = best(hi);
+    if (!first || !second) { camera.updateProjectionMatrix(); return false; }
+    let [s0, c0] = first, [s1, c1] = second, mix = hi === lo ? 0 : T.MathUtils.smoothstep((f - lo) / (hi - lo), 0.25, 0.75);
     // standing at the end, the leaves stir; the cycle starts from the walk's last picture
-    if (loop.length && t === 1) {
+    if (poses && t === 1) {
       since ||= performance.now();
-      const at = ((performance.now() - since) / CYCLE) % 1 * loop.length, k = Math.floor(at), next = loop[(k + 1) % loop.length];
-      u.a.value = loop[k][0]; u.b.value = next[0]; u.c.value = loop[k][1]; u.d.value = next[1];
-      u.mixF.value = at - k;
-    } else since = 0;
+      const at = ((performance.now() - since) / CYCLE) % 1 * poses, k = Math.floor(at);
+      hold("wind", (j) => (j - k + poses) % poses <= 3);
+      const now = sets.wind.get(k).tex, next = sets.wind.get((k + 1) % poses).tex;
+      if (now && next) { [s0, c0] = now; [s1, c1] = next; mix = at - k; }
+    } else { since = 0; hold("wind", (j) => j <= 2); }
+    u.a.value = s0; u.b.value = s1; u.c.value = c0; u.d.value = c1; u.mixF.value = mix;
+    u.alpha.value = alpha;
     // the car between two pictures takes the nearer one, so its edges never double
-    const near = carPics.size ? carPics.get(u.mixF.value < 0.5 ? lo : hi) : null;
-    parked = !car.on && carPics.size > 0;
+    const car_ = sets.car.get(f - lo < hi - f ? lo : hi), near = car_ && car_.tex;
+    parked = !car.on && !!near;
     u.e.value = u.f.value = near ? near[0] : none; u.g.value = u.h.value = near ? near[1] : none; u.parked.value = parked ? 1 : 0;
-    u.sun.value = sun; u.white.value = white; u.alpha.value = alpha;
+    u.sun.value = sun; u.white.value = white;
     // the same camera as the pictures; a screen wider than they are shows less top and bottom
     camera.position.set(...P0).lerp(b.set(...P1), t); look.set(...L0).lerp(a.set(...L1), t);
     camera.lookAt(look);
@@ -130,7 +159,7 @@ export function createFilm({ renderer, scene, camera, live, car }) {
 
   function dispose() {
     gone = true;
-    [...have.values(), ...carPics.values(), ...loop].forEach((p) => p.forEach((t) => t.dispose()));
+    Object.values(sets).forEach((set) => set.forEach(release));
     none.dispose();
     plate.geometry.dispose(); plate.material.dispose();
   }
