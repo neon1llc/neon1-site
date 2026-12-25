@@ -45,10 +45,10 @@ const FADE = 500;          // ms the card fades out for "go back" (reduced motio
 const DOWN = ["ArrowDown", "PageDown", "End"], UP = ["ArrowUp", "PageUp", "Home"];
 const SCENE = "/js/white-rabbit-scene.js", SOUND = "/js/white-rabbit-sound.js";
 // The files the scene loads (the car comes in two cuts), fetched ahead so they are here when it is built
-const FILES = ["room.glb", "sky.webp", "clouds.webp", "leaf-atlas.webp", "trees-far.webp", "yard-garden.webp",
+const FILES = ["room-2.glb", "sky.webp", "clouds.webp", "leaf-atlas.webp", "trees-far.webp", "yard-garden.webp",
   ...["carpet-normal", "floor-color", "floor-normal", "lawn-color", "lawn-normal", "leather-detail", "leather-normal", "plaster-normal", "walnut-color", "walnut-normal"].map((n) => `tex/${n}.webp`),
   ...[3, 5, 6, 11, 15, 17, 18, 19, 20, 22, 23].map((n) => `lm/room-${n}.webp`), ...[24, 25, 26].map((n) => `lm/room-${n}.ao`),
-  ...[0, 1, 2, 8, 9, 10].flatMap((n) => [`lm2/room-${n}-sky.webp`, `lm2/room-${n}-sun.webp`])];
+  ...[0, 1, 2, 8, 9, 10].flatMap((n) => [`lm3/room-${n}-sky.webp`, `lm3/room-${n}-sun.webp`])];
 
 // An earlier version saved a sound choice; there is no choice now, so the old key goes
 try { localStorage.removeItem("neon1.rabbit.sound"); } catch { /* storage blocked: nothing to clear */ }

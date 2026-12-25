@@ -509,7 +509,7 @@ export function createScene({ onLost, onSound = () => {} }) {
     material.needsUpdate = true;
     return material;
   }
-  const baked = new Promise((done) => new T.GLTFLoader().load("/media/white-rabbit/room.glb", (gltf) => {
+  const baked = new Promise((done) => new T.GLTFLoader().load("/media/white-rabbit/room-2.glb", (gltf) => {
     // Arriving after dispose: free the model and make no textures for a scene that is gone
     if (disposed) { gltf.scene.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); done(); return; }
     gltf.scene.updateMatrixWorld(true);
@@ -535,8 +535,8 @@ export function createScene({ onLost, onSound = () => {} }) {
       found.push([o.name, target.material]);
     });
     // each map holds its own full range; scales.json says what that range is
-    const lightIn = fetch("/media/white-rabbit/lm2/scales.json").then((r) => r.json()).then((scales) => Promise.all(found.map(async ([name, material]) => {
-      const maps = await Promise.all(["sky", "sun"].map((part) => loader.loadAsync(`/media/white-rabbit/lm2/${name}-${part}.webp`)));
+    const lightIn = fetch("/media/white-rabbit/lm3/scales.json").then((r) => r.json()).then((scales) => Promise.all(found.map(async ([name, material]) => {
+      const maps = await Promise.all(["sky", "sun"].map((part) => loader.loadAsync(`/media/white-rabbit/lm3/${name}-${part}.webp`)));
       if (disposed) return maps.forEach((t) => t.dispose());
       for (const t of maps) { t.channel = 1; t.flipY = false; bakedTextures.push(t); }
       lit(material, name === "room-1" ? GAIN.ceiling : 1, new T.Vector2(scales[name].sky / FULL.sky, scales[name].sun / FULL.sun), maps);

@@ -73,7 +73,7 @@ async function room(T) {
   scene.traverse((o) => { if (o.isMesh && o.userData.bake) targets.set(o.name, o); });
 
   const before = problems.length;
-  const gltf = await parse(T, "media/white-rabbit/room.glb");
+  const gltf = await parse(T, "media/white-rabbit/room-2.glb");
   gltf.scene.updateMatrixWorld(true);
   const shipped = new Set(), inModel = new Set();
   gltf.scene.traverse((o) => {
