@@ -213,8 +213,9 @@ export function whiteRabbit({ rain, root }) {
     if (mode === "card") why("reduced motion is on (prefers-reduced-motion: reduce), from the browser or the system's animation setting");
     root.dataset.mode = mode;
     openAudio();
-    rain.halt((kind, ms) => sound && sound.glitch(kind, ms)).then(() => { if (g !== gen) return; halted = true; prepare(); });
-    if (mode === "scene") load(); else drop(); // a scene kept from the last entry isn't needed by the card
+    // The module is fetched now; the scene is built once the glitch has played, so building never stutters it
+    rain.halt((kind, ms) => sound && sound.glitch(kind, ms)).then(() => { if (g !== gen) return; halted = true; if (mode === "scene") load(); });
+    if (mode === "scene") (loading = loading || import(SCENE)).catch(() => {}); else drop(); // a scene kept from the last entry isn't needed by the card
   }
 
   // The keyboard way in: back to the landing if the page has moved, catch, and focus the way out

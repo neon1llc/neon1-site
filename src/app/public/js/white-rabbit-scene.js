@@ -579,6 +579,7 @@ export function createScene({ onLost, onSound = () => {} }) {
   Object.assign(sun.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: 1, far: 18 });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025;
+  renderer.debug.checkShaderErrors = false; // the check waits on every program as it links
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -628,6 +629,28 @@ export function createScene({ onLost, onSound = () => {} }) {
     const h = (SH * rh) / ch;
     fit = { h, d0: h / 2 / Math.tan(T.MathUtils.degToRad(20)), lines: (innerHeight * ratio * ch) / rh };
     path();
+    await (warmed = warmed || warm());
+  }
+
+  // What the first frame would otherwise stop for is done while the landing still shows: the programs are
+  // built off the main thread where the browser can, and the textures go up one per frame
+  let warmed = null;
+  async function warm() {
+    renderer.setRenderTarget(composer.readBuffer);
+    const built = renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
+    await built.catch(() => {});
+    const maps = new Set();
+    scene.traverse((o) => {
+      for (const m of [o.material].flat()) {
+        if (m) for (const v of [...Object.values(m), ...Object.values(m.uniforms || {}).map((u) => u.value)]) if (v && v.isTexture && v.image && !v.isRenderTargetTexture) maps.add(v);
+      }
+    });
+    for (const t of maps) {
+      await new Promise(requestAnimationFrame);
+      if (disposed) return;
+      renderer.initTexture(t);
+    }
   }
 
   // Camera paths through the beats: where the camera is, and which way it looks (a unit direction, so a pause holds the
