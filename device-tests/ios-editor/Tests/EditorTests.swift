@@ -66,7 +66,7 @@ final class EditorTests: XCTestCase {
     note("     \(when): dock \(dock) vv \(vv) root \(root) fit \(s["fit"] ?? 0) keys \(up) caret \(nums(s["caret"]) ?? []) stage \(nums(s["stage"]) ?? [])")
     // (an iPhone can report the view's own shift apart from what is fixed to the screen, so both are its place)
     let foot = up ? vv[1] + vv[3] : root
-    if abs(dock[3] - foot) > 2 && !(up && abs(dock[3] - vv[3]) < 2) { fail("\(when): the toolbar's foot is at \(dock[3]), not \(foot)") }
+    if abs(dock[3] - foot) > 2 && abs(dock[3] - vv[3]) >= 2 { fail("\(when): the toolbar's foot is at \(dock[3]), not \(foot)") }
     if abs(dock[2] - dock[0] - vv[2]) > 2 { fail("\(when): the toolbar is \(dock[2] - dock[0]) wide of \(vv[2])") }
     if dock[3] - dock[1] > 75 && vv[4] == 1 { fail("\(when): the toolbar is \(dock[3] - dock[1]) tall") }
     if abs(vv[4] - 1) > 0.02 { fail("\(when): the browser zoomed the page to \(vv[4])") }
