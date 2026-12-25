@@ -588,7 +588,7 @@ export function createScene({ onLost, onSound = () => {} }) {
     if (!film) {
       const live = [car.group];
       scene.traverse((o) => { const at = o.geometry && o.geometry.attributes; if (at && (at.aBeam || (at.aSeed && o.material.blending === T.AdditiveBlending))) live.push(o); });
-      film = createFilm({ renderer, scene, camera, live });
+      film = createFilm({ renderer, scene, camera, live, car });
     }
     path();
   }
