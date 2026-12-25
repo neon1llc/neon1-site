@@ -707,7 +707,7 @@ export function createScene({ onLost, onSound = () => {}, pictures = true }) {
     car.update(time, light);
     // The lower sash goes up with the scroll; moving it redraws the shadows it throws
     open = ramp(pr, OPEN);
-    if (openWindow(open)) renderer.shadowMap.needsUpdate = true;
+    if (openWindow(open) && !(film && film.amount(pr) >= 1)) renderer.shadowMap.needsUpdate = true;  // no shadows to redraw behind the pictures
     glow.intensity = ramp(p, [[0, 0], [0.28, 0.6], [0.6, 0.3], [0.82, 0.2]]) * 0.02;
     grade.uniforms.uTint.value.copy(WHITE).lerp(TINT_COOL.clone().lerp(TINT_WARM, s), room);
 

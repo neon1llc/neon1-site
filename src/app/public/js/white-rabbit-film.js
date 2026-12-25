@@ -39,7 +39,7 @@ export function createFilm({ renderer, scene, camera, live, car }) {
   // fast scroll softens for a moment and never waits or shows a blank
   const touch = matchMedia("(pointer: coarse)").matches, AHEAD = touch ? 3 : 6;
   const sets = { plate: new Map(), car: new Map(), wind: new Map(), low: new Map() };  // key -> { blobs, tex, busy }
-  let seen_ = false, since_ = 0;
+  let seen_ = false, since_ = 0, lastF = 0;
   let list = [], gone = false, poses = 0, since = 0, parked = false, lead = null;  // lead: the walk up to the open window
   const blank = document.createElement("canvas"); blank.width = blank.height = 1;
   const none = new T.CanvasTexture(blank);
@@ -49,21 +49,27 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     if (blobs && !gone) sets[set].set(k, { blobs, tex: null, busy: false });
   }
 
+  // WebKit decodes on the main thread, so only a couple run at once: a fast scroll shows the small
+  // pictures and never pays for sharp ones it has already passed
+  let decoding = 0;
   function decode(e) {
-    if (e.tex || e.busy) return;
-    e.busy = true;
-    Promise.all(e.blobs.map((x) => createImageBitmap(x, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }))).then((bits) => {
-      e.busy = false;
+    if (e.tex || e.busy) return Promise.resolve();
+    e.busy = true; decoding++;
+    return Promise.all(e.blobs.map((x) => createImageBitmap(x, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }))).then((bits) => {
+      e.busy = false; decoding--;
       if (gone || !e.wanted) return bits.forEach((i) => i.close());
       e.tex = bits.map((i) => { const t = new T.CanvasTexture(i); t.flipY = false; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; });
-    }).catch(() => { e.busy = false; });
+    }).catch(() => { e.busy = false; decoding--; });
   }
 
   const release = (e) => { if (e.tex) { e.tex.forEach((t) => { t.image.close(); t.dispose(); }); e.tex = null; } };
 
-  // Holds decoded what `near` says, lets the rest go
-  function hold(set, near) {
-    sets[set].forEach((e, k) => { e.wanted = near(k); if (e.wanted) decode(e); else release(e); });
+  // Holds decoded what `near` says, the closest to `at` first, and lets the rest go. Every frame asks again
+  function hold(set, near, at = 0) {
+    const want = [];
+    sets[set].forEach((e, k) => { e.wanted = near(k); if (!e.wanted) release(e); else if (!e.tex && !e.busy) want.push([Math.abs(k - at), e]); });
+    want.sort((x, y) => x[0] - y[0]);
+    for (const [, e] of want) { if (decoding >= 2) break; decode(e); }
   }
 
   const inFours = async (keys, each) => { for (let i = 0; i < keys.length && !gone; i += 4) await Promise.all(keys.slice(i, i + 4).map(each)); };
@@ -72,7 +78,7 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     const { frames, cars, wind, lead: before, n } = await index();
     lead = before;
     await inFours(every2(frames), (f) => keep("low", f, "low/"));
-    hold("low", () => true);
+    for (const e of sets.low.values()) { if (gone) return; e.wanted = true; await decode(e); }
     list = frames;
     await inFours(frames, (f) => keep("plate", f, ""));
     await inFours([...(lead ? lead.cars.filter((j) => j < n).map((j) => j - n) : []), ...cars], (f) => keep("car", f, "car-"));
@@ -169,8 +175,9 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     const f = early !== null ? early - (lead.cams.length - 1) : LAST * (0.5 - Math.sin(Math.asin(1 - 2 * t) / 3));
     let lo = list[0], hi = list[list.length - 1];
     for (const k of list) { if (k <= f) lo = k; if (k >= f) { hi = k; break; } }
-    hold("plate", (k) => Math.abs(k - f) <= AHEAD);
-    hold("car", (k) => Math.abs(k - f) <= AHEAD);
+    const fast = Math.abs(f - lastF) > 1;  // more than a picture a frame: the small ones serve
+    lastF = f;
+    if (!fast) { hold("car", (k) => Math.abs(k - f) <= AHEAD, f); hold("plate", (k) => Math.abs(k - f) <= AHEAD, f); }
     const first = best(lo), second = best(hi);
     if (!first || !second) { camera.updateProjectionMatrix(); return false; }
     let [s0, c0] = first, [s1, c1] = second, mix = hi === lo ? 0 : T.MathUtils.smoothstep((f - lo) / (hi - lo), 0.3, 0.7), stirring = false;
