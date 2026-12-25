@@ -4,7 +4,7 @@
 
 import * as T from "/js/vendor/three-0.187.0.rabbit.min.js";
 
-const DIR = "/media/white-rabbit/film/v1/";
+const DIR = "/media/white-rabbit/film/v2/";
 const P0 = [-0.95, 1.5, 0.6], L0 = [-2.4, 1.0, 0.6], P1 = [-2.25, 1.35, 0.6], L1 = [-4.6, 0.55, 0.6];
 const ASPECT = 1.6, LAST = 39;
 
@@ -15,7 +15,7 @@ export function createFilm({ renderer, scene, camera, live }) {
   const load = (u) => loader.loadAsync(u).then((t) => { t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; });
   const ready = fetch(DIR + "frames.json", { cache: "no-store" }).then((r) => r.json()).then(async (frames) => {
     const one = async (f) => {
-      const n = String(f).padStart(2, "0"), pair = await Promise.all([load(`${DIR}sun-${n}.jpg`), load(`${DIR}cloud-${n}.jpg`)]);
+      const n = String(f).padStart(2, "0"), pair = await Promise.all([load(`${DIR}sun-${n}.webp`), load(`${DIR}cloud-${n}.webp`)]);
       if (gone) return pair.forEach((t) => t.dispose());
       have.set(f, pair); list = [...have.keys()].sort((a, b) => a - b);
     };
