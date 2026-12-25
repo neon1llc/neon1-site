@@ -12,7 +12,8 @@ export function createFilm({ renderer, scene, camera, live }) {
   const have = new Map();  // frame -> [sun, cloud]
   let list = [], gone = false, loop = [], since = 0;
   const carPics = new Map(); let parked = false;  // frame -> [sun, cloud] of the car alone, on clear
-  const none = new T.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true;
+  const blank = document.createElement("canvas"); blank.width = blank.height = 1;
+  const none = new T.CanvasTexture(blank);
   const loader = new T.TextureLoader();
   const load = (u) => loader.loadAsync(u).then((t) => { t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; });
   const ready = fetch(DIR + "frames.json", { cache: "no-store" }).then((r) => r.json()).then(async (frames) => {
