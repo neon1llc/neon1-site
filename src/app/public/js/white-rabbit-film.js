@@ -4,10 +4,10 @@
 
 import * as T from "/js/vendor/three-0.187.0.rabbit.min.js";
 
-const FROM = 0.51;  // where the earliest pictures begin, known before their index arrives
+const FROM = 0;  // where the earliest pictures begin, known before their index arrives
 const DIR = "/media/white-rabbit/film/v2/";
 const P0 = [-0.95, 1.5, 0.6], L0 = [-2.4, 1.0, 0.6], P1 = [-2.25, 1.35, 0.6], L1 = [-4.6, 0.55, 0.6];
-const ASPECT = 1.6, LAST = 39, CYCLE = 5200;  // ms for one turn of the wind
+const TV = -1.775, ASPECT = 1.6, LAST = 39, CYCLE = 5200;  // ms for one turn of the wind
 const ROLL = [[0.51, 0], [0.55, 0.07], [0.58, -0.015], [0.6, 0]], WALK = [0.59, 0.72], STEPS = 7;  // as the walk tilts and bobs
 
 const two = (n) => String(n).padStart(2, "0");
@@ -76,24 +76,24 @@ export function createFilm({ renderer, scene, camera, live, car }) {
 
   const inFours = async (keys, each) => { for (let i = 0; i < keys.length && !gone; i += 4) await Promise.all(keys.slice(i, i + 4).map(each)); };
 
-  // Nothing of the pictures' own is fetched or decoded until the scene has been drawing for a moment, so a
-  // click costs no more than the scene itself
-  let go = null;
-  const drawing = new Promise((r) => { go = r; });
+  // The small set comes first, and the scene waits a little for it (soon). The sharp pictures wait until the
+  // scene has been drawing for a moment, so a click costs little more than the scene itself
+  let go = null, here = null;
+  const drawing = new Promise((r) => { go = r; }), small = new Promise((r) => { here = r; });
   const ready = (async () => {
-    await drawing;
     const { frames, cars, wind, lead: before, n } = await index();
     lead = before;
     await inFours(every2(frames), (f) => keep("low", f, "low/"));
     for (const e of sets.low.values()) { if (gone) return; e.wanted = true; await decode(e); }
-    list = frames;
-    await inFours(frames, (f) => keep("plate", f, ""));
+    list = frames; here();
+    await drawing;
+    await inFours(touch ? every2(frames) : frames, (f) => keep("plate", f, ""));  // a phone takes every other sharp one
     await inFours([...(lead ? lead.cars.filter((j) => j < n).map((j) => j - n) : []), ...cars], (f) => keep("car", f, "car-"));
     if (wind && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       await inFours([...Array(wind).keys()], (k) => keep("wind", k, "wind-"));
       poses = wind;
     }
-  })().catch((e) => console.info("[white rabbit] film pictures failed", e));
+  })().catch((e) => console.info("[white rabbit] film pictures failed", e)).finally(() => here());
 
   // The sharp picture for frame k, or the nearest one that is ready, sharp or soft
   function best(k) {
@@ -134,7 +134,7 @@ export function createFilm({ renderer, scene, camera, live, car }) {
   const look = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3();
 
   // How much of the picture shows at this point of the walk
-  const amount = (pr) => (off || !list.length ? 0 : lead ? T.MathUtils.smoothstep(pr, lead.from - 0.02, lead.from) : T.MathUtils.smoothstep(pr, 0.83, 0.86));
+  const amount = (pr) => (off || !list.length ? 0 : lead ? (lead.from < 0.01 ? T.MathUtils.smoothstep(pr, 0.012, 0.045) : T.MathUtils.smoothstep(pr, lead.from - 0.02, lead.from)) : T.MathUtils.smoothstep(pr, 0.83, 0.86));
 
   // The camera picture k was taken from, the same way the live one is placed below
   const smooth = (x) => x * x * (3 - 2 * x), eye = new T.Vector3(), to = new T.Vector3(), up = new T.Vector3(0, 1, 0);
@@ -161,10 +161,12 @@ export function createFilm({ renderer, scene, camera, live, car }) {
   }
   // Maps a point of the picture seen from `now` to the same point in the one taken from `then`, holding the window's
   // wall still (and, once through it, the near garden), so neighbouring pictures lie on each other
-  function warp(out, now, then) {
-    const D = (now.p.x > -1.75 ? -2 : now.p.x - 5) - now.p.x;
+  function warp(out, now, then, set) {
+    // on the way out of the TV the camera faces the set, so its plane (z) is held still instead
+    const D = set ? TV - now.p.z : (now.p.x > -1.75 ? -2 : now.p.x - 5) - now.p.x;
     const lens = (h) => new T.Matrix4().set(2 * h * ASPECT, 0, -h * ASPECT, 0, 0, 2 * h, -h, 0, 0, 0, -1, 0, 0, 0, 0, 1);
-    const shift = new T.Matrix4().set(1 + (now.p.x - then.p.x) / D, 0, 0, 0, (now.p.y - then.p.y) / D, 1, 0, 0, (now.p.z - then.p.z) / D, 0, 1, 0, 0, 0, 0, 1);
+    const dx = (now.p.x - then.p.x) / D, dy = (now.p.y - then.p.y) / D, dz = (now.p.z - then.p.z) / D;
+    const shift = set ? new T.Matrix4().set(1, 0, dx, 0, 0, 1, dy, 0, 0, 0, 1 + dz, 0, 0, 0, 0, 1) : new T.Matrix4().set(1 + dx, 0, 0, 0, dy, 1, 0, 0, dz, 0, 1, 0, 0, 0, 0, 1);
     const turn = (m) => new T.Matrix4().extractRotation(m);
     return out.copy(lens(then.half).invert()).multiply(turn(then.m).transpose()).multiply(shift).multiply(turn(now.m)).multiply(lens(now.half));
   }
@@ -173,7 +175,7 @@ export function createFilm({ renderer, scene, camera, live, car }) {
   function draw(pr, sun, white) {
     if (go) { setTimeout(go, 800); go = null; }
     const alpha = amount(pr);
-    const start = (lead ? lead.from : FROM) - 0.02;
+    const start = Math.max(0.02, (lead ? lead.from : FROM) - 0.02);
     if (!list.length && was !== null && was <= start && pr > start) off = true;
     was = pr;
     camera.clearViewOffset();
@@ -190,7 +192,7 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     if (!fast) { hold("car", (k) => Math.abs(k - f) <= AHEAD, f); hold("plate", (k) => Math.abs(k - f) <= AHEAD && (!lean || sets.low.has(k)), f); }
     const first = best(lo), second = best(hi);
     if (!first || !second) { camera.updateProjectionMatrix(); return false; }
-    let [s0, c0] = first, [s1, c1] = second, mix = hi === lo ? 0 : T.MathUtils.smoothstep((f - lo) / (hi - lo), 0.3, 0.7), stirring = false;
+    let [s0, c0] = first, [s1, c1] = second, mix = hi === lo ? 0 : T.MathUtils.smoothstep((f - lo) / (hi - lo), pr < 0.37 ? 0.45 : 0.3, pr < 0.37 ? 0.55 : 0.7), stirring = false;  // out of the set, near things shift against far ones: a short blend doubles less
     // standing at the end, the leaves stir; the cycle starts from the walk's last picture
     if (poses && t === 1) {
       since ||= performance.now();
@@ -225,13 +227,14 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     if (stirring) [u.wa, u.wb, u.wc].forEach((w) => w.value.identity());
     else {
       camera.updateMatrixWorld(); const now = { p: camera.position.clone(), m: camera.matrixWorld.clone(), half: Math.tan(T.MathUtils.degToRad(fov / 2)) };
-      warp(u.wa.value, now, pose(lo)); warp(u.wb.value, now, pose(hi)); warp(u.wc.value, now, pose(near_));
+      const set = pr < 0.37;
+      warp(u.wa.value, now, pose(lo), set); warp(u.wb.value, now, pose(hi), set); warp(u.wc.value, now, pose(near_), set);
     }
     const half = Math.tan(T.MathUtils.degToRad(fov / 2)), wider = camera.aspect > ASPECT;
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(wider ? (half * ASPECT) / camera.aspect : half));
     const w = wider ? 1 : camera.aspect / ASPECT;
     // a phone held upright looks a little left at the window, so the whole car is on screen
-    const pan = w < 0.6 ? -0.095 * (1 - t) : 0;
+    const pan = w < 0.6 ? -0.095 * (1 - t) * T.MathUtils.smoothstep(pr, 0.37, 0.51) : 0;  // not on the way out of the set, which is centred
     if (pan) camera.setViewOffset(camera.aspect, 1, (pan / w) * camera.aspect, 0, camera.aspect, 1); else camera.updateProjectionMatrix();
     u.crop.value.set(w, wider ? ASPECT / camera.aspect : 1); u.pan.value = pan;
     return true;
@@ -262,5 +265,5 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     plate.geometry.dispose(); plate.material.dispose();
   }
 
-  return { draw, show, amount, dispose, ready, ease: () => { lean = true; } };
+  return { draw, show, amount, dispose, ready, soon: (ms) => Promise.race([small, new Promise((r) => setTimeout(r, ms))]), ease: () => { lean = true; } };
 }

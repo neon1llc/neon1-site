@@ -634,9 +634,12 @@ function* build({ onLost, onSound = () => {}, pictures = true }) {
     const h = (SH * rh) / ch;
     fit = { h, d0: h / 2 / Math.tan(T.MathUtils.degToRad(20)), lines: (innerHeight * ratio * ch) / rh };
     if (!film && pictures) {
-      const live = [car.group];
+      const live = [car.group, screen, scene.getObjectByName("screen-gap")].filter(Boolean);  // the page stays live on the set
       scene.traverse((o) => { const at = o.geometry && o.geometry.attributes; if (at && (at.aBeam || (at.aSeed && o.material.blending === T.AdditiveBlending))) live.push(o); });
       film = createFilm({ renderer, scene, camera, live, car });
+      // when the pictures already start at the set they have to be in hand before the first frame
+      await film.soon(2500);
+      if (disposed) return;
     }
     path();
   }

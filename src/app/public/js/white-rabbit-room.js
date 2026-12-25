@@ -686,7 +686,9 @@ export function* furnish(scene, { win, sc, sw, sh, env, touch = false }) {
 
   yield;
   // A dark gap behind the screen's edge, seen at a slant
-  add(merged([place(new T.PlaneGeometry(sw + 0.02, sh + 0.02), { p: [sc.x, sc.y, sc.z - 0.004] })], new T.MeshBasicMaterial({ color: "#050403" })));
+  const gap = merged([place(new T.PlaneGeometry(sw + 0.02, sh + 0.02), { p: [sc.x, sc.y, sc.z - 0.004] })], new T.MeshBasicMaterial({ color: "#050403" }));
+  gap.name = "screen-gap";  // drawn live over the pictures, under the screen
+  add(gap);
 
   yield;
   // Speaker grille, brass trim, and bun feet
