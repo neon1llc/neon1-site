@@ -437,12 +437,23 @@ function outdoors(renderer) {
  * Builds the scene on a new canvas in #whiteRabbit; throws without WebGL. onLost() runs if the
  * context goes; onSound(kind) hears the car on the sill ("click", "crank", "fire", "stop")
  */
-export function createScene({ onLost, onSound = () => {}, pictures = true }) {
+// The scene is built a piece at a time, handing the page back whenever a piece has taken a few
+// milliseconds, so a tap, the rain, and the catch keep moving while it goes up
+const rest = () => new Promise((r) => setTimeout(r));
+export async function createScene(options) {
+  const steps = build(options);
+  let step, since = performance.now();
+  while (!(step = steps.next()).done) if (performance.now() - since > 8) { await rest(); since = performance.now(); }
+  return step.value;
+}
+
+function* build({ onLost, onSound = () => {}, pictures = true }) {
   const root = document.getElementById("whiteRabbit");
   const touch = matchMedia("(pointer: coarse)").matches;
   let ratio = Math.min(devicePixelRatio || 1, touch ? 1.5 : 2);
   let disposed = false, bloomOn = !touch;
 
+  yield;
   // Renderer on its own canvas, so a later catch can start a fresh context
   const canvas = document.createElement("canvas");
   canvas.className = "white-rabbit-gl";
@@ -456,14 +467,18 @@ export function createScene({ onLost, onSound = () => {}, pictures = true }) {
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(40, innerWidth / innerHeight, 0.02, 5000);
 
+  yield;
   // ---- Sky, sun, and clouds, seen only through the window ----
   const sky = createSky({ scene, win: WINDOW, touch });
-  const world = createWorld({ scene, touch });
+  yield;
+  const world = yield* createWorld({ scene, touch });
 
+  yield;
   // ---- The room, the TV around its screen, the table, and the chairs ----
   const env = environment(renderer);
-  const { glossy, ready: photos, pile, openWindow } = furnish(scene, { win: WINDOW, sc: SC, sw: SW, sh: SH, env, touch });
+  const { glossy, ready: photos, pile, openWindow } = yield* furnish(scene, { win: WINDOW, sc: SC, sw: SW, sh: SH, env, touch });
 
+  yield;
   // Baked light: the room's lit meshes take geometry with a second UV map from room.glb and a baked
   // occlusion map on it (baked from this same build in the owner's private planning folder; make models
   // checks the match); the painted stand-in contact shadows go once it is in. If it fails, the room simply
@@ -501,11 +516,13 @@ export function createScene({ onLost, onSound = () => {}, pictures = true }) {
     }).catch(() => {}))).then(done);
   }, undefined, () => done())).then(pile);
 
+  yield;
   // The model car on the sill, nose turned a little toward the room, kept inside the glass
   const carEnv = outdoors(renderer);
   const car = createCar({ scene, env: carEnv, at: { p: [-1.872, WINDOW.y - WINDOW.h / 2 + 0.028, 0.9], turn: 0.1, scale: 1.25, lite: touch }, onSound });
   sky.block(...car.box);
 
+  yield;
   // Screen and glass, both curved by the same bulge
   const screenU = {
     uMap: { value: null }, uBulge: { value: 0 }, uGeoBulge: { value: 0 }, uRipple: { value: 0 }, uRippleT: { value: 0 },
@@ -525,11 +542,13 @@ export function createScene({ onLost, onSound = () => {}, pictures = true }) {
   }));
   glass.position.copy(SC).add(new T.Vector3(0, 0, 0.002)); scene.add(glass);
 
+  yield;
   // ---- Lights, and the colors the room shifts between as the sun comes and goes ----
   const COOL = new T.Color("#D8E2F0"), WARM = new T.Color("#F6EEE2");
   const WHITE = new T.Vector3(1, 1, 1), TINT_COOL = new T.Vector3(0.95, 0.98, 1.03), TINT_WARM = new T.Vector3(1.05, 1.0, 0.93);
   const hemi = new T.HemisphereLight("#E6F0F8", FLOOR, 0);
   const sun = new T.DirectionalLight("#FFE2B0", 0);
+  yield;
   // The sun casts the room's one set of shadows; the room doesn't move, so they're drawn once
   sun.position.set(0, 1, 0.5).addScaledVector(LIGHT, 8);
   sun.target.position.set(0, 1, 0.5);
@@ -543,6 +562,7 @@ export function createScene({ onLost, onSound = () => {}, pictures = true }) {
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   scene.add(sun.target);
+  yield;
   // Skylight from the window falls across the set from the front left, so the knobs, bezel, and
   // feet throw small shadows to the right; its own small shadow map covers only the TV and table
   const fill = new T.DirectionalLight("#EEF3FA", 0);
@@ -558,6 +578,7 @@ export function createScene({ onLost, onSound = () => {}, pictures = true }) {
   glow.position.set(0, SC.y, -1.55);
   scene.add(hemi, sun, glow);
 
+  yield;
   // ---- Postprocessing: the scene, light shafts, bloom on desktops, the grade, then sRGB output ----
   const composer = new T.EffectComposer(renderer, new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: touch ? 0 : 4 }));
   composer.addPass(new T.RenderPass(scene, camera));
@@ -570,12 +591,34 @@ export function createScene({ onLost, onSound = () => {}, pictures = true }) {
   composer.addPass(grade);
   composer.addPass(new T.OutputPass());
 
+  yield;
   // ---- The picture and its fit ----
   // fit: the viewport's share of the picture, and the distance that fills the view with it
   const pic = document.createElement("canvas");
   let tex = null, fit = { h: SH, d0: 0.5 };
+  async function prime() {
+    await Promise.all([car.ready, baked, photos, world.ready]);
+    if (disposed) return;
+    if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
+    const seen = new Set();
+    for (const list of [scene]) list.traverse((o) => [].concat(o.material || []).forEach((m) => Object.values(m).forEach((t) => { if (t && t.isTexture && t.image) seen.add(t); })));
+    for (const t of seen) { if (disposed) return; renderer.initTexture(t); await rest(); }
+    const drawn = [];
+    scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine) && o.visible) { drawn.push(o); o.visible = false; } });
+    for (let i = 0; i < drawn.length && !disposed; i += 4) {
+      drawn.slice(i, i + 4).forEach((o) => { o.visible = true; });
+      renderer.shadowMap.needsUpdate = true;
+      composer.render();
+      await rest();
+    }
+    drawn.forEach((o) => { o.visible = true; });
+    renderer.shadowMap.needsUpdate = true;
+  }
+  let primed = null;
   async function compose() {
-    const [{ cw, ch, rh }] = await Promise.all([picture(pic), sky.ready, car.ready, baked, photos, world.ready]);
+    // a failure here only means the first frame does the work itself
+    primed = primed || prime().catch((e) => console.info("[white rabbit] priming skipped", e));
+    const [{ cw, ch, rh }] = await Promise.all([picture(pic), sky.ready, car.ready, baked, photos, world.ready, primed]);
     if (disposed) return;
     if (!tex || tex.image.width !== cw || tex.image.height !== ch) {
       if (tex) tex.dispose();
@@ -594,6 +637,7 @@ export function createScene({ onLost, onSound = () => {}, pictures = true }) {
     path();
   }
 
+  yield;
   // Camera paths through the beats: where the camera is, and which way it looks (a unit direction, so a pause holds the
   // view still and a straight move out keeps the same look), each eased with monotone() on the beats' own progress
   let posAt = null, dirAt = null, fovAt = null, film = null;
@@ -614,6 +658,7 @@ export function createScene({ onLost, onSound = () => {}, pictures = true }) {
     screenU.uScanCount.value = Math.round(fit.lines / 3);
   }
 
+  yield;
   // Adds up how much the view changes along the walk into PACE (see BASE), once per fit
   function pace() {
     const p0 = new T.Vector3(), p1 = new T.Vector3(), d0 = new T.Vector3(), d1 = new T.Vector3(), cost = [0];
@@ -631,6 +676,7 @@ export function createScene({ onLost, onSound = () => {}, pictures = true }) {
     PACE = cost.map((c) => c / total);
   }
 
+  yield;
   // ---- One frame ----
   const P = new T.Vector3(), L = new T.Vector3(), D = new T.Vector3(), sunAt = new T.Vector3(), stirV = new T.Vector3(), lastCam = new T.Vector3();
   let frames = 0, spent = 0, lastFrame = 0, prev = 0, facing = 1, beat = 0, open = 0;
@@ -762,6 +808,7 @@ export function createScene({ onLost, onSound = () => {}, pictures = true }) {
     lastFrame = still ? 0 : now;
   }
 
+  yield;
   // True when the point (client px) lands on the car, which then starts or stops unless only looking
   const ray = new T.Raycaster(), ndc = new T.Vector2();
   function pick(x, y, look = false) {
@@ -772,6 +819,7 @@ export function createScene({ onLost, onSound = () => {}, pictures = true }) {
     return car.pick(ray, look);
   }
 
+  yield;
   // Fits the renderer to the window; the picture is redrawn by the caller
   function resize() {
     renderer.setSize(innerWidth, innerHeight, false);
@@ -780,6 +828,7 @@ export function createScene({ onLost, onSound = () => {}, pictures = true }) {
   }
   resize();
 
+  yield;
   // Frees every GPU resource the scene made, then the context and its canvas; a second call does nothing,
   // and loads still in flight check disposed and free what they bring
   function dispose() {
@@ -801,5 +850,5 @@ export function createScene({ onLost, onSound = () => {}, pictures = true }) {
     canvas.remove();
   }
 
-  return { compose, render, resize, dispose, pick, over: (x, y) => pick(x, y, true), get facing() { return facing; }, get wind() { return sky.wind; }, get carRunning() { return car.running; }, get beat() { return beat; }, get open() { return open; } };
+  return { prime: () => { primed = primed || prime().catch(() => {}); return primed; }, compose, render, resize, dispose, pick, over: (x, y) => pick(x, y, true), get facing() { return facing; }, get wind() { return sky.wind; }, get carRunning() { return car.running; }, get beat() { return beat; }, get open() { return open; } };
 }

@@ -139,12 +139,15 @@ export function whiteRabbit({ rain, root }) {
   // Sound belongs to the scene; the card is always silent
   const wanted = () => mode === "scene";
 
+  // A computer's audio device is made ahead too (silent until the click): making it then stalls the catch
+  let spare = null;
   // Opens the audio device inside a click or tap, then builds the sounds once their module loads;
   // idling picks the car's engine back up, for a device rebuilt while it runs
   function openAudio(idling = false) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (audio || !AC || !wanted()) return;
-    const ctx = (audio = new AC());
+    const ctx = (audio = spare || new AC());
+    spare = null;
     ctx.resume();
     // Phones unlock output only for sound started inside the gesture: a silent sample does it at once
     try { const b = ctx.createBufferSource(); b.buffer = ctx.createBuffer(1, 1, 22050); b.connect(ctx.destination); b.start(0); } catch { /* nothing to unlock */ }
@@ -212,6 +215,33 @@ export function whiteRabbit({ rain, root }) {
   const whenIdle = () => (window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 4000 }) : setTimeout(warm, 1500));
   if (document.readyState === "complete") whenIdle(); else addEventListener("load", whenIdle, { once: true });
 
+  // ---- Building ahead ----
+  // At the first sign of interest (a mouse nearing the rabbit; on a touch screen, a rabbit on the page) and
+  // only once idle, the scene is built and warmed, so the tap finds it ready. Weak devices and data savers
+  // wait for the tap
+  let ahead = null;
+  const make = (m) => {
+    let made = null;
+    return m.createScene({ pictures: !weak() && !slow, onLost: () => { if (made === scene) { why("the WebGL context was lost"); fallback(); } }, onSound: (kind) => sound && sound.car(kind) })
+      .then((s) => (made = s));
+  };
+  function prebuild() {
+    if (ahead || scene || state !== "idle" || reduce.matches || saver() || weak()) return;
+    loading = loading || import(SCENE);
+    ahead = loading.then(make).then((s) => { s.prime(); return s; });
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!spare && AC && !matchMedia("(pointer: coarse)").matches) try { spare = new AC(); } catch { /* opened at the click instead */ }
+    ahead.catch(() => { ahead = null; });
+  }
+  const soon = () => (window.requestIdleCallback ? requestIdleCallback(prebuild, { timeout: 2000 }) : setTimeout(prebuild, 300));
+  if (matchMedia("(pointer: coarse)").matches) {
+    const look = setInterval(() => { if (ahead || scene) clearInterval(look); else if (state === "idle" && ready() && rain.rabbit) soon(); }, 1000);
+  }
+  addEventListener("pointermove", (e) => {
+    const r = rain.rabbit;
+    if (!ahead && !scene && e.pointerType === "mouse" && r && Math.hypot(e.clientX - r.x, e.clientY - r.y) < 240) soon();
+  }, { passive: true });
+
   // ---- Catching ----
   // The rabbit only drops in on the landing, with nothing open and the egg at rest
   const ready = () => state === "idle" && scrollY < 8 && menu.hidden && !body.classList.contains("case-open");
@@ -228,7 +258,7 @@ export function whiteRabbit({ rain, root }) {
     mode = reduce.matches || saver() ? "card" : "scene";
     if (mode === "card") why(reduce.matches ? "reduced motion is on (prefers-reduced-motion: reduce), from the browser or the system's animation setting" : "the browser's data saver is on");
     root.dataset.mode = mode;
-    openAudio();
+    if (matchMedia("(pointer: coarse)").matches) openAudio(); else setTimeout(() => { if (g === gen) openAudio(); }, 40);
     rain.halt((kind, ms) => sound && sound.glitch(kind, ms)).then(() => { if (g !== gen) return; halted = true; prepare(); });
     if (mode === "scene") load(); else drop(); // a scene kept from the last entry isn't needed by the card
   }
@@ -248,14 +278,15 @@ export function whiteRabbit({ rain, root }) {
     if (scene) { prepare(); return; }
     const g = gen;
     loading = loading || import(SCENE);
-    loading.then((m) => {
-      if (g !== gen || scene || state === "idle" || mode !== "scene") return;
-      let made;
-      try { made = m.createScene({ pictures: !weak() && !slow, onLost: () => { if (made === scene) { why("the WebGL context was lost"); fallback(); } }, onSound: (kind) => sound && sound.car(kind) }); }
-      catch (e) { why("building the scene failed, usually no WebGL or GPU acceleration off", e); fallback(); return; }
+    const making = ahead || loading.then(make);
+    ahead = null;
+    making.then((made) => {
+      // an entry that has ended, or that has a scene already, frees this one
+      if (g !== gen || scene || state === "idle" || mode !== "scene") { made.dispose(); return; }
       scene = made;
+      scene.resize();
       prepare();
-    }).catch((e) => { loading = null; if (g === gen) { why("loading the scene module failed", e); fallback(); } });
+    }).catch((e) => { loading = null; if (g === gen) { why("building the scene failed, usually no WebGL or GPU acceleration off", e); fallback(); } });
   }
 
   // Draws the landing into the TV picture once the rain is still and the scene exists; the result

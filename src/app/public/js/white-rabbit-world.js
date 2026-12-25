@@ -413,23 +413,27 @@ const shaderMat = (o) => new T.ShaderMaterial({ ...o,
   fragmentShader: OFF_GLSL + planCam(o.fragmentShader) });
 
 // Builds the yard and lakefront (ground, grass, pond, fences, deck, trees) in one group; returns ready, update, and dispose
-export function createWorld({ scene, touch }) {
+export function* createWorld({ scene, touch }) {
   const common = { uSunDir: { value: SUNDIR }, uHaze: { value: HAZE }, uSun: { value: 1 } };
   const timed = { uTime: { value: 0 }, uPhase: { value: 0 }, uWind: { value: 0 } };
   const group = new T.Group(), textures = [];
+  yield;
   // Adds to the world's group; a seeded random keeps the layout the same on every visit
   const keep = (o) => { group.add(o); return o; };
   scene.add(group); group.position.copy(SHIFT);
   const rnd = (() => { let n = 7; return () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646; })();
 
+  yield;
   // Trees: on the verge past the fence and along the shore, thinned where the window looks out (z near
   // 0.6) so the lake shows between them, and a few in the yard's corners
   const trees = [];
   for (let z = -46; z < 46; z += 6 + rnd() * 4) if ((Math.abs(z - 0.6) > 9 || rnd() < 0.2) && (z > -10 || z < -22.5)) trees.push([STRIP.fence - 0.9 - rnd() * 0.5, z, rnd(), 1]);
+  yield;
   // Along the cross street: a row on the far side of its far sidewalk, and a few on the verge beyond the back
   // street's far sidewalk, each tree flagged to wear mixed autumn leaves (see TREE_FRAG)
   for (let x = -27; x < 1; x += 6.5 + rnd() * 3.5) trees.push([x, CROSS.walk2[1] - 0.9 - rnd() * 0.5, rnd(), 0.95 + rnd() * 0.15]);
   for (let z = -18; z < 30; z += 9 + rnd() * 6) trees.push([STRIP.sidewalk2[1] - 1.2 - rnd() * 0.6, z, rnd(), 1]);
+  yield;
   // In the park on the near bank, behind the walkway, spaced so the water shows between them; the far
   // banks, a kilometer off, get a continuous wooded line instead (below)
   for (let a = -0.4; a < 0.4 && trees.length < 48; a += 0.025 + rnd() * 0.03) {
@@ -456,6 +460,7 @@ export function createWorld({ scene, touch }) {
   const treeMesh = keep(new T.Mesh(quad, shaderMat({ uniforms: { ...common, ...timed, uMap: atlas }, vertexShader: TREE_VERT, fragmentShader: TREE_FRAG, side: T.DoubleSide })));
   treeMesh.frustumCulled = false;
   const loader = new T.TextureLoader();
+  yield;
   // Images that land after dispose are freed rather than kept (late() is true then)
   let gone = false;
   const late = (t) => gone && (t.dispose(), true);
@@ -464,6 +469,7 @@ export function createWorld({ scene, touch }) {
     t.colorSpace = T.SRGBColorSpace; atlas.value = t; textures.push(t); done();
   }, undefined, () => done()));
 
+  yield;
   // The ground, from the house out past the pond; the lawn photo and its relief tile
   const tile = (name, srgb) => { const t = loader.load(`/media/white-rabbit/tex/${name}.webp`); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.colorSpace = T.SRGBColorSpace; textures.push(t); return t; };
   const lawn = tile("lawn-color", true), lawnN = tile("lawn-normal", false);
@@ -471,6 +477,7 @@ export function createWorld({ scene, touch }) {
     uniforms: { ...common, uTrees: { value: shade }, uBed: { value: new T.Vector4(...BED) }, uLawn: { value: lawn }, uLawnN: { value: lawnN } }, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG,
   })));
   ground.rotation.x = -Math.PI / 2; ground.position.set(-2.0 - 550, GROUND, 0);
+  yield;
   // The concrete is a slab an inch proud of the soil around it: its outline runs along the right border,
   // around the trellis square, up the back border, and along the stone bed, with the mint's circle cut out;
   // it wears the same ground shader, so its top and edges paint as concrete
@@ -494,6 +501,7 @@ export function createWorld({ scene, touch }) {
     slab.rotation.x = Math.PI / 2; slab.position.y = GROUND + SLAB;
   }
 
+  yield;
   // Grass blades over the lawn, so it has a pile and is never a flat picture: tufts of six thin blades each,
   // scattered over the lawn alone (off the beds, borders, and concrete), each turned and sized its own way,
   // olive green going darker toward the roots as in the photos, the tips nodding in the wind
@@ -531,10 +539,12 @@ export function createWorld({ scene, touch }) {
     blades.frustumCulled = false;
   }
 
+  yield;
   // The pond's water, cut to its outline in the shader
   const water = keep(new T.Mesh(new T.PlaneGeometry(POND.ax * 2.8, POND.az * 2.8), shaderMat({ uniforms: { ...common, ...timed }, vertexShader: GROUND_VERT, fragmentShader: WATER_FRAG })));
   water.rotation.x = -Math.PI / 2; water.position.set(POND.x, LAKE, POND.z);
 
+  yield;
   // The far banks: the old far tree row as a wooded line around the far side of the pond, in segments
   // facing across the water, with hazy hills behind
   const shoreTex = loader.load("/media/white-rabbit/trees-far.webp", (t) => { t.colorSpace = T.SRGBColorSpace; });
@@ -560,6 +570,7 @@ export function createWorld({ scene, touch }) {
   })));
   hills.rotation.y = Math.PI / 2; hills.position.set(-2600, GROUND + 70, 0);
 
+  yield;
   // The fences, as they are: six-foot white vinyl privacy panels across the back and down the right side
   // (tongue-and-groove boards between a top and bottom rail, square posts with flat caps every 1.83 m,
   // grimed a little toward the ground), and down the left side an old six-foot cedar stockade gone
@@ -567,6 +578,7 @@ export function createWorld({ scene, touch }) {
   const solid = (color, grain = 0) => shaderMat({ uniforms: { ...common, uColor: { value: new T.Color(color) }, uGrain: { value: grain } }, vertexShader: SOLID_VERT, fragmentShader: SOLID_FRAG });
   const m = new T.Matrix4(), qq = new T.Quaternion(), e = new T.Euler(), at0 = new T.Vector3(), sc0 = new T.Vector3(), tint = new T.Color();
   const FH = 1.83, PANEL = 1.83, runs = [[YARD.back, YARD.right, YARD.back, YARD.left, "vinyl"], [-2.1, YARD.right, YARD.back, YARD.right, "vinyl"], [-2.1, YARD.left, YARD.back, YARD.left, "wood"]];
+  yield;
   // Vinyl: the boards' grooves run up the panel, every 18 cm along it, and it weathers a little at the foot
   const vinyl = (along) => shaderMat({
     uniforms: { ...common }, vertexShader: SOLID_VERT,
@@ -608,6 +620,7 @@ export function createWorld({ scene, touch }) {
     }
   }
 
+  yield;
   // Scalloped grey edging stones, three arches along each top, set on the soil side of the lawn's left and
   // back edges and of the trellis square's edge toward the lawn, following each edge's wander: each sunk
   // its own depth, a little out of line and tipped, its own grey, with a gap here and there
@@ -637,6 +650,7 @@ export function createWorld({ scene, touch }) {
     stones.count = nb;
   }
 
+  yield;
   // The neighbor's house past the left fence: two stories of pale clapboard under a dark shingle gable, with
   // white-trimmed windows (a few lit warm, a couple with blinds half down), a back door and step, and a
   // downspout, weathered a little where the rain runs
@@ -669,6 +683,7 @@ export function createWorld({ scene, touch }) {
   });
   const walls = keep(new T.Mesh(new T.BoxGeometry(HOUSE.x1 - HOUSE.x0, HOUSE.h, HOUSE.z1 - HOUSE.z0), siding));
   walls.position.set((HOUSE.x0 + HOUSE.x1) / 2, GROUND + HOUSE.h / 2, (HOUSE.z0 + HOUSE.z1) / 2);
+  yield;
   // The gable roof, ridge running along x, with a little overhang and a dark shingle texture
   {
     const ox = 0.35, x0 = HOUSE.x0 - ox, x1 = HOUSE.x1 + ox, z0 = HOUSE.z0 - ox, z1 = HOUSE.z1 + ox, zm = (HOUSE.z0 + HOUSE.z1) / 2, y0 = GROUND + HOUSE.h - 0.25, y1 = GROUND + HOUSE.ridge;
@@ -687,6 +702,7 @@ export function createWorld({ scene, touch }) {
   const spout = keep(new T.Mesh(new T.BoxGeometry(0.07, HOUSE.h, 0.07), solid("#E8E6E0")));
   spout.position.set(HOUSE.x1 + 0.05, GROUND + HOUSE.h / 2, HOUSE.z0 + 0.4);
 
+  yield;
   // The deck, as in the photo from the window: 3.56 m out from the house and 6.6 m across, centered on the window, painted a deep brownish
   // burgundy, a little worn where feet go. 5/4 x 6 decking boards run left to right with thin gaps, in staggered
   // lengths, over a rim joist on 6x6 posts. The railing has a wide, flat 2x6 cap over turned spindles 16 cm apart
@@ -773,6 +789,7 @@ export function createWorld({ scene, touch }) {
     spindles.count = ns;
   }
 
+  yield;
   // The porch swing and the garden: rendered in Blender (planning folder, blender/yard.blend) from the way
   // the window looks at them, with their own shadows, so each stands as a card facing the house. The swing
   // is a three-seat porch swing on an A-frame of matte black tube, modeled after the owner's own: rounded
@@ -805,6 +822,7 @@ export function createWorld({ scene, touch }) {
     if (toward) mesh.rotation.y = Math.atan2(toward[0], toward[2]);
     return mesh;
   };
+  yield;
   // The porch swing, built in 3D: parallel to the right fence (its top bar runs along x), on the concrete in
   // line with the greenhouse and the trellis square, just past the square toward the house. Matte black A-frame
   // with a little dark rust at the feet; the seat hangs from springs on the bar, facing left (+z), with a thick
@@ -894,10 +912,12 @@ export function createWorld({ scene, touch }) {
     const cs = cushion(SL - 0.02, 0.13, SD - 0.04, 1, fabricSeat); cs.position.set(0, SY + 0.11, 0.03); seat.add(cs);
     const cb = cushion(SL - 0.02, 0.52, 0.12, 2, fabric); cb.position.set(0, SY + 0.44, -SD / 2 - 0.02); cb.rotation.x = -0.32; seat.add(cb);
   }
+  yield;
   // The garden was rendered square on to its row and lies along it (the back fence), so both its ends
   // stand at their true depths from any view
   sprite("/media/white-rabbit/yard-garden.webp", 17.04, 2.99, [(BED[0] + BED[1]) / 2, GROUND - 0.32, (BED[2] + BED[3]) / 2 + 0.17], [1, 0, 0], 1);   // set into the soil
 
+  yield;
   // The stone bed: a low curving wall along CURVE of tan split-face retaining blocks, as in the photos, each a
   // little rough and its own shade of sun-faded tan, laid in three staggered courses on both faces and across
   // both ends, filled with dirt that the
@@ -1077,6 +1097,7 @@ export function createWorld({ scene, touch }) {
     fm.frustumCulled = false;
   }
 
+  yield;
   // The greenhouse: an 8 by 12 foot kit (Palram-style) square in the back-right corner of the concrete,
   // its gable door facing the house: silver aluminum frame, clear twin-wall panels, two roof vents
   {
@@ -1111,6 +1132,7 @@ export function createWorld({ scene, touch }) {
     for (const x of [g.x0 + L * 0.3, g.x0 + L * 0.7]) { const v = bar(0.6, 0.03, 0.5, x, Y + g.ridge - 0.12, cz + 0.3); v.rotation.x = slope + 0.35; }
   }
 
+  yield;
   // Inside the greenhouse, seen through its panels: a wooden workbench at the back with a swivel office
   // chair, a folding table along the left wall, and a twin bed on a low metal frame along the right; and
   // a black handle on each door
@@ -1136,6 +1158,7 @@ export function createWorld({ scene, touch }) {
     for (const dz of [-0.06, 0.06]) box(black, 0.05, 0.16, 0.025, g.x1 + 0.05, Y + 1.0, cz + dz);
   }
 
+  yield;
   // The squash trellis in the soil square before the greenhouse: an arched A-frame of green-coated steel
   // hoops and rails with netting stretched over it, the vines climbing it thick with leaves and yellow
   // flowers, long squash hanging under (Crookneck-style fruit stretched, as in the back garden)
@@ -1171,6 +1194,7 @@ export function createWorld({ scene, touch }) {
     arch.add(leaves, flowers, fruits);
   }
 
+  yield;
   // The old dog house in the back-left corner, wide and low, turned a little off square toward the yard:
   // weathered boards, a shingle roof gone mossy, and a doorway hung with three dark plastic flaps
   {
@@ -1191,6 +1215,7 @@ export function createWorld({ scene, touch }) {
     add(new T.BoxGeometry(0.96, 0.08, D + 0.06), wood, 0, 0.04, 0);                                           // the base, sunk a little
   }
 
+  yield;
   // Ducks: a few mallards and one white duck, each paddling a slow loop of its own near the near bank
   const ducks = [], drake = solid("#5A4632"), hen = solid("#7A6046"), green = solid("#1F4F2E"), white = solid("#F2F0E8"), bill = solid("#E0A028");
   for (let i = 0; i < 5; i++) {
@@ -1202,6 +1227,7 @@ export function createWorld({ scene, touch }) {
     keep(duck); ducks.push(duck);
   }
 
+  yield;
   // Each frame: the clock and the wind for the moving things, and the sun's share by the clouds
   function update(time, wind, phase, sunShare) {
     for (const d of ducks) {
@@ -1215,6 +1241,7 @@ export function createWorld({ scene, touch }) {
     seat.rotation.x = Math.sin(phase * 0.85) * (0.04 + 0.16 * wind) + Math.sin(phase * 2.3 + 1) * 0.012 + wind * 0.05;
   }
 
+  yield;
   // Frees what the world made
   function dispose() {
     gone = true;

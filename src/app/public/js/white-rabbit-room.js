@@ -458,10 +458,12 @@ function capital(profile, { x, za, zb, y, back = 0 }) {
  * materials that reflect it as [material, full strength], so the scene can dim them with the room,
  * and ready, which resolves once the photographed maps are in
  */
-export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
+export function* furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   const wood = grain(1), lambert = (o) => new T.MeshLambertMaterial(o), standard = (o) => new T.MeshStandardMaterial(o);
+  yield;
   // Varnish, plastic, brass, and leather reflect the room, so highlights slide as the camera moves
   const glossy = [];
+  yield;
   // Photographed maps from Poly Haven (CC0), prepared in the owner's private planning folder (src/app/asset-manifest.json);
   // ready resolves when all are in
   const loads = [], loader = new T.TextureLoader();
@@ -473,6 +475,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
     return t;
   };
   const shiny = (k, o, Kind = T.MeshStandardMaterial) => { const m = new Kind({ ...o, envMap: env, envMapIntensity: 0 }); glossy.push([m, k]); return m; };
+  yield;
   // Lit meshes cast and take the window light's shadows; glass and the painted shadows don't
   // Each mesh gets a stable name in build order, which the baked lighting is keyed to (make models checks the match);
   // lit ones are marked for baking, and painted contact shadows as stand-ins that baking replaces
@@ -487,6 +490,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
     return mesh;
   };
 
+  yield;
   // ---- Walls, ceiling, and floor ----
   // The left wall is four pieces around the window opening
   const z0 = win.z - win.w / 2, z1 = win.z + win.w / 2, y0 = win.y - win.h / 2, y1 = win.y + win.h / 2;
@@ -499,6 +503,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   add(merged([box(RWIDE, 0.02, 5, [RC, 2.61, 0])], lambert({ color: CEILING })));
   add(merged([place(new T.PlaneGeometry(RWIDE, 5), { p: [RC, 0, 0], r: [-Math.PI / 2, 0, 0], uv: [RWIDE / 2.4, 5 / 0.6] })], lambert({ map: photo("floor-color", [1.2, 0.3], true), normalMap: photo("floor-normal", [1.2, 0.3]) })));
 
+  yield;
   // ---- The window: an inset double-hung sash window, its casing, and a sill shaped like a Doric capital ----
   // Jamb liners line the opening; the casing frames it on the room side with a capped head
   const trim = [
@@ -508,9 +513,11 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
     box(0.026, 0.11, win.w + 0.22, [-1.938, y1 + 0.055, win.z]), box(0.04, 0.025, win.w + 0.27, [-1.93, y1 + 0.122, win.z]),
   ];
 
+  yield;
   // The sill: a squat Doric capital half sunk in the wall, its slab running back to the sash
   trim.push(place(capital(DORIC, { x: -1.95, za: z0 - NECK, zb: z1 + NECK, y: y0, back: 0.1 })));
 
+  yield;
   // A double-hung window. The upper sash sits in the outer track and stays put; the lower sash sits in
   // the inner track, a sash's depth nearer the room, and slides up (openWindow, 0 closed to 1 fully
   // open). Closed, the top of the lower sash's top rail (the meeting rail) is flush with the top of the
@@ -530,6 +537,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   };
   sash(outerX, meet - 0.03, y1, sw2, 0.03);                        // upper sash, fixed
   sash(innerX, y0 + 0.028, meet, 0.05, 0.075, moving);             // lower sash, built closed
+  yield;
   // A parting bead between the tracks, beside the upper sash only (below it the opening reads clear when
   // the lower sash is up), and slim stops on the room side up both jambs and across the head; each sits
   // in the gap between its neighbors without touching them
@@ -538,16 +546,19 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
     sashes.push(box(0.005, upperH, 0.011, [-2.0102, (y1 + meet - 0.03) / 2, z]), box(0.01, win.h, 0.012, [-1.9665, win.y, z]));
   }
   sashes.push(box(0.005, 0.012, win.w - 0.002, [-2.0102, y1 - 0.0065, win.z]), box(0.01, 0.012, win.w - 0.002, [-1.9665, y1 - 0.0065, win.z]));
+  yield;
   // A lift lip along the lower sash's bottom rail, on its room face
   moving.frame.push(box(0.012, 0.01, win.w * 0.5, [innerX + deep / 2 + 0.006, y0 + 0.028 + 0.05, win.z]));
   add(merged([...trim, ...sashes], shiny(0.35, { color: WINDOW_TRIM, roughness: 0.5 })));
   const clear = () => standard({ color: "#F4F8FA", roughness: 0.02, transparent: true, opacity: 0.035, depthWrite: false });
   add(merged(panes, clear()));
+  yield;
   // Brass: the keeper on top of the upper sash's bottom rail (fixed); the lock on top of the meeting rail
   // and two lifts on the bottom rail's face move with the lower sash
   add(merged([box(0.016, 0.01, 0.026, [outerX + 0.004, meet + 0.005, win.z + 0.032])], shiny(1, { color: BRASS, metalness: 0.7, roughness: 0.3 })));
   moving.brass.push(box(0.024, 0.01, 0.05, [innerX, meet + 0.005, win.z - 0.006]), box(0.008, 0.006, 0.02, [innerX - 0.012, meet + 0.012, win.z + 0.022]),
     box(0.014, 0.02, 0.012, [innerX + deep / 2 + 0.007, y0 + 0.07, win.z - 0.3]), box(0.014, 0.02, 0.012, [innerX + deep / 2 + 0.007, y0 + 0.07, win.z + 0.3]));
+  yield;
   // The lower sash as one group that slides; it isn't baked, and casts and takes the live shadows
   const lower = new T.Group();
   for (const [parts, mat] of [[moving.frame, shiny(0.35, { color: WINDOW_TRIM, roughness: 0.5 })], [moving.pane, clear()], [moving.brass, shiny(1, { color: BRASS, metalness: 0.7, roughness: 0.3 })]]) {
@@ -560,6 +571,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   const RISE = meet - (y0 + 0.028) - 0.07;                           // fully open, the bottom rail sits just under the meeting rail of the upper sash
   const openWindow = (f) => { const y = Math.min(1, Math.max(0, f)) * RISE; const moved = y !== lower.position.y; lower.position.y = y; return moved; };
 
+  yield;
   // ---- The carved sign above the window, hung a hair off level ----
   const sw3 = 0.78, sh3 = 0.2, plaque = new T.Shape();
   signOutline(sw3, sh3).forEach(([x, y], i) => plaque[i ? "lineTo" : "moveTo"](x, y));
@@ -571,6 +583,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   const signFace = place(new T.PlaneGeometry(sw3, sh3), { p: [0, 0, 0.0225] });
   add(merged([place(signFace, signAt)], standard({ map: face, roughness: 0.55, alphaTest: 0.5 })));
 
+  yield;
   // ---- Wainscot, and the green trim: baseboards, chair rail, and crown moulding ----
   // Each run is [length, center x, center z, turn]; the panels face into the room. Every wall
   // gets a whole number of equal panels, so each starts and ends with a full one, and the
@@ -598,6 +611,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   add(merged(dark, standard({ color: BRAND, roughness: 0.55 })));
   add(merged(light, standard({ color: MARK, roughness: 0.55 })));
 
+  yield;
   // ---- The rug, and soft shadows where things meet ----
   // The rug: a thin backing, the roots of the pile, darker, easing down to the floor at its edges; the
   // shag itself stands on it as thin shells (see pile below), and each foot leaves a soft contact shadow
@@ -617,6 +631,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
     const [px, pz] = inward(x, z, t, 0.17);
     ao.push(place(new T.PlaneGeometry(len, 0.34), { p: [px, 0.002, pz], r: [-Math.PI / 2, t, 0], order: "YXZ" }));
   }
+  yield;
   // The wall darkens a little under the sill's neck
   ao.push(place(new T.PlaneGeometry(win.w + 2 * NECK + 0.06, 0.06), { p: [-1.948, y0 - 0.092, win.z], r: [0, Math.PI / 2, 0] }));
   add(merged(ao, new T.MeshBasicMaterial({ map: edge(), transparent: true, depthWrite: false })));
@@ -624,6 +639,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   for (const [x, z, t] of CHAIRS) blobs.push(place(new T.PlaneGeometry(1.05, 1.0), { p: [x, 0.026, z], r: [-Math.PI / 2, t, 0], order: "YXZ" }));
   add(merged(blobs, new T.MeshBasicMaterial({ map: shadow(true), transparent: true, depthWrite: false })));
 
+  yield;
   // ---- The table: a low walnut side table with turned legs ----
   const tx = sc.x + 0.06, tz = -1.98, top = 0.22;
   const table = [place(new T.RoundedBoxGeometry(0.98, 0.035, 0.56, 2, 0.012), { p: [tx, top - 0.0175, tz] })];
@@ -636,23 +652,27 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   add(merged([place(new T.PlaneGeometry(0.92, 0.42), { p: [tx, top + 0.001, tz - 0.02], r: [-Math.PI / 2, 0, 0] })],
     new T.MeshBasicMaterial({ map: shadow(true), transparent: true, depthWrite: false })));
 
+  yield;
   // ---- The TV: a deep walnut cabinet, a tapered bakelite back with vents, and an ivory bezel ----
   // The screen itself belongs to the scene; this builds everything around it
   const front = sc.z - 0.01, cx = sc.x + 0.06, cy = sc.y - 0.005, cw = 0.8, ch = 0.52, cd = 0.3;
   add(merged([place(new T.RoundedBoxGeometry(cw, ch, cd, 4, 0.05), { p: [cx, cy, front - cd / 2] })],
     shiny(0.9, { color: WALNUT, map: wood, roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.22 }, T.MeshPhysicalMaterial)));
 
+  yield;
   // The tube's housing narrows toward the back: a four-sided frustum, wide side forward
   const back = new T.CylinderGeometry(0.57 / Math.SQRT2, 1 / Math.SQRT2, 0.22, 4, 1);
   back.rotateY(Math.PI / 4); back.rotateX(-Math.PI / 2);
   const bakelite = [place(back, { p: [cx, cy, front - cd - 0.11], s: [0.72, 0.44, 1] })];
   add(merged([place(new T.PlaneGeometry(0.32, 0.16), { p: [cx, cy, front - cd - 0.221], r: [0, Math.PI, 0] })], standard({ map: vents(), roughness: 0.6 })));
 
+  yield;
   // Bezel with a rounded opening a touch larger than the screen, since its bevel leans inward
   const bev = 0.006, outline = rounded(new T.Shape(), 0.56, 0.44, 0.07);
   outline.holes.push(rounded(new T.Shape(), sw + 2 * bev, sh + 2 * bev, 0.035 + bev));
   const bezel = new T.ExtrudeGeometry(outline, { depth: 0.01, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 10 });
   const ivory = [place(bezel, { p: [sc.x, sc.y, front + bev] })];
+  yield;
   // Two deep knobs: a dark skirt, a fluted ivory body with a rounded face and a pointer ridge, and a brass cap
   const brass = [];
   for (const [ky, turn] of [[0.125, 0.6], [0.025, -0.9]]) {
@@ -664,9 +684,11 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   add(merged(ivory, shiny(0.8, { color: IVORY, roughness: 0.26 })));
   add(merged(bakelite, shiny(0.6, { color: BAKELITE, roughness: 0.4 })));
 
+  yield;
   // A dark gap behind the screen's edge, seen at a slant
   add(merged([place(new T.PlaneGeometry(sw + 0.02, sh + 0.02), { p: [sc.x, sc.y, sc.z - 0.004] })], new T.MeshBasicMaterial({ color: "#050403" })));
 
+  yield;
   // Speaker grille, brass trim, and bun feet
   add(merged([place(new T.PlaneGeometry(0.15, 0.13), { p: [cx + 0.3, cy - 0.12, front + 0.001] })], standard({ map: grille(), roughness: 0.6 })));
   for (let k = 0; k < 9; k++) brass.push(place(new T.CylinderGeometry(0.0025, 0.0025, 0.15, 6), { p: [cx + 0.3, cy - 0.064 - k * 0.0139, front + 0.004], r: [0, 0, Math.PI / 2] }));
@@ -678,6 +700,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   }
   add(merged(brass, shiny(1, { color: BRASS, metalness: 0.75, roughness: 0.3 })));
 
+  yield;
   // A seat cushion that has been sat in: its top dips toward the middle
   const sag = (geo) => {
     const pos = geo.attributes.position;
@@ -689,6 +712,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
     return geo;
   };
 
+  yield;
   // ---- Two wingback armchairs, built facing +z, then turned toward the space in front of the set ----
   // Inside, the seat, a deck under it, and a block behind it close every gap, so each chair is one
   // upholstered piece; carved posts under the arms run down into the front legs
@@ -707,6 +731,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
     rb(0.11, 0.2, 0.66, 3, 0.05, { p: [-0.345, 0.48, -0.01] }), rb(0.11, 0.2, 0.66, 3, 0.05, { p: [0.345, 0.48, -0.01] }),
     place(new T.CylinderGeometry(0.072, 0.072, 0.64, 14), { p: [-0.355, 0.61, -0.01], r: [Math.PI / 2, 0, 0] }),
     place(new T.CylinderGeometry(0.072, 0.072, 0.64, 14), { p: [0.355, 0.61, -0.01], r: [Math.PI / 2, 0, 0] }));
+  yield;
   // Wood below each arm, as on the real chair: the panther's head at the front of the armrest,
   // its neck curving down and out into the front post and on into a bulbous turned leg, and a
   // squared back leg that kicks back a little. The post's straight stretch, between the head and the
@@ -728,6 +753,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
     const { face, sides } = raised(0.58, 0.24, 0.022, 0.01);
     for (const g of [face, sides]) chair.wood.push(place(g, { p: [k * 0.4125, 0.35, -0.02], r: [0, k * Math.PI / 2, 0] }));
   }
+  yield;
   // Each chair takes its own leather: the left one redder, the right darker and duller toward the top,
   // both mottled where years of hands and sun have worked at them
   const tone = (geo, k) => {
@@ -747,11 +773,13 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   add(merged(both(chair.tufted, true), shiny(0.3, { ...leather, map: tuft.color, normalMap: tuft.normal, normalScale: new T.Vector2(0.9, 0.9) })));
   add(merged(both(chair.plain, true), shiny(0.3, { ...leather, map: photo("leather-detail", [2.5, 2.5], true), normalMap: photo("leather-normal", [2.5, 2.5]), normalScale: new T.Vector2(0.8, 0.8) })));
   chair.wood.forEach((g) => { if (!g.attributes.color) g.setAttribute("color", new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); });
+  yield;
   // The wood as on the film's chairs: old walnut gone dark and greyed, with a satin, almost pewter sheen
   // where hands have polished it
   add(merged(both(chair.wood), shiny(0.9, { color: "#5C4A3E", map: photo("walnut-color", [2, 2], true), normalMap: photo("walnut-normal", [2, 2]), roughness: 0.42, metalness: 0.12, vertexColors: true })));
   Object.values(chair).flat().forEach((g) => g.dispose());
 
+  yield;
   // ---- The pile ----
   // Shag: thin shells over the backing, each a layer higher, keep only the strands taller than their
   // layer, so the wool has real depth. Higher up, strands flop over in loose swirls, the way shag lies;
@@ -794,10 +822,12 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
       sh.fragmentShader = "uniform sampler2D uFibre;\nuniform vec4 uRug;\nuniform vec2 uRepeat;\nuniform vec3 uFeet[16];\nvarying float vLayer;\nvarying vec2 vXZ;\nfloat vShade;\n" +
         sh.fragmentShader.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
   vec2 fuv = (vXZ - uRug.xy) / uRug.zw * uRepeat;
+  yield;
   // Shag flops over in loose swirls, more the higher up a strand
   float flop = vLayer * sqrt(vLayer);
   vec2 lie = vec2(sin(vXZ.x * 31.0 + sin(vXZ.y * 17.0) * 2.0), cos(vXZ.y * 27.0 + sin(vXZ.x * 13.0) * 2.0));
   fuv += lie * flop * (3.5 / 256.0);
+  yield;
   // Feet press the strands flat: they lie down, splayed outward from under the foot
   float press = 0.0; vec2 away = vec2(0.0);
   for (int i = 0; i < 16; i++) {
