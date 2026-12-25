@@ -13,7 +13,8 @@
 // confirmation.
 
 import { Editor, Extension, Plugin, PluginKey, Decoration, DecorationSet } from "./vendor/tiptap-3.35.2.min.js";
-import { fromPage, extensions, carry, bones, setList, listAt, takesList, writable, upgrade } from "./doc-model.js";
+import { fromPage, extensions, carry, bones, setList, listAt, takesList, upgrade } from "./doc-model.js";
+import { goPlace, writable } from "./doc-places.js";
 import { GoingOn, HeadingIds, PlainPaste, Removing, add, canAdd, headAt, partAt, removePart, setHeading } from "./doc-blocks.js";
 import { toolMenu } from "./tool-menu.js";
 import { makeStage } from "./sheet-stage.js";
@@ -61,8 +62,13 @@ if (sheet && body && actions) {
     el.classList.add("kc-head-field");
     el.setAttribute("role", "textbox");
     el.setAttribute("aria-label", LABELS[k]);
-    // One line each: Enter moves on into the document
-    el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); editor.commands.focus("start"); } });
+    // One line each: Enter moves on into the document, as Tab does from the last of them
+    el.addEventListener("keydown", (e) => {
+      const on = e.key === "Tab" && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && el === (head.filled ?? head.title);
+      if (e.key !== "Enter" && !on) return;
+      e.preventDefault();
+      if (!goPlace(editor, 0)) editor.commands.focus("start");
+    });
     el.addEventListener("input", () => changed());
   }
 
@@ -122,7 +128,7 @@ if (sheet && body && actions) {
     element: { mount: body },
     injectCSS: false,
     content: original,
-    editorProps: { scrollMargin: room, scrollThreshold: room, attributes: { class: "doc kc-editing", "aria-label": head.title?.textContent.trim() || "Document", spellcheck: "true" } },
+    editorProps: { scrollMargin: room, scrollThreshold: room, attributes: { class: "doc kc-editing", "aria-label": head.title?.textContent.trim() || "Document", "aria-description": "Tab goes to the next place to write. Escape, then Tab, leaves the document.", spellcheck: "true" } },
     extensions: [...extensions(), Removing, GoingOn, PlainPaste, HeadingIds, Pages],
   });
 
@@ -149,6 +155,9 @@ if (sheet && body && actions) {
     setHead(draft.head);
     return true;
   };
+  // What was last read from the browser's storage, or written to it, as text: anything else there is another tab's
+  const stored = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+  let known = stored();
   let dirty = restore(read());
 
   const wrap = sheet.parentElement;
@@ -159,6 +168,25 @@ if (sheet && body && actions) {
   probe.remove();
   const unsaved = make("p", { className: "kc-viewing", textContent: "This browser isn\u2019t keeping your writing. Download the PDF before you leave." });
   unsaved.setAttribute("role", "status");
+
+  // A form's map of its parts, under the title (scripts/doc-page.mjs parts), names the sections it has now. One added
+  // without a number has none here either
+  const map = sheet.querySelector(".parts");
+  const syncMap = () => {
+    if (!map) return;
+    const names = [];
+    editor.state.doc.descendants((n) => {
+      if (n.type.name === "heading" && n.attrs.level === 2 && n.textContent.trim()) names.push([n.textContent.trim(), /\bplain\b/.test(n.attrs.class ?? "")]);
+      return !n.isTextblock;
+    });
+    while (map.children.length > names.length) map.lastChild.remove();
+    names.forEach(([name, plain], i) => {
+      const li = map.children[i] ?? map.appendChild(make("li"));
+      if (li.textContent !== name) li.textContent = name;
+      li.classList.toggle("plain", plain);
+    });
+    map.hidden = !names.length;
+  };
 
   // ---- Laying out: after each change, when fonts arrive, and when the screen changes size ----
   let shown = sheet;
@@ -184,6 +212,7 @@ if (sheet && body && actions) {
     requestAnimationFrame(() => {
       queued = false;
       if (printing()) return;
+      syncMap();
       const quick = typed;
       typed = false;
       const flow = column && phone();
@@ -230,13 +259,15 @@ if (sheet && body && actions) {
   };
   // On a phone the document is written on held close, in a frame of its own under the toolbar (js/sheet-stage.js)
   const dock = make("div", { className: "kc-dock" });
+  // Once it has been, the whole page keeps a short toolbar while the document is on the screen (writing(), below)
+  let rests = false, near = true;
   const stage = makeStage({
     frame, dock,
     can: () => docked.matches,
     sheet: () => shown,
     least: () => (column && phone() ? 1 : Math.min(1, frame().clientWidth / shown.offsetWidth)),
     seen: () => { if (shown === sheet) bringBack(); },
-    change: () => { if (!stage.on) { fit(shown); if (frame().clientWidth !== width) layout(); } syncView(); },
+    change: () => { if (stage.on) rests = true; else { fit(shown); if (frame().clientWidth !== width) layout(); } syncView(); },
   });
   stage.watch(wrap);
   // An iPhone zooms the window into any field whose text is under 16px as it takes the cursor (the editor's own is 16px
@@ -269,6 +300,7 @@ if (sheet && body && actions) {
       const doc = editor.getJSON();
       if (!dirty) localStorage.removeItem(KEY);
       else localStorage.setItem(KEY, JSON.stringify({ v: 5, rev, own: bones(doc) !== blankBones, doc, head: headNow() }));
+      known = stored();
       unsaved.remove();
     } catch {
       // Storage full or blocked: the page still works, and says what to do before leaving it
@@ -277,18 +309,25 @@ if (sheet && body && actions) {
   };
   // Only writing not yet saved is saved on the way out, so a page left open never overwrites newer writing from another
   addEventListener("pagehide", () => { if (timer) write(); });
-  // The same document written in another tab, or before coming Back to this one, shows here too
+  // The same document written in another tab, or before coming Back to this one, shows here too. A phone puts a tab in
+  // the back to sleep and tells it nothing, so it looks again as it wakes, before anything is written in it
   const follow = () => {
-    if (timer || document.hasFocus() && editor.isFocused) return;
-    const draft = read();
+    if (timer || editor.view.composing || stored() === known) return;
+    known = stored();
+    const draft = read(), { from, to } = editor.state.selection;
     if (JSON.stringify([draft?.doc ?? blank, draft?.head ?? {}]) === JSON.stringify([editor.getJSON(), headNow()])) return;
     dirty = restore(draft);
     if (!dirty) { setDoc(blank); setHead(); }
+    // (setting the document put the cursor at its end)
+    const end = editor.state.doc.content.size;
+    editor.commands.setTextSelection({ from: Math.min(from, end), to: Math.min(to, end) });
     refresh();
     layout();
   };
   addEventListener("storage", (e) => { if (e.key === KEY) follow(); });
   addEventListener("pageshow", (e) => { if (e.persisted) { follow(); layout(); } });
+  addEventListener("focus", follow);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) follow(); });
 
   // ---- The toolbar: what a word processor offers that a form needs ----
   const P = {
@@ -333,7 +372,7 @@ if (sheet && body && actions) {
   // A menu is one button that opens over the toolbar (js/tool-menu.js): the bullets, the numbers, everything else a
   // document can hold, and in a table its rows and columns
   const counts = !!sheet.querySelector(".fam-form");
-  const listItem = (id, label, list) => ({ id, label, run: () => setList(editor, list), can: () => takesList(editor.state), on: () => listAt(editor.state)?.style === list });
+  const listItem = (id, label, list) => ({ id, label, run: () => { const h = headAt(editor.state, counts); if (h) setHeading(editor, h, counts); setList(editor, list); }, can: () => takesList(editor.state) || !!headAt(editor.state, counts), on: () => listAt(editor.state)?.style === list });
   const headItem = (id, label, kind) => ({ id, label, run: () => setHeading(editor, kind, counts), on: () => headAt(editor.state, counts) === kind });
   const part = (id, label, what = id) => ({ id, label, run: () => add(editor, what), can: () => canAdd(editor.state, what) });
   const tableItem = (id, label, run, adds) => ({ id, label, run: () => { run(editor.chain().focus()).run(); if (adds) writable(editor); } });
@@ -353,6 +392,8 @@ if (sheet && body && actions) {
       tableItem("trash", "Remove the table", (c) => c.deleteTable()),
     ]]],
   };
+  // An address typed without its beginning is a site's, or a person's, never a page of this one, as in Google Docs and Word
+  const address = (t) => (/^([a-z][a-z\d+.-]*:|[/#?])/i.test(t) && !/^[\w-]+(\.[\w-]+)+:\d/.test(t) ? t : /^[^\s/@]+@[^\s/@]+\.[^\s/@]+$/.test(t) ? `mailto:${t}` : `https://${t}`);
   const tools = [
     { id: "undo", label: "Undo", run: (c) => c.undo(), can: () => editor.can().undo() },
     { id: "redo", label: "Redo", run: (c) => c.redo(), can: () => editor.can().redo() },
@@ -368,7 +409,7 @@ if (sheet && body && actions) {
     { id: "link", label: "Add link", on: ["link"], run: (c) => {
       const href = prompt("Link address", editor.getAttributes("link").href ?? "");
       if (href === null) return c;
-      return href.trim() ? c.extendMarkRange("link").setLink({ href: href.trim() }) : c.extendMarkRange("link").unsetLink();
+      return href.trim() ? c.extendMarkRange("link").setLink({ href: address(href.trim()) }) : c.extendMarkRange("link").unsetLink();
     } },
   ];
   const docked = matchMedia("(max-width: 1139px)");
@@ -385,7 +426,8 @@ if (sheet && body && actions) {
     b.setAttribute("aria-label", t.label);
     if (t.on) b.setAttribute("aria-pressed", "false");
     if (t.menu) menu.on(b, t.label, MENUS[t.menu].map(([name, items]) => [name, items.map((i) => ({ ...i, icon: icon(P[i.id]) }))]));
-    else b.addEventListener("click", () => { if (t.part) removePart(editor); else t.run(editor.chain().focus()).run(); });
+    else b.addEventListener("click", () => { if (t.part) removePart(editor); else t.run(bar.classList.contains("is-resting") ? editor.chain() : editor.chain().focus()).run(); });
+    b.dataset.tool = t.id;
     buttons.push([b, t]);
     bar.append(b);
   }
@@ -408,7 +450,7 @@ if (sheet && body && actions) {
       if (t.can) b.disabled = !t.can();
       // Names what it takes out: the part the cursor is in. (A table's is in its own menu)
       if (t.part) {
-        b.hidden = !here || inTable;
+        b.hidden = !here || inTable && here.name !== "blank";
         if (here) { b.title = `Remove the ${here.name}`; b.setAttribute("aria-label", b.title); }
       }
     }
@@ -421,10 +463,15 @@ if (sheet && body && actions) {
   // On narrower screens the toolbar waits at the foot of the screen while writing, above the keyboard if one is open
   const writing = () => {
     const on = stage.on || shown === sheet && sheet.contains(document.activeElement) || dock.contains(document.activeElement);
-    dock.classList.toggle("is-writing", on);
-    document.documentElement.classList.toggle("kc-writing", on);
+    if (on && stage.on && !stage.pinching && !dock.classList.contains("is-writing")) stage.wait();
+    const rest = !on && rests && near && !column && docked.matches && phone();
+    bar.classList.toggle("is-resting", rest);
+    dock.classList.toggle("is-writing", on || rest);
+    document.documentElement.classList.toggle("kc-writing", on || rest);
     lift();
   };
+  const nearing = new IntersectionObserver((list) => { for (const e of list) if (e.target === frame()) near = e.isIntersecting; writing(); });
+  nearing.observe(wrap);
   // A keyboard comes and goes over half a second and says so late, or not at all, so the foot is looked at again
   // through that time as well as when the view says it changed
   const watchFoot = () => { writing(); for (const ms of [120, 350, 700, 1100]) setTimeout(lift, ms); };
@@ -578,6 +625,7 @@ if (sheet && body && actions) {
         shown = exWrap.querySelector(".kc-sheet");
         shown.addEventListener("click", press);
         stage.watch(exWrap);
+        nearing.observe(exWrap);
         for (const x of examples) x.toggleAttribute("aria-current", x === a);
         refresh();
         layout();
@@ -598,7 +646,18 @@ if (sheet && body && actions) {
   // the size that fits inside those margins and the date and address Safari prints in them (iOS 18: 0.76 does, 0.8 doesn't). Its ruled lines are drawn as boxes, since a printed
   // gradient comes out black there
   const OWN_PAPER = CSS.supports("font: -apple-system-body");
-  let papers = null;
+  let papers = null, rules = null;
+  // Everywhere else the ruled lines of a long answer are boxes laid over the sheet: a printed gradient drops a line now
+  // and then, where it falls between two of the printer's or the PDF viewer's own pixels
+  const ruled = () => {
+    const box = shown.getBoundingClientRect(), k = box.width / shown.offsetWidth;
+    rules = make("div", { className: "kc-rules", ariaHidden: "true" });
+    for (const a of shown.querySelectorAll(".f-answer")) {
+      const r = a.getBoundingClientRect(), row = parseFloat(getComputedStyle(a).lineHeight);
+      for (let y = row; y < a.clientHeight - row / 2; y += row) rules.append(make("i", { className: "kc-rule", style: `left: ${(r.left - box.left) / k}px; top: ${(r.top - box.top) / k + y}px; width: ${r.width / k}px` }));
+    }
+    shown.append(rules);
+  };
   const paper = () => {
     const rules = [...shown.querySelectorAll(".f-answer")].map((a) => ({ row: parseFloat(getComputedStyle(a).lineHeight), tall: a.clientHeight }));
     const typed = [...shown.querySelectorAll("textarea, input")];
@@ -633,7 +692,9 @@ if (sheet && body && actions) {
     paginate(shown, shown === sheet ? { move, gap: 0 } : { gap: 0 });
     papers?.remove();
     papers = null;
-    if (OWN_PAPER) paper();
+    rules?.remove();
+    rules = null;
+    if (OWN_PAPER) paper(); else ruled();
     root.classList.toggle("kc-own-paper", !!papers);
     for (const e of BACK) addEventListener(e, after, { capture: true, once: true });
   };
@@ -641,7 +702,8 @@ if (sheet && body && actions) {
     for (const e of BACK) removeEventListener(e, after, { capture: true });
     root.classList.remove("kc-printing", "kc-own-paper");
     papers?.remove();
-    papers = null;
+    rules?.remove();
+    papers = rules = null;
     for (const n of path.splice(0)) n.classList.remove("kc-print-path");
     layout();
   };

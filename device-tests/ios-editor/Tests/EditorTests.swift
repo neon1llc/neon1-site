@@ -211,11 +211,44 @@ final class EditorTests: XCTestCase {
       if "\(one)" != "1" || "\(two)" != "0" { fail("Enter in the last cell: rows \(one), then \(two)") }
       close("table")
     } else { fail("no table cell") }
+    // The first-time user's findings that a finger and the keyboard's own keys reach
+    let names = "return [...document.querySelectorAll('.kc-tool')].filter((b) => b.offsetWidth).map((b) => b.title).join()"
+    if let r = nums(js("const e = [...document.querySelectorAll('.kc-sheet .f')].find((f) => f.dataset.lines > 1 && !f.textContent.includes('one')).querySelector('.f-answer'); window.__long = e.parentElement.querySelector('.f-label')?.textContent ?? ''; window.__fields = document.querySelectorAll('.f').length; e.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500)); return p.box(e)")) {
+      press(middle(r).0, middle(r).1); rest(1.6)
+      app.typeText("first\n\nsecond"); rest(0.8)
+      let kept = "\(js("const e = [...document.querySelectorAll('.f-answer')].find((a) => a.textContent.includes('first')); return e.textContent.includes('second') && e.children.length"))"
+      note("     two paragraphs in a long answer: \(kept) lines"); if kept != "3" { fail("two paragraphs did not stay in one answer: \(kept)") }
+      snap("long answer"); check("long answer", keys: true)
+      close("long answer"); rest(0.5)
+      let short = "\(js(names))"; note("     whole page keeps: \(short)")
+      if short != "Zoom in to write,Undo,Redo" { fail("the whole page keeps \(short)") }
+      check("whole page's short toolbar", keys: false)
+      if let u = tool("Undo") { press(middle(u).0, middle(u).1); rest(1) }
+      check("undone on the whole page", keys: false)
+      if "\(js("return [...document.querySelectorAll('.f-answer')].some((a) => a.textContent.includes('second'))"))" != "0" { fail("Undo on the whole page did not undo") }
+      snap("undone")
+    } else { fail("no long answer") }
+    // A date already there is selected by the keyboard's Return from the field before, so typing replaces it
+    if let f = field(0) {
+      press(f.0, f.1); rest(1.4); app.typeText("\nMay 1"); rest(0.6)
+      let got = "\(js("return document.querySelectorAll('.kc-sheet .f-answer')[1].textContent.trim()"))"
+      note("     the date reads \(got)"); if got != "May 1" { fail("the date reads \(got), not May 1") }
+      close("date")
+    }
+    // Written by another tab while this one slept
+    js("const k = Object.keys(localStorage).find((k) => k.startsWith('neon1.fill.forms')); localStorage.setItem(k, localStorage.getItem(k).replace('May 1', 'May 1st'))")
+    XCUIDevice.shared.press(.home); rest(2); app.activate(); rest(2)
+    let woke = "\(js("return document.querySelectorAll('.kc-sheet .f-answer')[1].textContent.trim()"))"
+    note("     woken, the date reads \(woke)"); if woke != "May 1st" { fail("the woken page kept \(woke)") }
+    snap("woken")
     // Turned on its side while writing, and back
     if let f = field(0.4) {
       press(f.0, f.1); rest(1.4); js("p.take()")
       XCUIDevice.shared.orientation = .landscapeLeft; rest(2); snap("on its side"); let side = look(); note("     on its side \(side)")
-      XCUIDevice.shared.orientation = .portrait; rest(2); snap("upright again"); check("upright again")
+      // With the keyboard put away, every choice in Add shows at once
+      js("document.activeElement.blur()"); rest(1.5); learn()
+      if let b = tool("Add") { press(middle(b).0, middle(b).1); rest(0.8); let m = js("const m = document.querySelector('.kc-menu'); return [m.scrollHeight - m.clientHeight, m.scrollWidth - m.clientWidth, m.clientHeight]"); note("     Add on its side: \(m)"); if let n = nums(m), n[0] > 0 || n[1] > 0 { fail("Add on its side hides \(n)") }; snap("Add on its side"); press(middle(b).0, middle(b).1); rest(0.4) }
+      XCUIDevice.shared.orientation = .portrait; rest(2); learn(); snap("upright again"); check("upright again")
       if nums(look()["stage"]) != nil { close("turned") }
     }
     // The section bar while the page is moved with a finger

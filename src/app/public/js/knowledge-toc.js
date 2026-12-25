@@ -59,8 +59,13 @@ const label = fold?.querySelector("summary span");
 const shipped = label?.textContent ?? "", shippedCount = heads.length;
 const count = () => (heads.length === shippedCount ? shipped : `${heads.length} section${heads.length === 1 ? "" : "s"}`);
 
-// The bottom edge everything is measured from: the top bar, plus the docked index when it's showing
-const topEdge = () => (bar?.getBoundingClientRect().bottom ?? 0) + (fold?.classList.contains("docked") ? fold.offsetHeight : 0);
+// The bottom edge everything is measured from: the top bar, plus the docked index when it's showing, or a form's
+// toolbar where it is held under the bar (js/fill.js)
+const topEdge = () => {
+  const edge = bar?.getBoundingClientRect().bottom ?? 0, tools = document.querySelector(".kc-dock");
+  if (tools && getComputedStyle(tools).position === "sticky") { const r = tools.getBoundingClientRect(); if (r.top <= edge + 1 && r.bottom > edge) return r.bottom; }
+  return edge + (fold?.classList.contains("docked") ? fold.offsetHeight : 0);
+};
 
 // How far under what is fixed at the top a heading counts as reached: about one heading, so the section named is the
 // one whose heading is there, however short the one before it
