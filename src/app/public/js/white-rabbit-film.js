@@ -51,7 +51,7 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     const [yard, cars, wind, before] = await Promise.all([list_("frames.json"), list_("car.json"), list_("wind.json"), list_("in.json")]);
     lead = before;
     const n = lead ? lead.cams.length - 1 : 0, early = [...Array(n).keys()].map((j) => j - n), frames = [...early, ...yard];
-    const small = frames.filter((f, i) => !(i % 2) || i === frames.length - 1);
+    const small = frames.filter((f, i) => (f < 0 ? !(i % 2) : !(f % 2)) || i === frames.length - 1);  // every other picture
     await inFours(small, (f) => keep("low", f, "low/"));
     hold("low", () => true);
     list = frames;
