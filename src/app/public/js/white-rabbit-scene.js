@@ -605,13 +605,17 @@ function* build({ onLost, onSound = () => {}, pictures = true }) {
     for (const t of seen) { if (disposed) return; renderer.initTexture(t); await rest(); }
     const drawn = [];
     scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine) && o.visible) { drawn.push(o); o.visible = false; } });
-    for (let i = 0; i < drawn.length && !disposed; i += 4) {
-      drawn.slice(i, i + 4).forEach((o) => { o.visible = true; });
+    // drawn tiny: the card gets the same programs and geometry for a fraction of the work
+    renderer.setSize(64, 40, false); composer.setSize(64, 40);
+    for (let i = 0; i < drawn.length && !disposed; i += 8) {
+      drawn.slice(i, i + 8).forEach((o) => { o.visible = true; });
       renderer.shadowMap.needsUpdate = true;
       composer.render();
       await rest();
     }
     drawn.forEach((o) => { o.visible = true; });
+    if (disposed) return;
+    resize();
     renderer.shadowMap.needsUpdate = true;
   }
   let primed = null;
