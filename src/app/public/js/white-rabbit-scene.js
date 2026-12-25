@@ -485,9 +485,10 @@ export function createScene({ onLost, onSound = () => {} }) {
         vec3 skyAt = texture2D(lightMap, vLightMapUv).rgb, sunAt_ = texture2D(uSunMap, vLightMapUv).rgb;
         // the maps are flat per surface: the grain of plaster and boards still catches the window's light
         float grain_ = 1.0 + 0.7 * dot(normal - nonPerturbedNormal, normalize((viewMatrix * vec4(uToSun, 0.0)).xyz));
-        vec3 light_ = (skyAt * skyAt * uRange.x * uSky + sunAt_ * sunAt_ * uRange.y * uSun) * uShare * clamp(grain_, 0.5, 1.5);
+        vec3 light_ = (skyAt * skyAt * uRange.x * uSky + sunAt_ * sunAt_ * uRange.y * uSun) * uShare * clamp(grain_, 0.5, 1.5) * vec3(0.96, 1.0, 1.2);
+        // the warm bounce off the floor left the white walls yellow, so the baked light leans cool to keep them white
         // right beside the window the light runs far past the rest of the room: rolled off, so it never burns out
-        light_ = min(light_, vec3(1.5)) + 0.3 * (1.0 - exp(-max(light_ - 1.5, 0.0)));
+        light_ = min(light_, vec3(1.9)) + 0.3 * (1.0 - exp(-max(light_ - 1.9, 0.0)));
         reflectedLight.directDiffuse = vec3(0.0);
         reflectedLight.indirectDiffuse = diffuseColor.rgb * ${metal} * light_;`);
     };
@@ -581,7 +582,7 @@ export function createScene({ onLost, onSound = () => {} }) {
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025;
   renderer.debug.checkShaderErrors = false; // the check waits on every program as it links
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.type = 1; // PCF, which this three.js uses for PCFSoft anyway; named here so programs built early match
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   scene.add(sun.target);
@@ -638,8 +639,20 @@ export function createScene({ onLost, onSound = () => {} }) {
   async function warm() {
     renderer.setRenderTarget(composer.readBuffer);
     const built = renderer.compileAsync(scene, camera);
+    // The shadow pass draws with a material of its own, so its programs are built here too. The materials are
+    // kept: letting one go would let its program go with it
+    const own = [];
+    if (T.MeshDepthMaterial) scene.traverse((o) => {
+      if (!o.isMesh || !o.castShadow) return;
+      const m = [o.material].flat()[0];
+      own.push([o, o.material]);
+      o.material = new T.MeshDepthMaterial({ side: m.side === T.DoubleSide ? T.DoubleSide : m.side === T.BackSide ? 0 : T.BackSide, map: m.map || null, alphaMap: m.alphaMap || null, alphaTest: m.alphaTest || 0 });
+      bakedTextures.push(o.material); // freed with the baked maps
+    });
+    const shadows = renderer.compileAsync(scene, camera);
+    for (const [o, m] of own) o.material = m;
     renderer.setRenderTarget(null);
-    await built.catch(() => {});
+    await Promise.all([built, shadows]).catch(() => {});
     const maps = new Set();
     scene.traverse((o) => {
       for (const m of [o.material].flat()) {
@@ -651,6 +664,17 @@ export function createScene({ onLost, onSound = () => {} }) {
       if (disposed) return;
       renderer.initTexture(t);
     }
+    // One frame nobody sees, drawing everything: some browsers only finish a program when it first draws, which
+    // would otherwise be at the first scroll
+    const culled = [];
+    scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+    bloom.enabled = true;
+    composer.render();
+    const gl = renderer.getContext();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); // wait here for that frame, not at the first scroll
+    bloom.enabled = false;
+    for (const o of culled) o.frustumCulled = true;
+    renderer.shadowMap.needsUpdate = true;
   }
 
   // Camera paths through the beats: where the camera is, and which way it looks (a unit direction, so a pause holds the
