@@ -27,3 +27,10 @@ src/app/public/feedback/
 
 # Python bytecode caches
 __pycache__/
+
+# Inputs of tools/rabbit-film, too large to commit
+tools/rabbit-film/plan/
+tools/rabbit-film/site/
+tools/rabbit-film/scene.json
+tools/rabbit-film/room*.json
+tools/rabbit-film/ground.png

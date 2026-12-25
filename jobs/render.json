@@ -1,0 +1,1 @@
+{ "name": "render", "instance": "c7a.24xlarge", "limitMinutes": 90, "minutes": 40, "diskGb": 40, "include": ["jobs", "tools/rabbit-film"], "run": "jobs/render.sh", "results": "out" }
