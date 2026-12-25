@@ -435,6 +435,11 @@ function outdoors(renderer) {
  * Builds the scene on a new canvas in #whiteRabbit; throws without WebGL. onLost() runs if the
  * context goes; onSound(kind) hears the car on the sill ("click", "crank", "fire", "stop")
  */
+// walls, ceiling, floor, the wainscot's panels and its two greens
+const BAKED = new Set(["room-0", "room-1", "room-2", "room-8", "room-9", "room-10"]);
+// How strong the baked sky and sunlight are, set so the walk is as bright as it was with live light alone
+const FULL = { sky: 19.1, sun: 1.415 };  // the ranges the gains were set against
+const GAIN = { sky: 4.6, sun: 1.6, ceiling: 0.62 };  // the ceiling took the floor's colour before, not the window's light
 export function createScene({ onLost, onSound = () => {} }) {
   const root = document.getElementById("whiteRabbit");
   const touch = matchMedia("(pointer: coarse)").matches;
@@ -467,6 +472,29 @@ export function createScene({ onLost, onSound = () => {} }) {
   // checks the match); the painted stand-in contact shadows go once it is in. If it fails, the room simply
   // stays as built
   const bakedTextures = [];
+  // The light each surface receives, worked out once in Blender in two parts, the window's sky and the sun
+  // through it, so the sun still comes and goes with the clouds. The live lights keep lighting everything
+  // that isn't baked (the chairs, the car)
+  const uSky = { value: new T.Color() }, uSun = { value: new T.Color() };
+  function lit(material, share, range, [sky, sunlit]) {
+    material.lightMap = sky; material.lightMapIntensity = 0;  // gives the shader the second UV map
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, { uShare: { value: share }, uRange: { value: range }, uSky, uSun, uSunMap: { value: sunlit }, uToSun: { value: LIGHT } });
+      const metal = material.isMeshStandardMaterial ? "(1.0 - metalnessFactor)" : "1.0";
+      shader.fragmentShader = "uniform float uShare; uniform vec2 uRange; uniform vec3 uSky, uSun, uToSun; uniform sampler2D uSunMap;\n" + shader.fragmentShader.replace("#include <aomap_fragment>", `
+        vec3 skyAt = texture2D(lightMap, vLightMapUv).rgb, sunAt_ = texture2D(uSunMap, vLightMapUv).rgb;
+        // the maps are flat per surface: the grain of plaster and boards still catches the window's light
+        float grain_ = 1.0 + 0.7 * dot(normal - nonPerturbedNormal, normalize((viewMatrix * vec4(uToSun, 0.0)).xyz));
+        vec3 light_ = (skyAt * skyAt * uRange.x * uSky + sunAt_ * sunAt_ * uRange.y * uSun) * uShare * clamp(grain_, 0.5, 1.5);
+        // right beside the window the light runs far past the rest of the room: rolled off, so it never burns out
+        light_ = min(light_, vec3(1.5)) + 0.3 * (1.0 - exp(-max(light_ - 1.5, 0.0)));
+        reflectedLight.directDiffuse = vec3(0.0);
+        reflectedLight.indirectDiffuse = diffuseColor.rgb * ${metal} * light_;`);
+    };
+    material.customProgramCacheKey = () => `baked-${material.type}`;
+    material.needsUpdate = true;
+    return material;
+  }
   const baked = new Promise((done) => new T.GLTFLoader().load("/media/white-rabbit/room.glb", (gltf) => {
     // Arriving after dispose: free the model and make no textures for a scene that is gone
     if (disposed) { gltf.scene.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); done(); return; }
@@ -474,6 +502,7 @@ export function createScene({ onLost, onSound = () => {} }) {
     const byName = new Map();
     scene.traverse((o) => { if (o.isMesh && o.userData.bake) byName.set(o.name, o); });
     const loader = new T.TextureLoader();
+    const found = [];
     gltf.scene.traverse((o) => {
       const target = o.isMesh && byName.get(o.name);
       if (!target) return;
@@ -481,10 +510,24 @@ export function createScene({ onLost, onSound = () => {} }) {
       o.geometry.dispose(); target.geometry.dispose(); target.geometry = g;
       // The carved sign's face keeps its full light, so the letters stay legible on the window wall
       if (target.material.alphaTest > 0) return;
-      const t = loader.load(`/media/white-rabbit/lm/${o.name}.webp`);
-      t.channel = 1; t.flipY = false; bakedTextures.push(t);
-      target.material.aoMap = t; target.material.aoMapIntensity = 0.8; target.material.needsUpdate = true;
+      // Only the room's broad flat surfaces take the baked light. The set, the furniture, the rug's rim, and
+      // the window's trim keep the live light and today's occlusion: their finer maps showed dark seams
+      if (!BAKED.has(o.name) || !g.attributes.uv1) {
+        const t = loader.load(`/media/white-rabbit/lm/${o.name}.webp`);
+        t.channel = 1; t.flipY = false; bakedTextures.push(t);
+        target.material.aoMap = t; target.material.aoMapIntensity = 0.8; target.material.needsUpdate = true;
+        return;
+      }
+      found.push([o.name, target.material]);
     });
+    // each map holds its own full range; scales.json says what that range is
+    const lightIn = fetch("/media/white-rabbit/lm2/scales.json").then((r) => r.json()).then((scales) => Promise.all(found.map(async ([name, material]) => {
+      const maps = await Promise.all(["sky", "sun"].map((part) => loader.loadAsync(`/media/white-rabbit/lm2/${name}-${part}.webp`)));
+      if (disposed) return maps.forEach((t) => t.dispose());
+      for (const t of maps) { t.channel = 1; t.flipY = false; bakedTextures.push(t); }
+      lit(material, name === "room-1" ? GAIN.ceiling : 1, new T.Vector2(scales[name].sky / FULL.sky, scales[name].sun / FULL.sun), maps);
+      renderer.shadowMap.needsUpdate = true;
+    }))).catch((e) => console.info("[white rabbit] baked light skipped", e));
     scene.traverse((o) => { if (o.userData.standIn) o.visible = false; });
     renderer.shadowMap.needsUpdate = true;
     // The chairs are too dense to ship twice: their occlusion comes as one byte per vertex, in the
@@ -496,7 +539,7 @@ export function createScene({ onLost, onSound = () => {} }) {
       if (!ao || ao.length !== n || !col) return;
       for (let i = 0; i < n; i++) col.setXYZ(i, col.getX(i) * ao[i] / 255, col.getY(i) * ao[i] / 255, col.getZ(i) * ao[i] / 255);
       col.needsUpdate = true;
-    }).catch(() => {}))).then(done);
+    }).catch(() => {})).concat(lightIn)).then(done);  // no frame before the light is in, so nothing changes under the eye
   }, undefined, () => done())).then(pile);
 
   // The model car on the sill, nose turned a little toward the room, kept inside the glass
@@ -696,6 +739,8 @@ export function createScene({ onLost, onSound = () => {} }) {
     hemi.color.copy(COOL).lerp(WARM, s);
     sun.intensity = light * (0.15 + 1.2 * s);
     fill.intensity = light * (0.55 + 0.35 * s);
+    uSky.value.copy(hemi.color).multiplyScalar(light * ramp(p, [[0.55, 3.5], [0.86, 1.3]]) * (window.__gain ? window.__gain[0] : GAIN.sky));
+    uSun.value.copy(WARM).multiplyScalar(light * s * (window.__gain ? window.__gain[1] : GAIN.sun));
     for (const [m, k] of glossy) m.envMapIntensity = k * light;
     car.update(time, light);
     // The lower sash goes up with the scroll; moving it redraws the shadows it throws
