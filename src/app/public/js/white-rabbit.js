@@ -100,6 +100,7 @@ export function whiteRabbit({ rain, root }) {
 
   // Covers the page with the scene or the card; the page behind can't take focus
   function cover(on, how = mode) {
+    stand(0);
     root.dataset.mode = how;
     body.classList.toggle("white-rabbit-scene", on && how === "scene");
     grass.parentElement.style.opacity = "";
@@ -206,9 +207,14 @@ export function whiteRabbit({ rain, root }) {
   const link = navigator.connection;
   const saver = () => !!(link && link.saveData);
   const weak = () => !!(link && /2g|3g/.test(link.effectiveType)) || navigator.deviceMemory <= 2;
-  let slow = false;
+  let slow = false, spark = null;  // spark: a tiny graphics context, held so the scene's own starts quickly
   function warm() {
     if (reduce.matches || saver() || weak()) return;
+    // a page's first WebGL context can take a long moment to start, so one is opened and dropped now
+    try {
+      spark = spark || document.createElement("canvas").getContext("webgl2", { powerPreference: "high-performance" });
+      spark.clear(spark.COLOR_BUFFER_BIT); spark.getParameter(spark.MAX_TEXTURE_SIZE); spark.finish();
+    } catch { /* none here */ }
     loading = loading || import(SCENE);
     loading.then((m) => m.warmFilm()).then((rate) => { slow = rate < 150e3; }).catch(() => { loading = null; });
   }
@@ -216,9 +222,9 @@ export function whiteRabbit({ rain, root }) {
   if (document.readyState === "complete") whenIdle(); else addEventListener("load", whenIdle, { once: true });
 
   // ---- Building ahead ----
-  // At the first sign of interest (a mouse nearing the rabbit; on a touch screen, a rabbit on the page) and
-  // only once idle, the scene is built and warmed, so the tap finds it ready. Weak devices and data savers
-  // wait for the tap
+  // At a mouse nearing the rabbit, and only once idle, the scene is built and warmed, so the click finds it
+  // ready, and it is let go if the visitor scrolls on or leaves. Phones don't: building ahead cost a visitor
+  // who never taps a few seconds of processor time. Weak devices and data savers wait for the click too
   let ahead = null;
   const make = (m) => {
     let made = null;
@@ -234,13 +240,34 @@ export function whiteRabbit({ rain, root }) {
     ahead.catch(() => { ahead = null; });
   }
   const soon = () => (window.requestIdleCallback ? requestIdleCallback(prebuild, { timeout: 2000 }) : setTimeout(prebuild, 300));
-  if (matchMedia("(pointer: coarse)").matches) {
-    const look = setInterval(() => { if (ahead || scene) clearInterval(look); else if (state === "idle" && ready() && rain.rabbit) soon(); }, 1000);
-  }
   addEventListener("pointermove", (e) => {
     const r = rain.rabbit;
-    if (!ahead && !scene && e.pointerType === "mouse" && r && Math.hypot(e.clientX - r.x, e.clientY - r.y) < 240) soon();
+    if (!ahead && !scene && state === "idle" && e.pointerType === "mouse" && r && Math.hypot(e.clientX - r.x, e.clientY - r.y) < 240) soon();
   }, { passive: true });
+
+  function letGo() {
+    if (state !== "idle") return;
+    if (ahead) ahead.then((s) => s.dispose()).catch(() => {});
+    if (spare) spare.close().catch(() => {});
+    ahead = spare = null;
+  }
+  addEventListener("pagehide", letGo);
+  addEventListener("scroll", () => { if (ahead && scrollY > innerHeight) letGo(); }, { passive: true });
+
+  // ---- Until the scene is ready ----
+  // The page itself stands in for the opening view: it draws back a little with the scroll, as the screen
+  // does in the scene's first stretch, so something answers at once. DRAW_BACK is that stretch
+  const DRAW_BACK = 0.03;
+  const behind = () => [...body.children].filter((el) => el !== root && !/^(SCRIPT|STYLE|TEMPLATE)$/.test(el.tagName));
+  let stood = [];
+  function stand(q) {
+    if (!q) { for (const el of stood) el.style.scale = el.style.transformOrigin = ""; stood = []; return; }
+    if (!stood.length) {
+      stood = behind();
+      for (const el of stood) { const r = el.getBoundingClientRect(); el.style.transformOrigin = `${innerWidth / 2 - r.left}px ${innerHeight / 2 - r.top}px`; }
+    }
+    for (const el of stood) el.style.scale = String(1 - 2.5 * Math.min(q, DRAW_BACK));
+  }
 
   // ---- Catching ----
   // The rabbit only drops in on the landing, with nothing open and the egg at rest
@@ -382,9 +409,9 @@ export function whiteRabbit({ rain, root }) {
     if (state === "done" && d > 0) { target = Math.min(1 + BAND, target + d * 0.3); band(); return; }
     set(d > 0 ? "playing" : "reversing");
     target = target + d > 1 ? Math.min(1 + BAND, 1 + (target + d - 1) * 0.3) : Math.max(0, target + d);
-    // Until the scene is ready nothing moves, so input then is not banked: otherwise the first frames would
+    // Until the scene is ready only the stand-in moves, and little is banked: otherwise the first frames would
     // spring through everything scrolled while it loaded, and the start would rush by
-    if (!prepared) target = Math.min(target, 0.004);
+    if (!prepared) target = Math.min(target, DRAW_BACK);
     band();
   }
 
@@ -565,8 +592,18 @@ export function whiteRabbit({ rain, root }) {
       target = rewind.from * (1 - smooth(0, 1, t));
     }
     // Hold at the landing until the scene is ready; going back up before then just leaves
-    if (!prepared || !scene) { if ((state === "reversing" || escape) && target <= 0) exit(); return; }
-    if (!handed) { scene.render(0, { still: true }); cover(true, "scene"); handed = true; }
+    if (!prepared || !scene) {
+      if ((state === "reversing" || escape) && target <= 0) { stand(0); exit(); return; }
+      p += (target - p) * Math.min(1, dt * 9); stand(clamp(p, 0, 1));
+      return;
+    }
+    if (!handed) {
+      // the scene comes up where the stand-in had got to, fading in over the page
+      scene.render(clamp(p, 0, 1), { still: true }); cover(true, "scene"); handed = true;
+      const s = scene;
+      body.classList.remove("white-rabbit-scene");
+      root.animate([{ opacity: 0 }, { opacity: 1 }], 220).finished.then(() => { if (s === scene && handed) body.classList.add("white-rabbit-scene"); });
+    }
     for (let t = dt; t > 0; t -= 1 / 120) {
       const h = Math.min(t, 1 / 120);
       v += (STIFF * (target - p) - DAMP * v) * h;
