@@ -26,5 +26,8 @@ node -e '
 const fs = require("fs"), m = require("./meta.json");
 const pk = new Set(Object.keys(m.inputs).map((p) => { const s = p.split("node_modules/")[1] || ""; return s.startsWith("@") ? s.split("/").slice(0, 2).join("/") : s.split("/")[0]; }).filter(Boolean));
 let out = `# Third-party licenses: js/vendor/tiptap-${process.argv[2]}.min.js\n\nOne ES module bundle of the TipTap editor and the ProseMirror libraries it is built on, made by scripts/vendor-editor.sh. Every package in it, with its license:\n`;
-for (const p of [...pk].sort()) { const d = "node_modules/" + p, j = require("./" + d + "/package.json"), lf = fs.readdirSync(d).find((f) => /^licen[cs]e/i.test(f)); out += `\n## ${p} ${j.version} (${j.license})\n\n` + (lf ? fs.readFileSync(d + "/" + lf, "utf8").trim() : "License: " + j.license) + "\n"; }
+// Packages with the same license text, word for word, share one section
+const by = new Map();
+for (const p of [...pk].sort()) { const d = "node_modules/" + p, j = require("./" + d + "/package.json"), lf = fs.readdirSync(d).find((f) => /^licen[cs]e/i.test(f)), t = lf ? fs.readFileSync(d + "/" + lf, "utf8").trim() : "License: " + j.license; by.set(t, [...(by.get(t) || []), `${p} ${j.version} (${j.license})`]); }
+for (const [t, names] of by) out += `\n## ${names[0]}${names.length > 1 ? ` and ${names.length - 1} more` : ""}\n\n${names.length > 1 ? names.map((n) => "- " + n).join("\n") + "\n\n" : ""}${t}\n`;
 fs.writeFileSync(process.argv[1], out);' "$root/src/app/public/js/vendor/tiptap-LICENSE.md" "$v"
