@@ -924,7 +924,7 @@ export function createWorld({ scene, touch }) {
     // and down to the plant's foot, so it reads as a full, frilled mound
     {
       path.getPointAt(0.02, p);
-      const pos = [], N = 130;
+      const pos = [], leafAt = [], N = 130;
       for (let i = 0; i < N; i++) {
         const a = i * 2.39996 + rnd() * 0.3, t = i / N, tilt = 0.1 + 1.0 * t + (rnd() - 0.5) * 0.12;   // inner leaves upright, outer ones splayed
         const L = 0.5 + 0.8 * t + rnd() * 0.25, w = 0.04 + 0.02 * rnd(), droop = t < 0.45 ? 0.2 * t : 0.4 + 1.9 * (t - 0.45) + rnd() * 0.3;   // the outer half arcs over and down
@@ -937,10 +937,23 @@ export function createWorld({ scene, touch }) {
         for (let k = 0; k < seg; k++) for (const [e0, e1] of [[0, 1], [1, 2]]) {
           const A = pts[k][e0], B = pts[k][e1], C = pts[k + 1][e0], D = pts[k + 1][e1];
           pos.push(...A, ...B, ...C, ...B, ...D, ...C);
+          // how far along its leaf each corner is, and the leaf's own shade
+          const own = (i * 0.618) % 1; leafAt.push(k / seg, own, k / seg, own, (k + 1) / seg, own, k / seg, own, (k + 1) / seg, own, (k + 1) / seg, own);
         }
       }
       const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-      const mat = solid("#2C5424", 0.5); mat.side = T.DoubleSide;
+      g.setAttribute("leafAt", new T.Float32BufferAttribute(leafAt, 2));
+      // Dark and shaded at the heart, paler toward the tips, each leaf its own green, lit through from behind
+      const mat = shaderMat({ uniforms: { ...common }, side: T.DoubleSide,
+        vertexShader: "attribute vec2 leafAt; varying vec2 vLeaf; varying vec3 vW, vN; void main() { vLeaf = leafAt; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+        fragmentShader: `${COMMON}
+          varying vec2 vLeaf; varying vec3 vW, vN;
+          void main() {
+            vec3 n = normalize(vN); if (dot(n, cameraPosition - vW) < 0.0) n = -n;
+            vec3 c = mix(vec3(0.012, 0.035, 0.012), mix(vec3(0.07, 0.17, 0.05), vec3(0.17, 0.27, 0.07), vLeaf.y), smoothstep(0.0, 0.8, vLeaf.x));
+            float behind = pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.0), 3.0);
+            gl_FragColor = vec4(outdoor(c * (1.0 + 1.5 * behind * uSun), n, vW), 1.0);
+          }` });
       const agave = keep(new T.Mesh(g, mat)); agave.position.set(p.x, GROUND + Hb - 0.08, p.z); agave.scale.setScalar(1.25);
     }
     // An andromeda behind the greenhouse; and the left border, from the back corner toward the house: the dog
@@ -1095,7 +1108,16 @@ export function createWorld({ scene, touch }) {
   // All the leaves in one mesh, their wood in another, and the ground's shade under them
   groundShade.value = leaves.shade(SUNDIR); textures.push(groundShade.value);
   keep(leaves.mesh(leafMap, groundShade.value));
-  keep(leaves.sticks(solid("#5A4B3C", 1)));
+  keep(leaves.sticks(shaderMat({ uniforms: { ...common },
+    vertexShader: "varying vec3 vW, vN; void main() { vN = normal; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+    // Bark: ridges running up the wood, broken by patches of paler scale
+    fragmentShader: `${COMMON}\n${hash}
+      varying vec3 vW, vN;
+      void main() {
+        float ridge = noise(vec2((vW.x + vW.z) * 38.0, vW.y * 5.0)), patchy = noise(vec2((vW.x - vW.z) * 7.0, vW.y * 4.0));
+        vec3 c = mix(vec3(0.045, 0.03, 0.02), vec3(0.2, 0.16, 0.12), ridge * 0.75 + 0.25 * patchy);
+        gl_FragColor = vec4(outdoor(c, normalize(vN), vW), 1.0);
+      }` })));
 
   // Each frame: the clock and the wind for the moving things, and the sun's share by the clouds
   function update(time, wind, phase, sunShare) {
