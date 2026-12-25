@@ -14,15 +14,17 @@ export function createFilm({ renderer, scene, camera, live, car }) {
   // fast scroll softens for a moment and never waits or shows a blank
   const touch = matchMedia("(pointer: coarse)").matches, AHEAD = touch ? 3 : 6;
   const sets = { plate: new Map(), car: new Map(), wind: new Map(), low: new Map() };  // key -> { blobs, tex, busy }
-  let list = [], gone = false, poses = 0, since = 0, parked = false;
+  let list = [], gone = false, poses = 0, since = 0, parked = false, lead = null;  // lead: the walk up to the open window
   const blank = document.createElement("canvas"); blank.width = blank.height = 1;
   const none = new T.CanvasTexture(blank);
   const two = (n) => String(n).padStart(2, "0");
   const get = (u) => fetch(u).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${r.status} ${u}`))));
   const list_ = (name) => fetch(DIR + name, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
+  // keys below zero are the walk up to the window (files "in-..."), counting up to the yard's first picture
   async function keep(set, k, prefix) {
-    const blobs = await Promise.all(["sun", "cloud"].map((w) => get(`${DIR}${prefix}${w}-${two(k)}.webp`)));
+    const at = k < 0 ? (prefix.startsWith("low/") ? "low/in-" : "in-" + prefix) : prefix, n = k < 0 ? k + lead.cams.length - 1 : k;
+    const blobs = await Promise.all(["sun", "cloud"].map((w) => get(`${DIR}${at}${w}-${two(n)}.webp`)));
     if (!gone) sets[set].set(k, { blobs, tex: null, busy: false });
   }
 
@@ -46,13 +48,15 @@ export function createFilm({ renderer, scene, camera, live, car }) {
   const inFours = async (keys, each) => { for (let i = 0; i < keys.length && !gone; i += 4) await Promise.all(keys.slice(i, i + 4).map(each)); };
 
   const ready = (async () => {
-    const [frames, cars, wind] = await Promise.all([list_("frames.json"), list_("car.json"), list_("wind.json")]);
+    const [yard, cars, wind, before] = await Promise.all([list_("frames.json"), list_("car.json"), list_("wind.json"), list_("in.json")]);
+    lead = before;
+    const n = lead ? lead.cams.length - 1 : 0, early = [...Array(n).keys()].map((j) => j - n), frames = [...early, ...yard];
     const small = frames.filter((f, i) => !(i % 2) || i === frames.length - 1);
     await inFours(small, (f) => keep("low", f, "low/"));
     hold("low", () => true);
     list = frames;
     await inFours(frames, (f) => keep("plate", f, ""));
-    await inFours(cars || [], (f) => keep("car", f, "car-"));
+    await inFours([...(lead ? lead.cars.filter((j) => j < n).map((j) => j - n) : []), ...(cars || [])], (f) => keep("car", f, "car-"));
     if (wind && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       await inFours([...Array(wind).keys()], (k) => keep("wind", k, "wind-"));
       poses = wind;
@@ -93,7 +97,7 @@ export function createFilm({ renderer, scene, camera, live, car }) {
   const look = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3();
 
   // How much of the picture shows at this point of the walk
-  const amount = (pr) => (list.length ? T.MathUtils.smoothstep(pr, 0.83, 0.86) : 0);
+  const amount = (pr) => (!list.length ? 0 : lead ? T.MathUtils.smoothstep(pr, lead.from - 0.02, lead.from) : T.MathUtils.smoothstep(pr, 0.83, 0.86));
 
   // Puts the camera on the picture's own move, as far along as the walk's camera is, and draws
   function draw(pr, sun, white) {
@@ -102,8 +106,9 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     if (!alpha) return false;
     const e = T.MathUtils.clamp((camera.position.x - P0[0]) / (P1[0] - P0[0]), 0, 1);
     const t = pr > 0.955 ? 1 : pr < 0.88 ? 0 : e;
-    // the pictures were spaced by smoothstep: invert it to find the frame
-    const f = LAST * (0.5 - Math.sin(Math.asin(1 - 2 * t) / 3));
+    // before the window the pictures follow the scroll; after it they were spaced by smoothstep: invert it
+    const early = lead && pr < lead.to ? T.MathUtils.clamp((pr - lead.from) / (lead.to - lead.from), 0, 1) * (lead.cams.length - 1) : null;
+    const f = early !== null ? early - (lead.cams.length - 1) : LAST * (0.5 - Math.sin(Math.asin(1 - 2 * t) / 3));
     let lo = list[0], hi = list[list.length - 1];
     for (const k of list) { if (k <= f) lo = k; if (k >= f) { hi = k; break; } }
     hold("plate", (k) => Math.abs(k - f) <= AHEAD);
@@ -127,9 +132,15 @@ export function createFilm({ renderer, scene, camera, live, car }) {
     u.e.value = u.f.value = near ? near[0] : none; u.g.value = u.h.value = near ? near[1] : none; u.parked.value = parked ? 1 : 0;
     u.sun.value = sun; u.white.value = white;
     // the same camera as the pictures; a screen wider than they are shows less top and bottom
+    let fov = 62 - 2 * t;
     camera.position.set(...P0).lerp(b.set(...P1), t); look.set(...L0).lerp(a.set(...L1), t);
+    if (early !== null) {
+      const j = Math.floor(early), one = lead.cams[j], two_ = lead.cams[Math.min(j + 1, lead.cams.length - 1)], m = early - j;
+      camera.position.set(...one.p).lerp(b.set(...two_.p), m); look.set(...one.l).lerp(a.set(...two_.l), m);
+      fov = one.fov + (two_.fov - one.fov) * m;
+    }
     camera.lookAt(look);
-    const half = Math.tan(T.MathUtils.degToRad((62 - 2 * t) / 2)), wider = camera.aspect > ASPECT;
+    const half = Math.tan(T.MathUtils.degToRad(fov / 2)), wider = camera.aspect > ASPECT;
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(wider ? (half * ASPECT) / camera.aspect : half));
     const w = wider ? 1 : camera.aspect / ASPECT;
     // a phone held upright looks a little left at the window, so the whole car is on screen
