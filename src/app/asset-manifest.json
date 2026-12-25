@@ -45,14 +45,6 @@
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/"
     },
-    "rose": {
-      "title": "Rose bush",
-      "author": "RosticOstafi",
-      "source_url": "https://sketchfab.com/RosticOstafi",
-      "exactness": "creator profile only",
-      "license": "CC BY 4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/"
-    },
     "polyhaven-trees": {
       "title": "tree_small_02, jacaranda_tree",
       "author": "Poly Haven",
@@ -196,17 +188,6 @@
         "js/white-rabbit-world.js"
       ]
     },
-    "trees-atlas": {
-      "title": "Tree sprite atlas",
-      "origin": "third-party",
-      "sources": [
-        "polyhaven-trees"
-      ],
-      "made": "Rendered in Blender by blender/world.py (the owner's private planning folder) into one atlas; its cells are listed in js/white-rabbit-world.js (CELLS).",
-      "consumers": [
-        "js/white-rabbit-world.js"
-      ]
-    },
     "far-trees": {
       "title": "Far tree line",
       "origin": "unrecorded",
@@ -214,18 +195,6 @@
       "consumers": [
         "js/white-rabbit-world.js",
         "css/site.css"
-      ]
-    },
-    "flora-atlas": {
-      "title": "Stone bed plant atlas",
-      "origin": "third-party",
-      "sources": [
-        "rose",
-        "polyhaven-plants"
-      ],
-      "made": "Plants posed, recolored, and rendered in Blender (the owner's private planning folder) into one atlas. Which of the Poly Haven plants it uses, beyond nettle, gazania, and periwinkle, is not recorded.",
-      "consumers": [
-        "js/white-rabbit-world.js"
       ]
     },
     "yard-garden": {
@@ -328,6 +297,18 @@
       "made": "Baked in Blender by blender/room_light.py (the owner's private planning folder) from the room js/white-rabbit-room.js builds, on room.glb's second UVs; scales.json holds each map's range.",
       "consumers": [
         "js/white-rabbit-scene.js"
+      ]
+    },
+    "leaf-atlas": {
+      "title": "Leaf sprig atlas",
+      "origin": "third-party",
+      "sources": [
+        "polyhaven-plants",
+        "polyhaven-trees"
+      ],
+      "made": "Sprigs composed by blender/leaf_atlas.py (the owner's private planning folder) from Poly Haven's scanned leaf textures (tree_small_02, jacaranda_tree, shrub_01, shrub_02, island_tree_02); the blossoms are drawn by the script.",
+      "consumers": [
+        "js/white-rabbit-foliage.js"
       ]
     }
   },
@@ -484,9 +465,9 @@
       "sha256": "75da2730cba980ea1e64ac9b519a5a2ee7e3fa9fa8de10ba694ec740bbda9244",
       "asset": "sky"
     },
-    "media/white-rabbit/flora-atlas.webp": {
-      "sha256": "bee4ca01312baa4315d73fa29200d7951a57c4e7772fb8bff6965cd10b40bdcf",
-      "asset": "flora-atlas"
+    "media/white-rabbit/leaf-atlas.webp": {
+      "sha256": "6c59892fb4440b6a98870083b806798c9036abd482eab1eccf820edb93d78500",
+      "asset": "leaf-atlas"
     },
     "media/white-rabbit/lm/room-0.webp": {
       "sha256": "493617f6bd9675e9a1ce872aae11cc47bd2addf6963788c83358a7274da63ed6",
@@ -672,10 +653,6 @@
       "sha256": "ef099e8e373a8cc5b307ca6440a14990a7a93b6a2918ba6d486b00a9bed44222",
       "asset": "room-photo-maps"
     },
-    "media/white-rabbit/trees-atlas.webp": {
-      "sha256": "871554655a0576f38aa09208aac1b7737ad96056cad41a94e57eb5951c7157f5",
-      "asset": "trees-atlas"
-    },
     "media/white-rabbit/trees-far.webp": {
       "sha256": "c98be14f628c3770046ef4f117f8bf346ad57c3909f026ddd60f45fd227ac990",
       "asset": "far-trees"
@@ -709,8 +686,7 @@
         "camaro",
         "sunflower",
         "tomato",
-        "squash",
-        "rose"
+        "squash"
       ],
       "missing": "The exact Sketchfab model pages and download records; only each creator's profile is recorded."
     },
