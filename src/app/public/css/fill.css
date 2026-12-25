@@ -472,7 +472,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 .kc-paper:last-child { break-after: auto; }
 .kc-paper .kc-paper-page { display: inline-block; width: calc(8.5in * var(--shrink)); height: calc(11in * var(--shrink)); margin: 0 !important; overflow: hidden; text-align: left; vertical-align: top; }
 .kc-rule { position: absolute; height: 0.75pt; background: #4f5a53; }
-.kc-paper .kc-sheet .kc-editing .f-answer > .kc-rule { left: 0; right: 0; }
+.kc-paper .kc-sheet .kc-editing .f-answer > .kc-rule { position: absolute; left: 0; right: 0; }
 .kc-paper .kc-sheet .kc-editing .f-answer { position: relative; }
 
 /* ---- Printing: only the pages, one to a sheet of paper, at full size and without the gaps between them ---- */

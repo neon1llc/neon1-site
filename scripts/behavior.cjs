@@ -1840,7 +1840,9 @@ for (const [label, options] of [["wide", {}], ["phone", PHONE]]) {
             a.click();
             await wait(500);
             const head = document.getElementById(decodeURIComponent(a.hash.slice(1)));
-            const over = fold.classList.contains("docked") ? fold : document.querySelector(".n1-bar");
+            // (a form's toolbar is held under the bar on a wide screen)
+            const tools = document.querySelector(".kc-dock"), held = tools && getComputedStyle(tools).position === "sticky";
+            const over = fold.classList.contains("docked") ? fold : held ? tools : document.querySelector(".n1-bar");
             return { gap: Math.round(head.getBoundingClientRect().top - over.getBoundingClientRect().bottom), open: phone && fold.open };
           }, { from, phone: Boolean(options.isMobile) });
           expect(got.gap >= 8 && got.gap <= 24 && !got.open, "the title did not land just under the bar", { url, from, ...got });
