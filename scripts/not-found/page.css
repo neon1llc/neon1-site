@@ -1,0 +1,19 @@
+/* The message fills the first screen under the bar; the footer is the next section */
+html, body { margin: 0; height: auto; }
+body.kc { display: block; min-height: 100%; background: var(--page); }
+.awake.nf-page { background: transparent; }
+.nf { position: relative; z-index: 2; box-sizing: border-box; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: calc(var(--chrome-h, 64px) + env(safe-area-inset-top) + var(--sp-5)) max(var(--sp-4), env(safe-area-inset-right)) var(--sp-5) max(var(--sp-4), env(safe-area-inset-left)); }
+.nf h1 { margin: 0; font: 700 clamp(56px, 14vw, 96px)/1 var(--mono); color: var(--brand); }
+:root[data-effects="matrix"] .nf h1 { text-shadow: 0 0 8px rgb(var(--neon-rgb) / .65), 0 0 20px rgb(var(--neon-rgb) / .35); }
+.nf p { margin: var(--sp-3) 0 var(--sp-5); font: var(--fs-ui) var(--mono); color: var(--muted); max-width: 40ch; text-wrap: balance; }
+.nf-go { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
+.nf-go a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; padding: var(--sp-2) var(--sp-4);
+  font: 500 var(--fs-sm) var(--mono); color: var(--brand); background: var(--surface); border: 1px solid var(--ctl-line); border-radius: var(--r-md); text-decoration: none; }
+.nf-go a:hover { border-color: var(--brand); }
+/* A narrow screen holds two even columns, so no button is left alone on a row */
+@media (max-width: 560px) { .nf-go { display: grid; grid-template-columns: 1fr 1fr; width: min(100%, 22rem); } }
+:root:not([data-effects="matrix"]) #rain { display: none; }
+
+/* The glitch copies are for the eye: assistive tech reads 404 once (R66) */
+.glitch::before, .glitch::after { content: attr(data-text) / ""; }
