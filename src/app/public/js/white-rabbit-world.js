@@ -476,8 +476,14 @@ export function createWorld({ scene, touch }) {
   shoreTex.wrapS = T.RepeatWrapping; textures.push(shoreTex);
   const bankMat = shaderMat({
     uniforms: { ...common, uMap: { value: shoreTex } }, vertexShader: GROUND_VERT, side: T.DoubleSide,
-    fragmentShader: `${COMMON}\nuniform sampler2D uMap; varying vec3 vW; varying vec2 vUv;
-      void main() { vec4 c = texture2D(uMap, vUv * vec2(3.0, 1.0)); if (c.a < 0.4) discard; vec3 k = c.rgb * vec3(0.78, 0.66, 0.5); gl_FragColor = vec4(outdoor(k, vec3(0.3, 0.8, 0.2), vW), 1.0); }`,
+    fragmentShader: `${COMMON}\n${hash}\nuniform sampler2D uMap; varying vec3 vW; varying vec2 vUv;
+      void main() { vec4 c = texture2D(uMap, vUv * vec2(3.0, 1.0)); if (c.a < 0.4) discard;
+        // Stands of trees turn their own colors, and keep them through the lake's haze
+        float t = noise(vec2((vW.x + vW.z) * 0.03, vW.y * 0.09)), l = dot(c.rgb, vec3(0.3, 0.6, 0.1));
+        vec3 k = l * mix(mix(vec3(1.7, 0.75, 0.3), vec3(1.8, 1.3, 0.35), smoothstep(0.3, 0.45, t)), vec3(0.55, 0.85, 0.5), smoothstep(0.55, 0.68, t));
+        k *= (0.7 + 0.6 * noise(vec2((vW.x - vW.z) * 0.18, vW.y * 0.3))) * mix(0.55, 1.1, smoothstep(0.0, 0.6, vUv.y));
+        vec3 lit = k * (0.75 + 0.5 * uSun);
+        gl_FragColor = vec4(mix(lit, uHaze, 1.0 - exp(-distance(vW, cameraPosition) / 2400.0)), 1.0); }`,
   });
   for (let i = 0; i < 12; i++) {
     const a0 = 1.2 + (i / 12) * 3.9, a1 = 1.2 + ((i + 1) / 12) * 3.9, out = 60 / POND.ax;
