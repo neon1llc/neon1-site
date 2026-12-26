@@ -650,6 +650,7 @@ export function createScene({ onLost, onSound = () => {} }) {
   // built off the main thread where the browser can, and the textures go up a few per frame
   let warmed = null;
   async function warm() {
+    world.bake(renderer);
     renderer.setRenderTarget(composer.readBuffer);
     const built = renderer.compileAsync(scene, camera);
     // The shadow pass draws with a material of its own, so its programs are built here too. The materials are

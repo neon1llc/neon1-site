@@ -78,6 +78,10 @@ const FRAG = /* glsl */`
     float ao = 0.18 + 0.87 * vAo * vAo;   // deep inside a crown it is dim
     vec3 sky = mix(vec3(0.2, 0.19, 0.14), vec3(0.5, 0.6, 0.78), n.y * 0.5 + 0.5);
     vec3 sun = vec3(1.55, 1.3, 1.0) * (0.25 + 0.75 * uSun);
+    // A crown shades itself: looked up a little toward the sun, so a sprig is not dimmed by its own card
+    float open = sunlit(vW + uSunDir * 0.3);
+    sun *= 0.12 + 1.08 * open;
+    sky *= 0.9;
     float behind = pow(max(dot(view, uSunDir), 0.0), 3.0);
     vec3 col = base * (sky * ao + sun * wrap * wrap * mix(ao, 1.0, 0.25));
     col += base * vec3(1.3, 1.2, 0.45) * sun * (0.05 + 0.8 * behind) * ao * (1.0 - petal);   // the light through the leaf
@@ -96,7 +100,7 @@ function card() {
   return g;
 }
 
-export function createFoliage({ rnd, uniforms, shaderMat, far, touch }) {
+export function createFoliage({ rnd, uniforms, shaderMat, shadow, far, touch }) {
   const data = { aPos: [], aU: [], aV: [], aN: [], aTint: [], aBloom: [], aMisc: [] };
   const wood = [], shadows = [];
   const color = new T.Color(), dir = new T.Vector3(), u = new T.Vector3(), v = new T.Vector3(), up = new T.Vector3(0, 1, 0), tmp = new T.Vector3();
@@ -200,7 +204,7 @@ export function createFoliage({ rnd, uniforms, shaderMat, far, touch }) {
     const g = card(), n = data.aPos.length / 3;
     for (const [name, list] of Object.entries(data)) g.setAttribute(name, new T.InstancedBufferAttribute(new Float32Array(list), name === "aMisc" ? 4 : 3));
     g.instanceCount = n;
-    const m = new T.Mesh(g, shaderMat({ uniforms: { ...uniforms, uMap: map, uShadeMap: { value: shadeMap } }, vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, alphaToCoverage: true }));
+    const m = new T.Mesh(g, shaderMat({ uniforms: { ...uniforms, uMap: map, uShadeMap: { value: shadeMap } }, vertexShader: VERT, fragmentShader: shadow + FRAG, side: T.DoubleSide, alphaToCoverage: true }));
     m.frustumCulled = false;
     return m;
   }

@@ -73,13 +73,31 @@ const CROSS = { walk1: [-10.6, -12.6], road: [-12.6, -19.6], walk2: [-19.6, -21.
 // Each kind of tree's height in meters
 const TALL = [8.5, 11, 7.5, 11.5, 7.8, 10];
 
+// The sun's shadows: the yard drawn once from the sun (bake), its depth packed into a color texture, and
+// read back by every outdoor shader
+const SHADOW_GLSL = /* glsl */`
+  uniform sampler2D uShadowMap;
+  uniform mat4 uShadowMat;
+  float sunDepth(ivec2 at) { return dot(texelFetch(uShadowMap, at, 0), vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0)); }
+  float sunlit(vec3 world) {
+    vec3 q = (uShadowMat * vec4(world + OFF, 1.0)).xyz * 0.5 + 0.5;
+    if (any(lessThan(q, vec3(0.002))) || any(greaterThan(q, vec3(0.998)))) return 1.0;
+    vec2 p = q.xy * vec2(textureSize(uShadowMap, 0)) - 0.5, f = fract(p);
+    ivec2 i = ivec2(p);
+    float z = q.z - 0.0004;
+    return mix(mix(step(z, sunDepth(i)), step(z, sunDepth(i + ivec2(1, 0))), f.x), mix(step(z, sunDepth(i + ivec2(0, 1))), step(z, sunDepth(i + ivec2(1, 1))), f.x), f.y);
+  }`;
+
 // Lighting and haze shared by every outdoor shader: the sun's share by the clouds, and fog by distance
 const COMMON = /* glsl */`
   uniform vec3 uSunDir, uHaze;
   uniform float uSun;
+  ${SHADOW_GLSL}
   vec3 outdoor(vec3 albedo, vec3 n, vec3 world) {
-    float lam = max(dot(n, uSunDir), 0.0);
-    vec3 lit = albedo * (vec3(0.42, 0.47, 0.56) + vec3(1.05, 0.95, 0.8) * lam * (0.35 + 0.65 * uSun));
+    float lam = min(max(dot(n, uSunDir), 0.0), 0.6) * sunlit(world + n * 0.07);
+    // A low warm sun several times the sky: what it misses goes cool and deep; upright faces get the ground's bounce
+    vec3 sky = mix(vec3(0.55, 0.55, 0.58), vec3(0.34, 0.41, 0.56), max(n.y, 0.0));
+    vec3 lit = albedo * (sky + vec3(2.4, 1.95, 1.3) * lam * (0.35 + 0.65 * uSun));
     float d = distance(world, cameraPosition);
     return mix(lit, uHaze, 1.0 - exp(-d / 1100.0));
   }`;
@@ -261,7 +279,7 @@ const GROUND_FRAG = /* glsl */`
     // Soft shade under every tree and plant (painted once, see foliage.shade), deepest at their feet
     vec2 su = (vW.xz - vec2(${SHADE.x.toFixed(1)}, ${SHADE.z.toFixed(1)})) / ${SHADE.w.toFixed(1)};
     float shade = texture2D(uShadeMap, su).r * step(0.0, su.x) * step(su.x, 1.0) * step(0.0, su.y) * step(su.y, 1.0);
-    col *= 1.0 - 0.62 * shade * (0.45 + 0.55 * uSun);
+    col *= 1.0 - 0.25 * shade;
     // The turf's own relief only on grass, not on paving
     float turf = (x > ${STRIP.sidewalk1[0].toFixed(1)} || (x < ${STRIP.sidewalk2[1].toFixed(1)} && e > 4.2)) ? 1.0 - paved : 0.0;
     // Gentle rolls in the ground (a lawn is never flat), as a slope from a slow noise, catching the sun
@@ -357,7 +375,7 @@ const shaderMat = (o) => new T.ShaderMaterial({ ...o,
 
 // Builds the yard and lakefront (ground, grass, pond, fences, deck, trees) in one group; returns ready, update, and dispose
 export function createWorld({ scene, touch }) {
-  const common = { uSunDir: { value: SUNDIR }, uHaze: { value: HAZE }, uSun: { value: 1 } };
+  const common = { uSunDir: { value: SUNDIR }, uHaze: { value: HAZE }, uSun: { value: 1 }, uShadowMap: { value: null }, uShadowMat: { value: new T.Matrix4() } };
   const timed = { uTime: { value: 0 }, uPhase: { value: 0 }, uWind: { value: 0 } };
   const group = new T.Group(), textures = [];
   // Adds to the world's group; a seeded random keeps the layout the same on every visit
@@ -383,7 +401,7 @@ export function createWorld({ scene, touch }) {
   // Every tree and yard plant is built of leaves (white-rabbit-foliage.js), with its own random run so the rest
   // of the yard is laid out the same whatever the plants do. Far ones, past the walk's close looks, are simpler
   const leafRnd = (() => { let n = 11; return () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646; })();
-  const leaves = createFoliage({ rnd: leafRnd, uniforms: { ...common, ...timed }, shaderMat, touch, far: (x, z) => x < -44 || Math.hypot(x, z) > 40 });
+  const leaves = createFoliage({ rnd: leafRnd, uniforms: { ...common, ...timed }, shaderMat, shadow: SHADOW_GLSL, touch, far: (x, z) => x < -44 || Math.hypot(x, z) > 40 });
   const shade = [];
   for (const [x, z, r, scale] of trees) {
     const h = TALL[Math.floor(r * 6) % 6] * scale * (0.85 + rnd() * 0.3);
@@ -477,7 +495,7 @@ export function createWorld({ scene, touch }) {
           tipC = mix(tipC, vec3(0.34, 0.27, 0.11), step(0.9, hash(floor(vW.xz * 23.0) + 3.0)));   // the odd dead blade
           vec3 c = mix(vec3(0.012, 0.028, 0.008), tipC, vTip);
           vec2 su = (vW.xz - vec2(${SHADE.x.toFixed(1)}, ${SHADE.z.toFixed(1)})) / ${SHADE.w.toFixed(1)};
-          c *= 1.0 - 0.62 * texture2D(uShadeMap, su).r * (0.45 + 0.55 * uSun);
+          c *= 1.0 - 0.25 * texture2D(uShadeMap, su).r;
           float behind = pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.0), 3.0);
           gl_FragColor = vec4(outdoor(c * (1.0 + 1.6 * behind * vTip * uSun), vec3(0.0, 1.0, 0.0), vW), 1.0); }`,
     })));
@@ -1191,6 +1209,41 @@ export function createWorld({ scene, touch }) {
     seat.rotation.x = Math.sin(phase * 0.85) * (0.04 + 0.16 * wind) + Math.sin(phase * 2.3 + 1) * 0.012 + wind * 0.05;
   }
 
+  // Once, after ready: the yard as the sun sees it, for the shadows. Nothing here moves enough to matter
+  function bake(renderer) {
+    const size = touch ? 2048 : 3072, target = new T.WebGLRenderTarget(size, size);
+    textures.push(target);
+    // The box that casts into the yard, seen along the sun
+    const eye = new T.PerspectiveCamera(), mid = new T.Vector3(-24, GROUND, -2).add(SHIFT);
+    eye.position.copy(mid).addScaledVector(SUNDIR, 90); eye.lookAt(mid); eye.updateMatrixWorld();
+    const toEye = new T.Matrix4().copy(eye.matrixWorld).invert(), lo = new T.Vector3(1e9, 1e9, 1e9), hi = lo.clone().negate(), v = new T.Vector3();
+    for (const x of [-46, -1]) for (const y of [GROUND, GROUND + 7]) for (const z of [-20, 17]) { v.set(x, y, z).add(SHIFT).applyMatrix4(toEye); lo.min(v); hi.max(v); }
+    eye.projectionMatrix.makeOrthographic(lo.x, hi.x, hi.y, lo.y, 1, 180);
+    const PACK = "vec4 e = fract(gl_FragCoord.z * vec4(1.0, 255.0, 65025.0, 16581375.0)); gl_FragColor = e - e.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0);";
+    const swapped = [], hidden = [];
+    group.traverse((o) => {
+      if (!o.isMesh) return;
+      const m = o.material, src = m.fragmentShader || "";
+      // The ground only receives; blades are too fine; glass lets the sun by
+      if (!m.isShaderMaterial || m.transparent || src.includes("uLawn,") || o.geometry.attributes.aOff) { if (o.visible) { o.visible = false; hidden.push(o); } return; }
+      const cut = m.uniforms.uMap && /varying vec2[^;]*\bvUv\b/.test(src);
+      swapped.push([o, m]);
+      o.material = new T.ShaderMaterial({ uniforms: m.uniforms, vertexShader: m.vertexShader, side: T.DoubleSide,
+        fragmentShader: cut ? `uniform sampler2D uMap; varying vec2 vUv; void main() { if (texture2D(uMap, vUv).a < 0.45) discard; ${PACK} }` : `void main() { ${PACK} }` });
+    });
+    const was = new T.Color(), alpha = renderer.getClearAlpha(), from = new T.Scene();
+    renderer.getClearColor(was);
+    from.add(group);
+    renderer.setClearColor(0xffffff, 1);
+    renderer.setRenderTarget(target); renderer.clear(); renderer.render(from, eye); renderer.setRenderTarget(null);
+    renderer.setClearColor(was, alpha);
+    scene.add(group);
+    for (const [o, m] of swapped) { o.material.dispose(); o.material = m; }
+    for (const o of hidden) o.visible = true;
+    common.uShadowMap.value = target.texture;
+    common.uShadowMat.value.multiplyMatrices(eye.projectionMatrix, toEye);
+  }
+
   // Frees what the world made
   function dispose() {
     gone = true;
@@ -1199,5 +1252,5 @@ export function createWorld({ scene, touch }) {
     scene.remove(group);
   }
 
-  return { ready, update, dispose };
+  return { ready, bake, update, dispose };
 }
