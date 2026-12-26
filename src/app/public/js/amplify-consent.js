@@ -196,7 +196,7 @@ function initialize() {
       const seq = Number(read(sessionStorage, seqKey) || 0);
       write(sessionStorage, seqKey, String(seq + 1));
       chain = chain.then(async () => {
-        const stream = new Blob([JSON.stringify(batch)]).stream().pipeThrough(new CompressionStream("gzip"));
+        const stream = new Response(JSON.stringify(batch)).body.pipeThrough(new CompressionStream("gzip"));
         const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
         let text = "";
         for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
