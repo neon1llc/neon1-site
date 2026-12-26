@@ -139,6 +139,14 @@ const GROUND_FRAG = /* glsl */`
       float wear = (1.0 - smoothstep(0.4, 1.7, distance(vW.xz, vec2(-11.0, -4.0)) + noise(vW.xz * 3.0) * 0.6));
       grass = mix(grass, vec3(0.36, 0.3, 0.2) * (0.8 + 0.4 * hash(floor(vW.xz * 25.0))), wear * 0.85);   // worn only under the swing, no path across the lawn
     }
+    // Close up, turf is streaks of blades lying every which way, with dark gaps down between them
+    float near = 1.0 - smoothstep(9.0, 26.0, distance(vW, cameraPosition));
+    vec2 q = vW.xz + 0.05 * vec2(noise(vW.xz * 9.0), noise(vW.xz * 9.0 + 4.0));
+    float lay = noise(vW.xz * 2.1) * 6.283;
+    vec2 along = mat2(cos(lay), sin(lay), -sin(lay), cos(lay)) * q;
+    float streak = noise(along * vec2(70.0, 14.0)), gap = smoothstep(0.62, 0.85, noise(q * 23.0));
+    grass *= 1.0 + near * ((streak - 0.5) * 0.75 - gap * 0.35);
+    grass = mix(grass, grass * vec3(1.55, 1.3, 0.7), near * smoothstep(0.7, 0.9, noise(along * vec2(31.0, 7.0) + 9.0)) * (0.35 + 0.5 * dry));
     float dande = step(0.9965, hash(floor(vW.xz * 7.0))) * step(0.4, noise(vW.xz * 0.5)) * (1.0 - smoothstep(0.12, 0.2, length(fract(vW.xz * 7.0) - 0.5)));   // round flower heads
     grass = mix(grass, vec3(0.92, 0.75, 0.12), dande);
     // Fallen leaves lie under and downwind of the real trees only: the first unused slot ends the list,
@@ -260,6 +268,9 @@ const GROUND_FRAG = /* glsl */`
     vec2 eps = vec2(0.6, 0.0);
     vec2 roll = vec2(noise(vW.xz * 0.23 + eps) - noise(vW.xz * 0.23 - eps), noise(vW.xz * 0.23 + eps.yx) - noise(vW.xz * 0.23 - eps.yx));
     vec3 n = normalize(vec3((tn.x * 0.9 + roll.x * 3.0) * turf, 1.0, (-tn.y * 0.9 + roll.y * 3.0) * turf));
+    // Grass seen low against the sun carries a soft pale sheen off its tips
+    float low = pow(1.0 - abs(normalize(cameraPosition - vW).y), 3.0);
+    col += vec3(0.1, 0.11, 0.035) * turf * low * uSun * step(col.r, col.g);
     gl_FragColor = vec4(outdoor(col, n, vW), 1.0);
   }`;
 
@@ -461,7 +472,10 @@ export function createWorld({ scene, touch }) {
         uniform sampler2D uShadeMap;
         void main() { float patchy = fbm(vW.xz * 0.45), clump = noise(vW.xz * 2.6 + 11.0), dry = smoothstep(0.55, 0.8, fbm(vW.xz * 0.9 + 7.0));
           vec3 tipC = mix(vec3(0.11, 0.2, 0.035), vec3(0.3, 0.29, 0.07), dry) * mix(0.6, 1.35, patchy) * mix(0.8, 1.2, clump);
-          vec3 c = mix(vec3(0.015, 0.035, 0.01), tipC, vTip);
+          float tuft = hash(floor(vW.xz * 11.0));
+          tipC *= mix(vec3(0.75, 0.95, 1.05), vec3(1.3, 1.12, 0.8), tuft);
+          tipC = mix(tipC, vec3(0.34, 0.27, 0.11), step(0.9, hash(floor(vW.xz * 23.0) + 3.0)));   // the odd dead blade
+          vec3 c = mix(vec3(0.012, 0.028, 0.008), tipC, vTip);
           vec2 su = (vW.xz - vec2(${SHADE.x.toFixed(1)}, ${SHADE.z.toFixed(1)})) / ${SHADE.w.toFixed(1)};
           c *= 1.0 - 0.62 * texture2D(uShadeMap, su).r * (0.45 + 0.55 * uSun);
           float behind = pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.0), 3.0);
@@ -481,20 +495,36 @@ export function createWorld({ scene, touch }) {
   const bankMat = shaderMat({
     uniforms: { ...common, uMap: { value: shoreTex } }, vertexShader: GROUND_VERT, side: T.DoubleSide,
     fragmentShader: `${COMMON}\n${hash}\nuniform sampler2D uMap; varying vec3 vW; varying vec2 vUv;
-      void main() { vec4 c = texture2D(uMap, vUv * vec2(3.0, 1.0)); if (c.a < 0.4) discard;
-        // Stands of trees turn their own colors, and keep them through the lake's haze
-        float t = noise(vec2((vW.x + vW.z) * 0.03, vW.y * 0.09)), l = dot(c.rgb, vec3(0.3, 0.6, 0.1));
-        vec3 k = l * mix(mix(vec3(1.7, 0.75, 0.3), vec3(1.8, 1.3, 0.35), smoothstep(0.3, 0.45, t)), vec3(0.55, 0.85, 0.5), smoothstep(0.55, 0.68, t));
-        k *= (0.7 + 0.6 * noise(vec2((vW.x - vW.z) * 0.18, vW.y * 0.3))) * mix(0.55, 1.1, smoothstep(0.0, 0.6, vUv.y));
-        vec3 lit = k * (0.75 + 0.5 * uSun);
-        gl_FragColor = vec4(mix(lit, uHaze, 1.0 - exp(-distance(vW, cameraPosition) / 2400.0)), 1.0); }`,
+      // One row of the wooded shore: its picture's light and shade, each stand turned its own color
+      vec4 row(vec2 uv, float seed) {
+        vec4 c = texture2D(uMap, uv);
+        float t = noise(vec2(uv.x * 34.0 + seed, uv.y * 2.0 + seed)), l = dot(c.rgb, vec3(0.3, 0.6, 0.1));
+        vec3 k = mix(mix(vec3(1.7, 0.75, 0.3), vec3(1.8, 1.3, 0.35), smoothstep(0.3, 0.45, t)), vec3(0.45, 0.75, 0.42), smoothstep(0.52, 0.66, t));
+        k *= l * (0.35 + 2.4 * smoothstep(0.1, 0.5, l));                                   // deep shadow between lit crowns
+        k *= (0.65 + 0.7 * noise(vec2(uv.x * 110.0 + seed, uv.y * 34.0))) * mix(0.4, 1.2, smoothstep(0.0, 0.7, uv.y));
+        return vec4(k * (0.75 + 0.5 * uSun), c.a);
+      }
+      void main() {
+        // Two rows, the nearer one lower, standing in front of the taller and hazier one behind
+        vec2 uv = vUv * vec2(3.0, 1.0);
+        vec4 front = row(vec2(uv.x * 1.37 + 0.21, uv.y * 1.75), 5.0), back = row(uv, 0.0);
+        float air = 1.0 - exp(-distance(vW, cameraPosition) / 4200.0);
+        vec3 col; float a;
+        if (front.a > 0.5 && uv.y * 1.75 < 1.0) { col = mix(front.rgb, uHaze, air * 0.8); a = front.a; }
+        else { col = mix(back.rgb, uHaze, min(1.0, air * 1.5)); a = back.a; }
+        if (a < 0.4) discard;
+        // The bank itself: a thin line of stone and dry reeds along the water, broken here and there
+        float y = vW.y - (${LAKE.toFixed(2)});
+        float bankTop = 0.5 + 1.1 * noise(vec2((vW.x + vW.z) * 0.09, 3.0));
+        if (y < bankTop) col = mix(mix(vec3(0.2, 0.18, 0.14), vec3(0.52, 0.47, 0.34), noise(vec2((vW.x + vW.z) * 0.8, y * 3.0))), uHaze, air * 0.8);
+        gl_FragColor = vec4(col, 1.0); }`,
   });
   for (let i = 0; i < 12; i++) {
     const a0 = 1.2 + (i / 12) * 3.9, a1 = 1.2 + ((i + 1) / 12) * 3.9, out = 60 / POND.ax;
     const p0 = new T.Vector3(POND.x + Math.cos(a0) * POND.ax * (SHAPE(a0) + out), 0, POND.z + Math.sin(a0) * POND.az * (SHAPE(a0) + out));
     const p1 = new T.Vector3(POND.x + Math.cos(a1) * POND.ax * (SHAPE(a1) + out), 0, POND.z + Math.sin(a1) * POND.az * (SHAPE(a1) + out));
-    const len = p0.distanceTo(p1) * 1.08, bank = keep(new T.Mesh(new T.PlaneGeometry(len, 22), bankMat));
-    bank.position.set((p0.x + p1.x) / 2, GROUND + 9, (p0.z + p1.z) / 2);
+    const len = p0.distanceTo(p1) * 1.08, bank = keep(new T.Mesh(new T.PlaneGeometry(len, 24), bankMat));
+    bank.position.set((p0.x + p1.x) / 2, GROUND + 10, (p0.z + p1.z) / 2);
     bank.rotation.y = -Math.atan2(p1.z - p0.z, p1.x - p0.x);
   }
   const hills = keep(new T.Mesh(new T.PlaneGeometry(7000, 200), shaderMat({

@@ -32,7 +32,8 @@ const VERT = /* glsl */`
   uniform float uPhase, uWind;
   varying vec2 vUv;
   varying vec3 vW, vN, vTint, vBloom;
-  varying float vAo;
+  varying float vAo, vSeed;
+  varying vec3 vSide, vUp;
   void main() {
     float s = aMisc.z * 6.283, t = uPhase, g = uWind;
     // The whole clump leans with the gusts; each sprig's tip also flutters on its own
@@ -43,6 +44,7 @@ const VERT = /* glsl */`
     float cell = aMisc.x;
     vUv = (vec2(mod(cell, 4.0), 1.0 - floor(cell / 4.0)) + position.xy + 0.5) / vec2(4.0, 2.0);
     vW = w; vN = aN; vTint = aTint; vBloom = aBloom; vAo = aMisc.y;
+    vSeed = aMisc.z; vSide = normalize(aU); vUp = normalize(aV);
     gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
   }`;
 
@@ -52,7 +54,8 @@ const FRAG = /* glsl */`
   uniform float uSun;
   varying vec2 vUv;
   varying vec3 vW, vN, vTint, vBloom;
-  varying float vAo;
+  varying float vAo, vSeed;
+  varying vec3 vSide, vUp;
   void main() {
     vec4 c = texture2D(uMap, vUv);
     // Far off, the small mips thin the leaves away; put their cover back
@@ -64,15 +67,23 @@ const FRAG = /* glsl */`
     float petal = vBloom.r < 0.0 ? 0.0 : smoothstep(0.35, 0.55, min(c.r, c.g));
     float lum = dot(c.rgb, vec3(0.3, 0.6, 0.1));
     vec3 leaf = vTint.r < 0.0 ? -vTint * (lum * 6.0 + 0.06) : c.rgb * vTint * 1.6;   // an autumn leaf is all new color
+    // No two sprigs quite one color: some turned yellower, some duller, the veins and edges picked out
+    leaf *= mix(vec3(0.84, 0.92, 1.04), vec3(1.2, 1.06, 0.78), fract(vSeed * 7.31)) * (0.55 + 0.45 * smoothstep(0.02, 0.3, lum) + 0.5 * smoothstep(0.2, 0.45, lum));
     vec3 base = mix(leaf, vBloom * (0.5 + 0.7 * lum), petal);
-    vec3 n = normalize(vN), view = normalize(vW - cameraPosition);
+    // Each leaf cups its own way: the sprig's picture, taken as a height, bends the light across it
+    vec2 bump = vec2(dFdx(lum), dFdy(lum)) * 3.0;
+    vec3 view = normalize(vW - cameraPosition);
+    vec3 n = normalize(vN + vSide * ((vUv.x * 4.0 - floor(vUv.x * 4.0) - 0.5) * 0.9 - bump.x) + vUp * ((fract(vUv.y * 2.0) - 0.5) * 0.9 - bump.y));
     float wrap = clamp(dot(n, uSunDir) * 0.65 + 0.35, 0.0, 1.0);
-    float ao = 0.25 + 0.75 * vAo * vAo;
+    float ao = 0.18 + 0.87 * vAo * vAo;   // deep inside a crown it is dim
     vec3 sky = mix(vec3(0.2, 0.19, 0.14), vec3(0.5, 0.6, 0.78), n.y * 0.5 + 0.5);
     vec3 sun = vec3(1.55, 1.3, 1.0) * (0.25 + 0.75 * uSun);
     float behind = pow(max(dot(view, uSunDir), 0.0), 3.0);
     vec3 col = base * (sky * ao + sun * wrap * wrap * mix(ao, 1.0, 0.25));
     col += base * vec3(1.3, 1.2, 0.45) * sun * (0.05 + 0.8 * behind) * ao * (1.0 - petal);   // the light through the leaf
+    // The waxy skin glints where it catches the sun
+    float glint = pow(max(dot(reflect(view, n), uSunDir), 0.0), 14.0);
+    col += sun * glint * 0.11 * ao * (1.0 - petal);
     float dist = distance(vW, cameraPosition);
     gl_FragColor = vec4(mix(col, uHaze, 1.0 - exp(-dist / 900.0)), a);
   }`;
