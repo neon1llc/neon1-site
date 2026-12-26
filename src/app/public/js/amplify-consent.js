@@ -1,7 +1,8 @@
 // src/app/public/js/amplify-consent.js - Visitor monitoring on public pages, and its notice and setting.
 // Nothing loads unless the page names the /amplify/v1 endpoint in its neon1-amplify meta tag. It's on by default,
 // except where the law asks first (the server says where), and off after a saved "off".
-// Typed text is never read: recordings mask every input, and events carry no field values.
+// Typed text is never read: recordings mask every input and stop for the rest of the visit at the first keystroke, since
+// pages show typed words back (a search's "no match" line, its address), and events carry no field values.
 
 const meta = document.querySelector('meta[name="neon1-amplify"]');
 if (meta?.content === "/amplify/v1") initialize();
@@ -15,6 +16,7 @@ function initialize() {
   const seqKey = "neon1.visit.seq";
   // Never watched: marked content, Neo, and places that show back what someone typed or picked
   const hidden = "[data-private], .n1chat, #cdoneTo, .rb-name";
+  const typedKey = "neon1.visit.typed";
   const read = (store, key) => { try { return store.getItem(key); } catch { return null; } };
   const write = (store, key, value) => { try { value === null ? store.removeItem(key) : store.setItem(key, value); } catch { /* private mode: asked again next time */ } };
   const id = (store, key) => {
@@ -27,6 +29,24 @@ function initialize() {
   const parts = [["pages", "Pages and actions"], ["recording", "Session recordings"], ["details", "Device and location"], ["return", "Return visits"]];
   const skipped = () => new Set((read(localStorage, skipKey) || "").split(",").filter(Boolean));
   const has = (part) => !skipped().has(part);
+
+  // ---- Typing ----
+  // Set once a visitor types anywhere, or arrives on an address that carries a search. Kept for the tab's visit
+  let typed = false;
+  let halt = null;
+  const hasTyped = () => typed || read(sessionStorage, typedKey) === "1" || new URLSearchParams(location.search).has("q");
+  const writes = (el) => el?.isContentEditable || el?.tagName === "TEXTAREA" || (el?.tagName === "INPUT" && !/^(button|checkbox|color|image|radio|range|reset|submit)$/.test(el.type));
+  // Caught on the window before the page reacts, so nothing that shows the words is recorded
+  for (const name of ["beforeinput", "compositionstart", "paste", "drop", "input"]) {
+    addEventListener(name, (event) => {
+      // A chosen, pasted, or dropped file counts too: its name is shown back
+      const files = event.clipboardData?.files?.length || event.dataTransfer?.files?.length;
+      if (!files && !writes(event.composedPath()[0])) return;
+      typed = true;
+      write(sessionStorage, typedKey, "1");
+      halt?.();
+    }, true);
+  }
 
   let askFirst = false;
   let active = false;
@@ -232,7 +252,7 @@ function initialize() {
     let shownAt = Date.now();
     let depth = 0;
     let mark = 0;
-    emit("view", { title: short(document.title, 160) });
+    emit("view", { ...(!hasTyped() && { title: short(document.title, 160) }) });
     listen(window, "scroll", () => {
       const range = document.documentElement.scrollHeight - innerHeight;
       if (range > 0) depth = Math.max(depth, Math.min(100, Math.round(scrollY / range * 100)));
@@ -242,15 +262,17 @@ function initialize() {
       const target = event.target.closest?.("a, button, summary, [role=button], [role=tab], input[type=submit], label") || event.target;
       if (target.closest?.("[data-amplify-ui], " + hidden)) return;
       // A control's own name, never what a field holds
-      const label = target.matches?.("input, textarea, select, [contenteditable]") ? target.name || target.type
+      // After typing, a control's words may be the visitor's own, so only its kind is kept
+      const label = hasTyped() ? target.tagName?.toLowerCase()
+        : target.matches?.("input, textarea, select, [contenteditable]") ? target.name || target.type
         : target.getAttribute?.("aria-label") || (target.matches?.("a, button, summary, label, [role]") ? target.textContent : target.tagName?.toLowerCase());
       let href = target.getAttribute?.("href") || undefined;
-      if (href) href = short(href.split("?")[0], 300);
+      if (href) href = short(href.split(hasTyped() ? /[?#]/ : "?")[0], 300);
       emit("click", { label: short(label), href, x: Math.round(event.pageX), y: Math.round(event.pageY) });
     }, true);
     listen(document, "submit", (event) => emit("submit", { form: short(event.target.getAttribute("name") || event.target.id || event.target.getAttribute("aria-label"), 80) }), true);
     listen(document, "copy", () => emit("copy", { length: String(getSelection() ?? "").length }));
-    listen(window, "error", (event) => emit("error", { message: short(event.message, 200) }));
+    listen(window, "error", (event) => emit("error", { ...(!hasTyped() && { message: short(event.message, 200) }) }));
     listen(window, "load", performanceEvent, { once: true });
     if (document.readyState === "complete") performanceEvent();
     listen(document, "visibilitychange", () => {
@@ -272,9 +294,9 @@ function initialize() {
   // ---- Session recording ----
   async function record() {
     // A filled form shows what was typed in its pages, so forms are never recorded
-    if (typeof CompressionStream !== "function" || location.pathname.startsWith("/knowledge/forms/")) return;
+    if (typeof CompressionStream !== "function" || location.pathname.startsWith("/knowledge/forms/") || hasTyped()) return;
     const { record: rrweb } = await import("/js/vendor/rrweb-record-2.4.2.min.js");
-    if (!active) return;
+    if (!active || hasTyped()) return;
     let events = [];
     let size = 0;
     let chain = Promise.resolve();
@@ -296,12 +318,14 @@ function initialize() {
     };
     const stopRecording = rrweb({
       emit(event) {
+        // The page's address goes without its query
+        if (event.data?.href) event.data.href = event.data.href.split("?")[0];
         events.push(event);
         size += JSON.stringify(event).length;
         if (size > 200_000) ship();
       },
       maskAllInputs: true,
-      blockSelector: hidden + ", canvas, video",
+      blockSelector: hidden + ', canvas, video, [contenteditable]:not([contenteditable="false"])',
       slimDOMOptions: "all",
       inlineStylesheet: false,
       sampling: { mousemove: 100, scroll: 200, input: "last" },
@@ -311,7 +335,10 @@ function initialize() {
     document.addEventListener("visibilitychange", away);
     addEventListener("pagehide", ship);
     setTimeout(ship, 1500);
-    stops.push(() => { stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", away); removeEventListener("pagehide", ship); });
+    const end = () => { halt = null; stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", away); removeEventListener("pagehide", ship); };
+    // What was recorded before the typing is kept
+    halt = () => { ship(); end(); };
+    stops.push(end);
   }
 
   // ---- On and off ----
