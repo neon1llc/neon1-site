@@ -11,6 +11,7 @@ function initialize() {
   const choiceKey = "neon1.privacy";          // "off" | "on"; a storage key name. gitleaks:allow
   const seenKey = "neon1.privacy.seen";  // gitleaks:allow
   const okKey = "neon1.privacy.ok";      // pressed OK or Allow; gitleaks:allow
+  const deviceKey = "neon1.device";       // set once this browser is verified; gitleaks:allow
   const skipKey = "neon1.privacy.skip";  // parts unchecked, comma separated. gitleaks:allow
   const visitorKey = "neon1.visitor";
   const sessionKey = "neon1.visit";
@@ -52,6 +53,8 @@ function initialize() {
   let askFirst = false;
   // In California, or where the region can't be told, recordings and the finer detail wait for a yes
   let askRecord = false;
+  // Whether this site's collector can verify a device yet
+  let canVerify = false;
   const mayRecord = () => !askRecord || read(localStorage, okKey) === "1";
   const detail = new Set(["hover", "rage", "dead", "field", "paste", "copy", "idle", "away"]);
   let active = false;
@@ -140,11 +143,62 @@ function initialize() {
     '<h2 id="amplify-settings-title">Privacy</h2>' +
     '<fieldset><legend>Always on</legend>' + row("", "Security logs", true) + row("", "Settings you save here", true) + '</fieldset>' +
     '<fieldset><legend>Your choices</legend>' + parts.map(([part, label]) => row(part, label)).join("") + '</fieldset>' +
+    '<fieldset class="amplify-device" hidden><legend>Verify device</legend><div></div><p class="amplify-note" role="status"></p></fieldset>' +
     '<p class="amplify-note"><a href="/knowledge/policies/privacy/">Privacy policy</a> <span aria-hidden="true">\\</span> <a href="/knowledge/company/monitoring/">Monitoring and recording</a></p>' +
     '<div class="amplify-buttons"><button type="button" class="btn" data-close>Close</button></div>';
   document.body.append(dialog);
   const boxes = [...dialog.querySelectorAll("[data-part]")];
+  // ---- Verify device: marks this browser with a code sent to its owner's email ----
+  const deviceBox = dialog.querySelector(".amplify-device");
+  const panel = deviceBox.querySelector("div");
+  const status = deviceBox.querySelector("[role=status]");
+  const field = (name, label, attributes) => '<input name="' + name + '" aria-label="' + label + '" placeholder="' + label + '" required ' + attributes + '>';
+  const action = (label) => '<div class="amplify-buttons"><button class="btn">' + label + '</button></div>';
+  const call = async (path, method, body) => {
+    const response = await fetch("/amplify/v1/" + path, { method, credentials: "same-origin", cache: "no-store", ...(body && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
+    if (!response.ok) throw new Error(String(response.status));
+    return response.status === 204 ? {} : response.json();
+  };
+  const likely = () => /iPhone|iPad|Mac|Windows|Android|Linux/.exec(navigator.userAgent)?.[0] ?? "";
+  let request = "";
+  function step(html, submit) {
+    panel.innerHTML = "<form>" + html + "</form>";
+    status.textContent = "";
+    panel.firstChild.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.target));
+      try { await submit(values); }
+      catch (error) { status.textContent = error.message === "400" ? "That didn't match." : error.message === "410" ? "That code has ended. Close and try again." : "Try again later."; }
+    });
+  }
+  const askEmail = () => step(field("email", "Email", 'type="email" autocomplete="email"') + action("Send code"), async ({ email }) => {
+    ({ request } = await call("device/code", "POST", { email }));
+    askCode();
+  });
+  const askCode = () => step(field("code", "Code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"') +
+    field("name", "Device name", 'maxlength="40" value="' + likely() + '"') + action("Verify"), async ({ code, name }) => {
+    const verified = await call("device", "POST", { request, code, name });
+    write(localStorage, deviceKey, "1");
+    showVerified(verified.name);
+  });
+  function showVerified(name) {
+    step("<p></p>" + action("Turn off"), async () => {
+      await call("device", "DELETE");
+      write(localStorage, deviceKey, null);
+      askEmail();
+    });
+    panel.querySelector("p").textContent = "Verified: " + name;
+  }
+  async function showDevice() {
+    deviceBox.hidden = !canVerify;
+    if (!canVerify || panel.firstChild) return;
+    if (!read(localStorage, deviceKey)) return askEmail();
+    const found = await call("device", "GET").catch(() => ({}));
+    if (found.name) showVerified(found.name); else { write(localStorage, deviceKey, null); askEmail(); }
+  }
+
   function show() {
+    void showDevice();
     const on = wanted();
     for (const box of boxes) {
       box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord());
@@ -450,9 +504,10 @@ function initialize() {
     try {
       const response = await fetch("/amplify/v1/visit", { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) return;
-      ({ askFirst = false, askRecord = false } = await response.json());
+      ({ askFirst = false, askRecord = false, verify: canVerify = false } = await response.json());
     } catch { return; }
     keep();   // each visit puts the cookie's end date off again
+    if (dialog.open) show();   // opened from a link before the answer came
     if (wanted()) start();
     showNotice();
   }

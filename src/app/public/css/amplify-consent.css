@@ -74,6 +74,9 @@ body:has(.n1chat-launch[aria-expanded="true"], header.menu-open) .amplify-banner
 .amplify-switch.is-locked, .amplify-switch:has(:disabled) { opacity: .6; }
 .amplify-switch input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--consent-accent); }
 .amplify-note { font-size: var(--fs-sm); }
+.amplify-note:empty { display: none; }
+/* 16px keeps iPhone from zooming into a field */
+.amplify-device input { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0 0 var(--sp-2); padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-xs); background: transparent; color: inherit; font: inherit; font-size: max(1rem, 16px); }
 .amplify-banner :focus-visible, .amplify-settings :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 /* The footer's way in, where there's no settings panel: reads as the links beside it */
