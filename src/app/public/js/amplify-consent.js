@@ -27,9 +27,9 @@ function initialize() {
     return value;
   };
 
-  // What a visitor can turn off, each on its own. Location and returns only ever go along with
-  // visits or a recording: with both of those off, nothing about a visit is sent
-  const parts = [["pages", "visits"], ["recording", "recordings"], ["details", "location"], ["return", "returns"]];
+  // What a visitor can turn off, each on its own. Sources and returns only ever go along with
+  // visits or activity: with both of those off, nothing about a visit is sent
+  const parts = [["pages", "visits"], ["recording", "activity"], ["details", "sources"], ["return", "returns"]];
   const skipped = () => new Set((read(localStorage, skipKey) || "").split(",").filter(Boolean));
   const has = (part) => !skipped().has(part);
 
@@ -146,12 +146,12 @@ function initialize() {
   dialog.setAttribute("aria-labelledby", "amplify-settings-title");
   // What each thing is, said when its (i) is pressed. It must match the Privacy Policy
   const ABOUT = {
-    logs: "Each file your browser asks for, with your IP address, browser, and country, kept 90 days. Always on, because it's how attacks are stopped.",
-    saved: "Your theme and these choices, saved in this browser for up to 400 days. Always on, so your choices stick.",
-    pages: "Counts what you view, click, and scroll, how pages load, and which form fields you use, never what you type. Kept 90 days.",
-    recording: "A replay of pages as you use them, so it shows your pages and clicks. Typing is masked. Kept 30 days.",
-    details: "Your browser, device, IP address, rough area, and the site you came from, sent with visits or recordings. Kept 90 days.",
-    return: "A random ID saved in this browser, sent with visits or recordings, so neon1 can tell you've been here before.",
+    logs: "The usual server logs that keep the site safe: your IP address, browser, network, country, and the pages asked for. Always on, and gone after 90 days, or up to a year if something looks like an attack.",
+    saved: "Keeps you signed in, and remembers your theme and these choices in this browser.",
+    pages: "Which pages you open and what you click and scroll, how long things take, errors, where your pointer rests, which form boxes you use, and that you copied or pasted, never the words. It tells us what's useful. Kept 90 days.",
+    recording: "Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can spot what's confusing. What you type stays hidden. Kept 30 days.",
+    details: "Where you're visiting from: the site that sent you, your device, browser, language, time zone, and screen, and your IP address and connection, which give your rough area. Sent with visits or activity. Kept 90 days.",
+    return: "A random ID in this browser, so we know a second visit isn't someone new. Sent with visits or activity.",
     device: "For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.",
   };
   const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="currentColor"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>';
@@ -164,7 +164,7 @@ function initialize() {
   // The title line comes from the shared module when the panel first opens
   dialog.innerHTML =
     '<div class="n1-settings-body">' +
-    '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("saved", "memory") + '</ul></fieldset>' +
+    '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("saved", "sessions") + '</ul></fieldset>' +
     '<fieldset><legend>optional</legend><div class="ap-options">' + parts.map(choice).join("") + '</div></fieldset>' +
     '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
     '<div class="ap-line ap-head"><span class="ap-title" id="ap-device">verify device</span>' + info("device", "verify device") + note("device") + '<span class="ap-step"></span></div>' +
