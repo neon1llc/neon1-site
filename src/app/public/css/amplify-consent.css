@@ -56,11 +56,13 @@ body:has(.n1chat-launch[aria-expanded="true"]) .amplify-banner { display: none; 
 .amplify-settings { width: min(26rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: var(--sp-5); overflow: auto; }
 .amplify-settings::backdrop { background: rgb(0 0 0 / .55); }
 .amplify-settings h2 { margin: 0 0 var(--sp-2); color: inherit; font-size: var(--fs-xl); }
-.amplify-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 44px; margin-bottom: var(--sp-3); font-weight: 600; }
+.amplify-settings fieldset { margin: 0 0 var(--sp-3); padding: 0; border: 0; min-width: 0; }
+.amplify-settings legend { padding: 0; font-size: var(--fs-sm); }
+.amplify-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 44px; font-weight: 600; }
+.amplify-switch.is-locked, .amplify-switch:has(:disabled) { opacity: .6; }
 .amplify-switch input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--consent-accent); }
 .amplify-note { font-size: var(--fs-sm); }
 .amplify-banner :focus-visible, .amplify-settings :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.amplify-status:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .amplify-banner { transition: none; } }
 :root[data-motion="off"] .amplify-banner { transition: none; }
 
