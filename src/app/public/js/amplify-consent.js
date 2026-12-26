@@ -12,6 +12,8 @@ function initialize() {
   const visitorKey = "neon1.visitor";
   const sessionKey = "neon1.visit";
   const seqKey = "neon1.visit.seq";
+  // Never watched: marked content, Neo, and places that show back what someone typed or picked
+  const hidden = "[data-private], .n1chat, #cdoneTo, .rb-name";
   const signal = navigator.globalPrivacyControl === true;
   const read = (store, key) => { try { return store.getItem(key); } catch { return null; } };
   const write = (store, key, value) => { try { value === null ? store.removeItem(key) : store.setItem(key, value); } catch { /* private mode: asked again next time */ } };
@@ -151,7 +153,7 @@ function initialize() {
     }, { passive: true });
     listen(document, "click", (event) => {
       const target = event.target.closest?.("a, button, summary, [role=button], [role=tab], input[type=submit], label") || event.target;
-      if (target.closest?.("[data-amplify-ui], [data-private], .n1chat")) return;
+      if (target.closest?.("[data-amplify-ui], " + hidden)) return;
       // A control's own name, never what a field holds
       const label = target.matches?.("input, textarea, select, [contenteditable]") ? target.name || target.type
         : target.getAttribute?.("aria-label") || (target.matches?.("a, button, summary, label, [role]") ? target.textContent : target.tagName?.toLowerCase());
@@ -182,7 +184,8 @@ function initialize() {
 
   // ---- Session recording ----
   async function record() {
-    if (typeof CompressionStream !== "function") return;
+    // A filled form shows what was typed in its pages, so forms are never recorded
+    if (typeof CompressionStream !== "function" || location.pathname.startsWith("/knowledge/forms/")) return;
     const { record: rrweb } = await import("/js/vendor/rrweb-record-2.4.2.min.js");
     if (!active) return;
     let events = [];
@@ -211,17 +214,17 @@ function initialize() {
         if (size > 200_000) ship();
       },
       maskAllInputs: true,
-      blockSelector: "[data-private], .n1chat, canvas, video",
+      blockSelector: hidden + ", canvas, video",
       slimDOMOptions: "all",
       inlineStylesheet: false,
       sampling: { mousemove: 100, scroll: 200, input: "last" },
     });
     const timer = setInterval(ship, 8000);
-    const hidden = () => { if (document.visibilityState === "hidden") ship(); };
-    document.addEventListener("visibilitychange", hidden);
+    const away = () => { if (document.visibilityState === "hidden") ship(); };
+    document.addEventListener("visibilitychange", away);
     addEventListener("pagehide", ship);
     setTimeout(ship, 1500);
-    stops.push(() => { stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", hidden); removeEventListener("pagehide", ship); });
+    stops.push(() => { stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", away); removeEventListener("pagehide", ship); });
   }
 
   // ---- On and off ----
