@@ -39,14 +39,17 @@ function initialize() {
   const why = "For security, at a time when anyone can point AI at a website, neon1 monitors this site: your device, network, approximate location, pages, actions, and session recordings.";
 
   function showNotice() {
-    if (signal || read(localStorage, seenKey) || read(localStorage, choiceKey)) return;
+    // #notice brings the bar back after it has been closed or answered
+    if (location.hash !== "#notice" && (read(localStorage, seenKey) || read(localStorage, choiceKey))) return;
     notice.innerHTML =
-      '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : ' Turn it off with “cookies: manage” at the foot of the page.') +
+      '<p>' + why + (signal ? " Your browser's Global Privacy Control keeps that off for you." : askFirst ? ' It stays off unless you allow it.' : ' Turn it off with “cookies: manage” at the foot of the page.') +
       ' <a href="/knowledge/policies/privacy/">Privacy</a></p>' +
-      (askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : '') +
+      (askFirst && !signal ? '<button type="button" class="btn" data-allow>Allow</button>' : '') +
       '<button type="button" class="amplify-x" data-x aria-label="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     notice.hidden = false;
     document.body.append(notice);
+    // The page keeps focused controls, and Neo's button, clear of the bar
+    new ResizeObserver(() => document.documentElement.style.setProperty("--amplify-bar", notice.offsetHeight + "px")).observe(notice);
     notice.querySelector("[data-x]").addEventListener("click", dismiss);
     notice.querySelector("[data-allow]")?.addEventListener("click", () => { choose("on"); dismiss(); });
     // Where nothing is asked, the first scroll, however small, starts a slow fade
@@ -61,7 +64,10 @@ function initialize() {
     }
   }
   function dismiss() {
+    const held = notice.contains(document.activeElement);
     notice.hidden = true;
+    const main = held && document.querySelector("main");
+    if (main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
     write(localStorage, seenKey, "1");
   }
 
@@ -259,7 +265,7 @@ function initialize() {
   addEventListener("storage", (event) => { if (event.key === choiceKey) wanted() ? start() : stop(); });
 
   async function boot() {
-    if (signal) return;
+    if (signal) return showNotice();
     try {
       const response = await fetch("/amplify/v1/visit", { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) return;

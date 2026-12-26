@@ -2553,7 +2553,7 @@ check("browser", "home: the Matrix landing is dark in light mode too, and the li
         await page.waitForSelector(".rainctl.on", { state: "attached" });
         await page.locator(".n1chat-launch").waitFor();
         // The visit-counting card only comes with a collector (none here): a stand-in with its classes takes the same colors
-        await page.evaluate(() => { const card = document.createElement("div"); card.className = "amplify-banner"; card.innerHTML = '<p>card</p><div class="amplify-buttons"><button class="btn">OK</button></div>'; document.body.append(card); });
+        await page.evaluate(() => { const card = document.createElement("div"); card.className = "amplify-banner"; card.innerHTML = '<p>card</p><div class="amplify-buttons"><button class="btn">OK</button></div>'; card.style.position = "static"; document.body.append(card); });
         const knob = await page.locator(".theme-sw").evaluate((el) => [el.getAttribute("aria-checked"), new DOMMatrix(getComputedStyle(el.querySelector(".theme-knob")).transform).m41 > 0]);
         expect(knob[0] === String(mode === "dark") && knob[1] === (mode === "dark"), "the switch on the landing does not show the visitor's mode", { mode, knob });
         const read = () => page.evaluate(() => [...document.querySelectorAll(".n1-bar, #menuBtn, .rainctl button, .pill-slot, .hero .brand, .amplify-banner, .amplify-banner .btn")].map((el) => {

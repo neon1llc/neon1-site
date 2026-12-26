@@ -34,6 +34,8 @@
   transition: opacity 4s ease;
 }
 .amplify-banner[hidden] { display: none; }
+html:has(.amplify-banner:not([hidden])) { scroll-padding-bottom: var(--amplify-bar, 0px); }
+body:has(.amplify-banner:not([hidden])) :is(.n1chat-launch, .rainctl) { translate: 0 calc(-1 * var(--amplify-bar, 0px)); }
 .amplify-banner.is-fading { opacity: 0; }
 .amplify-banner p { flex: 1 1 auto; margin: 0; }
 .amplify-banner a, .amplify-settings a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
