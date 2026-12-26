@@ -141,7 +141,7 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
   if (menu && menuBtn) {
     // The last link has arrived: drop the entrance animations so a screenshot or restyle can't replay them from the first frame
     menu.addEventListener("animationend", (e) => { if (e.target === menu.querySelector("li:last-child") && !menu.hidden && !menu.classList.contains("closing")) menu.classList.add("shown"); });
-    menuBtn.addEventListener("click", () => setMenu(menu.hidden));
+    menuBtn.addEventListener("click", () => setMenu(menu.hidden || menu.classList.contains("closing")));
     menu.addEventListener("click", (e) => {
       const a = e.target.closest("a");
       if (!a && e.target !== menu) return;
