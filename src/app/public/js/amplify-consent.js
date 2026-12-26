@@ -43,9 +43,11 @@ function initialize() {
   notice.setAttribute("aria-label", "Monitoring notice");
   const why = "neon1 reviews activity across its website and related services to protect users, maintain the security and integrity of our systems, and improve your experience.";
 
+  // Raise when the notice changes materially, so a closed bar shows again
+  const version = "3";
   function showNotice() {
-    // #notice brings the bar back after it has been closed or answered
-    if (location.hash !== "#notice" && (read(localStorage, seenKey) === "2" || read(localStorage, choiceKey))) return;
+    // #notice brings the bar back after it has been closed
+    if (location.hash !== "#notice" && read(localStorage, seenKey) === version) return;
     notice.innerHTML =
       '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : '') +
       ' <a href="/knowledge/policies/privacy/">Privacy Policy</a></p>' +
@@ -54,26 +56,17 @@ function initialize() {
     notice.hidden = false;
     document.body.append(notice);
     // The page keeps focused controls, and Neo's button, clear of the bar
-    new ResizeObserver(() => document.documentElement.style.setProperty("--amplify-bar", notice.offsetHeight + "px")).observe(notice);
+    // A frame later, so the page's own size watchers never see the change mid-pass
+    new ResizeObserver(() => requestAnimationFrame(() => document.documentElement.style.setProperty("--amplify-bar", notice.offsetHeight + "px"))).observe(notice);
     notice.querySelector("[data-x]").addEventListener("click", dismiss);
     notice.querySelector("[data-allow]")?.addEventListener("click", () => { choose("on"); dismiss(); });
-    // Where nothing is asked, the first scroll, however small, starts a slow fade
-    if (!askFirst) {
-      const fade = () => {
-        removeEventListener("scroll", fade);
-        notice.classList.add("is-fading");
-        notice.addEventListener("transitionend", dismiss, { once: true });
-        setTimeout(dismiss, 6000);
-      };
-      addEventListener("scroll", fade, { passive: true });
-    }
   }
   function dismiss() {
     const held = notice.contains(document.activeElement);
     notice.hidden = true;
     const main = held && document.querySelector("main");
     if (main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
-    write(localStorage, seenKey, "2");
+    write(localStorage, seenKey, version);   // closed, which is not agreement
   }
 
   // ---- The one setting, opened from the footer's settings ----
@@ -110,7 +103,6 @@ function initialize() {
       stop();
       if (wanted()) start();
     }
-    dismiss();
     show();
   });
   dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
