@@ -26,11 +26,13 @@ if (top && API) {
   // The lifted pill's own measures (css/pill.css): up, turned, larger. The words sit as far under its lifted edge as that edge is under the bar
   const liftOf = () => { const c = getComputedStyle(slot); return { y: parseFloat(c.getPropertyValue("--lift-y")) || 0, r: parseFloat(c.getPropertyValue("--lift-r")) || 0, s: parseFloat(c.getPropertyValue("--lift-s")) || 1 }; };
   const CAP_GAP = .5; // the words sit under the lifted pill by this share of the pill's gap under the bar
-  const capTop = (bar, lift) => {
+  // The bar is fixed and the pill scrolls with the page, so the gap between them is read where the pill rests: placing also runs
+  // while scrolled (a phone's toolbar resizes the view), and a gap read off the bar then put the words far above the pill
+  const capTop = (gap, lift) => {
     const b = btn.getBoundingClientRect(); if (!b.width) return;
     const a = lift.r * Math.PI / 180, half = lift.s * (b.width / 2 * Math.sin(a) + b.height / 2 * Math.cos(a)), mid = b.top + b.height / 2 - lift.y; // the lifted pill's vertical half-extent and centre
-    const above = mid - half - bar.getBoundingClientRect().bottom;
-    slot.style.setProperty("--cap-top", (mid + half + above * CAP_GAP - slot.getBoundingClientRect().top).toFixed(2) + "px");
+    const top = slot.getBoundingClientRect().top, above = mid - half - (top - gap);
+    slot.style.setProperty("--cap-top", (mid + half + above * CAP_GAP - top).toFixed(2) + "px");
   };
   const place = () => {
     const bar = document.querySelector(".n1-bar"); if (!bar) return;
@@ -45,8 +47,9 @@ if (top && API) {
       // The gap under the bar is the menu button's own gap above the bar's foot (the last control's where there is no menu button, the mark's otherwise), so both scale together
       const menu = bar.querySelector("#menuBtn")?.getBoundingClientRect(), last = menu?.width ? menu : [...bar.querySelectorAll(".theme-sw")].map((e) => e.getBoundingClientRect()).find((r) => r.width > 0);
       const low = last ? last.bottom : mark.top + mark.height * INK.b;
-      st.setProperty("--pill-gap", Math.max(0, bar.getBoundingClientRect().bottom - low) + "px");
-      const lift = liftOf(); capTop(bar, lift);
+      const gap = Math.max(0, bar.getBoundingClientRect().bottom - low);
+      st.setProperty("--pill-gap", gap + "px");
+      const lift = liftOf(); capTop(gap, lift);
       // The light: the Matrix wordmark's glow above, strongest near it
       const neon = root.dataset.effects === "matrix" && getComputedStyle(root).getPropertyValue("--dark").trim() === "1";
       const b = btn.getBoundingClientRect();
