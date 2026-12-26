@@ -1,9 +1,8 @@
-// js/pill.js - The landing's pill (css/pill.css): red on every look but Matrix, blue on Matrix. Hover or focus shows its words and lifts it;
+// js/pill.js - The landing's pill (css/pill.css): red on every look but Matrix, blue on Matrix. Hover or focus lifts it;
 // a touch's first tap does the same and the second tap switches. The switch cross-fades the page into the other look while waves run out from the
 // middle of the screen, longer the farther they go, and changes only the theme: the person's light or dark mode stays. Loaded after the first paint
 const root = document.documentElement;
-const WORDS = { red: "see how deep the rabbit hole goes", blue: "believe whatever you want to believe" };
-const NAME = { red: "See how deep the rabbit hole goes: switch to the Matrix theme", blue: "Believe whatever you want to believe: back to your theme" };
+const NAME = { red: "Switch to the Matrix theme", blue: "Back to your theme" };
 const top = document.getElementById("top");
 const API = window.n1Theme;
 if (top && API) {
@@ -16,24 +15,14 @@ if (top && API) {
   const slot = document.createElement("div"); slot.className = "pill-slot";
   const btn = document.createElement("button"); btn.type = "button"; btn.className = "pill-btn";
   btn.innerHTML = '<span class="pill-cast" aria-hidden="true"></span><span class="pill-body" aria-hidden="true"></span>';
-  const cap = document.createElement("span"); cap.className = "pill-cap"; cap.setAttribute("aria-hidden", "true");
-  slot.append(btn, cap); slot.dataset.side = "right"; top.append(slot);
+  slot.append(btn); slot.dataset.side = "right"; top.append(slot);
 
   // The bar's own measures: the pill is as wide as the logo's mark, sits under the bar by the mark's own gap to the bar's foot, and lines up with the
   // mark's left ink (blue) or the last control's right edge (red). In Matrix's dark mode the glowing wordmark is the light: its direction sets the glint and shadow
   const INK = { l: 4.2 / 64, w: 55.6 / 64, b: 61.8 / 64 }; // the mark's strokes inside its box
   const turn = (x, y, deg) => { const a = deg * Math.PI / 180; return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; };
-  // The lifted pill's own measures (css/pill.css): up, turned, larger. The words sit as far under its lifted edge as that edge is under the bar
+  // The lifted pill's own measures (css/pill.css): up, turned, larger
   const liftOf = () => { const c = getComputedStyle(slot); return { y: parseFloat(c.getPropertyValue("--lift-y")) || 0, r: parseFloat(c.getPropertyValue("--lift-r")) || 0, s: parseFloat(c.getPropertyValue("--lift-s")) || 1 }; };
-  const CAP_GAP = .5; // the words sit under the lifted pill by this share of the pill's gap under the bar
-  // The bar is fixed and the pill scrolls with the page, so the gap between them is read where the pill rests: placing also runs
-  // while scrolled (a phone's toolbar resizes the view), and a gap read off the bar then put the words far above the pill
-  const capTop = (gap, lift) => {
-    const b = btn.getBoundingClientRect(); if (!b.width) return;
-    const a = lift.r * Math.PI / 180, half = lift.s * (b.width / 2 * Math.sin(a) + b.height / 2 * Math.cos(a)), mid = b.top + b.height / 2 - lift.y; // the lifted pill's vertical half-extent and centre
-    const top = slot.getBoundingClientRect().top, above = mid - half - (top - gap);
-    slot.style.setProperty("--cap-top", (mid + half + above * CAP_GAP - top).toFixed(2) + "px");
-  };
   const place = () => {
     const bar = document.querySelector(".n1-bar"); if (!bar) return;
     const st = slot.style, box = slot.getBoundingClientRect(); // the slot's own edges, so a zoomed or re-laid page can't leave the pill off its mark
@@ -49,7 +38,7 @@ if (top && API) {
       const low = last ? last.bottom : mark.top + mark.height * INK.b;
       const gap = Math.max(0, bar.getBoundingClientRect().bottom - low);
       st.setProperty("--pill-gap", gap + "px");
-      const lift = liftOf(); capTop(gap, lift);
+      const lift = liftOf();
       // The light: the Matrix wordmark's glow above, strongest near it
       const neon = root.dataset.effects === "matrix" && getComputedStyle(root).getPropertyValue("--dark").trim() === "1";
       const b = btn.getBoundingClientRect();
@@ -73,28 +62,17 @@ if (top && API) {
   addEventListener("resize", later); addEventListener("pageshow", later); addEventListener("orientationchange", later);
   window.visualViewport?.addEventListener("resize", later);
 
-  // The words in two lines of near-equal width (the CSS shows them as one line on touch screens)
-  const WORD_CANVAS = document.createElement("canvas").getContext("2d");
-  const words = (k) => {
-    const text = WORDS[k].split(" "); WORD_CANVAS.font = getComputedStyle(cap).font;
-    let best = 1, gap = Infinity;
-    for (let i = 1; i < text.length; i++) { const d = Math.abs(WORD_CANVAS.measureText(text.slice(0, i).join(" ")).width - WORD_CANVAS.measureText(text.slice(i).join(" ")).width); if (d < gap) { gap = d; best = i; } }
-    cap.replaceChildren();
-    [text.slice(0, best), text.slice(best)].forEach((part, i) => { const l = document.createElement("span"); l.className = "l"; l.textContent = part.join(" ") + (i ? "" : " "); cap.append(l); });
-  };
-
   let kind = "";
   const show = () => {
     const k = API.get() === "matrix" ? "blue" : "red";
     if (k === kind) return;
     kind = k; btn.classList.remove("ready", "armed", "pill-red", "pill-blue"); btn.classList.add("pill-" + k);
-    slot.dataset.side = k === "blue" ? "left" : "right"; words(k); btn.setAttribute("aria-label", NAME[k]);
+    slot.dataset.side = k === "blue" ? "left" : "right"; btn.setAttribute("aria-label", NAME[k]);
     place();
     requestAnimationFrame(() => requestAnimationFrame(() => btn.classList.add("ready")));
   };
   show();
   document.addEventListener("n1:theme", () => { remember(); if (!busy) show(); place(); });
-  document.fonts?.ready.then(() => { if (kind) words(kind); place(); });
 
   // Touch: the first tap is the hover state, the second switches; a tap elsewhere or a scroll puts it back
   let pointer = "mouse", timer = 0, warm = false, busy = false;
