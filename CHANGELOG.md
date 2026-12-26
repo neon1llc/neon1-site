@@ -30,6 +30,11 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Matrix light mode is readable again, pages print on white, and a slow connection no longer shows an unstyled page.
 - Booking links use the current calendly.com address.
 
+## v0.89.1
+
+### Fixed
+- Booking links use the current calendly.com address.
+
 ## v0.89.0
 
 ### Fixed
