@@ -25,11 +25,12 @@ main.before(box);
 box.append(main);
 box.insertAdjacentHTML("beforebegin", CHROME);
 box.insertAdjacentHTML("beforeend", FOOTER);
-if (base) {
-  document.querySelectorAll('.n1-bar a[href^="/"], .menu a[href^="/"], footer a[href^="/"]').forEach((a) => a.setAttribute("href", base + a.getAttribute("href")));
-  // The settings dialog's own files are not served here
-  document.querySelectorAll("[data-n1-settings-open], n1-settings").forEach((el) => el.remove());
-}
+// Names that serve only this page send their links to neon1.tech
+if (base) document.querySelectorAll('.n1-bar a[href^="/"], .menu a[href^="/"], footer a[href^="/"]').forEach((a) => a.setAttribute("href", base + a.getAttribute("href")));
+// The settings dialog's own files are not served there, nor to a browser the dev sign-in turns away: no button that does nothing
+fetch("/shared/ui/settings.js", { method: "HEAD" }).catch(() => null).then((r) => {
+  if (!r?.ok) document.querySelectorAll("[data-n1-settings-open], n1-settings").forEach((el) => el.remove());
+});
 
 rain({ canvas: document.getElementById("rain") });
 
