@@ -1,6 +1,6 @@
 // src/app/public/js/amplify-consent.js - Visitor monitoring on public pages, and its notice and setting.
 // Nothing loads unless the page names the /amplify/v1 endpoint in its neon1-amplify meta tag. It's on by default,
-// except where the law asks first (the server says where), and off under Global Privacy Control or a saved "off".
+// except where the law asks first (the server says where), and off after a saved "off".
 // Typed text is never read: recordings mask every input, and events carry no field values.
 
 const meta = document.querySelector('meta[name="neon1-amplify"]');
@@ -9,12 +9,12 @@ if (meta?.content === "/amplify/v1") initialize();
 function initialize() {
   const choiceKey = "neon1.privacy";          // "off" | "on"; a storage key name. gitleaks:allow
   const seenKey = "neon1.privacy.seen";  // gitleaks:allow
+  const skipKey = "neon1.privacy.skip";  // parts unchecked, comma separated. gitleaks:allow
   const visitorKey = "neon1.visitor";
   const sessionKey = "neon1.visit";
   const seqKey = "neon1.visit.seq";
   // Never watched: marked content, Neo, and places that show back what someone typed or picked
   const hidden = "[data-private], .n1chat, #cdoneTo, .rb-name";
-  const signal = navigator.globalPrivacyControl === true;
   const read = (store, key) => { try { return store.getItem(key); } catch { return null; } };
   const write = (store, key, value) => { try { value === null ? store.removeItem(key) : store.setItem(key, value); } catch { /* private mode: asked again next time */ } };
   const id = (store, key) => {
@@ -22,6 +22,11 @@ function initialize() {
     if (!value) { value = crypto.randomUUID(); write(store, key, value); }
     return value;
   };
+
+  // The parts a visitor can uncheck. The last three ride on the first: without it nothing is sent
+  const parts = [["pages", "Pages and actions"], ["recording", "Session recordings"], ["details", "Device and location"], ["return", "Return visits"]];
+  const skipped = () => new Set((read(localStorage, skipKey) || "").split(",").filter(Boolean));
+  const has = (part) => !skipped().has(part);
 
   let askFirst = false;
   let active = false;
@@ -36,33 +41,32 @@ function initialize() {
   notice.hidden = true;
   notice.setAttribute("role", "region");
   notice.setAttribute("aria-label", "Monitoring notice");
-  const why = "For security, at a time when anyone can point AI at a website, neon1 monitors this site: your device, network, approximate location, pages, actions, and session recordings.";
+  const why = "neon1 reviews activity across its website and related services to protect users, maintain the security and integrity of our systems, and improve your experience.";
 
+  // Raise when the notice changes materially, so a closed bar shows again
+  const version = "3";
   function showNotice() {
-    if (signal || read(localStorage, seenKey) || read(localStorage, choiceKey)) return;
+    // #notice brings the bar back after it has been closed
+    if (location.hash !== "#notice" && read(localStorage, seenKey) === version) return;
     notice.innerHTML =
-      '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : ' Turn it off with “cookies: manage” at the foot of the page.') +
-      ' <a href="/knowledge/policies/privacy/">Privacy</a></p>' +
+      '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : '') +
+      ' <a href="/knowledge/policies/privacy/">Privacy Policy</a></p>' +
       (askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : '') +
       '<button type="button" class="amplify-x" data-x aria-label="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     notice.hidden = false;
     document.body.append(notice);
+    // The page keeps focused controls, and Neo's button, clear of the bar
+    // A frame later, so the page's own size watchers never see the change mid-pass
+    new ResizeObserver(() => requestAnimationFrame(() => document.documentElement.style.setProperty("--amplify-bar", notice.offsetHeight + "px"))).observe(notice);
     notice.querySelector("[data-x]").addEventListener("click", dismiss);
     notice.querySelector("[data-allow]")?.addEventListener("click", () => { choose("on"); dismiss(); });
-    // Where nothing is asked, the first scroll, however small, starts a slow fade
-    if (!askFirst) {
-      const fade = () => {
-        removeEventListener("scroll", fade);
-        notice.classList.add("is-fading");
-        notice.addEventListener("transitionend", dismiss, { once: true });
-        setTimeout(dismiss, 6000);
-      };
-      addEventListener("scroll", fade, { passive: true });
-    }
   }
   function dismiss() {
+    const held = notice.contains(document.activeElement);
     notice.hidden = true;
-    write(localStorage, seenKey, "1");
+    const main = held && document.querySelector("main");
+    if (main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
+    write(localStorage, seenKey, version);   // closed, which is not agreement
   }
 
   // ---- The one setting, opened from the footer's settings ----
@@ -70,17 +74,49 @@ function initialize() {
   dialog.className = "amplify-settings";
   dialog.dataset.amplifyUi = "";
   dialog.setAttribute("aria-labelledby", "amplify-settings-title");
+  const row = (part, label, locked) => '<label class="amplify-switch' + (locked ? ' is-locked' : '') + '"><span>' + label + '</span>' +
+    '<input type="checkbox"' + (locked ? ' checked disabled' : ' data-part="' + part + '"') + '></label>';
   dialog.innerHTML =
     '<h2 id="amplify-settings-title">Privacy</h2>' +
-    '<label class="amplify-switch"><span>Usage monitoring and session recording</span><input type="checkbox" role="switch" data-on></label>' +
-    '<p class="amplify-note">Security logging stays on. <a href="/knowledge/policies/privacy/">Privacy policy</a></p>' +
-    '<p class="amplify-status" role="status"></p>' +
+    '<fieldset><legend>Always on</legend>' + row("", "Security logs", true) + row("", "Settings you save here", true) + '</fieldset>' +
+    '<fieldset><legend>Your choices</legend>' + parts.map(([part, label]) => row(part, label)).join("") + '</fieldset>' +
+    '<p class="amplify-note"><a href="/knowledge/policies/privacy/">Privacy policy</a></p>' +
     '<div class="amplify-buttons"><button type="button" class="btn" data-close>Close</button></div>';
   document.body.append(dialog);
-  const toggle = dialog.querySelector("[data-on]");
-  toggle.addEventListener("change", () => { choose(toggle.checked ? "on" : "off"); dismiss(); });
+  const boxes = [...dialog.querySelectorAll("[data-part]")];
+  function show() {
+    const on = wanted();
+    for (const box of boxes) {
+      box.checked = on && has(box.dataset.part);
+      box.disabled = box.dataset.part !== "pages" && !on;
+    }
+  }
+  dialog.addEventListener("change", (event) => {
+    const { part } = event.target.dataset;
+    if (part === "pages") choose(event.target.checked ? "on" : "off");
+    else {
+      const skip = skipped();
+      event.target.checked ? skip.delete(part) : skip.add(part);
+      write(localStorage, skipKey, [...skip].join(",") || null);
+      if (part === "return" && !event.target.checked) write(localStorage, visitorKey, null);
+      // Starting again picks up the new set of parts
+      stop();
+      if (wanted()) start();
+    }
+    show();
+  });
   dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+  // The Privacy Policy's link to the settings, followed here or arrived at
+  const open = () => document.dispatchEvent(new CustomEvent("n1:settings-cookies"));
+  const linked = () => { if (location.hash === "#privacy-settings") open(); };
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest?.('a[href$="#privacy-settings"]')) return;
+    event.preventDefault();
+    open();
+  });
+  addEventListener("hashchange", linked);
+  setTimeout(linked);   // once the listener below is in place
   // A footer without the settings panel gets its own way in
   const policies = !document.querySelector("n1-settings") && document.querySelector("footer .policies");
   if (policies) {
@@ -93,16 +129,14 @@ function initialize() {
   }
 
   document.addEventListener("n1:settings-cookies", () => {
-    document.querySelector("n1-settings")?.close();
-    toggle.checked = wanted();
-    toggle.disabled = signal;
-    dialog.querySelector(".amplify-status").textContent = signal ? "Your browser's Global Privacy Control signal keeps monitoring off." : "";
+    document.querySelector("n1-settings")?.close?.();   // not built until first used
+    show();
     if (!dialog.open) dialog.showModal();
   });
 
   const wanted = () => {
     const choice = read(localStorage, choiceKey);
-    return !signal && choice !== "off" && (!askFirst || choice === "on");
+    return choice !== "off" && (!askFirst || choice === "on");
   };
   function choose(value) {
     write(localStorage, choiceKey, value);
@@ -111,7 +145,7 @@ function initialize() {
   }
 
   // ---- Sending ----
-  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }) });
+  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("details") && { details: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }) });
   const send = (path, body, leaving = false) => fetch("/amplify/v1/" + path, {
     method: "POST", credentials: "same-origin", cache: "no-store", keepalive: leaving,
     headers: { "content-type": "application/json" }, body: JSON.stringify(body),
@@ -123,7 +157,7 @@ function initialize() {
     const url = new URL(location.href);
     const campaign = [...url.searchParams].filter(([key]) => key.startsWith("utm_")).map(([key, value]) => key + "=" + value).join("&");
     return {
-      visitor: id(localStorage, visitorKey), language: navigator.language, languages: (navigator.languages || []).join(","),
+      language: navigator.language, languages: (navigator.languages || []).join(","),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, platform: navigator.userAgentData?.platform || navigator.platform,
       connection, referrer: short(document.referrer.split("?")[0], 300), campaign: short(campaign, 200),
       scheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
@@ -133,11 +167,17 @@ function initialize() {
     };
   }
 
+  // What goes with a visit's first batch: the parts left checked, and nothing else
+  const about = () => {
+    const visitor = has("return") ? id(localStorage, visitorKey) : undefined;
+    return has("details") ? { ...device(), visitor } : visitor && { visitor };
+  };
+
   let sentDevice = false;
   function flush(leaving = false) {
     while (queue.length) {
       const events = queue.splice(0, 40);
-      void send("visit", { ...base(), events, ...(!sentDevice && { device: device() }) }, leaving);
+      void send("visit", { ...base(), events, ...(!sentDevice && { device: about() }) }, leaving);
       sentDevice = true;
     }
   }
@@ -243,7 +283,7 @@ function initialize() {
     if (active) return;
     active = true;
     watch();
-    void record().catch(() => { /* events still arrive without a recording */ });
+    if (has("recording")) void record().catch(() => { /* events still arrive without a recording */ });
   }
   function stop() {
     active = false;
@@ -256,10 +296,9 @@ function initialize() {
   }
 
   // A choice made in another tab applies here too
-  addEventListener("storage", (event) => { if (event.key === choiceKey) wanted() ? start() : stop(); });
+  addEventListener("storage", (event) => { if (event.key === choiceKey || event.key === skipKey) { stop(); if (wanted()) start(); } });
 
   async function boot() {
-    if (signal) return;
     try {
       const response = await fetch("/amplify/v1/visit", { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) return;
