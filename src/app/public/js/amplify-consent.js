@@ -1,0 +1,348 @@
+// src/app/public/js/amplify-consent.js - Visitor monitoring on public pages, and its notice and setting.
+// Nothing loads unless the page names the /amplify/v1 endpoint in its neon1-amplify meta tag. It's on by default,
+// except where the law asks first (the server says where), and off after a saved "off".
+// Typed text is never read: recordings mask every input, and events carry no field values.
+
+const meta = document.querySelector('meta[name="neon1-amplify"]');
+if (meta?.content === "/amplify/v1") initialize();
+
+function initialize() {
+  const choiceKey = "neon1.privacy";          // "off" | "on"; a storage key name. gitleaks:allow
+  const seenKey = "neon1.privacy.seen";  // gitleaks:allow
+  const skipKey = "neon1.privacy.skip";  // parts unchecked, comma separated. gitleaks:allow
+  const visitorKey = "neon1.visitor";
+  const sessionKey = "neon1.visit";
+  const seqKey = "neon1.visit.seq";
+  // Never watched: marked content, Neo, and places that show back what someone typed or picked
+  const hidden = "[data-private], .n1chat, #cdoneTo, .rb-name";
+  const read = (store, key) => { try { return store.getItem(key); } catch { return null; } };
+  const write = (store, key, value) => { try { value === null ? store.removeItem(key) : store.setItem(key, value); } catch { /* private mode: asked again next time */ } };
+  const id = (store, key) => {
+    let value = read(store, key);
+    if (!value) { value = crypto.randomUUID(); write(store, key, value); }
+    return value;
+  };
+
+  // The parts a visitor can uncheck. The last three ride on the first: without it nothing is sent
+  const parts = [["pages", "Pages and actions"], ["recording", "Session recordings"], ["details", "Device and location"], ["return", "Return visits"]];
+  const skipped = () => new Set((read(localStorage, skipKey) || "").split(",").filter(Boolean));
+  const has = (part) => !skipped().has(part);
+
+  let askFirst = false;
+  let active = false;
+  let queue = [];
+  let timers = [];
+  let stops = [];
+
+  // ---- What's remembered ----
+  // The same answers live in a cookie the server sets, which Safari doesn't delete after a week away as it does
+  // what a script saves. Each side restores the other, and an "off" from either one wins
+  const kept = new URLSearchParams(document.cookie.match(/(?:^|; )neon1_privacy=([^;]*)/)?.[1] ?? "");
+  if (kept.get("c") === "off" || (kept.get("c") && !read(localStorage, choiceKey))) write(localStorage, choiceKey, kept.get("c"));
+  if (kept.get("k")) write(localStorage, skipKey, [...new Set([...skipped(), ...kept.get("k").split(".")])].join(","));
+  if (kept.get("s") && !read(localStorage, seenKey)) write(localStorage, seenKey, kept.get("s"));
+  function keep() {
+    const choice = read(localStorage, choiceKey), seen = read(localStorage, seenKey), skip = [...skipped()];
+    if (choice || seen || skip.length) void send("choice", { choice, skip, seen }, true);
+  }
+
+  // ---- Notice ----
+  const notice = document.createElement("div");
+  notice.className = "amplify-banner";
+  notice.dataset.amplifyUi = "";
+  notice.hidden = true;
+  notice.setAttribute("role", "region");
+  notice.setAttribute("aria-label", "Monitoring notice");
+  const why = "neon1 reviews activity across its website and related services to protect users, maintain the security and integrity of our systems, and improve your experience.";
+
+  // Raise when the notice changes materially, so a closed bar shows again
+  const version = "3";
+  const SIX_MONTHS = 182 * 24 * 60 * 60 * 1000;
+  // Closed stays closed for six months, stored as the version and when; a settings choice is kept apart and never resets
+  const closedLately = () => {
+    const [at, when] = (read(localStorage, seenKey) || "").split(":");
+    if (at !== version) return false;
+    if (!when) write(localStorage, seenKey, version + ":" + Date.now());
+    return !when || Date.now() - Number(when) < SIX_MONTHS;
+  };
+  function showNotice() {
+    // #notice brings the bar back after it has been closed
+    if (location.hash !== "#notice" && closedLately()) return;
+    notice.innerHTML =
+      '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : '') +
+      ' <a href="/knowledge/policies/privacy/">Privacy Policy</a></p>' +
+      (askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : '') +
+      '<button type="button" class="amplify-x" data-x aria-label="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    notice.hidden = false;
+    document.body.append(notice);
+    // The page keeps focused controls, and Neo's button, clear of the bar
+    // A frame later, so the page's own size watchers never see the change mid-pass
+    sizes = new ResizeObserver(() => requestAnimationFrame(() => closing || room(notice.offsetHeight)));
+    sizes.observe(notice);
+    notice.querySelector("[data-x]").addEventListener("click", dismiss);
+    notice.querySelector("[data-allow]")?.addEventListener("click", () => { choose("on"); dismiss(); });
+  }
+  let sizes, closing = false;
+  const room = (height) => document.documentElement.style.setProperty("--amplify-bar", height + "px");
+  // Closes at the press, then fades for the site's short transition while the room it held settles. The bar keeps
+  // catching clicks until it's gone, so a second press never lands on what's under it
+  function dismiss() {
+    if (closing || notice.hidden) return;
+    closing = true;
+    write(localStorage, seenKey, version + ":" + Date.now());   // closed, which is not agreement
+    keep();
+    const held = notice.contains(document.activeElement);
+    const main = held && document.querySelector("main");
+    if (main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
+    sizes?.disconnect();
+    const gone = () => { notice.hidden = true; notice.classList.remove("is-closing"); document.documentElement.classList.remove("amplify-closing"); closing = false; };
+    document.documentElement.classList.add("amplify-closing");
+    notice.classList.add("is-closing");
+    room(0);
+    // No animations to wait for where motion is off
+    Promise.allSettled(notice.getAnimations().map((animation) => animation.finished)).then(gone);
+  }
+
+  // ---- The one setting, opened from the footer's settings ----
+  const dialog = document.createElement("dialog");
+  dialog.className = "amplify-settings";
+  dialog.dataset.amplifyUi = "";
+  dialog.setAttribute("aria-labelledby", "amplify-settings-title");
+  const row = (part, label, locked) => '<label class="amplify-switch' + (locked ? ' is-locked' : '') + '"><span>' + label + '</span>' +
+    '<input type="checkbox"' + (locked ? ' checked disabled' : ' data-part="' + part + '"') + '></label>';
+  dialog.innerHTML =
+    '<h2 id="amplify-settings-title">Privacy</h2>' +
+    '<fieldset><legend>Always on</legend>' + row("", "Security logs", true) + row("", "Settings you save here", true) + '</fieldset>' +
+    '<fieldset><legend>Your choices</legend>' + parts.map(([part, label]) => row(part, label)).join("") + '</fieldset>' +
+    '<p class="amplify-note"><a href="/knowledge/policies/privacy/">Privacy policy</a></p>' +
+    '<div class="amplify-buttons"><button type="button" class="btn" data-close>Close</button></div>';
+  document.body.append(dialog);
+  const boxes = [...dialog.querySelectorAll("[data-part]")];
+  function show() {
+    const on = wanted();
+    for (const box of boxes) {
+      box.checked = on && has(box.dataset.part);
+      box.disabled = box.dataset.part !== "pages" && !on;
+    }
+  }
+  dialog.addEventListener("change", (event) => {
+    const { part } = event.target.dataset;
+    if (part === "pages") choose(event.target.checked ? "on" : "off");
+    else {
+      const skip = skipped();
+      event.target.checked ? skip.delete(part) : skip.add(part);
+      write(localStorage, skipKey, [...skip].join(",") || null);
+      if (part === "return" && !event.target.checked) write(localStorage, visitorKey, null);
+      keep();
+      // Starting again picks up the new set of parts
+      stop();
+      if (wanted()) start();
+    }
+    show();
+  });
+  dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+  // The Privacy Policy's link to the settings, followed here or arrived at
+  const open = () => document.dispatchEvent(new CustomEvent("n1:settings-cookies"));
+  const linked = () => { if (location.hash === "#privacy-settings") open(); };
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest?.('a[href$="#privacy-settings"]')) return;
+    event.preventDefault();
+    open();
+  });
+  addEventListener("hashchange", linked);
+  setTimeout(linked);   // once the listener below is in place
+  // A footer without the settings panel gets its own way in
+  const policies = !document.querySelector("n1-settings") && document.querySelector("footer .policies");
+  if (policies) {
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "amplify-manage";
+    open.textContent = "cookies: manage";
+    open.addEventListener("click", () => document.dispatchEvent(new CustomEvent("n1:settings-cookies")));
+    policies.prepend(open, Object.assign(document.createElement("span"), { className: "sep", textContent: "\\", ariaHidden: "true" }));
+  }
+
+  document.addEventListener("n1:settings-cookies", () => {
+    document.querySelector("n1-settings")?.close?.();   // not built until first used
+    show();
+    if (!dialog.open) dialog.showModal();
+  });
+
+  const wanted = () => {
+    const choice = read(localStorage, choiceKey);
+    return choice !== "off" && (!askFirst || choice === "on");
+  };
+  function choose(value) {
+    write(localStorage, choiceKey, value);
+    keep();
+    if (value === "off") write(localStorage, visitorKey, null);
+    wanted() ? start() : stop();
+  }
+
+  // ---- Sending ----
+  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("details") && { details: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }) });
+  const send = (path, body, leaving = false) => fetch("/amplify/v1/" + path, {
+    method: "POST", credentials: "same-origin", cache: "no-store", keepalive: leaving,
+    headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+  }).catch(() => { /* a lost batch is only a gap in the record */ });
+
+  const short = (value, maximum = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, maximum);
+  function device() {
+    const connection = navigator.connection?.effectiveType;
+    const url = new URL(location.href);
+    const campaign = [...url.searchParams].filter(([key]) => key.startsWith("utm_")).map(([key, value]) => key + "=" + value).join("&");
+    return {
+      language: navigator.language, languages: (navigator.languages || []).join(","),
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, platform: navigator.userAgentData?.platform || navigator.platform,
+      connection, referrer: short(document.referrer.split("?")[0], 300), campaign: short(campaign, 200),
+      scheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+      look: [document.documentElement.dataset.theme, document.documentElement.dataset.effects].filter(Boolean).join(" ").slice(0, 30),
+      width: innerWidth, height: innerHeight, screenWidth: screen.width, screenHeight: screen.height, ratio: devicePixelRatio,
+      cores: navigator.hardwareConcurrency, memory: navigator.deviceMemory, touch: navigator.maxTouchPoints,
+    };
+  }
+
+  // What goes with a visit's first batch: the parts left checked, and nothing else
+  const about = () => {
+    const visitor = has("return") ? id(localStorage, visitorKey) : undefined;
+    return has("details") ? { ...device(), visitor } : visitor && { visitor };
+  };
+
+  let sentDevice = false;
+  function flush(leaving = false) {
+    while (queue.length) {
+      const events = queue.splice(0, 40);
+      void send("visit", { ...base(), events, ...(!sentDevice && { device: about() }) }, leaving);
+      sentDevice = true;
+    }
+  }
+  function emit(type, details = {}) {
+    if (!active) return;
+    queue.push({ type, at: Date.now(), path: location.pathname, ...details });
+    if (queue.length >= 40) flush();
+  }
+
+  // ---- What's watched ----
+  function watch() {
+    const listen = (target, name, fn, options) => {
+      target.addEventListener(name, fn, options);
+      stops.push(() => target.removeEventListener(name, fn, options));
+    };
+    let shownAt = Date.now();
+    let depth = 0;
+    let mark = 0;
+    emit("view", { title: short(document.title, 160) });
+    listen(window, "scroll", () => {
+      const range = document.documentElement.scrollHeight - innerHeight;
+      if (range > 0) depth = Math.max(depth, Math.min(100, Math.round(scrollY / range * 100)));
+      while (depth >= mark + 25) { mark += 25; emit("scroll", { depth: mark }); }
+    }, { passive: true });
+    listen(document, "click", (event) => {
+      const target = event.target.closest?.("a, button, summary, [role=button], [role=tab], input[type=submit], label") || event.target;
+      if (target.closest?.("[data-amplify-ui], " + hidden)) return;
+      // A control's own name, never what a field holds
+      const label = target.matches?.("input, textarea, select, [contenteditable]") ? target.name || target.type
+        : target.getAttribute?.("aria-label") || (target.matches?.("a, button, summary, label, [role]") ? target.textContent : target.tagName?.toLowerCase());
+      let href = target.getAttribute?.("href") || undefined;
+      if (href) href = short(href.split("?")[0], 300);
+      emit("click", { label: short(label), href, x: Math.round(event.pageX), y: Math.round(event.pageY) });
+    }, true);
+    listen(document, "submit", (event) => emit("submit", { form: short(event.target.getAttribute("name") || event.target.id || event.target.getAttribute("aria-label"), 80) }), true);
+    listen(document, "copy", () => emit("copy", { length: String(getSelection() ?? "").length }));
+    listen(window, "error", (event) => emit("error", { message: short(event.message, 200) }));
+    listen(window, "load", performanceEvent, { once: true });
+    if (document.readyState === "complete") performanceEvent();
+    listen(document, "visibilitychange", () => {
+      if (document.visibilityState === "visible") { shownAt = Date.now(); return; }
+      emit("leave", { seconds: Math.round((Date.now() - shownAt) / 1000), depth });
+      flush(true);
+    });
+    listen(window, "pagehide", () => flush(true));
+    timers.push(setInterval(flush, 5000));
+    setTimeout(flush, 1000);
+  }
+  function performanceEvent() {
+    setTimeout(() => {
+      const nav = performance.getEntriesByType("navigation")[0];
+      if (nav) emit("perf", { ttfb: Math.round(nav.responseStart), load: Math.round(nav.loadEventEnd) });
+    }, 0);
+  }
+
+  // ---- Session recording ----
+  async function record() {
+    // A filled form shows what was typed in its pages, so forms are never recorded
+    if (typeof CompressionStream !== "function" || location.pathname.startsWith("/knowledge/forms/")) return;
+    const { record: rrweb } = await import("/js/vendor/rrweb-record-2.4.2.min.js");
+    if (!active) return;
+    let events = [];
+    let size = 0;
+    let chain = Promise.resolve();
+    const ship = () => {
+      if (!events.length || !active) return;
+      const batch = events;
+      events = [];
+      size = 0;
+      const seq = Number(read(sessionStorage, seqKey) || 0);
+      write(sessionStorage, seqKey, String(seq + 1));
+      chain = chain.then(async () => {
+        const stream = new Response(JSON.stringify(batch)).body.pipeThrough(new CompressionStream("gzip"));
+        const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+        let text = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        const data = btoa(text);
+        if (data.length < 250_000) await send("replay", { ...base(), seq, data }, data.length < 50_000 && document.visibilityState === "hidden");
+      }).catch(() => { /* a lost chunk is only a gap in the recording */ });
+    };
+    const stopRecording = rrweb({
+      emit(event) {
+        events.push(event);
+        size += JSON.stringify(event).length;
+        if (size > 200_000) ship();
+      },
+      maskAllInputs: true,
+      blockSelector: hidden + ", canvas, video",
+      slimDOMOptions: "all",
+      inlineStylesheet: false,
+      sampling: { mousemove: 100, scroll: 200, input: "last" },
+    });
+    const timer = setInterval(ship, 8000);
+    const away = () => { if (document.visibilityState === "hidden") ship(); };
+    document.addEventListener("visibilitychange", away);
+    addEventListener("pagehide", ship);
+    setTimeout(ship, 1500);
+    stops.push(() => { stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", away); removeEventListener("pagehide", ship); });
+  }
+
+  // ---- On and off ----
+  function start() {
+    if (active) return;
+    active = true;
+    watch();
+    if (has("recording")) void record().catch(() => { /* events still arrive without a recording */ });
+  }
+  function stop() {
+    active = false;
+    queue = [];
+    sentDevice = false;
+    timers.forEach(clearInterval);
+    timers = [];
+    stops.forEach((end) => end());
+    stops = [];
+  }
+
+  // A choice made in another tab applies here too
+  addEventListener("storage", (event) => { if (event.key === choiceKey || event.key === skipKey) { stop(); if (wanted()) start(); } });
+
+  async function boot() {
+    try {
+      const response = await fetch("/amplify/v1/visit", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) return;
+      askFirst = (await response.json()).askFirst === true;
+    } catch { return; }
+    keep();   // each visit puts the cookie's end date off again
+    if (wanted()) start();
+    showNotice();
+  }
+  void boot();
+}
