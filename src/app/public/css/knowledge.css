@@ -166,6 +166,8 @@ body.kc { background: var(--page); }
 .kc-short a { color: var(--brand); }
 .kc-short h2::before { content: none; }
 .kc-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-bottom: var(--sp-5); border-bottom: 1px solid var(--line); }
+/* A narrow screen shares each row between its buttons, so none is left short at the end */
+@media (max-width: 560px) { .kc-actions .btn { flex: 1 1 auto; justify-content: center; } }
 .kc-actions .btn { min-height: 44px; font: 600 var(--fs-ui) var(--sans); text-decoration: none; }
 .kc-actions .btn-outline { background: var(--surface); color: var(--brand); border-color: rgb(var(--brand-rgb) / .35); }
 .kc-actions .btn-outline:hover { border-color: var(--brand); background: var(--surface); }
@@ -316,7 +318,9 @@ body.kc { background: var(--page); }
 .kc-next ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .kc-next .kc-pair a { border-color: rgb(var(--brand-rgb) / .35); background: rgb(var(--brand-rgb) / .035); }
 
-.kc-colophon { margin: var(--sp-6) 0 0; font-size: var(--fs-sm); color: var(--muted); }
+/* A pasted address breaks anywhere rather than widening a narrow page */
+.kc-doc p a { overflow-wrap: anywhere; }
+.kc-colophon { margin: var(--sp-6) 0 0; font-size: var(--fs-sm); color: var(--muted); overflow-wrap: anywhere; }
 
 /* Share: one quiet row after the post, a small label over at most four buttons drawn like the Knowledge
    Center's actions (.kc-actions .btn-outline), so the row fits one line on a phone */

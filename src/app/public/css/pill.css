@@ -10,6 +10,10 @@
   position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + var(--chrome-h, 64px) + var(--pill-gap)); left: 0; right: 0;
   display: flex; justify-content: flex-end; pointer-events: none; }
 .pill-slot[data-side="left"] { justify-content: flex-start; }
+/* The pill belongs to the first screen: it fades as soon as the page scrolls, so it never slides under the bar */
+.pill-slot { transition: opacity var(--t-base) var(--ease), visibility var(--t-base); }
+:root:not(.at-top) .pill-slot { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .pill-slot { transition: none; } }
 .pill-slot[hidden] { display: none; }
 /* Matrix in dark mode: the glowing wordmark is the light. JS sets --sx/--sy (away from it), --hx/--hy (the same, turned back for the tilt) and --gk (how strong it reaches) */
 :root[data-effects="matrix"] .pill-slot { --glint: light-dark(rgb(255 255 255 / .55), rgb(108 255 168 / calc(.5 + .45 * var(--gk, 1)))); --halo: light-dark(transparent, rgb(108 255 168 / calc(.2 + .35 * var(--gk, 1))));

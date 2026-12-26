@@ -14,7 +14,7 @@ AWS_REGION   ?= us-east-1
 PORT         ?= 8000
 # About 430 KB of it is the form and template editor (js/vendor/tiptap), fetched only by form and template pages
 # 69 KB is the session recorder (js/vendor/rrweb-record), fetched only when monitoring runs
-BUDGET_KB    ?= 10880
+BUDGET_KB    ?= 10944
 # The key value store whose "release" key names the live release folder (neon1-aws-core site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes
@@ -97,9 +97,11 @@ logic: ## Check the white rabbit's scene lifetime, and that the links check fail
 # The bar and footer markup lives once, in index.html; other pages get copies
 frame: ## Copy the shared bar and footer blocks from index.html into the other pages
 	@python3 scripts/frame.py sync $(SITE_DIR)
+	@node scripts/not-found.mjs sync $(SITE_DIR)
 
 frame-check: ## Fail if any page's bar or footer differs from index.html
 	@python3 scripts/frame.py check $(SITE_DIR)
+	@node scripts/not-found.mjs check $(SITE_DIR)
 
 # Everything the corpus writes into the site, in one step. The Knowledge Center and blog folders are built here,
 # never committed, so a fresh checkout runs this before make serve or make check

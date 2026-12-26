@@ -72,6 +72,7 @@
 @media (prefers-reduced-motion: reduce) { .n1chat-end::after { transition: none; } }
 
 /* Suggested questions: small outlined buttons that wrap */
+.n1chat-last { white-space: nowrap; }
 .n1chat-chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
 .n1chat-chips[hidden] { display: none; }
 .n1chat-chip { font: var(--fs-xs) var(--sans); color: var(--accent); background: transparent; border: 1px solid var(--line);

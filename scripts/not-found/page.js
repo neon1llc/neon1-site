@@ -1,0 +1,29 @@
+import { rain } from "/shared/rain.js";
+
+// The edge sends a sentence and four links; this adds the site's bar, menu, and footer around them
+const main = document.querySelector("main");
+main.className = "nf";
+main.id = "main";
+const [home] = main.querySelectorAll("a");
+// Names that serve only this page send neon1.tech addresses, so every link here does too
+const base = home.getAttribute("href").startsWith("https://") ? "https://neon1.tech" : "";
+const row = document.createElement("nav");
+row.className = "nf-go";
+row.setAttribute("aria-label", "Where to go");
+row.append(...main.querySelectorAll("a"));
+main.append(row);
+
+document.body.className = "kc";
+const box = document.createElement("div");
+box.className = "top awake nf-page";
+main.before(box);
+box.append(main);
+box.insertAdjacentHTML("beforebegin", CHROME);
+box.insertAdjacentHTML("beforeend", FOOTER);
+if (base) {
+  document.querySelectorAll('.n1-bar a[href^="/"], .menu a[href^="/"], footer a[href^="/"]').forEach((a) => a.setAttribute("href", base + a.getAttribute("href")));
+  // The settings dialog's own files are not served here
+  document.querySelectorAll("[data-n1-settings-open], n1-settings").forEach((el) => el.remove());
+}
+
+rain({ canvas: document.getElementById("rain") });

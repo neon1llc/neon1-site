@@ -152,6 +152,8 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 /* Case study cards: two equal columns where all four fit, and a sideways row on a phone (below) */
 .rail-wrap { position: relative; }
 .cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
+/* A last card alone on its row sits centered, as the services grid's does */
+@media (min-width: 641px) { .cases > .case:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - var(--sp-5) / 2); } }
 
 /* Card face, by flex order: the label and open arrow, the figure, the title, role, and the need and the work. The markup keeps the
    title and role first, so a reader without the figure meets them in that order */

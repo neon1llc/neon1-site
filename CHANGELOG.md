@@ -6,6 +6,11 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 [Every change in this release](https://github.com/neon1llc/neon1-site/blob/v0.90.0/docs/releases/v0.90.0.md).
 
+### Fixed
+- The not-found page has the site's bar and footer and follows your look, with its buttons on their own row.
+- The pill and the rain buttons leave as soon as the first screen scrolls.
+- A lone case card sits centered, button rows fill a phone's width, pasted addresses wrap, and Neo's last full stop stays with its link.
+
 ### Added
 - Neo's chat can run an invisible bot check (Cloudflare Turnstile), loaded only when Neo is opened and only while the check is on.
 - Settings, a gear in the footer: theme (Sentinel, Matrix, Harbor, Ember, Dusk, or Ink), light, dark or system, size, motion, and cookies. One choice applies on every neon1 site and portal.

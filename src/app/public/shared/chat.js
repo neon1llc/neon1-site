@@ -290,6 +290,9 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   note.append(el("a", "n1chat-plain", "Privacy", { href: "/1NEON/privacy", target: "_blank", rel: "noopener" }));
 
   // A person is always one click away, whatever Neo says
+  // The last link keeps its full stop, so the stop never starts a line of its own
+  const last = el("span", "n1chat-last");
+  last.append(el("a", "n1chat-plain n1chat-ext", "call", { href: PHONE }), ".");
   const human = el("p", "n1chat-human");
   human.append(
     "Reach a person: ",
@@ -300,8 +303,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     ", ",
     el("a", "n1chat-plain n1chat-ext", "email", { href: EMAIL, target: "_blank", rel: "noopener" }),
     ", or ",
-    el("a", "n1chat-plain n1chat-ext", "call", { href: PHONE }),
-    ".",
+    last,
   );
 
   // Bottom right: "report bug \\ feedback", each a form page in a new tab, so a bug seen or a thought had while talking to Neo is one
