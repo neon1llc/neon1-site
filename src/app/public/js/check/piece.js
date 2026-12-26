@@ -35,7 +35,7 @@ export function askPiece({ gap, pieces, at }) {
   const dialog = document.createElement("dialog");
   dialog.className = "n1v";
   dialog.setAttribute("aria-label", "Quick check");
-  dialog.innerHTML = `<header><span>Quick check</span><button type="button" class="n1close">Close</button></header><p>Put the right piece in the gap.</p><span class="n1sr" id="n1v-how">The gap has: ${describe(gap)}. Choose the matching piece and press Enter.</span><div class="n1stage"></div>`;
+  dialog.innerHTML = `<header><span>Quick check</span><button type="button" class="n1close">Close</button></header><p>Put the right piece in the gap.</p><span class="n1sr" id="n1v-how">The gap has: ${describe(gap)}. Choose the matching piece and press Enter.</span><p class="n1sr" role="status"></p><div class="n1stage"></div>`;
   document.body.append(dialog);
   dialog.showModal();
   const stage = dialog.querySelector(".n1stage"), w = stage.clientWidth;
@@ -54,6 +54,7 @@ export function askPiece({ gap, pieces, at }) {
     const gx = 10 + (at[0] / 100) * (w - 116), gy = 8 + (at[1] / 100) * 70;
     const hole = add(gx, gy, `Gap: ${describe(gap)}`);
     paint(hole, gap, true);
+    const said = dialog.querySelector('[role="status"]');
     hole.onclick = () => selected !== undefined && done(selected);
     pieces.forEach((code, i) => {
       const home = [((w - 2) * (i + .5)) / 3 - 48, 176];
@@ -61,7 +62,14 @@ export function askPiece({ gap, pieces, at }) {
       b.setAttribute("aria-describedby", "n1v-how");
       paint(b, code);
       const back = () => { b.style.left = `${home[0]}px`; b.style.top = `${home[1]}px`; };
-      const select = () => { stage.querySelectorAll(".n1sel").forEach((x) => x.classList.remove("n1sel")); b.classList.add("n1sel"); selected = i; };
+      const select = () => {
+        stage.querySelectorAll("[aria-pressed]").forEach((x) => { x.classList.remove("n1sel"); x.setAttribute("aria-pressed", "false"); });
+        b.classList.add("n1sel"); b.setAttribute("aria-pressed", "true"); selected = i;
+        said.textContent = `Piece ${i + 1} chosen. Now choose the gap.`;
+      };
+      b.setAttribute("aria-pressed", "false");
+      // A screen reader activates with a click and no pointer: choose the piece, then the gap
+      b.onclick = select;
       let drag;
       b.onpointerdown = (e) => { drag = { x: e.clientX - b.offsetLeft, y: e.clientY - b.offsetTop, sx: e.clientX, sy: e.clientY }; b.setPointerCapture(e.pointerId); select(); };
       b.onpointermove = (e) => { if (drag) { b.style.left = `${e.clientX - drag.x}px`; b.style.top = `${e.clientY - drag.y}px`; } };

@@ -88,7 +88,7 @@ const html = page_(frame, {
   current: "",
   generator: "scripts/feedback.mjs. Edit it, then run make feedback",
   head: `\n  <meta name="robots" content="noindex" />`,
-  styles: ["/css/knowledge.css", "/css/report-bug.css"],
+  styles: ["/css/knowledge.css", "/css/report-bug.css", "/css/check.css"],
   scripts: ["/js/feedback.js"],
 })
 

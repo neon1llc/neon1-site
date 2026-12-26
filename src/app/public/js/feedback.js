@@ -6,13 +6,13 @@
 // email link shows instead. It is the report page's sibling (js/report-bug.js), without screenshots.
 
 import { swap, watchDirection } from "/shared/motion.js";
-import { startGate } from "/js/form-gate.js";
+import { gatedForm } from "/js/form-gate.js";
 import { prefillWhere } from "/js/where-from.js";
 
 const form = document.getElementById("rb-form");
 if (form) {
-  // The bot gate's challenge is asked for now and solved while the form is filled (js/form-gate.js)
-  const gate = startGate("feedback");
+  // The bot gate's challenge is solved while the form is filled (js/form-gate.js)
+  const gate = gatedForm(document.getElementById("rb-form"), "feedback");
   const status = document.getElementById("rb-status");
   const done = document.getElementById("rb-done");
   const submit = form.querySelector('[type="submit"]');
@@ -107,22 +107,26 @@ if (form) {
     const f = form.elements;
     let answer;
     try {
-      const gateAnswer = await gate.take();
-      const sending = post("/1NEON/api/feedback", {
-        headers: { "content-type": "application/json", "x-1neon": "1" },
-        body: JSON.stringify({
-          kind: f.kind.value,
-          where: f.where.value,
-          what: f.what.value,
-          ...(f.email.value.trim() ? { email: f.email.value.trim() } : {}),
-          page: referrer, theme, browser, viewport: viewport(),
-          website: f.website.value,
-          ...(gateAnswer ? { gate: gateAnswer } : {}),
-        }),
-      }, WAIT);
-      // The values are read; the fields are held while they are on their way
+      // Read once, then held: a puzzle may open before anything leaves
+      const data = {
+        kind: f.kind.value,
+        where: f.where.value,
+        what: f.what.value,
+        ...(f.email.value.trim() ? { email: f.email.value.trim() } : {}),
+        page: referrer, theme, browser, viewport: viewport(),
+        website: f.website.value,
+      };
       hold(true);
-      const r = await sending;
+      const r = await gate.send((extra) => post("/1NEON/api/feedback", {
+        headers: { "content-type": "application/json", "x-1neon": "1" },
+        body: JSON.stringify({ ...data, ...extra }),
+      }, WAIT));
+      // Closing the puzzle sends nothing, and the words stay
+      if (!r) {
+        hold(false);
+        status.textContent = "";
+        return;
+      }
       if (!r.ok) {
         hold(false);
         const j = await r.json().catch(() => ({}));
