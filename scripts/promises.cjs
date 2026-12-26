@@ -27,7 +27,7 @@ const server = http.createServer((req, res) => {
 });
 
 // A page whose collector answers `policy`, with everything it sends kept
-async function visit(browser, policy, stored = {}) {
+async function visit(browser, policy, stored = {}, at = "/") {
   const origin = `http://127.0.0.1:${server.address().port}`;
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const sent = [];
@@ -40,7 +40,7 @@ async function visit(browser, policy, stored = {}) {
   });
   await context.addInitScript((items) => { for (const [key, value] of Object.entries(items)) if (!sessionStorage.getItem("set")) localStorage.setItem(key, value); sessionStorage.setItem("set", "1"); }, stored);
   const page = await context.newPage();
-  await page.goto(origin + "/", { waitUntil: "load" });
+  await page.goto(origin + at, { waitUntil: "load" });
   await page.waitForTimeout(2500);
   return { page, context, sent };
 }
@@ -87,6 +87,28 @@ const checks = {
     await flush(page);
     expect(sent.some((s) => s.path === "replay"), "nothing was recorded to check");
     expect(!words(sent).includes(TYPED) && !words(sent).includes(TYPED.slice(0, 8)), "typed text left the page");
+    // Writable documents and forms, typed in and then reopened in a new tab with the saved draft put back
+    for (const at of ["/knowledge/templates/business-associate-agreement/", "/knowledge/forms/intake/"]) {
+      if (!fs.existsSync(path.join(SITE, at, "index.html"))) { console.log(`   (no ${at} in this build)`); continue; }
+      const sheet = await visit(browser, { askFirst: false, askRecord: false }, {}, at);
+      const fields = sheet.page.locator('.kc-sheet :is([contenteditable]:not([contenteditable="false"]), textarea, input:not([type=checkbox]))');
+      let filled = 0;
+      for (const field of (await fields.all()).slice(0, 12)) {
+        await field.click({ timeout: 800 }).then(() => sheet.page.keyboard.type(TYPED), () => {}).then(() => filled++);
+      }
+      expect(filled, `no field to type in at ${at}`);
+      await sheet.page.waitForTimeout(1500);
+      const again = await sheet.context.newPage();
+      await again.goto(sheet.page.url(), { waitUntil: "load" });
+      await again.waitForTimeout(3000);
+      expect((await again.content()).includes(TYPED), `the draft didn't come back at ${at}, so nothing was checked`);
+      await again.mouse.wheel(0, 600);
+      for (const link of (await again.locator(".kc-toc a").all()).slice(0, 4)) await link.click({ timeout: 800 }).catch(() => {});
+      await flush(sheet.page);
+      await flush(again);
+      expect(!sheet.sent.some((s) => s.path === "replay"), `${at} was recorded`);
+      expect(!words(sheet.sent).includes(TYPED.slice(0, 8)), `typed text left ${at}`);
+    }
   },
   "opted-out-visits-never-linked": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, { "neon1.privacy.skip": "return" });

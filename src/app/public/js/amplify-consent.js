@@ -36,7 +36,10 @@ function initialize() {
   // Set once a visitor types anywhere, or arrives on an address that carries a search. Kept for the tab's visit
   let typed = false;
   let halt = null;
-  const hasTyped = () => typed || read(sessionStorage, typedKey) === "1" || new URLSearchParams(location.search).has("q");
+  // A page you can write in puts a saved draft back into its text, headings, and contents list, so it counts as typed
+  // from the start: never recorded, and its events carry no words from the page
+  const writable = () => !!document.querySelector('.kc-sheet.fillable, [contenteditable]:not([contenteditable="false"])');
+  const hasTyped = () => typed || writable() || read(sessionStorage, typedKey) === "1" || new URLSearchParams(location.search).has("q");
   const writes = (el) => el?.isContentEditable || el?.tagName === "TEXTAREA" || (el?.tagName === "INPUT" && !/^(button|checkbox|color|image|radio|range|reset|submit)$/.test(el.type));
   // Caught on the window before the page reacts, so nothing that shows the words is recorded
   for (const name of ["beforeinput", "compositionstart", "paste", "drop", "input"]) {
@@ -522,8 +525,7 @@ function initialize() {
 
   // ---- Session recording ----
   async function record() {
-    // A filled form shows what was typed in its pages, so forms are never recorded
-    if (typeof CompressionStream !== "function" || location.pathname.startsWith("/knowledge/forms/") || hasTyped()) return;
+    if (typeof CompressionStream !== "function" || hasTyped()) return;
     const { record: rrweb } = await import("/js/vendor/rrweb-record-2.4.2.min.js");
     if (!active || hasTyped()) return;
     let events = [];
