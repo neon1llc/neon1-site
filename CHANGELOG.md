@@ -6,6 +6,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0.
 
 ### Fixed
 - Session recordings stop at the first thing you type, and leave out searches and editable areas.
+- Searches in the Knowledge Center no longer travel to the server logs in the page address.
 
 ## v0.90.0
 
