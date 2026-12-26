@@ -33,17 +33,9 @@ if (base) {
 
 rain({ canvas: document.getElementById("rain") });
 
-// src/app/public/js/theme.js - Theme (sentinel, matrix, harbor, ember, dusk, or ink), light/dark/system, size and motion from one record across the site.
-// A blocking head script sets the look before paint: the pair, its mode, and the effects layer (the page's CSS reads those and the role tokens).
-
 (() => {
   const root = document.documentElement;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-
-  // ---- The one preference record (the same as @neon1llc/ui prefs.js, which the settings dialog writes through) ----
-  // theme (sentinel, matrix, harbor, ember, dusk, or ink), mode (light, dark, system), size, motion. Read in this order: this product's own record
-  // ("use here only"), the shared n1_look cookie, its localStorage mirror, then the older neon1.style and neon1.mode keys.
-  // The older keys are still written, so a page not yet moved follows. System mode is opt-in; the default is light
   const KEY_PREFS = "neon1.prefs";
   const OWN = KEY_PREFS + ".site";
   const THEMES = ["sentinel", "matrix", "harbor", "ember", "dusk", "ink"];
@@ -52,9 +44,8 @@ rain({ canvas: document.getElementById("rain") });
   const memory = new Map();
   const read = (key) => { if (memory.has(key)) return memory.get(key); try { return localStorage.getItem(key); } catch { return null; } };
   const write = (key, value) => { try { localStorage.setItem(key, value); memory.delete(key); return true; } catch { memory.set(key, value); return false; } };
-  const unset = (key) => { memory.delete(key); try { localStorage.removeItem(key); } catch { /* storage off */ } };
+  const unset = (key) => { memory.delete(key); try { localStorage.removeItem(key); } catch {  } };
   const dark = (look) => ["plugged", "desert-of-the-real", "matrix", "lamp"].includes(look);
-  // Sizes: controls 50 to 150 and content 50 to 200, steps of 10 (the cookie writes a whole percent as 3 digits; an older half step is 4 digits in tenths and snaps)
   const snapTo = (lo, hi) => (v) => { const n = Number(v); if (v === undefined || v === null || v === "" || !Number.isFinite(n)) return 100; return lo + Math.round((Math.min(hi, Math.max(lo, n)) - lo) / 10) * 10; };
   const snap = snapTo(50, 150), snapContent = snapTo(50, 200);
   const scaleCode = (n) => (Number.isInteger(n) ? String(n).padStart(3, "0") : String(Math.round(n * 10)).padStart(4, "0"));
@@ -85,7 +76,6 @@ rain({ canvas: document.getElementById("rain") });
   const mode = () => { const m = rec().mode; return m === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : m; };
   const lookFor = (family, mode) => family === "sentinel" ? (mode === "dark" ? "desert-of-the-real" : "providence") : (mode === "dark" ? "plugged" : "awake");
   const wantedLook = () => lookFor(style(), mode());
-  // A change from a switch in this page: with an own record it goes there, else to the shared record (cookie, mirror, older keys)
   function save(patch) {
     const next = clean({ ...rec(), ...patch });
     if (read(OWN) !== null) { write(OWN, JSON.stringify(next)); return; }
@@ -97,13 +87,10 @@ rain({ canvas: document.getElementById("rain") });
     write("neon1.mode", mode());
     write("neon1.theme.shared", "1");
   }
-  // The theme's palette, size and motion on the root, before first paint; the structure and light or dark follow below
-  // On paper: the light side of the theme and no effects, whatever is chosen
   let paper = false;
   function extras() {
     const r = rec(), pair = r.theme;
     if (pair) { root.setAttribute("data-pair", pair); root.setAttribute("data-pair-mode", paper ? "light" : mode()); } else { root.removeAttribute("data-pair"); root.removeAttribute("data-pair-mode"); }
-    // The marks the stylesheets read in place of a theme's name: the quiet accent blend (harbor, ember, dusk, ink) and the effects layer (matrix)
     if (PAIRS.includes(r.theme)) root.dataset.rule = "blend"; else delete root.dataset.rule;
     if (r.theme === "matrix" && !paper) root.dataset.effects = "matrix"; else delete root.dataset.effects;
     if (root.style && root.style.setProperty) root.style.setProperty("--ctl-user", String(r.scale / 100));
@@ -112,13 +99,8 @@ rain({ canvas: document.getElementById("rain") });
     if (r.motion === "reduced") root.dataset.motion = "off"; else if (root.dataset.motion === "off") delete root.dataset.motion;
   }
   extras();
-  // An older saved choice moves to the common key once, so a page that has not moved still reads it
   if (read(OWN) === null && !cookieRec() && rec().mode !== "system") write("neon1.mode", mode());
-
-  // ---- Applying it: the attributes the CSS keys on, the switch's state, the browser bar's color ----
-  // What is on screen now (the look, its family, and its mode); the page itself carries only the pair attributes
   let shownLook = null, shownStyle = null, shownTheme = null;
-  // The home page's two screenshots of a screen (light and dark): the one for the mode in use is shown, the other hidden
   const shots = () => { if (document.querySelectorAll) document.querySelectorAll(".portal-shot img").forEach((i) => { i.hidden = i.classList.contains("ps-dark") !== (dark(shownLook) && !paper); }); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", shots);
   const BAR = { providence: "#F5F8F4", "desert-of-the-real": "#121A14" };
@@ -131,8 +113,6 @@ rain({ canvas: document.getElementById("rain") });
       b.setAttribute("aria-checked", String(dark(look)));
       b.title = "light or dark";
     });
-    // Light pages (the Knowledge Center, the blog) tint the browser's bar paper; in plugged it takes the dark ground; sentinel takes its own
-    // plain grounds on every page, the landing included (its black belongs to the rain). The home page's bar color is otherwise left alone
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       meta.dataset.awake ||= meta.content;
@@ -141,19 +121,12 @@ rain({ canvas: document.getElementById("rain") });
       else if (biz) meta.content = BAR[look];
       else if (meta.dataset.awake.toUpperCase() === "#F2F4F2") meta.content = dark(look) ? "#0F0A0D" : meta.dataset.awake;
       else meta.content = meta.dataset.awake;
-      // Some phones keep the tint they first read when only the tag's value changes: a fresh tag with the new value makes the bar follow every switch, not only the first paint
       if (meta.dataset.tinted) { const fresh = meta.cloneNode(true); meta.replaceWith(fresh); }
       document.querySelector('meta[name="theme-color"]').dataset.tinted = "1";
     }
     shots();
     document.dispatchEvent(new CustomEvent("n1:theme", { detail: { theme: shownTheme, look, style: shownStyle } }));
   }
-
-  // ---- A change eases, on the shared motion length; reduced motion makes it a plain change ----
-  // css/frame.css gives every element a color transition only while html.theme-shift is set, so scrolling and hover
-  // keep their own timing the rest of the time
-  // The neon parts flicker instead of easing: going dark is one quick flick, and lighting up is a run of on, off, on, off, then a slow
-  // on (css/frame.css, "Neon"). The class for it stays on for the longest of those runs
   let easing = 0, flicker = 0;
   function shift(next) {
     if (still.matches || root.dataset.motion === "off") return;
@@ -167,16 +140,10 @@ rain({ canvas: document.getElementById("rain") });
     clearTimeout(flicker);
     flicker = setTimeout(() => root.classList.remove("flick-on", "flick-off"), 2400);
   }
-
-  // ---- Dark to awake is slow, as the eyes take the light after the dark (css/frame.css, "Dark to awake") ----
-  // The change runs inside a view transition (the light page comes up over the dark one); a browser without one eases the colors
-  // instead. Reduced motion or motion off: a plain change
   function dawn(change) {
     if (still.matches || root.dataset.motion === "off" || root.dataset.pill) { change(); return; } // the landing's pill brings its own transition
     root.classList.remove("flick-on", "flick-off", "theme-shift");
     const done = () => root.classList.remove("dawn-vt", "theme-dawn");
-    // On the landing's rain screen everything stays dark but the logo's and Neo's glow, so they fade on the page itself: a view transition's
-    // pictures of them vanished in Safari until it ended
     if (typeof document.startViewTransition === "function" && root.dataset.rainScreen === undefined) {
       root.classList.add("dawn-vt");
       try { const vt = document.startViewTransition(change); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); change(); }
@@ -187,29 +154,16 @@ rain({ canvas: document.getElementById("rain") });
       setTimeout(done, ms + 100);
     }
   }
-  // Every change of theme after the first load goes through here. Matrix: leaving matrix is slow, entering it is the quick flick.
-  // Sentinel: always one plain, instant change, with no flicker, fade, or easing at all (the effects belong to the matrix look)
-  // Painting always reads the saved choice (storage) when it runs, never a value captured earlier: a dawn paints a frame or more
-  // after it starts, and the choice may have moved on (another switch, another tab). `revision` also retires a dawn that a newer
-  // change has replaced, so the page can only end on the newest saved choice, however quickly the switches are pressed
   let revision = 0, dawning = null;
   function change() {
     const next = wantedLook();
-    // One choice can be announced more than once (a save writes several keys). A second dawn for the look already on its way would
-    // cut the first short, and the page would change at once
     if (next === dawning) return;
     const current = ++revision;
-    // Lighting up in Matrix: the classes go on before extras() switches the colors, so the logo's and Neo's glow starts from dark with its own
-    // fade (css/frame.css, "Neon"). Set after, the fade had already started on the page's short timing
     const matrix = shownStyle === "matrix" && shownLook !== next && next !== "providence" && next !== "desert-of-the-real";
     if (matrix && shownTheme !== "matrix") shift(next);
-    // Matrix going light: the colors switch inside the dawn, so it starts from the dark page. Switched before, the "old" picture was
-    // already light, and the logo's and Neo's glow snapped off instead of fading
     if (matrix && shownTheme === "matrix") { dawning = next; dawn(() => { dawning = null; if (current === revision) { extras(); apply(wantedLook()); } }); return; }
     extras();
     if (shownLook === next) { if (PAIRS.includes(rec().theme)) apply(next); return; }
-    // Sentinel to Matrix: the light page goes down to the dark and the rain page comes up out of it. The browser's own fade between the two
-    // let the light page show through the dark one as a grey haze, with the rain's glass area darker than the rest
     if (shownStyle === "sentinel" && (next === "awake" || next === "plugged") && !root.dataset.pill && !still.matches && root.dataset.motion !== "off" && typeof document.startViewTransition === "function") {
       root.classList.add("dusk-vt");
       const done = () => root.classList.remove("dusk-vt");
@@ -219,18 +173,10 @@ rain({ canvas: document.getElementById("rain") });
     if (next === "providence" || next === "desert-of-the-real" || shownStyle === "sentinel") { apply(next); return; }
     apply(next);
   }
-
   apply(wantedLook());
-  // The landing's pill (js/pill.js) asks for a theme by name; the mode stays the person's own
   window.n1Theme = { get: () => rec().theme, set: (theme) => { if (THEMES.includes(theme)) { save({ theme }); change(); } } };
-
-  // The bar starts as it will rest. Sentinel's is always plain and light. The landing's Matrix bar is light once the rain is
-  // behind it, as on a reload or a Back further down the page. js/page.js sets the same classes, but as a module it runs after
-  // the page has shown, so the bar used to start as Matrix glass and fade over. The observer catches the header as the parser
-  // adds it; its callback runs before the browser can paint that header
   const kind = typeof performance === "object" ? performance.getEntriesByType?.("navigation")[0]?.type : undefined;
   const returning = kind === "reload" || kind === "back_forward";
-  // Past the landing's first screen: by this entry's remembered spot (a view, or pixels), else by the #section in the address
   const past = () => {
     const spot = returning && window.n1Entry?.get(window.n1Entry.id());
     if (spot) return spot.i === undefined ? spot.y >= innerHeight : spot.i > 0;
@@ -240,7 +186,6 @@ rain({ canvas: document.getElementById("rain") });
     const settle = () => {
       const bar = document.querySelector("header.n1-bar");
       if (!bar) return false;
-      // window.n1Entry is set further down this file, so it is there by the time the header is
       if (shownStyle === "sentinel" || (root.dataset.pace === "index" && past())) {
         bar.classList.add("light");
         document.body?.classList.add("woke");
@@ -253,8 +198,6 @@ rain({ canvas: document.getElementById("rain") });
       addEventListener("DOMContentLoaded", () => watch.disconnect(), { once: true });
     }
   }
-
-  // The landing names the modules and the font its Matrix look uses. Only a Matrix visitor preloads them, so Sentinel downloads none
   if (shownStyle === "matrix" && document.head) {
     const hint = (rel, href, extra = {}) => {
       const link = document.createElement("link");
@@ -264,10 +207,6 @@ rain({ canvas: document.getElementById("rain") });
     for (const href of (root.dataset.matrixPreload || "").split(" ").filter(Boolean)) hint("modulepreload", href);
     if (root.dataset.matrixFont) hint("preload", root.dataset.matrixFont, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   }
-
-  // ---- The switches in the bar ----
-  // Mode: off is light (sun, left), on is dark (moon, right), independent of family; from "system" it sets the opposite of what shows.
-  // The theme, size, motion, and cookies are the settings dialog, which writes the same record and announces it with n1:prefs
   function wire() {
     document.querySelectorAll(".theme-sw").forEach((b) => {
       b.setAttribute("aria-checked", String(dark(wantedLook())));
@@ -280,49 +219,31 @@ rain({ canvas: document.getElementById("rain") });
   }
   const start = () => { wire(); };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", start); else start();
-
-  // ---- Staying in step: other tabs, and a page restored by Back ----
-  // A family change re-applies in place; the landing starts its Matrix effects only when needed
   addEventListener("storage", (e) => {
     if (e.key === null || e.key === KEY_PREFS || e.key === OWN || e.key === "neon1.style" || e.key === "neon1.mode") change();
   });
-  // The settings dialog (or another script) announces a change it made to the record
   addEventListener("n1:prefs", () => change());
   addEventListener("pageshow", (e) => {
     if (!e.persisted) return;
     change();
   });
-  // Printing: the paper's look goes on before the sheets are drawn and comes off after. Some browsers announce it with the events,
-  // some only through the media query
   const print = (on) => { if (paper !== on) { paper = on; extras(); shots(); } };
   addEventListener("beforeprint", () => print(true));
   addEventListener("afterprint", () => print(false));
   matchMedia("print").addEventListener?.("change", (e) => print(e.matches));
-  // A tab brought forward may have slept through a change made elsewhere
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     change();
   });
 })();
-
-// ---- Where each page was left: one record per history entry ----
-// Every history entry carries its own id in history.state ("eid"): a page opened by a link, a #fragment entry, and a page that
-// appears twice in the tab's history each get their own. Where an entry was scrolled is kept under its id in sessionStorage, which
-// belongs to this tab only and starts empty in a new tab. js/scroll-memory.js and the home page's js/views.js save and restore
-// through window.n1Entry; a new link has no record, so it opens at its top or its #fragment, and Back, Forward, and reload find theirs.
-// Scripts that replace or push a state keep or get an id without knowing about it: both calls are wrapped here, before any other
-// script runs
 (() => {
   if (typeof history === "undefined" || !history.pushState) return; // not a browser page (the preference tests)
   const KEY = "n1.entries";
-  // A new short entry id, and a state carrying one (an existing id is kept)
   const fresh = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const withId = (state, id) => (state && typeof state === "object" ? (state.eid ? state : { ...state, eid: id }) : { eid: id });
   const push = history.pushState.bind(history), replace = history.replaceState.bind(history);
-  // A pushed entry is announced, so the scripts keeping its spot follow it (popstate and hashchange don't fire for a push)
   history.pushState = (state, title, url) => { push(withId(state, fresh()), title, url); dispatchEvent(new Event("n1:entry")); };
   history.replaceState = (state, title, url) => replace(withId(state, (history.state && history.state.eid) || fresh()), title, url);
-  // A #fragment link followed natively makes an entry with no state; it gets its id the moment it arrives
   const id = () => {
     if (!(history.state && history.state.eid)) { try { replace(withId(history.state, fresh()), ""); } catch { return null; } }
     return history.state.eid;
@@ -331,7 +252,7 @@ rain({ canvas: document.getElementById("rain") });
   addEventListener("hashchange", id);
   addEventListener("popstate", id);
   const all = () => { try { return JSON.parse(sessionStorage.getItem(KEY) || "{}"); } catch { return {}; } };
-  try { sessionStorage.removeItem("n1.spots"); } catch { /* the old record, kept by page address */ }
+  try { sessionStorage.removeItem("n1.spots"); } catch {  }
   window.n1Entry = {
     id,
     get: (eid) => (eid && all()[eid]) || null,
@@ -344,23 +265,12 @@ rain({ canvas: document.getElementById("rain") });
         const keys = Object.keys(m);
         if (keys.length > 100) delete m[keys[0]];
         sessionStorage.setItem(KEY, JSON.stringify(m));
-      } catch { /* storage off: pages open at their top */ }
+      } catch {  }
     },
   };
 })();
-
-// ---- The cross-fade between pages: only for a move from one neon1 page to the next ----
-// The browser's own page transition (@view-transition) runs only when both pages opt in. Opting in from the stylesheet
-// left a page blank on first open in some iPhone browsers built on WebKit (DuckDuckGo: a link from Gmail, or a typed
-// address, showed a black page until the address was entered again), so a page opts in from here instead:
-// - at once, before the first paint, when the visitor came from another neon1 page (a same-site referrer), so that move fades;
-// - otherwise only once the page is showing, so an arrival from outside never waits on a transition, and the next move
-//   inside the site still fades.
-// Script-built stylesheets are not inline styles, so the strict CSP allows them. Reduced motion never fades.
 (() => {
   if (!("adoptedStyleSheets" in document) || typeof CSSStyleSheet !== "function") return;
-  // The opt-in is one stylesheet, added or removed as the look changes in this page: a visitor who switches to Matrix here gets the
-  // fade on the next move, and one who switches to Sentinel loses it, though the page loaded the other way
   let sheet = null;
   const optIn = () => {
     if (sheet || document.documentElement.dataset.effects !== "matrix") return;
@@ -369,7 +279,7 @@ rain({ canvas: document.getElementById("rain") });
       next.replaceSync("@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }");
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, next];
       sheet = next;
-    } catch { /* no fade: pages simply change */ }
+    } catch {  }
   };
   const optOut = () => {
     if (!sheet) return;
@@ -377,28 +287,16 @@ rain({ canvas: document.getElementById("rain") });
     sheet = null;
   };
   document.addEventListener("n1:theme", (e) => { if (e.detail.style === "sentinel") optOut(); else optIn(); });
-  // A move the next page doesn't join (back or forward to a page that hasn't opted in yet) skips the fade; that skip is
-  // expected, so its rejected promises are handled here rather than logged as errors
   const quiet = (e) => { const vt = e.viewTransition; if (vt) for (const k of ["ready", "finished", "updateCallbackDone"]) vt[k]?.catch(() => {}); };
   addEventListener("pageswap", quiet);
   addEventListener("pagereveal", quiet);
-  // Chromium also rejects the arriving page's own transition, which no event hands to a script, when that page comes
-  // back from history before it has opted in. Only that one skip is silenced
   addEventListener("unhandledrejection", (e) => { if (e.reason?.name === "InvalidStateError" && /^Transition was aborted/.test(e.reason.message ?? "")) e.preventDefault(); });
-  // The sentinel theme has no page effects at all, so pages simply change
   if (document.documentElement.dataset.effects !== "matrix") return;
   let inside = false;
-  try { inside = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch { /* treat as outside */ }
+  try { inside = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {  }
   if (inside) optIn();
-  // A browser with page transitions also has pagereveal, which fires just before the first paint; a frame after it the
-  // page is showing, and opting in then only affects the next move
   else if ("onpagereveal" in window) addEventListener("pagereveal", () => requestAnimationFrame(() => setTimeout(optIn)), { once: true });
 })();
-
-// ---- A stylesheet that failed to load: one reload ----
-// A page whose own stylesheet failed (a request cut short by a release switch or a dropped connection) shows as plain
-// unstyled text. A failed stylesheet leaves link.sheet null or empty (an error page parses to no rules), so after load the
-// page asks once more, and only once per tab and address, so a stylesheet that stays down can never loop
 addEventListener("load", () => {
   try {
     const failed = [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => !l.sheet || l.sheet.cssRules.length === 0);
@@ -407,10 +305,8 @@ addEventListener("load", () => {
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, "1");
     location.reload();
-  } catch { /* storage blocked: leave the page as it is */ }
+  } catch {  }
 });
-
-// Settings (the dialog's module) load when the gear is first pointed at or pressed, or long after the page is up, so the menu and the first screen never wait for it
 {
   {
   let loading;
@@ -423,27 +319,17 @@ addEventListener("load", () => {
 }
 }
 
-// src/app/public/js/frame.js - What every page's frame does: the footer year and the phone menu. Each page loads it as a module; pages react to the menu through the
-// "n1:menu" event instead of reaching into it.
-// A missing or failed notice module never stops the frame
 import("/shared/pause-banner.mjs").then((m) => m.showPauseBanner()).catch(() => {});
 const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
-// Old landing addresses (2026-12-18): about became a page, and work and writing became craft and articles
 {
   const MOVED = { "#why": "/knowledge/company/about/", "#work": "#craft", "#writing": "#articles" };
-  // Old home-page anchors go to where their sections moved
   const follow = () => { const to = location.pathname === "/" && MOVED[location.hash]; if (to) location.replace(to); };
   follow();
   addEventListener("hashchange", follow);
 }
 {
-  // Footer year; without the script the line still reads "© neon1 LLC"
   const yr = document.getElementById("yr");
   if (yr) yr.textContent = new Date().getFullYear();
-
-  // ---- Focus rings for the keyboard only ----
-  // Tab, arrows, or F6 (outside a text field's own caret) mark html[data-keys]; a pointer or touch clears it. shared/neon1.css
-  // hides :focus-visible rings without it, the same rule 1NEON's lib/keys.ts sets
   {
     const root = document.documentElement;
     const moves = new Set(["Tab", "F6", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
@@ -451,15 +337,8 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     addEventListener("keydown", (e) => { if (moves.has(e.key) && !(e.key.startsWith("Arrow") && field(e.target))) root.dataset.keys = ""; }, true);
     addEventListener("pointerdown", () => { delete root.dataset.keys; }, true);
   }
-
   const header = document.querySelector(".n1-bar");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-
-  // ---- A tab left open across a deploy ----
-  // The page in an old tab is the old release's, but the scripts it loads later (the white rabbit's scene, a lazy import)
-  // come from the live one, so the two can disagree. When the tab is looked at again, it asks /version.json what is live and,
-  // if that is not its own release, reloads, unless that would lose something (words typed in a form, an open case study,
-  // the white rabbit); it asks again the next time the tab is shown.
   {
     const mine = document.querySelector('meta[name="version"]')?.content;
     let asked = 0;
@@ -471,14 +350,11 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
       try {
         const live = (await (await fetch("/version.json", { cache: "no-store" })).json()).version;
         if (live && live !== mine && !busy()) location.reload();
-      } catch { /* offline, or no such file in a preview: stay as it is */ }
+      } catch {  }
     };
     document.addEventListener("visibilitychange", check);
     addEventListener("pageshow", (e) => { if (e.persisted) check(); });
   }
-
-  // Focus an in-page destination without scrolling (the caller or the browser does that), making a
-  // section or heading focusable for the moment. Shared with js/views.js through window.n1focus
   function focusTarget(id) {
     const el = document.getElementById(id);
     if (!el) return;
@@ -487,11 +363,7 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     at.focus({ preventScroll: true });
   }
   window.n1focus = focusTarget;
-  // Any link to a part of this page (from the menu, a case study, or the text) leaves keyboard focus at its
-  // destination once the jump is done, whether the page glides there (js/views.js) or the browser jumps
-  // natively (reduced motion). Checked after the click settles, so it only fills in when focus went nowhere
   document.addEventListener("click", (e) => {
-    // "/#contact" counts too on the home page, where it is this page (a service panel's contact link, RC-C1)
     const a = e.target instanceof Element && e.target.closest(location.pathname === "/" ? 'a[href^="#"], a[href^="/#"]' : 'a[href^="#"]');
     const id = a && a.getAttribute("href").split("#")[1].split("?")[0];
     if (!id || id.startsWith("case-") || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // case links focus their card
@@ -500,14 +372,7 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
       if (el && !el.contains(document.activeElement)) focusTarget(id);
     }, 0);
   });
-
-  // ---- Menu: open/close, Esc, close on link; returns focus to the button ----
-  // The page behind an open menu is inert, so Tab moves only between the menu and its button.
-  // One overlay owns the screen at a time: an open case study (js/cases.js) or white rabbit makes the
-  // bar inert too, so the menu can't open over them, and the menu makes their openers unreachable.
-  // Looked up each time, because the chat window arrives after the page starts; missing parts are skipped
   const menu = document.getElementById("menu"), menuBtn = document.getElementById("menuBtn");
-  // The Matrix landing menu is dark only while its rain hero is the active screen
   const rain = document.getElementById("rain"), nextView = rain && document.querySelector(".view");
   if (nextView) {
     const syncRainScreen = () => {
@@ -520,29 +385,18 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     addEventListener("pageshow", syncRainScreen);
   }
   const behind = () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat");
-  // Closing by Escape, the button, or a click outside gives focus back to the button. Choosing a link
-  // doesn't: the page focuses where the link went (js/views.js), or the browser follows it (AS-02)
-  // Opening and closing ease (css/frame.css); a close keeps the overlay up while it fades, then hides it
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  // Making the page behind inert restyles all of it, which took tens of milliseconds on a phone. Done in the frame the menu
-  // opened or closed, it held back the first frame of the fade, so the menu stuttered. Now the menu moves first: the page goes
-  // inert once the entrance has played, and comes back once the fade out is over. The chat steps aside at once (a class on
-  // its own two elements, which costs nothing), since it sits above the menu
   let fading = 0, settling = 0, turn = 0;
   const chatAway = (away) => document.querySelectorAll(".n1chat, .n1chat-launch").forEach((el) => el.classList.toggle("under-menu", away));
-  // How long this option's motion takes (css/frame.css, --menu-open and --menu-close, in ms), so the page waits exactly as long as the panes move
   const ms = (name, fallback) => { const v = getComputedStyle(menu).getPropertyValue(name).trim(); return v.endsWith("ms") ? parseFloat(v) : fallback; };
   function setMenu(open, restore = true) {
     clearTimeout(fading); clearTimeout(settling);
     const moving = !still.matches && document.documentElement.dataset.motion !== "off";
-    // The entrance plays again on the next open. A close leaves "shown" on: dropping it would replay the links' rise as the fade starts
     if (open) menu.classList.remove("shown");
     menu.classList.toggle("closing", !open && !menu.hidden && moving);
     const closing = menu.classList.contains("closing");
     if (open || !closing) menu.hidden = !open;
     menuBtn.setAttribute("aria-expanded", String(open));
-    // What restyles or reflows the page (the bar's menu look, the scroll lock that brings the scrollbar back) waits for the fade's
-    // first frame, so that frame carries only the fade
     const mine = ++turn;
     const frame = () => {
       if (mine !== turn) return; // opened or closed again meanwhile
@@ -552,7 +406,6 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     };
     if (closing) requestAnimationFrame(() => requestAnimationFrame(frame)); else frame();
     if (open) chatAway(true);
-    // The home page restores its rain controls' own inert state when the menu closes, so the event follows the page's own restore
     const settle = () => {
       behind().forEach((el) => (el.inert = open));
       if (!open) { menu.hidden = true; menu.classList.remove("closing"); chatAway(false); }
@@ -564,7 +417,6 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     if (open) menu.querySelector("a").focus(); else if (restore) menuBtn.focus({ preventScroll: true });
   }
   if (menu && menuBtn) {
-    // The last link has arrived: drop the entrance animations so a screenshot or restyle can't replay them from the first frame
     menu.addEventListener("animationend", (e) => { if (e.target === menu.querySelector("li:last-child") && !menu.hidden && !menu.classList.contains("closing")) menu.classList.add("shown"); });
     menuBtn.addEventListener("click", () => setMenu(menu.hidden || menu.classList.contains("closing")));
     menu.addEventListener("click", (e) => {
@@ -573,8 +425,6 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
       setMenu(false, !a);
     });
     addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) setMenu(false); });
-    // Widening past the menu's breakpoint brings back the bar's links, so the menu closes. The menu button
-    // is hidden at that width, so focus goes to the same link in the bar, or the logo, never to nothing
     matchMedia("(min-width: 1041px)").addEventListener("change", (e) => {
       if (!e.matches || menu.hidden) return;
       const href = menu.contains(document.activeElement) && document.activeElement.getAttribute("href");
