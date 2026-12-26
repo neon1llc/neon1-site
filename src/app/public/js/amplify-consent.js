@@ -143,30 +143,70 @@ function initialize() {
   dialog.dataset.scaleExempt = "";
   dialog.tabIndex = -1;
   dialog.setAttribute("aria-labelledby", "amplify-settings-title");
-  const row = (part, label) => '<label class="n1-use amplify-switch"><span>' + label + '</span><input type="checkbox" role="switch" data-part="' + part + '"><span class="n1-tr" aria-hidden="true"></span></label>';
-  // The title line comes from the shared module when the panel first opens
+  // What each thing is, said when its (i) is pressed. It must match the Privacy Policy
+  const ABOUT = {
+    logs: "Each file your browser asks for, with your IP address, browser, and country, to fend off attacks. Kept 90 days.",
+    saved: "Your theme and these choices, saved in this browser for up to 400 days.",
+    pages: "What you view, click, and scroll, how pages load, and which form fields you use, never what you type. Kept 90 days.",
+    recording: "A replay of pages as you use them, with typing masked. Kept 30 days.",
+    details: "Your browser, screen, IP address, rough location, and the site that sent you. Kept 90 days.",
+    return: "A random ID in this browser, so neon1 can tell you've been here before.",
+    device: "For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.",
+  };
+  const INFO = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1.1" fill="currentColor"/></svg>';
+  const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="currentColor"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>';
+  const info = (id, name) => '<button type="button" class="ap-i" data-about aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '">' + INFO + '</button>';
+  const note = (id) => '<p class="ap-about" id="ap-about-' + id + '" hidden>' + ABOUT[id] + '</p>';
+  const locked = (id, name) => '<li class="ap-item"><div class="ap-line"><span class="ap-name">' + name + '</span>' + info(id, name) + '<span class="ap-on" role="img" aria-label="always on">' + LOCK + '</span></div>' + note(id) + '</li>';
+  const choice = ([part, name]) => '<div class="ap-item"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) +
+    '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"' + (part === "pages" ? "" : ' aria-describedby="ap-needs"') + '><span class="n1-tr" aria-hidden="true"></span></label></div>' + note(part) + '</div>';
+  const [master, ...dependents] = parts;
+  // The title line comes from the shared module when the panel first opens.
+  // The first choice powers the rest, so they hang from it on one line that goes dead when it's off
   dialog.innerHTML =
     '<div class="n1-settings-body">' +
-    '<fieldset><legend>always on</legend><ul class="n1-rows"><li>security logs</li><li>settings you save here</li></ul></fieldset>' +
-    '<fieldset><legend>your choices</legend><div class="n1-rows">' + parts.map(([part, label]) => row(part, label)).join("") + '</div></fieldset>' +
-    '<fieldset class="amplify-device" hidden><legend>verify device</legend><div></div><p class="helper warn amplify-note" role="status"></p></fieldset>' +
+    '<fieldset><legend>always on</legend><ul class="n1-rows ap-list">' + locked("logs", "security logs") + locked("saved", "settings you save here") + '</ul></fieldset>' +
+    '<fieldset><legend>your choices</legend><div class="ap-group">' + choice(master) +
+    '<p class="ap-needs" id="ap-needs" aria-live="polite"></p><div class="ap-deps">' + dependents.map(choice).join("") + '</div></div></fieldset>' +
+    '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
+    '<div class="ap-line ap-head"><span class="ap-title" id="ap-device">verify device</span>' + info("device", "verify device") + '<span class="ap-step"></span></div>' + note("device") +
+    '<div class="ap-steps"></div><p class="helper warn amplify-note" role="status"></p></div>' +
     '<p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
     '</div>';
+  // One note open at a time; Escape shuts it before it shuts the panel
+  const tell = (button) => {
+    for (const other of dialog.querySelectorAll("[data-about]")) {
+      const open = other === button && other.getAttribute("aria-expanded") !== "true";
+      other.setAttribute("aria-expanded", String(open));
+      dialog.querySelector("#" + other.getAttribute("aria-controls")).hidden = !open;
+    }
+  };
+  dialog.addEventListener("click", (event) => { const button = event.target.closest("[data-about]"); if (button) tell(button); });
+  dialog.addEventListener("keydown", (event) => {
+    const open = event.key === "Escape" && dialog.querySelector('[data-about][aria-expanded="true"]');
+    if (open) { event.preventDefault(); tell(); open.focus(); }
+  });
   document.body.append(dialog);
   const boxes = [...dialog.querySelectorAll("[data-part]")];
   // ---- Verify device: marks this browser with a code sent to its owner's email ----
   const deviceBox = dialog.querySelector(".amplify-device");
-  const panel = deviceBox.querySelector("div");
+  const panel = deviceBox.querySelector(".ap-steps");
+  const counter = deviceBox.querySelector(".ap-step");
   const status = deviceBox.querySelector("[role=status]");
   const field = (name, label, attributes) => '<input class="n1-input" name="' + name + '" aria-label="' + label + '" placeholder="' + label + '" required ' + attributes + '>';
-  const labelled = (name, label, attributes) => '<label class="n1-field"><span>' + label + '</span><input class="n1-input" name="' + name + '" required ' + attributes + '></label>';
   const action = (label) => '<button class="n1-btn">' + label + '</button>';
   const call = async (path, method, body) => {
     const response = await fetch("/amplify/v1/" + path, { method, credentials: "same-origin", cache: "no-store", ...(body && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
     if (!response.ok) throw new Error(String(response.status));
     return response.status === 204 ? {} : response.json();
   };
-  const likely = () => /iPhone|iPad|Mac|Windows|Android|Linux/.exec(navigator.userAgent)?.[0] ?? "";
+  // "Safari on iPhone": enough to tell one's own browsers apart
+  const likely = () => {
+    const agent = navigator.userAgent;
+    const browser = [["DuckDuckGo", /DuckDuckGo|Ddg/], ["Edge", /Edg/], ["Opera", /OPR/], ["Firefox", /Firefox|FxiOS/], ["Chrome", /Chrome|CriOS/], ["Safari", /Safari/]].find(([, sign]) => sign.test(agent))?.[0];
+    const system = /iPhone|iPad|Android|Mac|Windows|Linux/.exec(agent)?.[0];
+    return [browser, system].filter(Boolean).join(" on ");
+  };
   const OFFLINE = "You're offline.";
   let request = "";
   let busy = false;
@@ -183,7 +223,8 @@ function initialize() {
     }
     busy = false;
   }
-  function step(html, submit, wrong) {
+  function step(html, submit, wrong, count = "") {
+    counter.textContent = count;
     deviceBox.append(status);   // out of the form that is about to be replaced
     panel.innerHTML = "<form novalidate>" + html + "</form>";
     deviceBox.querySelector(":scope > .n1-links")?.remove();
@@ -200,26 +241,28 @@ function initialize() {
   const sendCode = async (email, again) => {
     ({ request } = await call("device/code", "POST", { email }));
     askCode(email, again);
-    panel.querySelector("[name=code]").focus();
+    panel.querySelector("[name=code]").focus({ preventScroll: true });
+    reveal();
   };
-  const askEmail = () => step('<div class="n1-line">' + field("email", "email", 'type="email" autocomplete="email"') + action("send code") + '</div>',
-    ({ email }) => sendCode(email.trim()), "Check that email address.");
-  // The code first, since it's what the person came to enter, with what went wrong right under it; the name is already filled
+  const links = (...buttons) => deviceBox.insertAdjacentHTML("beforeend", '<p class="n1-links">' + buttons.map(([key, text]) => '<button type="button" data-' + key + '>' + text + '</button>').join('<span class="sep" aria-hidden="true">\\</span>') + '</p>');
+  const on = (key, run) => deviceBox.querySelector("[data-" + key + "]").addEventListener("click", run);
+  const askEmail = () => step('<p class="ap-why">keeps your visits out of neon1\'s totals</p><div class="n1-line">' + field("email", "email", 'type="email" autocomplete="email"') + action("send code") + '</div>',
+    ({ email }) => sendCode(email.trim()), "Check that email address.", "step 1 of 2");
+  // Only the code is asked for. The device names itself and can be renamed once it's verified
   function askCode(email, again) {
-    step('<p class="amplify-sent"></p>' + labelled("code", "code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"') +
-      labelled("name", "device name", 'maxlength="40" value="' + likely() + '"') + action("verify"),
-    async ({ code, name }) => {
-      const verified = await call("device", "POST", { request, code, name });
+    step('<p class="amplify-sent"></p><div class="n1-line">' + field("code", "code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"') + action("verify") + '</div>',
+    async ({ code }) => {
+      const verified = await call("device", "POST", { request, code, name: likely() });
       write(localStorage, deviceKey, "1");
       showVerified(verified.name);
-    }, "That didn't match.");
+    }, "That didn't match.", "step 2 of 2");
     // Only some addresses can be verified for now, and the answer mustn't say which
     panel.querySelector(".amplify-sent").textContent = "if this address can be verified, a " + (again ? "new " : "") + "code is on its way to " + email;
     // Under the message, so what went wrong stays next to the fields
-    panel.querySelector("[name=code]").closest("label").after(status);
-    deviceBox.insertAdjacentHTML("beforeend", '<p class="n1-links"><button type="button" data-resend>send a new code</button><span class="sep" aria-hidden="true">\\</span><button type="button" data-change>change email</button></p>');
-    deviceBox.querySelector("[data-resend]").addEventListener("click", () => void attempt(() => sendCode(email, true), "Try again later."));
-    deviceBox.querySelector("[data-change]").addEventListener("click", () => { askEmail(); panel.querySelector("input").focus(); });
+    panel.querySelector(".n1-line").after(status);
+    links(["resend", "send a new code"], ["change", "change email"]);
+    on("resend", () => void attempt(() => sendCode(email, true), "Try again later."));
+    on("change", () => { askEmail(); panel.querySelector("input").focus(); });
   }
   function showVerified(name) {
     step('<div class="n1-row"><span></span>' + action("turn off") + '</div>', async () => {
@@ -227,7 +270,7 @@ function initialize() {
       write(localStorage, deviceKey, null);
       askEmail();
     }, "Try again later.");
-    panel.querySelector("span").textContent = "verified: " + name;
+    panel.querySelector("span").textContent = "verified as " + name;
   }
   // Offered by its own link or on a verified device until it's open to everyone. The server decides who may verify
   async function showDevice() {
@@ -248,6 +291,8 @@ function initialize() {
       box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord());
       box.disabled = box.dataset.part !== "pages" && !on;
     }
+    dialog.querySelector(".ap-group").classList.toggle("is-off", !on);
+    dialog.querySelector(".ap-needs").textContent = on ? "these need pages and actions" : "off with pages and actions";
   }
   dialog.addEventListener("change", (event) => {
     const { part } = event.target.dataset;
@@ -295,14 +340,24 @@ function initialize() {
   dialog.addEventListener("keydown", (event) => { if (event.key === "Escape") event.stopPropagation(); });
   dialog.addEventListener("click", (event) => { if (event.target === dialog || event.target.closest(".n1-settings-x")) close(); });
   // With a phone's keyboard up, the panel stays inside what is left of the screen and the field in use stays in view
+  // The step being worked on stays whole on screen, keyboard up or not
+  function reveal() {
+    const body = dialog.querySelector(".n1-settings-body");
+    if (!panel.querySelector("[name=code], [name=email]")) return;
+    const box = deviceBox.getBoundingClientRect(), view = body.getBoundingClientRect();
+    const past = Math.min(box.bottom - view.bottom + 12, box.top - view.top);
+    if (past > 0) body.scrollTop += past;
+  }
   const fit = () => {
     const view = window.visualViewport;
     const covered = dialog.open && view ? Math.max(0, Math.round(innerHeight - view.height - view.offsetTop)) : 0;
     dialog.classList.toggle("amplify-lifted", covered > 80);
     if (covered <= 80) return;
+    const working = deviceBox.contains(document.activeElement);
     dialog.style.setProperty("--amplify-kb", covered + "px");
     dialog.style.setProperty("--amplify-view", Math.round(view.height) + "px");
-    if (dialog.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: "nearest" });
+    if (working) reveal();
+    else if (dialog.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: "nearest" });
   };
   window.visualViewport?.addEventListener("resize", fit);
   window.visualViewport?.addEventListener("scroll", fit);

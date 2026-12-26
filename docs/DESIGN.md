@@ -116,7 +116,14 @@ Panel text is lowercase: titles, group labels, rows, buttons, and status lines (
 
 ## Panels
 
-A settings-like panel is the settings panel: its classes (`n1-settings`, `-head`, `-x`, `-body`, from `shared/ui/settings.js`), a title and the X on one line, small muted group labels, a rule between groups, switches for on or off, and at most one button per step. Something that can't be changed gets no control. It never ends in a full-width Close button. The privacy panel (`js/amplify-consent.js`) is the pattern. Taken from Apple's grouped settings (label over each group, locked items as plain text), GitHub's settings (rules between groups), and Linear's preferences (switch at the end of the row).
+A settings-like panel is the settings panel: its classes (`n1-settings`, `-head`, `-x`, `-body`, from `shared/ui/settings.js`), a title and the X on one line, small muted group labels, a rule between groups, switches for on or off, and at most one button per step. It never ends in a full-width Close button. The privacy panel (`js/amplify-consent.js`) is the pattern:
+
+- A switch that rules others is their master: one box, with a line from it to each, that goes dead and dims them when it's off.
+- An item that needs explaining has an (i) against its label, opened by press or keyboard, closed by Escape, one at a time.
+- Something that can't be changed shows a lock where its switch would be.
+- One thing is asked per step, and the step in hand stays whole on screen with the keyboard up.
+
+Taken from Inclusive Components' toggletips (a real button, never hover), cookieconsent's categories with their own services and read-only ones, and GitHub's device verification (only the code is asked for).
 
 ## Components that already inherit
 
