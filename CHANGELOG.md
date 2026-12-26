@@ -24,6 +24,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Fixed
 - Forms and templates no longer open blank, lose drafts, or cut off long writing, on phones and computers.
+- Writing in a form, Tab goes from one answer to the next, and a long answer keeps its blank lines.
 - Phone layout: Neo's button stays off fields and text, long tables read as cards, and large text sizes don't scroll sideways.
 - Matrix light mode is readable again, pages print on white, and a slow connection no longer shows an unstyled page.
 - Booking links use the current calendly.com address.
