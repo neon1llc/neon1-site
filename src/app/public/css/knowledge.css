@@ -407,8 +407,8 @@ body.kc { background: var(--page); }
 
 .diagram-scroll img { display: block; max-width: none; height: auto; margin: 0 auto; }
 /* The drawings are made for a light ground, so a dark look inverts them and turns the hues back. Print uses print.css and stays light */
-:is(:root[data-pair-mode="dark"], :root[data-pair="matrix"][data-effects]) .diagram-scroll { background: transparent; border-color: var(--line); }
-:is(:root[data-pair-mode="dark"], :root[data-pair="matrix"][data-effects]) .diagram-scroll img { filter: invert(.92) hue-rotate(180deg); }
+:is(:root[data-pair-mode="dark"], :root[data-effects]) .diagram-scroll { background: transparent; border-color: var(--line); }
+:is(:root[data-pair-mode="dark"], :root[data-effects]) .diagram-scroll img { filter: invert(.92) hue-rotate(180deg); }
 /* Wide screens fit the drawing to the column; narrower ones keep it readable (up to 820px wide) and scroll */
 @media (min-width: 900px) { .diagram-scroll img { max-width: 100%; } }
 @media (max-width: 899px) { .diagram-scroll img { max-width: 820px; } }
