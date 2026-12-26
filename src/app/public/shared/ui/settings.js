@@ -3,7 +3,7 @@
 // cookies, and "use here only" (the per-product override, see prefs.js). A portal adds rows of its own by putting elements with
 // data-n1-settings-row inside the tag.
 //
-// Use:  <n1-settings product="site" lowercase cookies></n1-settings>
+// Use:  <n1-settings product="site" noun="preferences" lowercase cookies></n1-settings>
 //       <button class="n1-settings-btn" data-n1-settings-open aria-label="settings">…gear…</button>      (gearSvg())
 // Any element with data-n1-settings-open opens it. The cookie row's button fires "n1:settings-cookies" on the document;
 // the product listens and opens its own consent choices.
@@ -265,7 +265,9 @@ export class N1Settings extends HTMLElement {
 
   #opener; #pop; #closing = false; #from = null; #viaBack = false; #pushed = false;
   t(k) { return this.lc ? T[k] : cap(T[k]); }
-  title() { const t = `${this.label} ${T.settings}`; return this.lc ? t : cap(t); }
+  // A product that calls these something else says so with `noun` ("preferences"), which is then the whole title
+  title() { const t = this.getAttribute("noun") || `${this.label} ${T.settings}`; return this.lc ? t : cap(t); }
+  only() { const t = this.getAttribute("noun") ? T.only.replace(T.settings, this.getAttribute("noun")) : T.only; return this.lc ? t : cap(t); }
 
   #build() {
     const id = this.id0, t = (k) => this.t(k);
@@ -283,7 +285,7 @@ export class N1Settings extends HTMLElement {
         <fieldset><legend>${t("motion")}</legend>${seg("motion", [["full", t("full")], ["reduced", t("reduced")]])}</fieldset>
         ${this.hasAttribute("cookies") ? `<div class="n1-row"><span>${t("cookies")}</span><button type="button" class="n1-btn" data-n1-cookies>${t("manage")}</button></div>` : ""}
         <div class="n1-extras"></div>
-        <div><div class="n1-use n1-here"><label for="${id}-here">${t("only")} ${this.label}</label>${infoButton(`${id}-about-here`, `about ${t("only")} ${this.label}`)}<label class="n1-tap"><input type="checkbox" id="${id}-here" name="${id}-here"><span class="n1-tr" aria-hidden="true"></span></label></div>${infoNote(`${id}-about-here`, sentence(T.aboutOnly))}</div>
+        <div><div class="n1-use n1-here"><label for="${id}-here">${this.only()} ${this.label}</label>${infoButton(`${id}-about-here`, `about ${this.only()} ${this.label}`)}<label class="n1-tap"><input type="checkbox" id="${id}-here" name="${id}-here"><span class="n1-tr" aria-hidden="true"></span></label></div>${infoNote(`${id}-about-here`, sentence(T.aboutOnly))}</div>
       </div>`;
     // Set through CSSOM, not style attributes, so a strict style-src policy allows the tick positions
     for (const i of this.dialog.querySelectorAll(".n1-ticks i")) i.style.setProperty("--p", `${i.dataset.pos}%`);
