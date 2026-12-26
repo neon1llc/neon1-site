@@ -3,7 +3,7 @@
 // entered, then the code. Opens over the page, so what was typed stays. `calls` are the site's own
 // routes: precheck(email), start(email), confirm(email, code, ticket). A device already known closes at once.
 
-export const NOTE = "This device is noted briefly for security only. Nothing is recorded, and visits aren't linked.";
+export const NOTE = "After you verify, this browser is remembered for 90 days, for security only.";
 
 /** Resolves with { confirmed: true }, { known: true }, or undefined if closed. With `sent` ({ email, ticket }),
  * a code is already on its way and the step starts at the code */
