@@ -55,12 +55,19 @@ function loadTurnstile() {
 // What goes up with a question: the pass from an earlier answer, else a fresh token, else nothing.
 // The API answers either way, so a check that can't load never silences Neo
 function botCheck(endpoint, host) {
-  let pass = "", token = "", widget = null, starting = null, off = false;
+  let pass = "", token = "", widget = null, starting = null, off = false, own = null;
   let waiting = [];
   const settle = (value) => { token = value; for (const done of waiting.splice(0)) done(value); };
   async function start() {
     const res = await fetch(endpoint.replace(/chat$/, "health"), { signal: AbortSignal.timeout(TOKEN_MS) });
-    const key = res.ok ? (await res.json()).check : null;
+    const health = res.ok ? await res.json() : {};
+    // neon1's own check (js/check/) where the API says so; loaded only then, and takes Turnstile's place
+    if (health.verify) {
+      const [{ solve, watch }, { FACES }] = await Promise.all([import("/js/check/solve.js"), import("/js/check/faces.js"), sheet("/css/check.css")]);
+      own = { solve, FACES, signals: watch(document) };
+      return;
+    }
+    const key = health.check;
     if (!key) { off = res.ok; return; }
     const turnstile = await loadTurnstile();
     widget = turnstile.render(host, {
@@ -75,14 +82,28 @@ function botCheck(endpoint, host) {
   }
   // Once at a time; a failure is tried again at the next opening or question
   const prepare = () => {
-    if (off || widget !== null) return Promise.resolve();
+    if (off || own || widget !== null) return Promise.resolve();
     return (starting ??= start().catch(() => {}).finally(() => (starting = null)));
   };
+  // The answer to one challenge, with the puzzle first when it carries one. null: the visitor closed it
+  async function solved(challenge) {
+    const answer = challenge.puzzle ? await own.FACES[challenge.puzzle.face](challenge.puzzle) : undefined;
+    if (challenge.puzzle && answer === undefined) return null;
+    let monitoring;
+    try { monitoring = localStorage.getItem("neon1.privacy") !== "off"; } catch { monitoring = true; }
+    return { verify: { id: challenge.id, nonce: await own.solve(challenge, "neo"), ...(answer === undefined ? {} : { answer }), ...(monitoring ? { signals: own.signals() } : { monitoring }) } };
+  }
   async function fields() {
     // A pass starts with the time it runs out
     if (pass && Number(pass.split(".")[0]) * 1000 > Date.now() + DEADLINE_MS) return { pass };
     pass = "";
     await Promise.race([prepare(), new Promise((r) => setTimeout(r, TOKEN_MS))]);
+    if (own) {
+      // A challenge that can't be had leaves the question to the unchecked allowance
+      const res = await fetch(endpoint.replace(/chat$/, "challenge"), { signal: AbortSignal.timeout(TOKEN_MS) }).catch(() => null);
+      const challenge = res?.ok ? (await res.json()).challenge : null;
+      return challenge ? solved(challenge) : {};
+    }
     if (widget === null) return {};
     const value = token || (await new Promise((done) => { waiting.push(done); setTimeout(() => done(""), TOKEN_MS); }));
     return value ? { check: value } : {};
@@ -93,7 +114,13 @@ function botCheck(endpoint, host) {
     else if (data.unchecked || data.code === "unchecked") pass = "";
     if (sent.check) { token = ""; if (widget !== null) window.turnstile.reset(widget); }
   }
-  return { prepare, fields, answered };
+  return { prepare, fields, answered, solved };
+}
+
+// A stylesheet added once, from this origin
+function sheet(href) {
+  if (document.querySelector(`link[href="${href}"]`)) return Promise.resolve();
+  return new Promise((done) => document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href, onload: done, onerror: done })));
 }
 
 // Small element helper: tag, class, text, and attributes
@@ -524,6 +551,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   const dismissFromControl = (event) => {
     if (panel.hidden || !(event.target instanceof Element)) return;
     if (panel.contains(event.target) || launcher.contains(event.target)) return;
+    // Neo's own puzzle opens over the page; working it is not leaving the window
+    if (event.target.closest?.("dialog.n1v")) return;
     if (!event.target.closest("button, a[href], input, select, textarea, [role=button]")) return;
     open(false);
   };
@@ -720,6 +749,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // told apart: the first is the visitor's to shorten, the second the window fixes itself
   function trouble(res, data, late) {
     if (late) return "Neo is taking too long to answer. Try again in a moment.";
+    if (data.code === "closed") return "Not sent.";
     if (!res) return "No connection. Try again in a moment.";
     if (data.code === "question_too_long") return `Keep your question under ${LIMITS.chars.toLocaleString("en-US")} characters.`;
     if (data.code === "conversation_too_long") return "This conversation is too long for Neo to follow, so Neo will start fresh with your next question.";
@@ -747,8 +777,12 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     send.disabled = true;
 
     let res = null, data = {}, sent = {};
-    try {
-      sent = await check.fields();
+    // The deadline covers the requests, never the time a person spends on a puzzle
+    const held = async (work) => {
+      clearTimeout(req.timer);
+      try { return await work(); } finally { req.timer = setTimeout(() => req.controller.abort(), DEADLINE_MS); }
+    };
+    const post = async () => {
       // "new" or the deadline may have come while the check ran
       req.controller.signal.throwIfAborted();
       res = await fetch(endpoint, {
@@ -758,6 +792,17 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
         signal: req.controller.signal,
       });
       data = (await res.json().catch(() => null)) ?? {};
+    };
+    try {
+      sent = await held(() => check.fields());
+      if (sent) await post();
+      for (let tries = 0; data.code === "check_again" && tries < 3; tries++) {
+        sent = await held(() => check.solved(data.challenge));
+        if (!sent) break;
+        await post();
+      }
+      // A closed puzzle: nothing more is sent, and the question goes back in the box
+      if (!sent) { res = null; data = { code: "closed" }; sent = {}; }
     } catch {
       res = null; // offline, refused, or aborted
     }
