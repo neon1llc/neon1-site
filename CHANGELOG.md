@@ -10,7 +10,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Until Verify device is open to everyone, its section shows only from #verify-device or on a verified device, and no longer says whether a code was sent.
 
 - Dev deploys refuse a commit that would undo newer work.
-- The privacy panel is laid out as the settings panel is: an X in the title line and two ruled groups, essential and optional. The four optional choices (visits, activity, sources, returns) each work on their own, each item has an (i) that ends on how long it is kept, required items show a lock, and Verify device asks one thing per step. Settings has the same (i) on the two sizes and the per-site switch. Links in a row are lowercase with the footer's spacing.
+- The privacy panel is laid out as the settings panel is: an X in the title line and two ruled groups, essential and optional. The four optional choices (visits, activity, sources, returns) under security, sessions, and settings each work on their own, each item has an (i) that ends on how long it is kept, required items show a lock, and Verify device asks one thing per step. Settings has the same (i) on the two sizes and the per-site switch. Links in a row are lowercase with the footer's spacing.
 - The contact form can ask for a quick check and an emailed code, where 1NEON has the check on.
 - Documents and forms you can write in are never recorded, including a saved draft you come back to.
 
