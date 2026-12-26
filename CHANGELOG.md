@@ -4,9 +4,35 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- The footer says "preferences", as does the panel it opens; "settings" is kept for structural pages.
+
+- Visit figures: a labeled box counts one click, keyboard presses land on their button, rage clicks need one target, time counts only with the page in front, a page that fits reads as fully seen, and a visit ends after 30 idle minutes.
+- The ID that recognizes a return visit now lapses 90 days after the last visit that used it.
+
+- Until Verify device is open to everyone, its section shows only from #verify-device or on a verified device, and no longer says whether a code was sent.
+
+- Dev deploys refuse a commit that would undo newer work.
+- The privacy panel is laid out as the settings panel is: an X in the title line and two ruled groups, essential and optional. The four optional choices (visits, activity, sources, returns) under security, privacy, sessions, and preferences each work on their own, each item has an (i) that ends on how long it is kept, required items show a lock, and Verify device asks one thing per step. Settings has the same (i) on the two sizes and the per-site switch. Links in a row are lowercase with the footer's spacing.
+- The contact form can ask for a quick check and an emailed code, where 1NEON has the check on.
+- Documents and forms you can write in are never recorded, including a saved draft you come back to.
+
+- Verify device in the privacy settings, where the collector offers it: a code by email marks this browser, and Turn off unmarks it.
+
+- A Knowledge Center search no longer reaches server logs through the files its page loads first.
+
+- The monitoring notice says neon1 monitors and records activity. In California, and where the region can't be told, session recordings and the finer detail of activity stay off until OK is pressed.
+
+- With Return visits unchecked, a visit says so, and it is never linked to another.
+
+- Monitoring notes hovers, repeated and unanswered clicks, idle and away time, pasting, and which form fields were used, never what was typed in them.
+
 [Every change in this release](https://github.com/neon1llc/neon1-site/blob/v0.90.0/docs/releases/v0.90.0.md).
 
+### Added
+- The privacy settings link to How neon1 monitors and records activity, as "Monitoring and recording".
+
 ### Fixed
+- On a phone held sideways, Neo's button stays on signed-in 1NEON screens wherever scrolling can free what's under it.
 - The not-found page has the site's bar and footer and follows your look, with its buttons on their own row.
 - The pill and the rain buttons leave as soon as the first screen scrolls.
 - A lone case card sits centered, button rows fill a phone's width, pasted addresses wrap, and Neo's last full stop stays with its link.
@@ -14,7 +40,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Added
 - Neo's chat can run an invisible bot check (Cloudflare Turnstile), loaded only when Neo is opened and only while the check is on.
 - Settings, a gear in the footer: theme (Sentinel, Matrix, Harbor, Ember, Dusk, or Ink), light, dark or system, size, motion, and cookies. One choice applies on every neon1 site and portal.
-- Visit counting you can turn off, with no third party. A browser that sends Global Privacy Control is never counted.
+- Visit counting you can turn off, with no third party. A Global Privacy Control signal doesn't change it.
 - A new first screen: a word that turns through who neon1 works for, over a slow swell of dots.
 - A drawing on each service card and client case: what you have, and what the work adds. Each case leads with its result, drawn to scale.
 - Start wherever you are, four common situations with the usual first engagement, and a Ways to engage page.
@@ -31,7 +57,6 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Fixed
 - Pressing the menu button again while the phone menu is closing opens it.
-- The pill's words show under it again after scrolling away and back.
 - Reloading or going Back partway down the home page no longer flashes a see-through bar or the rain controls.
 - Neo's button stays put on every page load, move between pages, and closed chat, and in Matrix it turns light as gently as the page does.
 - In Matrix, turning light from another tab or the settings no longer switches at once.
@@ -40,6 +65,17 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Phone layout: Neo's button stays off fields and text, long tables read as cards, and large text sizes don't scroll sideways.
 - Matrix light mode is readable again, pages print on white, and a slow connection no longer shows an unstyled page.
 - Booking links use the current calendly.com address.
+
+## v0.90.1
+
+### Fixed
+- Session recordings stop at the first thing you type, and leave out searches and editable areas.
+- Searches in the Knowledge Center no longer travel to the server logs in the page address.
+
+## v0.90.0
+
+### Added
+- neon1 now monitors its public pages: device, connection, approximate location, pages, actions, and session recordings, with what you type masked. A notice says so and stays until you close it, returns after six months, and **cookies: manage** at the foot of a page turns all or parts of it off. In the EU, the EEA, the UK, and Switzerland it stays off unless you allow it.
 
 ## v0.89.1
 
@@ -466,7 +502,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## v0.71.0
 
 - Case study cards and Knowledge Center case pages lead with the kind of work, so one can't be mistaken for another: a neon1 engagement, a partner engagement, founder experience, or an independent demonstration, as in "Partner engagement: As neon1, subcontracted by the partner, 2026" or "neon1 engagement, 2025". A role or year the corpus hasn't confirmed reads "not yet confirmed" instead of disappearing. The Knowledge Center's case studies shelf lists neon1 engagements first, then partner work, founder experience, and the fictional bakery proposal as an independent demonstration, each card labeled.
-- Client work: the line above the cards says each one is labeled as a neon1 or a partner engagement, with who did what and what changed, in place of "what was measured before and after". The rail gains the dry cleaner, my first client, from the corpus.
+- Client work: the line above the cards says each one is labeled as a neon1 or a partner engagement, with who did what and what changed, in place of "what was measured before and after". The rail gains a small business, my first client, from the corpus.
 - Public code shows neon1-corpus v0.42.0, neon1-1NEON v0.11.0, and neon1-chat v0.2.1.
 - Services: each line names who it's for ("you run a small business", "you lead a technical team", "your office or home", "your team or group"), opens with the situation that fits, and links where to start: how a workflow project goes, how a cloud project goes, what a first project costs, and how a security session goes.
 

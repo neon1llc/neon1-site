@@ -2479,7 +2479,7 @@ check("browser", "bar: on a 320px phone the landing's menu button stays inside t
   }
 });
 
-check("browser", "pill: the landing's pill sits on the bar's right edge, shows its words on hover, and switches to Matrix and back keeping the mode", async () => {
+check("browser", "pill: the landing's pill sits on the bar's right edge, lifts on hover, and switches to Matrix and back keeping the mode", async () => {
   for (const [width, touch] of [[390, true], [1280, false]]) {
     const { page, context, errors } = await open({ viewport: { width, height: 800 }, hasTouch: touch, isMobile: touch }, "/");
     try {
@@ -2488,10 +2488,10 @@ check("browser", "pill: the landing's pill sits on the bar's right edge, shows i
       expect(Math.abs(edge.pill - edge.bar) <= .5, `the pill is off the bar's right edge at ${width}px`, edge);
       if (touch) { await page.locator(".pill-btn").tap(); await page.waitForTimeout(700); expect(/^ember\./.test(await page.evaluate(() => document.cookie.match(/n1_look=([^;]*)/)[1])), "the first tap switched"); await page.locator(".pill-btn").tap(); }
       else {
-        // First paint: the pill is at rest with a cursor parked on it (no hover look before a real move), then a move over it shows the words
-        const still = await page.evaluate(() => { const b = document.querySelector(".pill-btn"); return { moved: b.classList.contains("moved"), armed: b.classList.contains("armed"), cap: +getComputedStyle(document.querySelector(".pill-cap")).opacity }; });
-        expect(!still.moved && !still.armed && still.cap === 0, "the pill shows its hover look before any pointer move", still);
-        await page.waitForTimeout(1000); await page.locator(".pill-btn").hover(); await page.waitForTimeout(700); expect(+(await page.evaluate(() => getComputedStyle(document.querySelector(".pill-cap")).opacity)) > .5, "hover does not show the words"); await page.locator(".pill-btn").click(); }
+        // First paint: the pill is at rest with a cursor parked on it (no hover look before a real move), then a move over it lifts it
+        const still = await page.evaluate(() => { const b = document.querySelector(".pill-btn"); return { moved: b.classList.contains("moved"), armed: b.classList.contains("armed"), lift: getComputedStyle(document.querySelector(".pill-body")).transform }; });
+        expect(!still.moved && !still.armed && still.lift === "none", "the pill shows its hover look before any pointer move", still);
+        await page.waitForTimeout(1000); await page.locator(".pill-btn").hover(); await page.waitForTimeout(700); expect((await page.evaluate(() => getComputedStyle(document.querySelector(".pill-body")).transform)) !== "none", "hover does not lift the pill"); await page.locator(".pill-btn").click(); }
       await page.waitForTimeout(2600);
       expect((await page.evaluate(() => document.cookie.match(/n1_look=([^;]*)/)[1])) === "matrix.dark.100.f" || (await page.evaluate(() => document.cookie.match(/n1_look=([^;]*)/)[1])).startsWith("matrix.dark"), "the red pill did not reach Matrix in the same mode");
       expect(await page.evaluate(() => document.querySelector(".pill-btn").classList.contains("pill-blue")), "the blue pill is not showing in Matrix");
@@ -2505,7 +2505,7 @@ check("browser", "chaos: waves survive a rotation and a cache restore mid-wave, 
   const { page, context, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" }, "/");
   try {
     await page.evaluate(() => { document.cookie = "n1_look=ember.dark.100.f; Path=/"; }); await page.reload(); await page.waitForSelector(".pill-btn.ready", { timeout: 15000 });
-    await page.locator(".pill-btn").tap(); await page.waitForTimeout(700);   // the first tap shows the words
+    await page.locator(".pill-btn").tap(); await page.waitForTimeout(700);   // the first tap lifts it
     await page.locator(".pill-btn").tap(); await page.waitForTimeout(250);
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(250);
     await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(3500);

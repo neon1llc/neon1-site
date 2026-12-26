@@ -108,6 +108,23 @@ The name is lowercase "bright" wherever it brands or labels: the logo, tab title
 
 A link that stays in the product is underlined thinly at 55% of its color and takes the full color on hover and focus. A link that leaves (`a.ext`, `a.out`) is bold, never underlined, and ends in the northeast arrow. Same in every look and mode.
 
+## Link rows
+
+A row of links is lowercase, with a `.sep` backslash between each and the footer's wide spacing: `.link-row` in `css/frame.css`, spaced as the footer's policy line. Proper names and acronyms keep their capitals (1NEON, AI). A document named inside a sentence keeps its title, as the monitoring bar's "Privacy Policy" does. In a panel, a link row at the foot sits under a rule, apart from what is above it, as in Neo's window.
+
+Panel text is lowercase: titles, group labels, rows, buttons, and status lines ("code sent to …", "verified: iPhone"). Only a full sentence ending in a period, such as an error, takes sentence case.
+
+## Panels
+
+A settings-like panel is the settings panel: its classes (`n1-settings`, `-head`, `-x`, `-body`, from `shared/ui/settings.js`), a title and the X on one line, small muted group labels, a rule between groups, switches for on or off, and at most one button per step. It never ends in a full-width Close button. The privacy panel (`js/amplify-consent.js`) is the pattern:
+
+- What can't be turned off sits under "essential", a shade back with a lock, what can under "optional". Each optional item stands alone, with neon1's own bullet in the theme color while it's on; no switch rules another.
+- An item that needs explaining has an (i) against its label (`infoButton`, `infoNote`, and `wireInfo` from `shared/ui/settings.js`), which opens one floating box that moves nothing: by hover or keyboard focus, or held by a click or tap; closed by Escape or a press elsewhere. Where something is kept, the note ends on how long, on its own line in the theme color, with no period.
+- Something that can't be changed shows a lock where its switch would be.
+- One thing is asked per step, and the step in hand stays whole on screen with the keyboard up.
+
+Taken from Inclusive Components' toggletips (a real button that answers to press as well as hover), cookieconsent's read-only categories, and GitHub's device verification (only the code is asked for).
+
 ## Components that already inherit
 
 - Helper text: `.helper` is one style for every hint, caption, and status line, and `.helper.warn` is the same line in red. A problem is never different text in the same place.

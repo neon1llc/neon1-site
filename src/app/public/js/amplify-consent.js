@@ -1,7 +1,8 @@
 // src/app/public/js/amplify-consent.js - Visitor monitoring on public pages, and its notice and setting.
 // Nothing loads unless the page names the /amplify/v1 endpoint in its neon1-amplify meta tag. It's on by default,
 // except where the law asks first (the server says where), and off after a saved "off".
-// Typed text is never read: recordings mask every input, and events carry no field values.
+// Typed text is never read: recordings mask every input and stop for the rest of the visit at the first keystroke, since
+// pages show typed words back (a search's "no match" line, its address), and events carry no field values.
 
 const meta = document.querySelector('meta[name="neon1-amplify"]');
 if (meta?.content === "/amplify/v1") initialize();
@@ -9,12 +10,17 @@ if (meta?.content === "/amplify/v1") initialize();
 function initialize() {
   const choiceKey = "neon1.privacy";          // "off" | "on"; a storage key name. gitleaks:allow
   const seenKey = "neon1.privacy.seen";  // gitleaks:allow
+  const okKey = "neon1.privacy.ok";      // pressed OK or Allow; gitleaks:allow
+  const deviceKey = "neon1.device";       // set once this browser is verified; gitleaks:allow
   const skipKey = "neon1.privacy.skip";  // parts unchecked, comma separated. gitleaks:allow
   const visitorKey = "neon1.visitor";
+  const visitedKey = "neon1.visitor.at";  // when that ID last went with a visit; gitleaks:allow
+  const RETURN_LASTS = 90 * 24 * 60 * 60 * 1000;
   const sessionKey = "neon1.visit";
   const seqKey = "neon1.visit.seq";
   // Never watched: marked content, Neo, and places that show back what someone typed or picked
   const hidden = "[data-private], .n1chat, #cdoneTo, .rb-name";
+  const typedKey = "neon1.visit.typed";
   const read = (store, key) => { try { return store.getItem(key); } catch { return null; } };
   const write = (store, key, value) => { try { value === null ? store.removeItem(key) : store.setItem(key, value); } catch { /* private mode: asked again next time */ } };
   const id = (store, key) => {
@@ -23,12 +29,46 @@ function initialize() {
     return value;
   };
 
-  // The parts a visitor can uncheck. The last three ride on the first: without it nothing is sent
-  const parts = [["pages", "Pages and actions"], ["recording", "Session recordings"], ["details", "Device and location"], ["return", "Return visits"]];
+  // A return-visit ID that hasn't been used for 90 days is dropped. One saved before this was dated starts its 90
+  // days the next time it's used
+  if (Date.now() - Number(read(localStorage, visitedKey) || Date.now()) > RETURN_LASTS) {
+    write(localStorage, visitorKey, null);
+    write(localStorage, visitedKey, null);
+  }
+  // What a visitor can turn off, each on its own. Sources and returns only ever go along with
+  // visits or activity: with both of those off, nothing about a visit is sent
+  const parts = [["pages", "visits"], ["recording", "activity"], ["details", "sources"], ["return", "returns"]];
   const skipped = () => new Set((read(localStorage, skipKey) || "").split(",").filter(Boolean));
   const has = (part) => !skipped().has(part);
 
+  // ---- Typing ----
+  // Set once a visitor types anywhere, or arrives on an address that carries a search. Kept for the tab's visit
+  let typed = false;
+  let halt = null;
+  // A page you can write in puts a saved draft back into its text, headings, and contents list, so it counts as typed
+  // from the start: never recorded, and its events carry no words from the page
+  const writable = () => !!document.querySelector('.kc-sheet.fillable, [contenteditable]:not([contenteditable="false"])');
+  const hasTyped = () => typed || writable() || read(sessionStorage, typedKey) === "1" || new URLSearchParams(location.search).has("q");
+  const writes = (el) => el?.isContentEditable || el?.tagName === "TEXTAREA" || (el?.tagName === "INPUT" && !/^(button|checkbox|color|image|radio|range|reset|submit)$/.test(el.type));
+  // Caught on the window before the page reacts, so nothing that shows the words is recorded
+  for (const name of ["beforeinput", "compositionstart", "paste", "drop", "input"]) {
+    addEventListener(name, (event) => {
+      // A chosen, pasted, or dropped file counts too: its name is shown back
+      const files = event.clipboardData?.files?.length || event.dataTransfer?.files?.length;
+      if (!files && !writes(event.composedPath()[0])) return;
+      typed = true;
+      write(sessionStorage, typedKey, "1");
+      halt?.();
+    }, true);
+  }
+
   let askFirst = false;
+  // In California, or where the region can't be told, recordings and the finer detail wait for a yes
+  let askRecord = false;
+  // Whether this site's collector can verify a device yet
+  let canVerify = false;
+  const mayRecord = () => !askRecord || read(localStorage, okKey) === "1";
+  const detail = new Set(["hover", "rage", "dead", "field", "paste", "copy", "idle", "away"]);
   let active = false;
   let queue = [];
   let timers = [];
@@ -41,9 +81,10 @@ function initialize() {
   if (kept.get("c") === "off" || (kept.get("c") && !read(localStorage, choiceKey))) write(localStorage, choiceKey, kept.get("c"));
   if (kept.get("k")) write(localStorage, skipKey, [...new Set([...skipped(), ...kept.get("k").split(".")])].join(","));
   if (kept.get("s") && !read(localStorage, seenKey)) write(localStorage, seenKey, kept.get("s"));
+  if (kept.get("o") && kept.get("c") !== "off") write(localStorage, okKey, "1");
   function keep() {
     const choice = read(localStorage, choiceKey), seen = read(localStorage, seenKey), skip = [...skipped()];
-    if (choice || seen || skip.length) void send("choice", { choice, skip, seen }, true);
+    if (choice || seen || skip.length) void send("choice", { choice, skip, seen, ok: read(localStorage, okKey) === "1" }, true);
   }
 
   // ---- Notice ----
@@ -53,10 +94,10 @@ function initialize() {
   notice.hidden = true;
   notice.setAttribute("role", "region");
   notice.setAttribute("aria-label", "Monitoring notice");
-  const why = "neon1 reviews activity across its website and related services to protect users, maintain the security and integrity of our systems, and improve your experience.";
+  const why = "neon1 monitors and records activity across its website and related services to protect users, maintain the security and integrity of our systems, and improve your experience.";
 
   // Raise when the notice changes materially, so a closed bar shows again
-  const version = "3";
+  const version = "4";
   const SIX_MONTHS = 182 * 24 * 60 * 60 * 1000;
   // Closed stays closed for six months, stored as the version and when; a settings choice is kept apart and never resets
   const closedLately = () => {
@@ -71,7 +112,7 @@ function initialize() {
     notice.innerHTML =
       '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : '') +
       ' <a href="/knowledge/policies/privacy/">Privacy Policy</a></p>' +
-      (askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : '') +
+      (askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : mayRecord() ? '' : '<button type="button" class="btn" data-allow>OK</button>') +
       '<button type="button" class="amplify-x" data-x aria-label="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     notice.hidden = false;
     document.body.append(notice);
@@ -80,7 +121,7 @@ function initialize() {
     sizes = new ResizeObserver(() => requestAnimationFrame(() => closing || room(notice.offsetHeight)));
     sizes.observe(notice);
     notice.querySelector("[data-x]").addEventListener("click", dismiss);
-    notice.querySelector("[data-allow]")?.addEventListener("click", () => { choose("on"); dismiss(); });
+    notice.querySelector("[data-allow]")?.addEventListener("click", () => { agree(); dismiss(); });
   }
   let sizes, closing = false;
   const room = (height) => document.documentElement.style.setProperty("--amplify-bar", height + "px");
@@ -104,35 +145,164 @@ function initialize() {
   }
 
   // ---- The one setting, opened from the footer's settings ----
+  // Built as the settings panel is (shared/ui/settings.js): its frame, title line, X, group labels, switches, and buttons
   const dialog = document.createElement("dialog");
-  dialog.className = "amplify-settings";
+  dialog.className = "n1-settings amplify-settings";
   dialog.dataset.amplifyUi = "";
+  dialog.dataset.scaleExempt = "";
+  dialog.tabIndex = -1;
   dialog.setAttribute("aria-labelledby", "amplify-settings-title");
-  const row = (part, label, locked) => '<label class="amplify-switch' + (locked ? ' is-locked' : '') + '"><span>' + label + '</span>' +
-    '<input type="checkbox"' + (locked ? ' checked disabled' : ' data-part="' + part + '"') + '></label>';
+  // What each thing is, said when its (i) is pressed. It must match the Privacy Policy
+  // Each says what it is, then how long it's kept
+  const ABOUT = {
+    logs: ["The usual logs that keep the site safe. A passed human check is remembered for 90 days, and a browser you've signed in to 1NEON on for 180, to warn you of new ones. Always on.", "Kept 90 days, or up to a year after an attack"],
+    privacy: ["Remembers what you pick here, so anything you turn off stays off. Always on.", "Kept until you clear it"],
+    signin: ["Keeps you signed in to 1NEON.", "Kept up to 30 days"],
+    saved: ["Remembers your display preferences, like theme and size.", "Kept until you clear them"],
+    pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, and that you copied or pasted (not the words), so we can see what's useful and what's gathering dust.", "Kept 90 days"],
+    recording: ["Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can see what's confusing, improve it, and spot abuse. What you type isn't recorded.", "Kept 30 days"],
+    details: ["Where you're visiting from: the site that sent you, your device and browser, and your IP address, which gives a rough area.", "Kept 90 days"],
+    return: ["A random ID in your browser, so we know a second visit isn't someone new.", "Kept 90 days after your last visit"],
+    device: ["For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.", "Kept 400 days, or until you turn it off"],
+  };
+
+  const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="currentColor"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>';
+  // The (i) is the shared one; shared.wireInfo() makes it work when the panel first opens
+  const info = (id, name) => '<button type="button" class="n1-i" aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '"></button>';
+  const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id][0] + '<span class="n1-life">' + ABOUT[id][1] + '</span></p>';
+  const locked = (id, name) => '<li class="ap-item"><div class="ap-line"><span class="ap-name">' + name + '</span>' + info(id, name) + note(id) + '<span class="ap-on" role="img" aria-label="always on">' + LOCK + '</span></div></li>';
+  const choice = ([part, name]) => '<div class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) + note(part) +
+    '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"><span class="n1-tr" aria-hidden="true"></span></label></div></div>';
+  // The title line comes from the shared module when the panel first opens
   dialog.innerHTML =
-    '<h2 id="amplify-settings-title">Privacy</h2>' +
-    '<fieldset><legend>Always on</legend>' + row("", "Security logs", true) + row("", "Settings you save here", true) + '</fieldset>' +
-    '<fieldset><legend>Your choices</legend>' + parts.map(([part, label]) => row(part, label)).join("") + '</fieldset>' +
-    '<p class="amplify-note"><a href="/knowledge/policies/privacy/">Privacy policy</a></p>' +
-    '<div class="amplify-buttons"><button type="button" class="btn" data-close>Close</button></div>';
+    '<div class="n1-settings-body">' +
+    '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + locked("signin", "sessions") + locked("saved", "preferences") + '</ul></fieldset>' +
+    '<fieldset><legend>optional</legend><div class="ap-options">' + parts.map(choice).join("") + '</div></fieldset>' +
+    '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
+    '<div class="ap-line ap-head"><span class="ap-title" id="ap-device">verify device</span>' + info("device", "verify device") + note("device") + '<span class="ap-step"></span></div>' +
+    '<div class="ap-steps"></div><p class="helper warn amplify-note" role="status"></p></div>' +
+    '<p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
+    '</div>';
+  let closeInfo;
   document.body.append(dialog);
   const boxes = [...dialog.querySelectorAll("[data-part]")];
-  function show() {
-    const on = wanted();
-    for (const box of boxes) {
-      box.checked = on && has(box.dataset.part);
-      box.disabled = box.dataset.part !== "pages" && !on;
+  // ---- Verify device: marks this browser with a code sent to its owner's email ----
+  const deviceBox = dialog.querySelector(".amplify-device");
+  const panel = deviceBox.querySelector(".ap-steps");
+  const counter = deviceBox.querySelector(".ap-step");
+  const status = deviceBox.querySelector("[role=status]");
+  const field = (name, label, attributes) => '<input class="n1-input" name="' + name + '" aria-label="' + label + '" placeholder="' + label + '" required ' + attributes + '>';
+  const action = (label) => '<button class="n1-btn">' + label + '</button>';
+  const call = async (path, method, body) => {
+    const response = await fetch("/amplify/v1/" + path, { method, credentials: "same-origin", cache: "no-store", ...(body && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
+    if (!response.ok) throw new Error(String(response.status));
+    return response.status === 204 ? {} : response.json();
+  };
+  // "Safari on iPhone": enough to tell one's own browsers apart
+  const likely = () => {
+    const agent = navigator.userAgent;
+    const browser = [["DuckDuckGo", /DuckDuckGo|Ddg/], ["Edge", /Edg/], ["Opera", /OPR/], ["Firefox", /Firefox|FxiOS/], ["Chrome", /Chrome|CriOS/], ["Safari", /Safari/]].find(([, sign]) => sign.test(agent))?.[0];
+    const system = /iPhone|iPad|Android|Mac|Windows|Linux/.exec(agent)?.[0];
+    return [browser, system].filter(Boolean).join(" on ");
+  };
+  const OFFLINE = "You're offline.";
+  let request = "";
+  let busy = false;
+  // One request at a time; what went wrong is said under the fields, which are marked when they are what's wrong
+  async function attempt(work, wrong) {
+    if (busy) return;
+    busy = true;
+    status.textContent = "";
+    panel.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
+    try { await work(); }
+    catch (error) {
+      status.textContent = !navigator.onLine || error instanceof TypeError ? OFFLINE : error.message === "400" ? wrong : error.message === "410" ? "That code expired." : "Try again later.";
+      if (/^4(00|10)$/.test(error.message)) panel.querySelector("[name=email], [name=code]")?.setAttribute("aria-invalid", "true");
     }
+    busy = false;
+  }
+  function step(html, submit, wrong, count = "") {
+    counter.textContent = count;
+    deviceBox.append(status);   // out of the form that is about to be replaced
+    panel.innerHTML = "<form novalidate>" + html + "</form>";
+    deviceBox.querySelector(":scope > .n1-links")?.remove();
+    status.textContent = "";
+    panel.firstChild.addEventListener("submit", (event) => {
+      event.preventDefault();
+      // The browser's own bubble would sit over the panel, so an empty or malformed field is said in the same place as the rest
+      const bad = [...event.target.elements].find((el) => el.willValidate && !el.validity.valid);
+      if (bad) { bad.setAttribute("aria-invalid", "true"); bad.focus(); status.textContent = bad.type === "email" ? (bad.value ? "Check that email address." : "Enter your email.") : bad.name === "code" ? "Enter the 6 digits." : "Name this device."; return; }
+      const values = Object.fromEntries(new FormData(event.target));
+      void attempt(() => submit(values), wrong);
+    });
+  }
+  const sendCode = async (email, again) => {
+    ({ request } = await call("device/code", "POST", { email }));
+    askCode(email, again);
+    panel.querySelector("[name=code]").focus({ preventScroll: true });
+    reveal();
+  };
+  const links = (...buttons) => deviceBox.insertAdjacentHTML("beforeend", '<p class="n1-links">' + buttons.map(([key, text]) => '<button type="button" data-' + key + '>' + text + '</button>').join('<span class="sep" aria-hidden="true">\\</span>') + '</p>');
+  const on = (key, run) => deviceBox.querySelector("[data-" + key + "]").addEventListener("click", run);
+  const askEmail = () => step('<p class="ap-why">keeps your visits out of neon1\'s totals</p><div class="n1-line">' + field("email", "email", 'type="email" autocomplete="email"') + action("send code") + '</div>',
+    ({ email }) => sendCode(email.trim()), "Check that email address.", "step 1 of 2");
+  // Only the code is asked for. The device names itself and can be renamed once it's verified
+  function askCode(email, again) {
+    step('<p class="amplify-sent"></p><div class="n1-line">' + field("code", "code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"') + action("verify") + '</div>',
+    async ({ code }) => {
+      const verified = await call("device", "POST", { request, code, name: likely() });
+      write(localStorage, deviceKey, "1");
+      showVerified(verified.name);
+    }, "That didn't match.", "step 2 of 2");
+    // Only some addresses can be verified for now, and the answer mustn't say which
+    panel.querySelector(".amplify-sent").textContent = "if this address can be verified, a " + (again ? "new " : "") + "code is on its way to " + email;
+    // Under the message, so what went wrong stays next to the fields
+    panel.querySelector(".n1-line").after(status);
+    links(["resend", "send a new code"], ["change", "change email"]);
+    on("resend", () => void attempt(() => sendCode(email, true), "Try again later."));
+    on("change", () => { askEmail(); panel.querySelector("input").focus(); });
+  }
+  function showVerified(name) {
+    step('<div class="n1-row"><span></span>' + action("turn off") + '</div>', async () => {
+      await call("device", "DELETE");
+      write(localStorage, deviceKey, null);
+      askEmail();
+    }, "Try again later.");
+    panel.querySelector("span").textContent = "verified as " + name;
+  }
+  // Offered by its own link or on a verified device until it's open to everyone. The server decides who may verify
+  async function showDevice() {
+    deviceBox.hidden = !canVerify || !(location.hash === "#verify-device" || read(localStorage, deviceKey));
+    if (deviceBox.hidden || panel.firstChild) return;
+    if (!read(localStorage, deviceKey)) return askEmail();
+    // Without a connection nothing is known either way, so the mark stays and the next opening asks again
+    if (!navigator.onLine) { status.textContent = OFFLINE; return; }
+    const found = await call("device", "GET").catch(() => ({}));
+    status.textContent = "";
+    if (found.name) showVerified(found.name); else { write(localStorage, deviceKey, null); askEmail(); }
+  }
+
+  function show() {
+    void showDevice();
+    const on = wanted();
+    for (const box of boxes) box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord());
   }
   dialog.addEventListener("change", (event) => {
     const { part } = event.target.dataset;
-    if (part === "pages") choose(event.target.checked ? "on" : "off");
-    else {
-      const skip = skipped();
-      event.target.checked ? skip.delete(part) : skip.add(part);
-      write(localStorage, skipKey, [...skip].join(",") || null);
-      if (part === "return" && !event.target.checked) write(localStorage, visitorKey, null);
+    if (!part) return;
+    const { checked } = event.target;
+    if (part === "return" && !checked) write(localStorage, visitorKey, null);
+    // Every switch off is the whole "off", which the server's cookie keeps and every older page understands
+    if (boxes.every((box) => !box.checked)) {
+      write(localStorage, skipKey, parts.map(([key]) => key).join(","));
+      choose("off");
+    } else {
+      // Where everything was off, or still waited for a yes, only what's switched on now comes on
+      const before = wanted() ? skipped() : new Set(parts.map(([key]) => key));
+      checked ? before.delete(part) : before.add(part);
+      if (checked && (part === "recording" || (part === "pages" && askFirst))) write(localStorage, okKey, "1");
+      if (!wanted()) write(localStorage, choiceKey, "on");
+      write(localStorage, skipKey, [...before].join(",") || null);
       keep();
       // Starting again picks up the new set of parts
       stop();
@@ -140,11 +310,59 @@ function initialize() {
     }
     show();
   });
-  dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+  // Closing eases out as the settings panel does, and Back closes it on a phone by the one history entry it takes
+  let closer = 0, entry = false, from = null;
+  function close() {
+    if (!dialog.open || closer) return;
+    dialog.classList.remove("n1-shown");
+    const ms = Math.max(0, ...getComputedStyle(dialog).transitionDuration.split(",").map((part) => (parseFloat(part) || 0) * 1000));
+    if (!ms) return dialog.close();
+    closer = setTimeout(() => dialog.close(), ms);
+  }
+  const push = () => { try { history.pushState({ ...(history.state || {}), amp: 1 }, ""); entry = true; } catch { /* no entry: Back leaves the page as before */ } };
+  dialog.addEventListener("close", () => {
+    clearTimeout(closer);
+    closer = 0;
+    dialog.classList.remove("n1-shown");
+    document.documentElement.classList.remove("amplify-open");
+    document.documentElement.style.removeProperty("padding-right");
+    const back = entry && history.state?.amp;
+    entry = false;
+    if (from?.isConnected) from.focus({ preventScroll: true });
+    if (back) requestAnimationFrame(() => setTimeout(() => history.back(), 0));
+  });
+  addEventListener("popstate", () => { if (dialog.open && entry && !history.state?.amp) { entry = false; dialog.close(); } });
+  dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
+  dialog.addEventListener("keydown", (event) => { if (event.key === "Escape") event.stopPropagation(); });
+  dialog.addEventListener("click", (event) => { if (event.target === dialog || event.target.closest(".n1-settings-x")) close(); });
+  // With a phone's keyboard up, the panel stays inside what is left of the screen and the field in use stays in view
+  // The step being worked on stays whole on screen, keyboard up or not
+  function reveal() {
+    const body = dialog.querySelector(".n1-settings-body");
+    if (!panel.querySelector("[name=code], [name=email]")) return;
+    const box = deviceBox.getBoundingClientRect(), view = body.getBoundingClientRect();
+    const past = Math.min(box.bottom - view.bottom + 12, box.top - view.top);
+    if (past > 0) body.scrollTop += past;
+  }
+  const fit = () => {
+    const view = window.visualViewport;
+    // iPhone Safari may also pan the page up under the keyboard, so how tall the keyboard is and how much of the
+    // bottom it covers are read apart, and the title line with its X stays on screen either way
+    const keyboard = dialog.open && view ? innerHeight - view.height : 0;
+    const covered = keyboard > 80 ? Math.max(0, Math.round(keyboard - view.offsetTop)) : 0;
+    dialog.classList.toggle("amplify-lifted", keyboard > 80);
+    if (keyboard <= 80) return;
+    const working = deviceBox.contains(document.activeElement);
+    dialog.style.setProperty("--amplify-kb", covered + "px");
+    dialog.style.setProperty("--amplify-view", Math.round(view.height) + "px");
+    if (working) reveal();
+    else if (dialog.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: "nearest" });
+  };
+  window.visualViewport?.addEventListener("resize", fit);
+  window.visualViewport?.addEventListener("scroll", fit);
   // The Privacy Policy's link to the settings, followed here or arrived at
   const open = () => document.dispatchEvent(new CustomEvent("n1:settings-cookies"));
-  const linked = () => { if (location.hash === "#privacy-settings") open(); };
+  const linked = () => { if (/^#(privacy-settings|verify-device)$/.test(location.hash)) open(); };
   document.addEventListener("click", (event) => {
     if (!event.target.closest?.('a[href$="#privacy-settings"]')) return;
     event.preventDefault();
@@ -163,10 +381,27 @@ function initialize() {
     policies.prepend(open, Object.assign(document.createElement("span"), { className: "sep", textContent: "\\", ariaHidden: "true" }));
   }
 
-  document.addEventListener("n1:settings-cookies", () => {
-    document.querySelector("n1-settings")?.close?.();   // not built until first used
+  document.addEventListener("n1:settings-cookies", async () => {
+    if (dialog.open) return;
+    const settings = document.querySelector("n1-settings");
+    const over = settings?.dialog?.open;
+    // The settings panel's own module carries the look both share
+    const shared = await import("/shared/ui/settings.js").catch(() => null);
+    shared?.installPanelStyles();
+    if (shared) { closeInfo ||= shared.wireInfo(dialog); closeInfo(); }
+    if (shared && !dialog.querySelector(".n1-settings-head")) dialog.insertAdjacentHTML("afterbegin", shared.panelHead("amplify-settings-title", "privacy", "close"));
+    if (dialog.open) return;
+    from = over ? document.querySelector("[data-n1-settings-open]") : document.activeElement;
+    // Its Back step runs after it has closed, so this panel's entry goes in once that has happened
+    if (over) { addEventListener("popstate", () => { if (dialog.open) push(); }, { once: true }); settings.close(); }
     show();
-    if (!dialog.open) dialog.showModal();
+    dialog.showModal();
+    if (!over) push();
+    const root = document.documentElement, before = root.clientWidth;
+    root.classList.add("amplify-open");
+    if (root.clientWidth > before) root.style.paddingRight = root.clientWidth - before + "px";
+    requestAnimationFrame(() => requestAnimationFrame(() => dialog.classList.add("n1-shown")));
+    dialog.focus({ preventScroll: true });
   });
 
   const wanted = () => {
@@ -176,12 +411,18 @@ function initialize() {
   function choose(value) {
     write(localStorage, choiceKey, value);
     keep();
-    if (value === "off") write(localStorage, visitorKey, null);
+    if (value === "off") { write(localStorage, visitorKey, null); write(localStorage, okKey, null); keep(); }
     wanted() ? start() : stop();
+  }
+  // The notice's button: a yes to everything left checked, recordings included
+  function agree() {
+    write(localStorage, okKey, "1");
+    stop();
+    choose("on");
   }
 
   // ---- Sending ----
-  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("details") && { details: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }) });
+  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("pages") && { statistics: false }), ...(!(has("recording") && mayRecord()) && { recordings: false }), ...(!has("details") && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }), ...(read(localStorage, okKey) === "1" && { recording: "granted" }) });
   const send = (path, body, leaving = false) => fetch("/amplify/v1/" + path, {
     method: "POST", credentials: "same-origin", cache: "no-store", keepalive: leaving,
     headers: { "content-type": "application/json" }, body: JSON.stringify(body),
@@ -206,6 +447,7 @@ function initialize() {
   // What goes with a visit's first batch: the parts left checked, and nothing else
   const about = () => {
     const visitor = has("return") ? id(localStorage, visitorKey) : undefined;
+    if (visitor) write(localStorage, visitedKey, String(Date.now()));
     return has("details") ? { ...device(), visitor } : visitor && { visitor };
   };
 
@@ -218,9 +460,19 @@ function initialize() {
     }
   }
   function emit(type, details = {}) {
-    if (!active) return;
+    if (!active || (detail.has(type) && !mayRecord())) return;
     queue.push({ type, at: Date.now(), path: location.pathname, ...details });
     if (queue.length >= 40) flush();
+  }
+
+  // After half an hour with nothing moving, what follows is a new visit
+  const VISIT_IDLE = 30 * 60;
+  function anew() {
+    flush();
+    write(sessionStorage, sessionKey, null);
+    write(sessionStorage, seqKey, null);
+    stop();
+    start();
   }
 
   // ---- What's watched ----
@@ -229,33 +481,127 @@ function initialize() {
       target.addEventListener(name, fn, options);
       stops.push(() => target.removeEventListener(name, fn, options));
     };
-    let shownAt = Date.now();
+    // Time counts only while the page is in front: visible and focused
+    let frontAt = document.visibilityState === "visible" && document.hasFocus() ? Date.now() : 0;
+    let front = 0;
+    const settle = () => { if (frontAt) front += Date.now() - frontAt; frontAt = 0; };
+    const resume = () => { if (!frontAt && document.visibilityState === "visible") frontAt = Date.now(); };
+    listen(window, "blur", settle);
+    listen(window, "focus", resume);
     let depth = 0;
     let mark = 0;
-    emit("view", { title: short(document.title, 160) });
+    emit("view", { ...(!hasTyped() && { title: short(document.title, 160) }) });
     listen(window, "scroll", () => {
       const range = document.documentElement.scrollHeight - innerHeight;
       if (range > 0) depth = Math.max(depth, Math.min(100, Math.round(scrollY / range * 100)));
       while (depth >= mark + 25) { mark += 25; emit("scroll", { depth: mark }); }
     }, { passive: true });
+    // A control's own name, never what a field holds
+    // After typing, a control's words may be the visitor's own, so only its kind is kept
+    const nameOf = (target) => short(hasTyped() ? target.tagName?.toLowerCase()
+      : target.matches?.("input, textarea, select, [contenteditable]") ? target.name || target.type
+      : target.getAttribute?.("aria-label") || (target.matches?.("a, button, summary, label, [role]") ? target.textContent : target.tagName?.toLowerCase()));
+    const controls = "a, button, summary, [role=button], [role=tab], input[type=submit], label";
+    const unwatched = (target) => target.closest?.("[data-amplify-ui], " + hidden);
+    // A press on a label arrives a second time from its box; it counts once
+    let forwarded = null;
     listen(document, "click", (event) => {
-      const target = event.target.closest?.("a, button, summary, [role=button], [role=tab], input[type=submit], label") || event.target;
-      if (target.closest?.("[data-amplify-ui], " + hidden)) return;
-      // A control's own name, never what a field holds
-      const label = target.matches?.("input, textarea, select, [contenteditable]") ? target.name || target.type
-        : target.getAttribute?.("aria-label") || (target.matches?.("a, button, summary, label, [role]") ? target.textContent : target.tagName?.toLowerCase());
+      if (event.target === forwarded) { forwarded = null; return; }
+      const box = event.target.closest?.("label")?.control;
+      forwarded = box && box !== event.target ? box : null;
+      const target = event.target.closest?.(controls) || event.target;
+      if (unwatched(target)) return;
       let href = target.getAttribute?.("href") || undefined;
-      if (href) href = short(href.split("?")[0], 300);
-      emit("click", { label: short(label), href, x: Math.round(event.pageX), y: Math.round(event.pageY) });
+      if (href) href = short(href.split(hasTyped() ? /[?#]/ : "?")[0], 300);
+      // A keyboard press has no position, so it lands in the middle of what was pressed
+      const keyed = event.detail === 0;
+      const rect = keyed && target.getBoundingClientRect();
+      const at = keyed ? { x: Math.round(rect.left + rect.width / 2 + scrollX), y: Math.round(rect.top + rect.height / 2 + scrollY) }
+        : { x: Math.round(event.pageX), y: Math.round(event.pageY) };
+      emit("click", { label: nameOf(target), href, ...at });
+      if (!keyed) frustration(event);
     }, true);
+
+    // Three quick clicks in one spot, or a click on what looks pressable and changes nothing
+    let burst = [];
+    function frustration(event) {
+      const at = { x: Math.round(event.pageX), y: Math.round(event.pageY) };
+      const now = Date.now();
+      const pressed = event.target.closest?.(controls) || event.target;
+      burst = burst.filter((one) => one.pressed === pressed && now - one.now < 1000 && Math.hypot(one.x - at.x, one.y - at.y) < 40);
+      burst.push({ ...at, now, pressed });
+      if (burst.length === 3) emit("rage", at);
+      const target = event.target;
+      if (burst.length > 1 || !target.closest || target.closest(controls + ", input, textarea, select, video, audio, [contenteditable], [data-amplify-ui], " + hidden)) return;
+      if (!target.closest("img, svg") && getComputedStyle(target).cursor !== "pointer") return;
+      let answered = false;
+      const from = scrollY, address = location.href;
+      const changes = new MutationObserver(() => { answered = true; });
+      changes.observe(document.body, { subtree: true, childList: true, attributeFilter: ["open", "hidden", "aria-expanded", "aria-selected", "aria-pressed"] });
+      setTimeout(() => {
+        changes.disconnect();
+        if (!answered && Math.abs(scrollY - from) < 3 && location.href === address) emit("dead", { ...at, label: target.tagName.toLowerCase() });
+      }, 700);
+    }
+
+    // A mouse resting on a control, once for each control on the page
+    const rested = new WeakSet();
+    let resting;
+    listen(document, "pointerover", (event) => {
+      clearTimeout(resting);
+      const target = event.pointerType === "mouse" && event.target.closest?.(controls);
+      if (!target || rested.has(target) || unwatched(target)) return;
+      resting = setTimeout(() => { rested.add(target); emit("hover", { label: nameOf(target) }); }, 800);
+    });
+    listen(document, "pointerout", () => clearTimeout(resting));
+
+    // Which fields were used and for how long, and whether something was left in them. Sign-in codes, passwords, and
+    // payment fields are left alone
+    const secret = (field) => field.type === "password" || /cc-|one-time-code|password/.test(field.autocomplete || "")
+      || /pass|code|otp|card|cvc|cvv|iban|routing|account/i.test((field.name || "") + " " + (field.id || ""));
+    const fieldOf = (target) => target.matches?.("input:not([type=button]):not([type=submit]):not([type=hidden]), textarea, select") && !unwatched(target) && !secret(target) && target;
+    let since = 0;
+    listen(document, "focusin", () => { since = Date.now(); });
+    listen(document, "focusout", (event) => {
+      const field = fieldOf(event.target);
+      if (!field || !since) return;
+      const ticked = /^(checkbox|radio)$/.test(field.type) ? field.checked : field.value !== "";
+      emit("field", { form: short(field.form?.getAttribute("name") || field.form?.id, 80), field: short(field.name || field.id || field.type, 80), seconds: Math.round((Date.now() - since) / 1000), filled: ticked ? 1 : 0 });
+    });
+    listen(document, "paste", (event) => {
+      const target = event.composedPath()[0];
+      if (!target.matches?.("input, textarea") || fieldOf(target)) emit("paste");
+    }, true);
+
+    // Half a minute or more with nothing moving, reported when the visitor comes back to it
+    let movedAt = Date.now();
+    const moved = () => {
+      const quiet = Math.round((Date.now() - movedAt) / 1000);
+      movedAt = Date.now();
+      if (quiet >= VISIT_IDLE) return anew();
+      if (quiet >= 30 && document.visibilityState === "visible") emit("idle", { seconds: quiet });
+    };
+    for (const name of ["pointermove", "pointerdown", "keydown", "scroll"]) listen(window, name, moved, { passive: true, capture: true });
     listen(document, "submit", (event) => emit("submit", { form: short(event.target.getAttribute("name") || event.target.id || event.target.getAttribute("aria-label"), 80) }), true);
     listen(document, "copy", () => emit("copy", { length: String(getSelection() ?? "").length }));
-    listen(window, "error", (event) => emit("error", { message: short(event.message, 200) }));
+    listen(window, "error", (event) => emit("error", { ...(!hasTyped() && { message: short(event.message, 200) }) }));
     listen(window, "load", performanceEvent, { once: true });
     if (document.readyState === "complete") performanceEvent();
+    let leftAt = 0;
     listen(document, "visibilitychange", () => {
-      if (document.visibilityState === "visible") { shownAt = Date.now(); return; }
-      emit("leave", { seconds: Math.round((Date.now() - shownAt) / 1000), depth });
+      if (document.visibilityState === "visible") {
+        if (Date.now() - movedAt >= VISIT_IDLE * 1000) return anew();
+        movedAt = Date.now();
+        resume();
+        if (leftAt) emit("away", { seconds: Math.round((movedAt - leftAt) / 1000) });
+        return;
+      }
+      leftAt = Date.now();
+      settle();
+      // A page that fits on screen has been seen in full
+      const fits = document.documentElement.scrollHeight <= innerHeight;
+      emit("leave", { seconds: Math.round(front / 1000), depth: fits ? 100 : depth });
+      front = 0;
       flush(true);
     });
     listen(window, "pagehide", () => flush(true));
@@ -271,10 +617,11 @@ function initialize() {
 
   // ---- Session recording ----
   async function record() {
-    // A filled form shows what was typed in its pages, so forms are never recorded
-    if (typeof CompressionStream !== "function" || location.pathname.startsWith("/knowledge/forms/")) return;
+    if (typeof CompressionStream !== "function" || hasTyped()) return;
     const { record: rrweb } = await import("/js/vendor/rrweb-record-2.4.2.min.js");
-    if (!active) return;
+    if (!active || hasTyped()) return;
+    // With statistics off the visit is still named, so its recording can be found, and marked to stay out of the counts
+    if (!has("pages")) void send("visit", { ...base(), events: [], device: about() });
     let events = [];
     let size = 0;
     let chain = Promise.resolve();
@@ -296,12 +643,14 @@ function initialize() {
     };
     const stopRecording = rrweb({
       emit(event) {
+        // The page's address goes without its query
+        if (event.data?.href) event.data.href = event.data.href.split("?")[0];
         events.push(event);
         size += JSON.stringify(event).length;
         if (size > 200_000) ship();
       },
       maskAllInputs: true,
-      blockSelector: hidden + ", canvas, video",
+      blockSelector: hidden + ', canvas, video, [contenteditable]:not([contenteditable="false"])',
       slimDOMOptions: "all",
       inlineStylesheet: false,
       sampling: { mousemove: 100, scroll: 200, input: "last" },
@@ -311,15 +660,19 @@ function initialize() {
     document.addEventListener("visibilitychange", away);
     addEventListener("pagehide", ship);
     setTimeout(ship, 1500);
-    stops.push(() => { stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", away); removeEventListener("pagehide", ship); });
+    const end = () => { halt = null; stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", away); removeEventListener("pagehide", ship); };
+    // What was recorded before the typing is kept
+    halt = () => { ship(); end(); };
+    stops.push(end);
   }
 
   // ---- On and off ----
   function start() {
-    if (active) return;
+    const counted = has("pages"), replayed = has("recording") && mayRecord();
+    if (active || !(counted || replayed)) return;
     active = true;
-    watch();
-    if (has("recording")) void record().catch(() => { /* events still arrive without a recording */ });
+    if (counted) watch();
+    if (replayed) void record().catch(() => { /* events still arrive without a recording */ });
   }
   function stop() {
     active = false;
@@ -332,15 +685,16 @@ function initialize() {
   }
 
   // A choice made in another tab applies here too
-  addEventListener("storage", (event) => { if (event.key === choiceKey || event.key === skipKey) { stop(); if (wanted()) start(); } });
+  addEventListener("storage", (event) => { if (event.key === choiceKey || event.key === skipKey || event.key === okKey) { stop(); if (wanted()) start(); } });
 
   async function boot() {
     try {
       const response = await fetch("/amplify/v1/visit", { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) return;
-      askFirst = (await response.json()).askFirst === true;
+      ({ askFirst = false, askRecord = false, verify: canVerify = false } = await response.json());
     } catch { return; }
     keep();   // each visit puts the cookie's end date off again
+    if (dialog.open) show();   // opened from a link before the answer came
     if (wanted()) start();
     showNotice();
   }

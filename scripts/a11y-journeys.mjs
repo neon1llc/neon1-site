@@ -142,16 +142,16 @@ class Keys {
 
 
 const JOURNEYS = {
-  // First visit: close the notice, then turn monitoring off from the footer's settings
+  // First visit: close the notice, then turn monitoring off from the footer's preferences
   async cookies(k) {
     await k.go("/");
     await k.press(k.page.getByRole("region", { name: "Monitoring notice" }).getByRole("button", { name: "close" }), "close on the notice");
-    await k.press(k.button("settings"), "settings in the footer");
+    await k.press(k.button("preferences"), "preferences in the footer");
     await k.press(k.page.getByRole("button", { name: "manage" }), "manage under cookies");
     const dialog = k.page.getByRole("dialog", { name: "Privacy" });
     await dialog.waitFor();
-    const pages = dialog.getByRole("checkbox", { name: "Pages and actions" });
-    await k.reach(pages, "the pages and actions choice");
+    const pages = dialog.getByRole("switch", { name: "visits", exact: true });
+    await k.reach(pages, "the visits choice");
     await k.page.keyboard.press("Space");
     if (await pages.isChecked()) k.fail("Space doesn't turn monitoring off");
     await k.page.keyboard.press("Escape");

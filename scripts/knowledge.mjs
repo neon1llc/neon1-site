@@ -239,6 +239,8 @@ ${groups}
     path: BASE,
     main,
     kind: "index",
+    // A search sits in this page's address, so it sends on only the site's name
+    referrer: "strict-origin",
     ld: [
       { "@type": "CollectionPage", "@id": `${SITE}${BASE}#page`, url: `${SITE}${BASE}`, name: "neon1 knowledge center", inLanguage: "en-US", isPartOf: WEBSITE, publisher: ORG, about: ORG },
       crumbs([["Knowledge center"]]),

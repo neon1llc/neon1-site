@@ -1,11 +1,14 @@
 // src/app/public/js/contact.js - The contact form, folded under "send a message": pick any of the
 // four services (or none), add your own words in "something else", say what's going on, and send.
 // Messages go to 1NEON's contact route, which mails neon1's inbox and no one else. Nothing is stored in
-// the browser, and the draft never goes in the URL, only whether the form is open (/#contact?message=1). Without this script the fold stays hidden and the email and phone links
+// the browser, and the draft never goes in the URL, only whether the form is open (/#contact?message=1). Where 1NEON has the
+// human check on (js/check/), a send carries its answer and the address is proved once per browser. Without this script the fold stays hidden and the email and phone links
 // above it do the job. A send waits at most WAIT ms; past that the outcome is unknown, so the draft stays
-// and the visitor is told to check before sending again (no auto-retry).
+// and the visitor is told to check before sending again (only a "busy" answer, which sent nothing, is retried).
 
+import { quietly } from "/js/check/retry.js";
 import { reveal, swap, watchDirection } from "/shared/motion.js";
+import { humanCheck } from "/js/check/flow.js";
 
 const fold = document.getElementById("cfold");
 const form = document.getElementById("cform");
@@ -19,6 +22,10 @@ if (fold && form) {
   const WAIT = 15000;
   const UNSURE = "Sending couldn't be confirmed. It may have arrived, so email hello@neon1.tech before sending again.";
   let pending = false;
+  const check = humanCheck(form, "contact");
+  // Solved while the form is filled, so a send doesn't wait for it
+  form.addEventListener("focusin", () => check.prepare(), { once: true });
+  form.elements.email.addEventListener("change", () => check.prepareCode());
 
   // Opening the fold puts the cursor in the first field it asks for
   fold.addEventListener("toggle", () => { if (fold.open && !form.hidden) form.elements.today.focus({ preventScroll: true }); });
@@ -105,15 +112,42 @@ if (fold && form) {
     submit.disabled = true;
     status.textContent = "Sending…";
     status.className = "cstatus";
-    const stop = new AbortController();
-    const timer = setTimeout(() => stop.abort(), WAIT);
+    // Only the request itself is timed: a puzzle or a code takes as long as the person does
+    let stop = new AbortController();
+    let timer;
+    const once = async (answer) => {
+      stop = new AbortController();
+      timer = setTimeout(() => stop.abort(), WAIT);
+      try {
+        return await fetch("/1NEON/api/contact", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-1neon": "1" },
+          body: JSON.stringify(answer ? { ...data, check: answer } : data),
+          signal: stop.signal,
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+    const send = (answer) => quietly(() => once(answer));
     try {
-      const r = await fetch("/1NEON/api/contact", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-1neon": "1" },
-        body: JSON.stringify(data),
-        signal: stop.signal,
-      });
+      // null means the person closed the puzzle: nothing is sent, and the draft stays
+      let answer = await check.answer();
+      if (answer === null) { status.textContent = ""; return; }
+      if (answer) {
+        await check.prove(data.email);
+        // Time may have passed in the code step, so the answer is taken again if it has gone stale
+        status.textContent = "Sending…";
+      }
+      let r = await send(answer);
+      for (let tries = 0; !r.ok && tries < 3; tries++) {
+        const j = await r.clone().json().catch(() => ({}));
+        if (j.error === "check_again") answer = await check.again(j.current.challenge);
+        else if (j.error === "check_email") answer = (await check.verify()) ? await check.answer() : null;
+        else break;
+        if (answer === null) { status.textContent = ""; return; }
+        r = await send(answer);
+      }
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
         // The server's checks (a real mail domain, no throwaway mailbox, a real name) answer field by
@@ -142,7 +176,6 @@ if (fold && form) {
       status.textContent = stop.signal.aborted ? UNSURE : err.fields ? "A field above needs another look." : `${err.message || "That didn't send."} You can also email hello@neon1.tech.`;
       status.className = "cstatus err";
     } finally {
-      clearTimeout(timer);
       pending = false;
       submit.disabled = false;
     }

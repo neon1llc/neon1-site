@@ -1,0 +1,2 @@
+# Both sides add changelog entries; keep both instead of stopping the branch sync
+CHANGELOG.md merge=union

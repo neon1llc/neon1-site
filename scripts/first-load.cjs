@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // scripts/first-load.cjs - The first seconds of a load hold together. A page is filmed (every frame) from navigation, in the starting states a visitor
-// really has, and fails on: the landing pill or its words showing before their styles apply or at anything but a fade in from 0 (the pill's stylesheet
+// really has, and fails on: the landing pill showing before their styles apply or at anything but a fade in from 0 (the pill's stylesheet
 // is held back 1.5s, the first-visit case where the cache is empty); Neo's launcher (Matrix) popping in or showing without its glow; a background or
 // text color that changes after the first paint (a theme flash); any layout shift (CLS above 0); a heading or paragraph that changes width after the first
 // paint (a web-font swap); a spinner or skeleton that shows for under 150ms (a flash).
@@ -24,8 +24,8 @@ const FILM = () => {
   const W = () => { const o = {}; for (const [k, s] of [["h1", "h1"], ["p", "main p, .lede, p"]]) { const e = document.querySelector(s); if (e) { const r = e.getBoundingClientRect(); o[k] = r.width; } } return o; };
   const rec = () => {
     const bd = document.body; const o = { t: performance.now() - t0, bg: getComputedStyle(document.documentElement).backgroundColor, bbg: bd ? getComputedStyle(bd).backgroundColor : "", col: bd ? getComputedStyle(bd).color : "", w: W() };
-    const pb = document.querySelector(".pill-btn"), cap = document.querySelector(".pill-cap"), nl = document.querySelector(".n1chat-launch");
-    if (pb) { const cs = getComputedStyle(pb); o.p = [+cs.opacity, cs.position, cs.display]; } if (cap) { const cs = getComputedStyle(cap); o.c = [+cs.opacity, cs.position]; }
+    const pb = document.querySelector(".pill-btn"), nl = document.querySelector(".n1chat-launch");
+    if (pb) { const cs = getComputedStyle(pb); o.p = [+cs.opacity, cs.position, cs.display]; }
     if (nl) { const cs = getComputedStyle(nl); o.n = [+cs.opacity, cs.boxShadow !== "none", cs.filter !== "none" || (nl.querySelector("svg") && getComputedStyle(nl.querySelector("svg")).filter !== "none")]; }
     o.spin = [...document.querySelectorAll('[class*="spinner"],[class*="skeleton"],[aria-busy="true"]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden" && +getComputedStyle(e).opacity > 0.05; }).length;
     window.__f.push(o); requestAnimationFrame(rec);
@@ -52,7 +52,6 @@ const FILM = () => {
       if (st.id !== "back-return" && st.id !== "hard-reload" && firstStyled >= 0 && pf[firstStyled].p[0] > 0.02) bad.push(`${tag}: the pill starts at opacity ${pf[firstStyled].p[0].toFixed(2)}, not 0`);
       const jumps = pf.filter((x, i) => i && x.p[0] - pf[i - 1].p[0] > (st.motion === "reduce" ? 1.01 : 0.05 + 2.5 * (x.t - pf[i - 1].t) / 1000)).length;
       if (jumps) bad.push(`${tag}: the pill's opacity jumped in ${jumps} frames (a blink, not a fade)`);
-      if (f.some((x) => x.c && x.c[0] > 0.01)) bad.push(`${tag}: the pill's words showed without hover`);
       if (st.id === "matrix") {
         const nf = f.filter((x) => x.n); const vis = nf.filter((x) => x.n[0] > 0.02);
         if (!nf.length) bad.push(`${tag}: no Neo launcher`);
