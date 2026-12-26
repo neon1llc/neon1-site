@@ -157,17 +157,20 @@
   // Painting always reads the saved choice (storage) when it runs, never a value captured earlier: a dawn paints a frame or more
   // after it starts, and the choice may have moved on (another switch, another tab). `revision` also retires a dawn that a newer
   // change has replaced, so the page can only end on the newest saved choice, however quickly the switches are pressed
-  let revision = 0;
+  let revision = 0, dawning = null;
   function change() {
-    const current = ++revision;
     const next = wantedLook();
+    // One choice can be announced more than once (a save writes several keys). A second dawn for the look already on its way would
+    // cut the first short, and the page would change at once
+    if (next === dawning) return;
+    const current = ++revision;
     // Lighting up in Matrix: the classes go on before extras() switches the colors, so the logo's and Neo's glow starts from dark with its own
     // fade (css/frame.css, "Neon"). Set after, the fade had already started on the page's short timing
     const matrix = shownStyle === "matrix" && shownLook !== next && next !== "providence" && next !== "desert-of-the-real";
     if (matrix && shownTheme !== "matrix") shift(next);
     // Matrix going light: the colors switch inside the dawn, so it starts from the dark page. Switched before, the "old" picture was
     // already light, and the logo's and Neo's glow snapped off instead of fading
-    if (matrix && shownTheme === "matrix") { dawn(() => { if (current === revision) { extras(); apply(wantedLook()); } }); return; }
+    if (matrix && shownTheme === "matrix") { dawning = next; dawn(() => { dawning = null; if (current === revision) { extras(); apply(wantedLook()); } }); return; }
     extras();
     if (shownLook === next) { if (PAIRS.includes(rec().theme)) apply(next); return; }
     // Sentinel to Matrix: the light page goes down to the dark and the rain page comes up out of it. The browser's own fade between the two
