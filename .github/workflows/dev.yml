@@ -309,7 +309,7 @@ jobs:
           fi
 
       # The dev release only (a branch preview overwrites nothing shared): a re-run of an old run would undo newer
-      # work. A push that a newer one overtook is skipped quietly, since that one ships it
+      # work. A push's first run still ships when a newer commit has arrived: runs go one at a time, in order
       - name: Don't undo newer work
         if: needs.dev.outputs.key == 'release'
         env:
@@ -320,18 +320,15 @@ jobs:
           rc=0
           bash scripts/dev-current.sh . ':(exclude,glob)*.md' ':(exclude,glob)docs/**/*.md' ':(exclude,glob)LICENSE*' ':(exclude)NOTICE' || rc=$?
           if [ "$rc" = 3 ] && [ "$EVENT" = push ] && [ "$ATTEMPT" = 1 ]; then
-            echo "SHIP=no" >> "$GITHUB_ENV"
-            echo "::notice::Not shipped: dev has a newer commit, which its own run ships"
+            echo "::notice::A newer commit is on dev; its run ships next"
           elif [ "$rc" != 0 ]; then
             exit 1
           fi
 
       - name: Upload and switch
-        if: env.SHIP != 'no'
         run: python3 scripts/deploy.py dev .dev-build/site neon1-site-dev neon1-site-dev "${{ needs.dev.outputs.key }}"
 
       - name: Where to look
-        if: env.SHIP != 'no'
         env:
           NAME: ${{ needs.dev.outputs.name }}
         run: |
