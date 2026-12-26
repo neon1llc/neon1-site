@@ -59,6 +59,7 @@ jobs:
     outputs:
       name: ${{ steps.key.outputs.name }}
       key: ${{ steps.key.outputs.key }}
+      sha: ${{ steps.key.outputs.sha }}
     steps:
       # A call names the branch to build; a push or manual run builds the one it ran on
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -145,6 +146,7 @@ jobs:
           else name=$(python3 scripts/dev_build.py name "$BRANCH"); key="branch:$name"; fi
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "key=$key" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       # Same build as make dev-build: a copy of the site, the corpus words, and its PDFs printed fresh, so a change
       # to the document style shows on dev before it ships. Without a corpus branch it takes the release production
@@ -196,7 +198,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref || github.ref_name }}
+          ref: ${{ needs.dev.outputs.sha }}
           persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -241,7 +243,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref || github.ref_name }}
+          ref: ${{ needs.dev.outputs.sha }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -273,7 +275,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref || github.ref_name }}
+          ref: ${{ needs.dev.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
 
