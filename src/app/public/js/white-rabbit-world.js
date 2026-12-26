@@ -490,41 +490,32 @@ export function createWorld({ scene, touch }) {
 
   // The far banks: the old far tree row as a wooded line around the far side of the pond, in segments
   // facing across the water, with hazy hills behind
-  const shoreTex = loader.load("/media/white-rabbit/trees-far.webp", (t) => { t.colorSpace = T.SRGBColorSpace; });
+  const shoreTex = loader.load("/media/white-rabbit/shore.webp", (t) => { t.colorSpace = T.SRGBColorSpace; });
   shoreTex.wrapS = T.RepeatWrapping; textures.push(shoreTex);
   const bankMat = shaderMat({
     uniforms: { ...common, uMap: { value: shoreTex } }, vertexShader: GROUND_VERT, side: T.DoubleSide,
     fragmentShader: `${COMMON}\n${hash}\nuniform sampler2D uMap; varying vec3 vW; varying vec2 vUv;
-      // One row of the wooded shore: its picture's light and shade, each stand turned its own color
-      vec4 row(vec2 uv, float seed) {
-        vec4 c = texture2D(uMap, uv);
-        float t = noise(vec2(uv.x * 34.0 + seed, uv.y * 2.0 + seed)), l = dot(c.rgb, vec3(0.3, 0.6, 0.1));
-        vec3 k = mix(mix(vec3(1.7, 0.75, 0.3), vec3(1.8, 1.3, 0.35), smoothstep(0.3, 0.45, t)), vec3(0.45, 0.75, 0.42), smoothstep(0.52, 0.66, t));
-        k *= l * (0.35 + 2.4 * smoothstep(0.1, 0.5, l));                                   // deep shadow between lit crowns
-        k *= (0.65 + 0.7 * noise(vec2(uv.x * 110.0 + seed, uv.y * 34.0))) * mix(0.4, 1.2, smoothstep(0.0, 0.7, uv.y));
-        return vec4(k * (0.75 + 0.5 * uSun), c.a);
-      }
       void main() {
-        // Two rows, the nearer one lower, standing in front of the taller and hazier one behind
-        vec2 uv = vUv * vec2(3.0, 1.0);
-        vec4 front = row(vec2(uv.x * 1.37 + 0.21, uv.y * 1.75), 5.0), back = row(uv, 0.0);
-        float air = 1.0 - exp(-distance(vW, cameraPosition) / 4200.0);
-        vec3 col; float a;
-        if (front.a > 0.5 && uv.y * 1.75 < 1.0) { col = mix(front.rgb, uHaze, air * 0.8); a = front.a; }
-        else { col = mix(back.rgb, uHaze, min(1.0, air * 1.5)); a = back.a; }
-        if (a < 0.4) discard;
+        // The strip is rendered in Blender, light and all (blender/shore.py); here it only takes the clouds and the haze
+        vec4 c = texture2D(uMap, vUv);
+        float air = 1.0 - exp(-distance(vW, cameraPosition) / 9000.0);
+        vec3 col = mix(c.rgb * (0.85 + 0.35 * uSun), uHaze, air);
+        float a = c.a;
         // The bank itself: a thin line of stone and dry reeds along the water, broken here and there
         float y = vW.y - (${LAKE.toFixed(2)});
         float bankTop = 0.5 + 1.1 * noise(vec2((vW.x + vW.z) * 0.09, 3.0));
-        if (y < bankTop) col = mix(mix(vec3(0.2, 0.18, 0.14), vec3(0.52, 0.47, 0.34), noise(vec2((vW.x + vW.z) * 0.8, y * 3.0))), uHaze, air * 0.8);
+        if (y < bankTop) { a = 1.0; col = mix(mix(vec3(0.2, 0.18, 0.14), vec3(0.52, 0.47, 0.34), noise(vec2((vW.x + vW.z) * 0.8, y * 3.0))), uHaze, air * 0.8); }
+        if (a < 0.4) discard;
         gl_FragColor = vec4(col, 1.0); }`,
   });
   for (let i = 0; i < 12; i++) {
     const a0 = 1.2 + (i / 12) * 3.9, a1 = 1.2 + ((i + 1) / 12) * 3.9, out = 60 / POND.ax;
     const p0 = new T.Vector3(POND.x + Math.cos(a0) * POND.ax * (SHAPE(a0) + out), 0, POND.z + Math.sin(a0) * POND.az * (SHAPE(a0) + out));
     const p1 = new T.Vector3(POND.x + Math.cos(a1) * POND.ax * (SHAPE(a1) + out), 0, POND.z + Math.sin(a1) * POND.az * (SHAPE(a1) + out));
-    const len = p0.distanceTo(p1) * 1.08, bank = keep(new T.Mesh(new T.PlaneGeometry(len, 24), bankMat));
-    bank.position.set((p0.x + p1.x) / 2, GROUND + 10, (p0.z + p1.z) / 2);
+    const len = p0.distanceTo(p1) * 1.08, bank = keep(new T.Mesh(new T.PlaneGeometry(len, 42), bankMat));
+    const uv = bank.geometry.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setX(k, i + uv.getX(k));   // the strip runs on from one segment to the next
+    bank.position.set((p0.x + p1.x) / 2, LAKE + 20.5, (p0.z + p1.z) / 2);
     bank.rotation.y = -Math.atan2(p1.z - p0.z, p1.x - p0.x);
   }
   const hills = keep(new T.Mesh(new T.PlaneGeometry(7000, 200), shaderMat({
