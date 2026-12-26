@@ -126,7 +126,8 @@ async function measure(browser, origin, profile) {
   });
   page.on("pageerror", (e) => errors.push(String(e)));
   let bytes = 0, counting = false;
-  page.on("response", async (r) => { if (counting) { const n = +(r.headers()["content-length"] || 0); bytes += n; } });
+  const seen = new Set();   // the test server forbids caching, so a file read twice is counted once
+  page.on("response", async (r) => { if (counting && !seen.has(r.url())) { seen.add(r.url()); const n = +(r.headers()["content-length"] || 0); bytes += n; } });
   if (profile.cpu > 1) { const cdp = await context.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate: profile.cpu }); }
 
   await page.goto(origin + "/?rabbit=now", { waitUntil: "load" });

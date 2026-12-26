@@ -27,7 +27,7 @@ Hidden tab: audio running before, suspended while hidden, running after.
 
 ## Pixel 7 emulation (412x839 at 2.625x, touch), CPU 4x slower
 
-Pointer is coarse (the phone path: pixel ratio capped at 1.5, the lighter car, no bloom, no antialiasing). Scene ready: 4,731 ms (software-rendered). Bytes fetched after the catch: 8,561 KB.
+Pointer is coarse (the phone path: pixel ratio capped at 1.5, the lighter car, no bloom, no antialiasing). Scene ready: 4,731 ms (software-rendered). Bytes fetched after the catch: under today's; this run's 8,561 KB counted each prefetched file twice.
 
 | Progress | In view | Scene calls | Scene triangles | Frame calls | Frame triangles | Geometries | Textures | Programs | Frame p50 / p95 ms (software) | Pixel ratio, passes |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
