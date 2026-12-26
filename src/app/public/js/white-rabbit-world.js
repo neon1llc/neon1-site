@@ -396,7 +396,7 @@ export function createWorld({ scene, touch }) {
   let gone = false;
   const late = (t) => gone && (t.dispose(), true);
   const leafMap = { value: null }, groundShade = { value: null };
-  const ready = new Promise((done) => loader.load("/media/white-rabbit/leaf-atlas.webp", (t) => {
+  const ready = new Promise((done) => loader.load("/media/white-rabbit/leaf-sprigs.webp", (t) => {
     if (late(t)) { done(); return; }
     t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; leafMap.value = t; textures.push(t); done();
   }, undefined, () => done()));

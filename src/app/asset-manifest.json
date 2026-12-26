@@ -205,6 +205,18 @@
         "css/site.css"
       ]
     },
+    "leaf-sprigs": {
+      "title": "Leaf sprigs",
+      "origin": "third-party",
+      "sources": [
+        "polyhaven-plants",
+        "polyhaven-trees"
+      ],
+      "made": "Rendered by blender/leaves.py (the owner's private planning folder) from the same Poly Haven leaf scans as the leaf sprig atlas; the blossoms are drawn by script.",
+      "consumers": [
+        "js/white-rabbit-world.js"
+      ]
+    },
     "far-shore": {
       "title": "Far shore of the pond",
       "origin": "third-party",
@@ -327,7 +339,7 @@
       ],
       "made": "Sprigs composed by blender/leaf_atlas.py (the owner's private planning folder) from Poly Haven's scanned leaf textures (tree_small_02, jacaranda_tree, shrub_01, shrub_02, island_tree_02); the blossoms are drawn by the script.",
       "consumers": [
-        "js/white-rabbit-foliage.js"
+        "js/white-rabbit-world.js"
       ]
     },
     "rrweb-record": {
@@ -506,6 +518,10 @@
     "media/white-rabbit/leaf-atlas.webp": {
       "sha256": "6c59892fb4440b6a98870083b806798c9036abd482eab1eccf820edb93d78500",
       "asset": "leaf-atlas"
+    },
+    "media/white-rabbit/leaf-sprigs.webp": {
+      "sha256": "540100b50bf86d858bf7545bb9fb60bd7535c0103c1a9938b168edf34bfe809e",
+      "asset": "leaf-sprigs"
     },
     "media/white-rabbit/lm/room-0.webp": {
       "sha256": "493617f6bd9675e9a1ce872aae11cc47bd2addf6963788c83358a7274da63ed6",
