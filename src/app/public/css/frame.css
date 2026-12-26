@@ -520,3 +520,7 @@ html, body { overflow-x: clip; }
   *, *::before, *::after { transition: none !important; animation: none !important; box-shadow: none !important; }
   .n1-bar, .menu, footer, .skip, .veil, canvas, dialog, [data-amplify-ui], .n1chat, .n1chat-launch, .foot-neo { display: none !important; }
 }
+
+/* A row of links: lowercase, a .sep backslash between each, spaced as the footer's policy line (docs/DESIGN.md, Link rows) */
+.link-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+@media (max-width: 599px) { .link-row { column-gap: var(--sp-1); } }

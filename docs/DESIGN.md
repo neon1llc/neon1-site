@@ -110,7 +110,9 @@ A link that stays in the product is underlined thinly at 55% of its color and ta
 
 ## Link rows
 
-A row of links is lowercase, with a `.sep` backslash between each and the footer's wide spacing: `.link-row` in `shared/neon1.css`, the same rule as the footer's policy line. Proper names and acronyms keep their capitals (1NEON, AI). A document named inside a sentence keeps its title, as the monitoring bar's "Privacy Policy" does. In a panel, a link row at the foot sits under a rule, apart from what is above it, as in Neo's window.
+A row of links is lowercase, with a `.sep` backslash between each and the footer's wide spacing: `.link-row` in `css/frame.css`, spaced as the footer's policy line. Proper names and acronyms keep their capitals (1NEON, AI). A document named inside a sentence keeps its title, as the monitoring bar's "Privacy Policy" does. In a panel, a link row at the foot sits under a rule, apart from what is above it, as in Neo's window.
+
+Panel text is lowercase: titles, group labels, rows, buttons, and status lines ("code sent to …", "verified: iPhone"). Only a full sentence ending in a period, such as an error, takes sentence case.
 
 ## Panels
 

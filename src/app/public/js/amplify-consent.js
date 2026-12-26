@@ -181,6 +181,7 @@ function initialize() {
     busy = false;
   }
   function step(html, submit, wrong) {
+    deviceBox.append(status);   // out of the form that is about to be replaced
     panel.innerHTML = "<form novalidate>" + html + "</form>";
     deviceBox.querySelector(":scope > .amplify-links")?.remove();
     status.textContent = "";
@@ -200,18 +201,19 @@ function initialize() {
   };
   const askEmail = () => step('<div class="amplify-line">' + field("email", "email", 'type="email" autocomplete="email"') + action("send code") + '</div>',
     ({ email }) => sendCode(email.trim()), "Check that email address.");
-  // The name comes first, filled in, so the code, its button, and what went wrong sit together
+  // The code first, since it's what the person came to enter, with what went wrong right under it; the name is already filled
   function askCode(email, again) {
-    step('<p class="amplify-sent"></p>' + labelled("name", "device name", 'maxlength="40" value="' + likely() + '"') +
-      '<div class="amplify-line">' + labelled("code", "code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"') + action("verify") + '</div>',
+    step('<p class="amplify-sent"></p>' + labelled("code", "code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"') +
+      labelled("name", "device name", 'maxlength="40" value="' + likely() + '"') + action("verify"),
     async ({ code, name }) => {
       const verified = await call("device", "POST", { request, code, name });
       write(localStorage, deviceKey, "1");
       showVerified(verified.name);
     }, "That didn't match.");
-    panel.querySelector(".amplify-sent").textContent = (again ? "New code sent to " : "Code sent to ") + email;
+    panel.querySelector(".amplify-sent").textContent = (again ? "new code sent to " : "code sent to ") + email;
     // Under the message, so what went wrong stays next to the fields
-    status.insertAdjacentHTML("afterend", '<p class="link-row amplify-links"><button type="button" data-resend>send a new code</button><span class="sep" aria-hidden="true">\\</span><button type="button" data-change>change email</button></p>');
+    panel.querySelector("[name=code]").closest("label").after(status);
+    deviceBox.insertAdjacentHTML("beforeend", '<p class="link-row amplify-links"><button type="button" data-resend>send a new code</button><span class="sep" aria-hidden="true">\\</span><button type="button" data-change>change email</button></p>');
     deviceBox.querySelector("[data-resend]").addEventListener("click", () => void attempt(() => sendCode(email, true), "Try again later."));
     deviceBox.querySelector("[data-change]").addEventListener("click", () => { askEmail(); panel.querySelector("input").focus(); });
   }
@@ -221,7 +223,7 @@ function initialize() {
       write(localStorage, deviceKey, null);
       askEmail();
     }, "Try again later.");
-    panel.querySelector("span").textContent = "Verified: " + name;
+    panel.querySelector("span").textContent = "verified: " + name;
   }
   async function showDevice() {
     deviceBox.hidden = !canVerify;

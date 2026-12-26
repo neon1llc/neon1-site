@@ -71,16 +71,19 @@ body:has(.n1chat-launch[aria-expanded="true"], header.menu-open) .amplify-banner
 html.amplify-open { overflow: hidden; }
 .n1-settings.amplify-settings.amplify-lifted { margin-bottom: calc(var(--amplify-kb) + var(--sp-2)); max-height: calc(var(--amplify-view) - var(--sp-4)); }
 .n1-settings .amplify-group { border-top: 1px solid var(--line); padding-top: var(--sp-5); }
-.n1-settings.amplify-settings legend { margin-bottom: var(--sp-3); }
-/* Each switch row is 44px around a 20px line: the room that adds is taken back, so all three groups are spaced alike */
-.amplify-switches { margin-block: calc(-1 * var(--sp-3)); }
+/* One row pitch, 44px, and one gap under a group's label: a row brings its 12px with it, so the label over rows adds none.
+   What the last row adds below is taken back, so every rule has the same room above it */
+.n1-settings.amplify-settings legend { margin-bottom: 0; }
+.n1-settings.amplify-settings .amplify-device legend { margin-bottom: var(--sp-4); }   /* a box starts at its edge, not 4px in as a line of text does */
+.amplify-switches, .amplify-always { margin-bottom: calc(-1 * var(--sp-3)); }
 /* The last three depend on the first, and say so by standing in from it */
 .n1-settings .amplify-switch + .amplify-switch > span:first-child { padding-left: var(--sp-4); }
 /* A short screen cuts the panel off: a shade at the cut shows there's more, and goes once the end is reached (Lea Verou's scrolling shadows) */
 .amplify-settings .n1-settings-body { background: linear-gradient(transparent, var(--panel) 70%) bottom / 100% 3rem no-repeat local, radial-gradient(farthest-side at 50% 100%, light-dark(rgb(0 0 0 / .22), rgb(255 255 255 / .16)), transparent) bottom / 100% .75rem no-repeat scroll; }
 .n1-settings .amplify-group[hidden] { display: none; }
 /* Nothing to press in the first group, so no controls and no tap height */
-.amplify-always { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.amplify-always { margin-top: 0; margin-inline: 0; padding: 0; list-style: none; }
+.amplify-always li { display: flex; align-items: center; min-height: 44px; }
 .n1-settings .amplify-switch { position: relative; min-height: 44px; padding: 0; border: 0; }
 .n1-settings .amplify-switch:has(:disabled) { opacity: .5; cursor: default; }
 .amplify-device form { display: grid; gap: var(--sp-3); }
@@ -98,7 +101,7 @@ html.amplify-open { overflow: hidden; }
 .amplify-note:empty { display: none; }
 /* The footer's own links: its face, size, and underline, set apart from what's above by a rule */
 .n1-settings .amplify-links { margin: 0; font: var(--fs-xs) var(--mono); color: var(--muted); }
-.n1-settings-body > .amplify-links { border-top: 1px solid var(--line); padding-top: var(--sp-4); }
+.n1-settings-body > .amplify-links { border-top: 1px solid var(--line); padding-top: var(--sp-5); }
 .amplify-links :is(a, button) { margin: -14px 0; padding: 14px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 .n1-settings .amplify-device > .amplify-links button { color: var(--accent); }
 .amplify-links :is(a, button):hover { color: var(--accent); text-decoration-color: currentColor; }
