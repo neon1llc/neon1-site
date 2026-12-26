@@ -41,15 +41,14 @@ function initialize() {
   notice.hidden = true;
   notice.setAttribute("role", "region");
   notice.setAttribute("aria-label", "Monitoring notice");
-  const why = "neon1 monitors how this site is used to provide the best experience, and for security in an exponentially changing age of data and technology.";
+  const why = "neon1 reviews activity across its website and related services to protect users, maintain the security and integrity of our systems, and improve your experience.";
 
-  const settings = (label) => '<button type="button" class="amplify-link" data-settings>' + label + '</button>';
   function showNotice() {
     // #notice brings the bar back after it has been closed or answered
     if (location.hash !== "#notice" && (read(localStorage, seenKey) === "2" || read(localStorage, choiceKey))) return;
     notice.innerHTML =
-      '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : '') + ' ' + settings('Settings') +
-      ' · <a href="/knowledge/policies/privacy/">Privacy</a></p>' +
+      '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : '') +
+      ' <a href="/knowledge/policies/privacy/">Privacy Policy</a></p>' +
       (askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : '') +
       '<button type="button" class="amplify-x" data-x aria-label="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     notice.hidden = false;
@@ -57,7 +56,6 @@ function initialize() {
     // The page keeps focused controls, and Neo's button, clear of the bar
     new ResizeObserver(() => document.documentElement.style.setProperty("--amplify-bar", notice.offsetHeight + "px")).observe(notice);
     notice.querySelector("[data-x]").addEventListener("click", dismiss);
-    notice.querySelector("[data-settings]")?.addEventListener("click", () => { dismiss(); document.dispatchEvent(new CustomEvent("n1:settings-cookies")); });
     notice.querySelector("[data-allow]")?.addEventListener("click", () => { choose("on"); dismiss(); });
     // Where nothing is asked, the first scroll, however small, starts a slow fade
     if (!askFirst) {
@@ -117,6 +115,16 @@ function initialize() {
   });
   dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+  // The Privacy Policy's link to the settings, followed here or arrived at
+  const open = () => document.dispatchEvent(new CustomEvent("n1:settings-cookies"));
+  const linked = () => { if (location.hash === "#privacy-settings") open(); };
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest?.('a[href$="#privacy-settings"]')) return;
+    event.preventDefault();
+    open();
+  });
+  addEventListener("hashchange", linked);
+  setTimeout(linked);   // once the listener below is in place
   // A footer without the settings panel gets its own way in
   const policies = !document.querySelector("n1-settings") && document.querySelector("footer .policies");
   if (policies) {
