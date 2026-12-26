@@ -41,7 +41,7 @@ function initialize() {
   function showNotice() {
     if (signal || read(localStorage, seenKey) || read(localStorage, choiceKey)) return;
     notice.innerHTML =
-      '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : ' Turn it off in settings, at the foot of the page.') +
+      '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : ' Turn it off with “cookies: manage” at the foot of the page.') +
       ' <a href="/knowledge/policies/privacy/">Privacy</a></p>' +
       (askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : '') +
       '<button type="button" class="amplify-x" data-x aria-label="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
@@ -81,6 +81,17 @@ function initialize() {
   toggle.addEventListener("change", () => { choose(toggle.checked ? "on" : "off"); dismiss(); });
   dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+  // A footer without the settings panel gets its own way in
+  const policies = !document.querySelector("n1-settings") && document.querySelector("footer .policies");
+  if (policies) {
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "amplify-manage";
+    open.textContent = "cookies: manage";
+    open.addEventListener("click", () => document.dispatchEvent(new CustomEvent("n1:settings-cookies")));
+    policies.prepend(open, Object.assign(document.createElement("span"), { className: "sep", textContent: "\\", ariaHidden: "true" }));
+  }
+
   document.addEventListener("n1:settings-cookies", () => {
     document.querySelector("n1-settings")?.close();
     toggle.checked = wanted();
