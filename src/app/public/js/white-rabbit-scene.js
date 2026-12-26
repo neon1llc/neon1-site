@@ -683,6 +683,16 @@ export function createScene({ onLost, onSound = () => {} }) {
     const culled = [];
     scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
     bloom.enabled = true;
+    // A share of the meshes at a time, letting a frame by between, so no one draw holds the page for long
+    const shown = [];
+    scene.traverse((o) => { if ((o.isMesh || o.isPoints) && o.visible) shown.push(o); });
+    for (let part = 0; part < 6; part++) {
+      shown.forEach((o, i) => { o.visible = i % 6 === part; });
+      composer.render();
+      await new Promise(requestAnimationFrame);
+      if (disposed) return;
+    }
+    for (const o of shown) o.visible = true;
     composer.render();
     const gl = renderer.getContext();
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); // wait here for that frame, not at the first scroll
