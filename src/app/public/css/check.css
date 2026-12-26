@@ -1,0 +1,23 @@
+/* web/check.css - The puzzle and the email step. A file, not injected, since neon1 pages load styles only
+   from their own origin. Colors and type come from the page's neon1 tokens. */
+.n1v{width:min(380px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;border:1px solid var(--line);border-radius:var(--r-lg,12px);background:var(--surface,var(--panel));color:var(--text,var(--ink));padding:var(--sp-4,1rem);font-family:var(--sans)}
+.n1v::backdrop{background:rgb(0 0 0/.55)}
+.n1v header{display:flex;justify-content:space-between;align-items:center;font-size:var(--fs-md,.9375rem);font-weight:700}
+.n1v p{margin:var(--sp-2,.5rem) 0 var(--sp-3,.75rem);text-align:center;font-size:var(--fs-lg,1.125rem);font-weight:700}
+.n1v .n1stage{position:relative;height:280px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:1px solid var(--line);border-radius:var(--r-md,8px);overflow:hidden}
+.n1v button{min-width:44px;min-height:44px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0;touch-action:none}
+.n1v .n1stage button{position:absolute;width:96px;height:96px;border-radius:var(--r-md,8px)}
+.n1v .n1stage button.n1sel{outline:2px dashed var(--accent)}
+.n1v canvas{display:block}
+.n1v .n1sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.n1s{margin:10vh auto auto;width:min(380px,calc(100vw - 16px));border:1px solid var(--line);border-radius:var(--r-lg,12px);background:var(--surface,var(--panel));color:var(--text,var(--ink));padding:var(--sp-4,1rem);font-family:var(--sans)}
+.n1s::backdrop{background:rgb(0 0 0/.55)}
+.n1s header{display:flex;justify-content:space-between;align-items:center;font-size:var(--fs-md,.9375rem);font-weight:700}
+.n1s label{display:block;margin:var(--sp-3,.75rem) 0 var(--sp-1,.25rem);font-size:var(--fs-sm,.8125rem)}
+.n1s input{box-sizing:border-box;width:100%;min-height:44px;font:var(--fs-base,1rem) var(--sans);color:inherit;background:transparent;border:1px solid var(--muted);border-radius:var(--r-md,8px);padding:0 var(--sp-3,.75rem)}
+.n1s button{min-height:44px;min-width:44px;font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.n1s .n1go{width:100%;margin-top:var(--sp-3,.75rem);border-radius:var(--r-md,8px);background:var(--accent);color:var(--surface,#fff);font-weight:700}
+.n1s .n1said{margin:var(--sp-2,.5rem) 0 0;font-size:var(--fs-sm,.8125rem);color:var(--err,#A12B1F)}
+.n1s .n1said:empty{display:none}
+.n1s .n1note{margin:var(--sp-3,.75rem) 0 0;font-size:var(--fs-xs,.75rem);color:var(--muted)}
+.n1v canvas{width:96px;height:96px}
