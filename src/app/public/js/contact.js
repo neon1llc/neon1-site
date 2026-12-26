@@ -25,6 +25,7 @@ if (fold && form) {
   const check = humanCheck(form, "contact");
   // Solved while the form is filled, so a send doesn't wait for it
   form.addEventListener("focusin", () => check.prepare(), { once: true });
+  form.elements.email.addEventListener("change", () => check.prepareCode());
 
   // Opening the fold puts the cursor in the first field it asks for
   fold.addEventListener("toggle", () => { if (fold.open && !form.hidden) form.elements.today.focus({ preventScroll: true }); });
