@@ -139,7 +139,7 @@ function serviceCard(s) {
     ...facts,
     `              <dt>Related work</dt><dd>${inline(d.card_related)}</dd>`,
     `            </dl>`,
-    `            <p class="svc-next"><a href="/knowledge/guides/${d.id.replace(/^guides-/, "")}/">Full description</a><span class="sep" aria-hidden="true">\\</span><a href="/#contact" data-view="contact">${esc(d.card_cta)}</a></p>`,
+    `            <p class="svc-next link-row"><a href="/knowledge/guides/${d.id.replace(/^guides-/, "")}/">full description</a><span class="sep" aria-hidden="true">\\</span><a href="/#contact" data-view="contact">${esc(d.card_cta.charAt(0).toLowerCase() + d.card_cta.slice(1))}</a></p>`,
     `          </template>`,
     `        </article>`,
   ].join("\n")

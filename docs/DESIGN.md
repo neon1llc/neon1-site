@@ -108,6 +108,14 @@ The name is lowercase "bright" wherever it brands or labels: the logo, tab title
 
 A link that stays in the product is underlined thinly at 55% of its color and takes the full color on hover and focus. A link that leaves (`a.ext`, `a.out`) is bold, never underlined, and ends in the northeast arrow. Same in every look and mode.
 
+## Link rows
+
+A row of links is lowercase, with a `.sep` backslash between each and the footer's wide spacing: `.link-row` in `shared/neon1.css`, the same rule as the footer's policy line. Proper names and acronyms keep their capitals (1NEON, AI). A document named inside a sentence keeps its title, as the monitoring bar's "Privacy Policy" does. In a panel, a link row at the foot sits under a rule, apart from what is above it, as in Neo's window.
+
+## Panels
+
+A settings-like panel is the settings panel: its classes (`n1-settings`, `-head`, `-x`, `-body`, from `shared/ui/settings.js`), a title and the X on one line, small muted group labels, a rule between groups, switches for on or off, and at most one button per step. Something that can't be changed gets no control. It never ends in a full-width Close button. The privacy panel (`js/amplify-consent.js`) is the pattern. Taken from Apple's grouped settings (label over each group, locked items as plain text), GitHub's settings (rules between groups), and Linear's preferences (switch at the end of the row).
+
 ## Components that already inherit
 
 - Helper text: `.helper` is one style for every hint, caption, and status line, and `.helper.warn` is the same line in red. A problem is never different text in the same place.

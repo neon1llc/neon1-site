@@ -375,7 +375,8 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
   padding: var(--sp-4) var(--legal-gut-r) calc(var(--foot-gap) * 2 + var(--foot-neo)) var(--legal-gut-l); }
 @media (forced-colors: active) { .legal { background: none; border-top: 1px solid CanvasText; } }
 .legal a { color: inherit; text-decoration: none; } .legal a:hover { color: var(--glow); }
-.legal .policies { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+/* A row of links: lowercase, a .sep backslash between each, and this spacing (docs/DESIGN.md, Link rows). The footer's policy line is the model */
+.legal .policies, .link-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
 .legal .sep { opacity: .6; }
 /* A separator inside running text (the contact table): the footer's backslash, with room on both sides */
 .sep { font-family: var(--mono); opacity: .6; margin: 0 .2em; }
@@ -386,7 +387,7 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
 /* On touch, each legal link (what's new and saga too) is at least 24px tall to tap (WCAG 2.5.8); the matching negative margin leaves the layout as it was */
 @media (pointer: coarse) { .legal, .legal :is(.owner, .policies) { row-gap: 12px; } .legal :is(.owner, .policies, .whats-new) :is(a, button) { padding-block: 5px; margin-block: -5px; } }
 /* The backslashes stay at every width. A narrower line wraps between items, closing up the gap so each group holds one line */
-@media (max-width: 599px) { .legal .policies, .legal .owner { column-gap: var(--sp-1); } }
+@media (max-width: 599px) { .legal .policies, .legal .owner, .link-row { column-gap: var(--sp-1); } }
 
 /* ---- "report bug \ feedback": two footer links at the legal line's bottom right, each opening its form in a new tab ----
    The footer's own mono face at its size, semibold, each with a small line drawing (a bug before "bug", a speech bubble before "feedback", under a plain "report"), so they read as items of the legal line and still stand out by weight and mark. The pair is placed against the footer (the nearest
