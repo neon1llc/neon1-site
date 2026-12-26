@@ -7,8 +7,8 @@ const meta = document.querySelector('meta[name="neon1-amplify"]');
 if (meta?.content === "/amplify/v1") initialize();
 
 function initialize() {
-  const choiceKey = "neon1.privacy";          // "off" | "on"
-  const seenKey = "neon1.privacy.seen";
+  const choiceKey = "neon1.privacy";          // "off" | "on"; a storage key name. gitleaks:allow
+  const seenKey = "neon1.privacy.seen";  // gitleaks:allow
   const visitorKey = "neon1.visitor";
   const sessionKey = "neon1.visit";
   const seqKey = "neon1.visit.seq";

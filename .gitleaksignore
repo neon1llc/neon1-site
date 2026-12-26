@@ -1,2 +1,5 @@
 # A localStorage key name, not a secret
 9a2d949eb38d595feb5450ad95986596691c6361:src/app/public/js/amplify-consent.js:generic-api-key:12
+# localStorage key names, not secrets
+7f917e14ea85dcdfe873a78ce0db8e00212820e1:src/app/public/js/amplify-consent.js:generic-api-key:10
+7f917e14ea85dcdfe873a78ce0db8e00212820e1:src/app/public/js/amplify-consent.js:generic-api-key:11
