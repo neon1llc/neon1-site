@@ -145,13 +145,12 @@
   from { clip-path: inset(calc(100% - 48px) 0 0 calc(100% - 48px) round 24px); }
   to { clip-path: inset(0 0 0 0 round var(--glass-r)); }
 }
-/* The launcher fades in once when it is built (its glow is on the same element, so circle, mark and glow arrive as one) */
-.n1chat-launch { animation: n1chat-launch-in calc(var(--t-slow, .45s) * 2) ease-in-out backwards; }
-@keyframes n1chat-launch-in { from { opacity: 0; } }
+/* The launcher has no entrance: it is part of the page's frame, like the bar, so loading, moving between pages, and closing the window leave it
+   standing. Its one fade is the Matrix glow on going dark, which the host page draws */
 @keyframes n1chat-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes n1chat-dot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
-  .n1chat-grow, .n1chat-fold, .n1chat-in, .n1chat-typing span, .n1chat-launch { animation: none; }
+  .n1chat-grow, .n1chat-fold, .n1chat-in, .n1chat-typing span { animation: none; }
   .n1chat-label, .n1chat-launch, .n1chat { transition: none; }
 }
 

@@ -157,17 +157,20 @@
   // Painting always reads the saved choice (storage) when it runs, never a value captured earlier: a dawn paints a frame or more
   // after it starts, and the choice may have moved on (another switch, another tab). `revision` also retires a dawn that a newer
   // change has replaced, so the page can only end on the newest saved choice, however quickly the switches are pressed
-  let revision = 0;
+  let revision = 0, dawning = null;
   function change() {
-    const current = ++revision;
     const next = wantedLook();
+    // One choice can be announced more than once (a save writes several keys). A second dawn for the look already on its way would
+    // cut the first short, and the page would change at once
+    if (next === dawning) return;
+    const current = ++revision;
     // Lighting up in Matrix: the classes go on before extras() switches the colors, so the logo's and Neo's glow starts from dark with its own
     // fade (css/frame.css, "Neon"). Set after, the fade had already started on the page's short timing
     const matrix = shownStyle === "matrix" && shownLook !== next && next !== "providence" && next !== "desert-of-the-real";
     if (matrix && shownTheme !== "matrix") shift(next);
     // Matrix going light: the colors switch inside the dawn, so it starts from the dark page. Switched before, the "old" picture was
     // already light, and the logo's and Neo's glow snapped off instead of fading
-    if (matrix && shownTheme === "matrix") { dawn(() => { if (current === revision) { extras(); apply(wantedLook()); } }); return; }
+    if (matrix && shownTheme === "matrix") { dawning = next; dawn(() => { dawning = null; if (current === revision) { extras(); apply(wantedLook()); } }); return; }
     extras();
     if (shownLook === next) { if (PAIRS.includes(rec().theme)) apply(next); return; }
     // Sentinel to Matrix: the light page goes down to the dark and the rain page comes up out of it. The browser's own fade between the two
@@ -186,15 +189,27 @@
   // The landing's pill (js/pill.js) asks for a theme by name; the mode stays the person's own
   window.n1Theme = { get: () => rec().theme, set: (theme) => { if (THEMES.includes(theme)) { save({ theme }); change(); } } };
 
-  // Sentinel's bar is plain and light from the first paint. js/page.js sets the same classes, but as a module it runs after the
-  // page has shown, so the landing's bar used to start as Matrix glass and fade to light on every visit. The observer catches the
-  // header as the parser adds it; its callback runs before the browser can paint that header
-  if (shownStyle === "sentinel") {
+  // The bar starts as it will rest. Sentinel's is always plain and light. The landing's Matrix bar is light once the rain is
+  // behind it, as on a reload or a Back further down the page. js/page.js sets the same classes, but as a module it runs after
+  // the page has shown, so the bar used to start as Matrix glass and fade over. The observer catches the header as the parser
+  // adds it; its callback runs before the browser can paint that header
+  const kind = typeof performance === "object" ? performance.getEntriesByType?.("navigation")[0]?.type : undefined;
+  const returning = kind === "reload" || kind === "back_forward";
+  // Past the landing's first screen: by this entry's remembered spot (a view, or pixels), else by the #section in the address
+  const past = () => {
+    const spot = returning && window.n1Entry?.get(window.n1Entry.id());
+    if (spot) return spot.i === undefined ? spot.y >= innerHeight : spot.i > 0;
+    return location.hash.length > 1 && location.hash !== "#top";
+  };
+  {
     const settle = () => {
       const bar = document.querySelector("header.n1-bar");
       if (!bar) return false;
-      bar.classList.add("light");
-      document.body?.classList.add("woke");
+      // window.n1Entry is set further down this file, so it is there by the time the header is
+      if (shownStyle === "sentinel" || (root.dataset.pace === "index" && past())) {
+        bar.classList.add("light");
+        document.body?.classList.add("woke");
+      }
       return true;
     };
     if (!settle()) {
