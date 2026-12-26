@@ -12,7 +12,8 @@
 // and behave as Settings does. panelHead() is the title line with its X. In .n1-settings-body each group after the first sits
 // under a rule; a <legend> is its label. .n1-rows holds rows one 44px pitch apart (.n1-use is a switch row), .n1-field a
 // labelled input, .n1-input the input, .n1-line an input with its button, and .n1-links a row of links with .sep between them.
-// An item that needs explaining takes infoButton() at its label and infoNote() under its row, wired by wireInfo().
+// An item that needs explaining takes infoButton() at its label and infoNote() right after it, wired by wireInfo(): one
+// small box that floats over the panel, opened by hover, keyboard focus, click, or tap.
 // Prior art: Inclusive Components' toggletips (a real button, pressed rather than hovered) for the (i); the native <dialog> modal pattern (focus held inside, Escape, inert page) as in Radix Dialog; GitHub's appearance
 // panel (a swatch per theme); Linear's single preferences surface. The title carries an edge-to-edge rule, targets are 44px
 // and inputs 16px so a phone never zooms.
@@ -45,7 +46,7 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 .n1-settings-body { background: linear-gradient(transparent, var(--panel, #fff) 70%) bottom / 100% 3rem no-repeat local, radial-gradient(farthest-side at 50% 100%, light-dark(rgb(0 0 0 / .22), rgb(255 255 255 / .16)), transparent) bottom / 100% .75rem no-repeat scroll; }
 .n1-settings fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .n1-settings legend { float: left; width: 100%; padding: 0; margin: 0 0 var(--sp-4, 1rem); font-size: var(--fs-xs, .75rem); line-height: var(--lh-xs); font-weight: 600; color: var(--muted, inherit); letter-spacing: .02em; }
-.n1-settings legend + * { clear: both; }
+.n1-settings legend ~ * { clear: both; }
 /* Rows and the slider bring their own room above, so their label adds none; what the last row adds below is taken back */
 .n1-settings legend:has(+ .n1-rows, ~ .n1-range) { margin-bottom: 0; }
 .n1-rows { margin: 0 0 calc(-1 * var(--sp-3, .75rem)); padding: 0; list-style: none; }
@@ -114,7 +115,7 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 .n1-i svg { width: 18px; height: 18px; border-radius: 50%; translate: 0 -.5em; }
 .n1-i[aria-expanded="true"] svg, .n1-i:hover svg { background: var(--accent-soft, rgb(0 0 0 / .06)); }
 .n1-i:focus-visible { outline: 2px solid var(--focus, var(--accent, currentColor)); outline-offset: -2px; }
-.n1-settings .n1-about { margin: 0 0 var(--sp-3, .75rem); padding: var(--sp-2, .5rem) var(--sp-3, .75rem); border-left: 2px solid var(--accent, currentColor); border-radius: var(--r-xs, 4px); background: var(--accent-soft, rgb(0 0 0 / .06)); color: var(--text, inherit); font-size: var(--fs-sm, .8125rem); line-height: var(--lh-md); font-weight: 400; letter-spacing: normal; }
+.n1-settings .n1-about { position: fixed; inset: auto; z-index: 2; box-sizing: border-box; width: min(17rem, calc(100vw - 1rem)); height: fit-content; margin: 0; padding: var(--sp-2, .5rem) var(--sp-3, .75rem); border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-left: 2px solid var(--accent, currentColor); border-radius: var(--r-md, 8px); background: var(--panel, #fff); box-shadow: var(--lift-deep, 0 8px 24px rgb(0 0 0 / .3)); color: var(--text, inherit); font: 400 var(--fs-sm, .8125rem) / var(--lh-md) var(--sans, system-ui, sans-serif); letter-spacing: normal; text-align: left; }
 .n1-settings .n1-about[hidden] { display: none; }
 .n1-settings legend .n1-i { position: relative; z-index: 1; display: inline-grid; margin: -14px 0; vertical-align: middle; }
 .n1-settings .n1-here { justify-content: flex-start; gap: 0; cursor: default; }
@@ -144,23 +145,70 @@ const INFO = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10
 /* The (i) beside a label, and the note it opens; `id` is the note's */
 export const infoButton = (id, label) => `<button type="button" class="n1-i" aria-expanded="false" aria-controls="${id}" aria-label="${label}">${INFO}</button>`;
 export const infoNote = (id, text) => `<p class="n1-about" id="${id}" hidden>${text}</p>`;
-/* One note open at a time; Escape shuts it before it shuts the dialog. Returns closeAll() */
+/* One box open at a time, floating so nothing in the panel moves. A mouse or the keyboard's focus opens it, a click or
+   tap opens the same one and holds it, the pointer may rest on it, and Escape or a press elsewhere shuts it. Escape shuts
+   it before it shuts the dialog. Returns closeAll() */
 export const wireInfo = (root) => {
-  // A product may write its own buttons before this module has loaded; they get the glyph here
-  for (const b of root.querySelectorAll(".n1-i:empty")) b.innerHTML = INFO;
-  const show = (button) => {
-    for (const other of root.querySelectorAll(".n1-i")) {
-      const open = other === button && other.getAttribute("aria-expanded") !== "true";
-      other.setAttribute("aria-expanded", String(open));
-      root.querySelector(`[id="${other.getAttribute("aria-controls")}"]`).hidden = !open;
-    }
+  // A product may write its own buttons before this module has loaded; they get the glyph and their description here
+  for (const b of root.querySelectorAll(".n1-i")) { if (!b.firstChild) b.innerHTML = INFO; b.setAttribute("aria-describedby", b.getAttribute("aria-controls")); }
+  let open = null, held = false, timer = 0;
+  const noteOf = (b) => root.querySelector(`[id="${b.getAttribute("aria-controls")}"]`);
+  const floats = typeof HTMLElement !== "undefined" && "popover" in HTMLElement.prototype;
+  const within = (el) => !!open && !!el && (open.contains(el) || noteOf(open).contains(el));
+  const hide = () => {
+    clearTimeout(timer);
+    if (!open) return;
+    const note = noteOf(open);
+    open.setAttribute("aria-expanded", "false");
+    if (floats && note.matches(":popover-open")) note.hidePopover();
+    note.hidden = true;
+    open = null; held = false;
   };
-  root.addEventListener("click", (e) => { const b = e.target.closest?.(".n1-i"); if (b) show(b); });
-  root.addEventListener("keydown", (e) => {
-    const open = e.key === "Escape" && root.querySelector('.n1-i[aria-expanded="true"]');
-    if (open) { e.preventDefault(); e.stopPropagation(); show(); open.focus(); }
+  // Under its (i), or over it where the screen ends first, and never off a side
+  const place = (b, note) => {
+    const at = (b.querySelector("svg") || b).getBoundingClientRect(), view = window.visualViewport;
+    const top = view?.offsetTop || 0, height = view?.height || innerHeight;
+    note.style.left = `${Math.max(8, Math.min(at.left - 12, document.documentElement.clientWidth - note.offsetWidth - 8))}px`;
+    const under = at.bottom + 8;
+    note.style.top = `${under + note.offsetHeight > top + height - 8 ? Math.max(top + 8, at.top - note.offsetHeight - 8) : under}px`;
+  };
+  const show = (b) => {
+    clearTimeout(timer);
+    if (open === b) return;
+    hide();
+    const note = noteOf(b);
+    note.hidden = false;
+    // The top layer keeps it clear of the dialog's own clipping and transform
+    if (floats) { note.popover = "manual"; note.showPopover(); }
+    b.setAttribute("aria-expanded", "true");
+    open = b;
+    place(b, note);
+  };
+  root.addEventListener("pointerover", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const b = e.target.closest?.(".n1-i");
+    if (b) show(b); else if (within(e.target)) clearTimeout(timer);
   });
-  return () => show();
+  root.addEventListener("pointerout", (e) => {
+    if (e.pointerType !== "mouse" || held || !within(e.target) || within(e.relatedTarget)) return;
+    clearTimeout(timer);
+    timer = setTimeout(hide, 200);
+  });
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest?.(".n1-i");
+    if (!b) return;
+    if (open === b && held) return hide();
+    show(b);
+    held = true;
+  });
+  root.addEventListener("focusin", (e) => { const b = e.target.closest?.(".n1-i"); if (b?.matches(":focus-visible")) show(b); });
+  root.addEventListener("focusout", (e) => { if (open && e.target === open && !within(e.relatedTarget)) hide(); });
+  root.addEventListener("pointerdown", (e) => { if (open && !within(e.target)) hide(); }, true);
+  root.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); hide(); } });
+  root.addEventListener("scroll", hide, true);
+  root.addEventListener("close", hide);
+  addEventListener("resize", hide);
+  return hide;
 };
 export const installPanelStyles = () => {
   if (sheet) return;

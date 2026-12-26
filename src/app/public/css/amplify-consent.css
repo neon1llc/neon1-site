@@ -80,9 +80,12 @@ html.amplify-open { overflow: hidden; }
 
 /* neon1's own bullet, as in the Knowledge Center's documents: the theme's color while its switch is on, grey when off */
 .ap-item > .ap-line { position: relative; padding-left: var(--sp-4); }
-.ap-item > .n1-about { margin-left: var(--sp-4); }
-.ap-choice > .ap-line::before { content: ""; position: absolute; left: 2px; top: calc(50% - 5px); width: 7px; height: 9px; border: solid var(--muted); border-width: 2px 2px 0 0; border-radius: 0 7px 0 0; }
-.ap-choice:has(input:checked) > .ap-line::before { border-color: var(--accent); }
+.ap-item > .ap-line::before { content: ""; position: absolute; left: 2px; top: calc(50% - 5px); width: 7px; height: 9px; border: solid var(--accent); border-width: 2px 2px 0 0; border-radius: 0 7px 0 0; }
+.ap-choice:has(input:not(:checked)) > .ap-line::before { border-color: color-mix(in srgb, var(--muted) 35%, transparent); }
+/* What can't be turned off reads a shade back from what can */
+.ap-list .ap-name { color: color-mix(in srgb, var(--text) 74%, transparent); }
+/* Both headings sit the same distance over their first item */
+.amplify-settings legend:has(+ .ap-options) { margin-bottom: 0; }
 
 /* Verify device: one step on screen at a time */
 .ap-head { min-height: 44px; }

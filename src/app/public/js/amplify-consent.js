@@ -27,9 +27,9 @@ function initialize() {
     return value;
   };
 
-  // What a visitor can turn off, each on its own. Device and location and return visits only ever go along with
-  // statistics or a recording: with both of those off, nothing about a visit is sent
-  const parts = [["pages", "visit statistics"], ["recording", "session recordings"], ["details", "device and location"], ["return", "return visits"]];
+  // What a visitor can turn off, each on its own. Location and returns only ever go along with
+  // visits or a recording: with both of those off, nothing about a visit is sent
+  const parts = [["pages", "visits"], ["recording", "recordings"], ["details", "location"], ["return", "returns"]];
   const skipped = () => new Set((read(localStorage, skipKey) || "").split(",").filter(Boolean));
   const has = (part) => !skipped().has(part);
 
@@ -146,28 +146,28 @@ function initialize() {
   dialog.setAttribute("aria-labelledby", "amplify-settings-title");
   // What each thing is, said when its (i) is pressed. It must match the Privacy Policy
   const ABOUT = {
-    logs: "Each file your browser asks for, with your IP address, browser, and country, to fend off attacks. Kept 90 days.",
-    saved: "Your theme and these choices, saved in this browser for up to 400 days.",
+    logs: "Each file your browser asks for, with your IP address, browser, and country, kept 90 days. Always on, because it's how attacks are stopped.",
+    saved: "Your theme and these choices, saved in this browser for up to 400 days. Always on, so your choices stick.",
     pages: "Counts what you view, click, and scroll, how pages load, and which form fields you use, never what you type. Kept 90 days.",
     recording: "A replay of pages as you use them, so it shows your pages and clicks. Typing is masked. Kept 30 days.",
-    details: "Your browser, screen, IP address, rough location, and the site that sent you, sent with statistics or recordings. Kept 90 days.",
-    return: "A random ID in this browser, sent with statistics or recordings so neon1 can tell you've been here before.",
+    details: "Your browser, device, IP address, rough area, and the site you came from, sent with visits or recordings. Kept 90 days.",
+    return: "A random ID saved in this browser, sent with visits or recordings, so neon1 can tell you've been here before.",
     device: "For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.",
   };
   const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="currentColor"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>';
   // The (i) is the shared one; shared.wireInfo() makes it work when the panel first opens
   const info = (id, name) => '<button type="button" class="n1-i" aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '"></button>';
   const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id] + '</p>';
-  const locked = (id, name) => '<li class="ap-item"><div class="ap-line"><span class="ap-name">' + name + '</span>' + info(id, name) + '<span class="ap-on" role="img" aria-label="always on">' + LOCK + '</span></div>' + note(id) + '</li>';
-  const choice = ([part, name]) => '<div class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) +
-    '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"><span class="n1-tr" aria-hidden="true"></span></label></div>' + note(part) + '</div>';
+  const locked = (id, name) => '<li class="ap-item"><div class="ap-line"><span class="ap-name">' + name + '</span>' + info(id, name) + note(id) + '<span class="ap-on" role="img" aria-label="always on">' + LOCK + '</span></div></li>';
+  const choice = ([part, name]) => '<div class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) + note(part) +
+    '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"><span class="n1-tr" aria-hidden="true"></span></label></div></div>';
   // The title line comes from the shared module when the panel first opens
   dialog.innerHTML =
     '<div class="n1-settings-body">' +
-    '<fieldset><legend>required</legend><ul class="n1-rows ap-list">' + locked("logs", "security logs") + locked("saved", "settings you save here") + '</ul></fieldset>' +
+    '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("saved", "memory") + '</ul></fieldset>' +
     '<fieldset><legend>optional</legend><div class="ap-options">' + parts.map(choice).join("") + '</div></fieldset>' +
     '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
-    '<div class="ap-line ap-head"><span class="ap-title" id="ap-device">verify device</span>' + info("device", "verify device") + '<span class="ap-step"></span></div>' + note("device") +
+    '<div class="ap-line ap-head"><span class="ap-title" id="ap-device">verify device</span>' + info("device", "verify device") + note("device") + '<span class="ap-step"></span></div>' +
     '<div class="ap-steps"></div><p class="helper warn amplify-note" role="status"></p></div>' +
     '<p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
     '</div>';
