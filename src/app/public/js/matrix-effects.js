@@ -30,7 +30,6 @@ async function begin() {
     },
   });
   controls(ctl, r);
-  ctl.classList.add("on");
   egg = whiteRabbit({ rain: r, root: document.getElementById("whiteRabbit") });
 
   // Everything is measured to where the first section meets the bar, which is where its link lands. A share of the window's height is
@@ -64,7 +63,12 @@ async function begin() {
   addEventListener("resize", onScroll, { passive: true });
   document.addEventListener("n1:theme", onScroll);
   document.addEventListener("n1:menu", (e) => { if (!e.detail.open) onScroll(); });
+  // The controls appear already as this spot wants them: shown first, they would fade out on a page opened further down
+  ctl.style.transition = "none";
   onScroll();
+  ctl.classList.add("on");
+  void ctl.offsetWidth;
+  ctl.style.transition = "";
 
   // Decode the landing wordmark only for visitors who allow motion
   if (!reduce.matches) {

@@ -26,6 +26,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Fixed
 - Pressing the menu button again while the phone menu is closing opens it.
+- Reloading or going Back partway down the home page no longer flashes a see-through bar or the rain controls.
+- Neo's button stays put on every page load, move between pages, and closed chat, and in Matrix it turns light as gently as the page does.
 - Forms and templates no longer open blank, lose drafts, or cut off long writing, on phones and computers.
 - Writing in a form, Tab goes from one answer to the next, and a long answer keeps its blank lines.
 - Phone layout: Neo's button stays off fields and text, long tables read as cards, and large text sizes don't scroll sideways.

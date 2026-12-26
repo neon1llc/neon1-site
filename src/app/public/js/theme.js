@@ -186,15 +186,27 @@
   // The landing's pill (js/pill.js) asks for a theme by name; the mode stays the person's own
   window.n1Theme = { get: () => rec().theme, set: (theme) => { if (THEMES.includes(theme)) { save({ theme }); change(); } } };
 
-  // Sentinel's bar is plain and light from the first paint. js/page.js sets the same classes, but as a module it runs after the
-  // page has shown, so the landing's bar used to start as Matrix glass and fade to light on every visit. The observer catches the
-  // header as the parser adds it; its callback runs before the browser can paint that header
-  if (shownStyle === "sentinel") {
+  // The bar starts as it will rest. Sentinel's is always plain and light. The landing's Matrix bar is light once the rain is
+  // behind it, as on a reload or a Back further down the page. js/page.js sets the same classes, but as a module it runs after
+  // the page has shown, so the bar used to start as Matrix glass and fade over. The observer catches the header as the parser
+  // adds it; its callback runs before the browser can paint that header
+  const kind = typeof performance === "object" ? performance.getEntriesByType?.("navigation")[0]?.type : undefined;
+  const returning = kind === "reload" || kind === "back_forward";
+  // Past the landing's first screen: by this entry's remembered spot (a view, or pixels), else by the #section in the address
+  const past = () => {
+    const spot = returning && window.n1Entry?.get(window.n1Entry.id());
+    if (spot) return spot.i === undefined ? spot.y >= innerHeight : spot.i > 0;
+    return location.hash.length > 1 && location.hash !== "#top";
+  };
+  {
     const settle = () => {
       const bar = document.querySelector("header.n1-bar");
       if (!bar) return false;
-      bar.classList.add("light");
-      document.body?.classList.add("woke");
+      // window.n1Entry is set further down this file, so it is there by the time the header is
+      if (shownStyle === "sentinel" || (root.dataset.pace === "index" && past())) {
+        bar.classList.add("light");
+        document.body?.classList.add("woke");
+      }
       return true;
     };
     if (!settle()) {
