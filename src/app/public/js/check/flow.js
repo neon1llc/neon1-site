@@ -53,9 +53,15 @@ export function humanCheck(form, action) {
     return held;
   }
 
-  // A code to the address. The server may ask again with a puzzle; closing it gives up
+  let coded;
+  // Asked for once the address is typed, so its work and its minimum wait are over before Send
+  const prepareCode = () => { coded ??= challengeFor("code").catch(() => undefined); };
+
+  // A code to the address. The server may ask again; closing a puzzle gives up
   async function start(email) {
-    const held = await challengeFor("code");
+    let held = await coded;
+    coded = undefined;
+    if (!held || Date.now() - held.at > FRESH) held = await challengeFor("code");
     if (!held) return { ok: false };
     await age(held);
     let check = await solved("code", held.challenge, held.nonce);
@@ -75,6 +81,7 @@ export function humanCheck(form, action) {
 
   return {
     prepare,
+    prepareCode,
     async answer() {
       const held = await take();
       return held ? solved(action, held.challenge, held.nonce) : undefined;

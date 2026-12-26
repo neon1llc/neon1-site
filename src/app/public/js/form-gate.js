@@ -6,6 +6,7 @@
 
 import { quietly } from "/js/check/retry.js";
 import { humanCheck } from "/js/check/flow.js";
+import { solve } from "/js/check/solve.js";
 
 /** The check on a report or feedback form. Where neon1-verify is on (js/check/) it takes the challenge's place,
  * with no email step unless the server asks for one after strong signs of abuse. `send(post)` calls `post` with
@@ -54,18 +55,10 @@ export function startGate(form) {
       // An answer that names no difficulty, or one past a moment's work, would keep the page searching for good
       if (typeof id !== "string" || !(bits >= 0 && bits <= 24) || !(minMs >= 0)) return undefined;
       const born = Date.now();
-      const enc = new TextEncoder();
-      for (let n = 0; ; n++) {
-        const nonce = n.toString(36);
-        const h = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(`${id}:${form}:${nonce}`)));
-        let zeros = 0;
-        for (const b of h) { if (b === 0) { zeros += 8; continue; } zeros += Math.clz32(b) - 24; break; }
-        if (zeros >= bits) {
-          const wait = born + minMs + 250 - Date.now();
-          if (wait > 0) await new Promise((res) => setTimeout(res, wait));
-          return { id, nonce };
-        }
-      }
+      const nonce = await solve({ id, bits }, form);
+      const wait = born + minMs + 250 - Date.now();
+      if (wait > 0) await new Promise((res) => setTimeout(res, wait));
+      return { id, nonce };
     } catch {
       return undefined;
     }
