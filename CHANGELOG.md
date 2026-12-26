@@ -11,7 +11,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 [Every change in this release](https://github.com/neon1llc/neon1-site/blob/v0.90.0/docs/releases/v0.90.0.md).
 
 ### Added
-- The privacy settings link to How neon1 records and reviews activity, as "Recording and review".
+- The privacy settings link to How neon1 monitors and records activity, as "Monitoring and recording".
 
 ### Fixed
 - On a phone held sideways, Neo's button stays on signed-in 1NEON screens wherever scrolling can free what's under it.
