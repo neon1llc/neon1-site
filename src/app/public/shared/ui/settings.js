@@ -164,13 +164,16 @@ export const wireInfo = (root) => {
     note.hidden = true;
     open = null; held = false;
   };
-  // Under its (i), or over it where the screen ends first, and never off a side
+  // Under its (i)'s whole tap area, so it clears the row's own switch, or over it where the screen ends first; and always
+  // inside the panel's padding
   const place = (b, note) => {
-    const at = (b.querySelector("svg") || b).getBoundingClientRect(), view = window.visualViewport;
+    const at = b.getBoundingClientRect(), panel = (b.closest("dialog") || root).getBoundingClientRect(), view = window.visualViewport;
     const top = view?.offsetTop || 0, height = view?.height || innerHeight;
-    note.style.left = `${Math.max(8, Math.min(at.left - 12, document.documentElement.clientWidth - note.offsetWidth - 8))}px`;
-    const under = at.bottom + 8;
-    note.style.top = `${under + note.offsetHeight > top + height - 8 ? Math.max(top + 8, at.top - note.offsetHeight - 8) : under}px`;
+    const pad = parseFloat(getComputedStyle(root.querySelector(".n1-settings-body") || root).paddingLeft) || 16;
+    note.style.maxWidth = `${panel.width - pad * 2}px`;
+    note.style.left = `${Math.max(panel.left + pad, Math.min(at.left, panel.right - pad - note.offsetWidth))}px`;
+    const under = at.bottom + 2;
+    note.style.top = `${under + note.offsetHeight > top + height - 8 ? Math.max(top + 8, at.top - note.offsetHeight - 2) : under}px`;
   };
   const show = (b) => {
     clearTimeout(timer);

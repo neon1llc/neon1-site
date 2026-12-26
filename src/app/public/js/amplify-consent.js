@@ -150,8 +150,8 @@ function initialize() {
     saved: "Keeps you signed in, and remembers your theme and these choices in this browser.",
     pages: "Which pages you open and what you click and scroll, how long things take, errors, where your pointer rests, which form boxes you use, and that you copied or pasted, never the words. It tells us what's useful. Kept 90 days.",
     recording: "Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can spot what's confusing. What you type stays hidden. Kept 30 days.",
-    details: "Where you're visiting from: the site that sent you, your device, browser, language, time zone, and screen, and your IP address and connection, which give your rough area. Sent with visits or activity. Kept 90 days.",
-    return: "A random ID in this browser, so we know a second visit isn't someone new. Sent with visits or activity.",
+    details: "Where you're visiting from: the site that sent you, your device and browser details, and your IP address, which gives a rough area. Kept 90 days.",
+    return: "A random ID in this browser, so we know a second visit isn't someone new.",
     device: "For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.",
   };
   const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="currentColor"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>';
