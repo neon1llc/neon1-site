@@ -1,429 +1,258 @@
-// src/app/public/js/amplify-consent.js - Visit counting for the home page, knowledge, and blog, on unless the visitor turns it off.
-// Nothing loads unless the page names the /amplify/v1 endpoint in its neon1-amplify meta tag.
+// src/app/public/js/amplify-consent.js - Visitor monitoring on public pages, and its notice and setting.
+// Nothing loads unless the page names the /amplify/v1 endpoint in its neon1-amplify meta tag. It's on by default,
+// except where the law asks first (the server says where), and off under Global Privacy Control or a saved "off".
+// Typed text is never read: recordings mask every input, and events carry no field values.
 
 const meta = document.querySelector('meta[name="neon1-amplify"]');
 if (meta?.content === "/amplify/v1") initialize();
 
-// Builds the notice and settings dialog, then starts counting unless the visitor said no or the browser sends Global Privacy Control
 function initialize() {
-  // Only these three page families are measured
-  const route = location.pathname === "/" ? "home"
-    : location.pathname.startsWith("/knowledge/") ? "knowledge"
-    : location.pathname.startsWith("/blog/") ? "blog" : null;
-  if (!route) return;
-
-  // Policy version, saved choice, and session state; a browser privacy signal keeps everything off
-  const version = "analytics-preview-1";
-  const key = "neon1.amplify.choice";
-  const noticeKey = "neon1.amplify.notice";
+  const choiceKey = "neon1.privacy";          // "off" | "on"
+  const seenKey = "neon1.privacy.seen";
+  const visitorKey = "neon1.visitor";
+  const sessionKey = "neon1.visit";
+  const seqKey = "neon1.visit.seq";
   const signal = navigator.globalPrivacyControl === true;
-  let active = false;
-  let capabilities = {};
-  let selected = {};
-  const categoryKeys = ["pageViews", "actions", "sectionTime", "scrollMilestones"];
-  const categoryNames = { pageViews: "Page views", actions: "Link and search use", sectionTime: "Time on sections", scrollMilestones: "Scroll depth" };
-  const allChoices = value => Object.fromEntries(categoryKeys.map(key => [key, value]));
-  let expiresAt = 0;
-  let expiryTimer;
-  let generation = 0;
-  let busy = false;
-  let renewals = 0;
-  let pending = new Set();
-  let queue = [];
-  let flushTimer;
-  let stopObservers = () => {};
-  let choice = readChoice();
+  const read = (store, key) => { try { return store.getItem(key); } catch { return null; } };
+  const write = (store, key, value) => { try { value === null ? store.removeItem(key) : store.setItem(key, value); } catch { /* private mode: asked again next time */ } };
+  const id = (store, key) => {
+    let value = read(store, key);
+    if (!value) { value = crypto.randomUUID(); write(store, key, value); }
+    return value;
+  };
 
-  // First-visit notice: OK and Settings carry the same weight
-  const gear = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>';
-  const banner = document.createElement("section");
-  banner.className = "amplify-banner";
-  banner.dataset.amplifyUi = "";
-  banner.hidden = true;
-  banner.setAttribute("aria-label", "Visit counting");
-  banner.innerHTML =
-    '<p>neon1.tech counts visits to its public pages with its own counter, never what you type. Counting is on unless you choose No in Settings. <a href="/knowledge/policies/cookies/">Cookie notice</a></p>' +
-    '<div class="amplify-buttons"><button type="button" class="btn" data-ok>OK</button><button type="button" class="btn" data-settings aria-haspopup="dialog">' + gear + 'Settings</button></div>';
-  // Settings: one Yes or No per counted kind of data
+  let askFirst = false;
+  let active = false;
+  let queue = [];
+  let timers = [];
+  let stops = [];
+
+  // ---- Notice ----
+  const notice = document.createElement("div");
+  notice.className = "amplify-banner";
+  notice.dataset.amplifyUi = "";
+  notice.hidden = true;
+  notice.setAttribute("role", "region");
+  notice.setAttribute("aria-label", "Monitoring notice");
+  const why = "For security, at a time when anyone can point AI at a website, neon1 monitors this site: your device, network, approximate location, pages, actions, and session recordings.";
+
+  function showNotice() {
+    if (signal || read(localStorage, seenKey) || read(localStorage, choiceKey)) return;
+    notice.innerHTML =
+      '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : ' Turn it off in settings, at the foot of the page.') +
+      ' <a href="/knowledge/policies/privacy/">Privacy</a></p>' +
+      (askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : '') +
+      '<button type="button" class="amplify-x" data-x aria-label="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    notice.hidden = false;
+    document.body.append(notice);
+    notice.querySelector("[data-x]").addEventListener("click", dismiss);
+    notice.querySelector("[data-allow]")?.addEventListener("click", () => { choose("on"); dismiss(); });
+    // Where nothing is asked, the first scroll, however small, starts a slow fade
+    if (!askFirst) {
+      const fade = () => {
+        removeEventListener("scroll", fade);
+        notice.classList.add("is-fading");
+        notice.addEventListener("transitionend", dismiss, { once: true });
+        setTimeout(dismiss, 6000);
+      };
+      addEventListener("scroll", fade, { passive: true });
+    }
+  }
+  function dismiss() {
+    notice.hidden = true;
+    write(localStorage, seenKey, "1");
+  }
+
+  // ---- The one setting, opened from the footer's settings ----
   const dialog = document.createElement("dialog");
   dialog.className = "amplify-settings";
   dialog.dataset.amplifyUi = "";
   dialog.setAttribute("aria-labelledby", "amplify-settings-title");
   dialog.innerHTML =
-    '<h2 id="amplify-settings-title">Privacy settings</h2>' +
-    '<p>Counts of public pages only, never what you type or your account. <a href="/knowledge/policies/cookies/">What is kept, and how long</a></p>' +
-    categoryKeys.map(name =>
-      '<div class="amplify-choice" role="radiogroup" aria-labelledby="amplify-name-' + name + '"><span id="amplify-name-' + name + '">' + categoryNames[name] + '</span>' +
-      '<label><input type="radio" name="amplify-' + name + '" value="yes" data-category="' + name + '"> Yes</label>' +
-      '<label><input type="radio" name="amplify-' + name + '" value="no" data-category="' + name + '"> No</label></div>').join("") +
-    '<p class="amplify-status" role="status" aria-live="polite"></p>' +
-    '<div class="amplify-buttons"><button type="button" class="btn btn-primary" data-save>Save</button><button type="button" class="btn" data-close>Close</button></div>';
-  document.body.append(banner, dialog);
-  // Footer "privacy settings" button, placed after the cookie notice link when the footer has one
-  const settings = document.createElement("button");
-  settings.type = "button";
-  settings.className = "amplify-preferences";
-  settings.dataset.amplifyUi = "";
-  settings.textContent = "privacy settings";
-  settings.setAttribute("aria-haspopup", "dialog");
-  const storageLink = [...document.querySelectorAll('footer a[href="/knowledge/policies/cookies/"]')].at(-1);
-  const sep = document.createElement("span");
-  sep.className = "sep";
-  sep.setAttribute("aria-hidden", "true");
-  sep.textContent = "\\";
-  if (storageLink) { storageLink.after(" ", sep, " ", settings); }
-  else document.body.append(settings);
-
-  // Radio state in and out of the dialog
-  const radios = [...dialog.querySelectorAll("[data-category]")];
-  const choicesFromForm = () => Object.fromEntries(categoryKeys.map(name => [name, dialog.querySelector('[name="amplify-' + name + '"][value="yes"]').checked]));
-  const status = dialog.querySelector(".amplify-status");
-  const message = text => { status.textContent = text; };
-  // Opens with the choices in force: what is counting now, all No after a No or a privacy signal, otherwise all Yes
-  const openSettings = () => {
-    const current = signal || choice?.choice === "denied" || choice?.choice === "pending" ? allChoices(false)
-      : active ? selected : (choice?.choices ?? allChoices(true));
-    for (const input of radios) {
-      input.checked = (input.value === "yes") === Boolean(current[input.dataset.category]);
-      input.disabled = signal;
-    }
-    dialog.querySelector("[data-save]").hidden = signal;
-    message(signal ? "Your browser's Global Privacy Control signal keeps counting off." : "");
-    if (!dialog.open) dialog.showModal();
-  };
-  const setBusy = value => {
-    busy = value;
-    for (const button of dialog.querySelectorAll("button")) button.disabled = value;
-  };
-  const dismissNotice = () => {
-    banner.hidden = true;
-    try { localStorage.setItem(noticeKey, "seen"); } catch { /* the notice shows again next visit */ }
-  };
-  // Button wiring; closing the dialog returns focus to whichever control opened it
-  banner.querySelector("[data-ok]").addEventListener("click", dismissNotice);
-  banner.querySelector("[data-settings]").addEventListener("click", openSettings);
-  settings.addEventListener("click", openSettings);
-  dialog.querySelector("[data-save]").addEventListener("click", () => void save());
+    '<h2 id="amplify-settings-title">Privacy</h2>' +
+    '<label class="amplify-switch"><span>Usage monitoring and session recording</span><input type="checkbox" role="switch" data-on></label>' +
+    '<p class="amplify-note">Security logging stays on. <a href="/knowledge/policies/privacy/">Privacy policy</a></p>' +
+    '<p class="amplify-status" role="status"></p>' +
+    '<div class="amplify-buttons"><button type="button" class="btn" data-close>Close</button></div>';
+  document.body.append(dialog);
+  const toggle = dialog.querySelector("[data-on]");
+  toggle.addEventListener("change", () => { choose(toggle.checked ? "on" : "off"); dismiss(); });
   dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => { if (!banner.hidden) banner.querySelector("[data-settings]").focus(); else settings.focus(); });
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+  document.addEventListener("n1:settings-cookies", () => {
+    document.querySelector("n1-settings")?.close();
+    toggle.checked = wanted();
+    toggle.disabled = signal;
+    dialog.querySelector(".amplify-status").textContent = signal ? "Your browser's Global Privacy Control signal keeps monitoring off." : "";
+    if (!dialog.open) dialog.showModal();
+  });
 
-  // Saving any choice also answers the notice; all No turns counting off and deletes this choice's events
-  async function save() {
-    if (signal) return;
-    const choices = choicesFromForm();
-    // A click while counting is still being set up is kept and applied after it
-    while (busy) await new Promise((resolve) => setTimeout(resolve, 100));
-    const done = categoryKeys.some(name => choices[name]) ? await allow(choices, { replace: true }) : await turnOff();
-    if (done) { dismissNotice(); if (dialog.open) dialog.close(); }
+  const wanted = () => {
+    const choice = read(localStorage, choiceKey);
+    return !signal && choice !== "off" && (!askFirst || choice === "on");
+  };
+  function choose(value) {
+    write(localStorage, choiceKey, value);
+    if (value === "off") write(localStorage, visitorKey, null);
+    wanted() ? start() : stop();
   }
 
-  // Saved choice for this policy version only; anything else counts as no choice
-  function readChoice() {
-    try {
-      const value = JSON.parse(localStorage.getItem(key) || "null");
-      return value?.version === version && ["allowed", "denied", "pending"].includes(value.choice) ? value : null;
-    } catch { return null; }
+  // ---- Sending ----
+  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }) });
+  const send = (path, body, leaving = false) => fetch("/amplify/v1/" + path, {
+    method: "POST", credentials: "same-origin", cache: "no-store", keepalive: leaving,
+    headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+  }).catch(() => { /* a lost batch is only a gap in the record */ });
+
+  const short = (value, maximum = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, maximum);
+  function device() {
+    const connection = navigator.connection?.effectiveType;
+    const url = new URL(location.href);
+    const campaign = [...url.searchParams].filter(([key]) => key.startsWith("utm_")).map(([key, value]) => key + "=" + value).join("&");
+    return {
+      visitor: id(localStorage, visitorKey), language: navigator.language, languages: (navigator.languages || []).join(","),
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, platform: navigator.userAgentData?.platform || navigator.platform,
+      connection, referrer: short(document.referrer.split("?")[0], 300), campaign: short(campaign, 200),
+      scheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+      look: [document.documentElement.dataset.theme, document.documentElement.dataset.effects].filter(Boolean).join(" ").slice(0, 30),
+      width: innerWidth, height: innerHeight, screenWidth: screen.width, screenHeight: screen.height, ratio: devicePixelRatio,
+      cores: navigator.hardwareConcurrency, memory: navigator.deviceMemory, touch: navigator.maxTouchPoints,
+    };
   }
 
-  // Saves a choice and confirms it reads back, since a lost write would break withdrawal
-  function writeChoice(value) {
-    try {
-      const serialized = JSON.stringify({ ...value, version });
-      localStorage.setItem(key, serialized);
-      return localStorage.getItem(key) === serialized;
-    } catch { return false; }
-  }
-
-  // JSON call to the endpoint without referrer or cache; events use keepalive so they survive page exits
-  async function request(path, method, body, signal) {
-    const response = await fetch("/amplify/v1/" + path, {
-      method, credentials: "same-origin", cache: "no-store", referrerPolicy: "no-referrer", keepalive: path === "events",
-      headers: { "content-type": "application/json" },
-      ...(body !== undefined && { body: JSON.stringify(body) }), ...(signal && { signal })
-    });
-    if (!response.ok) {
-      const { error } = await response.json().catch(() => ({}));
-      throw Object.assign(new Error("Measurement request failed"), { status: response.status, code: error });
+  let sentDevice = false;
+  function flush(leaving = false) {
+    while (queue.length) {
+      const events = queue.splice(0, 40);
+      void send("visit", { ...base(), events, ...(!sentDevice && { device: device() }) }, leaving);
+      sentDevice = true;
     }
-    return response.json();
   }
-
-  // Stops local collection at once: invalidates old restores, clears the expiry timer, and aborts sends
-  function stop() {
-    generation++;
-    active = false;
-    capabilities = {};
-    clearTimeout(expiryTimer);
-    clearTimeout(flushTimer);
-    flushTimer = undefined;
-    queue = [];
-    stopObservers();
-    stopObservers = () => {};
-    for (const controller of pending) controller.abort();
-    pending.clear();
-  }
-
-  // Starts collection from a valid server receipt and renews it quietly when it expires
-  function start(result) {
-    const end = Date.parse(result.sessionExpiresAt);
-    if (!Number.isFinite(end) || end <= Date.now() || result.policyVersion !== version || !result.capabilities) return false;
-    stop();
-    active = true;
-    capabilities = result.capabilities;
-    expiresAt = end;
-    expiryTimer = setTimeout(() => { stop(); void renew(); }, Math.min(end - Date.now(), 2147483647));
-    installObservers();
-    emit("page_view");
-    return true;
-  }
-
-  // Asks the server for a receipt with these choices; without storage there is no safe way to remember a No, so nothing is counted
-  async function allow(choices, { replace = false } = {}) {
-    if (busy || signal) return false;
-    if (!storageAvailable()) {
-      message("Browser storage is unavailable, so nothing is counted.");
-      return false;
-    }
-    if (choice?.choice === "pending" && !await turnOff()) return false;
-    // A changed selection deletes the old receipt and its events first
-    if (replace && (active || choice?.choice === "allowed")) {
-      if (!await turnOff()) return false;
-    }
-    busy = true;
-    const stored = () => { try { return localStorage.getItem(key); } catch { return null; } };
-    const before = stored();
-    try {
-      const result = await request("consent", "POST", { analytics: true, version, choices });
-      // A No saved meanwhile in another tab stands
-      if (stored() !== before && readChoice()?.choice !== "allowed") {
-        await request("consent", "DELETE").catch(() => {});
-        choice = readChoice();
-        stop();
-        return false;
-      }
-      if (!writeChoice({ choice: "allowed", choices, expiresAt: result.sessionExpiresAt })) {
-        await request("consent", "DELETE").catch(() => {});
-        throw new Error("Preference unavailable");
-      }
-      choice = readChoice();
-      selected = choices;
-      if (!start(result)) throw new Error("Invalid receipt");
-      return true;
-    } catch (error) {
-      stop();
-      message(error.status === 403 ? "Counting is paused on neon1.tech right now." : "Your choice could not be saved. Check your connection and try again.");
-      return false;
-    } finally { busy = false; }
-  }
-
-  // Quiet renewal with the saved choices, a few times per page at most
-  async function renew() {
-    if (renewals++ >= 3 || signal || choice?.choice === "denied") return;
-    await allow(choice?.choices ?? allChoices(true));
-  }
-
-  // Writes and removes a probe key, since private modes can refuse storage
-  function storageAvailable() {
-    try {
-      const probe = key + ".probe";
-      localStorage.setItem(probe, "1");
-      localStorage.removeItem(probe);
-      return true;
-    } catch { return false; }
-  }
-
-  // Stops collection and asks the server to delete the receipt; "pending" keeps the retry across reloads
-  async function turnOff() {
-    if (busy) return false;
-    const hadReceipt = active || choice?.choice === "allowed" || choice?.choice === "pending";
-    stop();
-    if (!hadReceipt) {
-      choice = { choice: "denied" };
-      writeChoice(choice);
-      return true;
-    }
-    const saved = choice?.choice === "pending" || writeChoice({ choice: "pending" });
-    choice = { choice: "pending" };
-    setBusy(true);
-    try {
-      await request("consent", "DELETE");
-      writeChoice({ choice: "denied" });
-      choice = { choice: "denied" };
-      message("");
-      return true;
-    } catch {
-      message(saved
-        ? "Counting is off here. Deleting what was counted is still waiting; it retries on your next visit."
-        : "Counting is off here, but your browser could not save this choice. Try again before leaving.");
-      return false;
-    } finally { setBusy(false); }
-  }
-
-  // Rebuilds state on load: honors the privacy signal and a saved No, retries pending deletions, otherwise counts
-  async function restore() {
-    const seen = (() => { try { return localStorage.getItem(noticeKey) === "seen"; } catch { return false; } })();
-    if (signal) {
-      stop();
-      banner.hidden = true;
-      if (choice?.choice === "allowed" || choice?.choice === "pending") await turnOff();
-      return;
-    }
-    banner.hidden = seen;
-    if (choice?.choice === "denied") return;
-    if (choice?.choice === "pending") { await turnOff(); return; }
-    if (choice?.choice === "allowed" && Date.parse(choice.expiresAt) > Date.now()) {
-      const attempt = generation;
-      try {
-        const result = await request("consent", "POST", { operation: "status" });
-        if (attempt !== generation) return;
-        if (result.analytics && result.sessionActive) {
-          selected = choice.choices ?? result.capabilities ?? {};
-          if (start(result)) return;
-        }
-      } catch { /* fall through to a fresh receipt */ }
-      if (attempt !== generation) return;
-    }
-    await renew();
-  }
-
-  // Queues one event if its category is allowed and the session is live; events leave in batches of up to 20
   function emit(type, details = {}) {
-    const capability = { page_view: "pageViews", action: "actions", section_time: "sectionTime", scroll: "scrollMilestones" }[type];
-    if (!active || !capabilities[capability] || Date.now() >= expiresAt) return;
-    queue.push({ id: crypto.randomUUID(), type, route, ...details });
-    if (queue.length >= 20) flush();
-    else if (!flushTimer) flushTimer = setTimeout(flush, 2000);
+    if (!active) return;
+    queue.push({ type, at: Date.now(), path: location.pathname, ...details });
+    if (queue.length >= 40) flush();
   }
 
-  // Sends what is queued in one request
-  function flush() {
-    clearTimeout(flushTimer);
-    flushTimer = undefined;
-    if (!active || !queue.length) { queue = []; return; }
-    const batch = queue.splice(0, 20);
-    const controller = new AbortController();
-    pending.add(controller);
-    void request("events", "POST", batch, controller.signal).then(() => {})
-      .catch(error => {
-        // A server pause or expired receipt also stops local instrumentation.
-        // A busy gateway also answers 503, which only drops that batch
-        if (active && ([401, 403].includes(error.status) || error.code === "collection_off")) {
-          stop();
-          if (error.status === 401) void renew();
-        }
-      })
-      .finally(() => pending.delete(controller));
-    if (queue.length) flush();
-  }
-
-  // Listens only for the allowed categories and returns all listeners through stopObservers
-  function installObservers() {
-    const cleanups = [];
+  // ---- What's watched ----
+  function watch() {
     const listen = (target, name, fn, options) => {
       target.addEventListener(name, fn, options);
-      cleanups.push(() => target.removeEventListener(name, fn, options));
+      stops.push(() => target.removeEventListener(name, fn, options));
     };
-    const milestones = new Set();
-    // Scroll depth at 25, 50, 75, and 100 percent, once each
-    if (capabilities.scrollMilestones) {
-      const scroll = () => {
-        if (document.visibilityState !== "visible") return;
-        const range = document.documentElement.scrollHeight - innerHeight;
-        if (range <= 0) return;
-        const percent = Math.max(0, Math.min(100, scrollY / range * 100));
-        for (const value of [25, 50, 75, 100]) if (percent >= value && !milestones.has(value)) {
-          milestones.add(value); emit("scroll", { value });
-        }
-      };
-      listen(window, "scroll", scroll, { passive: true });
-      scroll();
-    }
-    // Clicks on known site destinations and the booking link; forms, chat, and private areas are skipped
-    if (capabilities.actions) {
-      listen(document, "click", event => {
-        const link = event.target.closest?.("a[href]");
-        if (!link || link.closest("form, .n1chat, [data-private], [data-amplify-ui]")) return;
-        let url;
-        try { url = new URL(link.getAttribute("href"), location.origin); } catch { return; }
-        let target;
-        if (url.origin === location.origin) {
-          if (route === "home" && url.pathname === "/knowledge/") target = "knowledge";
-          if (route === "home" && url.pathname === "/blog/") target = "blog";
-          if (route === "home" && url.pathname === "/" && url.hash === "#contact") target = "contact";
-          if (route === "home" && url.pathname === "/" && url.hash === "#faq") target = "faq";
-          if (route === "knowledge" && url.pathname.startsWith("/knowledge/") && url.pathname !== location.pathname) target = url.pathname.endsWith(".pdf") ? "pdf" : "document";
-          if (route === "blog" && url.pathname.startsWith("/blog/") && url.pathname !== location.pathname && url.pathname.endsWith("/")) target = "post";
-        }
-        if (url.hostname === "calendly.com" && url.pathname.startsWith("/book-neon1/")) target = "book";
-        if (target) emit("action", { target });
-      }, true);
-      const search = document.querySelector(".kc-search");
-      if (search && route === "knowledge") listen(search, "submit", () => emit("action", { target: "search" }));
-    }
-    // Seconds on the most visible section, capped at 60 and sent once per section
-    if (capabilities.sectionTime) {
-      const entries = route === "home"
-        ? [...document.querySelectorAll("main > section[id]")].filter(el => ["services", "projects", "process", "why", "work", "faq", "contact", "craft", "products", "articles"].includes(el.id)).map(el => [el, el.id])
-        : [[document.querySelector("main .kc-home"), "index"], [document.querySelector("main .kc-text"), route === "blog" ? "article" : "reading"], [document.querySelector("main .kc-next"), "related"]];
-      const names = new Map(entries.filter(([el, name]) => el && !(route === "blog" && name === "related")));
-      const sent = new Set();
-      let current;
-      let since;
-      let frame;
-      const finish = () => {
-        if (current && since !== undefined && !sent.has(current)) {
-          const seconds = Math.min(60, Math.floor((performance.now() - since) / 1000));
-          if (seconds >= 1) {
-            sent.add(current);
-            emit("section_time", { target: names.get(current), value: seconds });
-          }
-        }
-        since = undefined;
-      };
-      // Sections can be taller than the viewport, so compare their visible heights.
-      const update = () => {
-        frame = undefined;
-        if (document.visibilityState !== "visible") return;
-        let next, visible = 0;
-        for (const el of names.keys()) {
-          const rect = el.getBoundingClientRect();
-          const height = Math.max(0, Math.min(innerHeight, rect.bottom) - Math.max(0, rect.top));
-          if (height > visible) { next = el; visible = height; }
-        }
-        if (next !== current) {
-          finish(); current = next; since = next ? performance.now() : undefined;
-        }
-      };
-      const schedule = () => { if (frame === undefined) frame = requestAnimationFrame(update); };
-      listen(window, "scroll", schedule, { passive: true });
-      listen(window, "resize", schedule, { passive: true });
-      listen(document, "visibilitychange", () => {
-        if (document.visibilityState !== "visible") { finish(); }
-        else { current = undefined; schedule(); }
-      });
-      listen(window, "pagehide", finish);
-      update();
-      cleanups.push(() => { if (frame !== undefined) cancelAnimationFrame(frame); });
-    }
-    stopObservers = () => cleanups.forEach(cleanup => cleanup());
+    let shownAt = Date.now();
+    let depth = 0;
+    let mark = 0;
+    emit("view", { title: short(document.title, 160) });
+    listen(window, "scroll", () => {
+      const range = document.documentElement.scrollHeight - innerHeight;
+      if (range > 0) depth = Math.max(depth, Math.min(100, Math.round(scrollY / range * 100)));
+      while (depth >= mark + 25) { mark += 25; emit("scroll", { depth: mark }); }
+    }, { passive: true });
+    listen(document, "click", (event) => {
+      const target = event.target.closest?.("a, button, summary, [role=button], [role=tab], input[type=submit], label") || event.target;
+      if (target.closest?.("[data-amplify-ui], [data-private], .n1chat")) return;
+      // A control's own name, never what a field holds
+      const label = target.matches?.("input, textarea, select, [contenteditable]") ? target.name || target.type
+        : target.getAttribute?.("aria-label") || (target.matches?.("a, button, summary, label, [role]") ? target.textContent : target.tagName?.toLowerCase());
+      let href = target.getAttribute?.("href") || undefined;
+      if (href) href = short(href.split("?")[0], 300);
+      emit("click", { label: short(label), href, x: Math.round(event.pageX), y: Math.round(event.pageY) });
+    }, true);
+    listen(document, "submit", (event) => emit("submit", { form: short(event.target.getAttribute("name") || event.target.id || event.target.getAttribute("aria-label"), 80) }), true);
+    listen(document, "copy", () => emit("copy", { length: String(getSelection() ?? "").length }));
+    listen(window, "error", (event) => emit("error", { message: short(event.message, 200) }));
+    listen(window, "load", performanceEvent, { once: true });
+    if (document.readyState === "complete") performanceEvent();
+    listen(document, "visibilitychange", () => {
+      if (document.visibilityState === "visible") { shownAt = Date.now(); return; }
+      emit("leave", { seconds: Math.round((Date.now() - shownAt) / 1000), depth });
+      flush(true);
+    });
+    listen(window, "pagehide", () => flush(true));
+    timers.push(setInterval(flush, 5000));
+    setTimeout(flush, 1000);
+  }
+  function performanceEvent() {
+    setTimeout(() => {
+      const nav = performance.getEntriesByType("navigation")[0];
+      if (nav) emit("perf", { ttfb: Math.round(nav.responseStart), load: Math.round(nav.loadEventEnd) });
+    }, 0);
   }
 
-  // A page brought back by Back still holds its old choice: read it again before anything is counted
-  window.addEventListener("pageshow", event => {
-    if (!event.persisted) return;
-    stop();
-    choice = readChoice();
-    void restore();
-  });
-  // A choice changed in another tab applies here too
-  window.addEventListener("storage", event => {
-    if (event.key !== key) return;
-    stop();
-    choice = readChoice();
-    void restore();
-  });
-  // Leaving or hiding the page sends what is queued, after the section timer has added its last event
-  window.addEventListener("pagehide", () => queueMicrotask(flush));
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") queueMicrotask(flush); });
-  void restore();
+  // ---- Session recording ----
+  async function record() {
+    if (typeof CompressionStream !== "function") return;
+    const { record: rrweb } = await import("/js/vendor/rrweb-record-2.4.2.min.js");
+    if (!active) return;
+    let events = [];
+    let size = 0;
+    let chain = Promise.resolve();
+    const ship = () => {
+      if (!events.length || !active) return;
+      const batch = events;
+      events = [];
+      size = 0;
+      const seq = Number(read(sessionStorage, seqKey) || 0);
+      write(sessionStorage, seqKey, String(seq + 1));
+      chain = chain.then(async () => {
+        const stream = new Blob([JSON.stringify(batch)]).stream().pipeThrough(new CompressionStream("gzip"));
+        const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+        let text = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        const data = btoa(text);
+        if (data.length < 250_000) await send("replay", { ...base(), seq, data }, data.length < 50_000 && document.visibilityState === "hidden");
+      }).catch(() => { /* a lost chunk is only a gap in the recording */ });
+    };
+    const stopRecording = rrweb({
+      emit(event) {
+        events.push(event);
+        size += JSON.stringify(event).length;
+        if (size > 200_000) ship();
+      },
+      maskAllInputs: true,
+      blockSelector: "[data-private], .n1chat, canvas, video",
+      slimDOMOptions: "all",
+      inlineStylesheet: false,
+      sampling: { mousemove: 100, scroll: 200, input: "last" },
+    });
+    const timer = setInterval(ship, 8000);
+    const hidden = () => { if (document.visibilityState === "hidden") ship(); };
+    document.addEventListener("visibilitychange", hidden);
+    addEventListener("pagehide", ship);
+    setTimeout(ship, 1500);
+    stops.push(() => { stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", hidden); removeEventListener("pagehide", ship); });
+  }
+
+  // ---- On and off ----
+  function start() {
+    if (active) return;
+    active = true;
+    watch();
+    void record().catch(() => { /* events still arrive without a recording */ });
+  }
+  function stop() {
+    active = false;
+    queue = [];
+    sentDevice = false;
+    timers.forEach(clearInterval);
+    timers = [];
+    stops.forEach((end) => end());
+    stops = [];
+  }
+
+  // A choice made in another tab applies here too
+  addEventListener("storage", (event) => { if (event.key === choiceKey) wanted() ? start() : stop(); });
+
+  async function boot() {
+    if (signal) return;
+    try {
+      const response = await fetch("/amplify/v1/visit", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) return;
+      askFirst = (await response.json()).askFirst === true;
+    } catch { return; }
+    if (wanted()) start();
+    showNotice();
+  }
+  void boot();
 }

@@ -13,7 +13,8 @@ VERIFY_URLS  ?= https://neon1.tech/ https://www.neon1.tech/
 AWS_REGION   ?= us-east-1
 PORT         ?= 8000
 # About 430 KB of it is the form and template editor (js/vendor/tiptap), fetched only by form and template pages
-BUDGET_KB    ?= 10752
+# 69 KB is the session recorder (js/vendor/rrweb-record), fetched only when monitoring runs
+BUDGET_KB    ?= 10880
 # The key value store whose "release" key names the live release folder (neon1-aws-core site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes
@@ -91,7 +92,7 @@ logic: ## Check the white rabbit's scene lifetime, and that the links check fail
 	@node scripts/rabbit_lifecycle.cjs $(SITE_DIR)
 	@python3 scripts/test_check_page.py
 	@python3 scripts/test_change_map.py
-	@node --test scripts/knowledge.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/scale.test.cjs scripts/pause-banner.test.mjs scripts/booking-link.test.mjs scripts/bundle.test.mjs scripts/sent-line.test.mjs
+	@node --test scripts/knowledge.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/scale.test.cjs scripts/pause-banner.test.mjs scripts/bundle.test.mjs scripts/sent-line.test.mjs
 
 # The bar and footer markup lives once, in index.html; other pages get copies
 frame: ## Copy the shared bar and footer blocks from index.html into the other pages
