@@ -71,6 +71,18 @@ function plaster() {
   });
 }
 
+// The wainscot's paint after years of use: the plaster's speckle, with faint scuffs and rubbed marks
+function scuffed() {
+  const tex = plaster(), c = tex.image, g = c.getContext("2d"), r = seeded(23);
+  g.lineCap = "round";
+  for (let i = 0; i < 26; i++) {
+    const x = r() * c.width, y = r() * c.height, l = 3 + r() * 14;
+    g.strokeStyle = `rgba(70, 58, 40, ${0.03 + r() * 0.07})`; g.lineWidth = 0.5 + r() * 1.2;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (r() - 0.5) * 4); g.stroke();
+  }
+  return tex;
+}
+
 // A soft wool rug: warm greige heathered from short fibres in near tones, gently mottled, with a
 // tone-on-tone border a shade darker than the field
 function rug() {
@@ -599,7 +611,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
     strip(0.035, 0.026, RAIL, light); strip(0.012, 0.034, RAIL + 0.02, light);
     strip(0.1, 0.022, ROOM.h - 0.05, light); strip(0.035, 0.05, ROOM.h - 0.0175, light); strip(0.012, 0.03, ROOM.h - 0.106, dark);
   }
-  add(merged(panels, standard({ color: WALL, map: plaster(), normalMap: photo("plaster-normal", [1, 1]), normalScale: new T.Vector2(0.3, 0.3), roughness: 0.75 })));
+  add(merged(panels, standard({ color: WALL, map: scuffed(), normalMap: photo("plaster-normal", [1, 1]), normalScale: new T.Vector2(0.3, 0.3), roughness: 0.75 })));
   const brush = photo("plaster-normal", [6, 6]);
   unbaked(add(merged(dark, standard({ color: "#023A03", roughness: 0.42, normalMap: brush, normalScale: new T.Vector2(0.15, 0.15) }))));
   unbaked(add(merged(light, standard({ color: "#24562F", roughness: 0.42, normalMap: brush, normalScale: new T.Vector2(0.15, 0.15) }))));

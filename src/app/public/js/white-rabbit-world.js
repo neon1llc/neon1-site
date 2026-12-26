@@ -163,8 +163,12 @@ const GROUND_FRAG = /* glsl */`
       float mid = ${((STRIP.road[0] + STRIP.road[1]) / 2).toFixed(2)};
       float yellow = (1.0 - smoothstep(0.05, 0.07, abs(abs(x - mid) - 0.12)));
       float white = (1.0 - smoothstep(0.06, 0.08, abs(x - (${(STRIP.road[0] - 0.3).toFixed(2)})))) + (1.0 - smoothstep(0.06, 0.08, abs(x - (${(STRIP.road[1] + 0.3).toFixed(2)}))));
+      // tires polish two paler tracks in each lane, and old cracks are sealed with tar
+      float lane = abs(abs(x - mid) - 1.75);
+      tar *= 1.0 + 0.28 * (1.0 - smoothstep(0.15, 0.6, abs(lane - 0.75))) * (0.7 + 0.5 * noise(vec2(x * 3.0, z * 0.25)));
+      tar *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.01, abs(fbm(vW.xz * 0.45 + 19.0) - 0.5))) * step(0.5, noise(vW.xz * 0.3));
       col = mix(tar, vec3(0.85, 0.66, 0.12), yellow);
-      col = mix(col, vec3(0.86), white);
+      col = mix(col, vec3(0.86) * (0.8 + 0.25 * noise(vW.xz * 12.0)), white);   // paint worn thin
     }
     // The cross street off to the right, running out from beside the house to the road, with its sidewalks
     if (x > ${STRIP.road[1].toFixed(1)}) {
@@ -259,6 +263,7 @@ const GROUND_FRAG = /* glsl */`
 const WATER_FRAG = /* glsl */`
   ${COMMON}
   ${SHAPE_GLSL}
+  ${hash}
   uniform float uTime, uWind;
   varying vec3 vW;
   void main() {
@@ -268,7 +273,7 @@ const WATER_FRAG = /* glsl */`
     vec2 p = vW.xz;
     // Far off, the ripples blur together (and would shimmer if drawn), so they fade with distance
     float d = distance(vW, cameraPosition);
-    float a = (0.6 + 0.8 * uWind) * exp(-d / 90.0);
+    float a = (0.6 + 0.8 * uWind) * exp(-d / 45.0) * (0.45 + 1.1 * noise(p * vec2(0.09, 0.05) + uTime * 0.04));
     vec2 g = vec2(0.0);
     g += vec2(0.8, 0.6) * cos(dot(p, vec2(0.8, 0.6)) * 0.9 + uTime * 1.1) * 0.06;
     g += vec2(-0.5, 0.86) * cos(dot(p, vec2(-0.5, 0.86)) * 1.7 + uTime * 1.6) * 0.04;
@@ -279,6 +284,10 @@ const WATER_FRAG = /* glsl */`
     // The sky in it: pale at the horizon, bluer above; darker where the far shore's trees would show
     vec3 sky = mix(vec3(0.5, 0.63, 0.82), vec3(0.28, 0.46, 0.78), smoothstep(-0.02, 0.25, r.y));
     sky = mix(vec3(0.22, 0.24, 0.16), sky, smoothstep(0.005, 0.03, r.y));
+    // Calm lanes and ruffled ones lie across it, and the far trees hang in it, broken by the breeze
+    sky *= 0.88 + 0.2 * fbm(p * vec2(0.14, 0.035) + vec2(uTime * 0.02, 0.0));
+    float shore = smoothstep(-9.0, -0.5, edge) * step(p.x, -60.0);
+    sky = mix(sky, mix(vec3(0.16, 0.14, 0.08), vec3(0.3, 0.16, 0.06), noise(p * 0.12)), shore * (0.55 + 0.25 * noise(p * vec2(0.9, 0.2) + uTime * 0.3)));
     float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, -v), 0.0), 5.0);
     vec3 deep = vec3(0.05, 0.14, 0.2);
     vec3 col = mix(deep, sky, fres);
@@ -501,6 +510,9 @@ export function createWorld({ scene, touch }) {
         vec3 c = vec3(0.8, 0.79, 0.75) * (1.0 - 0.18 * (1.0 - smoothstep(0.0, 0.012, abs(fract(a / 0.178) - 0.5) - 0.48)));
         c *= mix(vec3(0.74, 0.76, 0.68), vec3(1.0), smoothstep(0.0, 0.5, y)) * (0.96 + 0.06 * noise(vec2(a * 3.0, y * 2.0)));
         c *= 1.0 - 0.08 * smoothstep(0.65, 0.9, noise(vec2(a * 0.7, y * 1.3) + 4.0));   // a streak of dirt from the rain
+        c *= (0.9 + 0.14 * hash(vec2(floor(a / 0.178), 3.0))) * (1.0 - 0.07 * abs(fract(a / 0.178) - 0.5));
+        c *= 1.0 - 0.4 * smoothstep(1.6, 1.73, y) * step(y, 1.74);                          // the rail's shadow
+        c *= 1.0 - 0.3 * (1.0 - smoothstep(0.12, 0.2, y)) * step(0.12, y);
         gl_FragColor = vec4(outdoor(c, normalize(vN), vW), 1.0); }`,
   });
   const cedar = solid("#6F6658", 1), post5 = solid("#E6E3DA");
@@ -621,7 +633,7 @@ export function createWorld({ scene, touch }) {
   // center, to the lawn, and off the right side, 7 spindles from the front corner, to the concrete; the left side
   // runs railed all the way back to the house
   {
-    const paint = solid("#34201F", 1), worn = new T.Color(), H = DECK.y, OC = 0.16, PS = 0.12, CAP = 0.92;
+    const paint = solid("#3A2422", 1), worn = new T.Color(), H = DECK.y, OC = 0.16, PS = 0.12, CAP = 0.92;
     const D = DECK.x1 - DECK.x0, L = DECK.z1 - DECK.z0, BW = 0.14, rows = Math.floor(D / (BW + 0.01));
     const planks = keep(new T.InstancedMesh(new T.BoxGeometry(BW, 0.025, 1), paint, rows * 6));
     let k = 0;
@@ -833,7 +845,15 @@ export function createWorld({ scene, touch }) {
   {
     const path = new T.CatmullRomCurve3(CURVE.map(([x, z]) => new T.Vector3(x, 0, z)), false, "centripetal");
     const len = path.getLength(), W = 1.43, Hb = 0.55, n = Math.ceil(len / 0.3);
-    const stone = solid("#FFFFFF", 0.6), dirt = solid("#26170C", 1), mossMat = solid("#FFFFFF", 1);
+    const stone = shaderMat({ uniforms: { ...common }, vertexShader: SOLID_VERT,
+      fragmentShader: `${COMMON}\n${hash}\nvarying vec3 vW, vN, vTint;
+        void main() {
+          vec2 q = vec2(vW.x + vW.y * 0.7, vW.z - vW.y * 0.7);
+          float speck = noise(q * 60.0), broad = fbm(q * 9.0), pit = smoothstep(0.72, 0.85, noise(q * 27.0 + 5.0));
+          vec3 c = vTint * (0.72 + 0.4 * broad + 0.22 * speck) * (1.0 - 0.45 * pit);
+          c *= mix(vec3(0.6, 0.64, 0.52), vec3(1.0), smoothstep(${GROUND.toFixed(1)}, ${(GROUND + 0.2).toFixed(2)}, vW.y));
+          gl_FragColor = vec4(outdoor(c, normalize(vN + (vec3(noise(q * 20.0), noise(q * 20.0 + 7.0), noise(q * 20.0 + 13.0)) - 0.5) * 0.7), vW), 1.0);
+        }` }), dirt = solid("#26170C", 1), mossMat = solid("#FFFFFF", 1);
     // Four rough stone shapes: a subdivided box with every corner pushed about (shared corners move
     // together, so the faces stay closed), chipped and lumpy; each placement also stretches and turns its own
     const rough = (k) => {
@@ -988,7 +1008,11 @@ export function createWorld({ scene, touch }) {
       fragmentShader: `${COMMON}\nvarying vec3 vW, vN, vTint;
         void main() { vec3 n = normalize(vN); float rib = 0.5 + 0.5 * sin((abs(n.x) > 0.5 ? vW.z : vW.x) * 260.0);
           vec3 c = vec3(0.86, 0.9, 0.92) * (0.9 + 0.1 * rib);
-          gl_FragColor = vec4(outdoor(c, n, vW), 0.32 + 0.08 * rib); }`,
+          // The panels mirror the sky at a slant and flash where they face the sun
+          vec3 v = normalize(vW - cameraPosition), r = reflect(v, faceforward(n, v, n));
+          float fres = pow(1.0 - abs(dot(n, v)), 3.0), glint = pow(max(dot(r, uSunDir), 0.0), 40.0) * uSun;
+          vec3 sky = mix(vec3(0.75, 0.82, 0.9), vec3(0.32, 0.5, 0.8), smoothstep(0.0, 0.5, r.y));
+          gl_FragColor = vec4(mix(outdoor(c, n, vW), sky, fres) + glint, 0.32 + 0.08 * rib + 0.25 * fres + 0.4 * glint); }`,
     });
     const L = g.x1 - g.x0, Wd = g.z1 - g.z0, cx = (g.x0 + g.x1) / 2, cz = (g.z0 + g.z1) / 2, Y = GROUND;
     const bar = (w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = keep(new T.Mesh(new T.BoxGeometry(w, h, d), alu)); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
