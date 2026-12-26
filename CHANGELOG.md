@@ -7,6 +7,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 [Every change in this release](https://github.com/neon1llc/neon1-site/blob/v0.90.0/docs/releases/v0.90.0.md).
 
 ### Added
+- Neo's chat can run an invisible bot check (Cloudflare Turnstile), loaded only when Neo is opened and only while the check is on.
 - Settings, a gear in the footer: theme (Sentinel, Matrix, Harbor, Ember, Dusk, or Ink), light, dark or system, size, motion, and cookies. One choice applies on every neon1 site and portal.
 - Visit counting you can turn off, with no third party. A browser that sends Global Privacy Control is never counted.
 - A new first screen: a word that turns through who neon1 works for, over a slow swell of dots.

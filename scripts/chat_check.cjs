@@ -792,6 +792,49 @@ let base;
     await ctx.close();
   });
 
+  // ---- The bot check, with the health answer and Cloudflare's script stubbed ----
+  const TURNSTILE = `window.turnstile = { n: 0, render(host, o) { this.o = o; setTimeout(() => o.callback("token-" + ++this.n), 50); return "w"; }, reset() { setTimeout(() => this.o.callback("token-" + ++this.n), 50); } };`;
+  async function checked(script) {
+    const loads = [];
+    const p = await portal(browser);
+    await p.page.route("**/chat/api/health", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, check: "site-key" }) }));
+    await p.page.route("https://challenges.cloudflare.com/**", (r) => (loads.push(1), script ? r.fulfill({ contentType: "text/javascript", body: script }) : r.abort()));
+    return { ...p, loads };
+  }
+
+  await check("the bot check loads only once Neo is opened, sends one token, then the pass", async () => {
+    const { ctx, page, api, errors, loads } = await checked(TURNSTILE);
+    assert.equal(loads.length, 0, "Cloudflare was asked before Neo opened");
+    await open(page);
+    await ask(page, "First question");
+    const first = await api.next(1);
+    assert.equal(first.body.check, "token-1");
+    await api.reply(first, { reply: "One.", pass: `${Math.floor(Date.now() / 1000) + 3600}.abc` });
+    await page.waitForFunction(() => document.querySelector(".n1chat-log").textContent.includes("One."));
+    await ask(page, "Second question");
+    const second = await api.next(2);
+    assert.ok(second.body.pass && !second.body.check, JSON.stringify(second.body));
+    // Not taken: the pass goes, and the next question brings a fresh token
+    await api.reply(second, { reply: "Two.", unchecked: true });
+    await page.waitForFunction(() => document.querySelector(".n1chat-log").textContent.includes("Two."));
+    await ask(page, "Third question");
+    assert.equal((await api.next(3)).body.check, "token-2");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+
+  await check("Neo still answers when the bot check can't load", async () => {
+    const { ctx, page, api, errors } = await checked(null);
+    await open(page);
+    await ask(page, "A question");
+    const sent = await api.next(1);
+    assert.deepEqual(Object.keys(sent.body), ["messages"]);
+    await api.reply(sent, { reply: "Still here.", unchecked: true });
+    await page.waitForFunction(() => document.querySelector(".n1chat-log").textContent.includes("Still here."));
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+
   await browser.close();
   server.close();
   const failed = results.filter((r) => !r.ok);
