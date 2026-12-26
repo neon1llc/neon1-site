@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- An (i) box no longer hangs past the bottom of the privacy panel on a short phone.
+
 - The footer says "preferences", as does the panel it opens; "settings" is kept for structural pages.
 
 - Visit figures: a labeled box counts one click, keyboard presses land on their button, rage clicks need one target, time counts only with the page in front, a page that fits reads as fully seen, and a visit ends after 30 idle minutes.
