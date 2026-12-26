@@ -5,11 +5,12 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 - Visit figures: a labeled box counts one click, keyboard presses land on their button, rage clicks need one target, time counts only with the page in front, a page that fits reads as fully seen, and a visit ends after 30 idle minutes.
+- The ID that recognizes a return visit now lapses 90 days after the last visit that used it.
 
 - Until Verify device is open to everyone, its section shows only from #verify-device or on a verified device, and no longer says whether a code was sent.
 
 - Dev deploys refuse a commit that would undo newer work.
-- The privacy panel is laid out as the settings panel is: an X in the title line and two ruled groups, essential and optional. The four optional choices (visits, activity, sources, returns) each work on their own, each item has an (i), required items show a lock, and Verify device asks one thing per step. Settings has the same (i) on the two sizes and the per-site switch. Links in a row are lowercase with the footer's spacing.
+- The privacy panel is laid out as the settings panel is: an X in the title line and two ruled groups, essential and optional. The four optional choices (visits, activity, sources, returns) each work on their own, each item has an (i) that ends on how long it is kept, required items show a lock, and Verify device asks one thing per step. Settings has the same (i) on the two sizes and the per-site switch. Links in a row are lowercase with the footer's spacing.
 - The contact form can ask for a quick check and an emailed code, where 1NEON has the check on.
 - Documents and forms you can write in are never recorded, including a saved draft you come back to.
 

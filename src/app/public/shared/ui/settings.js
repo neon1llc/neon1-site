@@ -117,6 +117,8 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 .n1-i:focus-visible { outline: 2px solid var(--focus, var(--accent, currentColor)); outline-offset: -2px; }
 .n1-settings .n1-about { position: fixed; inset: auto; z-index: 2; box-sizing: border-box; width: min(17rem, calc(100vw - 1rem)); height: fit-content; margin: 0; padding: var(--sp-2, .5rem) var(--sp-3, .75rem); border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-left: 2px solid var(--accent, currentColor); border-radius: var(--r-md, 8px); background: var(--panel, #fff); box-shadow: var(--lift-deep, 0 8px 24px rgb(0 0 0 / .3)); color: var(--text, inherit); font: 400 var(--fs-sm, .8125rem) / var(--lh-md) var(--sans, system-ui, sans-serif); letter-spacing: normal; text-align: left; }
 .n1-settings .n1-about[hidden] { display: none; }
+/* A note's last line, such as how long something is kept, in the theme's color */
+.n1-settings .n1-about .n1-life { display: block; margin-top: var(--sp-1, .25rem); color: var(--accent, inherit); }
 .n1-settings legend .n1-i { position: relative; z-index: 1; display: inline-grid; margin: -14px 0; vertical-align: middle; }
 .n1-settings .n1-here { justify-content: flex-start; gap: 0; cursor: default; }
 .n1-here > span { font-size: inherit; }

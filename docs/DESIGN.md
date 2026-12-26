@@ -119,7 +119,7 @@ Panel text is lowercase: titles, group labels, rows, buttons, and status lines (
 A settings-like panel is the settings panel: its classes (`n1-settings`, `-head`, `-x`, `-body`, from `shared/ui/settings.js`), a title and the X on one line, small muted group labels, a rule between groups, switches for on or off, and at most one button per step. It never ends in a full-width Close button. The privacy panel (`js/amplify-consent.js`) is the pattern:
 
 - What can't be turned off sits under "essential", a shade back with a lock, what can under "optional". Each optional item stands alone, with neon1's own bullet in the theme color while it's on; no switch rules another.
-- An item that needs explaining has an (i) against its label (`infoButton`, `infoNote`, and `wireInfo` from `shared/ui/settings.js`), which opens one floating box that moves nothing: by hover or keyboard focus, or held by a click or tap; closed by Escape or a press elsewhere.
+- An item that needs explaining has an (i) against its label (`infoButton`, `infoNote`, and `wireInfo` from `shared/ui/settings.js`), which opens one floating box that moves nothing: by hover or keyboard focus, or held by a click or tap; closed by Escape or a press elsewhere. Where something is kept, the note ends on how long, on its own line in the theme color, with no period.
 - Something that can't be changed shows a lock where its switch would be.
 - One thing is asked per step, and the step in hand stays whole on screen with the keyboard up.
 

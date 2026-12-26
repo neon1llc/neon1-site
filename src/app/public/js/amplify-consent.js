@@ -14,6 +14,8 @@ function initialize() {
   const deviceKey = "neon1.device";       // set once this browser is verified; gitleaks:allow
   const skipKey = "neon1.privacy.skip";  // parts unchecked, comma separated. gitleaks:allow
   const visitorKey = "neon1.visitor";
+  const visitedKey = "neon1.visitor.at";  // when that ID last went with a visit; gitleaks:allow
+  const RETURN_LASTS = 90 * 24 * 60 * 60 * 1000;
   const sessionKey = "neon1.visit";
   const seqKey = "neon1.visit.seq";
   // Never watched: marked content, Neo, and places that show back what someone typed or picked
@@ -27,6 +29,12 @@ function initialize() {
     return value;
   };
 
+  // A return-visit ID that hasn't been used for 90 days is dropped. One saved before this was dated starts its 90
+  // days the next time it's used
+  if (Date.now() - Number(read(localStorage, visitedKey) || Date.now()) > RETURN_LASTS) {
+    write(localStorage, visitorKey, null);
+    write(localStorage, visitedKey, null);
+  }
   // What a visitor can turn off, each on its own. Sources and returns only ever go along with
   // visits or activity: with both of those off, nothing about a visit is sent
   const parts = [["pages", "visits"], ["recording", "activity"], ["details", "sources"], ["return", "returns"]];
@@ -145,19 +153,21 @@ function initialize() {
   dialog.tabIndex = -1;
   dialog.setAttribute("aria-labelledby", "amplify-settings-title");
   // What each thing is, said when its (i) is pressed. It must match the Privacy Policy
+  // Each says what it is, then how long it's kept
   const ABOUT = {
-    logs: "The usual server logs that keep the site safe: your IP address, browser, network, country, and the pages asked for. Always on, and gone after 90 days, or up to a year if something looks like an attack.",
-    saved: "Keeps you signed in, and remembers your theme and these choices in this browser.",
-    pages: "Which pages you open and what you click and scroll, how long things take, errors, where your pointer rests, which form boxes you use, and that you copied or pasted, never the words. It tells us what's useful. Kept 90 days.",
-    recording: "Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can spot what's confusing. What you type stays hidden. Kept 30 days.",
-    details: "Where you're visiting from: the site that sent you, your device and browser details, and your IP address, which gives a rough area. Kept 90 days.",
-    return: "A random ID in this browser, so we know a second visit isn't someone new.",
-    device: "For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.",
+    logs: ["The usual logs that keep the site safe. Always on.", "Kept 90 days, or up to a year after an attack"],
+    saved: ["Remembers your sign-in, display settings, and choices here.", "Sign-in up to 30 days, the rest until you clear it"],
+    pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, and that you copied or pasted (not the words), so we can see what's useful and what's gathering dust.", "Kept 90 days"],
+    recording: ["Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can see what's confusing, improve it, and spot abuse. What you type isn't recorded.", "Kept 30 days"],
+    details: ["Where you're visiting from: the site that sent you, your device and browser, and your IP address, which gives a rough area.", "Kept 90 days"],
+    return: ["A random ID in your browser, so we know a second visit isn't someone new.", "Kept 90 days after your last visit"],
+    device: ["For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.", "Kept 400 days, or until you turn it off"],
   };
+
   const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="currentColor"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>';
   // The (i) is the shared one; shared.wireInfo() makes it work when the panel first opens
   const info = (id, name) => '<button type="button" class="n1-i" aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '"></button>';
-  const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id] + '</p>';
+  const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id][0] + '<span class="n1-life">' + ABOUT[id][1] + '</span></p>';
   const locked = (id, name) => '<li class="ap-item"><div class="ap-line"><span class="ap-name">' + name + '</span>' + info(id, name) + note(id) + '<span class="ap-on" role="img" aria-label="always on">' + LOCK + '</span></div></li>';
   const choice = ([part, name]) => '<div class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) + note(part) +
     '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"><span class="n1-tr" aria-hidden="true"></span></label></div></div>';
@@ -435,6 +445,7 @@ function initialize() {
   // What goes with a visit's first batch: the parts left checked, and nothing else
   const about = () => {
     const visitor = has("return") ? id(localStorage, visitorKey) : undefined;
+    if (visitor) write(localStorage, visitedKey, String(Date.now()));
     return has("details") ? { ...device(), visitor } : visitor && { visitor };
   };
 
