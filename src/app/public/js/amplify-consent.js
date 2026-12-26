@@ -36,13 +36,15 @@ function initialize() {
   notice.hidden = true;
   notice.setAttribute("role", "region");
   notice.setAttribute("aria-label", "Monitoring notice");
-  const why = "For security, at a time when anyone can point AI at a website, neon1 monitors this site: your device, network, approximate location, pages, actions, and session recordings.";
+  const why = "For security in an age of AI, neon1 monitors this site: device, network, approximate location, pages, actions, and session recordings.";
 
+  const settings = (label) => '<button type="button" class="amplify-link" data-settings>' + label + '</button>';
   function showNotice() {
     // #notice brings the bar back after it has been closed or answered
     if (location.hash !== "#notice" && (read(localStorage, seenKey) || read(localStorage, choiceKey))) return;
     notice.innerHTML =
-      '<p>' + why + (signal ? " Your browser's Global Privacy Control keeps that off for you." : askFirst ? ' It stays off unless you allow it.' : ' Turn it off with “cookies: manage” at the foot of the page.') +
+      '<p>' + why + (signal ? ' Global Privacy Control keeps that off for you. ' + settings('Settings')
+        : askFirst ? ' Off unless you allow it.' : ' On unless you ' + settings('turn it off') + '.') +
       ' <a href="/knowledge/policies/privacy/">Privacy</a></p>' +
       (askFirst && !signal ? '<button type="button" class="btn" data-allow>Allow</button>' : '') +
       '<button type="button" class="amplify-x" data-x aria-label="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
@@ -51,6 +53,7 @@ function initialize() {
     // The page keeps focused controls, and Neo's button, clear of the bar
     new ResizeObserver(() => document.documentElement.style.setProperty("--amplify-bar", notice.offsetHeight + "px")).observe(notice);
     notice.querySelector("[data-x]").addEventListener("click", dismiss);
+    notice.querySelector("[data-settings]")?.addEventListener("click", () => { dismiss(); document.dispatchEvent(new CustomEvent("n1:settings-cookies")); });
     notice.querySelector("[data-allow]")?.addEventListener("click", () => { choose("on"); dismiss(); });
     // Where nothing is asked, the first scroll, however small, starts a slow fade
     if (!askFirst) {
@@ -99,7 +102,7 @@ function initialize() {
   }
 
   document.addEventListener("n1:settings-cookies", () => {
-    document.querySelector("n1-settings")?.close();
+    document.querySelector("n1-settings")?.close?.();   // not built until first used
     toggle.checked = wanted();
     toggle.disabled = signal;
     dialog.querySelector(".amplify-status").textContent = signal ? "Your browser's Global Privacy Control signal keeps monitoring off." : "";
