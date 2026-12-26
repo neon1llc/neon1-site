@@ -48,7 +48,7 @@ const server = http.createServer(async (req, res) => {
   const hook = overrides.get(pathname);
   if (hook) body = await hook(body);
   if (body === null) { res.statusCode = 404; res.end(); return; }
-  // A dev build names the visit collector, which would put its banner over these checks; neon1-amplify tests it
+  // A dev build names the collector, which would put its notice over these checks
   if (path.extname(file) === ".html") body = String(body).replace('<meta name="neon1-amplify" content="/amplify/v1" />', "");
   res.setHeader("Content-Type", TYPES[path.extname(file)] || "application/octet-stream");
   res.setHeader("Content-Security-Policy", CSP);
@@ -746,7 +746,7 @@ check("browser", "footer: every row starts on the gutter and ends inside the scr
       if (zoom !== 100) await page.evaluate((z) => { document.documentElement.style.fontSize = (16 * z) / 100 + "px"; }, zoom);
       await page.locator("footer .legal").scrollIntoViewIfNeeded();
       ok(await probe(), "at rest");
-      const accept = page.locator(".amplify-banner [data-ok]");
+      const accept = page.locator(".amplify-banner [data-x]");
       if (await accept.isVisible().catch(() => false)) { await accept.click(); await page.waitForTimeout(300); }
       ok(await probe(), "after the consent card");
       await page.evaluate(() => window.scrollBy(300, 0)); await page.waitForTimeout(200);

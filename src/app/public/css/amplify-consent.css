@@ -1,4 +1,4 @@
-/* css/amplify-consent.css - The visit-counting banner and its privacy settings. */
+/* css/amplify-consent.css - The monitoring notice and its privacy setting. */
 
 .amplify-banner, .amplify-settings {
   --consent-bg: light-dark(var(--paper, #fff), #17110f);
@@ -20,40 +20,41 @@
   color: var(--ink);
   border-color: light-dark(rgb(var(--brand-rgb) / .3), rgb(var(--accent-rgb) / .4));
 }
-/* A corner card above Neo's launcher, so the page and Neo stay usable */
+/* A bar along the bottom with its own close; where nothing is asked, the first scroll fades it away slowly */
 .amplify-banner {
   position: fixed;
   z-index: 9990;
-  inset: auto auto calc(var(--foot-gap, 16px) + var(--foot-neo, 48px) + var(--sp-2)) var(--sp-4);
-  width: min(22rem, calc(100vw - 2 * var(--sp-4)));
-  padding: var(--sp-4);
+  inset: auto 0 0 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) max(var(--sp-4), env(safe-area-inset-right)) calc(var(--sp-2) + env(safe-area-inset-bottom)) max(var(--sp-4), env(safe-area-inset-left));
+  border-width: 1px 0 0;
+  border-radius: 0;
+  transition: opacity 4s ease;
 }
 .amplify-banner[hidden] { display: none; }
-/* Neo's open window takes the same corner: the card steps aside while it is open and comes back, still unanswered, when it closes */
-body:has(.n1chat-launch[aria-expanded="true"]) .amplify-banner { display: none; }
-.amplify-banner p, .amplify-settings p { margin: 0 0 var(--sp-3); }
+.amplify-banner.is-fading { opacity: 0; }
+.amplify-banner p { flex: 1 1 auto; margin: 0; }
 .amplify-banner a, .amplify-settings a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+.amplify-banner .btn { min-height: 44px; border: 1px solid var(--consent-accent); background: var(--consent-accent); color: var(--consent-on); font: inherit; font-weight: 600; cursor: pointer; }
+.amplify-x { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+/* Neo's open window takes the foot of a phone: the bar steps aside while it is open */
+body:has(.n1chat-launch[aria-expanded="true"]) .amplify-banner { display: none; }
+.amplify-settings p { margin: 0 0 var(--sp-3); }
 .amplify-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.amplify-buttons .btn { justify-content: center; gap: var(--sp-2); min-height: 44px; flex: 1 1 7rem; padding: 0 var(--sp-4); border: 1px solid var(--consent-accent); background: transparent; color: var(--consent-accent); box-shadow: none; font: inherit; font-weight: 600; cursor: pointer; }
-.amplify-buttons .btn-primary { background: var(--consent-accent); color: var(--consent-on); }
-.amplify-buttons .btn[hidden] { display: none; }
-.amplify-buttons .btn:disabled { cursor: wait; opacity: .65; }
+.amplify-buttons .btn { justify-content: center; min-height: 44px; flex: 1 1 7rem; padding: 0 var(--sp-4); border: 1px solid var(--consent-accent); background: transparent; color: var(--consent-accent); box-shadow: none; font: inherit; font-weight: 600; cursor: pointer; }
 .amplify-settings { width: min(26rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: var(--sp-5); overflow: auto; }
 .amplify-settings::backdrop { background: rgb(0 0 0 / .55); }
 .amplify-settings h2 { margin: 0 0 var(--sp-2); color: inherit; font-size: var(--fs-xl); }
-.amplify-settings label { display: flex; align-items: center; gap: var(--sp-3); min-height: 44px; }
-.amplify-settings input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--consent-accent); } /* the label's gap spaces it, not the box's own 3px */
-/* One row per kind of data: its name, then Yes and No */
-.amplify-settings .amplify-choice { display: flex; align-items: center; gap: 0 var(--sp-3); border-top: 1px solid rgb(var(--brand-rgb) / .2); }
-.amplify-settings .amplify-choice:nth-last-child(3) { border-bottom: 1px solid rgb(var(--brand-rgb) / .2); margin-bottom: var(--sp-4); }
-.amplify-settings .amplify-choice > span { flex: 1 1 auto; min-width: 0; font-weight: 600; }
-.amplify-settings .amplify-choice label { gap: var(--sp-2); }
-.amplify-preferences { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); cursor: pointer; }
-.legal .amplify-preferences:is(:hover, :focus-visible) { color: var(--glow); text-decoration-color: currentColor; } /* the footer's links: dim underline at rest, full on hover */
-.amplify-banner :focus-visible, .amplify-settings :focus-visible, .amplify-preferences:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.amplify-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 44px; margin-bottom: var(--sp-3); font-weight: 600; }
+.amplify-switch input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--consent-accent); }
+.amplify-note { font-size: var(--fs-sm); }
+.amplify-banner :focus-visible, .amplify-settings :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .amplify-status:empty { display: none; }
-/* A window under 400px tall (a zoomed one, or a phone on its side): the card is short and scrolls inside itself */
-@media (max-height: 400px) {
-  .amplify-banner { inset: auto var(--sp-2) var(--sp-2) var(--sp-2); max-height: 45vh; overflow-y: auto; padding: var(--sp-2) var(--sp-3); }
-  .amplify-banner p { margin-bottom: var(--sp-2); }
-}
+@media (prefers-reduced-motion: reduce) { .amplify-banner { transition: none; } }
+:root[data-motion="off"] .amplify-banner { transition: none; }
+
+/* The footer's way in, where there's no settings panel: reads as the links beside it */
+.amplify-manage { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .2em; }
+.amplify-manage:hover, .amplify-manage:focus-visible { color: var(--glow); }

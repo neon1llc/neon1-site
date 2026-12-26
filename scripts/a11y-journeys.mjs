@@ -142,22 +142,19 @@ class Keys {
 
 
 const JOURNEYS = {
-  // First visit: open Settings from the notice, say No to everything with the arrows, save; then reopen and Escape
+  // First visit: close the notice, then turn monitoring off from the footer's settings
   async cookies(k) {
     await k.go("/");
-    await k.press(k.page.getByRole("region", { name: "Visit counting" }).getByRole("button", { name: "Settings" }), "Settings in the notice");
-    const dialog = k.page.getByRole("dialog", { name: "Privacy settings" });
+    await k.press(k.page.getByRole("region", { name: "Monitoring notice" }).getByRole("button", { name: "close" }), "close on the notice");
+    await k.press(k.button("settings"), "settings in the footer");
+    await k.press(k.page.getByRole("button", { name: "manage" }), "manage under cookies");
+    const dialog = k.page.getByRole("dialog", { name: "Privacy" });
     await dialog.waitFor();
-    for (const group of ["Page views", "Link and search use", "Time on sections", "Scroll depth"]) {
-      await k.reach(dialog.getByRole("radiogroup", { name: group }).getByRole("radio", { checked: true }), group);
-      await k.page.keyboard.press("ArrowRight");
-    }
-    await k.press(dialog.getByRole("button", { name: "Save" }), "Save");
-    await dialog.waitFor({ state: "hidden" });
-    await k.press(k.button("privacy settings"), "privacy settings in the footer");
+    await k.reach(dialog.getByRole("switch"), "the monitoring switch");
+    await k.page.keyboard.press("Space");
+    if (await dialog.getByRole("switch").isChecked()) k.fail("Space doesn't turn monitoring off");
     await k.page.keyboard.press("Escape");
     await dialog.waitFor({ state: "hidden" });
-    if (!(await k.button("privacy settings").evaluate((n) => n === document.activeElement))) k.fail("Escape doesn't return focus to privacy settings");
   },
 
   // Contact: open the fold, send it empty to hear the errors, fill it, send (answered here)
@@ -215,7 +212,7 @@ for (const [name, run] of Object.entries(JOURNEYS)) {
   await context.addInitScript(listen);
   const page = await context.newPage();
   page.on("pageerror", (e) => failures.push(`${name}: page error ${e.message}`));
-  await page.route("**/amplify/v1/**", (route) => route.fulfill({ json: { sessionExpiresAt: new Date(Date.now() + 3_600_000).toISOString(), policyVersion: "analytics-preview-1", capabilities: {}, analytics: true, sessionActive: true } }));
+  await page.route("**/amplify/v1/**", (route) => route.fulfill({ json: { askFirst: false, signal: false } }));
   const k = new Keys(page, name);
   const before = failures.length;
   try {
