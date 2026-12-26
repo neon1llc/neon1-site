@@ -258,25 +258,93 @@ function initialize() {
       if (range > 0) depth = Math.max(depth, Math.min(100, Math.round(scrollY / range * 100)));
       while (depth >= mark + 25) { mark += 25; emit("scroll", { depth: mark }); }
     }, { passive: true });
+    // A control's own name, never what a field holds
+    // After typing, a control's words may be the visitor's own, so only its kind is kept
+    const nameOf = (target) => short(hasTyped() ? target.tagName?.toLowerCase()
+      : target.matches?.("input, textarea, select, [contenteditable]") ? target.name || target.type
+      : target.getAttribute?.("aria-label") || (target.matches?.("a, button, summary, label, [role]") ? target.textContent : target.tagName?.toLowerCase()));
+    const controls = "a, button, summary, [role=button], [role=tab], input[type=submit], label";
+    const unwatched = (target) => target.closest?.("[data-amplify-ui], " + hidden);
     listen(document, "click", (event) => {
-      const target = event.target.closest?.("a, button, summary, [role=button], [role=tab], input[type=submit], label") || event.target;
-      if (target.closest?.("[data-amplify-ui], " + hidden)) return;
-      // A control's own name, never what a field holds
-      // After typing, a control's words may be the visitor's own, so only its kind is kept
-      const label = hasTyped() ? target.tagName?.toLowerCase()
-        : target.matches?.("input, textarea, select, [contenteditable]") ? target.name || target.type
-        : target.getAttribute?.("aria-label") || (target.matches?.("a, button, summary, label, [role]") ? target.textContent : target.tagName?.toLowerCase());
+      const target = event.target.closest?.(controls) || event.target;
+      if (unwatched(target)) return;
       let href = target.getAttribute?.("href") || undefined;
       if (href) href = short(href.split(hasTyped() ? /[?#]/ : "?")[0], 300);
-      emit("click", { label: short(label), href, x: Math.round(event.pageX), y: Math.round(event.pageY) });
+      emit("click", { label: nameOf(target), href, x: Math.round(event.pageX), y: Math.round(event.pageY) });
+      frustration(event);
     }, true);
+
+    // Three quick clicks in one spot, or a click on what looks pressable and changes nothing
+    let burst = [];
+    function frustration(event) {
+      const at = { x: Math.round(event.pageX), y: Math.round(event.pageY) };
+      const now = Date.now();
+      burst = burst.filter((one) => now - one.now < 1000 && Math.hypot(one.x - at.x, one.y - at.y) < 40);
+      burst.push({ ...at, now });
+      if (burst.length === 3) emit("rage", at);
+      const target = event.target;
+      if (burst.length > 1 || !target.closest || target.closest(controls + ", input, textarea, select, video, audio, [contenteditable], [data-amplify-ui], " + hidden)) return;
+      if (!target.closest("img, svg") && getComputedStyle(target).cursor !== "pointer") return;
+      let answered = false;
+      const from = scrollY, address = location.href;
+      const changes = new MutationObserver(() => { answered = true; });
+      changes.observe(document.body, { subtree: true, childList: true, attributeFilter: ["open", "hidden", "aria-expanded", "aria-selected", "aria-pressed"] });
+      setTimeout(() => {
+        changes.disconnect();
+        if (!answered && Math.abs(scrollY - from) < 3 && location.href === address) emit("dead", { ...at, label: target.tagName.toLowerCase() });
+      }, 700);
+    }
+
+    // A mouse resting on a control, once for each control on the page
+    const rested = new WeakSet();
+    let resting;
+    listen(document, "pointerover", (event) => {
+      clearTimeout(resting);
+      const target = event.pointerType === "mouse" && event.target.closest?.(controls);
+      if (!target || rested.has(target) || unwatched(target)) return;
+      resting = setTimeout(() => { rested.add(target); emit("hover", { label: nameOf(target) }); }, 800);
+    });
+    listen(document, "pointerout", () => clearTimeout(resting));
+
+    // Which fields were used and for how long, and whether something was left in them. Sign-in codes, passwords, and
+    // payment fields are left alone
+    const secret = (field) => field.type === "password" || /cc-|one-time-code|password/.test(field.autocomplete || "")
+      || /pass|code|otp|card|cvc|cvv|iban|routing|account/i.test((field.name || "") + " " + (field.id || ""));
+    const fieldOf = (target) => target.matches?.("input:not([type=button]):not([type=submit]):not([type=hidden]), textarea, select") && !unwatched(target) && !secret(target) && target;
+    let since = 0;
+    listen(document, "focusin", () => { since = Date.now(); });
+    listen(document, "focusout", (event) => {
+      const field = fieldOf(event.target);
+      if (!field || !since) return;
+      const ticked = /^(checkbox|radio)$/.test(field.type) ? field.checked : field.value !== "";
+      emit("field", { form: short(field.form?.getAttribute("name") || field.form?.id, 80), field: short(field.name || field.id || field.type, 80), seconds: Math.round((Date.now() - since) / 1000), filled: ticked ? 1 : 0 });
+    });
+    listen(document, "paste", (event) => {
+      const target = event.composedPath()[0];
+      if (!target.matches?.("input, textarea") || fieldOf(target)) emit("paste");
+    }, true);
+
+    // Half a minute or more with nothing moving, reported when the visitor comes back to it
+    let movedAt = Date.now();
+    const moved = () => {
+      const quiet = Math.round((Date.now() - movedAt) / 1000);
+      movedAt = Date.now();
+      if (quiet >= 30 && document.visibilityState === "visible") emit("idle", { seconds: quiet });
+    };
+    for (const name of ["pointermove", "pointerdown", "keydown", "scroll"]) listen(window, name, moved, { passive: true, capture: true });
     listen(document, "submit", (event) => emit("submit", { form: short(event.target.getAttribute("name") || event.target.id || event.target.getAttribute("aria-label"), 80) }), true);
     listen(document, "copy", () => emit("copy", { length: String(getSelection() ?? "").length }));
     listen(window, "error", (event) => emit("error", { ...(!hasTyped() && { message: short(event.message, 200) }) }));
     listen(window, "load", performanceEvent, { once: true });
     if (document.readyState === "complete") performanceEvent();
+    let leftAt = 0;
     listen(document, "visibilitychange", () => {
-      if (document.visibilityState === "visible") { shownAt = Date.now(); return; }
+      if (document.visibilityState === "visible") {
+        shownAt = movedAt = Date.now();
+        if (leftAt) emit("away", { seconds: Math.round((shownAt - leftAt) / 1000) });
+        return;
+      }
+      leftAt = Date.now();
       emit("leave", { seconds: Math.round((Date.now() - shownAt) / 1000), depth });
       flush(true);
     });
