@@ -13,6 +13,8 @@ name: dev
 on:
   push:
     branches-ignore: [main]
+    # Words about the repository change nothing on dev, so they start no build or browser checks
+    paths-ignore: ["*.md", "docs/**/*.md", "LICENSE*", "NOTICE"]
   workflow_dispatch:
     inputs:
       corpus_ref:
@@ -314,7 +316,7 @@ jobs:
           ATTEMPT: ${{ github.run_attempt }}
         run: |
           rc=0
-          bash scripts/dev-current.sh || rc=$?
+          bash scripts/dev-current.sh . ':(exclude,glob)*.md' ':(exclude,glob)docs/**/*.md' ':(exclude,glob)LICENSE*' ':(exclude)NOTICE' || rc=$?
           if [ "$rc" = 3 ] && [ "$EVENT" = push ] && [ "$ATTEMPT" = 1 ]; then
             echo "SHIP=no" >> "$GITHUB_ENV"
             echo "::notice::Not shipped: dev has a newer commit, which its own run ships"

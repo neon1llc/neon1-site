@@ -339,7 +339,7 @@ dev-check: ## Quick checks on the dev build: scripts, links, bar and footer, bui
 
 # ROLLBACK=1 puts an older commit on the dev release on purpose
 dev-push: dev-build ## Build and put this branch on dev.neon1.tech (dev: the dev release; others: a preview)
-	@if [ "$(DEV_KEY)" = "release" ]; then ROLLBACK=$(if $(ROLLBACK),true) bash scripts/dev-current.sh; fi
+	@if [ "$(DEV_KEY)" = "release" ]; then ROLLBACK=$(if $(ROLLBACK),true) bash scripts/dev-current.sh . ':(exclude,glob)*.md' ':(exclude,glob)docs/**/*.md'; fi
 	@$(MAKE) --no-print-directory bundle SITE_DIR=$(DEV_DIR)
 	python3 scripts/deploy.py dev $(DEV_DIR) $(DEV_BUCKET) $(DEV_STORE) $(DEV_KEY)
 	@if [ "$(DEV_KEY)" = "release" ]; then echo "open https://dev.neon1.tech/"; else echo "open https://dev.neon1.tech/__preview?b=$(DEV_NAME)"; fi
