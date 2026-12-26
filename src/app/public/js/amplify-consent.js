@@ -134,7 +134,7 @@ function initialize() {
     '<h2 id="amplify-settings-title">Privacy</h2>' +
     '<fieldset><legend>Always on</legend>' + row("", "Security logs", true) + row("", "Settings you save here", true) + '</fieldset>' +
     '<fieldset><legend>Your choices</legend>' + parts.map(([part, label]) => row(part, label)).join("") + '</fieldset>' +
-    '<p class="amplify-note"><a href="/knowledge/policies/privacy/">Privacy policy</a> <span aria-hidden="true">\\</span> <a href="/knowledge/company/monitoring/">How monitoring works</a></p>' +
+    '<p class="amplify-note"><a href="/knowledge/policies/privacy/">Privacy policy</a> <span aria-hidden="true">\\</span> <a href="/knowledge/company/monitoring/">Recording and review</a></p>' +
     '<div class="amplify-buttons"><button type="button" class="btn" data-close>Close</button></div>';
   document.body.append(dialog);
   const boxes = [...dialog.querySelectorAll("[data-part]")];
