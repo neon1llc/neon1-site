@@ -27,8 +27,9 @@ function initialize() {
     return value;
   };
 
-  // The parts a visitor can uncheck. The last three ride on the first: without it nothing is sent
-  const parts = [["pages", "pages and actions"], ["recording", "session recordings"], ["details", "device and location"], ["return", "return visits"]];
+  // What a visitor can turn off, each on its own. Device and location and return visits only ever go along with
+  // statistics or a recording: with both of those off, nothing about a visit is sent
+  const parts = [["pages", "visit statistics"], ["recording", "session recordings"], ["details", "device and location"], ["return", "return visits"]];
   const skipped = () => new Set((read(localStorage, skipKey) || "").split(",").filter(Boolean));
   const has = (part) => !skipped().has(part);
 
@@ -147,10 +148,10 @@ function initialize() {
   const ABOUT = {
     logs: "Each file your browser asks for, with your IP address, browser, and country, to fend off attacks. Kept 90 days.",
     saved: "Your theme and these choices, saved in this browser for up to 400 days.",
-    pages: "What you view, click, and scroll, how pages load, and which form fields you use, never what you type. Kept 90 days.",
-    recording: "A replay of pages as you use them, with typing masked. Kept 30 days.",
-    details: "Your browser, screen, IP address, rough location, and the site that sent you. Kept 90 days.",
-    return: "A random ID in this browser, so neon1 can tell you've been here before.",
+    pages: "Counts what you view, click, and scroll, how pages load, and which form fields you use, never what you type. Kept 90 days.",
+    recording: "A replay of pages as you use them, so it shows your pages and clicks. Typing is masked. Kept 30 days.",
+    details: "Your browser, screen, IP address, rough location, and the site that sent you, sent with statistics or recordings. Kept 90 days.",
+    return: "A random ID in this browser, sent with statistics or recordings so neon1 can tell you've been here before.",
     device: "For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.",
   };
   const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="currentColor"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>';
@@ -158,16 +159,13 @@ function initialize() {
   const info = (id, name) => '<button type="button" class="n1-i" aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '"></button>';
   const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id] + '</p>';
   const locked = (id, name) => '<li class="ap-item"><div class="ap-line"><span class="ap-name">' + name + '</span>' + info(id, name) + '<span class="ap-on" role="img" aria-label="always on">' + LOCK + '</span></div>' + note(id) + '</li>';
-  const choice = ([part, name]) => '<div class="ap-item"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) +
-    '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"' + (part === "pages" ? "" : ' aria-describedby="ap-needs"') + '><span class="n1-tr" aria-hidden="true"></span></label></div>' + note(part) + '</div>';
-  const [master, ...dependents] = parts;
-  // The title line comes from the shared module when the panel first opens.
-  // The first choice powers the rest, so they hang from it on one line that goes dead when it's off
+  const choice = ([part, name]) => '<div class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) +
+    '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"><span class="n1-tr" aria-hidden="true"></span></label></div>' + note(part) + '</div>';
+  // The title line comes from the shared module when the panel first opens
   dialog.innerHTML =
     '<div class="n1-settings-body">' +
-    '<fieldset><legend>always on</legend><ul class="n1-rows ap-list">' + locked("logs", "security logs") + locked("saved", "settings you save here") + '</ul></fieldset>' +
-    '<fieldset><legend>adjustable</legend><div class="ap-group">' + choice(master) +
-    '<p class="ap-needs" id="ap-needs" aria-live="polite"></p><div class="ap-deps">' + dependents.map(choice).join("") + '</div></div></fieldset>' +
+    '<fieldset><legend>required</legend><ul class="n1-rows ap-list">' + locked("logs", "security logs") + locked("saved", "settings you save here") + '</ul></fieldset>' +
+    '<fieldset><legend>optional</legend><div class="ap-options">' + parts.map(choice).join("") + '</div></fieldset>' +
     '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
     '<div class="ap-line ap-head"><span class="ap-title" id="ap-device">verify device</span>' + info("device", "verify device") + '<span class="ap-step"></span></div>' + note("device") +
     '<div class="ap-steps"></div><p class="helper warn amplify-note" role="status"></p></div>' +
@@ -275,26 +273,24 @@ function initialize() {
   function show() {
     void showDevice();
     const on = wanted();
-    for (const box of boxes) {
-      box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord());
-      box.disabled = box.dataset.part !== "pages" && !on;
-    }
-    dialog.querySelector(".ap-group").classList.toggle("is-off", !on);
-    dialog.querySelector(".ap-needs").textContent = on ? "these need pages and actions" : "off with pages and actions";
+    for (const box of boxes) box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord());
   }
   dialog.addEventListener("change", (event) => {
     const { part } = event.target.dataset;
-    if (part === "pages") {
-      // Turning everything on where a yes is needed is that yes
-      if (event.target.checked && askFirst) write(localStorage, okKey, "1");
-      choose(event.target.checked ? "on" : "off");
-    }
-    else {
-      const skip = skipped();
-      event.target.checked ? skip.delete(part) : skip.add(part);
-      if (part === "recording" && event.target.checked) write(localStorage, okKey, "1");
-      write(localStorage, skipKey, [...skip].join(",") || null);
-      if (part === "return" && !event.target.checked) write(localStorage, visitorKey, null);
+    if (!part) return;
+    const { checked } = event.target;
+    if (part === "return" && !checked) write(localStorage, visitorKey, null);
+    // Every switch off is the whole "off", which the server's cookie keeps and every older page understands
+    if (boxes.every((box) => !box.checked)) {
+      write(localStorage, skipKey, parts.map(([key]) => key).join(","));
+      choose("off");
+    } else {
+      // Where everything was off, or still waited for a yes, only what's switched on now comes on
+      const before = wanted() ? skipped() : new Set(parts.map(([key]) => key));
+      checked ? before.delete(part) : before.add(part);
+      if (checked && (part === "recording" || (part === "pages" && askFirst))) write(localStorage, okKey, "1");
+      if (!wanted()) write(localStorage, choiceKey, "on");
+      write(localStorage, skipKey, [...before].join(",") || null);
       keep();
       // Starting again picks up the new set of parts
       stop();
@@ -414,7 +410,7 @@ function initialize() {
   }
 
   // ---- Sending ----
-  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("details") && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }), ...(read(localStorage, okKey) === "1" && { recording: "granted" }) });
+  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("pages") && { statistics: false }), ...(!(has("recording") && mayRecord()) && { recordings: false }), ...(!has("details") && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }), ...(read(localStorage, okKey) === "1" && { recording: "granted" }) });
   const send = (path, body, leaving = false) => fetch("/amplify/v1/" + path, {
     method: "POST", credentials: "same-origin", cache: "no-store", keepalive: leaving,
     headers: { "content-type": "application/json" }, body: JSON.stringify(body),
@@ -577,6 +573,8 @@ function initialize() {
     if (typeof CompressionStream !== "function" || hasTyped()) return;
     const { record: rrweb } = await import("/js/vendor/rrweb-record-2.4.2.min.js");
     if (!active || hasTyped()) return;
+    // With statistics off the visit is still named, so its recording can be found, and marked to stay out of the counts
+    if (!has("pages")) void send("visit", { ...base(), events: [], device: about() });
     let events = [];
     let size = 0;
     let chain = Promise.resolve();
@@ -623,10 +621,11 @@ function initialize() {
 
   // ---- On and off ----
   function start() {
-    if (active) return;
+    const counted = has("pages"), replayed = has("recording") && mayRecord();
+    if (active || !(counted || replayed)) return;
     active = true;
-    watch();
-    if (has("recording") && mayRecord()) void record().catch(() => { /* events still arrive without a recording */ });
+    if (counted) watch();
+    if (replayed) void record().catch(() => { /* events still arrive without a recording */ });
   }
   function stop() {
     active = false;

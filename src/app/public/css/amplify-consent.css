@@ -78,20 +78,11 @@ html.amplify-open { overflow: hidden; }
 .ap-on svg { width: 16px; height: 16px; }
 .ap-line > .n1-use { margin-left: auto; min-height: 44px; padding: 0; border: 0; justify-content: flex-end; }
 
-/* The first choice powers the three under it: one box, one line running down from its switch's side */
-.ap-group { border: 1px solid var(--line-strong); border-radius: var(--r-md, 8px); padding: 0 var(--sp-3); }
-.ap-group > .ap-item > .ap-line { font-weight: 600; min-height: 56px; }
-.n1-settings .ap-needs { margin: 0; padding: var(--sp-2) 0 var(--sp-1); border-top: 1px solid var(--line); color: var(--muted); font-size: var(--fs-xs); }
-.ap-deps { padding-bottom: var(--sp-1); }
-/* Each branch is lit by its own switch; the trunk stays lit as far as the last one that's on */
-.ap-deps > .ap-item { --up: var(--line-strong); --down: var(--line-strong); --branch: var(--line-strong); position: relative; display: flow-root; padding-left: var(--sp-5); }
-.ap-deps > .ap-item:has(input:checked) { --up: var(--accent); --branch: var(--accent); }
-.ap-deps > .ap-item:has(~ .ap-item input:checked) { --up: var(--accent); --down: var(--accent); }
-.ap-deps > .ap-item::before { content: ""; position: absolute; left: var(--sp-1); top: 0; bottom: 0; width: 2px; background: linear-gradient(var(--up) 25px, var(--down) 25px); }
-.ap-deps > .ap-item::after { content: ""; position: absolute; left: var(--sp-1); top: 23px; width: var(--sp-3); height: 2px; background: var(--branch); }
-.ap-deps > .ap-item:last-child::before { bottom: auto; height: 25px; }
-.ap-line:has(input:disabled) :is(.ap-name, .n1-use) { opacity: .5; cursor: default; }
-.ap-line .n1-use:has(:disabled) { opacity: .5; }
+/* neon1's own bullet, as in the Knowledge Center's documents: the theme's color while its switch is on, grey when off */
+.ap-item > .ap-line { position: relative; padding-left: var(--sp-4); }
+.ap-item > .n1-about { margin-left: var(--sp-4); }
+.ap-choice > .ap-line::before { content: ""; position: absolute; left: 2px; top: calc(50% - 5px); width: 7px; height: 9px; border: solid var(--muted); border-width: 2px 2px 0 0; border-radius: 0 7px 0 0; }
+.ap-choice:has(input:checked) > .ap-line::before { border-color: var(--accent); }
 
 /* Verify device: one step on screen at a time */
 .ap-head { min-height: 44px; }
