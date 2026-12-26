@@ -47,7 +47,7 @@ export function askEmail(calls, sent) {
           wantCode();
         } else {
           const r = await calls.confirm(email, input.value.trim(), ticket);
-          if (!r.ok) { said.textContent = r.reason === "expired" ? "That code has ended. Close this and start again." : "That code isn't right."; return; }
+          if (!r.ok) { said.textContent = r.error === "busy" ? r.message : r.reason === "expired" ? "That code has ended. Close this and start again." : "That code isn't right."; return; }
           // The site's route keeps the tokens in HttpOnly cookies; the page only learns that it worked
           result = { confirmed: true };
           dialog.close();

@@ -5,6 +5,7 @@
 import { solve, watch } from "/js/check/solve.js";
 import { FACES } from "/js/check/faces.js";
 import { askEmail } from "/js/check/stepup.js";
+import { quietly } from "/js/check/retry.js";
 
 const API = "/1NEON/api/check";
 // A challenge lasts ten minutes; an older one is replaced before it's used
@@ -14,7 +15,7 @@ const CODE_AGE = 1100;
 const age = (held) => new Promise((r) => setTimeout(r, held.at + CODE_AGE - Date.now()));
 
 async function post(path, data) {
-  const r = await fetch(`${API}${path}`, { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1" }, body: JSON.stringify(data) });
+  const r = await quietly(() => fetch(`${API}${path}`, { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1" }, body: JSON.stringify(data) }));
   return { status: r.status, body: await r.json().catch(() => ({})) };
 }
 
@@ -22,7 +23,7 @@ async function post(path, data) {
 const monitoringOff = () => { try { return localStorage.getItem("neon1.privacy") === "off"; } catch { return false; } };
 
 async function challengeFor(action) {
-  const r = await fetch(`${API}/challenge/${action}`, { cache: "no-store" });
+  const r = await quietly(() => fetch(`${API}/challenge/${action}`, { cache: "no-store" }));
   if (!r.ok) return undefined;
   const { challenge } = await r.json();
   return { challenge, at: Date.now(), nonce: solve(challenge, action) };

@@ -785,13 +785,18 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     const post = async () => {
       // "new" or the deadline may have come while the check ran
       req.controller.signal.throwIfAborted();
-      res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages, ...sent }),
-        signal: req.controller.signal,
-      });
-      data = (await res.json().catch(() => null)) ?? {};
+      // "busy" is load on the human check, so it is tried again quietly before the visitor hears of it
+      for (const wait of [800, 2000, 0]) {
+        res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ messages, ...sent }),
+          signal: req.controller.signal,
+        });
+        data = (await res.json().catch(() => null)) ?? {};
+        if (data.code !== "busy" || !wait) break;
+        await new Promise((done) => setTimeout(done, wait + Math.random() * 400));
+      }
     };
     try {
       sent = await held(() => check.fields());

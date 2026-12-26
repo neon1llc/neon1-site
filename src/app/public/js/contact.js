@@ -4,8 +4,9 @@
 // the browser, and the draft never goes in the URL, only whether the form is open (/#contact?message=1). Where 1NEON has the
 // human check on (js/check/), a send carries its answer and the address is proved once per browser. Without this script the fold stays hidden and the email and phone links
 // above it do the job. A send waits at most WAIT ms; past that the outcome is unknown, so the draft stays
-// and the visitor is told to check before sending again (no auto-retry).
+// and the visitor is told to check before sending again (only a "busy" answer, which sent nothing, is retried).
 
+import { quietly } from "/js/check/retry.js";
 import { reveal, swap, watchDirection } from "/shared/motion.js";
 import { humanCheck } from "/js/check/flow.js";
 
@@ -113,7 +114,7 @@ if (fold && form) {
     // Only the request itself is timed: a puzzle or a code takes as long as the person does
     let stop = new AbortController();
     let timer;
-    const send = async (answer) => {
+    const once = async (answer) => {
       stop = new AbortController();
       timer = setTimeout(() => stop.abort(), WAIT);
       try {
@@ -127,6 +128,7 @@ if (fold && form) {
         clearTimeout(timer);
       }
     };
+    const send = (answer) => quietly(() => once(answer));
     try {
       // null means the person closed the puzzle: nothing is sent, and the draft stays
       let answer = await check.answer();

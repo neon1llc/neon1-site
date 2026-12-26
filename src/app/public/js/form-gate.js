@@ -4,6 +4,7 @@
 // sends the answer along. The answer is held back until a person-speed delay has passed, since the server refuses
 // one that comes sooner. Each answer is used once; a fresh challenge starts as the last is taken.
 
+import { quietly } from "/js/check/retry.js";
 import { humanCheck } from "/js/check/flow.js";
 
 /** The check on a report or feedback form. Where neon1-verify is on (js/check/) it takes the challenge's place,
@@ -21,14 +22,15 @@ export function gatedForm(el, form) {
         const gate = await old.take();
         return post(gate ? { gate } : {});
       }
-      let r = await post({ check: answer });
+      const sent = () => quietly(() => post({ check: answer }));
+      let r = await sent();
       for (let tries = 0; !r.ok && tries < 3; tries++) {
         const j = await r.clone().json().catch(() => ({}));
         if (j.error === "check_again") answer = await check.again(j.current.challenge);
         else if (j.error === "check_email") answer = (await check.verify()) ? await check.answer() : null;
         else break;
         if (!answer) return null;
-        r = await post({ check: answer });
+        r = await sent();
       }
       return r;
     },
