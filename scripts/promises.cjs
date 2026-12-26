@@ -128,6 +128,29 @@ const checks = {
     await page.waitForTimeout(800);
     expect(referrers.some(Boolean) && !referrers.join(" ").includes(TYPED), "a search went out in a referrer");
   },
+  "visits-are-counted-right": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
+    const events = () => sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events);
+    await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.cssText = "position:fixed;left:0;top:0;z-index:2147483647;background:#000";
+      probe.innerHTML = '<label id="probe-box" style="display:inline-block;padding:20px"><input type="checkbox"> Box</label> <button type="button" id="probe-one">One</button> <button type="button">Two</button>';
+      document.body.append(probe);
+    });
+    for (let i = 0; i < 2; i++) { await page.locator("#probe-box").click({ position: { x: 60, y: 30 } }); await page.waitForTimeout(1100); }
+    await page.locator("#probe-one").press("Enter");
+    await flush(page);
+    const clicks = events().filter((e) => e.type === "click");
+    expect(clicks.length === 3, `two presses on a labeled box and one key press counted ${clicks.length} clicks`);
+    expect(!events().some((e) => e.type === "rage"), "presses on a labeled box read as rage");
+    expect(clicks[2].x > 0 && clicks[2].y > 0, "a keyboard press landed nowhere");
+    await page.evaluate(() => dispatchEvent(new Event("blur")));
+    await page.waitForTimeout(3000);
+    await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { get: () => "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+    await page.waitForTimeout(600);
+    const left = events().find((e) => e.type === "leave");
+    expect(left && left.seconds <= 8, `time counted while the page was behind: ${left?.seconds} s`);
+  },
   "off-means-nothing-sent": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, { "neon1.privacy": "off" });
     await page.mouse.wheel(0, 600);
