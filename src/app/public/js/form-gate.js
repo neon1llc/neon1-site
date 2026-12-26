@@ -18,11 +18,14 @@ export function gatedForm(el, form) {
     async send(post) {
       let answer = await check.answer();
       if (answer === null) return null;
+      let extra = { check: answer };
+      // No challenge to be had (the check is off, or turning requests away): the old gate's answer goes, and a
+      // check the server then asks for is still handled below
       if (!answer) {
         const gate = await old.take();
-        return post(gate ? { gate } : {});
+        extra = gate ? { gate } : {};
       }
-      const sent = () => quietly(() => post({ check: answer }));
+      const sent = () => quietly(() => post(extra));
       let r = await sent();
       for (let tries = 0; !r.ok && tries < 3; tries++) {
         const j = await r.clone().json().catch(() => ({}));
@@ -30,6 +33,7 @@ export function gatedForm(el, form) {
         else if (j.error === "check_email") answer = (await check.verify()) ? await check.answer() : null;
         else break;
         if (!answer) return null;
+        extra = { check: answer };
         r = await sent();
       }
       return r;

@@ -6,8 +6,9 @@ const WAITS = [800, 2000];
 const busy = async (r) => {
   if (r.status !== 429) return false;
   const body = await r.clone().json().catch(() => ({}));
-  // Not "busy": 1NEON already says that when a form is paused for the day
-  return body.error === "check_busy" || body.code === "busy";
+  // Not "busy": 1NEON already says that when a form is paused for the day. A 429 naming nothing is the
+  // gateway's own throttle
+  return body.error === "check_busy" || body.code === "busy" || (!body.error && !body.code);
 };
 
 /** The response of `send`, sent again while the answer is "busy". The wait varies, so pages turned away
