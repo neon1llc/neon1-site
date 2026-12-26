@@ -49,9 +49,9 @@ async function begin() {
     const t = left <= 2 ? 1 : Math.max(0, Math.min(1, scrollY / Math.max(1, scrollY + left - CLEAR)));
     canvas.style.opacity = lens.style.opacity = String(0.6 * (1 - t));
     veil.style.opacity = String(1 - t);
-    // The controls fade with the veil: gone before the services section reaches them, back as the rain returns
-    const gone = t > 0.15;
-    ctl.style.opacity = String(Math.max(0, 1 - t * 2.2).toFixed(3));
+    // The controls leave as soon as the page scrolls, before the next section's cards are under them, and return with the rain
+    const gone = t > 0.04;
+    ctl.style.opacity = String(Math.max(0, 1 - t * 12).toFixed(3));
     ctl.style.pointerEvents = gone ? "none" : "auto";
     ctl.inert = gone;
     header.classList.toggle("light", t >= 1);
