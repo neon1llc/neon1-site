@@ -7,6 +7,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 [Every change in this release](https://github.com/neon1llc/neon1-site/blob/v0.90.0/docs/releases/v0.90.0.md).
 
 ### Fixed
+- On a phone held sideways, Neo's button stays on signed-in 1NEON screens wherever scrolling can free what's under it.
 - The not-found page has the site's bar and footer and follows your look, with its buttons on their own row.
 - The pill and the rain buttons leave as soon as the first screen scrolls.
 - A lone case card sits centered, button rows fill a phone's width, pasted addresses wrap, and Neo's last full stop stays with its link.

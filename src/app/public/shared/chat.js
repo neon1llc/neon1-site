@@ -554,6 +554,18 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // Cards and other tall links do not: the button covers a corner of those, not their words
   const SIDEWAYS = 480, SMALL = 64;
   const CLEAR = 8, CLEAR_MS = 200, AWAY_MS = 500;
+  // 1NEON's signed-in screens are dense with row buttons and end in room to scroll the last one clear, so there the
+  // button stays for a link or a button that scrolling can free, and tucks only for one that it can't
+  const inApp = () => Boolean(document.querySelector(".shell:not(.example)"));
+  // How much further the content around an element can scroll up: its own scrolling box's room, or the page's
+  const room = (el) => {
+    let box = document.scrollingElement;
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.position === "fixed" || (n !== el && /auto|scroll/.test(cs.overflowY) && n.scrollHeight > n.clientHeight)) { box = n; break; }
+    }
+    return box.scrollHeight - box.clientHeight - box.scrollTop;
+  };
   let clearSince = 0, clearTimer = 0, fieldFrame = 0;
   // Where the button rests, from its computed place and size: its rect moves while it is tucked or in transition
   function restingBox() {
@@ -578,10 +590,12 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (!panel.hidden) return tuckApply();
     const box = restingBox();
     const sideways = phone.matches && innerHeight < SIDEWAYS;
+    const app = sideways && inApp();
     const over = box && [...document.querySelectorAll([FIELDS, sideways && "a[href], button"].filter(Boolean).join(", "))].some((f) => {
       const r = f.getBoundingClientRect();
       if (r.left >= box.r || r.right <= box.l || r.top >= box.b || r.bottom <= box.t) return false;
       if (f === launcher || (!f.matches(FIELDS) && r.height > SMALL)) return false;
+      if (app && !f.matches(FIELDS) && room(f) >= r.bottom - box.t) return false;
       return visibleField(f);
     });
     // A field can also leave without a sign of it (a card above it grows as the page loads), so while the button is away it looks again
