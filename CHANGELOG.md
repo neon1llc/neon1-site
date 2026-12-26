@@ -26,6 +26,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Fixed
 - Pressing the menu button again while the phone menu is closing opens it.
+- The pill's words show under it again after scrolling away and back.
 - Reloading or going Back partway down the home page no longer flashes a see-through bar or the rain controls.
 - Neo's button stays put on every page load, move between pages, and closed chat, and in Matrix it turns light as gently as the page does.
 - In Matrix, turning light from another tab or the settings no longer switches at once.
