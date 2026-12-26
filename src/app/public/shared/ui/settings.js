@@ -111,8 +111,9 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 .n1-btn { min-height: 44px; padding: 0 var(--sp-4, 1rem); border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-md, 8px); background: transparent; color: var(--accent, inherit); font: 600 var(--fs-sm, .8125rem) / var(--lh-xs) var(--sans, system-ui, sans-serif); cursor: pointer; }
 .n1-btn:hover { background: var(--accent-soft, rgb(0 0 0 / .06)); border-color: var(--accent, currentColor); }
 .n1-use:has(:disabled) { opacity: .5; cursor: default; }
-.n1-i { flex: none; display: grid; place-items: center start; width: 44px; height: 44px; margin: 0; padding: 0 0 0 var(--sp-1, .25rem); border: 0; border-radius: var(--r-md, 8px); background: none; color: var(--accent, currentColor); font: inherit; cursor: pointer; }
-.n1-i svg { width: 18px; height: 18px; border-radius: 50%; translate: 0 -.5em; }
+.n1-i { flex: none; display: grid; place-items: center start; width: 44px; height: 44px; margin: 0; padding: 0 0 0 var(--sp-2, .5rem); border: 0; border-radius: var(--r-md, 8px); background: none; color: var(--accent, currentColor); font: inherit; cursor: pointer; }
+/* A capital's height, centered on the small letters of the label beside it */
+.n1-i svg { width: 12px; height: 12px; border-radius: 50%; translate: 0 .07em; }
 .n1-i[aria-expanded="true"] svg, .n1-i:hover svg { background: var(--accent-soft, rgb(0 0 0 / .06)); }
 .n1-i:focus-visible { outline: 2px solid var(--focus, var(--accent, currentColor)); outline-offset: -2px; }
 .n1-settings .n1-about { position: fixed; inset: auto; z-index: 2; box-sizing: border-box; width: min(17rem, calc(100vw - 1rem)); height: fit-content; margin: 0; padding: var(--sp-2, .5rem) var(--sp-3, .75rem); border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-left: 2px solid var(--accent, currentColor); border-radius: var(--r-md, 8px); background: var(--panel, #fff); box-shadow: var(--lift-deep, 0 8px 24px rgb(0 0 0 / .3)); color: var(--text, inherit); font: 400 var(--fs-sm, .8125rem) / var(--lh-md) var(--sans, system-ui, sans-serif); letter-spacing: normal; text-align: left; }
@@ -143,7 +144,7 @@ const T = {
 let sheet = null;
 /* The title line of a panel: the title, and the X that closes it */
 export const panelHead = (id, title, close) => `<div class="n1-settings-head"><h2 id="${id}">${title}</h2><button type="button" class="n1-settings-x" aria-label="${close}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
-const INFO = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1.1" fill="currentColor"/></svg>';
+const INFO = '<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.4" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6 5.4v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="6" cy="3.5" r=".8" fill="currentColor"/></svg>';
 /* The (i) beside a label, and the note it opens; `id` is the note's */
 export const infoButton = (id, label) => `<button type="button" class="n1-i" aria-expanded="false" aria-controls="${id}" aria-label="${label}">${INFO}</button>`;
 export const infoNote = (id, text) => `<p class="n1-about" id="${id}" hidden>${text}</p>`;
