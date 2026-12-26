@@ -5,7 +5,7 @@
 
 export const NOTE = "This device is noted briefly for security only. Nothing is recorded, and visits aren't linked.";
 
-/** Resolves with what `confirm` set, { known: true }, or undefined if closed. With `sent` ({ email, ticket }),
+/** Resolves with { confirmed: true }, { known: true }, or undefined if closed. With `sent` ({ email, ticket }),
  * a code is already on its way and the step starts at the code */
 export function askEmail(calls, sent) {
   const dialog = document.createElement("dialog");
@@ -48,7 +48,8 @@ export function askEmail(calls, sent) {
         } else {
           const r = await calls.confirm(email, input.value.trim(), ticket);
           if (!r.ok) { said.textContent = r.reason === "expired" ? "That code has ended. Close this and start again." : "That code isn't right."; return; }
-          result = { clearance: r.clearance, device: r.device };
+          // The site's route keeps the tokens in HttpOnly cookies; the page only learns that it worked
+          result = { confirmed: true };
           dialog.close();
         }
       } catch {
