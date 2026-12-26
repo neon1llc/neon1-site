@@ -84,7 +84,8 @@ function initialize() {
   if (kept.get("o") && kept.get("c") !== "off") write(localStorage, okKey, "1");
   function keep() {
     const choice = read(localStorage, choiceKey), seen = read(localStorage, seenKey), skip = [...skipped()];
-    if (choice || seen || skip.length) void send("choice", { choice, skip, seen, ok: read(localStorage, okKey) === "1" }, true);
+    // An existing cookie is always rewritten, even with nothing left off, or it would switch parts off again on the next load
+    if (choice || seen || skip.length || /(?:^|; )neon1_privacy=/.test(document.cookie)) void send("choice", { choice, skip, seen, ok: read(localStorage, okKey) === "1" }, true);
   }
 
   // ---- Notice ----

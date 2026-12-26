@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- A part of monitoring you switch off and back on stays on after a reload.
+
 - An (i) box no longer hangs past the bottom of the privacy panel on a short phone.
 
 - Knowledge Center diagrams follow the dark theme, and a three-column table of short values stays a table on a phone.
