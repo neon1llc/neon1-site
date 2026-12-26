@@ -2,6 +2,10 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0.
 
+## Unreleased
+
+- A Knowledge Center search no longer reaches server logs through the files its page loads first.
+
 ## v0.90.1
 
 ### Fixed
