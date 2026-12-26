@@ -74,13 +74,6 @@ html.amplify-open { overflow: hidden; }
 .ap-line { display: flex; align-items: center; min-height: 48px; }
 .ap-name { cursor: pointer; }
 .ap-list .ap-name { cursor: default; }
-/* The (i) keeps one place against its label, whatever the label's size: the same gap, raised by half the label's own letters */
-.ap-i { flex: none; display: grid; place-items: center start; width: 44px; height: 44px; margin: 0; padding: 0 0 0 var(--sp-1); border: 0; font: inherit; border-radius: var(--r-md, 8px); background: none; color: var(--accent); cursor: pointer; }
-.ap-i svg { width: 18px; height: 18px; border-radius: 50%; translate: 0 -.5em; }
-.ap-i[aria-expanded="true"] svg, .ap-i:hover svg { background: var(--accent-soft); }
-.ap-i:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: -2px; }
-.n1-settings .ap-about { margin: 0 0 var(--sp-3); padding: var(--sp-2) var(--sp-3); border-left: 2px solid var(--accent); border-radius: var(--r-xs, 4px); background: var(--accent-soft); font-size: var(--fs-sm); line-height: var(--lh-md); }
-.n1-settings .ap-about[hidden] { display: none; }
 .ap-on { display: grid; place-items: center; width: 44px; margin-left: auto; color: var(--muted); }
 .ap-on svg { width: 16px; height: 16px; }
 .ap-line > .n1-use { margin-left: auto; min-height: 44px; padding: 0; border: 0; justify-content: flex-end; }
@@ -102,7 +95,7 @@ html.amplify-open { overflow: hidden; }
 
 /* Verify device: one step on screen at a time */
 .ap-head { min-height: 44px; }
-.ap-head .ap-i { font-size: var(--fs-xs); }
+.ap-head .n1-i { font-size: var(--fs-xs); }
 .ap-title { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; letter-spacing: .02em; }
 .ap-step { margin-left: auto; color: var(--muted); font-size: var(--fs-xs); }
 .n1-settings .ap-why { margin: 0; }

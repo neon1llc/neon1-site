@@ -12,7 +12,8 @@
 // and behave as Settings does. panelHead() is the title line with its X. In .n1-settings-body each group after the first sits
 // under a rule; a <legend> is its label. .n1-rows holds rows one 44px pitch apart (.n1-use is a switch row), .n1-field a
 // labelled input, .n1-input the input, .n1-line an input with its button, and .n1-links a row of links with .sep between them.
-// Prior art: the native <dialog> modal pattern (focus held inside, Escape, inert page) as in Radix Dialog; GitHub's appearance
+// An item that needs explaining takes infoButton() at its label and infoNote() under its row, wired by wireInfo().
+// Prior art: Inclusive Components' toggletips (a real button, pressed rather than hovered) for the (i); the native <dialog> modal pattern (focus held inside, Escape, inert page) as in Radix Dialog; GitHub's appearance
 // panel (a swatch per theme); Linear's single preferences surface. The title carries an edge-to-edge rule, targets are 44px
 // and inputs 16px so a phone never zooms.
 
@@ -46,7 +47,7 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 .n1-settings legend { float: left; width: 100%; padding: 0; margin: 0 0 var(--sp-4, 1rem); font-size: var(--fs-xs, .75rem); line-height: var(--lh-xs); font-weight: 600; color: var(--muted, inherit); letter-spacing: .02em; }
 .n1-settings legend + * { clear: both; }
 /* Rows and the slider bring their own room above, so their label adds none; what the last row adds below is taken back */
-.n1-settings legend:has(+ .n1-rows, + .n1-range) { margin-bottom: 0; }
+.n1-settings legend:has(+ .n1-rows, ~ .n1-range) { margin-bottom: 0; }
 .n1-rows { margin: 0 0 calc(-1 * var(--sp-3, .75rem)); padding: 0; list-style: none; }
 .n1-rows > * { display: flex; align-items: center; min-height: 44px; }
 .n1-settings .n1-rows > .n1-use { padding: 0; border: 0; }
@@ -109,6 +110,17 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 .n1-btn { min-height: 44px; padding: 0 var(--sp-4, 1rem); border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-md, 8px); background: transparent; color: var(--accent, inherit); font: 600 var(--fs-sm, .8125rem) / var(--lh-xs) var(--sans, system-ui, sans-serif); cursor: pointer; }
 .n1-btn:hover { background: var(--accent-soft, rgb(0 0 0 / .06)); border-color: var(--accent, currentColor); }
 .n1-use:has(:disabled) { opacity: .5; cursor: default; }
+.n1-i { flex: none; display: grid; place-items: center start; width: 44px; height: 44px; margin: 0; padding: 0 0 0 var(--sp-1, .25rem); border: 0; border-radius: var(--r-md, 8px); background: none; color: var(--accent, currentColor); font: inherit; cursor: pointer; }
+.n1-i svg { width: 18px; height: 18px; border-radius: 50%; translate: 0 -.5em; }
+.n1-i[aria-expanded="true"] svg, .n1-i:hover svg { background: var(--accent-soft, rgb(0 0 0 / .06)); }
+.n1-i:focus-visible { outline: 2px solid var(--focus, var(--accent, currentColor)); outline-offset: -2px; }
+.n1-settings .n1-about { margin: 0 0 var(--sp-3, .75rem); padding: var(--sp-2, .5rem) var(--sp-3, .75rem); border-left: 2px solid var(--accent, currentColor); border-radius: var(--r-xs, 4px); background: var(--accent-soft, rgb(0 0 0 / .06)); color: var(--text, inherit); font-size: var(--fs-sm, .8125rem); line-height: var(--lh-md); font-weight: 400; letter-spacing: normal; }
+.n1-settings .n1-about[hidden] { display: none; }
+.n1-settings legend .n1-i { position: relative; z-index: 1; display: inline-grid; margin: -14px 0; vertical-align: middle; }
+.n1-settings .n1-here { justify-content: flex-start; gap: 0; cursor: default; }
+.n1-here > span { font-size: inherit; }
+.n1-here > .n1-tap { margin-left: auto; display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+.n1-here > label:first-child { cursor: pointer; }
 .n1-use { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3, .75rem); min-height: 45px; padding-top: var(--sp-3, .75rem); border-top: 1px solid var(--line, rgb(0 0 0 / .14)); cursor: pointer; }
 .n1-use .n1-tr { position: relative; flex: none; width: 44px; height: 26px; border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-pill, 99px); background: transparent; }
 .n1-use .n1-tr::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted, #666); transition: translate var(--t-base, .15s) var(--ease, ease); }
@@ -121,11 +133,35 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 
 const T = {
   settings: "settings", only: "use these settings only on", close: "close", theme: "theme", mode: "mode", light: "light", dark: "dark", system: "system",
+  aboutControls: "size of buttons, menus, and fields", aboutContent: "size of page text and pictures",
+  aboutOnly: "keeps changes made here from following you to neon1's other apps",
   controls: "controls", content: "content", motion: "motion", full: "full", reduced: "reduced", cookies: "cookies", manage: "manage",
 };
 let sheet = null;
 /* The title line of a panel: the title, and the X that closes it */
 export const panelHead = (id, title, close) => `<div class="n1-settings-head"><h2 id="${id}">${title}</h2><button type="button" class="n1-settings-x" aria-label="${close}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+const INFO = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1.1" fill="currentColor"/></svg>';
+/* The (i) beside a label, and the note it opens; `id` is the note's */
+export const infoButton = (id, label) => `<button type="button" class="n1-i" aria-expanded="false" aria-controls="${id}" aria-label="${label}">${INFO}</button>`;
+export const infoNote = (id, text) => `<p class="n1-about" id="${id}" hidden>${text}</p>`;
+/* One note open at a time; Escape shuts it before it shuts the dialog. Returns closeAll() */
+export const wireInfo = (root) => {
+  // A product may write its own buttons before this module has loaded; they get the glyph here
+  for (const b of root.querySelectorAll(".n1-i:empty")) b.innerHTML = INFO;
+  const show = (button) => {
+    for (const other of root.querySelectorAll(".n1-i")) {
+      const open = other === button && other.getAttribute("aria-expanded") !== "true";
+      other.setAttribute("aria-expanded", String(open));
+      root.querySelector(`[id="${other.getAttribute("aria-controls")}"]`).hidden = !open;
+    }
+  };
+  root.addEventListener("click", (e) => { const b = e.target.closest?.(".n1-i"); if (b) show(b); });
+  root.addEventListener("keydown", (e) => {
+    const open = e.key === "Escape" && root.querySelector('.n1-i[aria-expanded="true"]');
+    if (open) { e.preventDefault(); e.stopPropagation(); show(); open.focus(); }
+  });
+  return () => show();
+};
 export const installPanelStyles = () => {
   if (sheet) return;
   try { sheet = new CSSStyleSheet(); sheet.replaceSync(CSS); document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]; }
@@ -134,6 +170,7 @@ export const installPanelStyles = () => {
 // The name a product goes by in the dialog: "site settings", "use these settings only on site"
 const LABELS = { site: "site", "1neon": "1NEON", admin: "admin", bright: "bright" };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const sentence = (s) => `${cap(s)}.`;
 let uid = 0;
 
 export class N1Settings extends HTMLElement {
@@ -154,6 +191,7 @@ export class N1Settings extends HTMLElement {
     this.dialog.setAttribute("aria-labelledby", `${this.id0}-t`);
     this.dialog.tabIndex = -1;
     this.append(this.dialog);
+    this.closeInfo = wireInfo(this.dialog);
     this.dialog.addEventListener("close", () => this.#closed());
     this.dialog.addEventListener("click", (e) => { if (e.target === this.dialog) this.close(); });
     this.dialog.addEventListener("change", (e) => this.#changed(e));
@@ -180,7 +218,7 @@ export class N1Settings extends HTMLElement {
     const id = this.id0, t = (k) => this.t(k);
     const half = (n, mode) => `<span class="n1-pv"${PAIRS[n].effects ? ` data-fx="${PAIRS[n].effects}"` : ""} data-pv="${n}.${mode}"><span class="n1-pv-bar"></span><span class="n1-pv-card"><b>Aa</b><i></i><u></u></span></span>`;
     const sw = THEMES.map((n) => `<label class="n1-sw"><input type="radio" name="${id}-theme" value="${n}"><span class="n1-chip" aria-hidden="true">${half(n, "light")}${half(n, "dark")}</span><span>${this.lc ? PAIRS[n].label : cap(PAIRS[n].label)}</span></label>`).join("");
-    const slider = (key, label, steps, min, max, step) => `<fieldset><legend>${t(label)}<span class="n1-scale-val" data-n1-val="${key}"></span></legend><div class="n1-range"><input type="range" name="${id}-${key}" min="${min}" max="${max}" step="${step}" aria-label="${t(label)}"><div class="n1-ticks" aria-hidden="true">${steps.map((v, i) => `<i${v % 50 === 0 ? ' class="long"' : ""} data-pos="${(i / (steps.length - 1) * 100).toFixed(4)}"></i>`).join("")}</div></div></fieldset>`;
+    const slider = (key, label, steps, min, max, step) => `<fieldset><legend>${t(label)}${infoButton(`${id}-about-${key}`, `about ${t(label)}`)}<span class="n1-scale-val" data-n1-val="${key}"></span></legend>${infoNote(`${id}-about-${key}`, sentence(T[label === "controls" ? "aboutControls" : "aboutContent"]))}<div class="n1-range"><input type="range" name="${id}-${key}" min="${min}" max="${max}" step="${step}" aria-label="${t(label)}"><div class="n1-ticks" aria-hidden="true">${steps.map((v, i) => `<i${v % 50 === 0 ? ' class="long"' : ""} data-pos="${(i / (steps.length - 1) * 100).toFixed(4)}"></i>`).join("")}</div></div></fieldset>`;
     const seg = (name, items) => `<div class="n1-seg">${items.map(([v, l]) => `<label><input type="radio" name="${id}-${name}" value="${v}"><span>${l}</span></label>`).join("")}</div>`;
     this.dialog.innerHTML = `
       ${panelHead(`${id}-t`, this.title(), t("close"))}
@@ -192,7 +230,7 @@ export class N1Settings extends HTMLElement {
         <fieldset><legend>${t("motion")}</legend>${seg("motion", [["full", t("full")], ["reduced", t("reduced")]])}</fieldset>
         ${this.hasAttribute("cookies") ? `<div class="n1-row"><span>${t("cookies")}</span><button type="button" class="n1-btn" data-n1-cookies>${t("manage")}</button></div>` : ""}
         <div class="n1-extras"></div>
-        <label class="n1-use"><span>${t("only")} ${this.label}</span><input type="checkbox" name="${id}-here"><span class="n1-tr" aria-hidden="true"></span></label>
+        <div><div class="n1-use n1-here"><label for="${id}-here">${t("only")} ${this.label}</label>${infoButton(`${id}-about-here`, `about ${t("only")} ${this.label}`)}<label class="n1-tap"><input type="checkbox" id="${id}-here" name="${id}-here"><span class="n1-tr" aria-hidden="true"></span></label></div>${infoNote(`${id}-about-here`, sentence(T.aboutOnly))}</div>
       </div>`;
     // Set through CSSOM, not style attributes, so a strict style-src policy allows the tick positions
     for (const i of this.dialog.querySelectorAll(".n1-ticks i")) i.style.setProperty("--p", `${i.dataset.pos}%`);
@@ -233,6 +271,7 @@ export class N1Settings extends HTMLElement {
     if (!this.dialog.firstChild) this.#build();
     this.#from = from || document.activeElement;
     this.#sync();
+    this.closeInfo();
     if (!this.dialog.open) {
       this.dialog.classList.remove("n1-shown");
       this.dialog.showModal();

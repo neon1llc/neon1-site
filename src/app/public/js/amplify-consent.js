@@ -153,10 +153,10 @@ function initialize() {
     return: "A random ID in this browser, so neon1 can tell you've been here before.",
     device: "For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.",
   };
-  const INFO = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1.1" fill="currentColor"/></svg>';
   const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="currentColor"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>';
-  const info = (id, name) => '<button type="button" class="ap-i" data-about aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '">' + INFO + '</button>';
-  const note = (id) => '<p class="ap-about" id="ap-about-' + id + '" hidden>' + ABOUT[id] + '</p>';
+  // The (i) is the shared one; shared.wireInfo() makes it work when the panel first opens
+  const info = (id, name) => '<button type="button" class="n1-i" aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '"></button>';
+  const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id] + '</p>';
   const locked = (id, name) => '<li class="ap-item"><div class="ap-line"><span class="ap-name">' + name + '</span>' + info(id, name) + '<span class="ap-on" role="img" aria-label="always on">' + LOCK + '</span></div>' + note(id) + '</li>';
   const choice = ([part, name]) => '<div class="ap-item"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) +
     '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"' + (part === "pages" ? "" : ' aria-describedby="ap-needs"') + '><span class="n1-tr" aria-hidden="true"></span></label></div>' + note(part) + '</div>';
@@ -173,19 +173,7 @@ function initialize() {
     '<div class="ap-steps"></div><p class="helper warn amplify-note" role="status"></p></div>' +
     '<p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
     '</div>';
-  // One note open at a time; Escape shuts it before it shuts the panel
-  const tell = (button) => {
-    for (const other of dialog.querySelectorAll("[data-about]")) {
-      const open = other === button && other.getAttribute("aria-expanded") !== "true";
-      other.setAttribute("aria-expanded", String(open));
-      dialog.querySelector("#" + other.getAttribute("aria-controls")).hidden = !open;
-    }
-  };
-  dialog.addEventListener("click", (event) => { const button = event.target.closest("[data-about]"); if (button) tell(button); });
-  dialog.addEventListener("keydown", (event) => {
-    const open = event.key === "Escape" && dialog.querySelector('[data-about][aria-expanded="true"]');
-    if (open) { event.preventDefault(); tell(); open.focus(); }
-  });
+  let closeInfo;
   document.body.append(dialog);
   const boxes = [...dialog.querySelectorAll("[data-part]")];
   // ---- Verify device: marks this browser with a code sent to its owner's email ----
@@ -392,6 +380,7 @@ function initialize() {
     // The settings panel's own module carries the look both share
     const shared = await import("/shared/ui/settings.js").catch(() => null);
     shared?.installPanelStyles();
+    if (shared) { closeInfo ||= shared.wireInfo(dialog); closeInfo(); }
     if (shared && !dialog.querySelector(".n1-settings-head")) dialog.insertAdjacentHTML("afterbegin", shared.panelHead("amplify-settings-title", "privacy", "close"));
     if (dialog.open) return;
     from = over ? document.querySelector("[data-n1-settings-open]") : document.activeElement;

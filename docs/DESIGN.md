@@ -119,7 +119,7 @@ Panel text is lowercase: titles, group labels, rows, buttons, and status lines (
 A settings-like panel is the settings panel: its classes (`n1-settings`, `-head`, `-x`, `-body`, from `shared/ui/settings.js`), a title and the X on one line, small muted group labels, a rule between groups, switches for on or off, and at most one button per step. It never ends in a full-width Close button. The privacy panel (`js/amplify-consent.js`) is the pattern:
 
 - A switch that rules others is their master: one box, with a line from it to each, that goes dead and dims them when it's off.
-- An item that needs explaining has an (i) against its label, opened by press or keyboard, closed by Escape, one at a time.
+- An item that needs explaining has an (i) against its label (`infoButton`, `infoNote`, and `wireInfo` from `shared/ui/settings.js`), opened by press or keyboard, closed by Escape, one at a time.
 - Something that can't be changed shows a lock where its switch would be.
 - One thing is asked per step, and the step in hand stays whole on screen with the keyboard up.
 
