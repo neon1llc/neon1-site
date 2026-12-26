@@ -34,6 +34,18 @@ function initialize() {
   let timers = [];
   let stops = [];
 
+  // ---- What's remembered ----
+  // The same answers live in a cookie the server sets, which Safari doesn't delete after a week away as it does
+  // what a script saves. Each side restores the other, and an "off" from either one wins
+  const kept = new URLSearchParams(document.cookie.match(/(?:^|; )neon1_privacy=([^;]*)/)?.[1] ?? "");
+  if (kept.get("c") === "off" || (kept.get("c") && !read(localStorage, choiceKey))) write(localStorage, choiceKey, kept.get("c"));
+  if (kept.get("k")) write(localStorage, skipKey, [...new Set([...skipped(), ...kept.get("k").split(".")])].join(","));
+  if (kept.get("s") && !read(localStorage, seenKey)) write(localStorage, seenKey, kept.get("s"));
+  function keep() {
+    const choice = read(localStorage, choiceKey), seen = read(localStorage, seenKey), skip = [...skipped()];
+    if (choice || seen || skip.length) void send("choice", { choice, skip, seen }, true);
+  }
+
   // ---- Notice ----
   const notice = document.createElement("div");
   notice.className = "amplify-banner";
@@ -45,9 +57,17 @@ function initialize() {
 
   // Raise when the notice changes materially, so a closed bar shows again
   const version = "3";
+  const SIX_MONTHS = 182 * 24 * 60 * 60 * 1000;
+  // Closed stays closed for six months, stored as the version and when; a settings choice is kept apart and never resets
+  const closedLately = () => {
+    const [at, when] = (read(localStorage, seenKey) || "").split(":");
+    if (at !== version) return false;
+    if (!when) write(localStorage, seenKey, version + ":" + Date.now());
+    return !when || Date.now() - Number(when) < SIX_MONTHS;
+  };
   function showNotice() {
     // #notice brings the bar back after it has been closed
-    if (location.hash !== "#notice" && read(localStorage, seenKey) === version) return;
+    if (location.hash !== "#notice" && closedLately()) return;
     notice.innerHTML =
       '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : '') +
       ' <a href="/knowledge/policies/privacy/">Privacy Policy</a></p>' +
@@ -57,16 +77,30 @@ function initialize() {
     document.body.append(notice);
     // The page keeps focused controls, and Neo's button, clear of the bar
     // A frame later, so the page's own size watchers never see the change mid-pass
-    new ResizeObserver(() => requestAnimationFrame(() => document.documentElement.style.setProperty("--amplify-bar", notice.offsetHeight + "px"))).observe(notice);
+    sizes = new ResizeObserver(() => requestAnimationFrame(() => closing || room(notice.offsetHeight)));
+    sizes.observe(notice);
     notice.querySelector("[data-x]").addEventListener("click", dismiss);
     notice.querySelector("[data-allow]")?.addEventListener("click", () => { choose("on"); dismiss(); });
   }
+  let sizes, closing = false;
+  const room = (height) => document.documentElement.style.setProperty("--amplify-bar", height + "px");
+  // Closes at the press, then fades for the site's short transition while the room it held settles. The bar keeps
+  // catching clicks until it's gone, so a second press never lands on what's under it
   function dismiss() {
+    if (closing || notice.hidden) return;
+    closing = true;
+    write(localStorage, seenKey, version + ":" + Date.now());   // closed, which is not agreement
+    keep();
     const held = notice.contains(document.activeElement);
-    notice.hidden = true;
     const main = held && document.querySelector("main");
     if (main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
-    write(localStorage, seenKey, version);   // closed, which is not agreement
+    sizes?.disconnect();
+    const gone = () => { notice.hidden = true; notice.classList.remove("is-closing"); document.documentElement.classList.remove("amplify-closing"); closing = false; };
+    document.documentElement.classList.add("amplify-closing");
+    notice.classList.add("is-closing");
+    room(0);
+    // No animations to wait for where motion is off
+    Promise.allSettled(notice.getAnimations().map((animation) => animation.finished)).then(gone);
   }
 
   // ---- The one setting, opened from the footer's settings ----
@@ -99,6 +133,7 @@ function initialize() {
       event.target.checked ? skip.delete(part) : skip.add(part);
       write(localStorage, skipKey, [...skip].join(",") || null);
       if (part === "return" && !event.target.checked) write(localStorage, visitorKey, null);
+      keep();
       // Starting again picks up the new set of parts
       stop();
       if (wanted()) start();
@@ -140,6 +175,7 @@ function initialize() {
   };
   function choose(value) {
     write(localStorage, choiceKey, value);
+    keep();
     if (value === "off") write(localStorage, visitorKey, null);
     wanted() ? start() : stop();
   }
@@ -304,6 +340,7 @@ function initialize() {
       if (!response.ok) return;
       askFirst = (await response.json()).askFirst === true;
     } catch { return; }
+    keep();   // each visit puts the cookie's end date off again
     if (wanted()) start();
     showNotice();
   }
