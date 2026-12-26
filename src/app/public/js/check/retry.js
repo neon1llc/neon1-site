@@ -1,12 +1,13 @@
 // Copied from neon1-verify web/retry.js; change it there and copy it here.
-// web/retry.js - "busy" means the service is turning requests away for load, so the page quietly tries
+// web/retry.js - "check_busy" (Neo: "busy") means the service is turning requests away for load, so the page quietly tries
 // again a couple of times before the person sees it.
 
 const WAITS = [800, 2000];
 const busy = async (r) => {
   if (r.status !== 429) return false;
   const body = await r.clone().json().catch(() => ({}));
-  return body.error === "busy" || body.code === "busy";
+  // Not "busy": 1NEON already says that when a form is paused for the day
+  return body.error === "check_busy" || body.code === "busy";
 };
 
 /** The response of `send`, sent again while the answer is "busy". The wait varies, so pages turned away

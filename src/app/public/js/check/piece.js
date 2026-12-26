@@ -3,6 +3,8 @@
 // tapping it then the gap, or with the keyboard. No reason is given, and it opens over the page, so what
 // was typed stays. Its styles are in check.css.
 
+// The address the site's forms already show
+const EMAIL = "hello@neon1.tech";
 const S = 56, EDGE = { 1: "knob", "-1": "notch", 0: "flat" }, SIDE = ["top", "right", "bottom", "left"];
 const describe = (code) => code.map((v, i) => `${EDGE[v]} ${SIDE[i]}`).join(", ");
 
@@ -35,7 +37,7 @@ export function askPiece({ gap, pieces, at }) {
   const dialog = document.createElement("dialog");
   dialog.className = "n1v";
   dialog.setAttribute("aria-label", "Quick check");
-  dialog.innerHTML = `<header><span>Quick check</span><button type="button" class="n1close">Close</button></header><p>Put the right piece in the gap.</p><span class="n1sr" id="n1v-how">The gap has: ${describe(gap)}. Choose the matching piece and press Enter.</span><p class="n1sr" role="status"></p><div class="n1stage"></div>`;
+  dialog.innerHTML = `<header><span>Quick check</span><button type="button" class="n1close">Close</button></header><p>Put the right piece in the gap.</p><span class="n1sr" id="n1v-how">The gap has: ${describe(gap)}. Choose the matching piece and press Enter.</span><p class="n1sr" role="status"></p><div class="n1stage"></div><a class="n1mail" href="mailto:${EMAIL}">Email us instead</a>`;
   document.body.append(dialog);
   dialog.showModal();
   const stage = dialog.querySelector(".n1stage"), w = stage.clientWidth;

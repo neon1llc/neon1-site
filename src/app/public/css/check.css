@@ -21,3 +21,5 @@
 .n1s .n1said:empty{display:none}
 .n1s .n1note{margin:var(--sp-3,.75rem) 0 0;font-size:var(--fs-xs,.75rem);color:var(--muted)}
 .n1v canvas{width:96px;height:96px}
+.n1v .n1mail,.n1s .n1mail{display:flex;align-items:center;justify-content:center;min-height:44px;font-size:var(--fs-sm,.8125rem);color:inherit;text-decoration:underline}
+.n1v .n1mail{margin-top:var(--sp-2,.5rem)}

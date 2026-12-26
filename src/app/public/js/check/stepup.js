@@ -13,7 +13,7 @@ export function askEmail(calls, sent) {
   dialog.setAttribute("aria-label", "Verify your email");
   dialog.innerHTML = `<header><span>Verify your email</span><button type="button" class="n1close">Close</button></header>
 <form novalidate><label for="n1s-in">Email</label><input id="n1s-in" type="email" autocomplete="email" inputmode="email" required>
-<button class="n1go">Send code</button><p class="n1said" role="alert"></p></form><p class="n1note">${NOTE}</p>`;
+<button class="n1go">Send code</button><p class="n1said" role="alert"></p></form><p class="n1note">${NOTE}</p><a class="n1mail" href="mailto:hello@neon1.tech">Email us instead</a>`;
   document.body.append(dialog);
   dialog.showModal();
   const $ = (s) => dialog.querySelector(s);
@@ -47,7 +47,7 @@ export function askEmail(calls, sent) {
           wantCode();
         } else {
           const r = await calls.confirm(email, input.value.trim(), ticket);
-          if (!r.ok) { said.textContent = r.error === "busy" ? r.message : r.reason === "expired" ? "That code has ended. Close this and start again." : "That code isn't right."; return; }
+          if (!r.ok) { said.textContent = r.error === "check_busy" ? r.message : r.reason === "expired" ? "That code has ended. Close this and start again." : "That code isn't right."; return; }
           // The site's route keeps the tokens in HttpOnly cookies; the page only learns that it worked
           result = { confirmed: true };
           dialog.close();
