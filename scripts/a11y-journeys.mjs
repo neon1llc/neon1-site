@@ -150,9 +150,10 @@ const JOURNEYS = {
     await k.press(k.page.getByRole("button", { name: "manage" }), "manage under cookies");
     const dialog = k.page.getByRole("dialog", { name: "Privacy" });
     await dialog.waitFor();
-    await k.reach(dialog.getByRole("switch"), "the monitoring switch");
+    const pages = dialog.getByRole("checkbox", { name: "Pages and actions" });
+    await k.reach(pages, "the pages and actions choice");
     await k.page.keyboard.press("Space");
-    if (await dialog.getByRole("switch").isChecked()) k.fail("Space doesn't turn monitoring off");
+    if (await pages.isChecked()) k.fail("Space doesn't turn monitoring off");
     await k.page.keyboard.press("Escape");
     await dialog.waitFor({ state: "hidden" });
   },

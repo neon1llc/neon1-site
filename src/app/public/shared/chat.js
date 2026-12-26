@@ -559,7 +559,9 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     const w = launcher.offsetWidth, h = launcher.offsetHeight;
     if (!w || !h) return null;
     const left = cs.left !== "auto" ? parseFloat(cs.left) : document.documentElement.clientWidth - parseFloat(cs.right) - w;
-    const top = document.documentElement.clientHeight - parseFloat(cs.bottom) - h;
+    // A page may lift the button above a bar of its own; tucking moves it the other way, which isn't its resting place
+    const lift = Math.min(0, parseFloat(cs.translate.split(" ")[1]) || 0);
+    const top = document.documentElement.clientHeight - parseFloat(cs.bottom) - h + lift;
     return { l: left - CLEAR, t: top - CLEAR, r: left + w + CLEAR, b: top + h + CLEAR };
   }
   const visibleField = (f) => {
