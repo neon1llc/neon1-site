@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Until Verify device is open to everyone, its section shows only from #verify-device or on a verified device, and no longer says whether a code was sent.
+
 - The privacy panel is laid out as the settings panel is: an X in the title line, two ruled groups, switches, and a Verify device section with every step. Links in a row are lowercase with the footer's spacing.
 - The contact form can ask for a quick check and an emailed code, where 1NEON has the check on.
 - Documents and forms you can write in are never recorded, including a saved draft you come back to.

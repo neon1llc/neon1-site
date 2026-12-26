@@ -213,7 +213,8 @@ function initialize() {
       write(localStorage, deviceKey, "1");
       showVerified(verified.name);
     }, "That didn't match.");
-    panel.querySelector(".amplify-sent").textContent = (again ? "new code sent to " : "code sent to ") + email;
+    // Only some addresses can be verified for now, and the answer mustn't say which
+    panel.querySelector(".amplify-sent").textContent = "if this address can be verified, a " + (again ? "new " : "") + "code is on its way to " + email;
     // Under the message, so what went wrong stays next to the fields
     panel.querySelector("[name=code]").closest("label").after(status);
     deviceBox.insertAdjacentHTML("beforeend", '<p class="n1-links"><button type="button" data-resend>send a new code</button><span class="sep" aria-hidden="true">\\</span><button type="button" data-change>change email</button></p>');
@@ -228,9 +229,10 @@ function initialize() {
     }, "Try again later.");
     panel.querySelector("span").textContent = "verified: " + name;
   }
+  // Offered by its own link or on a verified device until it's open to everyone. The server decides who may verify
   async function showDevice() {
-    deviceBox.hidden = !canVerify;
-    if (!canVerify || panel.firstChild) return;
+    deviceBox.hidden = !canVerify || !(location.hash === "#verify-device" || read(localStorage, deviceKey));
+    if (deviceBox.hidden || panel.firstChild) return;
     if (!read(localStorage, deviceKey)) return askEmail();
     // Without a connection nothing is known either way, so the mark stays and the next opening asks again
     if (!navigator.onLine) { status.textContent = OFFLINE; return; }
@@ -306,7 +308,7 @@ function initialize() {
   window.visualViewport?.addEventListener("scroll", fit);
   // The Privacy Policy's link to the settings, followed here or arrived at
   const open = () => document.dispatchEvent(new CustomEvent("n1:settings-cookies"));
-  const linked = () => { if (location.hash === "#privacy-settings") open(); };
+  const linked = () => { if (/^#(privacy-settings|verify-device)$/.test(location.hash)) open(); };
   document.addEventListener("click", (event) => {
     if (!event.target.closest?.('a[href$="#privacy-settings"]')) return;
     event.preventDefault();
