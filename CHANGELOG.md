@@ -5,6 +5,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 - The privacy panel is laid out as the settings panel is: an X in the title line, two ruled groups, switches, and a Verify device section with every step. Links in a row are lowercase with the footer's spacing.
+- The contact form can ask for a quick check and an emailed code, where 1NEON has the check on.
 
 - Verify device in the privacy settings, where the collector offers it: a code by email marks this browser, and Turn off unmarks it.
 

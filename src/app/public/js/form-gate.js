@@ -4,6 +4,43 @@
 // sends the answer along. The answer is held back until a person-speed delay has passed, since the server refuses
 // one that comes sooner. Each answer is used once; a fresh challenge starts as the last is taken.
 
+import { quietly } from "/js/check/retry.js";
+import { humanCheck } from "/js/check/flow.js";
+
+/** The check on a report or feedback form. Where neon1-verify is on (js/check/) it takes the challenge's place,
+ * with no email step unless the server asks for one after strong signs of abuse. `send(post)` calls `post` with
+ * the fields to add to the body and resolves to its response, or null when the person closed a puzzle */
+export function gatedForm(el, form) {
+  const old = startGate(form);
+  const check = humanCheck(el, form);
+  el.addEventListener("focusin", () => check.prepare(), { once: true });
+  return {
+    async send(post) {
+      let answer = await check.answer();
+      if (answer === null) return null;
+      let extra = { check: answer };
+      // No challenge to be had (the check is off, or turning requests away): the old gate's answer goes, and a
+      // check the server then asks for is still handled below
+      if (!answer) {
+        const gate = await old.take();
+        extra = gate ? { gate } : {};
+      }
+      const sent = () => quietly(() => post(extra));
+      let r = await sent();
+      for (let tries = 0; !r.ok && tries < 3; tries++) {
+        const j = await r.clone().json().catch(() => ({}));
+        if (j.error === "check_again") answer = await check.again(j.current.challenge);
+        else if (j.error === "check_email") answer = (await check.verify()) ? await check.answer() : null;
+        else break;
+        if (!answer) return null;
+        extra = { check: answer };
+        r = await sent();
+      }
+      return r;
+    },
+  };
+}
+
 /** Starts getting an answer for one form ("bug" or "feedback"); `take()` resolves to {id, nonce}, or undefined when
  * the challenge couldn't be had (the server then refuses the send, and the form says so as for any failed send) */
 export function startGate(form) {
