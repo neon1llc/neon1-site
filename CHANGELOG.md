@@ -7,6 +7,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 [Every change in this release](https://github.com/neon1llc/neon1-site/blob/v0.90.0/docs/releases/v0.90.0.md).
 
 ### Added
+- Neo's chat can run an invisible bot check (Cloudflare Turnstile), loaded only when Neo is opened and only while the check is on.
 - Settings, a gear in the footer: theme (Sentinel, Matrix, Harbor, Ember, Dusk, or Ink), light, dark or system, size, motion, and cookies. One choice applies on every neon1 site and portal.
 - Visit counting you can turn off, with no third party. A browser that sends Global Privacy Control is never counted.
 - A new first screen: a word that turns through who neon1 works for, over a slow swell of dots.
@@ -24,9 +25,20 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - 1NEON on the landing shows current screens that open full page, with zoom.
 
 ### Fixed
+- Pressing the menu button again while the phone menu is closing opens it.
+- The pill's words show under it again after scrolling away and back.
+- Reloading or going Back partway down the home page no longer flashes a see-through bar or the rain controls.
+- Neo's button stays put on every page load, move between pages, and closed chat, and in Matrix it turns light as gently as the page does.
+- In Matrix, turning light from another tab or the settings no longer switches at once.
 - Forms and templates no longer open blank, lose drafts, or cut off long writing, on phones and computers.
+- Writing in a form, Tab goes from one answer to the next, and a long answer keeps its blank lines.
 - Phone layout: Neo's button stays off fields and text, long tables read as cards, and large text sizes don't scroll sideways.
 - Matrix light mode is readable again, pages print on white, and a slow connection no longer shows an unstyled page.
+- Booking links use the current calendly.com address.
+
+## v0.89.1
+
+### Fixed
 - Booking links use the current calendly.com address.
 
 ## v0.89.0

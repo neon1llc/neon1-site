@@ -39,7 +39,7 @@ const BLOCK = /^(block|flex|grid|table|list-item)/;
 function units(root, out = []) {
   const rows = [], beside = root.matches(BESIDE);
   for (const el of root.children) {
-    if (el.matches(".sheet-pages, .sheet-margins, .kc-gap, .ProseMirror-gapcursor, .ProseMirror-trailingBreak, colgroup, script, style, template") || !el.getClientRects().length) continue;
+    if (el.matches(".sheet-pages, .sheet-margins, .kc-rules, .kc-gap, .ProseMirror-gapcursor, .ProseMirror-trailingBreak, colgroup, script, style, template") || !el.getClientRects().length) continue;
     const last = rows.at(-1);
     if (beside && last && Math.abs(last[0].getBoundingClientRect().top - el.getBoundingClientRect().top) < 1) last.push(el);
     else rows.push([el]);

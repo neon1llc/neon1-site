@@ -34,6 +34,68 @@ const motion = matchMedia("(prefers-reduced-motion: reduce)");
 // Read at each use, so a change to the setting applies without a reload
 const reduce = () => motion.matches;
 
+// The invisible bot check (Cloudflare Turnstile). The API's health answer carries the site key only
+// while the check is on, and nothing from Cloudflare loads until then and until Neo is opened
+const TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+// How long a question waits for a token before going without one
+const TOKEN_MS = 4000;
+
+let turnstileScript = null;
+function loadTurnstile() {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  turnstileScript ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    const failed = () => { turnstileScript = null; script.remove(); reject(new Error("turnstile")); };
+    Object.assign(script, { src: TURNSTILE, async: true, onload: () => (window.turnstile ? resolve(window.turnstile) : failed()), onerror: failed });
+    document.head.append(script);
+  });
+  return turnstileScript;
+}
+
+// What goes up with a question: the pass from an earlier answer, else a fresh token, else nothing.
+// The API answers either way, so a check that can't load never silences Neo
+function botCheck(endpoint, host) {
+  let pass = "", token = "", widget = null, starting = null, off = false;
+  let waiting = [];
+  const settle = (value) => { token = value; for (const done of waiting.splice(0)) done(value); };
+  async function start() {
+    const res = await fetch(endpoint.replace(/chat$/, "health"), { signal: AbortSignal.timeout(TOKEN_MS) });
+    const key = res.ok ? (await res.json()).check : null;
+    if (!key) { off = res.ok; return; }
+    const turnstile = await loadTurnstile();
+    widget = turnstile.render(host, {
+      sitekey: key,
+      action: "neo",
+      size: "flexible",
+      appearance: "interaction-only",
+      callback: settle,
+      "expired-callback": () => (token = ""),
+      "error-callback": () => { settle(""); return true; },
+    });
+  }
+  // Once at a time; a failure is tried again at the next opening or question
+  const prepare = () => {
+    if (off || widget !== null) return Promise.resolve();
+    return (starting ??= start().catch(() => {}).finally(() => (starting = null)));
+  };
+  async function fields() {
+    // A pass starts with the time it runs out
+    if (pass && Number(pass.split(".")[0]) * 1000 > Date.now() + DEADLINE_MS) return { pass };
+    pass = "";
+    await Promise.race([prepare(), new Promise((r) => setTimeout(r, TOKEN_MS))]);
+    if (widget === null) return {};
+    const value = token || (await new Promise((done) => { waiting.push(done); setTimeout(() => done(""), TOKEN_MS); }));
+    return value ? { check: value } : {};
+  }
+  // A token is good once. After each answer keep the new pass, or drop one the API didn't take
+  function answered(sent, data) {
+    if (data.pass) pass = data.pass;
+    else if (data.unchecked || data.code === "unchecked") pass = "";
+    if (sent.check) { token = ""; if (widget !== null) window.turnstile.reset(widget); }
+  }
+  return { prepare, fields, answered };
+}
+
 // Small element helper: tag, class, text, and attributes
 function el(tag, cls, text, attrs = {}) {
   const node = document.createElement(tag);
@@ -251,13 +313,17 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   feedbackLink.append(feedbackMark(), "feedback");
   bug.append(el("span", "n1chat-lead", "report"), bugLink, el("span", "n1chat-sep", "\\", { "aria-hidden": "true" }), feedbackLink);
 
+  // Stays empty unless Cloudflare needs the visitor to do something
+  const gate = el("div", "n1chat-check");
+  const check = botCheck(endpoint, gate);
+
   sub.hidden = true;
-  panel.append(head, sub, log, form, note, human, bug);
+  panel.append(head, sub, log, gate, form, note, human, bug);
   for (const cls of className.split(/\s+/).filter(Boolean)) for (const node of [launcher, panel]) node.classList.add(cls);
   root.append(launcher, panel);
 
   // ---- Other conversations beside Neo: a host page adds a tab (1NEON adds neon1), and Neo's own parts hide while it shows ----
-  const neoParts = [log, form, note, human];
+  const neoParts = [log, gate, form, note, human];
   const tabs = [];
   let neoTab = null;
   let current = "neo";
@@ -412,6 +478,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
       launcher.classList.add("n1chat-hidden");
       panel.hidden = false;
       requestAnimationFrame(fitInput);
+      check.prepare();
       if (!reduce()) animate("n1chat-grow", GROW_MS, () => {});
       // Focus lands on the window, not the box, so phones don't raise the keyboard until someone taps in
       if (!panel.hasAttribute("tabindex")) panel.tabIndex = -1;
@@ -661,18 +728,22 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     active = req;
     send.disabled = true;
 
-    let res = null, data = {};
+    let res = null, data = {}, sent = {};
     try {
+      sent = await check.fields();
+      // "new" or the deadline may have come while the check ran
+      req.controller.signal.throwIfAborted();
       res = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages }),
+        body: JSON.stringify({ messages, ...sent }),
         signal: req.controller.signal,
       });
       data = (await res.json().catch(() => null)) ?? {};
     } catch {
       res = null; // offline, refused, or aborted
     }
+    check.answered(sent, data);
 
     // A newer conversation owns the window now; this answer or error belongs to none
     if (req.generation !== generation || active !== req) return;

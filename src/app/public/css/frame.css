@@ -72,12 +72,12 @@
     fill var(--dawn) var(--dawn-ease), stroke var(--dawn) var(--dawn-ease), box-shadow var(--dawn) var(--dawn-ease), text-shadow var(--dawn) var(--dawn-ease),
     transform var(--t-base) var(--ease-open), opacity var(--t-base) var(--ease), visibility var(--t-base) !important;
 }
-/* The lit fixtures (the logo and wordmark, Neo's launcher) are their own layers in a dawn: the dark green fixture they rest as is already
-   there underneath, and the glow of the lit one dims slowly away over it, so they never vanish before the light comes up (Pradeep, 2026-11-17) */
+/* The lit logo is its own layer in a dawn: the dark green fixture it rests as is already there underneath, and the glow of the lit one dims
+   slowly away over it, so it never vanishes before the light comes up (Pradeep, 2026-11-17). Neo's launcher stays in the page's own layer: its
+   ground turns from dark to white, which comes up as slowly as the page's */
 :root.dawn-vt .n1-bar .n1-logo { view-transition-name: n1-logo; }
-:root.dawn-vt .n1chat-launch { view-transition-name: n1-neo; }
-:root.dawn-vt::view-transition-new(n1-logo), :root.dawn-vt::view-transition-new(n1-neo) { animation: none !important; opacity: 1 !important; }
-:root.dawn-vt::view-transition-old(n1-logo), :root.dawn-vt::view-transition-old(n1-neo) { animation: dawn-glow-out var(--dawn) var(--dawn-ease) both !important; }
+:root.dawn-vt::view-transition-new(n1-logo) { animation: none !important; opacity: 1 !important; }
+:root.dawn-vt::view-transition-old(n1-logo) { animation: dawn-glow-out var(--dawn) var(--dawn-ease) both !important; }
 @keyframes dawn-glow-out { from { opacity: 1; } 40% { opacity: .65; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { :root.dawn-vt::view-transition-new(*) { animation: none !important; } }
 /* Sentinel to Matrix: the light page fades down to the page's dark and the rain page comes up out of it, so no light page shows through */
@@ -99,10 +99,13 @@
    SOFT lists the text and icons; a button with a filled background is left out, since its fill is the color that changes and it keeps its own */
 :root.theme-shift :is(.awake, .n1-bar, .menu, .case-layer, main, footer) :is(a, h1, h2, h3, .arr, .pr, .kc-n, .idx, dt, th, strong, summary, .stat b, .state, .req, .mark-light, .kc-eyebrow, .kc-toc-title, .kc-nav-group span, .cstatus, .truth, button.open, .case-close, .kc-share-copy, .kc-share-native, .chip.menu-btn, .btn-ghost, .btn-outline, .btn.portal, .theme-sun, svg) { transition: none !important; }
 /* The logo and Neo's launcher don't blink: their glow fades up and down and nothing else about them changes (Pradeep, 2026-12-24). A transition, not an
-   animation: ending an animation on Neo's launcher restarted its entrance, which blinked it once more. It stays on as long as the flick class, so it
-   isn't cut off; the repeated :root outranks the plain-change rules above. The soft run below leaves the bar's logo out, so nothing in it flickers */
+   animation, so it starts from wherever the glow stands. It stays on as long as the flick class, so it isn't cut off; the repeated :root outranks the plain-change rules above. The soft run below leaves the bar's logo out, so nothing in it flickers */
 :root:root:root:root:is(.flick-on, .flick-off, .theme-dawn) :is(.n1-logo, .n1-logo svg, .n1chat-launch, .n1chat-launch svg) {
   transition: box-shadow var(--glow-fade) ease-in-out, text-shadow var(--glow-fade) ease-in-out, filter var(--glow-fade) ease-in-out !important; }
+/* Without a view transition the dawn is transitions, so the launcher's ground, border, and mark ease with the page's */
+:root:root:root:root:root.theme-dawn .n1chat-launch {
+  transition: background-color var(--dawn) var(--dawn-ease), color var(--dawn) var(--dawn-ease), border-color var(--dawn) var(--dawn-ease),
+    box-shadow var(--glow-fade) ease-in-out !important; }
 :root { --glow-fade: 2.23s; }
 /* The logo stays readable through every change (Pradeep, 2026-12-24): its color and the bar's ground switch in the same frame, never easing past
    each other. In Matrix the bar doesn't ease during a mode change, or in light mode, where reaching services turns it from dark to white.

@@ -16,11 +16,13 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
   const hold = document.createElement("div");
   hold.className = "kc-hold";
   const root = document.documentElement, vv = window.visualViewport;
-  let on = false, size = 1, box = null, pinch = null, tween = 0, away = 0, coming = false;
+  let on = false, size = 1, box = null, pinch = null, tween = 0, away = 0, coming = false, leaving = 0;
   // Whether the view is well short of the window, as a keyboard leaves it
   const short = () => !!vv && root.clientHeight - vv.height * vv.scale > 120;
-  const land = () => { clearTimeout(away); coming = false; dock.classList.remove("is-away"); };
-  const hide = (ms) => { dock.classList.add("is-away"); clearTimeout(away); away = setTimeout(land, ms); };
+  // The view can be its full height again and still be on its way back from where the keyboard had moved it
+  const adrift = () => !!vv && vv.scale < 1.02 && vv.offsetTop > 1;
+  const land = () => { clearTimeout(away); coming = false; leaving = 0; dock.classList.remove("is-away"); };
+  const hide = (ms) => { dock.classList.add("is-away"); clearTimeout(away); away = setTimeout(() => (leaving && (short() || adrift()) && performance.now() - leaving < 1500 ? hide(100) : land()), ms); };
 
   // The room the document takes at this size. A transform takes none, so margins make up the difference
   const room = () => {
@@ -52,6 +54,7 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
     hold.style.cssText = `height: ${box.offsetHeight}px; margin: ${marginTop} 0 ${marginBottom}`;
     box.before(hold);
     on = true;
+    leaving = 0;
     box.classList.add("kc-stage");
     root.classList.add("kc-staged");
     change();
@@ -72,9 +75,10 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
     hold.remove();
     change();
     // An iPhone whose keyboard is still going down draws what is fixed to the screen away from its place once the page
-    // scrolls, so the toolbar comes back when the keyboard has gone
+    // scrolls, and its view is whole for a moment before it slides back, so the toolbar comes back once the keyboard
+    // has gone and the view has stood still
     coming = false;
-    if (short()) hide(700);
+    if (short() || adrift()) { leaving = performance.now(); hide(700); }
     if (at) scrollBy({ top: s.getBoundingClientRect().top + at.y * (s.getBoundingClientRect().height / s.offsetHeight) - y, behavior: "instant" });
   };
 
@@ -179,6 +183,7 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
   const LATE = 2500;
   vv?.addEventListener("resize", () => { if (coming || writes() && touch.matches && performance.now() - began < LATE) { coming = true; hide(300); } });
   vv?.addEventListener("scroll", () => { if (coming) hide(300); });
+  for (const type of ["resize", "scroll"]) vv?.addEventListener(type, () => { if (leaving) hide(300); });
   // (quiet: nothing to bring into view, since the point pressed is held where it was)
   const place = (quiet = false) => {
     const writing = writes(), now = performance.now();
@@ -188,7 +193,7 @@ export function makeStage({ frame, sheet, least, can, dock, seen, change }) {
     if (!writing && wrote) coming = false;
     wrote = writing;
     const k = vv?.scale ?? 1, keys = writing && short() && !(old && now - old < STALE), lifted = keys || k > 1.02;
-    if (!coming && (on || !short())) land();
+    if (!coming && !leaving && (on || !(short() || adrift()))) land();
     dock.classList.toggle("is-lifted", keys);
     if (lifted) {
       dock.style.top = "0";

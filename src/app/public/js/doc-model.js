@@ -5,6 +5,7 @@
 // the markup it produces and the node that reads it. Pipeline and rules: docs/design/documents.md.
 
 import { Node, Extension, mergeAttributes, StarterKit, TableKit, TaskList, TaskItem, Placeholder, TextSelection, Plugin, PluginKey, Decoration, DecorationSet } from "./vendor/tiptap-3.35.2.min.js";
+import { goPlace, onTab } from "./doc-places.js";
 
 // Element builder: properties assigned, children appended
 const make = (tag, props = {}, kids = []) => {
@@ -290,12 +291,18 @@ const Blank = Node.create({
       const pos = getPos();
       if (typeof pos === "number") editor.view.dispatch(editor.view.state.tr.setSelection(TextSelection.near(editor.view.state.doc.resolve(pos + 1))));
     });
-    // Enter leaves the box for the text after it
+    // Enter and Tab go on to the next place to write. Backspace in an empty box takes the box out (a key held down to
+    // clear its words stops there)
     input.addEventListener("keydown", (e) => {
-      if (e.key !== "Enter") return;
-      e.preventDefault();
       const pos = getPos();
-      if (typeof pos === "number") editor.chain().focus().setTextSelection(pos + 1).run();
+      if (typeof pos !== "number" || onTab(editor, e, { from: pos, to: pos + 1 })) return;
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (!goPlace(editor, pos + 1)) editor.chain().focus().setTextSelection(pos + 1).run();
+      } else if (["Backspace", "Delete"].includes(e.key) && !input.value) {
+        e.preventDefault();
+        if (!e.repeat) editor.chain().focus().command(({ tr }) => { tr.delete(pos, pos + 1).setSelection(TextSelection.near(tr.doc.resolve(pos))); return true; }).run();
+      }
     });
     requestAnimationFrame(() => { input.setAttribute("aria-label", blankName(input)); grow(); });
     document.fonts?.ready.then(grow);
@@ -334,6 +341,10 @@ const Check = Node.create({
         if (n.type.name === "check" && n.attrs.on !== (here === pos && input.checked)) tr.setNodeMarkup(here, undefined, { on: here === pos && input.checked });
       });
       editor.view.dispatch(tr);
+    });
+    input.addEventListener("keydown", (e) => {
+      const pos = getPos();
+      if (typeof pos === "number") onTab(editor, e, { from: pos, to: pos + 1 });
     });
     requestAnimationFrame(() => {
       const row = input.closest("tr")?.children[0]?.textContent.trim();
@@ -506,6 +517,13 @@ const StepLeads = Extension.create({
   })],
 });
 
+// Where a checklist's line is in the document, from its element
+const itemAt = (view, li) => {
+  const $p = view.state.doc.resolve(view.posAtDOM(li.querySelector(":scope > div"), 0));
+  for (let d = $p.depth; d > 0; d--) if ($p.node(d).type.name === "taskItem") return $p.before(d);
+  return $p.pos;
+};
+
 // Enter moves from a label to its answer and from a one-line answer to the next field; an answer drawn over several
 // lines, and a list in any answer, takes a new line instead. (Backspace and Delete are js/doc-blocks.js)
 const FieldKeys = Extension.create({
@@ -537,6 +555,8 @@ const FieldKeys = Extension.create({
       for (let d = $from.depth; d > 0; d--) {
         if (!["fieldAnswer", "tableCell"].includes($from.node(d).type.name)) continue;
         const all = TextSelection.between(editor.state.doc.resolve($from.start(d)), editor.state.doc.resolve($from.end(d)));
+        // (an empty one has nothing to select, and typing next must not replace the document)
+        if (all.empty && $to.pos === $from.pos) return true;
         if ($to.pos > $from.end(d) || all.from >= $from.pos && all.to <= $to.pos) return false;
         editor.view.dispatch(editor.state.tr.setSelection(all));
         return true;
@@ -551,13 +571,47 @@ const FieldKeys = Extension.create({
       "Mod-Shift-8": () => setList(editor, "bullets"),
       "Mod-Shift-9": () => setList(editor, "checks"),
       Enter: () => {
+        const { $from } = editor.state.selection, note = $from.parent;
+        // From a note's title into the note
+        if (/\bcallout-title\b/.test(note.attrs.class ?? "")) {
+          const box = $from.node(-1), after = $from.after();
+          editor.view.dispatch(editor.state.tr.setMeta("closeHistory$", true));
+          const { tr, schema } = editor.state;
+          if ($from.index(-1) === box.childCount - 1) tr.insert(after, schema.nodes.paragraph.create());
+          editor.view.dispatch(tr.setSelection(TextSelection.near(tr.doc.resolve(after))).scrollIntoView());
+          return true;
+        }
         const at = inField();
         if (!at || at.list || at.field?.attrs.lines > 1) return false;
+        // (a figure's label and number aren't places a document asks for, so they go on to the next words)
+        if (!/^figure/.test($from.parent.type.name) && goPlace(editor, at.end)) return true;
         const to = nextText(at.end, !!at.field);
         if (to !== null) editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, to)).scrollIntoView());
         return true;
       },
     };
+  },
+  // Tab goes from place to place (js/doc-places.js)
+  addProseMirrorPlugins() {
+    return [new Plugin({
+      key: new PluginKey("tabKey"),
+      props: { handleDOMEvents: { keydown: (view, e) => {
+        // On a checklist's own box a key is the box's, not the text's beside it: Space ticks it, Enter and Tab go on
+        // (a blank and a choice's box see to their own)
+        const line = e.target.closest?.("li.task > label")?.parentElement;
+        if (!line) return onTab(this.editor, e);
+        const from = itemAt(view, line), at = { from, to: from + 1 };
+        if (e.key === "Enter") { e.preventDefault(); goPlace(this.editor, at.to); return true; }
+        // (ticked here, since the checklist's own way takes the keyboard from the box into the text)
+        if (e.key === " ") {
+          e.preventDefault();
+          const { checked } = view.state.doc.nodeAt(from).attrs;
+          if (!e.repeat) view.dispatch(view.state.tr.setNodeAttribute(from, "checked", !checked));
+          return true;
+        }
+        return onTab(this.editor, e, at) || !(e.ctrlKey || e.metaKey);
+      } } },
+    })];
   },
 });
 
@@ -580,17 +634,6 @@ const FocusedAnswer = Extension.create({
 });
 
 // The editor's extensions: headings 2-4, links that don't open on click, fixed tables, tasks, placeholders, and the document's own nodes (fields, blanks, signing blocks)
-// A row, column, or table someone adds is there to write in, so its empty cells are drawn and sized like the printed blanks
-export const writable = (editor) => {
-  const { state } = editor, { $from } = state.selection, tr = state.tr;
-  for (let d = $from.depth; d > 0; d--) {
-    if ($from.node(d).type.name !== "table") continue;
-    $from.node(d).descendants((n, pos) => { if (n.type.name === "tableCell" && !n.attrs.class && !n.textContent && n.childCount === 1) tr.setNodeMarkup($from.start(d) + pos, undefined, { ...n.attrs, class: "write" }); return n.type.name !== "tableCell"; });
-    break;
-  }
-  if (tr.docChanged) editor.view.dispatch(tr);
-};
-
 export const extensions = () => [
   StarterKit.configure({ heading: { levels: [2, 3, 4] }, codeBlock: false, link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: null } } }),
   TableKit.configure({ table: { resizable: false, renderWrapper: false, View: null } }),
