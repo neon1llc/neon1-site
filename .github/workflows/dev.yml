@@ -215,6 +215,11 @@ jobs:
           SHARD: ${{ matrix.shard }}/3
         run: node scripts/behavior.cjs .dev-build/site
 
+      - name: Public promises
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/promises.cjs .dev-build/site
+
   # The long flows (cookie settings, contact, a knowledge center form, Neo) by keyboard alone on this build. A report
   journeys:
     needs: dev

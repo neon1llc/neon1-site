@@ -250,6 +250,11 @@ jobs:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
           ONLY: ${{ needs.changes.outputs.only }}
         run: node scripts/behavior.cjs src/app/public
+
+      - name: Public promises
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/promises.cjs src/app/public
       - name: make ink (footer icons on the x-height midline)
         if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/ink-check.cjs') != ''
         env:

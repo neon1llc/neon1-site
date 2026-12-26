@@ -10,6 +10,7 @@ if (meta?.content === "/amplify/v1") initialize();
 function initialize() {
   const choiceKey = "neon1.privacy";          // "off" | "on"; a storage key name. gitleaks:allow
   const seenKey = "neon1.privacy.seen";  // gitleaks:allow
+  const okKey = "neon1.privacy.ok";      // pressed OK or Allow; gitleaks:allow
   const skipKey = "neon1.privacy.skip";  // parts unchecked, comma separated. gitleaks:allow
   const visitorKey = "neon1.visitor";
   const sessionKey = "neon1.visit";
@@ -49,6 +50,10 @@ function initialize() {
   }
 
   let askFirst = false;
+  // In California, or where the region can't be told, recordings and the finer detail wait for a yes
+  let askRecord = false;
+  const mayRecord = () => !askRecord || read(localStorage, okKey) === "1";
+  const detail = new Set(["hover", "rage", "dead", "field", "paste", "copy", "idle", "away"]);
   let active = false;
   let queue = [];
   let timers = [];
@@ -61,9 +66,10 @@ function initialize() {
   if (kept.get("c") === "off" || (kept.get("c") && !read(localStorage, choiceKey))) write(localStorage, choiceKey, kept.get("c"));
   if (kept.get("k")) write(localStorage, skipKey, [...new Set([...skipped(), ...kept.get("k").split(".")])].join(","));
   if (kept.get("s") && !read(localStorage, seenKey)) write(localStorage, seenKey, kept.get("s"));
+  if (kept.get("o") && kept.get("c") !== "off") write(localStorage, okKey, "1");
   function keep() {
     const choice = read(localStorage, choiceKey), seen = read(localStorage, seenKey), skip = [...skipped()];
-    if (choice || seen || skip.length) void send("choice", { choice, skip, seen }, true);
+    if (choice || seen || skip.length) void send("choice", { choice, skip, seen, ok: read(localStorage, okKey) === "1" }, true);
   }
 
   // ---- Notice ----
@@ -73,10 +79,10 @@ function initialize() {
   notice.hidden = true;
   notice.setAttribute("role", "region");
   notice.setAttribute("aria-label", "Monitoring notice");
-  const why = "neon1 reviews activity across its website and related services to protect users, maintain the security and integrity of our systems, and improve your experience.";
+  const why = "neon1 monitors and records activity across its website and related services to protect users, maintain the security and integrity of our systems, and improve your experience.";
 
   // Raise when the notice changes materially, so a closed bar shows again
-  const version = "3";
+  const version = "4";
   const SIX_MONTHS = 182 * 24 * 60 * 60 * 1000;
   // Closed stays closed for six months, stored as the version and when; a settings choice is kept apart and never resets
   const closedLately = () => {
@@ -91,7 +97,7 @@ function initialize() {
     notice.innerHTML =
       '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : '') +
       ' <a href="/knowledge/policies/privacy/">Privacy Policy</a></p>' +
-      (askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : '') +
+      (askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : mayRecord() ? '' : '<button type="button" class="btn" data-allow>OK</button>') +
       '<button type="button" class="amplify-x" data-x aria-label="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     notice.hidden = false;
     document.body.append(notice);
@@ -100,7 +106,7 @@ function initialize() {
     sizes = new ResizeObserver(() => requestAnimationFrame(() => closing || room(notice.offsetHeight)));
     sizes.observe(notice);
     notice.querySelector("[data-x]").addEventListener("click", dismiss);
-    notice.querySelector("[data-allow]")?.addEventListener("click", () => { choose("on"); dismiss(); });
+    notice.querySelector("[data-allow]")?.addEventListener("click", () => { agree(); dismiss(); });
   }
   let sizes, closing = false;
   const room = (height) => document.documentElement.style.setProperty("--amplify-bar", height + "px");
@@ -141,16 +147,21 @@ function initialize() {
   function show() {
     const on = wanted();
     for (const box of boxes) {
-      box.checked = on && has(box.dataset.part);
+      box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord());
       box.disabled = box.dataset.part !== "pages" && !on;
     }
   }
   dialog.addEventListener("change", (event) => {
     const { part } = event.target.dataset;
-    if (part === "pages") choose(event.target.checked ? "on" : "off");
+    if (part === "pages") {
+      // Turning everything on where a yes is needed is that yes
+      if (event.target.checked && askFirst) write(localStorage, okKey, "1");
+      choose(event.target.checked ? "on" : "off");
+    }
     else {
       const skip = skipped();
       event.target.checked ? skip.delete(part) : skip.add(part);
+      if (part === "recording" && event.target.checked) write(localStorage, okKey, "1");
       write(localStorage, skipKey, [...skip].join(",") || null);
       if (part === "return" && !event.target.checked) write(localStorage, visitorKey, null);
       keep();
@@ -196,12 +207,18 @@ function initialize() {
   function choose(value) {
     write(localStorage, choiceKey, value);
     keep();
-    if (value === "off") write(localStorage, visitorKey, null);
+    if (value === "off") { write(localStorage, visitorKey, null); write(localStorage, okKey, null); keep(); }
     wanted() ? start() : stop();
+  }
+  // The notice's button: a yes to everything left checked, recordings included
+  function agree() {
+    write(localStorage, okKey, "1");
+    stop();
+    choose("on");
   }
 
   // ---- Sending ----
-  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("details") && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }) });
+  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("details") && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }), ...(read(localStorage, okKey) === "1" && { recording: "granted" }) });
   const send = (path, body, leaving = false) => fetch("/amplify/v1/" + path, {
     method: "POST", credentials: "same-origin", cache: "no-store", keepalive: leaving,
     headers: { "content-type": "application/json" }, body: JSON.stringify(body),
@@ -238,7 +255,7 @@ function initialize() {
     }
   }
   function emit(type, details = {}) {
-    if (!active) return;
+    if (!active || (detail.has(type) && !mayRecord())) return;
     queue.push({ type, at: Date.now(), path: location.pathname, ...details });
     if (queue.length >= 40) flush();
   }
@@ -414,7 +431,7 @@ function initialize() {
     if (active) return;
     active = true;
     watch();
-    if (has("recording")) void record().catch(() => { /* events still arrive without a recording */ });
+    if (has("recording") && mayRecord()) void record().catch(() => { /* events still arrive without a recording */ });
   }
   function stop() {
     active = false;
@@ -427,13 +444,13 @@ function initialize() {
   }
 
   // A choice made in another tab applies here too
-  addEventListener("storage", (event) => { if (event.key === choiceKey || event.key === skipKey) { stop(); if (wanted()) start(); } });
+  addEventListener("storage", (event) => { if (event.key === choiceKey || event.key === skipKey || event.key === okKey) { stop(); if (wanted()) start(); } });
 
   async function boot() {
     try {
       const response = await fetch("/amplify/v1/visit", { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) return;
-      askFirst = (await response.json()).askFirst === true;
+      ({ askFirst = false, askRecord = false } = await response.json());
     } catch { return; }
     keep();   // each visit puts the cookie's end date off again
     if (wanted()) start();

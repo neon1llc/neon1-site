@@ -210,6 +210,7 @@ budget: ## Fail if the deployed files outside the knowledge center exceed BUDGET
 behavior: ## Check the contact form, case studies, case links, and white rabbit in a real browser
 	@command -v node >/dev/null 2>&1 || { echo "behavior: install Node.js"; exit 1; }
 	node scripts/behavior.cjs $(SITE_DIR)
+	node scripts/promises.cjs $(SITE_DIR)
 
 # Back, Forward, and reload at the exact spot, on an iPhone profile in WebKit and Chromium, both looks; ENGINES, LOOKS, and ONLY narrow it
 history: ## Check that Back, Forward, and reload restore the exact spot for every link, in WebKit and Chromium
