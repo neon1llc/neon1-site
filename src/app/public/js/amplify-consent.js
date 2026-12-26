@@ -35,11 +35,13 @@ function initialize() {
   let typed = false;
   let halt = null;
   const hasTyped = () => typed || read(sessionStorage, typedKey) === "1" || new URLSearchParams(location.search).has("q");
-  const writes = (el) => el?.isContentEditable || el?.tagName === "TEXTAREA" || (el?.tagName === "INPUT" && !/^(button|checkbox|color|file|image|radio|range|reset|submit)$/.test(el.type));
+  const writes = (el) => el?.isContentEditable || el?.tagName === "TEXTAREA" || (el?.tagName === "INPUT" && !/^(button|checkbox|color|image|radio|range|reset|submit)$/.test(el.type));
   // Caught on the window before the page reacts, so nothing that shows the words is recorded
   for (const name of ["beforeinput", "compositionstart", "paste", "drop", "input"]) {
     addEventListener(name, (event) => {
-      if (!writes(event.composedPath()[0])) return;
+      // A chosen, pasted, or dropped file counts too: its name is shown back
+      const files = event.clipboardData?.files?.length || event.dataTransfer?.files?.length;
+      if (!files && !writes(event.composedPath()[0])) return;
       typed = true;
       write(sessionStorage, typedKey, "1");
       halt?.();
