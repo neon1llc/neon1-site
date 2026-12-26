@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Visit figures: a labeled box counts one click, keyboard presses land on their button, rage clicks need one target, time counts only with the page in front, a page that fits reads as fully seen, and a visit ends after 30 idle minutes.
+
 - Until Verify device is open to everyone, its section shows only from #verify-device or on a verified device, and no longer says whether a code was sent.
 
 - Dev deploys refuse a commit that would undo newer work.

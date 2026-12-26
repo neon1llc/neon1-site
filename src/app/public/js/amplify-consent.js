@@ -452,13 +452,29 @@ function initialize() {
     if (queue.length >= 40) flush();
   }
 
+  // After half an hour with nothing moving, what follows is a new visit
+  const VISIT_IDLE = 30 * 60;
+  function anew() {
+    flush();
+    write(sessionStorage, sessionKey, null);
+    write(sessionStorage, seqKey, null);
+    stop();
+    start();
+  }
+
   // ---- What's watched ----
   function watch() {
     const listen = (target, name, fn, options) => {
       target.addEventListener(name, fn, options);
       stops.push(() => target.removeEventListener(name, fn, options));
     };
-    let shownAt = Date.now();
+    // Time counts only while the page is in front: visible and focused
+    let frontAt = document.visibilityState === "visible" && document.hasFocus() ? Date.now() : 0;
+    let front = 0;
+    const settle = () => { if (frontAt) front += Date.now() - frontAt; frontAt = 0; };
+    const resume = () => { if (!frontAt && document.visibilityState === "visible") frontAt = Date.now(); };
+    listen(window, "blur", settle);
+    listen(window, "focus", resume);
     let depth = 0;
     let mark = 0;
     emit("view", { ...(!hasTyped() && { title: short(document.title, 160) }) });
@@ -474,13 +490,23 @@ function initialize() {
       : target.getAttribute?.("aria-label") || (target.matches?.("a, button, summary, label, [role]") ? target.textContent : target.tagName?.toLowerCase()));
     const controls = "a, button, summary, [role=button], [role=tab], input[type=submit], label";
     const unwatched = (target) => target.closest?.("[data-amplify-ui], " + hidden);
+    // A press on a label arrives a second time from its box; it counts once
+    let forwarded = null;
     listen(document, "click", (event) => {
+      if (event.target === forwarded) { forwarded = null; return; }
+      const box = event.target.closest?.("label")?.control;
+      forwarded = box && box !== event.target ? box : null;
       const target = event.target.closest?.(controls) || event.target;
       if (unwatched(target)) return;
       let href = target.getAttribute?.("href") || undefined;
       if (href) href = short(href.split(hasTyped() ? /[?#]/ : "?")[0], 300);
-      emit("click", { label: nameOf(target), href, x: Math.round(event.pageX), y: Math.round(event.pageY) });
-      frustration(event);
+      // A keyboard press has no position, so it lands in the middle of what was pressed
+      const keyed = event.detail === 0;
+      const rect = keyed && target.getBoundingClientRect();
+      const at = keyed ? { x: Math.round(rect.left + rect.width / 2 + scrollX), y: Math.round(rect.top + rect.height / 2 + scrollY) }
+        : { x: Math.round(event.pageX), y: Math.round(event.pageY) };
+      emit("click", { label: nameOf(target), href, ...at });
+      if (!keyed) frustration(event);
     }, true);
 
     // Three quick clicks in one spot, or a click on what looks pressable and changes nothing
@@ -488,8 +514,9 @@ function initialize() {
     function frustration(event) {
       const at = { x: Math.round(event.pageX), y: Math.round(event.pageY) };
       const now = Date.now();
-      burst = burst.filter((one) => now - one.now < 1000 && Math.hypot(one.x - at.x, one.y - at.y) < 40);
-      burst.push({ ...at, now });
+      const pressed = event.target.closest?.(controls) || event.target;
+      burst = burst.filter((one) => one.pressed === pressed && now - one.now < 1000 && Math.hypot(one.x - at.x, one.y - at.y) < 40);
+      burst.push({ ...at, now, pressed });
       if (burst.length === 3) emit("rage", at);
       const target = event.target;
       if (burst.length > 1 || !target.closest || target.closest(controls + ", input, textarea, select, video, audio, [contenteditable], [data-amplify-ui], " + hidden)) return;
@@ -538,6 +565,7 @@ function initialize() {
     const moved = () => {
       const quiet = Math.round((Date.now() - movedAt) / 1000);
       movedAt = Date.now();
+      if (quiet >= VISIT_IDLE) return anew();
       if (quiet >= 30 && document.visibilityState === "visible") emit("idle", { seconds: quiet });
     };
     for (const name of ["pointermove", "pointerdown", "keydown", "scroll"]) listen(window, name, moved, { passive: true, capture: true });
@@ -549,12 +577,18 @@ function initialize() {
     let leftAt = 0;
     listen(document, "visibilitychange", () => {
       if (document.visibilityState === "visible") {
-        shownAt = movedAt = Date.now();
-        if (leftAt) emit("away", { seconds: Math.round((shownAt - leftAt) / 1000) });
+        if (Date.now() - movedAt >= VISIT_IDLE * 1000) return anew();
+        movedAt = Date.now();
+        resume();
+        if (leftAt) emit("away", { seconds: Math.round((movedAt - leftAt) / 1000) });
         return;
       }
       leftAt = Date.now();
-      emit("leave", { seconds: Math.round((Date.now() - shownAt) / 1000), depth });
+      settle();
+      // A page that fits on screen has been seen in full
+      const fits = document.documentElement.scrollHeight <= innerHeight;
+      emit("leave", { seconds: Math.round(front / 1000), depth: fits ? 100 : depth });
+      front = 0;
       flush(true);
     });
     listen(window, "pagehide", () => flush(true));
