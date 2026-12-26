@@ -1,0 +1,60 @@
+/* css/amplify-consent.css - The monitoring notice and its privacy setting. */
+
+.amplify-banner, .amplify-settings {
+  --consent-bg: light-dark(var(--paper, #fff), #17110f);
+  --consent-accent: light-dark(var(--brand), #6cffa8);
+  --consent-on: light-dark(var(--paper, #fff), #0f0a0d);
+  color: light-dark(var(--ink), var(--m-ink));
+  background: var(--consent-bg);
+  border: 1px solid light-dark(rgb(var(--brand-rgb) / .3), rgb(108 255 168 / .4));
+  border-radius: var(--r-md);
+  box-shadow: var(--lift-deep);
+  font-size: var(--fs-ui);
+  line-height: 1.5;
+}
+/* The dark side of Harbor, Ember, Dusk, and Ink: the panel takes the theme's own accent and ground, not Matrix's green */
+:root[data-rule] :is(.amplify-banner, .amplify-settings) {
+  --consent-bg: light-dark(var(--paper, #fff), var(--surface));
+  --consent-accent: light-dark(var(--brand), var(--accent));
+  --consent-on: light-dark(var(--paper, #fff), var(--accent-ink));
+  color: var(--ink);
+  border-color: light-dark(rgb(var(--brand-rgb) / .3), rgb(var(--accent-rgb) / .4));
+}
+/* A bar along the bottom with its own close; where nothing is asked, the first scroll fades it away slowly */
+.amplify-banner {
+  position: fixed;
+  z-index: 9990;
+  inset: auto 0 0 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) max(var(--sp-4), env(safe-area-inset-right)) calc(var(--sp-2) + env(safe-area-inset-bottom)) max(var(--sp-4), env(safe-area-inset-left));
+  border-width: 1px 0 0;
+  border-radius: 0;
+  transition: opacity 4s ease;
+}
+.amplify-banner[hidden] { display: none; }
+.amplify-banner.is-fading { opacity: 0; }
+.amplify-banner p { flex: 1 1 auto; margin: 0; }
+.amplify-banner a, .amplify-settings a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+.amplify-banner .btn { min-height: 44px; border: 1px solid var(--consent-accent); background: var(--consent-accent); color: var(--consent-on); font: inherit; font-weight: 600; cursor: pointer; }
+.amplify-x { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+/* Neo's open window takes the foot of a phone: the bar steps aside while it is open */
+body:has(.n1chat-launch[aria-expanded="true"]) .amplify-banner { display: none; }
+.amplify-settings p { margin: 0 0 var(--sp-3); }
+.amplify-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.amplify-buttons .btn { justify-content: center; min-height: 44px; flex: 1 1 7rem; padding: 0 var(--sp-4); border: 1px solid var(--consent-accent); background: transparent; color: var(--consent-accent); box-shadow: none; font: inherit; font-weight: 600; cursor: pointer; }
+.amplify-settings { width: min(26rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: var(--sp-5); overflow: auto; }
+.amplify-settings::backdrop { background: rgb(0 0 0 / .55); }
+.amplify-settings h2 { margin: 0 0 var(--sp-2); color: inherit; font-size: var(--fs-xl); }
+.amplify-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 44px; margin-bottom: var(--sp-3); font-weight: 600; }
+.amplify-switch input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--consent-accent); }
+.amplify-note { font-size: var(--fs-sm); }
+.amplify-banner :focus-visible, .amplify-settings :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.amplify-status:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .amplify-banner { transition: none; } }
+:root[data-motion="off"] .amplify-banner { transition: none; }
+
+/* The footer's way in, where there's no settings panel: reads as the links beside it */
+.amplify-manage { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.amplify-manage:hover, .amplify-manage:focus-visible { color: var(--glow); }

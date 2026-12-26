@@ -2,6 +2,11 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0.
 
+## v0.90.0
+
+### Added
+- For security, neon1 now monitors its public pages: device, connection, approximate location, pages, actions, and session recordings, with what you type masked. A notice says so, and **cookies: manage** at the foot of a page turns it off. In the EU, the EEA, the UK, and Switzerland it stays off unless you allow it, and a Global Privacy Control signal keeps it off.
+
 ## v0.89.1
 
 ### Fixed
