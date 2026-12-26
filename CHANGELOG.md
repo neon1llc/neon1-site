@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- With Return visits unchecked, a visit says so, and it is never linked to another.
+
 - Monitoring notes hovers, repeated and unanswered clicks, idle and away time, pasting, and which form fields were used, never what was typed in them.
 
 [Every change in this release](https://github.com/neon1llc/neon1-site/blob/v0.90.0/docs/releases/v0.90.0.md).
