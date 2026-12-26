@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- A Knowledge Center search no longer reaches server logs through the files its page loads first.
+
 - The monitoring notice says neon1 monitors and records activity. In California, and where the region can't be told, session recordings and the finer detail of activity stay off until OK is pressed.
 
 - With Return visits unchecked, a visit says so, and it is never linked to another.

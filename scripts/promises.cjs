@@ -94,6 +94,18 @@ const checks = {
     const visits = sent.filter((s) => s.path === "visit");
     expect(visits.length && visits.every((s) => s.body.linked === false && !s.body.device?.visitor), "a visit could be linked");
   },
+  // The delivery network logs the page a request came from, so a search must not travel in it
+  "searches-stay-out-of-logs": async (browser) => {
+    if (!fs.existsSync(path.join(SITE, "knowledge", "index.html"))) return console.log("   (no Knowledge Center in this build)");
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const context = await browser.newContext();
+    const referrers = [];
+    context.on("request", (request) => referrers.push(request.headers().referer || ""));
+    const page = await context.newPage();
+    await page.goto(`${origin}/knowledge/?q=${TYPED}`, { waitUntil: "load" });
+    await page.waitForTimeout(800);
+    expect(referrers.some(Boolean) && !referrers.join(" ").includes(TYPED), "a search went out in a referrer");
+  },
   "off-means-nothing-sent": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, { "neon1.privacy": "off" });
     await page.mouse.wheel(0, 600);
