@@ -116,14 +116,6 @@
       "exactness": "@fontsource-variable/figtree 5.3.0 from npm (latin, wght, normal and italic)",
       "license": "SIL OFL 1.1",
       "license_file": "fonts/OFL-Figtree.txt"
-    },
-    "rrweb": {
-      "title": "rrweb record 2.4.2",
-      "author": "rrweb contributors",
-      "source_url": "https://github.com/rrweb-io/rrweb",
-      "exactness": "dist/record.js of @rrweb/record 2.4.2 from npm, minified",
-      "license": "MIT",
-      "license_file": "js/vendor/rrweb-LICENSE.md"
     }
   },
   "assets": {
@@ -321,17 +313,6 @@
       "consumers": [
         "index.html"
       ]
-    },
-    "rrweb-record": {
-      "title": "rrweb session recorder",
-      "origin": "third-party",
-      "sources": [
-        "rrweb"
-      ],
-      "made": "dist/record.js of @rrweb/record 2.4.2 from npm, minified with esbuild.",
-      "consumers": [
-        "js/amplify-consent.js"
-      ]
     }
   },
   "files": {
@@ -382,14 +363,6 @@
     "js/motion-LICENSE.md": {
       "asset": "motion",
       "sha256": "1bf0dc3f7727723e5a032ed12164a47cf92c05204cb1a3485f123c24e2833ed1"
-    },
-    "js/vendor/rrweb-LICENSE.md": {
-      "asset": "rrweb-record",
-      "sha256": "ceea575f03732fdf3e98780f2a9e4465663e049ab01ccdb24f7a476c7132d3be"
-    },
-    "js/vendor/rrweb-record-2.4.2.min.js": {
-      "asset": "rrweb-record",
-      "sha256": "02b76d4954cde3f873638f5c07a33ad0db86331e7a14969eda6e167062595e25"
     },
     "js/vendor/three-0.187.0.rabbit.min.js": {
       "asset": "three-bundle",

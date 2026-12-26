@@ -80,7 +80,6 @@ export function page(frame, { title, description, path, main, kind, ld, current,
   <link rel="stylesheet" href="/css/frame.css" />
 ${styles.map((s) => `  <link rel="stylesheet" href="${s}" />`).join("\n")}
   <link rel="stylesheet" href="/css/sentinel.css" />
-  <link rel="stylesheet" href="/css/amplify-consent.css" />
 </head>
 <body class="kc">
   <a class="skip" href="#main">skip to content</a>
@@ -114,7 +113,6 @@ ${keepBrandCase(main)}
   <script type="module" src="/js/frame.js"></script>
   <script type="module" src="/js/neo.js"></script>
   <script type="module" src="/js/scroll-memory.js"></script>
-  <script type="module" src="/js/amplify-consent.js"></script>
 ${scripts.map((s) => `  <script type="module" src="${s}"></script>`).join("\n")}
 </body>
 </html>

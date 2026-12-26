@@ -379,12 +379,6 @@ jobs:
             if grep -q "not live yet" "$RUNNER_TEMP/pdfs.txt"; then echo "::error::a PDF isn't live yet; run deploy again with force_full"; exit 1; fi
           fi
 
-      # Visitor monitoring: the pages name the collector, so the notice and setting appear. The repository
-      # variable VISIT_COUNTING switches it; anything but "on" ships the pages without it
-      - name: Visitor monitoring
-        if: vars.VISIT_COUNTING == 'on'
-        run: python3 scripts/dev_build.py measurement src/app/public
-
       - run: make deploy
 
       # Releases switch whole and get new cache keys; a purge only on request
