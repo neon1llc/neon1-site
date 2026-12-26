@@ -114,12 +114,14 @@ export function createFoliage({ rnd, uniforms, shaderMat, far, touch }) {
     for (let k = 0; k < clumps; k++) {
       onBall(); const f = 0.15 + 0.85 * Math.sqrt(rnd());
       const kx = cx + dir.x * rx * f, ky = cy + dir.y * ry * f, kz = cz + dir.z * rx * f;
-      const out = f * (0.75 + 0.25 * Math.max(0, dir.y + 0.3)), r = Math.min(rx, ry) * (0.26 + rnd() * 0.16);
+      const out = f * (0.75 + 0.25 * Math.max(0, dir.y + 0.3)), r = Math.min(rx, ry) * (0.26 + rnd() * 0.16) * (look.loose || 1);
       const tint = pick(look.leaf), bloom = look.bloom && rnd() < 0.8 ? pick(look.bloom) : null, shade = 0.8 + rnd() * 0.35;
       for (let i = 0; i < each; i++) {
         onBall(); const g = 0.3 + 0.7 * Math.sqrt(rnd());
         const px = kx + dir.x * r * g, py = ky + dir.y * r * g * 0.8, pz = kz + dir.z * r * g;
-        normal.set((px - cx) / rx, (py - cy) / ry + 0.25, (pz - cz) / rx).normalize().multiplyScalar(0.6).addScaledVector(dir, 0.4).normalize();
+        // Lit as part of the whole crown where there is one, so it reads as one mass rather than a heap of balls
+        const [ox, oy, oz, ax, ay] = look.crown || [cx, cy, cz, rx, ry];
+        normal.set((px - ox) / ax, (py - oy) / ay + 0.25, (pz - oz) / ax).normalize().multiplyScalar(0.7).addScaledVector(dir, 0.3).normalize();
         sprig(px, py, pz, size * (0.75 + rnd() * 0.5), normal, look.cell, rgb(look.autumn && rnd() < 0.2 ? pick(look.leaf) : tint, shade * (0.85 + rnd() * 0.3), look.autumn ? -1 : 1), bloom ? rgb(bloom, shade) : NONE,
           Math.min(1, out * (0.55 + 0.45 * g)), move, look.upright);
       }
@@ -137,6 +139,7 @@ export function createFoliage({ rnd, uniforms, shaderMat, far, touch }) {
     const look = { cell: rnd() < 0.5 ? SERRATED : OVAL, leaf: hue, autumn: true }, thin = touch ? 0.75 : 1;
     limb(x, y, z, tx, fork, tz, h * 0.032, h * 0.022);
     limb(x, y, z, x, y + h * 0.05, z, h * 0.048, h * 0.03);   // the flare at the foot
+    look.crown = [tx, y + h * 0.63, tz, w * 0.52, h * 0.34]; look.loose = 1.45;
     const limbs = distant ? 5 : 6 + Math.floor(rnd() * 3), turn = rnd() * 6.283;
     for (let i = 0; i <= limbs; i++) {
       // The last one is the leader, carrying on upward; the others spread, each at its own height and reach
@@ -149,13 +152,15 @@ export function createFoliage({ rnd, uniforms, shaderMat, far, touch }) {
         const bx = mx + (ex - mx) * t + (b ? j(w * 0.3) : 0), by = my + (ey - my) * t + (b ? j(h * 0.16) : 0), bz = mz + (ez - mz) * t + (b ? j(w * 0.3) : 0);
         if (b && !distant) limb(mx, my, mz, bx, by, bz, h * 0.004, h * 0.0012);
         const rx = w * (0.16 + rnd() * 0.11);
-        if (distant) mass(bx, by, bz, rx * 1.25, rx, 3, Math.round(12 * thin), w * 0.14, look, 0.8);
+        if (distant) mass(bx, by, bz, rx * 1.2, rx, 7, Math.round(7 * thin), w * 0.082 / Math.sqrt(thin), look, 0.8);
         else {
           mass(bx, by, bz, rx, rx * (0.65 + rnd() * 0.3), 16, Math.round(9 * thin), w * 0.047 / Math.sqrt(thin), look, 1.0);
           mass(bx, by, bz, rx * 1.35, rx, 9, Math.round(3 * thin), w * 0.045, { ...look, cell: SPARSE }, 1.3);   // the ragged edge
         }
       }
     }
+    // Loose sprays between the boughs, so the crown closes up with sky still showing through it
+    mass(tx, y + h * 0.63, tz, w * 0.47, h * 0.3, Math.round((distant ? 46 : 80) * thin), Math.round((distant ? 5 : 4) * thin), w * (distant ? 0.075 : 0.042) / Math.sqrt(thin), { ...look, loose: 0.8 }, distant ? 0.8 : 1.1);
     shadows.push([x, z, w * 0.5, 0.55, h * 0.45]);
   }
 
