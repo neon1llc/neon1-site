@@ -7,6 +7,11 @@
 //       <button class="n1-settings-btn" data-n1-settings-open aria-label="settings">…gear…</button>      (gearSvg())
 // Any element with data-n1-settings-open opens it. The cookie row's button fires "n1:settings-cookies" on the document;
 // the product listens and opens its own consent choices.
+//
+// The panel's pieces are shared: a product's other dialogs take them with installPanelStyles() and these classes, so they look
+// and behave as Settings does. panelHead() is the title line with its X. In .n1-settings-body each group after the first sits
+// under a rule; a <legend> is its label. .n1-rows holds rows one 44px pitch apart (.n1-use is a switch row), .n1-field a
+// labelled input, .n1-input the input, .n1-line an input with its button, and .n1-links a row of links with .sep between them.
 // Prior art: the native <dialog> modal pattern (focus held inside, Escape, inert page) as in Radix Dialog; GitHub's appearance
 // panel (a swatch per theme); Linear's single preferences surface. The title carries an edge-to-edge rule, targets are 44px
 // and inputs 16px so a phone never zooms.
@@ -32,10 +37,34 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 .n1-settings-head h2 { margin: 0; padding-top: var(--sp-0, .125rem); font-size: var(--fs-md, .9375rem); line-height: var(--lh-md); font-weight: 650; color: var(--text, inherit); }
 .n1-settings-x { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-pill, 999px); background: transparent; color: var(--text, inherit); cursor: pointer; }
 .n1-settings-x:hover { background: var(--accent-soft, rgb(0 0 0 / .06)); color: var(--accent, inherit); }
-.n1-settings-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: var(--pad-card, 1rem); display: grid; gap: var(--sp-5, 1.5rem); }
+.n1-settings-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: var(--pad-card, 1rem); display: grid; align-content: start; gap: var(--sp-5, 1.5rem); }
+.n1-settings-body > :not(:first-child) { border-top: 1px solid var(--line, rgb(0 0 0 / .14)); padding-top: var(--sp-5, 1.5rem); }
+.n1-settings-body > [hidden] { display: none; }
+/* A short screen cuts a panel off: a shade at the cut shows there is more, and goes once the end is reached (Lea Verou's scrolling shadows) */
+.n1-settings-body { background: linear-gradient(transparent, var(--panel, #fff) 70%) bottom / 100% 3rem no-repeat local, radial-gradient(farthest-side at 50% 100%, light-dark(rgb(0 0 0 / .22), rgb(255 255 255 / .16)), transparent) bottom / 100% .75rem no-repeat scroll; }
 .n1-settings fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
-.n1-settings legend { float: left; width: 100%; padding: 0; margin: 0 0 var(--sp-2, .5rem); font-size: var(--fs-xs, .75rem); line-height: var(--lh-xs); font-weight: 600; color: var(--muted, inherit); letter-spacing: .02em; }
+.n1-settings legend { float: left; width: 100%; padding: 0; margin: 0 0 var(--sp-4, 1rem); font-size: var(--fs-xs, .75rem); line-height: var(--lh-xs); font-weight: 600; color: var(--muted, inherit); letter-spacing: .02em; }
 .n1-settings legend + * { clear: both; }
+/* Rows and the slider bring their own room above, so their label adds none; what the last row adds below is taken back */
+.n1-settings legend:has(+ .n1-rows, + .n1-range) { margin-bottom: 0; }
+.n1-rows { margin: 0 0 calc(-1 * var(--sp-3, .75rem)); padding: 0; list-style: none; }
+.n1-rows > * { display: flex; align-items: center; min-height: 44px; }
+.n1-settings .n1-rows > .n1-use { padding: 0; border: 0; }
+.n1-field { display: grid; gap: var(--sp-1, .25rem); font-size: var(--fs-xs, .75rem); color: var(--muted, inherit); }
+.n1-input { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 0 var(--sp-3, .75rem); border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-md, 8px); background: transparent; color: var(--text, inherit); font: inherit; font-size: max(1rem, 16px); }   /* 16px keeps a phone from zooming in */
+.n1-input[aria-invalid="true"] { border-color: var(--err, #c4251c); }
+.n1-line { display: flex; align-items: flex-end; gap: var(--sp-2, .5rem); }
+.n1-line > :first-child { flex: 1 1 auto; }
+.n1-line > .n1-btn { flex: none; }
+/* A row of links: lowercase, a backslash between, the footer's face and spacing */
+.n1-links { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; margin: 0; font: var(--fs-xs, .75rem) var(--mono, ui-monospace, monospace); color: var(--muted, inherit); }
+.n1-links .sep { margin: 0 .2em; }
+.n1-links :is(a, button) { margin: -14px 0; padding: 14px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+.n1-links button { color: var(--accent, inherit); }
+.n1-links :is(a, button):hover { color: var(--accent, inherit); text-decoration-color: currentColor; }
+.n1-settings :is(.n1-input, .n1-btn, .n1-links a, .n1-links button, .n1-settings-x):focus-visible { outline: 2px solid var(--focus, var(--accent, currentColor)); outline-offset: 2px; }
+.n1-input[aria-invalid="true"]:focus-visible { outline-color: var(--err, #c4251c) !important; }
+@media (max-width: 599px) { .n1-links { column-gap: var(--sp-1, .25rem); } }
 .n1-settings input[type=radio], .n1-settings input[type=checkbox] { position: absolute; top: 0; left: 0; opacity: 0; width: 1px; height: 1px; margin: 0; }
 .n1-sw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2, .5rem); }
 .n1-sw { position: relative; display: grid; gap: var(--sp-2, .5rem); justify-items: stretch; padding: var(--sp-2, .5rem); border: 1px solid var(--line, rgb(0 0 0 / .14)); border-radius: var(--r-md, 8px); cursor: pointer; font-size: var(--fs-sm, .8125rem); line-height: var(--lh-xs); color: var(--text, inherit); }
@@ -79,7 +108,8 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 .n1-row > span { font-size: var(--fs-ui, .875rem); }
 .n1-btn { min-height: 44px; padding: 0 var(--sp-4, 1rem); border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-md, 8px); background: transparent; color: var(--accent, inherit); font: 600 var(--fs-sm, .8125rem) / var(--lh-xs) var(--sans, system-ui, sans-serif); cursor: pointer; }
 .n1-btn:hover { background: var(--accent-soft, rgb(0 0 0 / .06)); border-color: var(--accent, currentColor); }
-.n1-use { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3, .75rem); min-height: 45px; padding-top: var(--sp-3, .75rem); border-top: 1px solid var(--line, rgb(0 0 0 / .14)); cursor: pointer; }
+.n1-use:has(:disabled) { opacity: .5; cursor: default; }
+.n1-use { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3, .75rem); min-height: 45px; padding-top: var(--sp-3, .75rem); border-top: 1px solid var(--line, rgb(0 0 0 / .14)); cursor: pointer; }
 .n1-use .n1-tr { position: relative; flex: none; width: 44px; height: 26px; border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-pill, 99px); background: transparent; }
 .n1-use .n1-tr::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted, #666); transition: translate var(--t-base, .15s) var(--ease, ease); }
 .n1-use input:checked + .n1-tr { border-color: var(--accent, #000); background: var(--accent-soft, rgb(0 0 0 / .08)); }
@@ -94,7 +124,9 @@ const T = {
   controls: "controls", content: "content", motion: "motion", full: "full", reduced: "reduced", cookies: "cookies", manage: "manage",
 };
 let sheet = null;
-const install = () => {
+/* The title line of a panel: the title, and the X that closes it */
+export const panelHead = (id, title, close) => `<div class="n1-settings-head"><h2 id="${id}">${title}</h2><button type="button" class="n1-settings-x" aria-label="${close}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+export const installPanelStyles = () => {
   if (sheet) return;
   try { sheet = new CSSStyleSheet(); sheet.replaceSync(CSS); document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]; }
   catch { const s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s); sheet = s; }
@@ -107,7 +139,7 @@ let uid = 0;
 export class N1Settings extends HTMLElement {
   connectedCallback() {
     if (this.dialog) return;
-    install();
+    installPanelStyles();
     this.lc = this.hasAttribute("lowercase");
     this.product = this.getAttribute("product") || "site";
     this.label = this.getAttribute("label") || LABELS[this.product] || this.product;
@@ -151,7 +183,7 @@ export class N1Settings extends HTMLElement {
     const slider = (key, label, steps, min, max, step) => `<fieldset><legend>${t(label)}<span class="n1-scale-val" data-n1-val="${key}"></span></legend><div class="n1-range"><input type="range" name="${id}-${key}" min="${min}" max="${max}" step="${step}" aria-label="${t(label)}"><div class="n1-ticks" aria-hidden="true">${steps.map((v, i) => `<i${v % 50 === 0 ? ' class="long"' : ""} data-pos="${(i / (steps.length - 1) * 100).toFixed(4)}"></i>`).join("")}</div></div></fieldset>`;
     const seg = (name, items) => `<div class="n1-seg">${items.map(([v, l]) => `<label><input type="radio" name="${id}-${name}" value="${v}"><span>${l}</span></label>`).join("")}</div>`;
     this.dialog.innerHTML = `
-      <div class="n1-settings-head"><h2 id="${id}-t">${this.title()}</h2><button type="button" class="n1-settings-x" aria-label="${t("close")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      ${panelHead(`${id}-t`, this.title(), t("close"))}
       <div class="n1-settings-body">
         <fieldset><legend>${t("theme")}</legend><div class="n1-sw-grid">${sw}</div></fieldset>
         <fieldset><legend>${t("mode")}</legend>${seg("mode", [["light", t("light")], ["dark", t("dark")], ["system", t("system")]])}</fieldset>

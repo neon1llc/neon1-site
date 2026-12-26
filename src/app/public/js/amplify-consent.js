@@ -141,13 +141,13 @@ function initialize() {
   dialog.tabIndex = -1;
   dialog.setAttribute("aria-labelledby", "amplify-settings-title");
   const row = (part, label) => '<label class="n1-use amplify-switch"><span>' + label + '</span><input type="checkbox" role="switch" data-part="' + part + '"><span class="n1-tr" aria-hidden="true"></span></label>';
+  // The title line comes from the shared module when the panel first opens
   dialog.innerHTML =
-    '<div class="n1-settings-head"><h2 id="amplify-settings-title">privacy</h2><button type="button" class="n1-settings-x" aria-label="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     '<div class="n1-settings-body">' +
-    '<fieldset><legend>always on</legend><ul class="amplify-always"><li>security logs</li><li>settings you save here</li></ul></fieldset>' +
-    '<fieldset class="amplify-group"><legend>your choices</legend><div class="amplify-switches">' + parts.map(([part, label]) => row(part, label)).join("") + '</div></fieldset>' +
-    '<fieldset class="amplify-group amplify-device" hidden><legend>verify device</legend><div></div><p class="helper warn amplify-note" role="status"></p></fieldset>' +
-    '<p class="link-row amplify-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
+    '<fieldset><legend>always on</legend><ul class="n1-rows"><li>security logs</li><li>settings you save here</li></ul></fieldset>' +
+    '<fieldset><legend>your choices</legend><div class="n1-rows">' + parts.map(([part, label]) => row(part, label)).join("") + '</div></fieldset>' +
+    '<fieldset class="amplify-device" hidden><legend>verify device</legend><div></div><p class="helper warn amplify-note" role="status"></p></fieldset>' +
+    '<p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
     '</div>';
   document.body.append(dialog);
   const boxes = [...dialog.querySelectorAll("[data-part]")];
@@ -155,8 +155,8 @@ function initialize() {
   const deviceBox = dialog.querySelector(".amplify-device");
   const panel = deviceBox.querySelector("div");
   const status = deviceBox.querySelector("[role=status]");
-  const field = (name, label, attributes) => '<input name="' + name + '" aria-label="' + label + '" placeholder="' + label + '" required ' + attributes + '>';
-  const labelled = (name, label, attributes) => '<label class="amplify-field"><span>' + label + '</span><input name="' + name + '" required ' + attributes + '></label>';
+  const field = (name, label, attributes) => '<input class="n1-input" name="' + name + '" aria-label="' + label + '" placeholder="' + label + '" required ' + attributes + '>';
+  const labelled = (name, label, attributes) => '<label class="n1-field"><span>' + label + '</span><input class="n1-input" name="' + name + '" required ' + attributes + '></label>';
   const action = (label) => '<button class="n1-btn">' + label + '</button>';
   const call = async (path, method, body) => {
     const response = await fetch("/amplify/v1/" + path, { method, credentials: "same-origin", cache: "no-store", ...(body && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
@@ -183,7 +183,7 @@ function initialize() {
   function step(html, submit, wrong) {
     deviceBox.append(status);   // out of the form that is about to be replaced
     panel.innerHTML = "<form novalidate>" + html + "</form>";
-    deviceBox.querySelector(":scope > .amplify-links")?.remove();
+    deviceBox.querySelector(":scope > .n1-links")?.remove();
     status.textContent = "";
     panel.firstChild.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -199,7 +199,7 @@ function initialize() {
     askCode(email, again);
     panel.querySelector("[name=code]").focus();
   };
-  const askEmail = () => step('<div class="amplify-line">' + field("email", "email", 'type="email" autocomplete="email"') + action("send code") + '</div>',
+  const askEmail = () => step('<div class="n1-line">' + field("email", "email", 'type="email" autocomplete="email"') + action("send code") + '</div>',
     ({ email }) => sendCode(email.trim()), "Check that email address.");
   // The code first, since it's what the person came to enter, with what went wrong right under it; the name is already filled
   function askCode(email, again) {
@@ -213,7 +213,7 @@ function initialize() {
     panel.querySelector(".amplify-sent").textContent = (again ? "new code sent to " : "code sent to ") + email;
     // Under the message, so what went wrong stays next to the fields
     panel.querySelector("[name=code]").closest("label").after(status);
-    deviceBox.insertAdjacentHTML("beforeend", '<p class="link-row amplify-links"><button type="button" data-resend>send a new code</button><span class="sep" aria-hidden="true">\\</span><button type="button" data-change>change email</button></p>');
+    deviceBox.insertAdjacentHTML("beforeend", '<p class="n1-links"><button type="button" data-resend>send a new code</button><span class="sep" aria-hidden="true">\\</span><button type="button" data-change>change email</button></p>');
     deviceBox.querySelector("[data-resend]").addEventListener("click", () => void attempt(() => sendCode(email, true), "Try again later."));
     deviceBox.querySelector("[data-change]").addEventListener("click", () => { askEmail(); panel.querySelector("input").focus(); });
   }
@@ -288,8 +288,7 @@ function initialize() {
   addEventListener("popstate", () => { if (dialog.open && entry && !history.state?.amp) { entry = false; dialog.close(); } });
   dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
   dialog.addEventListener("keydown", (event) => { if (event.key === "Escape") event.stopPropagation(); });
-  dialog.querySelector(".n1-settings-x").addEventListener("click", close);
-  dialog.addEventListener("click", (event) => { if (event.target === dialog) close(); });
+  dialog.addEventListener("click", (event) => { if (event.target === dialog || event.target.closest(".n1-settings-x")) close(); });
   // With a phone's keyboard up, the panel stays inside what is left of the screen and the field in use stays in view
   const fit = () => {
     const view = window.visualViewport;
@@ -328,7 +327,9 @@ function initialize() {
     const settings = document.querySelector("n1-settings");
     const over = settings?.dialog?.open;
     // The settings panel's own module carries the look both share
-    await import("/shared/ui/settings.js").catch(() => {});
+    const shared = await import("/shared/ui/settings.js").catch(() => null);
+    shared?.installPanelStyles();
+    if (shared && !dialog.querySelector(".n1-settings-head")) dialog.insertAdjacentHTML("afterbegin", shared.panelHead("amplify-settings-title", "privacy", "close"));
     if (dialog.open) return;
     from = over ? document.querySelector("[data-n1-settings-open]") : document.activeElement;
     // Its Back step runs after it has closed, so this panel's entry goes in once that has happened

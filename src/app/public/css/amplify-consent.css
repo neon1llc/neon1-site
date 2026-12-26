@@ -66,46 +66,17 @@ body:has(.n1chat-launch[aria-expanded="true"], header.menu-open) .amplify-banner
 .amplify-buttons .btn { justify-content: center; min-height: 44px; flex: 1 1 7rem; padding: 0 var(--sp-4); border: 1px solid var(--consent-accent); background: transparent; color: var(--consent-accent); box-shadow: none; font: inherit; font-weight: 600; cursor: pointer; }
 .amplify-banner :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
-/* ---- The privacy panel: the settings panel's frame, title line, X, labels, switches, and buttons (shared/ui/settings.js).
-   Only what is its own is here. Two classes, since that stylesheet is adopted after this one ---- */
+/* ---- The privacy panel is built from the settings panel's shared pieces (shared/ui/settings.js). Only what is its own is here ---- */
 html.amplify-open { overflow: hidden; }
 .n1-settings.amplify-settings.amplify-lifted { margin-bottom: calc(var(--amplify-kb) + var(--sp-2)); max-height: calc(var(--amplify-view) - var(--sp-4)); }
-.n1-settings .amplify-group { border-top: 1px solid var(--line); padding-top: var(--sp-5); }
-/* One row pitch, 44px, and one gap under a group's label: a row brings its 12px with it, so the label over rows adds none.
-   What the last row adds below is taken back, so every rule has the same room above it */
-.n1-settings.amplify-settings legend { margin-bottom: 0; }
-.n1-settings.amplify-settings .amplify-device legend { margin-bottom: var(--sp-4); }   /* a box starts at its edge, not 4px in as a line of text does */
-.amplify-switches, .amplify-always { margin-bottom: calc(-1 * var(--sp-3)); }
-/* The last three depend on the first, and say so by standing in from it */
-.n1-settings .amplify-switch + .amplify-switch > span:first-child { padding-left: var(--sp-4); }
-/* A short screen cuts the panel off: a shade at the cut shows there's more, and goes once the end is reached (Lea Verou's scrolling shadows) */
-.amplify-settings .n1-settings-body { background: linear-gradient(transparent, var(--panel) 70%) bottom / 100% 3rem no-repeat local, radial-gradient(farthest-side at 50% 100%, light-dark(rgb(0 0 0 / .22), rgb(255 255 255 / .16)), transparent) bottom / 100% .75rem no-repeat scroll; }
-.n1-settings .amplify-group[hidden] { display: none; }
-/* Nothing to press in the first group, so no controls and no tap height */
-.amplify-always { margin-top: 0; margin-inline: 0; padding: 0; list-style: none; }
-.amplify-always li { display: flex; align-items: center; min-height: 44px; }
-.n1-settings .amplify-switch { position: relative; min-height: 44px; padding: 0; border: 0; }
-.n1-settings .amplify-switch:has(:disabled) { opacity: .5; cursor: default; }
+/* The last three choices depend on the first, and say so by standing in from it */
+.amplify-settings .n1-use + .n1-use > span:first-child { padding-left: var(--sp-4); }
 .amplify-device form { display: grid; gap: var(--sp-3); }
-.amplify-line { display: flex; align-items: flex-end; gap: var(--sp-2); }
-.amplify-line > :first-child { flex: 1 1 auto; min-width: 0; }
-.amplify-field { display: grid; gap: var(--sp-1); font-size: var(--fs-xs); color: var(--muted); }
-/* 16px keeps iPhone from zooming into a field */
-.amplify-device input { box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: transparent; color: var(--text); font: inherit; font-size: max(1rem, 16px); }
-.n1-settings .amplify-device input[aria-invalid="true"] { border-color: var(--err); outline-color: var(--err); }
-.amplify-device .n1-btn { flex: none; }
 .amplify-device form > .n1-btn { width: 100%; }
 .n1-settings .amplify-sent { margin: 0; overflow-wrap: anywhere; }
 .n1-settings .amplify-note { margin: var(--sp-2) 0 0; }
-.n1-settings .amplify-device > .amplify-links { margin-top: var(--sp-3); }
 .amplify-note:empty { display: none; }
-/* The footer's own links: its face, size, and underline, set apart from what's above by a rule */
-.n1-settings .amplify-links { margin: 0; font: var(--fs-xs) var(--mono); color: var(--muted); }
-.n1-settings-body > .amplify-links { border-top: 1px solid var(--line); padding-top: var(--sp-5); }
-.amplify-links :is(a, button) { margin: -14px 0; padding: 14px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
-.n1-settings .amplify-device > .amplify-links button { color: var(--accent); }
-.amplify-links :is(a, button):hover { color: var(--accent); text-decoration-color: currentColor; }
-.n1-settings :is(a, input[type=email], input[name], .amplify-links button, .amplify-device .n1-btn):focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
+.n1-settings .amplify-device > .n1-links { margin-top: var(--sp-3); }
 
 /* The footer's way in, where there's no settings panel: reads as the links beside it */
 .amplify-manage { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .2em; }
