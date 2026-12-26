@@ -332,7 +332,8 @@ body.white-rabbit-scene > :not(.white-rabbit) { visibility: hidden; }
 .white-rabbit-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: clamp(20px, 5vh, 40px);
   padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
   opacity: 0; text-align: center; }
-.white-rabbit-grass { margin: 0; font: 500 calc(clamp(22px, 4vw, 40px) * var(--content-user, 1))/1.3 var(--mono); color: var(--brand); }
+/* The closing line sits on the white-out, so it keeps the brand's dark green in every look */
+.white-rabbit-grass { margin: 0; font: 500 calc(clamp(22px, 4vw, 40px) * var(--content-user, 1))/1.3 var(--mono); color: #035704; white-space: pre-line; }
 .white-rabbit-card { display: none; }
 
 /* The card, for reduced motion or no WebGL: a window out of the dark into the light. Scrolling sets
@@ -355,7 +356,7 @@ body.white-rabbit-scene > :not(.white-rabbit) { visibility: hidden; }
 /* The closing line rises from behind the treetops into the sky of the upper sash, a small move, mostly a fade */
 /* Sized to the window (cqw), centered in the sky above the trees, so two lines always fit at any width */
 .white-rabbit-window > .white-rabbit-rise { inset: 4% 0 74% 0; display: flex; align-items: center; justify-content: center; padding: 0 5cqw; text-align: center; text-wrap: balance; font: 500 6.4cqw/1.25 var(--mono);
-  color: var(--brand); text-shadow: 0 0 12px rgba(255, 255, 255, .7); opacity: var(--card-rise, 0);
+  color: #035704; text-shadow: 0 0 12px rgba(255, 255, 255, .7); opacity: var(--card-rise, 0);
   transform: translateY(calc((1 - var(--card-rise, 0)) * 36px)); }
 
 /* A double-hung sash, closed: the upper sash in the outer track, the lower one in front of it with the
@@ -373,12 +374,14 @@ body.white-rabbit-scene > :not(.white-rabbit) { visibility: hidden; }
 
 /* "go back" at the end of the walk (js/white-rabbit.js): a chip like the keyboard way in, shown only once the walk is
    done, fading in with the closing line; pressing it hides it again while the walk plays back */
-.white-rabbit-back { display: none; min-height: 44px; padding: 10px 18px; border-radius: var(--r-md); font: 500 var(--fs-ui) var(--mono); color: var(--neon);
-  background: rgb(var(--void-rgb) / .86); border: 1px solid rgba(0,255,65,.3); cursor: pointer; }
-.white-rabbit[data-state="done"] .white-rabbit-back { display: inline-block; animation: white-rabbit-back-in .6s ease both; }
+.white-rabbit-back { min-height: 44px; padding: 10px 18px; border-radius: var(--r-md); font: 500 var(--fs-ui) var(--mono); color: var(--neon);
+  background: rgb(var(--void-rgb) / .86); border: 1px solid rgba(0,255,65,.3); cursor: pointer;
+  opacity: 0; visibility: hidden; translate: 0 8px; }
+/* It keeps its place while hidden, so the line above never jumps when it arrives, and it eases up into it */
+.white-rabbit[data-state="done"] .white-rabbit-back { opacity: 1; visibility: visible; translate: none;
+  transition: opacity calc(var(--t-open) * 2) var(--ease-open), translate calc(var(--t-open) * 2) var(--ease-open), border-color var(--t-fast); }
 .white-rabbit-back:hover { border-color: rgba(0,255,65,.6); }
 .white-rabbit-back:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
-@keyframes white-rabbit-back-in { from { opacity: 0; } to { opacity: 1; } }
 /* With reduced motion, "go back" fades the card out rather than moving anything */
 .white-rabbit.white-rabbit-fading .white-rabbit-end { opacity: 0; transition: opacity .5s ease; }
 
