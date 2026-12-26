@@ -17,6 +17,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A releases page listing what changed in each product.
 
 ### Changed
+- The white rabbit's closing line is dark green, on two lines with no period, and "go back" eases in without moving the line.
 - The landing runs services, work, then products. Services are a grid, or a wheel you spin on a phone.
 - Pages open sooner on a phone, in fewer files. The home page went from 32 requests to 12.
 - Wide desktop screens read larger. Corners, cards, and icons follow one shared scale.
