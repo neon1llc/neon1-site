@@ -235,7 +235,7 @@ function report(results, budget, over, version, browserVersion) {
     lines.push("", `Hidden tab: audio ${r.hidden.before} before, ${r.hidden.during} while hidden, ${r.hidden.after} after.${r.errors.length ? ` Page errors: ${r.errors.join("; ")}` : ""}`, "");
   }
   lines.push("## Budget", "",
-    "`scripts/perf-budget.json` holds the most each profile may reach at any checkpoint. It was set from v0.31.0's counts with about 10% headroom, rounded up. The desktop's frame calls, textures, and programs also leave room for bloom. A feature that goes past the budget fails `make perf` and needs a deliberate budget change. Frame times are not budgeted, since this runner can't measure them.",
+    "`scripts/perf-budget.json` holds the most each profile may reach at any checkpoint. It was set from v0.31.0's counts with about 10% headroom, rounded up, and raised the same way for the fuller yard and the baked room light. The desktop's frame calls, textures, and programs also leave room for bloom. A feature that goes past the budget fails `make perf` and needs a deliberate budget change. Frame times are not budgeted, since this runner can't measure them.",
     "",
     "| Profile | Scene calls | Scene triangles | Frame calls | Geometries | Textures | Programs |",
     "| --- | ---: | ---: | ---: | ---: | ---: | ---: |");
