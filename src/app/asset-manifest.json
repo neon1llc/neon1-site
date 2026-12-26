@@ -228,14 +228,6 @@
         "js/white-rabbit-world.js"
       ]
     },
-    "yard-light": {
-      "title": "Yard light map",
-      "origin": "first-party",
-      "made": "Sun and sky light on the yard's ground, baked by blender/yard_light.py (the owner's private planning folder) from the scene's own geometry.",
-      "consumers": [
-        "js/white-rabbit-world.js"
-      ]
-    },
     "yard-garden": {
       "title": "Back-fence garden picture",
       "origin": "third-party",
@@ -698,10 +690,6 @@
     "media/white-rabbit/yard-garden.webp": {
       "sha256": "00f1237aabd88ddbf69521d679a4a5b37ae2a4c5298abcf70a159fb3ed414bd1",
       "asset": "yard-garden"
-    },
-    "media/white-rabbit/yard-light.webp": {
-      "sha256": "420f6ec82ae3d16f3891b6b90edbdcf55ba37f2b34c304a95ec2e2c9f24302c7",
-      "asset": "yard-light"
     }
   },
   "unresolved": [
