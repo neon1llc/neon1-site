@@ -239,6 +239,10 @@ const GROUND_FRAG = /* glsl */`
         } else if (md < spill + 0.1) col *= 0.7;
       }
     }
+    // The greenhouse's foot: rain off its eaves and the shade it casts darken the concrete round it
+    vec2 gh = abs(vW.xz - vec2(${((GREEN.x0 + GREEN.x1) / 2).toFixed(2)}, ${((GREEN.z0 + GREEN.z1) / 2).toFixed(2)})) - vec2(${((GREEN.x1 - GREEN.x0) / 2).toFixed(2)}, ${((GREEN.z1 - GREEN.z0) / 2).toFixed(2)});
+    float out_ = length(max(gh, 0.0));
+    col *= 1.0 - 0.38 * (1.0 - smoothstep(0.0, 0.7, out_)) - 0.12 * step(max(gh.x, gh.y), 0.0);
     // Deep shade under the deck
     if (x > ${DECK.x0.toFixed(2)} - 0.3 && x < ${DECK.x1.toFixed(2)} && z > ${DECK.z0.toFixed(2)} - 0.3 && z < ${DECK.z1.toFixed(2)} + 0.3) col *= 0.45;
     // Around the pond: a rim of quarry stone at the water, a strip of grass, then the gravel walkway
@@ -1009,7 +1013,7 @@ export function createWorld({ scene, touch }) {
   // The greenhouse: an 8 by 12 foot kit (Palram-style) square in the back-right corner of the concrete,
   // its gable door facing the house: silver aluminum frame, clear twin-wall panels, two roof vents
   {
-    const g = GREEN, alu = solid("#B8BCC0"), panelMat = shaderMat({
+    const g = GREEN, alu = solid("#90969C"), panelMat = shaderMat({
       uniforms: { ...common }, vertexShader: SOLID_VERT, transparent: true, depthWrite: false, side: T.DoubleSide,
       fragmentShader: `${COMMON}\nvarying vec3 vW, vN, vTint;
         void main() { vec3 n = normalize(vN); float rib = 0.5 + 0.5 * sin((abs(n.x) > 0.5 ? vW.z : vW.x) * 260.0);
@@ -1018,7 +1022,11 @@ export function createWorld({ scene, touch }) {
           vec3 v = normalize(vW - cameraPosition), r = reflect(v, faceforward(n, v, n));
           float fres = pow(1.0 - abs(dot(n, v)), 3.0), glint = pow(max(dot(r, uSunDir), 0.0), 40.0) * uSun;
           vec3 sky = mix(vec3(0.75, 0.82, 0.9), vec3(0.32, 0.5, 0.8), smoothstep(0.0, 0.5, r.y));
-          gl_FragColor = vec4(mix(outdoor(c, n, vW), sky, fres) + glint, 0.32 + 0.08 * rib + 0.25 * fres + 0.4 * glint); }`,
+          // each sheet sits a little differently in its frame, so each holds its own light, with a film of dust at the foot
+          float sheet = fract(sin(floor((abs(n.x) > 0.5 ? vW.z : vW.x) / 0.62) * 91.7 + n.x * 7.0 + n.z * 13.0) * 437.5);
+          vec3 glass = mix(outdoor(c, n, vW), sky * (0.82 + 0.3 * sheet), clamp(fres + 0.18 * sheet, 0.0, 1.0));
+          float dust = 1.0 - smoothstep(0.0, 0.55, vW.y - ${GROUND.toFixed(1)});
+          gl_FragColor = vec4(mix(glass, vec3(0.5, 0.46, 0.38), 0.5 * dust) + glint, 0.28 + 0.14 * sheet + 0.08 * rib + 0.25 * fres + 0.4 * glint + 0.2 * dust); }`,
     });
     const L = g.x1 - g.x0, Wd = g.z1 - g.z0, cx = (g.x0 + g.x1) / 2, cz = (g.z0 + g.z1) / 2, Y = GROUND;
     const bar = (w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = keep(new T.Mesh(new T.BoxGeometry(w, h, d), alu)); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
