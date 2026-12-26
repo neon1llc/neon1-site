@@ -337,7 +337,9 @@ bundle: ## Join each built page's stylesheets and deferred scripts (SITE_DIR=a b
 dev-check: ## Quick checks on the dev build: scripts, links, bar and footer, built text
 	@$(MAKE) --no-print-directory js theme-lint links frame-check static SITE_DIR=$(DEV_DIR)
 
+# ROLLBACK=1 puts an older commit on the dev release on purpose
 dev-push: dev-build ## Build and put this branch on dev.neon1.tech (dev: the dev release; others: a preview)
+	@if [ "$(DEV_KEY)" = "release" ]; then ROLLBACK=$(if $(ROLLBACK),true) bash scripts/dev-current.sh; fi
 	@$(MAKE) --no-print-directory bundle SITE_DIR=$(DEV_DIR)
 	python3 scripts/deploy.py dev $(DEV_DIR) $(DEV_BUCKET) $(DEV_STORE) $(DEV_KEY)
 	@if [ "$(DEV_KEY)" = "release" ]; then echo "open https://dev.neon1.tech/"; else echo "open https://dev.neon1.tech/__preview?b=$(DEV_NAME)"; fi

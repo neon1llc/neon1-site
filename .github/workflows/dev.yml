@@ -23,6 +23,10 @@ on:
         description: Deploy even when the month's dev deploy budget is spent
         type: boolean
         default: false
+      rollback:
+        description: Put an older commit on the dev release, on purpose
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       ref:
@@ -268,6 +272,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.ref_name }}
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -299,10 +304,30 @@ jobs:
             exit 1
           fi
 
+      # The dev release only (a branch preview overwrites nothing shared): a re-run of an old run would undo newer
+      # work. A push that a newer one overtook is skipped quietly, since that one ships it
+      - name: Don't undo newer work
+        if: needs.dev.outputs.key == 'release'
+        env:
+          ROLLBACK: ${{ inputs.rollback }}
+          EVENT: ${{ github.event_name }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          rc=0
+          bash scripts/dev-current.sh || rc=$?
+          if [ "$rc" = 3 ] && [ "$EVENT" = push ] && [ "$ATTEMPT" = 1 ]; then
+            echo "SHIP=no" >> "$GITHUB_ENV"
+            echo "::notice::Not shipped: dev has a newer commit, which its own run ships"
+          elif [ "$rc" != 0 ]; then
+            exit 1
+          fi
+
       - name: Upload and switch
+        if: env.SHIP != 'no'
         run: python3 scripts/deploy.py dev .dev-build/site neon1-site-dev neon1-site-dev "${{ needs.dev.outputs.key }}"
 
       - name: Where to look
+        if: env.SHIP != 'no'
         env:
           NAME: ${{ needs.dev.outputs.name }}
         run: |
