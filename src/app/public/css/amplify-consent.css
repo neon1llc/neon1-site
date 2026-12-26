@@ -33,13 +33,17 @@
   border-radius: 0;
 }
 .amplify-banner[hidden] { display: none; }
+/* The room the bar holds, as a length so it can settle smoothly on closing */
+@property --amplify-bar { syntax: "<length>"; inherits: true; initial-value: 0px; }
+html.amplify-closing { transition: --amplify-bar var(--t-base) var(--ease); }
+.amplify-banner.is-closing { opacity: 0; transition: opacity var(--t-base) var(--ease); }
 /* Nothing sits under the bar: the page ends above it, the first screen fits above it, and Neo and the rain controls ride on it */
 html:has(.amplify-banner:not([hidden])) { scroll-padding-bottom: var(--amplify-bar, 0px); }
 body:has(.amplify-banner:not([hidden])) { padding-bottom: var(--amplify-bar, 0px); }
 :root:root:has(.amplify-banner:not([hidden])) .hero { min-height: calc(var(--vh, 100svh) - var(--amplify-bar, 0px)); }
-/* Sideways, the landing's links reach down to Neo's corner: while the bar is up, Neo takes the other one (Matrix keeps its rain controls there) */
+/* Sideways, the landing's links reach down to Neo's corner: once the bar has been up, Neo takes the other one for that page (Matrix keeps its rain controls there) */
 @media (max-height: 480px) and (orientation: landscape) {
-  :root:not([data-effects="matrix"]) body:has(.hero):has(.amplify-banner:not([hidden])) .n1chat-launch:not([aria-expanded="true"]) { left: auto; right: max(var(--sp-4), env(safe-area-inset-right)); }
+  :root:not([data-effects="matrix"]) body:has(.hero):has(.amplify-banner) .n1chat-launch:not([aria-expanded="true"]) { left: auto; right: max(var(--sp-4), env(safe-area-inset-right)); }
 }
 body:has(.amplify-banner:not([hidden])) :is(.n1chat-launch, .rainctl) { translate: 0 calc(-1 * var(--amplify-bar, 0px)); }
 .amplify-banner p { flex: 1 1 auto; margin: 0; }
