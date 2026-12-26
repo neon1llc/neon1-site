@@ -17,7 +17,7 @@
 // undefined when its first edge is the larger, so a driver may return anything there.
 
 import * as T from "/js/vendor/three-0.187.0.rabbit.min.js";
-import { createFoliage, SHADE } from "/js/white-rabbit-foliage.js";
+import { createFoliage } from "/js/white-rabbit-foliage.js";
 
 
 // The ground's height, the sun's direction as painted in the sky, and the haze far things fade into
@@ -91,6 +91,21 @@ const hash = /* glsl */`
   float fbm(vec2 p) { return 0.5 * noise(mat2(0.8, -0.6, 0.6, 0.8) * p) + 0.3 * noise(mat2(0.36, 0.93, -0.93, 0.36) * p * 2.07 + 5.2) + 0.2 * noise(mat2(-0.5, 0.87, -0.87, -0.5) * p * 4.13 + 1.7); }`;
 
 
+const YARD_GLSL = /* glsl */`
+  // The yard's light on the ground, baked in Blender: x how much of the sun gets there, y how much of the sky
+  uniform sampler2D uYard;
+  vec2 yardLight(vec3 w) {
+    vec2 uv = vec2((w.x + 33.0) / 32.0, 1.0 - (w.z + 16.0) / 32.0);
+    if (min(uv.x, uv.y) < 0.0 || max(uv.x, uv.y) > 1.0) return vec2(1.0);
+    return texture2D(uYard, uv).rg;
+  }
+  vec3 onGround(vec3 albedo, vec3 n, vec3 world) {
+    vec2 y = yardLight(world);
+    float lam = max(dot(n, uSunDir), 0.0);
+    vec3 lit = albedo * (vec3(0.53, 0.58, 0.66) * mix(0.35, 1.04, y.y) + vec3(1.3, 1.14, 0.9) * lam * y.x * (0.35 + 0.65 * uSun));
+    return mix(lit, uHaze, 1.0 - exp(-distance(world, cameraPosition) / 1100.0));
+  }`;
+
 // ---- The ground: lawn, verge, sidewalks, road, shore, and the soil of the flower bed ----
 const GROUND_VERT = /* glsl */`
   varying vec3 vW;
@@ -103,7 +118,8 @@ const GROUND_FRAG = /* glsl */`
   ${SHAPE_GLSL}
   uniform vec3 uTrees[48];   // x, z, and height; the unused slots come last, as (999, 999, 0)
   uniform vec4 uBed;
-  uniform sampler2D uLawn, uLawnN, uShadeMap;
+  uniform sampler2D uLawn, uLawnN;
+  ${YARD_GLSL}
   varying vec3 vW;
   void main() {
     float x = vW.x, z = vW.z, paved = 0.0;
@@ -259,9 +275,6 @@ const GROUND_FRAG = /* glsl */`
     // The flower bed: patchy, half grown over (its plants and weeds are in the bed's picture)
     if (x > uBed.x && x < uBed.y && z > uBed.z && z < uBed.w) col = mix(col, vec3(0.24, 0.17, 0.1), 0.35 * noise(vW.xz * 3.0));
     // Soft shade under every tree and plant (painted once, see foliage.shade), deepest at their feet
-    vec2 su = (vW.xz - vec2(${SHADE.x.toFixed(1)}, ${SHADE.z.toFixed(1)})) / ${SHADE.w.toFixed(1)};
-    float shade = texture2D(uShadeMap, su).r * step(0.0, su.x) * step(su.x, 1.0) * step(0.0, su.y) * step(su.y, 1.0);
-    col *= 1.0 - 0.62 * shade * (0.45 + 0.55 * uSun);
     // The turf's own relief only on grass, not on paving
     float turf = (x > ${STRIP.sidewalk1[0].toFixed(1)} || (x < ${STRIP.sidewalk2[1].toFixed(1)} && e > 4.2)) ? 1.0 - paved : 0.0;
     // Gentle rolls in the ground (a lawn is never flat), as a slope from a slow noise, catching the sun
@@ -271,7 +284,7 @@ const GROUND_FRAG = /* glsl */`
     // Grass seen low against the sun carries a soft pale sheen off its tips
     float low = pow(1.0 - abs(normalize(cameraPosition - vW).y), 3.0);
     col += vec3(0.1, 0.11, 0.035) * turf * low * uSun * step(col.r, col.g);
-    gl_FragColor = vec4(outdoor(col, n, vW), 1.0);
+    gl_FragColor = vec4(onGround(col, n, vW), 1.0);
   }`;
 
 // ---- Water ----
@@ -396,6 +409,8 @@ export function createWorld({ scene, touch }) {
   let gone = false;
   const late = (t) => gone && (t.dispose(), true);
   const leafMap = { value: null }, groundShade = { value: null };
+  const yardMap = { value: loader.load("/media/white-rabbit/yard-light.webp") };
+  textures.push(yardMap.value);
   const ready = new Promise((done) => loader.load("/media/white-rabbit/leaf-sprigs.webp", (t) => {
     if (late(t)) { done(); return; }
     t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; leafMap.value = t; textures.push(t); done();
@@ -412,7 +427,7 @@ export function createWorld({ scene, touch }) {
   const tile = (name, srgb) => { const t = loader.load(`/media/white-rabbit/tex/${name}.webp`); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.colorSpace = T.SRGBColorSpace; textures.push(t); return t; };
   const lawn = tile("lawn-color", true), lawnN = tile("lawn-normal", false);
   const ground = keep(new T.Mesh(new T.PlaneGeometry(1100, 1800), shaderMat({
-    uniforms: { ...common, uTrees: { value: shade }, uShadeMap: groundShade, uBed: { value: new T.Vector4(...BED) }, uLawn: { value: lawn }, uLawnN: { value: lawnN } }, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG,
+    uniforms: { ...common, uTrees: { value: shade }, uYard: yardMap, uBed: { value: new T.Vector4(...BED) }, uLawn: { value: lawn }, uLawnN: { value: lawnN } }, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG,
   })));
   ground.rotation.x = -Math.PI / 2; ground.position.set(-2.0 - 550, GROUND, 0);
   // The concrete is a slab an inch proud of the soil around it: its outline runs along the right border,
@@ -460,7 +475,7 @@ export function createWorld({ scene, touch }) {
     }
     geo.setAttribute("aOff", new T.InstancedBufferAttribute(new Float32Array(off), 4)); geo.instanceCount = off.length / 4;
     const blades = keep(new T.Mesh(geo, shaderMat({
-      uniforms: { ...common, ...timed, uShadeMap: groundShade }, side: T.DoubleSide,
+      uniforms: { ...common, ...timed, uYard: yardMap }, side: T.DoubleSide,
       vertexShader: `attribute vec4 aOff; attribute float aTip; uniform float uPhase, uWind; varying vec3 vW; varying float vTip;
         void main() { float c = cos(aOff.w), s = sin(aOff.w); vec3 p = position * aOff.z; p.xz = mat2(c, -s, s, c) * p.xz;
           float k = aTip * (0.012 + 0.035 * uWind);
@@ -469,17 +484,15 @@ export function createWorld({ scene, touch }) {
           vec3 w = vec3(aOff.x, ${GROUND.toFixed(2)}, aOff.y) + p; vW = w; vTip = aTip;
           gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
       fragmentShader: `${COMMON}\n${hash}\nvarying vec3 vW; varying float vTip;
-        uniform sampler2D uShadeMap;
+        ${YARD_GLSL}
         void main() { float patchy = fbm(vW.xz * 0.45), clump = noise(vW.xz * 2.6 + 11.0), dry = smoothstep(0.55, 0.8, fbm(vW.xz * 0.9 + 7.0));
           vec3 tipC = mix(vec3(0.11, 0.2, 0.035), vec3(0.3, 0.29, 0.07), dry) * mix(0.6, 1.35, patchy) * mix(0.8, 1.2, clump);
           float tuft = hash(floor(vW.xz * 11.0));
           tipC *= mix(vec3(0.75, 0.95, 1.05), vec3(1.3, 1.12, 0.8), tuft);
           tipC = mix(tipC, vec3(0.34, 0.27, 0.11), step(0.9, hash(floor(vW.xz * 23.0) + 3.0)));   // the odd dead blade
           vec3 c = mix(vec3(0.012, 0.028, 0.008), tipC, vTip);
-          vec2 su = (vW.xz - vec2(${SHADE.x.toFixed(1)}, ${SHADE.z.toFixed(1)})) / ${SHADE.w.toFixed(1)};
-          c *= 1.0 - 0.62 * texture2D(uShadeMap, su).r * (0.45 + 0.55 * uSun);
           float behind = pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.0), 3.0);
-          gl_FragColor = vec4(outdoor(c * (1.0 + 1.6 * behind * vTip * uSun), vec3(0.0, 1.0, 0.0), vW), 1.0); }`,
+          gl_FragColor = vec4(onGround(c * (1.0 + 1.6 * behind * vTip * uSun * yardLight(vW).x), vec3(0.0, 1.0, 0.0), vW), 1.0); }`,
     })));
     blades.frustumCulled = false;
   }
