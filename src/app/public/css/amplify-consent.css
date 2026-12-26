@@ -89,11 +89,13 @@ html.amplify-open { overflow: hidden; }
 .ap-group { border: 1px solid var(--line-strong); border-radius: var(--r-md, 8px); padding: 0 var(--sp-3); }
 .ap-group > .ap-item > .ap-line { font-weight: 600; min-height: 56px; }
 .n1-settings .ap-needs { margin: 0; padding: var(--sp-2) 0 var(--sp-1); border-top: 1px solid var(--line); color: var(--muted); font-size: var(--fs-xs); }
-.ap-deps { --wire: var(--accent); padding-bottom: var(--sp-1); }
-.ap-group.is-off .ap-deps { --wire: var(--line-strong); }
-.ap-deps > .ap-item { position: relative; display: flow-root; padding-left: var(--sp-5); }
-.ap-deps > .ap-item::before { content: ""; position: absolute; left: var(--sp-1); top: 0; bottom: 0; width: 2px; background: var(--wire); }
-.ap-deps > .ap-item::after { content: ""; position: absolute; left: var(--sp-1); top: 23px; width: var(--sp-3); height: 2px; background: var(--wire); }
+.ap-deps { padding-bottom: var(--sp-1); }
+/* Each branch is lit by its own switch; the trunk stays lit as far as the last one that's on */
+.ap-deps > .ap-item { --up: var(--line-strong); --down: var(--line-strong); --branch: var(--line-strong); position: relative; display: flow-root; padding-left: var(--sp-5); }
+.ap-deps > .ap-item:has(input:checked) { --up: var(--accent); --branch: var(--accent); }
+.ap-deps > .ap-item:has(~ .ap-item input:checked) { --up: var(--accent); --down: var(--accent); }
+.ap-deps > .ap-item::before { content: ""; position: absolute; left: var(--sp-1); top: 0; bottom: 0; width: 2px; background: linear-gradient(var(--up) 25px, var(--down) 25px); }
+.ap-deps > .ap-item::after { content: ""; position: absolute; left: var(--sp-1); top: 23px; width: var(--sp-3); height: 2px; background: var(--branch); }
 .ap-deps > .ap-item:last-child::before { bottom: auto; height: 25px; }
 .ap-line:has(input:disabled) :is(.ap-name, .n1-use) { opacity: .5; cursor: default; }
 .ap-line .n1-use:has(:disabled) { opacity: .5; }

@@ -166,7 +166,7 @@ function initialize() {
   dialog.innerHTML =
     '<div class="n1-settings-body">' +
     '<fieldset><legend>always on</legend><ul class="n1-rows ap-list">' + locked("logs", "security logs") + locked("saved", "settings you save here") + '</ul></fieldset>' +
-    '<fieldset><legend>your choices</legend><div class="ap-group">' + choice(master) +
+    '<fieldset><legend>adjustable</legend><div class="ap-group">' + choice(master) +
     '<p class="ap-needs" id="ap-needs" aria-live="polite"></p><div class="ap-deps">' + dependents.map(choice).join("") + '</div></div></fieldset>' +
     '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
     '<div class="ap-line ap-head"><span class="ap-title" id="ap-device">verify device</span>' + info("device", "verify device") + '<span class="ap-step"></span></div>' + note("device") +
@@ -350,9 +350,12 @@ function initialize() {
   }
   const fit = () => {
     const view = window.visualViewport;
-    const covered = dialog.open && view ? Math.max(0, Math.round(innerHeight - view.height - view.offsetTop)) : 0;
-    dialog.classList.toggle("amplify-lifted", covered > 80);
-    if (covered <= 80) return;
+    // iPhone Safari may also pan the page up under the keyboard, so how tall the keyboard is and how much of the
+    // bottom it covers are read apart, and the title line with its X stays on screen either way
+    const keyboard = dialog.open && view ? innerHeight - view.height : 0;
+    const covered = keyboard > 80 ? Math.max(0, Math.round(keyboard - view.offsetTop)) : 0;
+    dialog.classList.toggle("amplify-lifted", keyboard > 80);
+    if (keyboard <= 80) return;
     const working = deviceBox.contains(document.activeElement);
     dialog.style.setProperty("--amplify-kb", covered + "px");
     dialog.style.setProperty("--amplify-view", Math.round(view.height) + "px");
