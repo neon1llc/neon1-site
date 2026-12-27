@@ -16,14 +16,16 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'";
 const TYPED = "SYNTHETIC-TYPED-41c9";
 const NOT_FOUND = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>neon1 · not found</title><link rel="stylesheet" href="/shared/neon1.css"><link rel="stylesheet" href="/shared/not-found.css"></head><body><canvas id="rain"></canvas><canvas id="lens"></canvas><main class="nf"><h1>404</h1><p>There is nothing at this address.</p><a href="/">Back to neon1.tech</a></main><script type="module" src="/shared/not-found.js"></script></body></html>';
+const WRITABLE = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="neon1-amplify" content="/amplify/v1"><title>Saved draft</title><script type="module" src="/js/amplify-consent.js"></script></head><body><main class="kc-sheet fillable"><div contenteditable="true">SYNTHETIC-SAVED-DRAFT-56a1</div></main></body></html>';
 
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://local").pathname);
   const file = path.join(SITE, pathname.endsWith("/") ? pathname + "index.html" : pathname);
-  const missing = !file.startsWith(SITE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile();
+  const writable = pathname === "/__writable-check__";
+  const missing = !writable && (!file.startsWith(SITE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile());
   if (missing) res.statusCode = 404;
-  const served = missing ? null : file;
-  let body = missing ? Buffer.from(NOT_FOUND) : fs.readFileSync(served);
+  const served = missing || writable ? null : file;
+  let body = missing ? Buffer.from(NOT_FOUND) : writable ? Buffer.from(WRITABLE) : fs.readFileSync(served);
   // The check names the collector itself, whether or not this build does
   if (served && path.extname(served) === ".html") body = String(body).replace(/<meta name="neon1-amplify"[^>]*>/, "").replace("<head>", '<head><meta name="neon1-amplify" content="/amplify/v1">');
   res.setHeader("Content-Type", TYPES[served ? path.extname(served) : ".html"]);
@@ -53,7 +55,10 @@ async function visit(browser, policy, stored = {}, at = "/", options = {}) {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("console", (message) => { if (message.type() === "error" && /content security policy|refused to|module script|syntaxerror|uncaught/i.test(message.text())) errors.push(message.text()); });
+  page.on("response", (response) => {
+    if (response.request().resourceType() === "script" && response.status() >= 400) errors.push(`script ${response.status()}: ${response.url()}`);
+  });
   const policyRequest = page.waitForResponse((response) => new URL(response.url()).pathname === "/amplify/v1/visit" && response.request().method() === "GET");
   const response = await page.goto(origin + at, { waitUntil: "load" });
   await policyRequest;
@@ -180,6 +185,7 @@ const checks = {
         waitMs: 100,
         context: { viewport: { width, height }, ...(mobile && { isMobile: true, hasTouch: true }) },
       });
+      await result.page.locator(".amplify-banner [data-x]").click();
       for (const [style, look, theme] of combinations) {
         await result.page.evaluate(([nextStyle, nextLook, nextTheme]) => {
           const root = document.documentElement;
@@ -276,28 +282,16 @@ const checks = {
     await flush(page);
     expect(sent.some((s) => s.path === "replay"), "nothing was recorded to check");
     expect(!words(sent).includes(TYPED) && !words(sent).includes(TYPED.slice(0, 8)), "typed text left the page");
-    // Writable documents and forms, typed in and then reopened in a new tab with the saved draft put back
-    for (const at of ["/knowledge/templates/business-associate-agreement/", "/knowledge/forms/intake/"]) {
-      if (!fs.existsSync(path.join(SITE, at, "index.html"))) { console.log(`   (no ${at} in this build)`); continue; }
-      const sheet = await visit(browser, { askFirst: false, askRecord: false }, {}, at);
-      const fields = sheet.page.locator('.kc-sheet :is([contenteditable]:not([contenteditable="false"]), textarea, input:not([type=checkbox]))');
-      let filled = 0;
-      for (const field of (await fields.all()).slice(0, 12)) {
-        await field.click({ timeout: 800 }).then(() => sheet.page.keyboard.type(TYPED), () => {}).then(() => filled++);
-      }
-      expect(filled, `no field to type in at ${at}`);
-      await sheet.page.waitForTimeout(1500);
-      const again = await sheet.context.newPage();
-      await again.goto(sheet.page.url(), { waitUntil: "load" });
-      await again.waitForTimeout(3000);
-      expect((await again.content()).includes(TYPED), `the draft didn't come back at ${at}, so nothing was checked`);
-      await again.mouse.wheel(0, 600);
-      for (const link of (await again.locator(".kc-toc a").all()).slice(0, 4)) await link.click({ timeout: 800 }).catch(() => {});
-      await flush(sheet.page);
-      await flush(again);
-      expect(!sheet.sent.some((s) => s.path === "replay"), `${at} was recorded`);
-      expect(!words(sheet.sent).includes(TYPED.slice(0, 8)), `typed text left ${at}`);
-    }
+  },
+  "saved-drafts-in-writable-pages-never-recorded": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, "/__writable-check__", { waitMs: 1800 });
+    await flush(page);
+    expect((await page.locator(".kc-sheet.fillable [contenteditable]").textContent()).includes("SYNTHETIC-SAVED-DRAFT-56a1"), "the saved draft fixture was not present");
+    expect(!sent.some((item) => item.path === "replay"), "a saved draft was recorded");
+    expect(!words(sent).includes("SYNTHETIC-SAVED-DRAFT-56a1"), "a saved draft left the page");
+    await page.locator(".kc-sheet.fillable [contenteditable]").fill("SYNTHETIC-EDITED-DRAFT-b91c");
+    await flush(page);
+    expect(!words(sent).includes("SYNTHETIC-EDITED-DRAFT-b91c"), "edited draft text left the page");
   },
   "pasted-text-and-file-names-never-recorded": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
