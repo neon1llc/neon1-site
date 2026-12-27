@@ -94,6 +94,8 @@ class N1Frame extends HTMLElement {
     for (const part of s.querySelectorAll(".r")) {
       for (const mark of MARKS) if (root.hasAttribute(mark)) part.setAttribute(mark, root.getAttribute(mark)); else part.removeAttribute(mark);
       if (rain) part.setAttribute("data-pair-mode", mode);
+      // The site hides its switch until a script has painted the look; here one has
+      if (!root.hasAttribute("data-ctl-scale")) part.setAttribute("data-ctl-scale", "100");
       for (const size of SIZES) part.style.setProperty(size, root.style.getPropertyValue(size) || "1");
       mark(part);
     }
