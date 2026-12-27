@@ -542,44 +542,44 @@
       "sha256": "b209bc42c48f93cdbcbd23954d1d9966cd76c28795450e4ed4208b41ad96b17c",
       "asset": "leaf-sprigs"
     },
-    "media/white-rabbit/lm-window-3/scales.json": {
-      "sha256": "3c8ffef431fd5ae2ef4eb85832fce2140b4beb7e250f7871b24cc315e846b8d4",
+    "media/white-rabbit/lm-window-4/scales.json": {
+      "sha256": "d9870bbb3fea3eb9c59eb2a68814d70604ce35498fddd65edc7b15203d2a437f",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-3/window-sash-sky-open.webp": {
-      "sha256": "2730fd4d4c883884e0ca35e2731d0907e02b28d8d1924a11837e037d39c9e8ac",
+    "media/white-rabbit/lm-window-4/window-sash-sky-open.webp": {
+      "sha256": "65728ee271093094e95dc18ea18fd09ed7a80c17f7345f44f7818fbc84a8a326",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-3/window-sash-sky.webp": {
-      "sha256": "8c25e182fd307838abebe7d5c33534a146676f6bfd706bafde4648700ee5120e",
+    "media/white-rabbit/lm-window-4/window-sash-sky.webp": {
+      "sha256": "5ac7454aa17db9b8e3be42d7943455edad88f1f2c30d81a8ebae444b32cf3b9f",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-3/window-sash-sun-open.webp": {
-      "sha256": "bf979c57cf1e15958da2806e47b16641adcc4c4ce1a0e779d642f75a2810ca0e",
+    "media/white-rabbit/lm-window-4/window-sash-sun-open.webp": {
+      "sha256": "4e7445c165676f5a1f20c51c9586239ff098002a084f6cda433b1c5ec1a5adc4",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-3/window-sash-sun.webp": {
-      "sha256": "96543a5329bdf6ff47b893622eab24182744e5b05d185232ce350a6c7ab5078d",
+    "media/white-rabbit/lm-window-4/window-sash-sun.webp": {
+      "sha256": "ee75e14516309923bb8fe13abda67a4a0f669204542fb3b05aa54242bfff181d",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-3/window-wood-sky-open.webp": {
-      "sha256": "d1a9ee3954ad5c95c6a29011e82465bdf073ba910d81f90030415853eb59bc10",
+    "media/white-rabbit/lm-window-4/window-wood-sky-open.webp": {
+      "sha256": "06c09115dfbd6e2a49e1d465d2e8fe348e9d38077535e70231d748db65a4844e",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-3/window-wood-sky.webp": {
-      "sha256": "31e1fe9df1521d28ce1004e8883df83a388d64f9a22b46b5966a5ef400c2807e",
+    "media/white-rabbit/lm-window-4/window-wood-sky.webp": {
+      "sha256": "d02be56bcd728c2cdd7e3c0abdc63feb2c58a6c6b4e5f9f6139f2f3fcc1913c6",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-3/window-wood-sun-open.webp": {
-      "sha256": "d6182897cff853beace4783c7b2e99e7f60604ad75beb8286a49e2383ab8d487",
+    "media/white-rabbit/lm-window-4/window-wood-sun-open.webp": {
+      "sha256": "00b14d030c3d61da666352511e959d887498c4a8ccfe576ddf8bb2a41c5b5b1e",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-3/window-wood-sun.webp": {
-      "sha256": "21059028cc4c307dfc90a493b093a35f3cace61f751f5b03be087cc24f0e5808",
+    "media/white-rabbit/lm-window-4/window-wood-sun.webp": {
+      "sha256": "f83255fd5fe93c3c4c4c8e2788502228944dd7dc11eb452c8cc7549cf2e75fd5",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-3/window.glb": {
-      "sha256": "34041bb472c1efba5b44aee865f383a721fbb83a19630ca25da190d36c4f7338",
+    "media/white-rabbit/lm-window-4/window.glb": {
+      "sha256": "467b03b7a261fa966492c92f6056a61be70eb4dc251218e03a5450e9785c46c4",
       "asset": "room-bake"
     },
     "media/white-rabbit/lm/room-0.webp": {

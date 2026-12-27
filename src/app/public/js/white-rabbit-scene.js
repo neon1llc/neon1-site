@@ -578,20 +578,20 @@ export function createScene({ onLost, onSound = () => {} }) {
     }))).catch((e) => console.info("[white rabbit] baked light skipped", e));
     // The window's woodwork and sill take their own light, worked out with the leaf standing on them, so
     // corners, the sash's shade and the leaf's shadow all come from the one bake
-    const windowIn = Promise.all([new T.GLTFLoader().loadAsync("/media/white-rabbit/lm-window-3/window.glb"), fetch("/media/white-rabbit/lm-window-3/scales.json").then((r) => r.json())]).then(([glb, scales]) => {
+    const windowIn = Promise.all([new T.GLTFLoader().loadAsync("/media/white-rabbit/lm-window-4/window.glb"), fetch("/media/white-rabbit/lm-window-4/scales.json").then((r) => r.json())]).then(([glb, scales]) => {
       const parts = new Map();
       scene.traverse((o) => { if (o.userData.window) parts.set(`window-${o.userData.window}`, o); });
       glb.scene.updateMatrixWorld(true);
       const found = [];
       glb.scene.traverse((o) => { if (o.isMesh && parts.has(o.name)) found.push([o, parts.get(o.name)]); });
       return Promise.all(found.map(async ([o, part]) => {
-        const maps = await Promise.all(["sky", "sun"].map((k) => loader.loadAsync(`/media/white-rabbit/lm-window-3/${o.name}-${k}.webp`)));
+        const maps = await Promise.all(["sky", "sun"].map((k) => loader.loadAsync(`/media/white-rabbit/lm-window-4/${o.name}-${k}.webp`)));
         if (disposed) return maps.forEach((t) => t.dispose());
         const g = unpacked(o.geometry).applyMatrix4(o.matrixWorld);
         // the sash is baked closed and slides: its geometry stays in its group's own space
         o.geometry.dispose(); part.geometry.dispose(); part.geometry = g;
         const range = (k) => new T.Vector2(1.0 * scales[o.name][k[0]] / FULL.sky, 5.5 * scales[o.name][k[1]] / FULL.sun);
-        const up = scales[o.name]["sky-open"] && await Promise.all(["sky", "sun"].map((k) => loader.loadAsync(`/media/white-rabbit/lm-window-3/${o.name}-${k}-open.webp`)));
+        const up = scales[o.name]["sky-open"] && await Promise.all(["sky", "sun"].map((k) => loader.loadAsync(`/media/white-rabbit/lm-window-4/${o.name}-${k}-open.webp`)));
         for (const t of [...maps, ...(up || [])]) { t.channel = 1; t.flipY = false; bakedTextures.push(t); }
         if (o.name === "window-wood" || o.name === "window-sash") part.material.color.set("#EDEEE6");   // white paint is never the whole of white
         lit(part.material, 1, range(["sky", "sun"]), maps, 1.25, up && { maps: up, range: range(["sky-open", "sun-open"]) }, o.name === "window-wood" || o.name === "window-sash" ? BOUNCE : "");   // by the window the sun draws the shapes, over a softer sky
