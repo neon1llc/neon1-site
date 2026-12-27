@@ -10,8 +10,11 @@ if (meta?.content === "/amplify/v1") initialize();
 function initialize() {
   const choiceKey = "neon1.privacy";          // "off" | "on"; a storage key name. gitleaks:allow
   const seenKey = "neon1.privacy.seen";  // gitleaks:allow
+  const okKey = "neon1.privacy.ok";      // pressed OK or Allow; gitleaks:allow
   const skipKey = "neon1.privacy.skip";  // parts unchecked, comma separated. gitleaks:allow
   const visitorKey = "neon1.visitor";
+  const visitedKey = "neon1.visitor.at";  // when that ID last went with a visit; gitleaks:allow
+  const RETURN_LASTS = 90 * 24 * 60 * 60 * 1000;
   const sessionKey = "neon1.visit";
   const seqKey = "neon1.visit.seq";
   // Never watched: marked content, Neo, and places that show back what someone typed or picked
@@ -25,8 +28,15 @@ function initialize() {
     return value;
   };
 
-  // The parts a visitor can uncheck. The last three ride on the first: without it nothing is sent
-  const parts = [["pages", "Pages and actions"], ["recording", "Session recordings"], ["details", "Device and location"], ["return", "Return visits"]];
+  // A return-visit ID that hasn't been used for 90 days is dropped. One saved before this was dated starts its 90
+  // days the next time it's used
+  if (Date.now() - Number(read(localStorage, visitedKey) || Date.now()) > RETURN_LASTS) {
+    write(localStorage, visitorKey, null);
+    write(localStorage, visitedKey, null);
+  }
+  // What a visitor can turn off, each on its own. Sources and returns only ever go along with
+  // visits or activity: with both of those off, nothing about a visit is sent
+  const parts = [["pages", "visits"], ["recording", "activity"], ["details", "sources"], ["return", "returns"]];
   const skipped = () => new Set((read(localStorage, skipKey) || "").split(",").filter(Boolean));
   const has = (part) => !skipped().has(part);
 
@@ -34,7 +44,10 @@ function initialize() {
   // Set once a visitor types anywhere, or arrives on an address that carries a search. Kept for the tab's visit
   let typed = false;
   let halt = null;
-  const hasTyped = () => typed || read(sessionStorage, typedKey) === "1" || new URLSearchParams(location.search).has("q");
+  // A page you can write in puts a saved draft back into its text, headings, and contents list, so it counts as typed
+  // from the start: never recorded, and its events carry no words from the page
+  const writable = () => !!document.querySelector('.kc-sheet.fillable, [contenteditable]:not([contenteditable="false"])');
+  const hasTyped = () => typed || writable() || read(sessionStorage, typedKey) === "1" || new URLSearchParams(location.search).has("q");
   const writes = (el) => el?.isContentEditable || el?.tagName === "TEXTAREA" || (el?.tagName === "INPUT" && !/^(button|checkbox|color|image|radio|range|reset|submit)$/.test(el.type));
   // Caught on the window before the page reacts, so nothing that shows the words is recorded
   for (const name of ["beforeinput", "compositionstart", "paste", "drop", "input"]) {
@@ -48,7 +61,14 @@ function initialize() {
     }, true);
   }
 
-  let askFirst = false;
+  let askFirst = true;
+  let policyReady = false;
+  // In California, or where the region can't be told, recordings and the finer detail wait for a yes
+  let askRecord = false;
+  const mayRecord = () => !askRecord || read(localStorage, okKey) === "1";
+  // Where monitoring is asked first, the finer detail also needs the button: a saved "on" from the earlier notice never covered it
+  const mayDetail = () => mayRecord() && (!askFirst || read(localStorage, okKey) === "1");
+  const detail = new Set(["hover", "rage", "dead", "field", "paste", "copy", "idle", "away"]);
   let active = false;
   let queue = [];
   let timers = [];
@@ -61,9 +81,36 @@ function initialize() {
   if (kept.get("c") === "off" || (kept.get("c") && !read(localStorage, choiceKey))) write(localStorage, choiceKey, kept.get("c"));
   if (kept.get("k")) write(localStorage, skipKey, [...new Set([...skipped(), ...kept.get("k").split(".")])].join(","));
   if (kept.get("s") && !read(localStorage, seenKey)) write(localStorage, seenKey, kept.get("s"));
-  function keep() {
+  if (kept.get("o") && kept.get("c") !== "off") write(localStorage, okKey, "1");
+  // The sessions and preferences choice as an earlier build saved it: "on" or the letters of what was off, with or
+  // without when ("sp.1700000000000"). The newer of two dated copies counts; otherwise an off from either one does
+  const saved = [/(?:^|;\s*)n1_keep=([^;]*)/.exec(document.cookie || "")?.[1], read(localStorage, "neon1.privacy.keep")] // gitleaks:allow
+    .map((value) => /^(on|s|p|sp)(?:\.(\d+))?$/.exec(value || "")).filter(Boolean);
+  const dated = saved.length === 2 && saved.every((copy) => copy[2]) && saved[0][2] !== saved[1][2];
+  const keptOff = (dated ? [saved.sort((a, b) => b[2] - a[2])[0]] : saved).map((copy) => copy[1]).join("");
+  const returnMigrationKey = "neon1.privacy.return-migrated.v1"; // gitleaks:allow
+  let migratedReturns = false;
+  if (read(localStorage, returnMigrationKey) !== "1") {
+    const oldReturnOff = skipped().has("return") || (keptOff.includes("s") && keptOff.includes("p"));
+    write(localStorage, returnMigrationKey, "1");
+    if (oldReturnOff) {
+      const next = skipped();
+      next.add("return");
+      write(localStorage, skipKey, [...next].join(","));
+      migratedReturns = true;
+    }
+  }
+  // An off restored from the choice cookie, or saved by an earlier build, takes what was stored before it
+  if (read(localStorage, choiceKey) === "off" || !has("return")) {
+    write(localStorage, visitorKey, null);
+    write(localStorage, visitedKey, null);
+  }
+  if (keptOff.includes("s")) write(localStorage, "1neon.email", null);
+  function keep(changed = false) {
+    if (!policyReady) return;
     const choice = read(localStorage, choiceKey), seen = read(localStorage, seenKey), skip = [...skipped()];
-    if (choice || seen || skip.length) void send("choice", { choice, skip, seen }, true);
+    // An existing cookie is always rewritten, even with nothing left off, or it would switch parts off again on the next load
+    if (changed || choice || seen || skip.length || migratedReturns || /(?:^|; )neon1_privacy=/.test(document.cookie)) void send("choice", { choice, skip, seen, ok: read(localStorage, okKey) === "1" }, true);
   }
 
   // ---- Notice ----
@@ -73,10 +120,10 @@ function initialize() {
   notice.hidden = true;
   notice.setAttribute("role", "region");
   notice.setAttribute("aria-label", "Monitoring notice");
-  const why = "neon1 reviews activity across its website and related services to protect users, maintain the security and integrity of our systems, and improve your experience.";
+  const why = "neon1 monitors and records activity across its website and related services to protect users, maintain the security and integrity of our systems, and improve your experience.";
 
   // Raise when the notice changes materially, so a closed bar shows again
-  const version = "3";
+  const version = "4";
   const SIX_MONTHS = 182 * 24 * 60 * 60 * 1000;
   // Closed stays closed for six months, stored as the version and when; a settings choice is kept apart and never resets
   const closedLately = () => {
@@ -88,10 +135,12 @@ function initialize() {
   function showNotice() {
     // #notice brings the bar back after it has been closed
     if (location.hash !== "#notice" && closedLately()) return;
+    // A saved off stands: the bar then only closes, and the settings panel is where it's turned back on
+    const off = read(localStorage, choiceKey) === "off";
     notice.innerHTML =
-      '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : '') +
+      '<p>' + why + (off ? ' It\'s off in this browser.' : askFirst ? ' It stays off unless you allow it.' : '') +
       ' <a href="/knowledge/policies/privacy/">Privacy Policy</a></p>' +
-      (askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : '') +
+      (off ? '' : askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : mayRecord() ? '' : '<button type="button" class="btn" data-allow>OK</button>') +
       '<button type="button" class="amplify-x" data-x aria-label="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     notice.hidden = false;
     document.body.append(notice);
@@ -100,7 +149,7 @@ function initialize() {
     sizes = new ResizeObserver(() => requestAnimationFrame(() => closing || room(notice.offsetHeight)));
     sizes.observe(notice);
     notice.querySelector("[data-x]").addEventListener("click", dismiss);
-    notice.querySelector("[data-allow]")?.addEventListener("click", () => { choose("on"); dismiss(); });
+    notice.querySelector("[data-allow]")?.addEventListener("click", () => { agree(); dismiss(); });
   }
   let sizes, closing = false;
   const room = (height) => document.documentElement.style.setProperty("--amplify-bar", height + "px");
@@ -123,46 +172,48 @@ function initialize() {
     Promise.allSettled(notice.getAnimations().map((animation) => animation.finished)).then(gone);
   }
 
-  // ---- The one setting, opened from the footer's settings ----
+  // The footer and privacy policy open the same four-choice panel
   const dialog = document.createElement("dialog");
   dialog.className = "amplify-settings";
   dialog.dataset.amplifyUi = "";
   dialog.setAttribute("aria-labelledby", "amplify-settings-title");
-  const row = (part, label, locked) => '<label class="amplify-switch' + (locked ? ' is-locked' : '') + '"><span>' + label + '</span>' +
-    '<input type="checkbox"' + (locked ? ' checked disabled' : ' data-part="' + part + '"') + '></label>';
+  dialog.tabIndex = -1;
+  const row = (part, label) => '<label class="amplify-switch"><span>' + label + '</span><span class="amplify-control"><input type="checkbox" role="switch" data-part="' + part + '"><span class="amplify-track" aria-hidden="true"></span></span></label>';
+  const locked = (label) => '<label class="amplify-switch is-locked"><span>' + label + '</span><span class="amplify-control"><svg class="amplify-lock" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8" width="12" height="9" rx="2" fill="currentColor"/><path d="M7 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg><input type="checkbox" role="switch" checked disabled><span class="amplify-track" aria-hidden="true"></span></span></label>';
   dialog.innerHTML =
-    '<h2 id="amplify-settings-title">Privacy</h2>' +
-    '<fieldset><legend>Always on</legend>' + row("", "Security logs", true) + row("", "Settings you save here", true) + '</fieldset>' +
+    '<header class="amplify-settings-head"><h2 id="amplify-settings-title">Privacy</h2><button type="button" class="amplify-close" data-close aria-label="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>' +
+    '<div class="amplify-settings-body"><fieldset><legend>Always on</legend>' + locked("Security") + locked("Privacy") + '</fieldset>' +
     '<fieldset><legend>Your choices</legend>' + parts.map(([part, label]) => row(part, label)).join("") + '</fieldset>' +
-    '<p class="amplify-note"><a href="/knowledge/policies/privacy/">Privacy policy</a></p>' +
-    '<div class="amplify-buttons"><button type="button" class="btn" data-close>Close</button></div>';
+    '<p class="amplify-links"><a href="/knowledge/policies/privacy/">Privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">Monitoring and recording</a></p></div>';
   document.body.append(dialog);
   const boxes = [...dialog.querySelectorAll("[data-part]")];
-  function show() {
+  const show = () => {
     const on = wanted();
-    for (const box of boxes) {
-      box.checked = on && has(box.dataset.part);
-      box.disabled = box.dataset.part !== "pages" && !on;
-    }
-  }
+    for (const box of boxes) box.checked = on && has(box.dataset.part) && (!["recording", "details"].includes(box.dataset.part) || mayRecord());
+  };
   dialog.addEventListener("change", (event) => {
     const { part } = event.target.dataset;
-    if (part === "pages") choose(event.target.checked ? "on" : "off");
-    else {
-      const skip = skipped();
-      event.target.checked ? skip.delete(part) : skip.add(part);
-      write(localStorage, skipKey, [...skip].join(",") || null);
-      if (part === "return" && !event.target.checked) write(localStorage, visitorKey, null);
-      keep();
-      // Starting again picks up the new set of parts
+    if (!part) return;
+    const { checked } = event.target;
+    if (part === "return" && !checked) { write(localStorage, visitorKey, null); write(localStorage, visitedKey, null); }
+    if (boxes.every((box) => !box.checked)) {
+      write(localStorage, skipKey, parts.map(([key]) => key).join(","));
+      choose("off");
+    } else {
+      const before = wanted() ? skipped() : new Set(parts.map(([key]) => key));
+      checked ? before.delete(part) : before.add(part);
+      // Turning on activity or sources while they wait is the yes they wait for; sources alone leaves activity off
+      if (checked && part === "details" && !mayRecord()) before.add("recording");
+      if (checked && (part === "recording" || part === "details")) write(localStorage, okKey, "1");
+      if (!wanted()) write(localStorage, choiceKey, "on");
+      write(localStorage, skipKey, [...before].join(",") || null);
+      keep(true);   // an empty answer too: it replaces a cookie that may still be on its way
       stop();
       if (wanted()) start();
     }
     show();
   });
-  dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
-  // The Privacy Policy's link to the settings, followed here or arrived at
+  let returnFocus = null;
   const open = () => document.dispatchEvent(new CustomEvent("n1:settings-cookies"));
   const linked = () => { if (location.hash === "#privacy-settings") open(); };
   document.addEventListener("click", (event) => {
@@ -171,37 +222,48 @@ function initialize() {
     open();
   });
   addEventListener("hashchange", linked);
-  setTimeout(linked);   // once the listener below is in place
-  // A footer without the settings panel gets its own way in
-  const policies = !document.querySelector("n1-settings") && document.querySelector("footer .policies");
+  setTimeout(linked);
+  const policies = document.querySelector("footer .policies");
   if (policies) {
-    const open = document.createElement("button");
-    open.type = "button";
-    open.className = "amplify-manage";
-    open.textContent = "cookies: manage";
-    open.addEventListener("click", () => document.dispatchEvent(new CustomEvent("n1:settings-cookies")));
-    policies.prepend(open, Object.assign(document.createElement("span"), { className: "sep", textContent: "\\", ariaHidden: "true" }));
+    const manage = document.createElement("button");
+    manage.type = "button";
+    manage.className = "amplify-manage";
+    manage.textContent = "cookies: manage";
+    manage.addEventListener("click", open);
+    policies.prepend(manage, Object.assign(document.createElement("span"), { className: "sep", textContent: "\\", ariaHidden: "true" }));
   }
-
+  dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("cancel", () => { returnFocus?.focus?.({ preventScroll: true }); });
+  dialog.addEventListener("close", () => returnFocus?.focus?.({ preventScroll: true }));
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
   document.addEventListener("n1:settings-cookies", () => {
-    document.querySelector("n1-settings")?.close?.();   // not built until first used
+    if (dialog.open) return;
+    returnFocus = document.activeElement;
     show();
-    if (!dialog.open) dialog.showModal();
+    dialog.showModal();
+    dialog.focus({ preventScroll: true });
   });
 
   const wanted = () => {
     const choice = read(localStorage, choiceKey);
-    return choice !== "off" && (!askFirst || choice === "on");
+    return policyReady && choice !== "off" && (!askFirst || choice === "on");
   };
   function choose(value) {
     write(localStorage, choiceKey, value);
     keep();
-    if (value === "off") write(localStorage, visitorKey, null);
+    if (value === "off") { write(localStorage, visitorKey, null); write(localStorage, visitedKey, null); write(localStorage, okKey, null); keep(); }
     wanted() ? start() : stop();
+  }
+  // The notice's button: a yes to everything left checked, recordings included
+  function agree() {
+    if (read(localStorage, choiceKey) === "off") return;   // turned off since the bar was drawn
+    write(localStorage, okKey, "1");
+    stop();
+    choose("on");
   }
 
   // ---- Sending ----
-  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("details") && { details: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }) });
+  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("pages") && { statistics: false }), ...(!(has("recording") && mayRecord()) && { recordings: false }), ...(!(has("details") && mayRecord()) && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }), ...(read(localStorage, okKey) === "1" && { recording: "granted" }) });
   const send = (path, body, leaving = false) => fetch("/amplify/v1/" + path, {
     method: "POST", credentials: "same-origin", cache: "no-store", keepalive: leaving,
     headers: { "content-type": "application/json" }, body: JSON.stringify(body),
@@ -226,7 +288,8 @@ function initialize() {
   // What goes with a visit's first batch: the parts left checked, and nothing else
   const about = () => {
     const visitor = has("return") ? id(localStorage, visitorKey) : undefined;
-    return has("details") ? { ...device(), visitor } : visitor && { visitor };
+    if (visitor) write(localStorage, visitedKey, String(Date.now()));
+    return has("details") && mayRecord() ? { ...device(), visitor } : visitor && { visitor };
   };
 
   let sentDevice = false;
@@ -238,9 +301,19 @@ function initialize() {
     }
   }
   function emit(type, details = {}) {
-    if (!active) return;
+    if (!active || (detail.has(type) && !mayDetail())) return;
     queue.push({ type, at: Date.now(), path: location.pathname, ...details });
     if (queue.length >= 40) flush();
+  }
+
+  // After half an hour with nothing moving, what follows is a new visit
+  const VISIT_IDLE = 30 * 60;
+  function anew() {
+    flush();
+    write(sessionStorage, sessionKey, null);
+    write(sessionStorage, seqKey, null);
+    stop();
+    start();
   }
 
   // ---- What's watched ----
@@ -249,7 +322,13 @@ function initialize() {
       target.addEventListener(name, fn, options);
       stops.push(() => target.removeEventListener(name, fn, options));
     };
-    let shownAt = Date.now();
+    // Time counts only while the page is in front: visible and focused
+    let frontAt = document.visibilityState === "visible" && document.hasFocus() ? Date.now() : 0;
+    let front = 0;
+    const settle = () => { if (frontAt) front += Date.now() - frontAt; frontAt = 0; };
+    const resume = () => { if (!frontAt && document.visibilityState === "visible") frontAt = Date.now(); };
+    listen(window, "blur", settle);
+    listen(window, "focus", resume);
     let depth = 0;
     let mark = 0;
     emit("view", { ...(!hasTyped() && { title: short(document.title, 160) }) });
@@ -258,26 +337,112 @@ function initialize() {
       if (range > 0) depth = Math.max(depth, Math.min(100, Math.round(scrollY / range * 100)));
       while (depth >= mark + 25) { mark += 25; emit("scroll", { depth: mark }); }
     }, { passive: true });
+    // A control's own name, never what a field holds
+    // After typing, a control's words may be the visitor's own, so only its kind is kept
+    const nameOf = (target) => short(hasTyped() ? target.tagName?.toLowerCase()
+      : target.matches?.("input, textarea, select, [contenteditable]") ? target.name || target.type
+      : target.getAttribute?.("aria-label") || (target.matches?.("a, button, summary, label, [role]") ? target.textContent : target.tagName?.toLowerCase()));
+    const controls = "a, button, summary, [role=button], [role=tab], input[type=submit], label";
+    const unwatched = (target) => target.closest?.("[data-amplify-ui], " + hidden);
+    // A press on a label arrives a second time from its box; it counts once
+    let forwarded = null;
     listen(document, "click", (event) => {
-      const target = event.target.closest?.("a, button, summary, [role=button], [role=tab], input[type=submit], label") || event.target;
-      if (target.closest?.("[data-amplify-ui], " + hidden)) return;
-      // A control's own name, never what a field holds
-      // After typing, a control's words may be the visitor's own, so only its kind is kept
-      const label = hasTyped() ? target.tagName?.toLowerCase()
-        : target.matches?.("input, textarea, select, [contenteditable]") ? target.name || target.type
-        : target.getAttribute?.("aria-label") || (target.matches?.("a, button, summary, label, [role]") ? target.textContent : target.tagName?.toLowerCase());
+      if (event.target === forwarded) { forwarded = null; return; }
+      const box = event.target.closest?.("label")?.control;
+      forwarded = box && box !== event.target ? box : null;
+      const target = event.target.closest?.(controls) || event.target;
+      if (unwatched(target)) return;
       let href = target.getAttribute?.("href") || undefined;
       if (href) href = short(href.split(hasTyped() ? /[?#]/ : "?")[0], 300);
-      emit("click", { label: short(label), href, x: Math.round(event.pageX), y: Math.round(event.pageY) });
+      // A keyboard press has no position, so it lands in the middle of what was pressed
+      const keyed = event.detail === 0;
+      const rect = keyed && target.getBoundingClientRect();
+      const at = keyed ? { x: Math.round(rect.left + rect.width / 2 + scrollX), y: Math.round(rect.top + rect.height / 2 + scrollY) }
+        : { x: Math.round(event.pageX), y: Math.round(event.pageY) };
+      emit("click", { label: nameOf(target), href, ...at });
+      if (!keyed) frustration(event);
     }, true);
+
+    // Three quick clicks in one spot, or a click on what looks pressable and changes nothing
+    let burst = [];
+    function frustration(event) {
+      const at = { x: Math.round(event.pageX), y: Math.round(event.pageY) };
+      const now = Date.now();
+      const pressed = event.target.closest?.(controls) || event.target;
+      burst = burst.filter((one) => one.pressed === pressed && now - one.now < 1000 && Math.hypot(one.x - at.x, one.y - at.y) < 40);
+      burst.push({ ...at, now, pressed });
+      if (burst.length === 3) emit("rage", at);
+      const target = event.target;
+      if (burst.length > 1 || !target.closest || target.closest(controls + ", input, textarea, select, video, audio, [contenteditable], [data-amplify-ui], " + hidden)) return;
+      if (!target.closest("img, svg") && getComputedStyle(target).cursor !== "pointer") return;
+      let answered = false;
+      const from = scrollY, address = location.href;
+      const changes = new MutationObserver(() => { answered = true; });
+      changes.observe(document.body, { subtree: true, childList: true, attributeFilter: ["open", "hidden", "aria-expanded", "aria-selected", "aria-pressed"] });
+      setTimeout(() => {
+        changes.disconnect();
+        if (!answered && Math.abs(scrollY - from) < 3 && location.href === address) emit("dead", { ...at, label: target.tagName.toLowerCase() });
+      }, 700);
+    }
+
+    // A mouse resting on a control, once for each control on the page
+    const rested = new WeakSet();
+    let resting;
+    listen(document, "pointerover", (event) => {
+      clearTimeout(resting);
+      const target = event.pointerType === "mouse" && event.target.closest?.(controls);
+      if (!target || rested.has(target) || unwatched(target)) return;
+      resting = setTimeout(() => { rested.add(target); emit("hover", { label: nameOf(target) }); }, 800);
+    });
+    listen(document, "pointerout", () => clearTimeout(resting));
+
+    // Which fields were used and for how long, and whether something was left in them. Sign-in codes, passwords, and
+    // payment fields are left alone
+    const secret = (field) => field.type === "password" || /cc-|one-time-code|password/.test(field.autocomplete || "")
+      || /pass|code|otp|card|cvc|cvv|iban|routing|account/i.test((field.name || "") + " " + (field.id || ""));
+    const fieldOf = (target) => target.matches?.("input:not([type=button]):not([type=submit]):not([type=hidden]), textarea, select") && !unwatched(target) && !secret(target) && target;
+    let since = 0;
+    listen(document, "focusin", () => { since = Date.now(); });
+    listen(document, "focusout", (event) => {
+      const field = fieldOf(event.target);
+      if (!field || !since) return;
+      const ticked = /^(checkbox|radio)$/.test(field.type) ? field.checked : field.value !== "";
+      emit("field", { form: short(field.form?.getAttribute("name") || field.form?.id, 80), field: short(field.name || field.id || field.type, 80), seconds: Math.round((Date.now() - since) / 1000), filled: ticked ? 1 : 0 });
+    });
+    listen(document, "paste", (event) => {
+      const target = event.composedPath()[0];
+      if (!target.matches?.("input, textarea") || fieldOf(target)) emit("paste");
+    }, true);
+
+    // Half a minute or more with nothing moving, reported when the visitor comes back to it
+    let movedAt = Date.now();
+    const moved = () => {
+      const quiet = Math.round((Date.now() - movedAt) / 1000);
+      movedAt = Date.now();
+      if (quiet >= VISIT_IDLE) return anew();
+      if (quiet >= 30 && document.visibilityState === "visible") emit("idle", { seconds: quiet });
+    };
+    for (const name of ["pointermove", "pointerdown", "keydown", "scroll"]) listen(window, name, moved, { passive: true, capture: true });
     listen(document, "submit", (event) => emit("submit", { form: short(event.target.getAttribute("name") || event.target.id || event.target.getAttribute("aria-label"), 80) }), true);
     listen(document, "copy", () => emit("copy", { length: String(getSelection() ?? "").length }));
     listen(window, "error", (event) => emit("error", { ...(!hasTyped() && { message: short(event.message, 200) }) }));
     listen(window, "load", performanceEvent, { once: true });
     if (document.readyState === "complete") performanceEvent();
+    let leftAt = 0;
     listen(document, "visibilitychange", () => {
-      if (document.visibilityState === "visible") { shownAt = Date.now(); return; }
-      emit("leave", { seconds: Math.round((Date.now() - shownAt) / 1000), depth });
+      if (document.visibilityState === "visible") {
+        if (Date.now() - movedAt >= VISIT_IDLE * 1000) return anew();
+        movedAt = Date.now();
+        resume();
+        if (leftAt) emit("away", { seconds: Math.round((movedAt - leftAt) / 1000) });
+        return;
+      }
+      leftAt = Date.now();
+      settle();
+      // A page that fits on screen has been seen in full
+      const fits = document.documentElement.scrollHeight <= innerHeight;
+      emit("leave", { seconds: Math.round(front / 1000), depth: fits ? 100 : depth });
+      front = 0;
       flush(true);
     });
     listen(window, "pagehide", () => flush(true));
@@ -293,10 +458,11 @@ function initialize() {
 
   // ---- Session recording ----
   async function record() {
-    // A filled form shows what was typed in its pages, so forms are never recorded
-    if (typeof CompressionStream !== "function" || location.pathname.startsWith("/knowledge/forms/") || hasTyped()) return;
+    if (typeof CompressionStream !== "function" || hasTyped()) return;
     const { record: rrweb } = await import("/js/vendor/rrweb-record-2.4.2.min.js");
     if (!active || hasTyped()) return;
+    // With statistics off the visit is still named, so its recording can be found, and marked to stay out of the counts
+    if (!has("pages")) void send("visit", { ...base(), events: [], device: about() });
     let events = [];
     let size = 0;
     let chain = Promise.resolve();
@@ -343,10 +509,11 @@ function initialize() {
 
   // ---- On and off ----
   function start() {
-    if (active) return;
+    const counted = has("pages"), replayed = has("recording") && mayRecord();
+    if (!policyReady || active || !(counted || replayed)) return;
     active = true;
-    watch();
-    if (has("recording")) void record().catch(() => { /* events still arrive without a recording */ });
+    if (counted) watch();
+    if (replayed) void record().catch(() => { /* events still arrive without a recording */ });
   }
   function stop() {
     active = false;
@@ -359,15 +526,17 @@ function initialize() {
   }
 
   // A choice made in another tab applies here too
-  addEventListener("storage", (event) => { if (event.key === choiceKey || event.key === skipKey) { stop(); if (wanted()) start(); } });
+  addEventListener("storage", (event) => { if (event.key === choiceKey || event.key === skipKey || event.key === okKey) { stop(); if (wanted()) start(); } });
 
   async function boot() {
     try {
       const response = await fetch("/amplify/v1/visit", { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) return;
-      askFirst = (await response.json()).askFirst === true;
+      ({ askFirst = false, askRecord = false } = await response.json());
     } catch { return; }
+    policyReady = true;
     keep();   // each visit puts the cookie's end date off again
+    if (dialog.open) show();   // opened from a link before the answer came
     if (wanted()) start();
     showNotice();
   }
