@@ -157,7 +157,7 @@ body.kc { background: var(--page); }
 .kc-facts div { display: flex; flex-direction: column; }
 .kc-facts dt { font: 600 var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); }
 .kc-facts dd { margin: 0; font-size: var(--fs-ui); color: var(--ink); }
-/* The short version: a light panel with a thin green outline, like 1NEON's Next step, so "read this first" looks
+/* The Summary box: a light panel with a thin green outline, like 1NEON's Next step, so "read this first" looks
    the same on the site and in the portal. The label matches the facts' labels */
 .kc-short { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4) var(--sp-4); border: 1px solid var(--brand); border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .03); }
 .kc-short h2 { margin: 0 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mark); }

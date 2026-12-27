@@ -65,7 +65,7 @@ function relink(html, doc, { absolute = false } = {}) {
   })
 }
 const bodyOf = (p) => labelCells(bindExtArrows(staticChecks(classifyLinks(relink(singleH1(p.html, p.title), p)))))
-// The short version's sentences, linked the same way as the text
+// The Summary box's sentences, linked the same way as the text
 const shortOf = (p) => (p.shortHtml ?? []).map((h) => bindExtArrows(classifyLinks(relink(h, p))))
 // The same sentences as plain text, for structured data (a jump to one of the post's own sections is left out)
 const plainText = (html) => htmlText(html).replace(/\s+/g, " ").trim()

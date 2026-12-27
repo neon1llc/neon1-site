@@ -209,18 +209,19 @@ ${links}
   }
 }
 
-// The short version: the corpus's optional `short` sentences, already HTML, in a labeled box between the facts
+// The Summary box, one label for the site and its PDFs: the corpus's optional `short` sentences, already HTML, in a labeled box between the facts
 // and the text. It's part of the page, not a side note, so it's a section with its own heading (not an aside),
 // and it stays out of On this page, which lists the text's own sections
+export const SUMMARY_LABEL = "Summary"
 export const shortBox = (items = []) => (items.length ? `
         <section class="kc-short" aria-labelledby="kc-short-h">
-          <h2 id="kc-short-h">The short version</h2>
+          <h2 id="kc-short-h">${SUMMARY_LABEL}</h2>
           <ul>
 ${items.map((h) => `            <li>${h}</li>`).join("\n")}
           </ul>
         </section>` : "")
 
-// A document or post: breadcrumbs, title, summary, facts, the short version, optional actions, the text, then
+// A document or post: breadcrumbs, title, summary, facts, the Summary box, optional actions, the text, then
 // whatever follows it (share links), Read next, and the colophon. crumbs is a list of [label, href]; the last
 // may have no link. A fact is [label, text], or [label, html, true] when it carries a link.
 // next items are { url, kicker, title, summary, cls }; a figure is a case's drawn result, which sits under the summary. A document shown as its printed pages passes them as sheet: the
