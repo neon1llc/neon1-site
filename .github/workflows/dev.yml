@@ -161,6 +161,8 @@ jobs:
           want="${CORPUS_REF:-$PROD_TAG}"
           if [ -n "$want" ]; then make dev-build PDF=1 CORPUS_TAG="$want"; else make dev-build PDF=1; fi
 
+      # The size limit the release checks, so it fails here first
+      - run: make budget SITE_DIR=.dev-build/site
       - run: make dev-check
       # After the checks, which compare each page's bar and footer with the home page's: joining files makes those tags differ by page
       - run: make bundle SITE_DIR=.dev-build/site
