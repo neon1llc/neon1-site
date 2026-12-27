@@ -167,15 +167,17 @@ export function createFoliage({ rnd, uniforms, shaderMat, shadow, far, touch }) 
         const bx = mx + (ex - mx) * t + (b ? j(w * 0.3) : 0), by = my + (ey - my) * t + (b ? j(h * 0.16) : 0), bz = mz + (ez - mz) * t + (b ? j(w * 0.3) : 0);
         if (b && !distant) limb(mx, my, mz, bx, by, bz, h * 0.004, h * 0.0012);
         const rx = w * (0.16 + rnd() * 0.11);
-        if (distant) mass(bx, by, bz, rx * 1.2, rx, 7, Math.round(7 * thin), w * 0.082 / Math.sqrt(thin), look, 0.8);
+        if (distant) mass(bx, by, bz, rx * 1.2, rx, 7, Math.round(7 * thin), w * 0.1 / Math.sqrt(thin), look, 0.8);
         else {
-          mass(bx, by, bz, rx, rx * (0.65 + rnd() * 0.3), 16, Math.round(9 * thin), w * 0.047 / Math.sqrt(thin), look, 1.0);
-          mass(bx, by, bz, rx * 1.35, rx, 9, Math.round(3 * thin), w * 0.045, { ...look, cell: SPARSE }, 1.3);   // the ragged edge
+          mass(bx, by, bz, rx, rx * (0.65 + rnd() * 0.3), 16, Math.round(9 * thin), w * 0.061 / Math.sqrt(thin), look, 1.0);
+          mass(bx, by, bz, rx * 1.35, rx, 9, Math.round(3 * thin), w * 0.056, { ...look, cell: SPARSE }, 1.3);   // the ragged edge
         }
       }
     }
     // Loose sprays between the boughs, so the crown closes up with sky still showing through it
-    mass(tx, y + h * 0.63, tz, w * 0.47, h * 0.3, Math.round((distant ? 46 : 80) * thin), Math.round((distant ? 5 : 4) * thin), w * (distant ? 0.075 : 0.042) / Math.sqrt(thin), { ...look, loose: 0.8 }, distant ? 0.8 : 1.1);
+    mass(tx, y + h * 0.63, tz, w * 0.47, h * 0.3, Math.round((distant ? 46 : 80) * thin), Math.round((distant ? 5 : 4) * thin), w * (distant ? 0.092 : 0.055) / Math.sqrt(thin), { ...look, loose: 0.8 }, distant ? 0.8 : 1.1);
+    // The heart of the crown: a few broad cards, so it is a mass with a lit edge and not scraps with sky between
+    mass(tx, y + h * 0.64, tz, w * 0.34, h * 0.23, Math.round(30 * thin), 1, w * 0.15, look, 0.3);
     shadows.push([x, z, w * 0.5, 0.55, h * 0.45]);
   }
 
