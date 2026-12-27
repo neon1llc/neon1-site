@@ -196,10 +196,19 @@ const checks = {
           root.dataset.siteTheme = nextTheme;
         }, [style, look, theme]);
         const manage = result.page.locator(".amplify-manage");
+        await result.page.evaluate(() => {
+          window.__privacyOpenEvents = 0;
+          document.addEventListener("n1:settings-cookies", () => { window.__privacyOpenEvents++; });
+        });
         if (mobile) await manage.tap();
         else await manage.click();
         const panel = result.page.locator(".amplify-settings");
-        expect(await panel.evaluate((node) => node.open), `${style}/${look} panel did not open`);
+        const state = await result.page.evaluate(() => ({
+          open: document.querySelector(".amplify-settings")?.open,
+          events: window.__privacyOpenEvents,
+          bannerHidden: document.querySelector(".amplify-banner")?.hidden,
+        }));
+        expect(state.open, `${style}/${look} panel did not open (events=${state.events}, bannerHidden=${state.bannerHidden}, errors=${result.errors.join("; ")})`);
         const geometry = await panel.evaluate((node) => ({ width: node.getBoundingClientRect().width, right: node.getBoundingClientRect().right, viewport: innerWidth, overflow: document.documentElement.scrollWidth > innerWidth }));
         expect(geometry.width <= width && geometry.right <= width && !geometry.overflow, `${width}px ${style}/${look} panel clipped or overflowed`);
         const parts = await panel.locator("[data-part]").evaluateAll((nodes) => nodes.map((node) => node.dataset.part));
@@ -332,14 +341,15 @@ const checks = {
     const page = await context.newPage();
     await page.goto(`${origin}/knowledge/?q=${TYPED}`, { waitUntil: "load" });
     await page.waitForTimeout(800);
-    expect(referrers.some(Boolean) && !referrers.join(" ").includes(TYPED), "a search went out in a referrer");
+    expect(referrers.length > 0, "no page requests ran to check their referrers");
+    expect(!referrers.some((referrer) => referrer.includes(TYPED)), "search text appeared in a request referrer");
   },
   "visits-are-counted-right": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
     const events = () => sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events);
     await page.evaluate(() => {
       const probe = document.createElement("div");
-      probe.style.cssText = "position:fixed;left:0;top:0;z-index:2147483647;background:#000";
+      probe.style.cssText = "position:fixed;left:12px;top:160px;z-index:2147483647;background:#000";
       probe.innerHTML = '<label id="probe-box" style="display:inline-block;padding:20px"><input type="checkbox"> Box</label> <button type="button" id="probe-one">One</button> <button type="button">Two</button>';
       document.body.append(probe);
     });
