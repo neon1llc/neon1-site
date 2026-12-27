@@ -546,6 +546,20 @@ export function createScene({ onLost, onSound = () => {} }) {
       lit(material, name === "room-1" ? GAIN.ceiling : 1, new T.Vector2(scales[name].sky / FULL.sky, scales[name].sun / FULL.sun), maps);
       renderer.shadowMap.needsUpdate = true;
     }))).catch((e) => console.info("[white rabbit] baked light skipped", e));
+    // The window's woodwork and sill take their own light, worked out with the leaf standing on them, so
+    // corners, the sash's shade and the leaf's shadow all come from the one bake
+    const windowIn = Promise.all([new T.GLTFLoader().loadAsync("/media/white-rabbit/lm-window/window.glb"), fetch("/media/white-rabbit/lm-window/scales.json").then((r) => r.json()),
+      ...["sky", "sun"].map((part) => loader.loadAsync(`/media/white-rabbit/lm-window/window-0-${part}.webp`))]).then(([glb, scales, ...maps]) => {
+      let wood = null;
+      scene.traverse((o) => { if (o.userData.window) wood = o; });
+      if (disposed || !wood) return maps.forEach((t) => t.dispose());
+      glb.scene.updateMatrixWorld(true);
+      glb.scene.traverse((o) => { if (o.isMesh) { const g = unpacked(o.geometry).applyMatrix4(o.matrixWorld); o.geometry.dispose(); wood.geometry.dispose(); wood.geometry = g; } });
+      for (const t of maps) { t.channel = 1; t.flipY = false; bakedTextures.push(t); }
+      wood.material.color.set("#DDDED6");   // white paint is never the whole of white
+      lit(wood.material, 0.42, new T.Vector2(scales["window-0"].sky / FULL.sky, scales["window-0"].sun / FULL.sun), maps);
+      renderer.shadowMap.needsUpdate = true;
+    }).catch((e) => console.info("[white rabbit] window light skipped", e));
     scene.traverse((o) => { if (o.userData.standIn) o.visible = false; });
     renderer.shadowMap.needsUpdate = true;
     // The chairs are too dense to ship twice: their occlusion comes as one byte per vertex, in the
@@ -557,7 +571,7 @@ export function createScene({ onLost, onSound = () => {} }) {
       if (!ao || ao.length !== n || !col) return;
       for (let i = 0; i < n; i++) col.setXYZ(i, col.getX(i) * ao[i] / 255, col.getY(i) * ao[i] / 255, col.getZ(i) * ao[i] / 255);
       col.needsUpdate = true;
-    }).catch(() => {})).concat(lightIn)).then(done);  // no frame before the light is in, so nothing changes under the eye
+    }).catch(() => {})).concat(lightIn, windowIn)).then(done);  // no frame before the light is in, so nothing changes under the eye
   }, undefined, () => done())).then(pile);
 
   // One fallen pear leaf on the sill with every stage on it at once: green still along the veins, then gold,
@@ -565,7 +579,13 @@ export function createScene({ onLost, onSound = () => {} }) {
   {
     const c = document.createElement("canvas"); c.width = 256; c.height = 384;
     const k = c.getContext("2d");
-    const blade = () => { k.beginPath(); k.moveTo(128, 320); k.bezierCurveTo(10, 300, 6, 130, 128, 14); k.bezierCurveTo(250, 130, 246, 300, 128, 320); k.closePath(); };
+    const rim = [];   // the outline, finely and unevenly toothed
+    for (const [p0, p1, p2, p3] of [[[128, 320], [10, 300], [6, 130], [128, 14]], [[128, 14], [250, 130], [246, 300], [128, 320]]]) for (let i = 0; i < 64; i++) {
+      const t = i / 64, m = 1 - t, at = (d) => m * m * m * p0[d] + 3 * m * m * t * p1[d] + 3 * m * t * t * p2[d] + t * t * t * p3[d], x = at(0), y = at(1);
+      const tooth = (i % 4 === 1 ? 2.2 : i % 4 === 3 ? -1.3 : 0) * (0.6 + 0.6 * Math.abs(Math.sin(i * 7.3))) * Math.min(1, 6 * t * m), l = Math.hypot(x - 128, y - 190) || 1;
+      rim.push([x + (x - 128) / l * tooth, y + (y - 190) / l * tooth]);
+    }
+    const blade = () => { k.beginPath(); rim.forEach(([x, y], i) => (i ? k.lineTo(x, y) : k.moveTo(x, y))); k.closePath(); };
     const veins = [[128, 320, 128, 30, 0]];
     for (let i = 0; i < 5; i++) for (const s of [-1, 1]) veins.push([128, 285 - i * 48 + s * 5, 128 + s * (88 - i * 10), 235 - i * 48, s]);
     // The color, spot by spot: green held along the veins, then gold, orange, and red as it gets farther from them
@@ -598,32 +618,34 @@ export function createScene({ onLost, onSound = () => {} }) {
     const h = relief.getContext("2d"); h.fillStyle = "#808080"; h.fillRect(0, 0, 256, 384); h.strokeStyle = "rgba(255,255,255,0.8)"; h.lineCap = "round";
     for (const [x0, y0, x1, y1, s] of veins) { h.lineWidth = s ? 3 : 6; h.beginPath(); h.moveTo(x0, y0); h.quadraticCurveTo(x0 + s * 30, y0 - 22, x1, y1); h.stroke(); }
     const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4;
-    // Cupped along the midrib, the tip and the dried edge lifted, a slight twist; it rests on two or three points
-    const lift = (x, y) => 14 * x * x + 9 * Math.max(0, y) ** 2 + 3 * Math.min(0, y + 0.02) ** 2 + 4 * x * y + 0.7 * Math.max(0, x - 0.018) + 0.0009 * Math.sin(y * 190) * (Math.abs(x) / 0.032);
+    // Cupped along the midrib and twisted, so one half takes the light and the other turns from it; the tip and
+    // the dried edge stand clear of the sill, and it rests on two or three points
+    const lift = (x, y) => 24 * x * x + 11 * Math.max(0, y) ** 2 + 4 * Math.min(0, y + 0.02) ** 2 + 10 * x * y + 1.5 * Math.max(0, x - 0.017) + 0.0009 * Math.sin(y * 190) * (Math.abs(x) / 0.032);
     const geo = new T.PlaneGeometry(0.064, 0.096, 18, 28), at = geo.attributes.position;
     let low = 1; for (let i = 0; i < at.count; i++) { const z = lift(at.getX(i), at.getY(i)); at.setZ(i, z); low = Math.min(low, z); }
     for (let i = 0; i < at.count; i++) at.setZ(i, at.getZ(i) - low);
     geo.computeVertexNormals();
+    const leaf = new T.Group(), y0 = WINDOW.y - WINDOW.h / 2 + 0.0294;
+    leaf.rotation.order = "YXZ"; leaf.rotation.set(-Math.PI / 2, 0.9, 0); leaf.scale.setScalar(1.18);
+    leaf.position.set(-1.893, y0, WINDOW.z - WINDOW.w / 2 + 0.13); leaf.updateMatrixWorld();
+    // The low sun through the window, the same one that lies across the yard, shades it by how each part turns
+    const sun = new T.Vector3(-30.2, 11.3, -12.4).normalize(), nrm = geo.attributes.normal, lit = new Float32Array(at.count * 3), v = new T.Vector3();
+    for (let i = 0; i < at.count; i++) { v.set(nrm.getX(i), nrm.getY(i), nrm.getZ(i)).applyQuaternion(leaf.quaternion); const l = Math.max(0.85, Math.min(1.45, 1.15 + 0.8 * (v.dot(sun) - sun.y))); lit.set([l, l, l * 0.96], i * 3); }
+    geo.setAttribute("color", new T.Float32BufferAttribute(lit, 3));
     // (a little of its own color back: sunlight coming through where it is thin)
-    const skin = new T.MeshStandardMaterial({ map, bumpMap: new T.CanvasTexture(relief), bumpScale: 1.4, roughness: 0.62, emissive: 0x2a2a2a, emissiveMap: map, alphaTest: 0.5, side: T.DoubleSide });
-    const leaf = new T.Group(), blade_ = new T.Mesh(geo, skin); leaf.add(blade_);
-    const bark = new T.MeshStandardMaterial({ color: 0x5c4420, roughness: 0.8 });
-    let from = [0, -0.032, lift(0, -0.032) - low];   // the bent stalk
-    for (const to of [[0.001, -0.046, 0.0016], [0.004, -0.056, 0.0012], [0.009, -0.062, 0.0036]]) {
-      const d = [0, 1, 2].map((i) => to[i] - from[i]), len = Math.hypot(...d), bit = new T.Mesh(new T.BoxGeometry(0.0017, len * 1.15, 0.0017), bark);
-      bit.position.set((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2); bit.rotation.order = "ZXY"; bit.rotation.set(Math.asin(d[2] / len), 0, Math.atan2(-d[0], d[1])); leaf.add(bit); from = to;
+    const skin = new T.MeshStandardMaterial({ map, vertexColors: true, bumpMap: new T.CanvasTexture(relief), bumpScale: 1.4, roughness: 0.55, emissive: 0x343434, emissiveMap: map, alphaTest: 0.5, side: T.DoubleSide });
+    leaf.add(new T.Mesh(geo, skin));
+    // The stalk: one smooth round curve out of the midrib, tapering, with the little heel where it let go
+    const base = lift(0, -0.031) - low, path = new T.CatmullRomCurve3([[0, -0.026, lift(0, -0.026) - low], [0.0004, -0.037, base * 0.8], [0.0028, -0.049, 0.0016], [0.0068, -0.057, 0.0017], [0.0108, -0.0608, 0.0026]].map((p) => new T.Vector3(...p)));
+    const stalk = new T.TubeGeometry(path, 32, 1, 8, false), sp = stalk.attributes.position, shade = new Float32Array(sp.count * 3), from = new T.Color(0x8d8a34), to = new T.Color(0x5a3a1a), tone = new T.Color();
+    for (let i = 0; i < sp.count; i++) {
+      const t = Math.floor(i / 9) / 32, mid = path.getPointAt(t), r = 0.00095 - 0.0004 * Math.min(1, t * 1.4) + 0.0006 * Math.max(0, (t - 0.86) / 0.14);
+      v.fromBufferAttribute(sp, i).sub(mid).setLength(r).add(mid); sp.setXYZ(i, v.x, v.y, v.z);
+      tone.copy(from).lerp(to, Math.min(1, t * 1.7)); shade.set([tone.r, tone.g, tone.b], i * 3);
     }
-    leaf.traverse((o) => { o.castShadow = o.receiveShadow = true; });
-    leaf.rotation.order = "YXZ"; leaf.rotation.set(-Math.PI / 2, 0.9, 0);
-    const y0 = WINDOW.y - WINDOW.h / 2 + 0.0292;
-    leaf.position.set(-1.866, y0, WINDOW.z - WINDOW.w / 2 + 0.11); scene.add(leaf);
-    // Its shadow on the sill: soft under the raised parts, tight where it touches
-    const sh = document.createElement("canvas"); sh.width = sh.height = 128;
-    const g = sh.getContext("2d");
-    const spot = (x, y, rx, ry, a) => { g.save(); g.translate(x, y); g.scale(rx, ry); const r = g.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, `rgba(0,0,0,${a})`); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(-1, -1, 2, 2); g.restore(); };
-    spot(58, 66, 44, 56, 0.6); for (const [x, y] of [[62, 76], [57, 56], [66, 102]]) spot(x, y, 10, 14, 0.7);
-    const shade = new T.Mesh(new T.PlaneGeometry(0.128, 0.128), new T.MeshBasicMaterial({ map: new T.CanvasTexture(sh), transparent: true, depthWrite: false }));
-    shade.rotation.order = "YXZ"; shade.rotation.set(-Math.PI / 2, 0.9, 0); shade.position.set(leaf.position.x - 0.004, y0 - 0.0006, leaf.position.z + 0.004); scene.add(shade);
+    stalk.setAttribute("color", new T.Float32BufferAttribute(shade, 3)); stalk.computeVertexNormals();
+    leaf.add(new T.Mesh(stalk, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })));
+    leaf.userData.occluder = true; scene.add(leaf); leaf.updateMatrixWorld(true);
   }
   // The model car on the sill, nose turned a little toward the room, kept inside the glass
   const carEnv = outdoors(renderer);

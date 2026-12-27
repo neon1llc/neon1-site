@@ -557,7 +557,8 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   sashes.push(soft(0.005, 0.012, win.w - 0.002, [-2.0102, y1 - 0.0065, win.z]), soft(0.01, 0.012, win.w - 0.002, [-1.9665, y1 - 0.0065, win.z]));
   // A lift lip along the lower sash's bottom rail, on its room face
   moving.frame.push(soft(0.012, 0.01, win.w * 0.5, [innerX + deep / 2 + 0.006, y0 + 0.028 + 0.05, win.z]));
-  unbaked(add(merged([...trim, ...sashes], shiny(0.35, { color: WINDOW_TRIM, roughness: 0.5 }))));
+  const woodwork = unbaked(add(merged([...trim, ...sashes], shiny(0.35, { color: WINDOW_TRIM, roughness: 0.5 }))));
+  woodwork.userData.window = true;
   const clear = () => standard({ color: "#F4F8FA", roughness: 0.02, transparent: true, opacity: 0.035, depthWrite: false });
   add(merged(panes, clear()));
   // Brass: the keeper on top of the upper sash's bottom rail (fixed); the lock on top of the meeting rail

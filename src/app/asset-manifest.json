@@ -542,6 +542,22 @@
       "sha256": "b209bc42c48f93cdbcbd23954d1d9966cd76c28795450e4ed4208b41ad96b17c",
       "asset": "leaf-sprigs"
     },
+    "media/white-rabbit/lm-window/scales.json": {
+      "sha256": "72c532a9c5607ebd3218cb7243671c00b6e2e78eec88a791b5a0a1a0cd394c57",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window/window-0-sky.webp": {
+      "sha256": "373610e6d2d65513370f7c15b919f3fe3357815ab72de0bdafde4f0cd948261f",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window/window-0-sun.webp": {
+      "sha256": "5c079148f1aeedc875be82a5ed11d4ac1e1e8f8c621e50c0869b14de832aee12",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window/window.glb": {
+      "sha256": "25486923d27fe3d58aeeb331833e51382a72452b3e6d9ae4de50ffd55238a290",
+      "asset": "room-bake"
+    },
     "media/white-rabbit/lm/room-0.webp": {
       "sha256": "493617f6bd9675e9a1ce872aae11cc47bd2addf6963788c83358a7274da63ed6",
       "asset": "room-bake"
