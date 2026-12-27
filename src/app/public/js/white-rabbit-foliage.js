@@ -22,7 +22,7 @@ const PLANTS = {
   flowersB: { cell: BLOOM, leaf: ["#90b478"], bloom: ["#e070b8", "#f0f0f4", "#c858c0", "#f5c21c"] }, rose: { cell: BLOOM, leaf: ["#5e7a48"], bloom: ["#c02440", "#d8486a"] },
   pinkrose: { cell: BLOOM, leaf: ["#6c8a54"], bloom: ["#f08cb0", "#e86a98"] }, daylily: { cell: NARROW, leaf: ["#a0d870", "#80c060"], upright: true },
   andromeda: { cell: OVAL, leaf: ["#8ca878", "#758f62"] }, andromedaXL: { cell: OVAL, leaf: ["#86a272", "#6c885a"] },
-  branchy: { cell: SPARSE, leaf: ["#a8c088", "#8ea870"], stems: true }, crepe: { cell: OVAL, leaf: ["#a08858", "#b06a40"], bloom: ["#c8506a"], stems: true },
+  branchy: { cell: SPARSE, leaf: ["#a8c088", "#8ea870"], stems: true }, crepe: { cell: OVAL, leaf: ["#e0c080", "#f09058"], bloom: ["#c8506a"], stems: true },
   pear: { cell: GLOSSY, leaf: ["#e0d070", "#c8a850", "#b8c870"], stems: true },
 };
 
@@ -80,7 +80,7 @@ const FRAG = /* glsl */`
     vec3 sun = vec3(1.55, 1.3, 1.0) * (0.25 + 0.75 * uSun);
     // A crown shades itself: looked up a little toward the sun, so a sprig is not dimmed by its own card
     float open = sunlit(vW + uSunDir * 0.3);
-    sun *= 0.12 + 1.08 * open;
+    sun *= 0.3 + 0.9 * open;
     sky *= 0.9;
     float behind = pow(max(dot(view, uSunDir), 0.0), 3.0);
     vec3 col = base * (sky * ao + sun * wrap * wrap * mix(ao, 1.0, 0.25));
@@ -185,16 +185,16 @@ export function createFoliage({ rnd, uniforms, shaderMat, shadow, far, touch }) 
   // crooked limbs that spread like a vase, dividing again and again into twigs, under a loose rounded crown wider
   // than it is tall. Small oval leaves, turning: mostly green still, some yellow, some russet. Every clump of
   // leaves sits on a twig
-  const PEAR = ["#8cac4e", "#98b456", "#7e9e46", "#8cac4e", "#86a84c", "#a8b048", "#ccae40", "#a4602c"];
+  const PEAR = ["#647a3a", "#6c8040", "#5a7034", "#647a3a", "#5e7438", "#6a7c38", "#74863e", "#566a30"];
   function pear(x, y, z, w, h) {
     const j = (k) => (rnd() - 0.5) * k;
     const top = [x + 0.08, y + h * 0.66, z - 0.1], rx = w * 0.5, ry = h * 0.34;
     const leaves = (cx, cy, cz, r, count) => {
-      const tint = pick(PEAR);
+      const tint = pick(PEAR), turned = () => (rnd() < 0.05 ? pick(["#b89a38", "#8c5428"]) : tint);   // a leaf here and there has turned
       for (let i = 0; i < count; i++) {
         onBall(); const g = Math.sqrt(rnd()), px = cx + dir.x * r * g, py = cy + dir.y * r * g * 0.75, pz = cz + dir.z * r * g;
         normal.set((px - top[0]) / rx, (py - top[1]) / ry + 0.5, (pz - top[2]) / rx).normalize().multiplyScalar(0.7).addScaledVector(dir, 0.3).normalize();
-        sprig(px, py, pz, 0.13 * (0.75 + rnd() * 0.5), normal, OVAL, rgb(rnd() < 0.2 ? pick(PEAR) : tint, 0.9 + rnd() * 0.35, -1), NONE, 0.8 + rnd() * 0.2, 0.8);
+        sprig(px, py, pz, 0.13 * (0.75 + rnd() * 0.5), normal, OVAL, rgb(turned(), 0.9 + rnd() * 0.3, -1), NONE, 0.8 + rnd() * 0.2, 0.8);
       }
     };
     // A branch from a to b in three crooked pieces, tapering
@@ -224,6 +224,12 @@ export function createFoliage({ rnd, uniforms, shaderMat, shadow, far, touch }) 
           leaves((at[0] + end[0]) / 2, (at[1] + end[1]) / 2, (at[2] + end[2]) / 2, 0.2, touch ? 10 : 14);
         }
       }
+    }
+    // short leafy twigs through the middle, off the fork's limbs, so the crown is full
+    for (let t = 0; t < (touch ? 40 : 56); t++) {
+      const a = rnd() * 6.283, at = shell(a, -0.4 + rnd() * 1.1, 0.15 + rnd() * 0.45), end = [at[0] + j(0.5), at[1] + j(0.3), at[2] + j(0.5)];
+      limb(...at, ...end, 0.005, 0.002);
+      leaves(...end, 0.27, touch ? 18 : 24);
     }
     shadows.push([x, z, w * 0.5, 0.55, h * 0.45]);
   }
