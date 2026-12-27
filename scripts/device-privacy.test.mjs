@@ -14,3 +14,10 @@ test('device email input and connection state stay inside the recording block', 
   assert.match(source, /textContent\s*=\s*"connected"/);
   assert.doesNotMatch(source, /verified\.email\s*\|\|\s*verified\.name/);
 });
+
+test('a signed-in code verification updates 1NEON only after the code succeeds and resets visitor IDs', () => {
+  assert.match(source, /void attachSignedInAccount\(\)/);
+  assert.match(source, /fetch\("\/1NEON\/api\/me\/monitoring"/);
+  assert.match(source, /JSON\.stringify\(\{ statement: token \}\)/);
+  assert.match(source, /write\(localStorage, deviceKey, crypto\.randomUUID\(\)\)/);
+});

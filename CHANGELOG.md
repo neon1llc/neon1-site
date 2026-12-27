@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- The 1NEON settings panel shows whether Site visits are connected and lets the account turn the link off.
 - Device connection steps no longer expose a verified address in recordings, preserve visit identifiers after failed verification, and reset sessions across tabs when a connection changes.
 - A failed connection-status request remains visible and can be retried.
 

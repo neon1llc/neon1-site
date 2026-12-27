@@ -277,10 +277,11 @@ function initialize() {
       write(localStorage, visitorKey, null);
       write(localStorage, visitedKey, null);
       try {
-        const verified = await call("device", "POST", { request, code, name: likely() });
+      await call("device", "POST", { request, code, name: likely() });
         write(localStorage, deviceKey, crypto.randomUUID());
         if (wanted()) start();
         showVerified();
+        void attachSignedInAccount();
       } catch (error) {
         write(sessionStorage, sessionKey, previous.visit);
         write(sessionStorage, seqKey, previous.sequence);
@@ -297,6 +298,19 @@ function initialize() {
     links(["resend", "send a new code"], ["change", "change email"]);
     on("resend", () => void attempt(() => sendCode(email, true), "Try again later."));
     on("change", () => { askEmail(); panel.querySelector("input").focus(); });
+  }
+  async function attachSignedInAccount() {
+    try {
+      const response = await fetch("/1NEON/api/me/monitoring", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", "x-1neon": "1" }, body: JSON.stringify({ action: "connect", explicit: true }), cache: "no-store" });
+      if (response.status === 401 || response.status === 404) return;
+      if (!response.ok) throw new Error("account_link_failed");
+      const { token } = await response.json();
+      const linked = await fetch("/amplify/v1/device", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ statement: token }), cache: "no-store" });
+      if (!linked.ok) throw new Error("account_link_failed");
+      write(localStorage, deviceKey, crypto.randomUUID());
+    } catch {
+      status.textContent = "Connected by code. 1NEON settings will update when you open them.";
+    }
   }
   function showVerified() {
     step('<div class="n1-row"><span></span>' + action("turn off") + '</div>', async () => {
