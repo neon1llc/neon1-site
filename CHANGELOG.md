@@ -9,7 +9,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0.
 
 ### Fixed
 - Turning monitoring or return visits off removes the saved return-visit ID and its date.
-- The not-found page monitors only when the rest of the site does.
+- The not-found page monitors only when the rest of the site does, with a styled notice and **cookies: manage**.
+- Sources shows off while it waits for your yes, and a choice saved before this notice doesn't cover the finer detail until you press Allow.
 - Monitoring you turned off earlier stays off: the notice then has only its close button.
 
 ## v0.90.1

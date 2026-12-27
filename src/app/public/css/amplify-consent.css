@@ -97,3 +97,8 @@ body:has(.n1chat-launch[aria-expanded="true"], header.menu-open) .amplify-banner
 .amplify-manage { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .2em; }
 .amplify-manage:hover, .amplify-manage:focus-visible { color: var(--glow); }
 @media (pointer: coarse) { .amplify-manage { min-height: 44px; } }
+
+/* The not-found page is always dark, and its "cookies: manage" sits at the foot, above the notice */
+body:has(.nf) :is(.amplify-banner, .amplify-settings) { color-scheme: dark; }
+.nf-foot { position: fixed; z-index: 2; inset: auto 0 var(--amplify-bar, 0px) 0; padding: var(--sp-2); text-align: center; font-size: var(--fs-sm); }
+.nf-foot .sep { display: none; }

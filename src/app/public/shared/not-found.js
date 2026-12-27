@@ -12,7 +12,17 @@ fetch("/").then((page) => page.text()).then((home) => {
   const consent = document.createElement("script");
   consent.type = "module";
   consent.src = "/js/amplify-consent.js";
-  document.head.append(monitoring, consent);
+  const styles = document.createElement("link");
+  styles.rel = "stylesheet";
+  styles.href = "/css/amplify-consent.css";
+  // The page has no footer of its own, so it gets one for "cookies: manage"
+  const foot = document.createElement("footer");
+  foot.className = "nf-foot";
+  foot.innerHTML = '<div class="policies"></div>';
+  document.body.append(foot);
+  // The script waits for the styles, so the notice never shows bare
+  styles.onload = styles.onerror = () => document.head.append(consent);
+  document.head.append(monitoring, styles);
 }).catch(() => { /* can't tell, so nothing is monitored */ });
 
 // The rain, with the lens magnifying it behind the glass pane and the button, as on the landing

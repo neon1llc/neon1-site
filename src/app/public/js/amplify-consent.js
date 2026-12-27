@@ -66,6 +66,8 @@ function initialize() {
   // In California, or where the region can't be told, recordings and the finer detail wait for a yes
   let askRecord = false;
   const mayRecord = () => !askRecord || read(localStorage, okKey) === "1";
+  // Where monitoring is asked first, the finer detail also needs the button: a saved "on" from the earlier notice never covered it
+  const mayDetail = () => mayRecord() && (!askFirst || read(localStorage, okKey) === "1");
   const detail = new Set(["hover", "rage", "dead", "field", "paste", "copy", "idle", "away"]);
   let active = false;
   let queue = [];
@@ -187,7 +189,7 @@ function initialize() {
   const boxes = [...dialog.querySelectorAll("[data-part]")];
   const show = () => {
     const on = wanted();
-    for (const box of boxes) box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord());
+    for (const box of boxes) box.checked = on && has(box.dataset.part) && (!["recording", "details"].includes(box.dataset.part) || mayRecord());
   };
   dialog.addEventListener("change", (event) => {
     const { part } = event.target.dataset;
@@ -200,7 +202,9 @@ function initialize() {
     } else {
       const before = wanted() ? skipped() : new Set(parts.map(([key]) => key));
       checked ? before.delete(part) : before.add(part);
-      if (checked && part === "recording") write(localStorage, okKey, "1");
+      // Turning on activity or sources while they wait is the yes they wait for; sources alone leaves activity off
+      if (checked && part === "details" && !mayRecord()) before.add("recording");
+      if (checked && (part === "recording" || part === "details")) write(localStorage, okKey, "1");
       if (!wanted()) write(localStorage, choiceKey, "on");
       write(localStorage, skipKey, [...before].join(",") || null);
       keep(true);   // an empty answer too: it replaces a cookie that may still be on its way
@@ -297,7 +301,7 @@ function initialize() {
     }
   }
   function emit(type, details = {}) {
-    if (!active || (detail.has(type) && !mayRecord())) return;
+    if (!active || (detail.has(type) && !mayDetail())) return;
     queue.push({ type, at: Date.now(), path: location.pathname, ...details });
     if (queue.length >= 40) flush();
   }

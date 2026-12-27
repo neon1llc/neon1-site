@@ -251,6 +251,41 @@ const checks = {
       await result.context.close();
     }
   },
+  "sources-shows-off-while-held": async (browser) => {
+    const { page, sent, context } = await visit(browser, { askFirst: false, askRecord: true }, {}, "/", { waitMs: 100 });
+    await page.locator(".amplify-manage").click();
+    const box = (part) => page.locator(`[data-part="${part}"]`);
+    expect(!(await box("details").isChecked()) && !(await box("recording").isChecked()), "a held part showed as on");
+    await box("details").check();
+    await page.waitForTimeout(1800);
+    await flush(page);
+    expect(await box("details").isChecked() && !(await box("recording").isChecked()), "turning on sources did not leave just sources on");
+    expect(sent.some((item) => item.path === "visit" && item.body.details !== false && item.body.device?.language), "sources were not sent once turned on");
+    expect(!sent.some((item) => item.path === "replay"), "turning on sources started a recording");
+    await context.close();
+  },
+  "an-earlier-on-waits-for-allow-before-finer-detail": async (browser) => {
+    const stored = { "neon1.privacy": "on", "neon1.privacy.seen": `3:${Date.now()}` };
+    const { page, sent, context } = await visit(browser, { askFirst: true, askRecord: false }, stored, "/", { waitMs: 100 });
+    const copies = () => sent.filter((item) => item.path === "visit").flatMap((item) => item.body.events).filter((event) => event.type === "copy").length;
+    const copy = async () => { await page.evaluate(() => document.dispatchEvent(new Event("copy"))); await flush(page); };
+    await copy();
+    expect(sent.some((item) => item.path === "visit"), "the earlier choice stopped visits");
+    expect(copies() === 0, "finer detail was sent before a new Allow");
+    await page.locator(".amplify-banner [data-allow]").click();
+    await page.waitForTimeout(500);
+    await copy();
+    expect(copies() > 0, "Allow did not bring the finer detail");
+    await context.close();
+  },
+  "not-found-notice-is-styled-and-manageable": async (browser) => {
+    const { page, errors, context } = await visit(browser, { askFirst: true, askRecord: true }, {}, "/__notice-404-check", { waitMs: 300 });
+    expect(await page.locator(".amplify-banner").evaluate((node) => getComputedStyle(node).position) === "fixed", "the notice has no styles");
+    await page.locator(".amplify-manage").click();
+    expect(await page.locator(".amplify-settings").evaluate((node) => node.open), "cookies: manage did not open the panel");
+    expect(!errors.length, `script error: ${errors.join("; ")}`);
+    await context.close();
+  },
   "not-found-follows-the-site-switch": async (browser) => {
     const origin = `http://127.0.0.1:${server.address().port}`;
     const context = await browser.newContext({ reducedMotion: "reduce" });
