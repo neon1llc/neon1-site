@@ -1065,7 +1065,7 @@ check("browser", "knowledge: after every All button, links still take taps (phon
   } finally { await context.close(); }
 });
 
-// The pool behind the first screen (js/hero-sea.js): it covers the window from edge to edge without widening the page, is never fully opaque, moves, rests once the hero is off screen,
+// The pool behind the first screen (shared/sea.js): it covers the window from edge to edge without widening the page, is never fully opaque, moves, rests once the hero is off screen,
 // is drawn still with motion off, and is not there under Matrix
 check("browser", "home: the dots behind the hero cover the window, move, rest off screen and with motion off, and are not in Matrix", async () => {
   const read = (page) => page.evaluate(() => {
@@ -1103,7 +1103,7 @@ check("browser", "home: a moving cursor or finger leaves a wake in the dots, a t
     try {
       let bare = 0;
       // By their neighbors in the tuning line (LEVEL before the push, TAP before the swell), since a build shortens the names
-      await page.route("**/js/hero-sea.js*", async (r) => {
+      await page.route("**/shared/sea.js*", async (r) => {
         const response = await r.fetch(), body = await response.text();
         const out = body.replace(/(= ?1e-4, ?[\w$]+ ?= ?)0?\.1,/, (m, k) => { bare++; return k + "0,"; }).replace(/(= ?3, ?[\w$]+ ?= ?)0?\.4,/, (m, k) => { bare++; return k + "0,"; });
         return r.fulfill({ response, body: out });

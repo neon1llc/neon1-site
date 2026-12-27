@@ -333,12 +333,12 @@ body.kc { background: var(--page); }
 .kc-share h2::before { content: none; }
 .kc-share ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .kc-share li[hidden] { display: none; }
+@media (scripting: none) { .kc-share-js { display: none; } }
 .kc-share a, .kc-share button { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-3); border: 1px solid rgb(var(--brand-rgb) / .35);
   border-radius: var(--r-xs); background: var(--surface); color: var(--brand); font: 600 var(--fs-ui) var(--sans); text-decoration: none; cursor: pointer; }
 .kc-share a:hover, .kc-share button:hover { border-color: var(--brand); color: var(--brand); }
 .kc-share a:focus-visible, .kc-share button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.kc-share .kc-share-copy svg { margin-left: -2px; } /* side bearings */
-.kc-share .kc-share-native svg { margin-left: -3px; }
+.kc-share .kc-share-btn svg { margin-left: -3px; }
 .kc-share svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* The copy note is for screen readers; the button itself says "Copied". A failed copy shows the link to copy by hand */
 .kc-share-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
@@ -455,6 +455,8 @@ body.kc { background: var(--page); }
 .kc-index-side .kc-part::after { background: var(--accent, var(--brand)); transform: scaleY(var(--p, 0)); transform-origin: top; }
 .kc-toc-side li::after { background: var(--accent, var(--brand)); transform: scaleY(var(--p, 0)); transform-origin: top; }
 .kc-toc-side > .pi-rings, .kc-index-side > .pi-rings { display: block; margin: var(--sp-3) 0 0; }
+/* The script adds the rings, so they stay unseen until reading lights one: nothing arrives on a page at rest */
+.kc-toc-side > .pi-rings:not(:has(.lit)), .kc-index-side > .pi-rings:not(:has(.lit)) { visibility: hidden; }
 .kc-toc-line { display: none; position: absolute; left: -1px; right: -1px; top: calc(44px - 3px); pointer-events: none; }
 .kc-toc-fold.docked .kc-toc-line, .kc-shelves.is-stuck .kc-toc-line { display: flex; }
 /* Where the progress line shows, it is the bar's one divider: the open list's own rule and the closed bar's border give way to it */

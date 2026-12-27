@@ -54,7 +54,7 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: settings first-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
+.PHONY: settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
 
 
 ##@ Checks
@@ -99,10 +99,12 @@ logic: ## Check the white rabbit's scene lifetime, and that the links check fail
 frame: ## Copy the shared bar and footer blocks from index.html into the other pages
 	@python3 scripts/frame.py sync $(SITE_DIR)
 	@node scripts/not-found.mjs sync $(SITE_DIR)
+	@node scripts/site-frame.mjs sync $(SITE_DIR)
 
 frame-check: ## Fail if any page's bar or footer differs from index.html
 	@python3 scripts/frame.py check $(SITE_DIR)
 	@node scripts/not-found.mjs check $(SITE_DIR)
+	@node scripts/site-frame.mjs check $(SITE_DIR)
 
 # Everything the corpus writes into the site, in one step. The Knowledge Center and blog folders are built here,
 # never committed, so a fresh checkout runs this before make serve or make check
@@ -211,6 +213,7 @@ budget: ## Fail if the deployed files outside the knowledge center exceed BUDGET
 behavior: ## Check the contact form, case studies, case links, and white rabbit in a real browser
 	@command -v node >/dev/null 2>&1 || { echo "behavior: install Node.js"; exit 1; }
 	node scripts/behavior.cjs $(SITE_DIR)
+	node scripts/site-frame.cjs $(SITE_DIR)
 	node scripts/promises.cjs $(SITE_DIR)
 
 promises: ## Check the public monitoring promises in a real browser
@@ -389,6 +392,9 @@ settings: ## Check every page type under Controls x Content scales and every the
 
 first-load: ## Film the first seconds of a load (pill, theme flash, layout shift) in each starting state
 	node scripts/first-load.cjs
+
+whole-load: ## Fail if anything appears, leaves, or moves after a page's first paint, with scripts held back (SITE_DIR)
+	node scripts/whole-load.cjs $(SITE_DIR)
 
 nav: ## Check the menu button and mode switch match (height, pill, border) and neither moves through a menu open and close
 	node scripts/nav-check.cjs
