@@ -109,6 +109,9 @@ const words = (haystack) => haystack.trim().split(" ").filter(Boolean).length
 // they rank a little lower than a guide or an answer with the same match
 const BLANKS = new Set(["Templates", "Forms", "Examples"])
 const BLANK_PRIOR = 0.85
+// "What is 1NEON" asks what a thing is. A policy about it names it too, but doesn't say what it is
+const DEFINES = /^whats? /
+const POLICY_PRIOR = 0.85
 
 // Normalizes each field once so a search is only string scans, and measures the catalog for BM25: how many
 // documents there are and the average length of each field
@@ -186,6 +189,8 @@ export function search(prepared, query) {
     return Math.log(1 + (n - df + 0.5) / (df + 0.5))
   })
   const ceiling = idf.reduce((a, b) => a + b, 0) || 1
+  const defines = DEFINES.test(normalize(query))
+  const prior = (shelf) => (BLANKS.has(shelf) ? BLANK_PRIOR : defines && shelf === "Policies" ? POLICY_PRIOR : 1)
   const scored = entries.map((entry, e) => {
     const per = counts[e].map((tf, i) => (tf > 0 ? (idf[i] * tf) / (K1 + tf) : 0))
     const total = per.reduce((a, b) => a + b, 0)
@@ -193,7 +198,7 @@ export function search(prepared, query) {
     // heading carry at least half the query's weight (rarity), so a common word such as "does" can't decide it
     const named = clauses.reduce((sum, c, i) => sum + (c.phrases.some((p) => has(entry.fields.title, p) || has(entry.fields.heading, p) || has(entry.fields.label, p)) ? idf[i] : 0), 0)
     const about = named / ceiling >= 0.5
-    return { entry, per, all: per.every((p) => p > 0), any: per.some((p) => p > 0), about, total: total * (BLANKS.has(entry.doc.sh) ? BLANK_PRIOR : 1), similarity: total / ceiling }
+    return { entry, per, all: per.every((p) => p > 0), any: per.some((p) => p > 0), about, total: total * prior(entry.doc.sh), similarity: total / ceiling }
   })
   let hits = scored.filter((s) => s.all)
   let relaxed = false
