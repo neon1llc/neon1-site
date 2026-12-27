@@ -33,8 +33,10 @@ function kept(g) {
   try { cookie = /(?:^|;\s*)n1_keep=([a-z]*)/.exec(g.document.cookie || "")?.[1] ?? null; } catch { /* blocked */ }
   try { local = g.localStorage.getItem(KEEP_KEY); } catch { /* blocked */ }
   const value = reconcileKeeps(cookie, local);
-  if (cookie !== value) try { g.document.cookie = `${KEEP_COOKIE}=${value}; Path=/; Max-Age=34560000; SameSite=Lax${parentDomain(g)}`; } catch { /* blocked */ }
-  if (local !== value) try { g.localStorage.setItem(KEEP_KEY, value); } catch { /* blocked */ }
+  if (cookie !== null || local !== null) {
+    if (cookie !== value) try { g.document.cookie = `${KEEP_COOKIE}=${value}; Path=/; Max-Age=34560000; SameSite=Lax${parentDomain(g)}`; } catch { /* blocked */ }
+    if (local !== value) try { g.localStorage.setItem(KEEP_KEY, value); } catch { /* blocked */ }
+  }
   return value;
 }
 

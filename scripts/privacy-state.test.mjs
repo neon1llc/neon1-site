@@ -2,7 +2,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { migrateReturns, reconcileKeeps } from "../src/app/public/shared/ui/privacy-state.js";
+import { allowsReturns, migrateReturns, reconcileKeeps } from "../src/app/public/shared/ui/privacy-state.js";
 
 test("an off choice from either storage wins and the result retains all off switches", () => {
   for (const cookie of ["on", "s", "p", "sp"]) for (const local of ["on", "s", "p", "sp"]) {
@@ -26,10 +26,13 @@ test("all saved legacy combinations keep return visits off where the prior rule 
     if (source === "both-same") cookie = local = keep;
     if (source === "both-disagree") { cookie = keep; local = keep === "s" ? "p" : "s"; }
     const result = migrateReturns({ skip, keeps: reconcileKeeps(cookie, local) });
-    const returnOff = result.skip.split(",").includes("return");
+    const returnOff = !allowsReturns(result.skip);
     const oldRuleOff = (skip === "return") || (reconcileKeeps(cookie, local).includes("s") && reconcileKeeps(cookie, local).includes("p"));
     assert.equal(returnOff, oldRuleOff, `${skip}/${keep}/${source}/${region}`);
-    if (oldRuleOff) assert.equal(result.removeVisitor, true);
+    if (oldRuleOff) {
+      assert.equal(result.removeVisitor, true);
+      assert.equal(allowsReturns(result.skip), false, "return IDs are neither created nor included in visit records");
+    }
     count++;
   }
   assert.equal(count, 64);

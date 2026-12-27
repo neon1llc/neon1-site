@@ -45,12 +45,14 @@ function initialize() {
   const keptOff = () => {
     const cookie = keepCookie(), local = read(localStorage, "neon1.privacy.keep");
     const value = reconcileKeeps(cookie, local);
-    if (cookie !== value) document.cookie = `n1_keep=${value}; Path=/; Max-Age=34560000; SameSite=Lax; Domain=neon1.tech; Secure`;
-    if (local !== value) write(localStorage, "neon1.privacy.keep", value);
+    if (cookie !== null || local !== null) {
+      if (cookie !== value) document.cookie = `n1_keep=${value}; Path=/; Max-Age=34560000; SameSite=Lax; Domain=neon1.tech; Secure`;
+      if (local !== value) write(localStorage, "neon1.privacy.keep", value);
+    }
     return value;
   };
   const keeping = (code) => keptOff() === "on" || !keptOff().includes(code);
-  const has = (part) => !skipped().has(part);
+  const has = (part) => part === "return" ? allowsReturns(read(localStorage, skipKey) || "") : !skipped().has(part);
 
   // ---- Typing ----
   // Set once a visitor types anywhere, or arrives on an address that carries a search. Kept for the tab's visit
@@ -95,9 +97,10 @@ function initialize() {
   if (kept.get("o") && kept.get("c") !== "off") write(localStorage, okKey, "1");
   const migrationKey = "neon1.privacy.return-migrated.v1";
   function migrateReturnChoice() {
-    if (read(localStorage, migrationKey) === "1") return false;
+    if (read(localStorage, migrationKey) === "1" || /(?:^|; )neon1_privacy_return_migrated=1(?:;|$)/.test(document.cookie)) return false;
     const result = migrateReturns({ skip: read(localStorage, skipKey) || "", keeps: keptOff() });
     write(localStorage, migrationKey, "1");
+    document.cookie = "neon1_privacy_return_migrated=1; Path=/; Max-Age=34560000; SameSite=Lax; Domain=neon1.tech; Secure";
     if (result.removeVisitor) {
       write(localStorage, skipKey, result.skip);
       write(localStorage, visitorKey, null); write(localStorage, visitedKey, null);
@@ -325,7 +328,7 @@ function initialize() {
     keptOff(); // Persist the effective off choice before the server reads the cookie
     return void fetch("/1NEON/api/auth/keep", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "x-1neon": "1" } }).catch(() => { /* said again next visit */ });
   };
-  if (keptOff() !== "on" || migratedReturns) { keep(); tellServer(); }
+  if (keptOff() !== "on" || migratedReturns) tellServer();
   async function switchKept(box) {
     const part = box.dataset.keep, requested = box.checked;
     try {
