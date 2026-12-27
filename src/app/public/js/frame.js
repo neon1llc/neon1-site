@@ -16,6 +16,7 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
   const yr = document.getElementById("yr");
   if (yr) yr.textContent = new Date().getFullYear();
 
+  // shared:keys (scripts/site-frame.mjs copies the parts marked shared: into shared/site-frame.js, for the pages that are not this site's)
   // ---- Focus rings for the keyboard only ----
   // Tab, arrows, or F6 (outside a text field's own caret) mark html[data-keys]; a pointer or touch clears it. shared/neon1.css
   // hides :focus-visible rings without it, the same rule 1NEON's lib/keys.ts sets
@@ -26,9 +27,7 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     addEventListener("keydown", (e) => { if (moves.has(e.key) && !(e.key.startsWith("Arrow") && field(e.target))) root.dataset.keys = ""; }, true);
     addEventListener("pointerdown", () => { delete root.dataset.keys; }, true);
   }
-
-  const header = document.querySelector(".n1-bar");
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  // /shared:keys
 
   // ---- A tab left open across a deploy ----
   // The page in an old tab is the old release's, but the scripts it loads later (the white rabbit's scene, a lazy import)
@@ -81,7 +80,6 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
   // One overlay owns the screen at a time: an open case study (js/cases.js) or white rabbit makes the
   // bar inert too, so the menu can't open over them, and the menu makes their openers unreachable.
   // Looked up each time, because the chat window arrives after the page starts; missing parts are skipped
-  const menu = document.getElementById("menu"), menuBtn = document.getElementById("menuBtn");
   // The Matrix landing menu is dark only while its rain hero is the active screen
   const rain = document.getElementById("rain"), nextView = rain && document.querySelector(".view");
   if (nextView) {
@@ -94,7 +92,13 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     addEventListener("resize", syncRainScreen, { passive: true });
     addEventListener("pageshow", syncRainScreen);
   }
-  const behind = () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat");
+  wireMenu(document, () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat"));
+}
+// shared:menu
+// The bar's menu button and the full-screen menu, in the page or in a shadow root (`scope`). `behind` lists what goes inert under it
+function wireMenu(scope, behind) {
+  const menu = scope.getElementById("menu"), menuBtn = scope.getElementById("menuBtn"), header = scope.querySelector(".n1-bar");
+  if (!menu || !menuBtn) return;
   // Closing by Escape, the button, or a click outside gives focus back to the button. Choosing a link
   // doesn't: the page focuses where the link went (js/views.js), or the browser follows it (AS-02)
   // Opening and closing ease (css/frame.css); a close keeps the overlay up while it fades, then hides it
@@ -138,7 +142,7 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     else settle();
     if (open) menu.querySelector("a").focus(); else if (restore) menuBtn.focus({ preventScroll: true });
   }
-  if (menu && menuBtn) {
+  {
     // The last link has arrived: drop the entrance animations so a screenshot or restyle can't replay them from the first frame
     menu.addEventListener("animationend", (e) => { if (e.target === menu.querySelector("li:last-child") && !menu.hidden && !menu.classList.contains("closing")) menu.classList.add("shown"); });
     menuBtn.addEventListener("click", () => setMenu(menu.hidden || menu.classList.contains("closing")));
@@ -152,10 +156,11 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     // is hidden at that width, so focus goes to the same link in the bar, or the logo, never to nothing
     matchMedia("(min-width: 1041px)").addEventListener("change", (e) => {
       if (!e.matches || menu.hidden) return;
-      const href = menu.contains(document.activeElement) && document.activeElement.getAttribute("href");
+      const href = menu.contains(scope.activeElement) && scope.activeElement.getAttribute("href");
       setMenu(false, false);
-      const same = href && [...document.querySelectorAll(".links a")].find((l) => l.getAttribute("href") === href);
+      const same = href && [...scope.querySelectorAll(".links a")].find((l) => l.getAttribute("href") === href);
       (same || header.querySelector(".n1-logo"))?.focus({ preventScroll: true });
     });
   }
 }
+// /shared:menu

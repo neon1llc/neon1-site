@@ -361,8 +361,6 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     addEventListener("keydown", (e) => { if (moves.has(e.key) && !(e.key.startsWith("Arrow") && field(e.target))) root.dataset.keys = ""; }, true);
     addEventListener("pointerdown", () => { delete root.dataset.keys; }, true);
   }
-  const header = document.querySelector(".n1-bar");
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   {
     const mine = document.querySelector('meta[name="version"]')?.content;
     let asked = 0;
@@ -396,7 +394,6 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
       if (el && !el.contains(document.activeElement)) focusTarget(id);
     }, 0);
   });
-  const menu = document.getElementById("menu"), menuBtn = document.getElementById("menuBtn");
   const rain = document.getElementById("rain"), nextView = rain && document.querySelector(".view");
   if (nextView) {
     const syncRainScreen = () => {
@@ -408,7 +405,11 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     addEventListener("resize", syncRainScreen, { passive: true });
     addEventListener("pageshow", syncRainScreen);
   }
-  const behind = () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat");
+  wireMenu(document, () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat"));
+}
+function wireMenu(scope, behind) {
+  const menu = scope.getElementById("menu"), menuBtn = scope.getElementById("menuBtn"), header = scope.querySelector(".n1-bar");
+  if (!menu || !menuBtn) return;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let fading = 0, settling = 0, turn = 0;
   const chatAway = (away) => document.querySelectorAll(".n1chat, .n1chat-launch").forEach((el) => el.classList.toggle("under-menu", away));
@@ -440,7 +441,7 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     else settle();
     if (open) menu.querySelector("a").focus(); else if (restore) menuBtn.focus({ preventScroll: true });
   }
-  if (menu && menuBtn) {
+  {
     menu.addEventListener("animationend", (e) => { if (e.target === menu.querySelector("li:last-child") && !menu.hidden && !menu.classList.contains("closing")) menu.classList.add("shown"); });
     menuBtn.addEventListener("click", () => setMenu(menu.hidden || menu.classList.contains("closing")));
     menu.addEventListener("click", (e) => {
@@ -451,9 +452,9 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) setMenu(false); });
     matchMedia("(min-width: 1041px)").addEventListener("change", (e) => {
       if (!e.matches || menu.hidden) return;
-      const href = menu.contains(document.activeElement) && document.activeElement.getAttribute("href");
+      const href = menu.contains(scope.activeElement) && scope.activeElement.getAttribute("href");
       setMenu(false, false);
-      const same = href && [...document.querySelectorAll(".links a")].find((l) => l.getAttribute("href") === href);
+      const same = href && [...scope.querySelectorAll(".links a")].find((l) => l.getAttribute("href") === href);
       (same || header.querySelector(".n1-logo"))?.focus({ preventScroll: true });
     });
   }
