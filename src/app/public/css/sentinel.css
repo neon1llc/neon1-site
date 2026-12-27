@@ -164,7 +164,7 @@
   :root:not([data-effects="matrix"]) .pitch-for.inline .pf-lead { text-box: trim-start cap alphabetic; padding-top: .047em; }
   :root:not([data-effects="matrix"]) .pitch-for.inline .pf-strip { margin-top: calc(.747 * var(--f) - .91 * var(--L) - var(--clip)); }
   /* The strip clips at its padding box (a row that scrolls sideways cannot show its overflow above and below), so a letter's very tip must have room inside it: --clip more above and below than the letters need, taken back out of the margins so nothing moves */
-  :root:not([data-effects="matrix"]) .pf-strip { padding-block: calc(.21 * var(--L) + var(--clip)) calc(.2 * var(--L) + var(--clip)); margin-bottom: calc(-1 * var(--clip)); }
+  :root:not([data-effects="matrix"]) .pf-strip { padding-block: calc(.21 * var(--L) + var(--clip)) calc(.213 * var(--L) + var(--clip)); margin-bottom: calc(-1 * var(--clip)); }
   :root:not([data-effects="matrix"]) .pitch-for:not(.inline) .pf-strip { margin-top: calc(var(--gap) - .163 * var(--L) - var(--clip)); } /* "engineering for" to the strip's tallest letters is the same --gap */
   :root:not([data-effects="matrix"]) .pf-t { text-box: trim-both cap alphabetic; transform-origin: 50% .7em; }
 }

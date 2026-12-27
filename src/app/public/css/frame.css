@@ -9,7 +9,9 @@
    sized in px, so they keep their size. Measured against surgehq.ai (20px text, 1680px bar), linear.app and stripe.com
    (18px, about 1200px), and kevinleary.net (23px) at 1920 on 2026-12-18 ---- */
 :root { --wrap: 75rem; }
-@media (min-width: 1440px) { html { font-size: clamp(100%, calc(.4375rem + .625vw), 125%); } }
+/* desktop-width: 1440px */
+@media (min-width: 1440px) { html { font-size: calc(clamp(100%, calc(.4375rem + .625vw), 125%) * var(--u, 1)); } }
+/* desktop-width: 1600px */
 @media (min-width: 1600px) { :root { --wrap: 80rem; } }
 
 /* ---- Page tokens: the dark layer; .awake below swaps them for the light surface ---- */

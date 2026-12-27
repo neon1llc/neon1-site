@@ -4,7 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
-- On a desktop (mouse, 1024px and wider) everything is 50% larger, and the Controls and Content sliders scale from that new 100%. Phones and print are unchanged.
+- On a desktop (mouse, 1024px and wider) everything is 25% larger, and the Controls and Content sliders scale from that new 100%. Phones and print are unchanged.
 
 - Privacy panel: what is always on shows the same switch as the rest, with a lock in its knob; hovering, focusing, or pressing it says why, apart from the (i).
 - "sessions" and "preferences" in the privacy panel can be switched off. Without sessions, a 1NEON sign-in ends with the browser; without preferences, display settings last only as long as the tab. Returns works on its own switch; the Privacy Policy, cookie notice, and monitoring page change with it.
