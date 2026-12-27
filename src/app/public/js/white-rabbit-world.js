@@ -18,6 +18,7 @@
 
 import * as T from "/js/vendor/three-0.187.0.rabbit.min.js";
 import { createFoliage, SHADE } from "/js/white-rabbit-foliage.js";
+import { createGarden } from "/js/white-rabbit-garden.js";
 
 
 // The ground's height, the sun's direction as painted in the sky, and the haze far things fade into
@@ -760,38 +761,6 @@ export function createWorld({ scene, touch }) {
     spindles.count = ns;
   }
 
-  // The porch swing and the garden: rendered in Blender (planning folder, blender/yard.blend) from the way
-  // the window looks at them, with their own shadows, so each stands as a card facing the house. The swing
-  // is a three-seat porch swing on an A-frame of matte black tube, modeled after the owner's own: rounded
-  // shoulders into the top bar, braces and stretchers, silver bolts at the joints, and rust coming through
-  // at the feet. Its seat, hung on springs, carries a one-piece seat-and-back cushion, and is a second card
-  // hung from the bar, swinging a little in the wind. The garden runs along the back fence: sunflowers (Sketchfab,
-  // by zvanstone, CC BY 4.0), late in the season and wilting, among weeds and grass clumps (Poly Haven, CC0);
-  // a long raised bed with two leaning lattice trellises, squash vines climbing them and running on along
-  // the fence with big leaves, yellow flowers, and long squash hanging (the fruit from a scan by
-  // vtIndigenousCommunityGarden, Sketchfab, CC BY 4.0); and a bed of cherry tomatoes in wire cages (Sketchfab,
-  // by zvanstone, CC BY 4.0). The plants sway with the wind, more toward their tops
-  const sprite = (url, w, h, at, toward, sway = 0, parent = group) => {
-    const map = { value: null };
-    loader.load(url, (t) => { if (late(t)) return; t.colorSpace = T.SRGBColorSpace; map.value = t; textures.push(t); });
-    const card = new T.PlaneGeometry(w, h, 24, 4); card.translate(0, h / 2, 0);
-    const mesh = new T.Mesh(card, shaderMat({
-      uniforms: { ...common, ...timed, uMap: map, uSway: { value: sway } }, transparent: true, depthWrite: false, side: T.DoubleSide,
-      vertexShader: `uniform float uPhase, uWind, uSway; varying vec3 vW; varying vec2 vUv;
-        void main() { vUv = uv; vec3 p = position;
-          float k = uv.y * uv.y * uSway;
-          p.x += (sin(uPhase * 0.9 + uv.x * 9.0) * 0.04 + sin(uPhase * 1.9 + uv.x * 17.0) * 0.012) * (1.0 + 2.0 * uWind) * k + uWind * 0.07 * k;   // each plant a beat apart, never a ripple
-          vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `${COMMON}\nuniform sampler2D uMap; varying vec3 vW; varying vec2 vUv;
-        void main() { vec4 c = texture2D(uMap, vUv); if (c.a < 0.02) discard;
-          float d = distance(vW, cameraPosition);
-          gl_FragColor = vec4(mix(c.rgb * (0.78 + 0.22 * uSun), uHaze, 1.0 - exp(-d / 1100.0)), c.a); }`,
-    }));
-    parent.add(mesh);
-    mesh.position.set(at[0], at[1], at[2]);
-    if (toward) mesh.rotation.y = Math.atan2(toward[0], toward[2]);
-    return mesh;
-  };
   // The porch swing, built in 3D: parallel to the right fence (its top bar runs along x), on the concrete in
   // line with the greenhouse and the trellis square, just past the square toward the house. Matte black A-frame
   // with a little dark rust at the feet; the seat hangs from springs on the bar, facing left (+z), with a thick
@@ -881,9 +850,11 @@ export function createWorld({ scene, touch }) {
     const cs = cushion(SL - 0.02, 0.13, SD - 0.04, 1, fabricSeat); cs.position.set(0, SY + 0.11, 0.03); seat.add(cs);
     const cb = cushion(SL - 0.02, 0.52, 0.12, 2, fabric); cb.position.set(0, SY + 0.44, -SD / 2 - 0.02); cb.rotation.x = -0.32; seat.add(cb);
   }
-  // The garden was rendered square on to its row and lies along it (the back fence), so both its ends
-  // stand at their true depths from any view
-  sprite("/media/white-rabbit/yard-garden.webp", 17.04, 2.99, [(BED[0] + BED[1]) / 2, GROUND - 0.32, (BED[2] + BED[3]) / 2 + 0.17], [1, 0, 0], 1);   // set into the soil
+  // The garden along the back fence, standing in 3D (white-rabbit-garden.js)
+  const garden = createGarden({
+    parent: group, at: [(BED[0] + BED[1]) / 2, GROUND, (BED[2] + BED[3]) / 2 + 0.17],
+    uniforms: { ...common, ...timed }, shaderMat, lighting: `uniform vec3 uSunDir, uHaze; uniform float uSun; ${SHADOW_GLSL}`, loader, textures, late,
+  });
 
   // The stone bed: a low curving wall along CURVE of tan split-face retaining blocks, as in the photos, each a
   // little rough and its own shade of sun-faded tan, laid in three staggered courses on both faces and across
@@ -1253,5 +1224,5 @@ export function createWorld({ scene, touch }) {
     scene.remove(group);
   }
 
-  return { ready, bake, update, dispose };
+  return { ready: Promise.all([ready, garden]), bake, update, dispose };
 }

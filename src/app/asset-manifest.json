@@ -236,18 +236,17 @@
         "js/white-rabbit-world.js"
       ]
     },
-    "yard-garden": {
-      "title": "Back-fence garden picture",
+    "garden-parts": {
+      "title": "Back-fence garden model",
       "origin": "third-party",
       "sources": [
         "sunflower",
         "tomato",
-        "squash",
-        "polyhaven-plants"
+        "squash"
       ],
-      "made": "Sunflowers weathered and posed in a bed, tomatoes in wire cages, and squash on trellises, stretched, recolored, and rendered in Blender (blender/yard.blend, the owner's private planning folder) with their own shadows, among Poly Haven weeds and grass clumps.",
+      "made": "Sunflowers, tomatoes, and long squash from the Blender yard (blender/yard.blend), simplified and marked for wind by blender/garden.py (the owner's private planning folder), with the trellises, vines, leaves, and grass built there.",
       "consumers": [
-        "js/white-rabbit-world.js"
+        "js/white-rabbit-garden.js"
       ]
     },
     "sky-photo": {
@@ -518,6 +517,10 @@
       "sha256": "113e77b1817599d079cd1799c60328acc04c11d23a9f9f7ffe267574b9259b0d",
       "asset": "v8-recording"
     },
+    "media/white-rabbit/CREDITS-2.txt": {
+      "sha256": "78da7f413ce34f34ff2f659145612d3f7ad9759f59dd3db6de392150a0844245",
+      "asset": "credits"
+    },
     "media/white-rabbit/CREDITS.txt": {
       "sha256": "94ccf4382e8b9418098cf7fcf418ddc2e76cdec04066f6f91de936c34d4bbce2",
       "asset": "credits"
@@ -534,6 +537,30 @@
       "sha256": "75da2730cba980ea1e64ac9b519a5a2ee7e3fa9fa8de10ba694ec740bbda9244",
       "asset": "sky"
     },
+    "media/white-rabbit/garden/garden.glb": {
+      "sha256": "d2e9c13acae03475c9a272a804f5acf47430ac1f84dea275be480fdbf1afc8a4",
+      "asset": "garden-parts"
+    },
+    "media/white-rabbit/garden/garden.json": {
+      "sha256": "bdda5c78965baeb04c492d64b60d646fd449d3c4eaf9e00b2435b2d66201f2a0",
+      "asset": "garden-parts"
+    },
+    "media/white-rabbit/garden/leaf.webp": {
+      "sha256": "b8b7861051db302cdcc8ef90035177a912699023b5bceec7aba46ab6428038c9",
+      "asset": "garden-parts"
+    },
+    "media/white-rabbit/garden/squash.webp": {
+      "sha256": "391803223135c19d1572247fe77509d881f546d0227f63f76d7e8b45e1f3a052",
+      "asset": "garden-parts"
+    },
+    "media/white-rabbit/garden/sunflower.webp": {
+      "sha256": "2a3626aacdb9566736d7d1b2af7ae34640b72515c0ba41ed84aaba0d26645083",
+      "asset": "garden-parts"
+    },
+    "media/white-rabbit/garden/tomato.webp": {
+      "sha256": "c77af049791326febe1fe2ac9d5fcdac27439f98a92d9cbc5ca5d015f9276e91",
+      "asset": "garden-parts"
+    },
     "media/white-rabbit/leaf-atlas.webp": {
       "sha256": "6c59892fb4440b6a98870083b806798c9036abd482eab1eccf820edb93d78500",
       "asset": "leaf-atlas"
@@ -542,44 +569,44 @@
       "sha256": "b209bc42c48f93cdbcbd23954d1d9966cd76c28795450e4ed4208b41ad96b17c",
       "asset": "leaf-sprigs"
     },
-    "media/white-rabbit/lm-window-6/scales.json": {
-      "sha256": "9b9dca9159c1ed3bc2cb7e71276f5fc2475aca254a83435f45cdc455d17c3441",
+    "media/white-rabbit/lm-window-7/scales.json": {
+      "sha256": "227e2efa13af3af91278b916a7130a35d2540ea55d523ff6d19a8d248ba5c356",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-6/window-sash-sky-open.webp": {
-      "sha256": "2dbc472516a55e6598574f2796022a45a3cd17afd6c2a00edfbf06c7e79d481e",
+    "media/white-rabbit/lm-window-7/window-sash-sky-open.webp": {
+      "sha256": "30783b04d67d9cf3fff0818bcafbe552b93e64120fe1430db3b286757e38011c",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-6/window-sash-sky.webp": {
-      "sha256": "62b182bb423b2b684434b213da9a68c6a103242208fa36c73233f14d7996bd8f",
+    "media/white-rabbit/lm-window-7/window-sash-sky.webp": {
+      "sha256": "0457bfe6ddba9298517e4e86b3e65977edf7dbb82101cdf4b252ffa76fb02cc5",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-6/window-sash-sun-open.webp": {
-      "sha256": "5aa2c8a36d3d213980e36ee4f59a66733df3a0769284c788df9ffd1b9f2c07d2",
+    "media/white-rabbit/lm-window-7/window-sash-sun-open.webp": {
+      "sha256": "d2b23e26f0d2cc6ee6b6e5d740c8337d6a0f60fed70f909916afe119e9b5990c",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-6/window-sash-sun.webp": {
-      "sha256": "50a30bb96b8c445f89a2de63b5dfbf8d839ba305972ff11b99f949f55ff333f1",
+    "media/white-rabbit/lm-window-7/window-sash-sun.webp": {
+      "sha256": "b81c9033533ca8b7d80bcb00ad23cadf53fe343c7005b53decda3a97468d9695",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-6/window-wood-sky-open.webp": {
-      "sha256": "f6e6f241ca61894a3c5c33d879e6edb5c3629b9864bb32ff24cddbf84b7ff898",
+    "media/white-rabbit/lm-window-7/window-wood-sky-open.webp": {
+      "sha256": "3776630d5e018f6575cff051fd44db9942c613046b33368ee682097390d1c0c0",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-6/window-wood-sky.webp": {
-      "sha256": "5181bc9d6fb662a38e7f1cd77afef85a71a4a603fd3c37450b57d73e28014279",
+    "media/white-rabbit/lm-window-7/window-wood-sky.webp": {
+      "sha256": "13333a365081c0c456b5994103ff21c60360abedef87e214f8dd60d26218093f",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-6/window-wood-sun-open.webp": {
-      "sha256": "5a603faf4f64f778df4c047e4aef2333b338770365c84fac8be868b3b6b5cbf9",
+    "media/white-rabbit/lm-window-7/window-wood-sun-open.webp": {
+      "sha256": "d703b587a78175075a2cb8c5e16dad6c0da9736fa99dda3461d0ff6c9791e557",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-6/window-wood-sun.webp": {
-      "sha256": "972bb7174f2a53ea2b246eaeb7f14d74d3434cd3d2a080ad6f5f1d7a5cfd13d5",
+    "media/white-rabbit/lm-window-7/window-wood-sun.webp": {
+      "sha256": "f121a1b10ea08c9a5d122754642dc5562fb971e0033b54d81a6e8bfcf2f7e38d",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window-6/window.glb": {
-      "sha256": "9ef8e208eca03edd7617278d3f70bac455472af3ae184d0d7ce9e542f26068c6",
+    "media/white-rabbit/lm-window-7/window.glb": {
+      "sha256": "5369d69bb4b02ed35fb6d5aff26e192ff8c1f6412366b51928d25750a85a2c57",
       "asset": "room-bake"
     },
     "media/white-rabbit/lm/room-0.webp": {
@@ -749,10 +776,6 @@
     "media/white-rabbit/trees-far.webp": {
       "sha256": "c98be14f628c3770046ef4f117f8bf346ad57c3909f026ddd60f45fd227ac990",
       "asset": "far-trees"
-    },
-    "media/white-rabbit/yard-garden.webp": {
-      "sha256": "00f1237aabd88ddbf69521d679a4a5b37ae2a4c5298abcf70a159fb3ed414bd1",
-      "asset": "yard-garden"
     }
   },
   "unresolved": [

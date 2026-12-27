@@ -551,7 +551,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   }
   sashes.push(soft(0.005, 0.012, win.w - 0.002, [-2.0102, y1 - 0.0065, win.z]), soft(0.01, 0.012, win.w - 0.002, [-1.9665, y1 - 0.0065, win.z]));
   // A lift lip along the lower sash's bottom rail, on its room face
-  moving.frame.push(soft(0.012, 0.03, win.w - 0.028 - 2 * sw2, [innerX + deep / 2 + 0.006, y0 + 0.028 + 0.04, win.z]));   // glass edge to glass edge
+  moving.frame.push(soft(0.012, 0.03, win.w - 0.028 - 2 * sw2, [innerX + deep / 2 + 0.006, y0 + 0.028 + 0.075 - 0.015, win.z]));   // glass edge to glass edge, its top flush with the glass's foot
   const woodwork = unbaked(add(merged([...trim, ...sashes], shiny(0.35, { color: WINDOW_TRIM, roughness: 0.5 }))));
   woodwork.userData.window = "wood";
   const clear = () => standard({ color: "#F4F8FA", roughness: 0.02, transparent: true, opacity: 0.035, depthWrite: false });
@@ -577,9 +577,9 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
     fade.addColorStop(0, "rgba(25,28,22,.68)"); fade.addColorStop(0.35, "rgba(25,28,22,.36)"); fade.addColorStop(1, "rgba(25,28,22,0)");
     g.fillStyle = fade; g.fillRect(0, 0, 4, 32);
     const under = new T.Mesh(new T.PlaneGeometry(w, 0.016), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }));
-    under.position.set(face + 0.0006, y0 + 0.053 - 0.008, win.z);
+    under.position.set(face + 0.0006, y0 + 0.073 - 0.008, win.z);
     const lip = new T.Mesh(new T.PlaneGeometry(w - 0.006, 0.0035), new T.MeshBasicMaterial({ color: "#FFFFFF", transparent: true, opacity: 0.75, depthWrite: false }));
-    lip.position.set(face + 0.0126, y0 + 0.053 + 0.03 - 0.0035, win.z);
+    lip.position.set(face + 0.0126, y0 + 0.103 - 0.0035, win.z);
     for (const m of [under, lip]) { m.rotation.y = Math.PI / 2; lower.add(m); }
   }
   scene.add(lower);

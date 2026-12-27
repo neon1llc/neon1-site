@@ -45,7 +45,7 @@ const FADE = 500;          // ms the card fades out for "go back" (reduced motio
 const DOWN = ["ArrowDown", "PageDown", "End"], UP = ["ArrowUp", "PageUp", "Home"];
 const SCENE = "/js/white-rabbit-scene.js", SOUND = "/js/white-rabbit-sound.js";
 // The files the scene loads (the car comes in two cuts), fetched ahead so they are here when it is built
-const FILES = ["room-3.glb", "sky-photo.webp", "clouds.webp", "leaf-sprigs-2.webp", "shore.webp", "yard-garden.webp",
+const FILES = ["room-3.glb", "sky-photo.webp", "clouds.webp", "leaf-sprigs-2.webp", "shore.webp", ...["garden.glb", "garden.json", "sunflower.webp", "tomato.webp", "squash.webp", "leaf.webp"].map((n) => `garden/${n}`),
   ...["carpet-normal", "floor-color", "floor-normal", "lawn-color", "lawn-normal", "leather-detail", "leather-normal", "plaster-normal", "walnut-color", "walnut-normal"].map((n) => `tex/${n}.webp`),
   ...[5, 6, 11, 15, 17, 18, 19, 20, 22, 23].map((n) => `lm/room-${n}.webp`), ...[24, 25, 26].map((n) => `lm/room-${n}.ao`),
   ...[0, 1, 2, 8].flatMap((n) => [`lm3/room-${n}-sky.webp`, `lm3/room-${n}-sun.webp`])];
@@ -214,7 +214,7 @@ export function whiteRabbit({ rain, root }) {
     const v = `?v=${document.querySelector('meta[name="version"]')?.content || "0"}`;
     const get = (url) => Promise.resolve().then(() => fetch(url, { priority: "low" })).then((r) => r.arrayBuffer()).catch(() => {});
     const car = matchMedia("(pointer: coarse)").matches ? "car-lite.glb" : "car.glb";
-    return (fetched = Promise.all([...[...FILES, car].map((f) => get(`/media/white-rabbit/${f}${v}`)), get("/media/white-rabbit/lm2/scales.json")]));
+    return (fetched = Promise.all([...[...FILES, car].map((f) => get("/media/white-rabbit/" + f + v)), get("/media/white-rabbit/lm3/scales.json")]));
   }
   // With a mouse, the files (about 6 MB) come in once the page is loaded and idle. A phone can't say whether it
   // is on cellular data, so there they wait for the catch

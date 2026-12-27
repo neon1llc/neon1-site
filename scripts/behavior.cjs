@@ -2188,7 +2188,7 @@ check("gpu", "rabbit: catch, leave, and catch again before the scene loads build
 check("gpu", "rabbit: a room model that lands after leaving is dropped, and repeat entries keep one scene at most", async () => {
   let release;
   const gate = new Promise((r) => (release = r));
-  overrides.set("/media/white-rabbit/room.glb", async (b) => { await gate; return b; });
+  overrides.set("/media/white-rabbit/room-3.glb", async (b) => { await gate; return b; });
   const { page, context, errors } = await open(SMALL);
   try {
     await tabToRabbit(page);
@@ -2199,7 +2199,7 @@ check("gpu", "rabbit: a room model that lands after leaving is dropped, and repe
     expect((await rabbit(page)).canvases === 0, "the scene outlived its entry", await rabbit(page));
     release();
     await page.waitForTimeout(1500);
-    overrides.delete("/media/white-rabbit/room.glb");
+    overrides.delete("/media/white-rabbit/room-3.glb");
     let most = 0;
     for (let i = 0; i < 3; i++) {
       await page.locator("#whiteRabbitIn").focus();
@@ -2214,7 +2214,7 @@ check("gpu", "rabbit: a room model that lands after leaving is dropped, and repe
     expect(most <= 1 && r.canvases === 0 && r.state === "idle", "entries left scenes behind", { most, r });
     expect(!(await sceneFrames(page)), "a scene frame is still scheduled");
     expect(!errors.length, "page errors", errors);
-  } finally { overrides.delete("/media/white-rabbit/room.glb"); await context.close(); }
+  } finally { overrides.delete("/media/white-rabbit/room-3.glb"); await context.close(); }
 });
 
 
