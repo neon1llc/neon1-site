@@ -39,7 +39,12 @@ function initialize() {
   // visits or activity: with both of those off, nothing about a visit is sent
   const parts = [["pages", "visits"], ["recording", "activity"], ["details", "sources"], ["return", "returns"]];
   const skipped = () => new Set((read(localStorage, skipKey) || "").split(",").filter(Boolean));
-  const has = (part) => !skipped().has(part);
+  // The two essential switches (shared/ui/prefs.js writes them; this file only reads before it has loaded). "s" and "p"
+  // are what is switched off. With both off nothing can recognize a return, so returns is off and locked
+  const keptOff = () => document.cookie.match(/(?:^|; )n1_keep=([a-z]*)/)?.[1] ?? read(localStorage, "neon1.privacy.keep") ?? "on";
+  const keeping = (code) => keptOff() === "on" || !keptOff().includes(code);
+  const noReturns = () => !keeping("s") && !keeping("p");
+  const has = (part) => !skipped().has(part) && !(part === "return" && noReturns());
 
   // ---- Typing ----
   // Set once a visitor types anywhere, or arrives on an address that carries a search. Kept for the tab's visit
@@ -172,12 +177,14 @@ function initialize() {
   const info = (id, name) => '<button type="button" class="n1-i" aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '"></button>';
   const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id][0] + '<span class="n1-life">' + ABOUT[id][1] + '</span></p>';
   const locked = (id, name) => '<li class="ap-item"><div class="ap-line"><span class="ap-name">' + name + '</span>' + info(id, name) + note(id) + '<span class="ap-on" role="img" aria-label="always on">' + LOCK + '</span></div></li>';
+  const essential = ([code, part, id, name]) => '<li class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(id, name) + note(id) +
+    '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-keep="' + part + '" data-code="' + code + '"><span class="n1-tr" aria-hidden="true"></span></label></div></li>';
   const choice = ([part, name]) => '<div class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) + note(part) +
     '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"><span class="n1-tr" aria-hidden="true"></span></label></div></div>';
   // The title line comes from the shared module when the panel first opens
   dialog.innerHTML =
     '<div class="n1-settings-body">' +
-    '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + locked("signin", "sessions") + locked("saved", "preferences") + '</ul></fieldset>' +
+    '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + [["s", "sessions", "signin", "sessions"], ["p", "preferences", "saved", "preferences"]].map(essential).join("") + '</ul></fieldset>' +
     '<fieldset><legend>optional</legend><div class="ap-options">' + parts.map(choice).join("") + '</div></fieldset>' +
     '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
     '<div class="ap-line ap-head"><span class="ap-title" id="ap-device">verify device</span>' + info("device", "verify device") + note("device") + '<span class="ap-step"></span></div>' +
@@ -187,6 +194,7 @@ function initialize() {
   let closeInfo;
   document.body.append(dialog);
   const boxes = [...dialog.querySelectorAll("[data-part]")];
+  const keepBoxes = [...dialog.querySelectorAll("[data-keep]")];
   // ---- Verify device: marks this browser with a code sent to its owner's email ----
   const deviceBox = dialog.querySelector(".amplify-device");
   const panel = deviceBox.querySelector(".ap-steps");
@@ -287,8 +295,34 @@ function initialize() {
     void showDevice();
     const on = wanted();
     for (const box of boxes) box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord());
+    for (const box of keepBoxes) box.checked = keeping(box.dataset.code);
+    for (const box of boxes) box.disabled = box.dataset.part === "return" && noReturns();
+  }
+  // The server re-sets the choice as its own cookie, which Safari keeps past a week, and with sessions off ends what it
+  // keeps about a sign-in. Said again on each later visit while something is off, so a failed call is made up
+  const tellServer = () => void fetch("/1NEON/api/auth/keep", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "x-1neon": "1" } }).catch(() => { /* said again next visit */ });
+  if (keptOff() !== "on") tellServer();
+  async function switchKept(box) {
+    const part = box.dataset.keep;
+    const { setKeeps } = await import("/shared/ui/prefs.js");
+    setKeeps(part, box.checked);
+    if (part === "sessions" && !box.checked) {
+      // Nothing about signing in outlasts the browser now: the address kept to fill in goes, and the server ends the rest with it
+      write(localStorage, "1neon.email", null);
+      write(localStorage, "1neon.last", null);
+    }
+    tellServer();
+    if (noReturns()) {
+      write(localStorage, visitorKey, null);
+      write(localStorage, visitedKey, null);
+      const returns = boxes.find((other) => other.dataset.part === "return");
+      // Switched off through its own handler, so the choice is saved as any other
+      if (returns.checked) { returns.checked = false; returns.dispatchEvent(new Event("change", { bubbles: true })); }
+    }
+    show();
   }
   dialog.addEventListener("change", (event) => {
+    if (event.target.dataset.keep) return void switchKept(event.target);
     const { part } = event.target.dataset;
     if (!part) return;
     const { checked } = event.target;

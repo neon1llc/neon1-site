@@ -4,10 +4,13 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- "sessions" and "preferences" in the privacy panel can be switched off. Without sessions, a 1NEON sign-in ends with the browser; without preferences, display settings last only as long as the tab. With both off, returns is off too.
+
 - A part of monitoring you switch off and back on stays on after a reload.
 
 - An (i) box no longer hangs past the bottom of the privacy panel on a short phone.
 
+- On Knowledge Center pages and posts the Summary comes right under the title, and type, edition, and dates are one quiet line below it.
 - The box at the top of long Knowledge Center pages, posts, and PDFs is now labeled "Summary".
 - Knowledge Center diagrams follow the dark theme, and a three-column table of short values stays a table on a phone.
 - The footer says "preferences", as does the panel it opens; "settings" is kept for structural pages.
