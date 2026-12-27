@@ -1,5 +1,5 @@
 /* The parts around a product's page. A product's own rules stop at the shadow root, so these only place the parts */
-:host { display: block; position: relative; }
+:host { display: block; position: relative; min-width: 0; }
 .r { font: inherit; }
 .b { margin: 0; background: none !important; }
 .r, .b { overflow: visible !important; }
