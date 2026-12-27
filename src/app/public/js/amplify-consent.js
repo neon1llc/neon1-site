@@ -298,6 +298,10 @@ function initialize() {
     for (const box of keepBoxes) box.checked = keeping(box.dataset.code);
     for (const box of boxes) box.disabled = box.dataset.part === "return" && noReturns();
   }
+  // The server re-sets the choice as its own cookie, which Safari keeps past a week, and with sessions off ends what it
+  // keeps about a sign-in. Said again on each later visit while something is off, so a failed call is made up
+  const tellServer = () => void fetch("/1NEON/api/auth/keep", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "x-1neon": "1" } }).catch(() => { /* said again next visit */ });
+  if (keptOff() !== "on") tellServer();
   async function switchKept(box) {
     const part = box.dataset.keep;
     const { setKeeps } = await import("/shared/ui/prefs.js");
@@ -306,8 +310,8 @@ function initialize() {
       // Nothing about signing in outlasts the browser now: the address kept to fill in goes, and the server ends the rest with it
       write(localStorage, "1neon.email", null);
       write(localStorage, "1neon.last", null);
-      void fetch("/1NEON/api/auth/keep", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "x-1neon": "1" } }).catch(() => { /* the next sign-in still honors the choice */ });
     }
+    tellServer();
     if (noReturns()) {
       write(localStorage, visitorKey, null);
       write(localStorage, visitedKey, null);
