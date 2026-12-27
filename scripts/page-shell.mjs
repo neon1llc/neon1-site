@@ -209,8 +209,7 @@ ${links}
   }
 }
 
-// The Summary box, one label for the site and its PDFs: the corpus's optional `short` sentences, already HTML, in a labeled box between the facts
-// and the text. It's part of the page, not a side note, so it's a section with its own heading (not an aside),
+// The Summary box, one label for the site and its PDFs: the corpus's optional `short` sentences, already HTML, in a labeled box under the title's line. It's part of the page, not a side note, so it's a section with its own heading (not an aside),
 // and it stays out of On this page, which lists the text's own sections
 export const SUMMARY_LABEL = "Summary"
 export const shortBox = (items = []) => (items.length ? `
@@ -221,10 +220,23 @@ ${items.map((h) => `            <li>${h}</li>`).join("\n")}
           </ul>
         </section>` : "")
 
-// A document or post: breadcrumbs, title, summary, facts, the Summary box, optional actions, the text, then
+// A page's details as one quiet line under its Summary box: what it is, which edition, and how current. The rest
+// (who it's for, when first published, a case's role and years) waits behind More
+const PRIMARY = ["Type", "Edition", "Updated", "Kind", "By", "Read"]
+const factsLine = (facts) => {
+  const primary = (k) => PRIMARY.includes(k) || (k === "Published" && !facts.some(([x]) => x === "Updated"))
+  const list = (some) => some.map(([k, v, html]) => `<div><dt>${esc(k)}</dt> <dd>${html ? v : esc(v)}</dd></div>`).join("")
+  const rest = facts.filter(([k]) => !primary(k))
+  return `        <div class="kc-meta">
+          <dl class="kc-facts">${list(facts.filter(([k]) => primary(k)))}</dl>${rest.length ? `
+          <details class="kc-more"><summary>More<span class="kc-sr"> details</span></summary><dl class="kc-facts">${list(rest)}</dl></details>` : ""}
+        </div>`
+}
+
+// A document or post: breadcrumbs, title, summary, the Summary box, details, optional actions, the text, then
 // whatever follows it (share links), Read next, and the colophon. crumbs is a list of [label, href]; the last
 // may have no link. A fact is [label, text], or [label, html, true] when it carries a link.
-// next items are { url, kicker, title, summary, cls }; a figure is a case's drawn result, which sits under the summary. A document shown as its printed pages passes them as sheet: the
+// next items are { url, kicker, title, summary, cls }; a figure is a case's drawn result, which sits under the Summary box. A document shown as its printed pages passes them as sheet: the
 // pages carry its title, summary, facts, and colophon, so the head keeps only the breadcrumbs and actions
 export function docMain({ crumbs: trail, flag = "", title, summary, figure = "", facts, short = [], actions = "", sections, body, after = "", next = [], colophon, sheet = "", from = "kc" }) {
   const t = toc(sections, body)
@@ -235,10 +247,8 @@ export function docMain({ crumbs: trail, flag = "", title, summary, figure = "",
       <header class="kc-doc-head">
         <nav class="kc-crumbs" aria-label="Breadcrumb">${trailHtml}</nav>${sheet ? "" : `
         ${flag}<h1>${esc(title)}</h1>
-        <p class="kc-summary">${esc(summary)}</p>${figure}
-        <dl class="kc-facts">
-${facts.map(([k, v, html]) => `          <div><dt>${esc(k)}</dt><dd>${html ? v : esc(v)}</dd></div>`).join("\n")}
-        </dl>${shortBox(short)}`}${actions}${t.fold}
+        <p class="kc-summary">${esc(summary)}</p>${shortBox(short)}${figure}
+${factsLine(facts)}`}${actions}${t.fold}
       </header>
 ${sheet ? `
       <div class="kc-sheet-wrap">${sheet}</div>
