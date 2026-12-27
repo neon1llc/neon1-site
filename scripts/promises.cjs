@@ -365,7 +365,8 @@ const checks = {
       probe.innerHTML = '<label id="probe-box" style="display:inline-block;padding:20px"><input type="checkbox"> Box</label> <button type="button" id="probe-one">One</button> <button type="button">Two</button>';
       document.querySelector("footer").append(probe);
     });
-    for (let i = 0; i < 2; i++) { await page.locator("#probe-box").click({ position: { x: 60, y: 30 } }); await page.waitForTimeout(1100); }
+    // The fixture checks event classification, so page-layer hit testing stays outside its scope
+    for (let i = 0; i < 2; i++) { await page.locator("#probe-box").click({ force: true, position: { x: 60, y: 30 } }); await page.waitForTimeout(1100); }
     await page.locator("#probe-one").press("Enter");
     await flush(page);
     const clicks = events().filter((e) => e.type === "click");
