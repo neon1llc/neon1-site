@@ -230,6 +230,12 @@ jobs:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/promises.cjs .dev-build/site
 
+      - name: whole-load check (nothing appears, leaves, or moves after first paint)
+        if: matrix.shard == 0
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/whole-load.cjs .dev-build/site
+
   # The long flows (cookie settings, contact, a knowledge center form, Neo) by keyboard alone on this build. A report
   journeys:
     needs: dev
