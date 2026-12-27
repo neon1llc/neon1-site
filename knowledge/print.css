@@ -42,7 +42,7 @@
   --rule-strong: #9fb0a4;
   --wash: #eef4ef;
   --wash-2: #f7faf7;
-  /* The Field Guide's panel fill: answer spaces, the short version, callouts, a form's parts */
+  /* The Field Guide's panel fill: answer spaces, the Summary box, callouts, a form's parts */
   --mist: #e8efe9;
   --alarm: #9b1c1c;
   --alarm-wash: #fbeeee;
@@ -245,7 +245,7 @@ h1 {
 }
 
 
-/* ---- The short version: a panel in the mist, its label set small in the mono ---- */
+/* ---- The Summary box: a panel in the mist, its label set small in the mono ---- */
 .short {
   margin: 0 0 16pt;
   padding: 10pt 14pt 11pt;

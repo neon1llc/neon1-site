@@ -6,6 +6,7 @@
 
 import { relink, singleH1, classifyPdfLinks, bindExtArrows, keepFields, fillNote, esc, longDate, TYPE_LABELS, SITE } from "./knowledge-lib.mjs"
 import { formFields } from "./forms-lib.mjs"
+import { SUMMARY_LABEL } from "./page-shell.mjs"
 
 export const FILLABLE = ["form", "template"]
 
@@ -65,8 +66,8 @@ const links = (html, absolute) => {
   return absolute ? marked : marked.replace(/<a\b(?=[^>]*\bclass="[^"]*\bext\b)(?=[^>]*\bhref="https?:)(?![^>]*\btarget=)([^>]*)>/g, '<a$1 target="_blank" rel="noopener">')
 }
 
-// The short version under the facts, when the document has one, with links that work from paper too
-export const shortOf = (d, corpus, absolute = true) => (d.shortHtml?.length ? `<section class="short"><p class="short-label">The short version</p><ul>${d.shortHtml.map((h) => `<li>${bindExtArrows(links(relink(h, d, corpus, { absolute }).replace(/href="#/g, `href="${absolute ? SITE : ""}${d.url}#`), absolute))}</li>`).join("")}</ul></section>` : "")
+// The Summary box under the facts, when the document has one, with links that work from paper too
+export const shortOf = (d, corpus, absolute = true) => (d.shortHtml?.length ? `<section class="short"><p class="short-label">${SUMMARY_LABEL}</p><ul>${d.shortHtml.map((h) => `<li>${bindExtArrows(links(relink(h, d, corpus, { absolute }).replace(/href="#/g, `href="${absolute ? SITE : ""}${d.url}#`), absolute))}</li>`).join("")}</ul></section>` : "")
 
 // Keep the colophon with the last paginated section and distinguish outbound links in the print layout
 export function pdfBody(d, corpus, absolute = true) {
@@ -76,7 +77,7 @@ export function pdfBody(d, corpus, absolute = true) {
   return `${keepFields(body)}<p class="colophon">${colophon}</p>`
 }
 
-// The letterhead, summary, facts, short version, and body: everything on the pages but the running footer. On the
+// The letterhead, summary, facts, Summary box, and body: everything on the pages but the running footer. On the
 // site (absolute: false, links relative) the body is a div, since the page around it has its own main
 export function sheetBody(d, corpus, logo, { absolute = true } = {}) {
   const fillable = FILLABLE.includes(d.type)

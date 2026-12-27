@@ -167,8 +167,8 @@ export const wireInfo = (root) => {
     note.hidden = true;
     open = null; held = false;
   };
-  // Under its (i)'s whole tap area, so it clears the row's own switch, or over it where the screen ends first; and always
-  // inside the panel's padding
+  // Under its (i)'s whole tap area, so it clears the row's own switch, or over it where the screen or the panel ends
+  // first; and always inside the panel's padding
   const place = (b, note) => {
     const at = b.getBoundingClientRect(), panel = (b.closest("dialog") || root).getBoundingClientRect(), view = window.visualViewport;
     const top = view?.offsetTop || 0, height = view?.height || innerHeight;
@@ -176,7 +176,7 @@ export const wireInfo = (root) => {
     note.style.maxWidth = `${panel.width - pad * 2}px`;
     note.style.left = `${Math.max(panel.left + pad, Math.min(at.left, panel.right - pad - note.offsetWidth))}px`;
     const under = at.bottom + 2;
-    note.style.top = `${under + note.offsetHeight > top + height - 8 ? Math.max(top + 8, at.top - note.offsetHeight - 2) : under}px`;
+    note.style.top = `${under + note.offsetHeight > Math.min(top + height, panel.bottom) - 8 ? Math.max(top + 8, at.top - note.offsetHeight - 2) : under}px`;
   };
   const show = (b) => {
     clearTimeout(timer);

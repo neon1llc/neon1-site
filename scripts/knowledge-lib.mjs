@@ -156,6 +156,8 @@ export function pageBody(doc, corpus) {
 
 // A table of three or more columns stacks each row on a phone (css/knowledge.css): the first cell is the row's title and every other
 // cell carries its column's name, written here since a stylesheet cannot read it. Comparison tables draw their own phone layout.
+// A table whose cells are all short fits a phone as it is, and is easier to compare that way
+const SHORT_CELL = 26
 // A column that only describes the row (best for, what it covers) is marked data-plain: under the title its value says so by itself
 const PLAIN = /^(best for|who|kind|work|document|what i did|what it(['\u2019]s for| covers| keeps| means| did| holds| does\b.*))$/i
 export function labelCells(html) {
@@ -165,6 +167,8 @@ export function labelCells(html) {
     const heads = [...head[1].matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)]
       .map((m) => htmlText(m[1]).replace(/\s+/g, " ").trim())
     if (heads.length < 3) return table
+    const cells = [...table.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((m) => htmlText(m[1]).trim())
+    if (heads.length === 3 && cells.every((c) => c.length <= SHORT_CELL)) return table.replace(/^<table/, '<table class="fits"')
     return table.replace(/<tr\b[^>]*>[\s\S]*?<\/tr>/g, (row) => {
       if (/<th\b/.test(row)) return row
       let i = -1

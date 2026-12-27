@@ -157,7 +157,7 @@ body.kc { background: var(--page); }
 .kc-facts div { display: flex; flex-direction: column; }
 .kc-facts dt { font: 600 var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); }
 .kc-facts dd { margin: 0; font-size: var(--fs-ui); color: var(--ink); }
-/* The short version: a light panel with a thin green outline, like 1NEON's Next step, so "read this first" looks
+/* The Summary box: a light panel with a thin green outline, like 1NEON's Next step, so "read this first" looks
    the same on the site and in the portal. The label matches the facts' labels */
 .kc-short { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4) var(--sp-4); border: 1px solid var(--brand); border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .03); }
 .kc-short h2 { margin: 0 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mark); }
@@ -257,6 +257,8 @@ body.kc { background: var(--page); }
 /* Tables scroll sideways on phones; from tablet width up they span the column like any table */
 .kc-text table { width: 100%; margin: var(--sp-3) 0 var(--sp-4); border-collapse: collapse; font-size: var(--fs-md); display: block; overflow-x: auto; }
 @media (min-width: 700px) { .kc-text table { display: table; } }
+.kc-text table.fits { display: table; }
+.kc-text table.fits :is(th, td) { min-width: 0; }
 /* On a phone a wide table keeps readable columns and scrolls, and a soft edge on the side that has more says so. The cover gradients
    ride with the content (local) and hide the edge shadows (scroll) once that end is reached, as Lea Verou's scroll shadows and GOV.UK's scrollable tables do */
 @media (max-width: 699px) {
@@ -404,6 +406,9 @@ body.kc { background: var(--page); }
 .diagram-scroll { overflow-x: auto; padding: var(--sp-3); border: 1px solid light-dark(var(--line), transparent); border-radius: var(--r-md); background: var(--kc-diagram-bg); }
 
 .diagram-scroll img { display: block; max-width: none; height: auto; margin: 0 auto; }
+/* The drawings are made for a light ground, so a dark look inverts them and turns the hues back. Print uses print.css and stays light */
+:root:has(.theme-sw[aria-checked="true"]) .diagram-scroll { background: transparent; border-color: var(--line); }
+:root:has(.theme-sw[aria-checked="true"]) .diagram-scroll img { filter: invert(.92) hue-rotate(180deg); }
 /* Wide screens fit the drawing to the column; narrower ones keep it readable (up to 820px wide) and scroll */
 @media (min-width: 900px) { .diagram-scroll img { max-width: 100%; } }
 @media (max-width: 899px) { .diagram-scroll img { max-width: 820px; } }

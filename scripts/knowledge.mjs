@@ -346,7 +346,7 @@ function docPage(d) {
   let body = TIMELINES.has(d.id) ? asTimeline(pageBody(d, corpus), d) : pageBody(d, corpus)
   // A case study whose last line gives no way to start ends on one
   if (d.type === "case-study" && !endsWithLink(body)) body += '\n<p class="kc-ask"><a href="/#contact">Ask about something similar</a></p>'
-  // The short version, linked the same way as the text
+  // The Summary box, linked the same way as the text
   const short = (d.shortHtml ?? []).map((h) => bindExtArrows(classifyLinks(relink(h, d, corpus))))
   // The actions row also draws the line under the header, so it stays even when a document has no PDF
   // A form or template arrives with the actions its editor keeps (js/fill.js): Download PDF, which saves the blank
