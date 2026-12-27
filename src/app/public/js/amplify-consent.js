@@ -168,7 +168,7 @@ function initialize() {
     recording: ["Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can see what's confusing, improve it, and spot abuse. What you type isn't recorded.", "Kept 30 days"],
     details: ["Where you're visiting from: the site that sent you, your device and browser, and your IP address, which gives a rough area.", "Kept 90 days"],
     return: ["A random ID in your browser, so we know a second visit isn't someone new.", "Kept 90 days after your last visit"],
-    device: ["For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.", "Kept 400 days, or until you turn it off"],
+    device: ["Connects this browser to you, so neon1 knows these visits are yours. A code confirms your email.", "Kept 400 days, or until you turn it off"],
   };
 
   const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="currentColor"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
@@ -189,7 +189,7 @@ function initialize() {
     '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + [["s", "sessions", "signin", "sessions"], ["p", "preferences", "saved", "preferences"]].map(essential).join("") + '</ul></fieldset>' +
     '<fieldset><legend>optional</legend><div class="ap-options">' + parts.map(choice).join("") + '</div></fieldset>' +
     '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
-    '<div class="ap-line ap-head"><span class="ap-title" id="ap-device">verify device</span>' + info("device", "verify device") + note("device") + '<span class="ap-step"></span></div>' +
+    '<div class="ap-line ap-head"><span class="ap-title" id="ap-device">connect this browser</span>' + info("device", "connect this browser") + note("device") + '<span class="ap-step"></span></div>' +
     '<div class="ap-steps"></div><p class="helper warn amplify-note" role="status"></p></div>' +
     '<p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
     '</div>';
@@ -255,15 +255,30 @@ function initialize() {
   };
   const links = (...buttons) => deviceBox.insertAdjacentHTML("beforeend", '<p class="n1-links">' + buttons.map(([key, text]) => '<button type="button" data-' + key + '>' + text + '</button>').join('<span class="sep" aria-hidden="true">\\</span>') + '</p>');
   const on = (key, run) => deviceBox.querySelector("[data-" + key + "]").addEventListener("click", run);
-  const askEmail = () => step('<p class="ap-why">keeps your visits out of neon1\'s totals</p><div class="n1-line">' + field("email", "email", 'type="email" autocomplete="email"') + action("send code") + '</div>',
+  const askEmail = () => step('<p class="ap-why">Connects this browser to you, so neon1 knows these visits are yours.</p><div class="n1-line">' + field("email", "email", 'type="email" autocomplete="email"') + action("send code") + '</div>',
     ({ email }) => sendCode(email.trim()), "Check that email address.", "step 1 of 2");
   // Only the code is asked for. The device names itself and can be renamed once it's verified
   function askCode(email, again) {
     step('<p class="amplify-sent"></p><div class="n1-line">' + field("code", "code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"') + action("verify") + '</div>',
     async ({ code }) => {
-      const verified = await call("device", "POST", { request, code, name: likely() });
-      write(localStorage, deviceKey, "1");
-      showVerified(verified.name);
+      // Finish the unlinked visit before the response can set a device cookie. A new visit and return ID
+      // begin only after the email code succeeds, so verification never joins earlier activity.
+      const wasActive = active;
+      await flush(true);
+      stop();
+      write(sessionStorage, sessionKey, null);
+      write(sessionStorage, seqKey, null);
+      write(localStorage, visitorKey, null);
+      write(localStorage, visitedKey, null);
+      try {
+        const verified = await call("device", "POST", { request, code, name: likely() });
+        write(localStorage, deviceKey, "1");
+        if (wanted()) start();
+        showVerified(verified.email || verified.name);
+      } catch (error) {
+        if (wasActive && wanted()) start();
+        throw error;
+      }
     }, "That didn't match.", "step 2 of 2");
     // Only some addresses can be verified for now, and the answer mustn't say which
     panel.querySelector(".amplify-sent").textContent = "if this address can be verified, a " + (again ? "new " : "") + "code is on its way to " + email;
@@ -279,18 +294,18 @@ function initialize() {
       write(localStorage, deviceKey, null);
       askEmail();
     }, "Try again later.");
-    panel.querySelector("span").textContent = "verified as " + name;
+    panel.querySelector("span").textContent = "connected as " + name;
   }
-  // Offered by its own link or on a verified device until it's open to everyone. The server decides who may verify
+  // The verification box is available in settings to every visitor. The server decides which addresses can receive dev mail.
   async function showDevice() {
-    deviceBox.hidden = !canVerify || !(location.hash === "#verify-device" || read(localStorage, deviceKey));
+    deviceBox.hidden = !canVerify;
     if (deviceBox.hidden || panel.firstChild) return;
     if (!read(localStorage, deviceKey)) return askEmail();
     // Without a connection nothing is known either way, so the mark stays and the next opening asks again
     if (!navigator.onLine) { status.textContent = OFFLINE; return; }
     const found = await call("device", "GET").catch(() => ({}));
     status.textContent = "";
-    if (found.name) showVerified(found.name); else { write(localStorage, deviceKey, null); askEmail(); }
+    if (found.email || found.name) showVerified(found.email || found.name); else { write(localStorage, deviceKey, null); askEmail(); }
   }
 
   function show() {
@@ -482,11 +497,13 @@ function initialize() {
 
   let sentDevice = false;
   function flush(leaving = false) {
+    const sends = [];
     while (queue.length) {
       const events = queue.splice(0, 40);
-      void send("visit", { ...base(), events, ...(!sentDevice && { device: about() }) }, leaving);
+      sends.push(send("visit", { ...base(), events, ...(!sentDevice && { device: about() }) }, leaving));
       sentDevice = true;
     }
+    return Promise.allSettled(sends);
   }
   function emit(type, details = {}) {
     if (!active || (detail.has(type) && !mayRecord())) return;
