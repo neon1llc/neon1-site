@@ -33,6 +33,11 @@
   border-radius: 0;
 }
 .amplify-banner[hidden] { display: none; }
+/* A little of the page shows through, blurred, in every theme; solid for anyone who asks for less transparency */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .amplify-banner { background: color-mix(in srgb, var(--consent-bg) 82%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); }
+}
+@media (prefers-reduced-transparency: reduce) { .amplify-banner { background: var(--consent-bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 /* The room the bar holds, as a length so it can settle smoothly on closing */
 @property --amplify-bar { syntax: "<length>"; inherits: true; initial-value: 0px; }
 html.amplify-closing { transition: --amplify-bar var(--t-base) var(--ease); }

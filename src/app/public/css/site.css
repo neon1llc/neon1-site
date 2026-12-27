@@ -635,7 +635,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
    Running text has the same letter spacing in light and dark, so switching mode never changes where a line wraps */
 /* Inline links in running text carry an underline, so they do not rely on color alone, and take the brand green: Matrix's light-mode
    glow is a pale neon that cannot be read on the light page, while the brand green is dark there (and the same hue as the glow in dark) */
-:is(.awake :is(p, li, dd), .kc-text, .case-body, .say) a:not(.ext, .btn, .btn-primary, .row, .card, .kc-card, .go) {
+:is(.awake :is(p, li, dd), .kc-text, .case-body, .say) a:not(:where(.foot a), .ext, .btn, .btn-primary, .row, .card, .kc-card, .go) {
   color: var(--brand); text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 /* Fields: a visible edge (>= 3:1 on the surface), labels one step softer than typed text, placeholders at the faint level */
 :root .cform :is(textarea, input, select) { border-color: light-dark(rgb(var(--ink-rgb) / .52), rgb(var(--ink-rgb) / .45)); }
