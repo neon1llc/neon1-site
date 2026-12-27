@@ -560,6 +560,71 @@ export function createScene({ onLost, onSound = () => {} }) {
     }).catch(() => {})).concat(lightIn)).then(done);  // no frame before the light is in, so nothing changes under the eye
   }, undefined, () => done())).then(pile);
 
+  // One fallen pear leaf on the sill with every stage on it at once: green still along the veins, then gold,
+  // orange, and red out to the edge
+  {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 384;
+    const k = c.getContext("2d");
+    const blade = () => { k.beginPath(); k.moveTo(128, 320); k.bezierCurveTo(10, 300, 6, 130, 128, 14); k.bezierCurveTo(250, 130, 246, 300, 128, 320); k.closePath(); };
+    const veins = [[128, 320, 128, 30, 0]];
+    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) veins.push([128, 285 - i * 48 + s * 5, 128 + s * (88 - i * 10), 235 - i * 48, s]);
+    // The color, spot by spot: green held along the veins, then gold, orange, and red as it gets farther from them
+    // and nearer the edge, blotched unevenly the way a real one turns; the right edge has dried brown
+    blade(); k.fillStyle = "#000"; k.fill();
+    const img = k.getImageData(0, 0, 256, 384), px = img.data;
+    const RAMP = [[62, 98, 36], [112, 134, 36], [198, 170, 34], [224, 150, 30], [198, 80, 26], [148, 36, 24]];
+    const rand = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
+    const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = (x - i) * (x - i) * (3 - 2 * (x - i)), v = (y - j) * (y - j) * (3 - 2 * (y - j)); return (rand(i, j) * (1 - u) + rand(i + 1, j) * u) * (1 - v) + (rand(i, j + 1) * (1 - u) + rand(i + 1, j + 1) * u) * v; };
+    const segs = veins.flatMap(([x0, y0, x1, y1, side]) => { const pts = []; for (let i = 0; i <= 6; i++) { const t = i / 6, m = 1 - t; pts.push([m * m * x0 + 2 * m * t * (x0 + side * 30) + t * t * x1, m * m * y0 + 2 * m * t * (y0 - 22) + t * t * y1]); } return pts.slice(1).map((p, i) => [pts[i], p, side ? 0.5 * (1 - i / 7) : 1 - i / 9]); });
+    for (let y = 0; y < 384; y++) for (let x = 0; x < 256; x++) {
+      const o = (y * 256 + x) * 4; if (!px[o + 3]) continue;
+      let vein = 1e9;
+      for (const [[ax, ay], [bx, by], w] of segs) { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); vein = Math.min(vein, Math.hypot(x - ax - t * dx, y - ay - t * dy) + (1 - w) * 12); }
+      const out = Math.hypot((x - 128) / 92, (y - 180) / 158), blot = noise(x / 34, y / 34) - 0.5, fine = noise(x / 9, y / 9) - 0.5;
+      const t = Math.max(0, Math.min(1, 0.26 * Math.min(1, vein / 30) + 0.95 * out * out - 0.04 + 0.62 * blot + 0.18 * fine - 0.3 * Math.max(0, 1 - vein / 9))) * (RAMP.length - 1);
+      const i = Math.min(RAMP.length - 2, Math.floor(t)), f = t - i, dry = Math.max(0, Math.min(1, (x - 195 + (y - 230) * 0.2 + 26 * blot + 14 * fine) / 14));
+      const grain = 1 + 0.16 * (noise(x / 3, y / 3) - 0.5);
+      for (let c = 0; c < 3; c++) px[o + c] = ((RAMP[i][c] * (1 - f) + RAMP[i + 1][c] * f) * (1 - dry) + [108, 68, 30][c] * dry) * grain;
+    }
+    k.putImageData(img, 0, 0);
+    k.save(); blade(); k.clip();   // the veins end at the edge
+    k.lineCap = "round"; k.strokeStyle = "rgba(196, 190, 104, 0.7)";
+    for (const [x0, y0, x1, y1, side] of veins) { k.lineWidth = side ? 1.4 : 3.4; k.beginPath(); k.moveTo(x0, y0); k.quadraticCurveTo(x0 + side * 30, y0 - 22, x1, y1); k.stroke(); }
+    for (const [x, y, r] of [[82, 190, 5.5], [164, 108, 3.4], [150, 244, 3], [96, 120, 2.2], [176, 196, 1.8], [70, 236, 1.6], [138, 70, 1.4]]) {
+      k.fillStyle = "rgba(150, 110, 30, 0.55)"; k.beginPath(); k.ellipse(x, y, r * 1.7, r * 1.4, 0.6, 0, 6.3); k.fill(); k.fillStyle = "rgba(66, 36, 16, 0.85)"; k.beginPath(); k.ellipse(x, y, r, r * 0.75, 0.6, 0, 6.3); k.fill();
+    }
+    k.globalCompositeOperation = "destination-out"; k.beginPath(); k.moveTo(8, 168); k.lineTo(50, 184); k.lineTo(10, 196); k.closePath(); k.fill(); k.globalCompositeOperation = "source-over";   // a nick
+    const relief = document.createElement("canvas"); relief.width = 256; relief.height = 384;
+    const h = relief.getContext("2d"); h.fillStyle = "#808080"; h.fillRect(0, 0, 256, 384); h.strokeStyle = "rgba(255,255,255,0.8)"; h.lineCap = "round";
+    for (const [x0, y0, x1, y1, s] of veins) { h.lineWidth = s ? 3 : 6; h.beginPath(); h.moveTo(x0, y0); h.quadraticCurveTo(x0 + s * 30, y0 - 22, x1, y1); h.stroke(); }
+    const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4;
+    // Cupped along the midrib, the tip and the dried edge lifted, a slight twist; it rests on two or three points
+    const lift = (x, y) => 14 * x * x + 9 * Math.max(0, y) ** 2 + 3 * Math.min(0, y + 0.02) ** 2 + 4 * x * y + 0.7 * Math.max(0, x - 0.018) + 0.0009 * Math.sin(y * 190) * (Math.abs(x) / 0.032);
+    const geo = new T.PlaneGeometry(0.064, 0.096, 18, 28), at = geo.attributes.position;
+    let low = 1; for (let i = 0; i < at.count; i++) { const z = lift(at.getX(i), at.getY(i)); at.setZ(i, z); low = Math.min(low, z); }
+    for (let i = 0; i < at.count; i++) at.setZ(i, at.getZ(i) - low);
+    geo.computeVertexNormals();
+    // (a little of its own color back: sunlight coming through where it is thin)
+    const skin = new T.MeshStandardMaterial({ map, bumpMap: new T.CanvasTexture(relief), bumpScale: 1.4, roughness: 0.62, emissive: 0x2a2a2a, emissiveMap: map, alphaTest: 0.5, side: T.DoubleSide });
+    const leaf = new T.Group(), blade_ = new T.Mesh(geo, skin); leaf.add(blade_);
+    const bark = new T.MeshStandardMaterial({ color: 0x5c4420, roughness: 0.8 });
+    let from = [0, -0.032, lift(0, -0.032) - low];   // the bent stalk
+    for (const to of [[0.001, -0.046, 0.0016], [0.004, -0.056, 0.0012], [0.009, -0.062, 0.0036]]) {
+      const d = [0, 1, 2].map((i) => to[i] - from[i]), len = Math.hypot(...d), bit = new T.Mesh(new T.BoxGeometry(0.0017, len * 1.15, 0.0017), bark);
+      bit.position.set((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2); bit.rotation.order = "ZXY"; bit.rotation.set(Math.asin(d[2] / len), 0, Math.atan2(-d[0], d[1])); leaf.add(bit); from = to;
+    }
+    leaf.traverse((o) => { o.castShadow = o.receiveShadow = true; });
+    leaf.rotation.order = "YXZ"; leaf.rotation.set(-Math.PI / 2, 0.9, 0);
+    const y0 = WINDOW.y - WINDOW.h / 2 + 0.0292;
+    leaf.position.set(-1.866, y0, WINDOW.z - WINDOW.w / 2 + 0.11); scene.add(leaf);
+    // Its shadow on the sill: soft under the raised parts, tight where it touches
+    const sh = document.createElement("canvas"); sh.width = sh.height = 128;
+    const g = sh.getContext("2d");
+    const spot = (x, y, rx, ry, a) => { g.save(); g.translate(x, y); g.scale(rx, ry); const r = g.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, `rgba(0,0,0,${a})`); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(-1, -1, 2, 2); g.restore(); };
+    spot(58, 66, 44, 56, 0.6); for (const [x, y] of [[62, 76], [57, 56], [66, 102]]) spot(x, y, 10, 14, 0.7);
+    const shade = new T.Mesh(new T.PlaneGeometry(0.128, 0.128), new T.MeshBasicMaterial({ map: new T.CanvasTexture(sh), transparent: true, depthWrite: false }));
+    shade.rotation.order = "YXZ"; shade.rotation.set(-Math.PI / 2, 0.9, 0); shade.position.set(leaf.position.x - 0.004, y0 - 0.0006, leaf.position.z + 0.004); scene.add(shade);
+  }
   // The model car on the sill, nose turned a little toward the room, kept inside the glass
   const carEnv = outdoors(renderer);
   const car = createCar({ scene, env: carEnv, at: { p: [-1.872, WINDOW.y - WINDOW.h / 2 + 0.028, 0.9], turn: 0.1, scale: 1.25, lite: touch }, onSound });

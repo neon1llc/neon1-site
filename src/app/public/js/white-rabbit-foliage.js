@@ -185,16 +185,22 @@ export function createFoliage({ rnd, uniforms, shaderMat, shadow, far, touch }) 
   // crooked limbs that spread like a vase, dividing again and again into twigs, under a loose rounded crown wider
   // than it is tall. Small oval leaves, turning: mostly green still, some yellow, some russet. Every clump of
   // leaves sits on a twig
-  const PEAR = ["#647a3a", "#6c8040", "#5a7034", "#647a3a", "#5e7438", "#6a7c38", "#74863e", "#566a30"];
+  // Autumn comes over a leaf in order: the green goes, the gold under it shows, then orange and russet. So each
+  // leaf takes its stage from where it hangs (further on at the top, the outside, and the sun's side), a little from
+  // its bough, and hardly at all by chance, and neighbors stay a step apart. A common pear turns mostly gold
+  const STAGES = ["#526a32", "#5a7235", "#647a38", "#768438", "#8e8e36", "#ae9a32", "#bc8e2c", "#a86e28", "#8a5828"];
   function pear(x, y, z, w, h) {
     const j = (k) => (rnd() - 0.5) * k;
     const top = [x + 0.08, y + h * 0.66, z - 0.1], rx = w * 0.5, ry = h * 0.34;
     const leaves = (cx, cy, cz, r, count) => {
-      const tint = pick(PEAR), turned = () => (rnd() < 0.05 ? pick(["#b89a38", "#8c5428"]) : tint);   // a leaf here and there has turned
+      const bough = 0.07 * Math.sin(cx * 3.1 + cz * 2.3) + j(0.06);
       for (let i = 0; i < count; i++) {
         onBall(); const g = Math.sqrt(rnd()), px = cx + dir.x * r * g, py = cy + dir.y * r * g * 0.75, pz = cz + dir.z * r * g;
-        normal.set((px - top[0]) / rx, (py - top[1]) / ry + 0.5, (pz - top[2]) / rx).normalize().multiplyScalar(0.7).addScaledVector(dir, 0.3).normalize();
-        sprig(px, py, pz, 0.13 * (0.75 + rnd() * 0.5), normal, OVAL, rgb(turned(), 0.9 + rnd() * 0.3, -1), NONE, 0.8 + rnd() * 0.2, 0.8);
+        const ox = (px - top[0]) / rx, oy = (py - top[1]) / ry, oz = (pz - top[2]) / rx, out = Math.min(1, Math.hypot(ox, oy, oz));
+        const sunward = (-ox * 0.88 - oz * 0.36 + 1) / 2;
+        const stage = Math.max(0, Math.min(1, 0.36 * (oy + 1) / 2 + 0.3 * out * out + 0.3 * sunward - 0.12 + bough + j(0.07)));
+        normal.set(ox, oy + 0.5, oz).normalize().multiplyScalar(0.7).addScaledVector(dir, 0.3).normalize();
+        sprig(px, py, pz, 0.13 * (0.75 + rnd() * 0.5), normal, OVAL, rgb(STAGES[Math.round(stage * (STAGES.length - 1))], 0.92 + rnd() * 0.22, -1), NONE, 0.55 + 0.45 * out, 0.8);
       }
     };
     // A branch from a to b in three crooked pieces, tapering
@@ -225,12 +231,22 @@ export function createFoliage({ rnd, uniforms, shaderMat, shadow, far, touch }) 
         }
       }
     }
-    // short leafy twigs through the middle, off the fork's limbs, so the crown is full
+    // Short leafy twigs through the middle and then evenly over the whole dome, so the crown closes into one
+    // uneven, feathery outline: no scoop in the top, and every branch ends among leaves
     for (let t = 0; t < (touch ? 40 : 56); t++) {
       const a = rnd() * 6.283, at = shell(a, -0.4 + rnd() * 1.1, 0.15 + rnd() * 0.45), end = [at[0] + j(0.5), at[1] + j(0.3), at[2] + j(0.5)];
       limb(...at, ...end, 0.005, 0.002);
       leaves(...end, 0.27, touch ? 18 : 24);
     }
+    const DOME = touch ? 90 : 120;
+    for (let t = 0; t < DOME; t++) {
+      const up_ = 1 - (t + 0.5) / DOME * 1.45, a = t * 2.39996, flat = Math.sqrt(1 - up_ * up_), f = 0.78 + rnd() * 0.18;
+      const end = shell(a, up_ * f, flat * f), at = shell(a, up_ * f * 0.6, flat * f * 0.6);
+      limb(...at, ...end, 0.005, 0.0015);
+      leaves(...end, 0.25, touch ? 13 : 18);
+      leaves((at[0] + end[0]) / 2, (at[1] + end[1]) / 2, (at[2] + end[2]) / 2, 0.22, touch ? 6 : 9);
+    }
+    for (let t = 0; t < 12; t++) { const end = shell(t * 2.39996, 0.82 + rnd() * 0.12, 0.34 * Math.sqrt((t + 0.5) / 12)); limb(...shell(t * 2.39996, 0.45, 0.15), ...end, 0.004, 0.0015); leaves(...end, 0.26, touch ? 13 : 18); }   // the crown of the dome
     shadows.push([x, z, w * 0.5, 0.55, h * 0.45]);
   }
 
