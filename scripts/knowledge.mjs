@@ -239,7 +239,7 @@ ${groups}
     path: BASE,
     main,
     kind: "index",
-    // A search sits in this page's address, so it sends on only the site's name
+    // Search text stays out of same-origin request referrers
     referrer: "strict-origin",
     ld: [
       { "@type": "CollectionPage", "@id": `${SITE}${BASE}#page`, url: `${SITE}${BASE}`, name: "neon1 knowledge center", inLanguage: "en-US", isPartOf: WEBSITE, publisher: ORG, about: ORG },

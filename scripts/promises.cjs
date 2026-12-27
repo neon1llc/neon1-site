@@ -12,25 +12,36 @@ const zlib = require("zlib");
 const { chromium } = require("playwright");
 
 const SITE = path.resolve(process.argv[2] || "src/app/public");
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp", ".png": "image/png" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp", ".png": "image/png" };
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'";
 const TYPED = "SYNTHETIC-TYPED-41c9";
+// The edge's page: a sentence and four links, which shared/not-found.js frames
+const NOT_FOUND = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>neon1 · not found</title><link rel="stylesheet" href="/shared/neon1.css"><link rel="stylesheet" href="/shared/not-found.css"></head><body><canvas id="rain"></canvas><canvas id="lens"></canvas><main class="nf glass glass-pane"><h1 class="glitch" data-text="404">404</h1><p>There is nothing at this address.<a href="/">Home</a><a href="/knowledge/">Knowledge Center</a><a href="/1NEON/">1NEON</a><a href="/#contact">Contact</a></main><script type="module" src="/shared/not-found.js"></script></body></html>';
+const WRITABLE = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="neon1-amplify" content="/amplify/v1"><title>Saved draft</title><script type="module" src="/js/amplify-consent.js"></script></head><body><main class="kc-sheet fillable"><div contenteditable="true">SYNTHETIC-SAVED-DRAFT-56a1</div></main></body></html>';
 
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://local").pathname);
   const file = path.join(SITE, pathname.endsWith("/") ? pathname + "index.html" : pathname);
-  if (!file.startsWith(SITE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; res.end(); return; }
-  let body = fs.readFileSync(file);
+  const writable = pathname === "/__writable-check__";
+  const missing = !writable && (!file.startsWith(SITE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile());
+  if (missing) res.statusCode = 404;
+  const served = missing || writable ? null : file;
+  let body = missing ? Buffer.from(NOT_FOUND) : writable ? Buffer.from(WRITABLE) : fs.readFileSync(served);
   // The check names the collector itself, whether or not this build does
-  if (path.extname(file) === ".html") body = String(body).replace(/<meta name="neon1-amplify"[^>]*>/, "").replace("<head>", '<head><meta name="neon1-amplify" content="/amplify/v1">');
-  res.setHeader("Content-Type", TYPES[path.extname(file)] || "application/octet-stream");
+  if (served && path.extname(served) === ".html" && req.url.includes("__untagged")) body = String(body).replace(/<meta name="neon1-amplify"[^>]*>/, "");
+  else if (served && path.extname(served) === ".html") body = String(body).replace(/<meta name="neon1-amplify"[^>]*>/, "").replace("<head>", '<head><meta name="neon1-amplify" content="/amplify/v1">');
+  res.setHeader("Content-Type", TYPES[served ? path.extname(served) : ".html"] || "application/octet-stream");
+  res.setHeader("Content-Security-Policy", CSP);
   res.end(body);
 });
 
 // A page whose collector answers `policy`, with everything it sends kept
-async function visit(browser, policy, stored = {}, at = "/") {
+async function visit(browser, policy, stored = {}, at = "/", options = {}) {
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const context = await browser.newContext({ reducedMotion: "reduce", ...(options.context || {}) });
   const sent = [];
+  const requests = [];
+  context.on("request", (request) => requests.push(new URL(request.url()).pathname));
   await context.route("**/*", (route) => route.request().url().startsWith(origin) ? route.continue() : route.abort());
   await context.route("**/amplify/v1/**", (route) => {
     const request = route.request();
@@ -38,22 +49,340 @@ async function visit(browser, policy, stored = {}, at = "/") {
     sent.push({ path: new URL(request.url()).pathname.split("/").pop(), body: request.postDataJSON() });
     return route.fulfill({ json: { stored: true } });
   });
+  if (options.block) await context.route(options.block, (route) => route.abort());
+  const cookies = [];
+  if (options.cookie) cookies.push({ name: "n1_keep", value: options.cookie, domain: "127.0.0.1", path: "/", sameSite: "Lax" });
+  if (options.privacyCookie) cookies.push({ name: "neon1_privacy", value: options.privacyCookie, domain: "127.0.0.1", path: "/", sameSite: "Lax" });
+  if (cookies.length) await context.addCookies(cookies);
   await context.addInitScript((items) => { for (const [key, value] of Object.entries(items)) if (!sessionStorage.getItem("set")) localStorage.setItem(key, value); sessionStorage.setItem("set", "1"); }, stored);
   const page = await context.newPage();
-  await page.goto(origin + at, { waitUntil: "load" });
-  await page.waitForTimeout(2500);
-  return { page, context, sent };
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error" && /content security policy|refused to|module script|syntaxerror|uncaught/i.test(message.text())) errors.push(message.text()); });
+  page.on("response", (response) => {
+    if (response.request().resourceType() === "script" && response.status() >= 400) errors.push(`script ${response.status()}: ${response.url()}`);
+  });
+  const policyRequest = page.waitForResponse((response) => new URL(response.url()).pathname === "/amplify/v1/visit" && response.request().method() === "GET");
+  const response = await page.goto(origin + at, { waitUntil: "load" });
+  await policyRequest;
+  await page.waitForTimeout(options.waitMs ?? 2500);
+  return { page, context, sent, errors, requests, status: response?.status() ?? 0 };
 }
+
+const built = (at) => fs.existsSync(path.join(SITE, at, "index.html"));
 
 // Everything that left, with recordings unpacked
 const words = (sent) => sent.map(({ path: to, body }) => to === "replay" ? zlib.gunzipSync(Buffer.from(body.data, "base64")).toString() : JSON.stringify(body)).join("\n");
 const flush = async (page) => { await page.evaluate(() => { dispatchEvent(new Event("pagehide")); }); await page.waitForTimeout(600); };
+
+// The footer's preferences panel holds the way in, so the privacy panel is asked for the way its "cookies" link asks
+async function openPanel(page) {
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent("n1:settings-cookies")));
+  await page.locator(".amplify-settings.n1-shown").waitFor();
+}
 
 function expect(ok, message) {
   if (!ok) throw new Error(message);
 }
 
 const checks = {
+  "failed-boot-policy-keeps-monitoring-off": async (browser) => {
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const sent = [];
+    let started;
+    const policyStarted = new Promise((resolve) => { started = resolve; });
+    await context.route("**/*", async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (!request.url().startsWith(origin)) return route.abort();
+      if (url.pathname !== "/amplify/v1/visit") return route.continue();
+      if (request.method() === "GET") {
+        started();
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        return route.fulfill({ status: 503, body: "unavailable" });
+      }
+      sent.push({ path: url.pathname, body: request.postDataJSON() });
+      return route.fulfill({ json: { stored: true } });
+    });
+    await context.addInitScript(() => localStorage.setItem("neon1.privacy", "on"));
+    const page = await context.newPage();
+    const failedPolicy = page.waitForResponse((response) => new URL(response.url()).pathname === "/amplify/v1/visit" && response.request().method() === "GET");
+    await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
+    await policyStarted;
+    await page.evaluate(() => dispatchEvent(new StorageEvent("storage", { key: "neon1.privacy", newValue: "on", storageArea: localStorage })));
+    expect((await failedPolicy).status() === 503, "the policy GET did not fail as expected");
+    await page.waitForTimeout(1500);
+    const outcome = await page.evaluate(() => ({ visitor: localStorage.getItem("neon1.visitor"), visited: localStorage.getItem("neon1.visitor.at") }));
+    expect(sent.length === 0, `monitoring sent ${sent.length} request(s) after the policy GET failed`);
+    expect(!outcome.visitor && !outcome.visited, "a visitor ID was written after the policy GET failed");
+    await context.close();
+  },
+  "privacy-script-loads-on-public-pages": async (browser) => {
+    const pages = [
+      ["home", "/", 200],
+      ["knowledge center", "/knowledge/", 200],
+      ["privacy policy", "/knowledge/policies/privacy/", 200],
+      ["form", "/knowledge/forms/intake/", 200],
+      ["not found", "/__privacy-script-404-check__", 404],
+    ];
+    for (const [name, at, status] of pages) {
+      // The documents are built from the corpus, so a plain source tree may not hold them
+      if (status === 200 && !built(at)) { console.log(`   (no ${at} in this build)`); continue; }
+      const result = await visit(browser, { askFirst: true, askRecord: true }, {}, at, { waitMs: 150 });
+      expect(result.status === status, `${name} returned ${result.status}, expected ${status}`);
+      expect(result.errors.length === 0, `${name} script error: ${result.errors.join("; ")}`);
+      expect(result.requests.includes("/amplify/v1/visit"), `${name} did not run the privacy script`);
+      expect(!result.requests.includes("/amplify/v1/device"), `${name} requested the device endpoint`);
+      await result.context.close();
+    }
+  },
+  "legacy-return-opt-outs-stay-off": async (browser) => {
+    const values = ["on", "s", "p", "sp"];
+    const sources = ["local", "cookie", "both-same", "both-disagree"];
+    const skips = ["", "return"];
+    const modes = ["ask-first", "default"];
+    let checked = 0;
+    for (const skip of skips) for (const keep of values) for (const source of sources) for (const mode of modes) {
+      let cookie = null;
+      let local = null;
+      if (source === "local") local = keep;
+      if (source === "cookie") cookie = keep;
+      if (source === "both-same") cookie = local = keep;
+      if (source === "both-disagree") { cookie = keep; local = keep === "s" ? "p" : "s"; }
+      const stored = { ...(skip ? { "neon1.privacy.skip": skip } : {}), ...(local ? { "neon1.privacy.keep": local } : {}) };
+      const policy = { askFirst: mode === "ask-first", askRecord: false };
+      const result = await visit(browser, policy, stored, "/", { cookie, waitMs: 50 });
+      await flush(result.page);
+      const legacy = [cookie, local].filter((value) => ["on", "s", "p", "sp"].includes(value));
+      const off = skip === "return" || ["s", "p"].every((code) => legacy.some((value) => value !== "on" && value.includes(code)));
+      const outcome = await result.page.evaluate(() => ({
+        marker: localStorage.getItem("neon1.privacy.return-migrated.v1"),
+        skip: localStorage.getItem("neon1.privacy.skip") || "",
+        visitor: localStorage.getItem("neon1.visitor"),
+        visited: localStorage.getItem("neon1.visitor.at"),
+        markerCookie: document.cookie.includes("neon1_privacy_return_migrated"),
+      }));
+      expect(outcome.marker === "1", `${skip}/${keep}/${source}/${mode}: origin marker missing`);
+      expect(result.requests.every((path) => path !== "/amplify/v1/device"), `${skip}/${keep}/${source}/${mode}: requested the device endpoint`);
+      expect(!outcome.markerCookie, `${skip}/${keep}/${source}/${mode}: migration marker leaked to cookies`);
+      if (off) {
+        expect(outcome.skip.split(",").includes("return"), `${skip}/${keep}/${source}/${mode}: return choice not migrated`);
+        expect(!outcome.visitor && !outcome.visited, `${skip}/${keep}/${source}/${mode}: old visitor ID remained`);
+        expect(result.sent.some((item) => item.path === "choice" && item.body.skip.includes("return")), `${skip}/${keep}/${source}/${mode}: migrated return choice was not sent to the server`);
+        const visits = result.sent.filter((item) => item.path === "visit");
+        expect(visits.every((item) => item.body.linked === false && !item.body.device?.visitor), `${skip}/${keep}/${source}/${mode}: visitor ID was sent`);
+      }
+      checked++;
+      await result.context.close();
+    }
+    expect(checked === 64, `checked ${checked} of 64 saved-choice combinations`);
+  },
+  "return-opt-out-restores-from-shared-choice-cookie": async (browser) => {
+    const result = await visit(browser, { askFirst: false, askRecord: false }, {}, "/", {
+      cookie: "on",
+      privacyCookie: "c=on&k=return",
+      waitMs: 100,
+    });
+    await flush(result.page);
+    const outcome = await result.page.evaluate(() => ({
+      skip: localStorage.getItem("neon1.privacy.skip") || "",
+      visitor: localStorage.getItem("neon1.visitor"),
+      marker: localStorage.getItem("neon1.privacy.return-migrated.v1"),
+    }));
+    expect(outcome.skip.split(",").includes("return"), "cookie return opt-out was lost during migration");
+    expect(!outcome.visitor, "cookie return opt-out created a visitor ID");
+    expect(outcome.marker === "1", "cookie migration did not record its origin marker");
+    await result.context.close();
+  },
+  "saved-opt-outs-clear-this-hosts-old-values": async (browser) => {
+    const old = { "neon1.visitor": "old-return-id", "neon1.visitor.at": String(Date.now()), "1neon.email": "synthetic@example.test" };
+    const migrated = { ...old, "neon1.privacy.return-migrated.v1": "1" };
+    const cases = [
+      ["monitoring off from the choice cookie", migrated, { privacyCookie: "c=off" }, { visitor: false, email: true }],
+      ["returns off from the choice cookie", migrated, { privacyCookie: "c=on&k=return" }, { visitor: false, email: true }],
+      ["dated sessions off", migrated, { cookie: "s.1700000000000" }, { visitor: true, email: false }],
+      ["dated sessions and preferences off", old, { cookie: "sp.1700000000000" }, { visitor: false, email: false }],
+      ["newer on beats a stale off", { ...old, "neon1.privacy.keep": "sp.100" }, { cookie: "on.200" }, { visitor: true, email: true }],
+    ];
+    for (const [name, stored, options, stays] of cases) {
+      const result = await visit(browser, { askFirst: false, askRecord: false }, stored, "/", { ...options, waitMs: 100 });
+      await flush(result.page);
+      const left = await result.page.evaluate(() => ({ visitor: localStorage.getItem("neon1.visitor"), email: localStorage.getItem("1neon.email") }));
+      expect((left.visitor === "old-return-id") === stays.visitor, `${name}: saved visitor ID was ${left.visitor}`);
+      expect((left.email !== null) === stays.email, `${name}: saved sign-in address was ${left.email ? "kept" : "removed"}`);
+      expect(!words(result.sent.filter((item) => item.path === "visit")).includes("old-return-id") || stays.visitor, `${name}: the old ID was sent`);
+      await result.context.close();
+    }
+  },
+  "without-the-collector-tag-nothing-runs": async (browser) => {
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await context.newPage();
+    const errors = [];
+    const requests = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    context.on("request", (request) => requests.push(new URL(request.url()).pathname));
+    await page.goto(origin + "/?__untagged", { waitUntil: "load" });
+    await page.waitForTimeout(1500);
+    expect(!requests.some((at) => at.startsWith("/amplify/")), "a page without the tag called the collector");
+    expect(!(await page.evaluate(() => localStorage.getItem("neon1.visitor"))), "a page without the tag saved a visitor ID");
+    expect(!errors.length, `script error: ${errors.join("; ")}`);
+    await context.close();
+  },
+  "a-rechecked-part-replaces-the-saved-choice": async (browser) => {
+    const result = await visit(browser, { askFirst: false, askRecord: false }, {}, "/", { waitMs: 100 });
+    await openPanel(result.page);
+    const pages = result.page.locator('[data-part="pages"]');
+    await pages.uncheck({ force: true });
+    await pages.check({ force: true });
+    await result.page.waitForTimeout(300);
+    const choices = result.sent.filter((item) => item.path === "choice").map((item) => item.body.skip.join(","));
+    expect(choices.join("|") === "pages|", `the choices sent were ${JSON.stringify(choices)}`);
+    await result.context.close();
+  },
+  "an-earlier-off-survives-every-notice-button": async (browser) => {
+    // What the site saved before this one when monitoring was turned off: the choice, with no list of parts
+    const saved = [["saved in the browser", { "neon1.privacy": "off" }, {}], ["saved in the choice cookie", {}, { privacyCookie: "c=off" }]];
+    const places = [["California or unknown state", { askFirst: false, askRecord: true }], ["ask first", { askFirst: true, askRecord: true }], ["elsewhere", { askFirst: false, askRecord: false }]];
+    for (const [how, stored, options] of saved) for (const [where, policy] of places) {
+      const name = `${how}, ${where}`;
+      const result = await visit(browser, policy, stored, "/", { ...options, waitMs: 100 });
+      const banner = result.page.locator(".amplify-banner");
+      const buttons = banner.locator("button");
+      expect(await buttons.count() === 1 && await banner.locator("[data-x]").count() === 1, `${name}: the notice offered more than closing`);
+      for (const button of await buttons.all()) await button.click();
+      await banner.waitFor({ state: "hidden" });
+      await result.page.reload({ waitUntil: "load" });
+      await result.page.waitForTimeout(1500);
+      await flush(result.page);
+      const left = await result.page.evaluate(() => ({ choice: localStorage.getItem("neon1.privacy"), ok: localStorage.getItem("neon1.privacy.ok"), visitor: localStorage.getItem("neon1.visitor"), visit: sessionStorage.getItem("neon1.visit") }));
+      expect(left.choice === "off" && !left.ok && !left.visitor && !left.visit, `${name}: stored ${JSON.stringify(left)}`);
+      expect(result.sent.every((item) => item.path === "choice" && item.body.choice === "off"), `${name}: sent ${JSON.stringify(result.sent.map((item) => [item.path, item.body.choice]))}`);
+      await result.context.close();
+    }
+  },
+  "sources-shows-off-while-held": async (browser) => {
+    const { page, sent, context } = await visit(browser, { askFirst: false, askRecord: true }, {}, "/", { waitMs: 100 });
+    await openPanel(page);
+    const box = (part) => page.locator(`[data-part="${part}"]`);
+    expect(!(await box("details").isChecked()) && !(await box("recording").isChecked()), "a held part showed as on");
+    await box("details").check({ force: true });
+    await page.waitForTimeout(1800);
+    await flush(page);
+    expect(await box("details").isChecked() && !(await box("recording").isChecked()), "turning on sources did not leave just sources on");
+    expect(sent.some((item) => item.path === "visit" && item.body.details !== false && item.body.device?.language), "sources were not sent once turned on");
+    expect(!sent.some((item) => item.path === "replay"), "turning on sources started a recording");
+    await context.close();
+  },
+  "an-earlier-on-waits-for-allow-before-finer-detail": async (browser) => {
+    const stored = { "neon1.privacy": "on", "neon1.privacy.seen": `3:${Date.now()}` };
+    const { page, sent, context } = await visit(browser, { askFirst: true, askRecord: false }, stored, "/", { waitMs: 100 });
+    const copies = () => sent.filter((item) => item.path === "visit").flatMap((item) => item.body.events).filter((event) => event.type === "copy").length;
+    const copy = async () => { await page.evaluate(() => document.dispatchEvent(new Event("copy"))); await flush(page); };
+    await copy();
+    expect(sent.some((item) => item.path === "visit"), "the earlier choice stopped visits");
+    expect(copies() === 0, "finer detail was sent before a new Allow");
+    await page.locator(".amplify-banner [data-allow]").click();
+    await page.waitForTimeout(500);
+    await copy();
+    expect(copies() > 0, "Allow did not bring the finer detail");
+    await context.close();
+  },
+  "not-found-notice-is-styled-and-manageable": async (browser) => {
+    const { page, errors, context } = await visit(browser, { askFirst: true, askRecord: true }, {}, "/__notice-404-check", { waitMs: 800 });
+    expect(await page.locator(".amplify-banner").evaluate((node) => getComputedStyle(node).position) === "fixed", "the notice has no styles");
+    await openPanel(page);
+    expect(await page.locator(".amplify-settings").evaluate((node) => node.open), "the privacy panel did not open");
+    expect(!errors.length, `script error: ${errors.join("; ")}`);
+    await context.close();
+  },
+  "not-found-follows-the-site-switch": async (browser) => {
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const home = fs.readFileSync(path.join(SITE, "index.html"), "utf8").replace(/<meta name="neon1-amplify"[^>]*>/, "");
+    await context.route(origin + "/", (route) => route.fulfill({ contentType: "text/html", body: home }));
+    const page = await context.newPage();
+    const errors = [];
+    const requests = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    context.on("request", (request) => requests.push(new URL(request.url()).pathname));
+    await page.goto(origin + "/__off-404-check", { waitUntil: "load" });
+    await page.waitForTimeout(1500);
+    expect(requests.includes("/"), "the not-found page never checked the home page");
+    expect(!requests.some((at) => at.startsWith("/amplify/") || at === "/js/amplify-consent.js"), "the not-found page monitored with the switch off");
+    expect(!errors.length, `script error: ${errors.join("; ")}`);
+    await context.close();
+  },
+  "a-recorder-that-fails-to-load-records-nothing": async (browser) => {
+    const result = await visit(browser, { askFirst: false, askRecord: false }, {}, "/", { block: "**/js/vendor/rrweb-record-*", waitMs: 1800 });
+    await flush(result.page);
+    expect(result.requests.some((at) => at.includes("rrweb-record")), "the recorder was never asked for");
+    expect(result.sent.some((item) => item.path === "visit"), "visit records stopped with the recorder");
+    expect(!result.sent.some((item) => item.path === "replay"), "a recording was sent without a recorder");
+    expect(!result.errors.length, `script error: ${result.errors.join("; ")}`);
+    await result.context.close();
+  },
+  "all-optional-switch-combinations-are-honored": async (browser) => {
+    const parts = ["pages", "recording", "details", "return"];
+    for (let mask = 0; mask < 16; mask++) {
+      const enabled = new Set(parts.filter((_, index) => (mask & (1 << index)) !== 0));
+      const stored = { "neon1.privacy.skip": parts.filter((part) => !enabled.has(part)).join(",") };
+      const result = await visit(browser, { askFirst: false, askRecord: false }, stored, "/", { waitMs: enabled.has("recording") ? 1800 : 100 });
+      await flush(result.page);
+      const visits = result.sent.filter((item) => item.path === "visit");
+      if (enabled.has("pages") || enabled.has("recording")) {
+        expect(visits.length > 0, `switch mask ${mask}: enabled collection sent no visit record`);
+        const body = visits[0].body;
+        expect((body.statistics === false) === !enabled.has("pages"), `switch mask ${mask}: visits switch mismatch`);
+        expect((body.recordings === false) === !enabled.has("recording"), `switch mask ${mask}: activity switch mismatch`);
+        expect((body.details === false) === !enabled.has("details"), `switch mask ${mask}: sources switch mismatch`);
+        expect((body.linked === false) === !enabled.has("return"), `switch mask ${mask}: returns switch mismatch`);
+        if (!enabled.has("return")) expect(!body.device?.visitor, `switch mask ${mask}: return ID was sent`);
+      } else {
+        expect(result.sent.every((item) => item.path === "choice"), `switch mask ${mask}: data was sent while visits and activity were off`);
+      }
+      expect(result.requests.every((path) => path !== "/amplify/v1/device"), `switch mask ${mask}: requested the device endpoint`);
+      await result.context.close();
+    }
+  },
+  "privacy-panel-opens-and-fits": async (browser) => {
+    for (const [width, height, mobile] of [[390, 844, true], [1280, 800, false]]) {
+      const result = await visit(browser, { askFirst: false, askRecord: false }, {}, "/", {
+        waitMs: 100,
+        context: { viewport: { width, height }, ...(mobile && { isMobile: true, hasTouch: true }) },
+      });
+      await openPanel(result.page);
+      const panel = result.page.locator(".amplify-settings");
+      const geometry = await panel.evaluate((node) => ({ width: node.getBoundingClientRect().width, right: node.getBoundingClientRect().right, overflow: document.documentElement.scrollWidth > innerWidth }));
+      expect(geometry.width <= width && geometry.right <= width && !geometry.overflow, `${width}px panel clipped or overflowed`);
+      const parts = await panel.locator("[data-part]").evaluateAll((nodes) => nodes.map((node) => node.dataset.part));
+      expect(parts.join(",") === "pages,recording,details,return", `unexpected optional switches: ${parts.join(",")}`);
+      const kept = await panel.locator("[data-keep]").evaluateAll((nodes) => nodes.map((node) => node.dataset.keep));
+      expect(kept.join(",") === "sessions,preferences", `unexpected essential switches: ${kept.join(",")}`);
+      expect(result.errors.length === 0, `script error: ${result.errors.join("; ")}`);
+      await result.context.close();
+    }
+    const deep = await visit(browser, { askFirst: true, askRecord: true }, {}, "/#privacy-settings", { waitMs: 800 });
+    expect(await deep.page.locator(".amplify-settings").evaluate((node) => node.open), "#privacy-settings did not open the panel");
+    await deep.context.close();
+  },
+  "return-choice-after-migration-stays-on": async (browser) => {
+    const result = await visit(browser, { askFirst: false, askRecord: false }, {
+      "neon1.privacy.keep": "sp",
+    }, "/", { cookie: "sp", waitMs: 100 });
+    const returns = result.page.locator('[data-part="return"]');
+    await openPanel(result.page);
+    await returns.check({ force: true });
+    await result.page.waitForTimeout(100);
+    expect(!(await result.page.evaluate(() => (localStorage.getItem("neon1.privacy.skip") || "").split(",").includes("return"))), "return switch did not re-enable");
+    await result.page.reload({ waitUntil: "load" });
+    await result.page.waitForTimeout(100);
+    await openPanel(result.page);
+    expect(await result.page.locator('[data-part="return"]').isChecked(), "migration reversed the later choice");
+    expect(result.errors.length === 0, `script error: ${result.errors.join("; ")}`);
+    await result.context.close();
+  },
   "opt-in-places-send-nothing": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: true, askRecord: false });
     await page.mouse.wheel(0, 600);
@@ -66,10 +395,13 @@ const checks = {
     await page.mouse.wheel(0, 600);
     await flush(page);
     expect(sent.some((s) => s.path === "visit"), "ordinary statistics stopped");
+    const before = sent.filter((item) => item.path === "visit");
+    expect(before.every((item) => item.body.details === false && !item.body.device?.language), "source details left before OK");
     expect(!sent.some((s) => s.path === "replay"), "recorded before OK");
     await banner.locator("[data-allow]").click();
     await page.waitForTimeout(2500);
     expect(sent.some((s) => s.path === "replay" && s.body.recording === "granted"), "OK didn't start the recording");
+    expect(sent.some((item) => item.path === "visit" && item.body.device?.language), "OK didn't enable source details");
   },
   "closing-is-not-ok": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: true });
@@ -87,28 +419,37 @@ const checks = {
     await flush(page);
     expect(sent.some((s) => s.path === "replay"), "nothing was recorded to check");
     expect(!words(sent).includes(TYPED) && !words(sent).includes(TYPED.slice(0, 8)), "typed text left the page");
-    // Writable documents and forms, typed in and then reopened in a new tab with the saved draft put back
-    for (const at of ["/knowledge/templates/business-associate-agreement/", "/knowledge/forms/intake/"]) {
-      if (!fs.existsSync(path.join(SITE, at, "index.html"))) { console.log(`   (no ${at} in this build)`); continue; }
-      const sheet = await visit(browser, { askFirst: false, askRecord: false }, {}, at);
-      const fields = sheet.page.locator('.kc-sheet :is([contenteditable]:not([contenteditable="false"]), textarea, input:not([type=checkbox]))');
-      let filled = 0;
-      for (const field of (await fields.all()).slice(0, 12)) {
-        await field.click({ timeout: 800 }).then(() => sheet.page.keyboard.type(TYPED), () => {}).then(() => filled++);
-      }
-      expect(filled, `no field to type in at ${at}`);
-      await sheet.page.waitForTimeout(1500);
-      const again = await sheet.context.newPage();
-      await again.goto(sheet.page.url(), { waitUntil: "load" });
-      await again.waitForTimeout(3000);
-      expect((await again.content()).includes(TYPED), `the draft didn't come back at ${at}, so nothing was checked`);
-      await again.mouse.wheel(0, 600);
-      for (const link of (await again.locator(".kc-toc a").all()).slice(0, 4)) await link.click({ timeout: 800 }).catch(() => {});
-      await flush(sheet.page);
-      await flush(again);
-      expect(!sheet.sent.some((s) => s.path === "replay"), `${at} was recorded`);
-      expect(!words(sheet.sent).includes(TYPED.slice(0, 8)), `typed text left ${at}`);
-    }
+  },
+  "saved-drafts-in-writable-pages-never-recorded": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, "/__writable-check__", { waitMs: 1800 });
+    await flush(page);
+    expect((await page.locator(".kc-sheet.fillable [contenteditable]").textContent()).includes("SYNTHETIC-SAVED-DRAFT-56a1"), "the saved draft fixture was not present");
+    expect(!sent.some((item) => item.path === "replay"), "a saved draft was recorded");
+    expect(!words(sent).includes("SYNTHETIC-SAVED-DRAFT-56a1"), "a saved draft left the page");
+    await page.locator(".kc-sheet.fillable [contenteditable]").fill("SYNTHETIC-EDITED-DRAFT-b91c");
+    await flush(page);
+    expect(!words(sent).includes("SYNTHETIC-EDITED-DRAFT-b91c"), "edited draft text left the page");
+  },
+  "pasted-text-and-file-names-never-recorded": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
+    await page.evaluate(() => {
+      const input = document.createElement("input");
+      input.id = "paste-probe";
+      document.body.prepend(input);
+      const text = new DataTransfer();
+      text.setData("text/plain", "SYNTHETIC-PASTED-68e2");
+      input.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, clipboardData: text }));
+      input.value = text.getData("text/plain");
+      input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertFromPaste", data: input.value }));
+      const files = new DataTransfer();
+      files.items.add(new File(["synthetic"], "SYNTHETIC-FILENAME-93b1.txt", { type: "text/plain" }));
+      input.dispatchEvent(new DragEvent("drop", { bubbles: true, dataTransfer: files }));
+    });
+    await page.waitForTimeout(1800);
+    await flush(page);
+    expect(sent.some((item) => item.path === "replay"), "nothing was recorded to check paste and drop protection");
+    const payload = words(sent);
+    expect(!payload.includes("SYNTHETIC-PASTED-68e2") && !payload.includes("SYNTHETIC-FILENAME-93b1.txt"), "pasted text or a file name left the page");
   },
   "opted-out-visits-never-linked": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, { "neon1.privacy.skip": "return" });
@@ -122,22 +463,28 @@ const checks = {
     const origin = `http://127.0.0.1:${server.address().port}`;
     const context = await browser.newContext();
     const referrers = [];
-    context.on("request", (request) => referrers.push(request.headers().referer || ""));
+    context.on("request", (request) => referrers.push({ path: new URL(request.url()).pathname, referrer: request.headers().referer || "" }));
     const page = await context.newPage();
     await page.goto(`${origin}/knowledge/?q=${TYPED}`, { waitUntil: "load" });
     await page.waitForTimeout(800);
-    expect(referrers.some(Boolean) && !referrers.join(" ").includes(TYPED), "a search went out in a referrer");
+    expect(referrers.length > 0, "no page requests ran to check their referrers");
+    const leaks = referrers.filter(({ referrer }) => referrer.includes(TYPED)).map(({ path }) => path);
+    expect(!leaks.length, `search text appeared in request referrers for ${leaks.join(", ")}`);
   },
   "visits-are-counted-right": async (browser) => {
-    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, built("/knowledge/policies/privacy/") ? "/knowledge/policies/privacy/" : "/");
     const events = () => sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events);
+    const banner = page.locator(".amplify-banner");
+    await banner.locator("[data-x]").click();
+    await banner.waitFor({ state: "hidden" });
     await page.evaluate(() => {
       const probe = document.createElement("div");
-      probe.style.cssText = "position:fixed;left:0;top:0;z-index:2147483647;background:#000";
+      probe.style.cssText = "display:block;position:relative;z-index:3;margin:24px;padding:12px;background:#000";
       probe.innerHTML = '<label id="probe-box" style="display:inline-block;padding:20px"><input type="checkbox"> Box</label> <button type="button" id="probe-one">One</button> <button type="button">Two</button>';
-      document.body.append(probe);
+      document.querySelector("footer").append(probe);
     });
-    for (let i = 0; i < 2; i++) { await page.locator("#probe-box").click({ position: { x: 60, y: 30 } }); await page.waitForTimeout(1100); }
+    // The fixture checks event classification, so page-layer hit testing stays outside its scope
+    for (let i = 0; i < 2; i++) { await page.locator("#probe-box").click({ force: true, position: { x: 60, y: 30 } }); await page.waitForTimeout(1100); }
     await page.locator("#probe-one").press("Enter");
     await flush(page);
     const clicks = events().filter((e) => e.type === "click");

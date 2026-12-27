@@ -66,12 +66,15 @@ function initialize() {
     }, true);
   }
 
-  let askFirst = false;
+  let askFirst = true;
+  let policyReady = false;
   // In California, or where the region can't be told, recordings and the finer detail wait for a yes
   let askRecord = false;
   // Whether this site's collector can verify a device yet
   let canVerify = false;
   const mayRecord = () => !askRecord || read(localStorage, okKey) === "1";
+  // Where monitoring is asked first, the finer detail also needs the button: a saved "on" from the earlier notice never covered it
+  const mayDetail = () => mayRecord() && (!askFirst || read(localStorage, okKey) === "1");
   const detail = new Set(["hover", "rage", "dead", "field", "paste", "copy", "idle", "away"]);
   let active = false;
   let queue = [];
@@ -86,10 +89,35 @@ function initialize() {
   if (kept.get("k")) write(localStorage, skipKey, [...new Set([...skipped(), ...kept.get("k").split(".")])].join(","));
   if (kept.get("s") && !read(localStorage, seenKey)) write(localStorage, seenKey, kept.get("s"));
   if (kept.get("o") && kept.get("c") !== "off") write(localStorage, okKey, "1");
-  function keep() {
+  // The sessions and preferences choice as saved: "on" or the letters of what is off, with or without when
+  // ("sp.1700000000000"). The newer of two dated copies counts; otherwise an off from either one does
+  const saved = [/(?:^|;\s*)n1_keep=([^;]*)/.exec(document.cookie || "")?.[1], read(localStorage, "neon1.privacy.keep")] // gitleaks:allow
+    .map((value) => /^(on|s|p|sp)(?:\.(\d+))?$/.exec(value || "")).filter(Boolean);
+  const dated = saved.length === 2 && saved.every((copy) => copy[2]) && saved[0][2] !== saved[1][2];
+  const savedOff = (dated ? [saved.sort((a, b) => b[2] - a[2])[0]] : saved).map((copy) => copy[1]).join("");
+  const returnMigrationKey = "neon1.privacy.return-migrated.v1"; // gitleaks:allow
+  let migratedReturns = false;
+  if (read(localStorage, returnMigrationKey) !== "1") {
+    const oldReturnOff = skipped().has("return") || (savedOff.includes("s") && savedOff.includes("p"));
+    write(localStorage, returnMigrationKey, "1");
+    if (oldReturnOff) {
+      const next = skipped();
+      next.add("return");
+      write(localStorage, skipKey, [...next].join(","));
+      migratedReturns = true;
+    }
+  }
+  // An off restored from the choice cookie, or saved by an earlier build, takes what was stored before it
+  if (read(localStorage, choiceKey) === "off" || !has("return")) {
+    write(localStorage, visitorKey, null);
+    write(localStorage, visitedKey, null);
+  }
+  if (savedOff.includes("s")) write(localStorage, "1neon.email", null);
+  function keep(changed = false) {
+    if (!policyReady) return;
     const choice = read(localStorage, choiceKey), seen = read(localStorage, seenKey), skip = [...skipped()];
     // An existing cookie is always rewritten, even with nothing left off, or it would switch parts off again on the next load
-    if (choice || seen || skip.length || /(?:^|; )neon1_privacy=/.test(document.cookie)) void send("choice", { choice, skip, seen, ok: read(localStorage, okKey) === "1" }, true);
+    if (changed || choice || seen || skip.length || migratedReturns || /(?:^|; )neon1_privacy=/.test(document.cookie)) void send("choice", { choice, skip, seen, ok: read(localStorage, okKey) === "1" }, true);
   }
 
   // ---- Notice ----
@@ -114,10 +142,12 @@ function initialize() {
   function showNotice() {
     // #notice brings the bar back after it has been closed
     if (location.hash !== "#notice" && closedLately()) return;
+    // A saved off stands: the bar then only closes, and the settings panel is where it's turned back on
+    const off = read(localStorage, choiceKey) === "off";
     notice.innerHTML =
-      '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : '') +
+      '<p>' + why + (off ? ' It\'s off in this browser.' : askFirst ? ' It stays off unless you allow it.' : '') +
       ' <a href="/knowledge/policies/privacy/">Privacy Policy</a></p>' +
-      (askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : mayRecord() ? '' : '<button type="button" class="btn" data-allow>OK</button>') +
+      (off ? '' : askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : mayRecord() ? '' : '<button type="button" class="btn" data-allow>OK</button>') +
       '<button type="button" class="amplify-x" data-x aria-label="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     notice.hidden = false;
     document.body.append(notice);
@@ -296,7 +326,7 @@ function initialize() {
   function show() {
     void showDevice();
     const on = wanted();
-    for (const box of boxes) box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord());
+    for (const box of boxes) box.checked = on && has(box.dataset.part) && (!["recording", "details"].includes(box.dataset.part) || mayRecord());
     for (const box of keepBoxes) box.checked = keeping(box.dataset.code);
   }
   // The server re-sets the choice as its own cookie, which Safari keeps past a week, and with sessions off ends what it
@@ -320,7 +350,7 @@ function initialize() {
     const { part } = event.target.dataset;
     if (!part) return;
     const { checked } = event.target;
-    if (part === "return" && !checked) write(localStorage, visitorKey, null);
+    if (part === "return" && !checked) { write(localStorage, visitorKey, null); write(localStorage, visitedKey, null); }
     // Every switch off is the whole "off", which the server's cookie keeps and every older page understands
     if (boxes.every((box) => !box.checked)) {
       write(localStorage, skipKey, parts.map(([key]) => key).join(","));
@@ -329,10 +359,12 @@ function initialize() {
       // Where everything was off, or still waited for a yes, only what's switched on now comes on
       const before = wanted() ? skipped() : new Set(parts.map(([key]) => key));
       checked ? before.delete(part) : before.add(part);
-      if (checked && (part === "recording" || (part === "pages" && askFirst))) write(localStorage, okKey, "1");
+      // Turning on activity or sources while they wait is the yes they wait for; sources alone leaves activity off
+      if (checked && part === "details" && !mayRecord()) before.add("recording");
+      if (checked && (part === "recording" || part === "details")) write(localStorage, okKey, "1");
       if (!wanted()) write(localStorage, choiceKey, "on");
       write(localStorage, skipKey, [...before].join(",") || null);
-      keep();
+      keep(true);   // an empty answer too: it replaces a cookie that may still be on its way
       // Starting again picks up the new set of parts
       stop();
       if (wanted()) start();
@@ -435,23 +467,24 @@ function initialize() {
 
   const wanted = () => {
     const choice = read(localStorage, choiceKey);
-    return choice !== "off" && (!askFirst || choice === "on");
+    return policyReady && choice !== "off" && (!askFirst || choice === "on");
   };
   function choose(value) {
     write(localStorage, choiceKey, value);
     keep();
-    if (value === "off") { write(localStorage, visitorKey, null); write(localStorage, okKey, null); keep(); }
+    if (value === "off") { write(localStorage, visitorKey, null); write(localStorage, visitedKey, null); write(localStorage, okKey, null); keep(); }
     wanted() ? start() : stop();
   }
   // The notice's button: a yes to everything left checked, recordings included
   function agree() {
+    if (read(localStorage, choiceKey) === "off") return;   // turned off since the bar was drawn
     write(localStorage, okKey, "1");
     stop();
     choose("on");
   }
 
   // ---- Sending ----
-  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("pages") && { statistics: false }), ...(!(has("recording") && mayRecord()) && { recordings: false }), ...(!has("details") && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }), ...(read(localStorage, okKey) === "1" && { recording: "granted" }) });
+  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("pages") && { statistics: false }), ...(!(has("recording") && mayRecord()) && { recordings: false }), ...(!(has("details") && mayRecord()) && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }), ...(read(localStorage, okKey) === "1" && { recording: "granted" }) });
   const send = (path, body, leaving = false) => fetch("/amplify/v1/" + path, {
     method: "POST", credentials: "same-origin", cache: "no-store", keepalive: leaving,
     headers: { "content-type": "application/json" }, body: JSON.stringify(body),
@@ -477,7 +510,7 @@ function initialize() {
   const about = () => {
     const visitor = has("return") ? id(localStorage, visitorKey) : undefined;
     if (visitor) write(localStorage, visitedKey, String(Date.now()));
-    return has("details") ? { ...device(), visitor } : visitor && { visitor };
+    return has("details") && mayRecord() ? { ...device(), visitor } : visitor && { visitor };
   };
 
   let sentDevice = false;
@@ -489,7 +522,7 @@ function initialize() {
     }
   }
   function emit(type, details = {}) {
-    if (!active || (detail.has(type) && !mayRecord())) return;
+    if (!active || (detail.has(type) && !mayDetail())) return;
     queue.push({ type, at: Date.now(), path: location.pathname, ...details });
     if (queue.length >= 40) flush();
   }
@@ -698,7 +731,7 @@ function initialize() {
   // ---- On and off ----
   function start() {
     const counted = has("pages"), replayed = has("recording") && mayRecord();
-    if (active || !(counted || replayed)) return;
+    if (!policyReady || active || !(counted || replayed)) return;
     active = true;
     if (counted) watch();
     if (replayed) void record().catch(() => { /* events still arrive without a recording */ });
@@ -722,6 +755,7 @@ function initialize() {
       if (!response.ok) return;
       ({ askFirst = false, askRecord = false, verify: canVerify = false } = await response.json());
     } catch { return; }
+    policyReady = true;
     keep();   // each visit puts the cookie's end date off again
     if (dialog.open) show();   // opened from a link before the answer came
     if (wanted()) start();
