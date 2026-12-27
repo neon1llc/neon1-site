@@ -4,6 +4,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0.
 
 ## Unreleased
 
+### Changed
+- Session recordings continue after text input while masking page text that could echo it.
+
 ### Added
 - Privacy settings let visitors switch off visits, activity, source details, and return visits separately.
 

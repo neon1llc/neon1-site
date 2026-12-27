@@ -1,8 +1,7 @@
 // src/app/public/js/amplify-consent.js - Visitor monitoring on public pages, and its notice and setting.
 // Nothing loads unless the page names the /amplify/v1 endpoint in its neon1-amplify meta tag. It's on by default,
 // except where the law asks first (the server says where), and off after a saved "off".
-// Typed text is never read: recordings mask every input and stop for the rest of the visit at the first keystroke, since
-// pages show typed words back (a search's "no match" line, its address), and events carry no field values.
+// Typed text is never read: recordings mask every input and all page text, since pages may show what someone typed back.
 
 const meta = document.querySelector('meta[name="neon1-amplify"]');
 if (meta?.content === "/amplify/v1") initialize();
@@ -41,9 +40,9 @@ function initialize() {
   const has = (part) => !skipped().has(part);
 
   // ---- Typing ----
-  // Set once a visitor types anywhere, or arrives on an address that carries a search. Kept for the tab's visit
+  // Set once a visitor types anywhere, so visit events omit names and details that may echo the text
   let typed = false;
-  let halt = null;
+  const maskTypedText = () => document.body?.setAttribute("data-amplify-mask-typed", "");
   // A page you can write in puts a saved draft back into its text, headings, and contents list, so it counts as typed
   // from the start: never recorded, and its events carry no words from the page
   const writable = () => !!document.querySelector('.kc-sheet.fillable, [contenteditable]:not([contenteditable="false"])');
@@ -57,7 +56,7 @@ function initialize() {
       if (!files && !writes(event.composedPath()[0])) return;
       typed = true;
       write(sessionStorage, typedKey, "1");
-      halt?.();
+      maskTypedText();
     }, true);
   }
 
@@ -443,9 +442,10 @@ function initialize() {
 
   // ---- Session recording ----
   async function record() {
-    if (typeof CompressionStream !== "function" || hasTyped()) return;
+    if (typeof CompressionStream !== "function" || writable()) return;
     const { record: rrweb } = await import("/js/vendor/rrweb-record-2.4.2.min.js");
-    if (!active || hasTyped()) return;
+    if (!active || writable()) return;
+    if (hasTyped()) maskTypedText();
     // With statistics off the visit is still named, so its recording can be found, and marked to stay out of the counts
     if (!has("pages")) void send("visit", { ...base(), events: [], device: about() });
     let events = [];
@@ -476,6 +476,8 @@ function initialize() {
         if (size > 200_000) ship();
       },
       maskAllInputs: true,
+      // A page can copy a field into a heading, title, list, or other text node after the input event
+      maskTextSelector: "[data-amplify-mask-typed]",
       blockSelector: hidden + ', canvas, video, [contenteditable]:not([contenteditable="false"])',
       slimDOMOptions: "all",
       inlineStylesheet: false,
@@ -486,9 +488,7 @@ function initialize() {
     document.addEventListener("visibilitychange", away);
     addEventListener("pagehide", ship);
     setTimeout(ship, 1500);
-    const end = () => { halt = null; stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", away); removeEventListener("pagehide", ship); };
-    // What was recorded before the typing is kept
-    halt = () => { ship(); end(); };
+    const end = () => { stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", away); removeEventListener("pagehide", ship); };
     stops.push(end);
   }
 

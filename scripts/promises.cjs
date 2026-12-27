@@ -294,13 +294,24 @@ const checks = {
   },
   "typed-text-never-recorded": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
-    await page.evaluate(() => { const field = document.createElement("input"); field.id = "probe"; document.body.prepend(field); });
+    await page.evaluate(() => {
+      const field = document.createElement("input");
+      field.id = "probe";
+      const spacer = document.createElement("div");
+      spacer.style.height = "1800px";
+      document.body.prepend(field, spacer);
+    });
     await page.locator("#probe").pressSequentially(TYPED);
     await page.locator("#probe").evaluate((n) => n.blur());
+    await page.locator("body").click({ position: { x: 12, y: 12 } });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(2000);
     await flush(page);
     expect(sent.some((s) => s.path === "replay"), "nothing was recorded to check");
+    const replay = sent.filter((item) => item.path === "replay").flatMap((item) => JSON.parse(zlib.gunzipSync(Buffer.from(item.body.data, "base64")).toString()));
     expect(!words(sent).includes(TYPED) && !words(sent).includes(TYPED.slice(0, 8)), "typed text left the page");
+    expect(replay.some((event) => event.type === 3 && event.data?.source === 2), "a click after typing was not recorded");
+    expect(replay.some((event) => event.type === 3 && event.data?.source === 3), "scrolling after typing was not recorded");
   },
   "saved-drafts-in-writable-pages-never-recorded": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, "/__writable-check__", { waitMs: 1800 });
