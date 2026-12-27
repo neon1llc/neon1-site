@@ -323,6 +323,9 @@ const WATER_FRAG = /* glsl */`
     sky *= 0.88 + 0.2 * fbm(p * vec2(0.14, 0.035) + vec2(uTime * 0.02, 0.0));
     float shore = smoothstep(-9.0, -0.5, edge) * step(p.x, -60.0);
     sky = mix(sky, mix(vec3(0.16, 0.14, 0.08), vec3(0.3, 0.16, 0.06), noise(p * 0.12)), shore * (0.55 + 0.25 * noise(p * vec2(0.9, 0.2) + uTime * 0.3)));
+    // The far bank's trees lie upside down along the far water, broken into streaks by the ripples
+    float bank = (1.0 - smoothstep(0.012, 0.045, r.y + 0.02 * (noise(p * vec2(0.5, 0.08) + uTime * 0.2) - 0.5) - 0.012 * noise(p * vec2(0.02, 0.11)))) * smoothstep(60.0, 160.0, d);
+    sky = mix(sky, mix(vec3(0.17, 0.13, 0.09), vec3(0.36, 0.2, 0.09), noise(p * vec2(0.03, 0.09))), 0.7 * bank);
     float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, -v), 0.0), 5.0);
     vec3 deep = vec3(0.05, 0.14, 0.2);
     vec3 col = mix(deep, sky, fres);
@@ -559,8 +562,8 @@ export function createWorld({ scene, touch }) {
     uniforms: { ...common }, vertexShader: SOLID_VERT,
     fragmentShader: `${COMMON}\n${hash}\nvarying vec3 vW, vN, vTint;
       void main() { float a = ${along}, y = vW.y - ${GROUND.toFixed(1)};
-        vec3 c = vec3(0.8, 0.79, 0.75) * (1.0 - 0.18 * (1.0 - smoothstep(0.0, 0.012, abs(fract(a / 0.178) - 0.5) - 0.48)));
-        c *= mix(vec3(0.74, 0.76, 0.68), vec3(1.0), smoothstep(0.0, 0.5, y)) * (0.96 + 0.06 * noise(vec2(a * 3.0, y * 2.0)));
+        vec3 c = vec3(0.7, 0.69, 0.66) * (1.0 - 0.34 * (1.0 - smoothstep(0.0, 0.012, abs(fract(a / 0.178) - 0.5) - 0.48)));
+        c *= mix(vec3(0.52, 0.54, 0.46), vec3(1.0), smoothstep(0.0, 1.2, y)) * (0.96 + 0.06 * noise(vec2(a * 3.0, y * 2.0)));
         c *= 1.0 - 0.08 * smoothstep(0.65, 0.9, noise(vec2(a * 0.7, y * 1.3) + 4.0));   // a streak of dirt from the rain
         c *= (0.9 + 0.14 * hash(vec2(floor(a / 0.178), 3.0))) * (1.0 - 0.07 * abs(fract(a / 0.178) - 0.5));
         c *= 1.0 - 0.4 * smoothstep(1.6, 1.73, y) * step(y, 1.74);                          // the rail's shadow
@@ -925,7 +928,7 @@ export function createWorld({ scene, touch }) {
       e.set((rnd() - 0.5) * 0.08, yaw + (rnd() - 0.5) * 0.1, (rnd() - 0.5) * 0.08, "YXZ");
       inst.setMatrixAt(used[k], m.compose(at0.set(x, y, z), qq.setFromEuler(e), sc0.set(sx, sy, sz)));
       // Every block its own sun-faded tan, a few darker with weather
-      const g = (0.34 + rnd() * 0.1) * (rnd() < 0.15 ? 0.8 : 1);
+      const g = (0.24 + rnd() * 0.12) * (rnd() < 0.2 ? 0.7 : 1);
       inst.setColorAt(used[k]++, tint.setRGB(g, g * 0.86, g * 0.64));
     };
     // Dark green moss grown into the joints: tufts in the gaps between stones and runs along the course line
@@ -934,7 +937,7 @@ export function createWorld({ scene, touch }) {
       if (km >= cap * 2) return;
       e.set(0, yaw + (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3, "YXZ");
       moss.setMatrixAt(km, m.compose(at0.set(x, y, z), qq.setFromEuler(e), sc0.set(sx, sy, sz)));
-      const g = 0.7 + rnd() * 0.5; moss.setColorAt(km++, tint.setRGB(0.045 * g, 0.1 * g, 0.032 * g));
+      const g = 0.7 + rnd() * 0.5; moss.setColorAt(km++, tint.setRGB(0.07 * g, 0.075 * g, 0.035 * g));
     };
     // Both faces: each course walks the curve laying stones of its own lengths, so the joints never line up
     for (const side of [-1, 1]) for (const [y0, h0] of [[0.0, 0.19], [0.18, 0.19], [0.36, 0.19]]) {
