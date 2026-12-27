@@ -546,22 +546,6 @@
       "sha256": "3c8ffef431fd5ae2ef4eb85832fce2140b4beb7e250f7871b24cc315e846b8d4",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window/window-dark-sky.webp": {
-      "sha256": "9d3895781ca0ceb00e5a955fc2e780ada049ab849484a4b9d5fd83369e1558f0",
-      "asset": "room-bake"
-    },
-    "media/white-rabbit/lm-window/window-dark-sun.webp": {
-      "sha256": "57dfe0e5847c2c40f03131a0646c84cf9b5ade5a8c1630bb36fe5d8c363c0c50",
-      "asset": "room-bake"
-    },
-    "media/white-rabbit/lm-window/window-light-sky.webp": {
-      "sha256": "83a14d7b4733d601ae65c18a238ffb92d19e69cc0ddff5b211be6f96522b6255",
-      "asset": "room-bake"
-    },
-    "media/white-rabbit/lm-window/window-light-sun.webp": {
-      "sha256": "d618e44651b5795f74f95633998efcdff7b9d4f584ca8919fa3ba23aeb98c1b3",
-      "asset": "room-bake"
-    },
     "media/white-rabbit/lm-window/window-sash-sky-open.webp": {
       "sha256": "2730fd4d4c883884e0ca35e2731d0907e02b28d8d1924a11837e037d39c9e8ac",
       "asset": "room-bake"
@@ -595,7 +579,7 @@
       "asset": "room-bake"
     },
     "media/white-rabbit/lm-window/window.glb": {
-      "sha256": "d8a2131fa96db7e5bbf64698e25f9641575d9ee1d6dcc551af711c6e93e6db26",
+      "sha256": "34041bb472c1efba5b44aee865f383a721fbb83a19630ca25da190d36c4f7338",
       "asset": "room-bake"
     },
     "media/white-rabbit/lm/room-0.webp": {
