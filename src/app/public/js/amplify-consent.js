@@ -180,8 +180,8 @@ function initialize() {
   // What each thing is, said when its (i) is pressed. It must match the Privacy Policy
   // Each says what it is, then how long it's kept
   const ABOUT = {
-    logs: ["The usual logs that keep the site safe. A passed human check is remembered for 90 days, and a browser you've signed in to 1NEON on for 180, to warn you of new ones.", "Kept 90 days, or up to a year after an attack"],
-    privacy: ["Remembers what you pick here, so anything you turn off stays off.", "Kept until you clear it"],
+    logs: ["The usual logs that keep the site safe. A passed human check is remembered for 90 days, and a browser you've signed in to 1NEON on for 180, to warn you of new ones. Always on.", "Kept 90 days, or up to a year after an attack"],
+    privacy: ["Remembers what you pick here, so anything you turn off stays off. Always on.", "Kept until you clear it"],
     signin: ["Keeps you signed in to 1NEON. When off, this browser is signed out and its saved sign-in address is removed.", "Kept up to 30 days when on"],
     saved: ["Remembers display settings, including theme, mode, size, motion, layouts, and views. When off, settings last only for this tab.", "The shared preference cookie lasts up to 400 days. The local copy has no expiry."],
     pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, and that you copied or pasted (not the words), so we can see what's useful and what's gathering dust.", "Kept 90 days"],
