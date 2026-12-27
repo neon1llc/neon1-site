@@ -17,9 +17,17 @@
   const memory = new Map();
   // With preferences switched off in the privacy panel, display settings last only as long as the tab (shared/ui/prefs.js)
   const keepsLook = () => {
-    try { const m = /(?:^|;\s*)n1_keep=([a-z]*)/.exec(document.cookie || ""); return !(m ? m[1] : localStorage.getItem("neon1.privacy.keep") || "on").includes("p"); } catch { return true; }
+    try {
+      const cookie = /(?:^|;\s*)n1_keep=([a-z]*)/.exec(document.cookie || "")?.[1] || "on";
+      const local = localStorage.getItem("neon1.privacy.keep") || "on";
+      return !cookie.includes("p") && !local.includes("p");
+    } catch { return true; }
   };
   const store = () => (keepsLook() ? localStorage : sessionStorage);
+  if (!keepsLook()) {
+    const display = /^(neon1\.(prefs(\..+)?|theme(\..+)?|style|mode|rain|fill\.view|pill\.last)$|1neon\.(motion$|projects\.view|homeBoxes\.)|work-layout:|lens:)/;
+    try { for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (display.test(key)) localStorage.removeItem(key); } } catch { /* storage blocked */ }
+  }
   window.neon1Display = store;   // the rain, the pill, and the sheets keep how things look there too
   const read = (key) => { if (memory.has(key)) return memory.get(key); try { return store().getItem(key); } catch { return null; } };
   const write = (key, value) => { try { store().setItem(key, value); memory.delete(key); return true; } catch { memory.set(key, value); return false; } };

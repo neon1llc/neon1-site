@@ -41,7 +41,14 @@ function initialize() {
   const skipped = () => new Set((read(localStorage, skipKey) || "").split(",").filter(Boolean));
   // The two essential switches (shared/ui/prefs.js writes them; this file only reads before it has loaded). "s" and "p"
   // are what is switched off
-  const keptOff = () => document.cookie.match(/(?:^|; )n1_keep=([a-z]*)/)?.[1] ?? read(localStorage, "neon1.privacy.keep") ?? "on";
+  const keepCookie = () => document.cookie.match(/(?:^|; )n1_keep=([a-z]*)/)?.[1] ?? null;
+  const keptOff = () => {
+    const cookie = keepCookie(), local = read(localStorage, "neon1.privacy.keep");
+    const value = reconcileKeeps(cookie, local);
+    if (cookie !== value) document.cookie = `n1_keep=${value}; Path=/; Max-Age=34560000; SameSite=Lax; Domain=neon1.tech; Secure`;
+    if (local !== value) write(localStorage, "neon1.privacy.keep", value);
+    return value;
+  };
   const keeping = (code) => keptOff() === "on" || !keptOff().includes(code);
   const has = (part) => !skipped().has(part);
 
@@ -86,11 +93,24 @@ function initialize() {
   if (kept.get("k")) write(localStorage, skipKey, [...new Set([...skipped(), ...kept.get("k").split(".")])].join(","));
   if (kept.get("s") && !read(localStorage, seenKey)) write(localStorage, seenKey, kept.get("s"));
   if (kept.get("o") && kept.get("c") !== "off") write(localStorage, okKey, "1");
+  const migrationKey = "neon1.privacy.return-migrated.v1";
+  function migrateReturnChoice() {
+    if (read(localStorage, migrationKey) === "1") return false;
+    const result = migrateReturns({ skip: read(localStorage, skipKey) || "", keeps: keptOff() });
+    write(localStorage, migrationKey, "1");
+    if (result.removeVisitor) {
+      write(localStorage, skipKey, result.skip);
+      write(localStorage, visitorKey, null); write(localStorage, visitedKey, null);
+    }
+    return result.removeVisitor;
+  }
   function keep() {
     const choice = read(localStorage, choiceKey), seen = read(localStorage, seenKey), skip = [...skipped()];
     // An existing cookie is always rewritten, even with nothing left off, or it would switch parts off again on the next load
     if (choice || seen || skip.length || /(?:^|; )neon1_privacy=/.test(document.cookie)) void send("choice", { choice, skip, seen, ok: read(localStorage, okKey) === "1" }, true);
   }
+
+  const migratedReturns = migrateReturnChoice();
 
   // ---- Notice ----
   const notice = document.createElement("div");
@@ -162,18 +182,18 @@ function initialize() {
   const ABOUT = {
     logs: ["The usual logs that keep the site safe. A passed human check is remembered for 90 days, and a browser you've signed in to 1NEON on for 180, to warn you of new ones.", "Kept 90 days, or up to a year after an attack"],
     privacy: ["Remembers what you pick here, so anything you turn off stays off.", "Kept until you clear it"],
-    signin: ["Keeps you signed in to 1NEON.", "Kept up to 30 days"],
-    saved: ["Remembers your display preferences, like theme and size.", "Kept until you clear them"],
+    signin: ["Keeps you signed in to 1NEON. When off, this browser is signed out and its saved sign-in address is removed.", "Kept up to 30 days when on"],
+    saved: ["Remembers display settings, including theme, mode, size, motion, layouts, and views. When off, settings last only for this tab.", "The shared preference cookie lasts up to 400 days. The local copy has no expiry."],
     pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, and that you copied or pasted (not the words), so we can see what's useful and what's gathering dust.", "Kept 90 days"],
     recording: ["Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can see what's confusing, improve it, and spot abuse. What you type isn't recorded.", "Kept 30 days"],
     details: ["Where you're visiting from: the site that sent you, your device and browser, and your IP address, which gives a rough area.", "Kept 90 days"],
-    return: ["A random ID in your browser, so we know a second visit isn't someone new.", "Kept 90 days after your last visit"],
+    return: ["A random ID in your browser, so we know a second visit isn't someone new. Turning sessions and preferences off also turns returns off and locks it.", "Kept 90 days after your last visit when on"],
     device: ["For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.", "Kept 400 days, or until you turn it off"],
   };
 
   const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="currentColor"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   // Why a locked switch can't be changed: its own note, apart from what the (i) says the thing does
-  const WHY = { logs: "Always on. The site isn't safe without it.", privacy: "Always on. Without it, your choices would be lost." };
+  const WHY = { logs: "Always on. The site isn't safe without it.", privacy: "Always on. Without it, your choices would be lost.", return: "Turn sessions or preferences on to enable return visits." };
   // The (i) is the shared one; shared.wireInfo() makes it work when the panel first opens
   const info = (id, name) => '<button type="button" class="n1-i" aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '"></button>';
   const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id][0] + '<span class="n1-life">' + ABOUT[id][1] + '</span></p>';
@@ -301,12 +321,21 @@ function initialize() {
   }
   // The server re-sets the choice as its own cookie, which Safari keeps past a week, and with sessions off ends what it
   // keeps about a sign-in. Said again on each later visit while something is off, so a failed call is made up
-  const tellServer = () => void fetch("/1NEON/api/auth/keep", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "x-1neon": "1" } }).catch(() => { /* said again next visit */ });
-  if (keptOff() !== "on") tellServer();
+  const tellServer = () => {
+    keptOff(); // Persist the effective off choice before the server reads the cookie
+    return void fetch("/1NEON/api/auth/keep", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "x-1neon": "1" } }).catch(() => { /* said again next visit */ });
+  };
+  if (keptOff() !== "on" || migratedReturns) { keep(); tellServer(); }
   async function switchKept(box) {
-    const part = box.dataset.keep;
-    const { setKeeps } = await import("/shared/ui/prefs.js");
-    setKeeps(part, box.checked);
+    const part = box.dataset.keep, requested = box.checked;
+    try {
+      const { setKeeps } = await import("/shared/ui/prefs.js");
+      setKeeps(part, requested);
+    } catch {
+      box.checked = !requested;
+      box.removeAttribute("aria-invalid");
+      return;
+    }
     if (part === "sessions" && !box.checked) {
       // Nothing about signing in outlasts the browser now: the address kept to fill in goes, and the server ends the rest with it
       write(localStorage, "1neon.email", null);

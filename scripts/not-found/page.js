@@ -27,4 +27,15 @@ fetch("/shared/ui/settings.js", { method: "HEAD" }).catch(() => null).then((r) =
   if (!r?.ok) document.querySelectorAll("[data-n1-settings-open], n1-settings").forEach((el) => el.remove());
 });
 
+window.neon1Display = () => {
+  const cookie = document.cookie.match(/(?:^|; )n1_keep=([a-z]*)/)?.[1] || "on";
+  const local = localStorage.getItem("neon1.privacy.keep") || "on";
+  const keep = ["s", "p"].filter((code) => cookie.includes(code) || local.includes(code)).join("") || (cookie === "on" && local === "on" ? "on" : "on");
+  if (keep.includes("p")) {
+    const display = /^(neon1\.(prefs(\..+)?|theme(\..+)?|style|mode|rain|fill\.view|pill\.last)$|1neon\.(motion$|projects\.view|homeBoxes\.)|work-layout:|lens:)/;
+    try { for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (display.test(key)) localStorage.removeItem(key); } } catch { /* storage blocked */ }
+    return sessionStorage;
+  }
+  return localStorage;
+};
 rain({ canvas: document.getElementById("rain") });

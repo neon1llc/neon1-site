@@ -12,6 +12,7 @@
 // light and dark theme), Radix Themes (appearance and scaling on one root), Linear preferences (one surface for all of it).
 
 import { THEMES, MODES, MOTIONS, EFFECTS, RULED, snapScale, snapContent } from "./look.js";
+import { reconcileKeeps } from "./privacy-state.js";
 
 export const COOKIE = "n1_look";
 export const SHARED_KEY = "neon1.prefs";
@@ -28,8 +29,13 @@ export const DISPLAY = /^(neon1\.(prefs(\..+)?|theme(\..+)?|style|mode|rain|fill
 const CODES = { sessions: "s", preferences: "p" };
 
 function kept(g) {
-  try { const m = /(?:^|;\s*)n1_keep=([a-z]*)/.exec(g.document.cookie || ""); if (m) return m[1]; } catch { /* blocked */ }
-  try { return g.localStorage.getItem(KEEP_KEY) || "on"; } catch { return "on"; }
+  let cookie = null, local = null;
+  try { cookie = /(?:^|;\s*)n1_keep=([a-z]*)/.exec(g.document.cookie || "")?.[1] ?? null; } catch { /* blocked */ }
+  try { local = g.localStorage.getItem(KEEP_KEY); } catch { /* blocked */ }
+  const value = reconcileKeeps(cookie, local);
+  if (cookie !== value) try { g.document.cookie = `${KEEP_COOKIE}=${value}; Path=/; Max-Age=34560000; SameSite=Lax${parentDomain(g)}`; } catch { /* blocked */ }
+  if (local !== value) try { g.localStorage.setItem(KEEP_KEY, value); } catch { /* blocked */ }
+  return value;
 }
 
 /** Whether "sessions" or "preferences" is still on */
@@ -42,15 +48,27 @@ const parentDomain = (g) => { const host = g.location?.hostname || ""; return ho
 
 /** Switch one of them. Preferences off moves the saved display settings into this tab and deletes them from the browser */
 export function setKeeps(part, on, g = globalThis) {
+  const sharedLook = (() => { try { const m = /(?:^|;\s*)n1_look=([^;]*)/.exec(g.document.cookie || ""); return m && parse(m[1]); } catch { return null; } })();
   const off = Object.keys(CODES).filter((name) => (name === part ? !on : !keeps(name, g))).map((name) => CODES[name]).join("") || "on";
   try { g.document.cookie = `${KEEP_COOKIE}=${off}; Path=/; Max-Age=34560000; SameSite=Lax${parentDomain(g)}`; } catch { /* blocked */ }
   try { g.localStorage.setItem(KEEP_KEY, off); } catch { /* blocked: the cookie holds it */ }
   if (part !== "preferences") return;
   try {
     const [from, to] = on ? [g.sessionStorage, g.localStorage] : [g.localStorage, g.sessionStorage];
-    for (const key of Array.from({ length: from.length }, (_, i) => from.key(i)).filter((k) => DISPLAY.test(k))) { to.setItem(key, from.getItem(key)); from.removeItem(key); }
+    if (!on && sharedLook) to.setItem(SHARED_KEY, JSON.stringify(sharedLook));
+    for (const key of Array.from({ length: from.length }, (_, i) => from.key(i)).filter((k) => DISPLAY.test(k))) {
+      if (!(key === SHARED_KEY && !on && sharedLook)) to.setItem(key, from.getItem(key));
+      from.removeItem(key);
+    }
   } catch { /* storage blocked: there is nothing saved to move */ }
-  if (!on) try { for (const domain of ["", parentDomain(g)]) g.document.cookie = `${COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${domain}`; } catch { /* blocked */ }
+  if (on) {
+    // Re-enable from the shared record when available, before any stale origin copy can replace it
+    try {
+      const match = /(?:^|;\s*)n1_look=([^;]*)/.exec(g.document.cookie || "");
+      const record = (match && parse(match[1])) || (on ? parse(g.sessionStorage.getItem(SHARED_KEY)) : null);
+      if (record) { g.localStorage.setItem(SHARED_KEY, JSON.stringify(record)); g.sessionStorage.setItem(SHARED_KEY, JSON.stringify(record)); }
+    } catch { /* blocked */ }
+  } else try { for (const domain of ["", parentDomain(g)]) g.document.cookie = `${COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${domain}`; } catch { /* blocked */ }
 }
 
 const MOTION_CODE = { full: "f", reduced: "r" };
