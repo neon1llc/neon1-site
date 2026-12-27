@@ -13,7 +13,8 @@
 // under a rule; a <legend> is its label. .n1-rows holds rows one 44px pitch apart (.n1-use is a switch row), .n1-field a
 // labelled input, .n1-input the input, .n1-line an input with its button, and .n1-links a row of links with .sep between them.
 // An item that needs explaining takes infoButton() at its label and infoNote() right after it, wired by wireInfo(): one
-// small box that floats over the panel, opened by hover, keyboard focus, click, or tap.
+// small box that floats over the panel, opened by hover, keyboard focus, click, or tap. A control of a product's own
+// opens one the same way with data-n1-note, its note named by aria-controls.
 // Prior art: Inclusive Components' toggletips (a real button, pressed rather than hovered) for the (i); the native <dialog> modal pattern (focus held inside, Escape, inert page) as in Radix Dialog; GitHub's appearance
 // panel (a swatch per theme); Linear's single preferences surface. The title carries an edge-to-edge rule, targets are 44px
 // and inputs 16px so a phone never zooms.
@@ -155,6 +156,9 @@ export const wireInfo = (root) => {
   // A product may write its own buttons before this module has loaded; they get the glyph and their description here
   for (const b of root.querySelectorAll(".n1-i")) { if (!b.firstChild) b.innerHTML = INFO; b.setAttribute("aria-describedby", b.getAttribute("aria-controls")); }
   let open = null, held = false, timer = 0;
+  const OPENER = ".n1-i, [data-n1-note]";
+  // Only the (i) is a disclosure: a switch with a note of its own has no expanded state to say
+  const expanded = (b, on) => { if (b.matches(".n1-i")) b.setAttribute("aria-expanded", String(on)); };
   const noteOf = (b) => root.querySelector(`[id="${b.getAttribute("aria-controls")}"]`);
   const floats = typeof HTMLElement !== "undefined" && "popover" in HTMLElement.prototype;
   const within = (el) => !!open && !!el && (open.contains(el) || noteOf(open).contains(el));
@@ -162,7 +166,7 @@ export const wireInfo = (root) => {
     clearTimeout(timer);
     if (!open) return;
     const note = noteOf(open);
-    open.setAttribute("aria-expanded", "false");
+    expanded(open, false);
     if (floats && note.matches(":popover-open")) note.hidePopover();
     note.hidden = true;
     open = null; held = false;
@@ -174,6 +178,12 @@ export const wireInfo = (root) => {
     const top = view?.offsetTop || 0, height = view?.height || innerHeight;
     const pad = parseFloat(getComputedStyle(root.querySelector(".n1-settings-body") || root).paddingLeft) || 16;
     note.style.maxWidth = `${panel.width - pad * 2}px`;
+    // A switch's own note sits beside it, so it never covers the switch under it
+    if (!b.matches(".n1-i") && at.left - 8 - note.offsetWidth >= panel.left + pad) {
+      note.style.left = `${at.left - 8 - note.offsetWidth}px`;
+      note.style.top = `${at.top + (at.height - note.offsetHeight) / 2}px`;
+      return;
+    }
     note.style.left = `${Math.max(panel.left + pad, Math.min(at.left, panel.right - pad - note.offsetWidth))}px`;
     const under = at.bottom + 2;
     note.style.top = `${under + note.offsetHeight > Math.min(top + height, panel.bottom) - 8 ? Math.max(top + 8, at.top - note.offsetHeight - 2) : under}px`;
@@ -186,13 +196,13 @@ export const wireInfo = (root) => {
     note.hidden = false;
     // The top layer keeps it clear of the dialog's own clipping and transform
     if (floats) { note.popover = "manual"; note.showPopover(); }
-    b.setAttribute("aria-expanded", "true");
+    expanded(b, true);
     open = b;
     place(b, note);
   };
   root.addEventListener("pointerover", (e) => {
     if (e.pointerType !== "mouse") return;
-    const b = e.target.closest?.(".n1-i");
+    const b = e.target.closest?.(OPENER);
     if (b) show(b); else if (within(e.target)) clearTimeout(timer);
   });
   root.addEventListener("pointerout", (e) => {
@@ -201,13 +211,13 @@ export const wireInfo = (root) => {
     timer = setTimeout(hide, 200);
   });
   root.addEventListener("click", (e) => {
-    const b = e.target.closest?.(".n1-i");
+    const b = e.target.closest?.(OPENER);
     if (!b) return;
     if (open === b && held) return hide();
     show(b);
     held = true;
   });
-  root.addEventListener("focusin", (e) => { const b = e.target.closest?.(".n1-i"); if (b?.matches(":focus-visible")) show(b); });
+  root.addEventListener("focusin", (e) => { const b = e.target.closest?.(OPENER); if (b?.matches(":focus-visible")) show(b); });
   root.addEventListener("focusout", (e) => { if (open && e.target === open && !within(e.relatedTarget)) hide(); });
   root.addEventListener("pointerdown", (e) => { if (open && !within(e.target)) hide(); }, true);
   root.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); hide(); } });
