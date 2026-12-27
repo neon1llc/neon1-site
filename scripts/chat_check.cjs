@@ -515,7 +515,7 @@ let base;
     await open(page);
     const note = await page.$eval("#n1chat-note", (n) => ({ text: n.textContent, href: n.querySelector("a")?.getAttribute("href"), target: n.querySelector("a")?.target }));
     assert.match(note.text, /Don't share passwords, health details, or anything private/);
-    assert.equal(note.href, "/1NEON/privacy");
+    assert.equal(note.href, "/knowledge/policies/privacy/");
     assert.equal(note.target, "_blank");
     assert.equal(await page.getAttribute(sel.input, "aria-describedby"), "n1chat-note");
     await ctx.close();

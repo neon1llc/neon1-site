@@ -314,7 +314,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // A reminder by the box: Neo needs nothing private. The policy opens in a new tab, since the
   // conversation lives only in this page
   const note = el("p", "n1chat-note", "Don't share passwords, health details, or anything private. ", { id: "n1chat-note" });
-  note.append(el("a", "n1chat-plain", "Privacy", { href: "/1NEON/privacy", target: "_blank", rel: "noopener" }));
+  note.append(el("a", "n1chat-plain", "Privacy", { href: "/knowledge/policies/privacy/", target: "_blank", rel: "noopener" }));
 
   // A person is always one click away, whatever Neo says
   // The last link keeps its full stop, so the stop never starts a line of its own
