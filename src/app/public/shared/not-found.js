@@ -3,6 +3,15 @@
 
 import { rain } from "/shared/rain.js";
 
+// Where the edge's page gives several ways on, they sit in their own row, under the sentence
+const ways = document.querySelectorAll(".nf p > a");
+if (ways.length) {
+  const row = document.createElement("div");
+  row.className = "nf-links";
+  row.append(...ways);
+  document.querySelector(".nf").append(row);
+}
+
 // This page is assembled at the edge, so no build step tags it. It monitors only when the home page does
 fetch("/").then((page) => page.text()).then((home) => {
   if (!home.includes('<meta name="neon1-amplify" content="/amplify/v1"')) return;

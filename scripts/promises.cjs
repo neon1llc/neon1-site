@@ -286,6 +286,16 @@ const checks = {
     expect(!errors.length, `script error: ${errors.join("; ")}`);
     await context.close();
   },
+  "off-switches-show-a-track": async (browser) => {
+    const { page, context } = await visit(browser, { askFirst: true, askRecord: true }, {}, "/", { waitMs: 100 });
+    await page.locator(".amplify-manage").click();
+    for (const scheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme: scheme });
+      const track = await page.locator('[data-part="pages"] + .amplify-track').evaluate((node) => { const style = getComputedStyle(node); return { width: style.borderTopWidth, style: style.borderTopStyle, color: style.borderTopColor, radius: style.borderTopLeftRadius }; });
+      expect(track.style === "solid" && track.width === "1px" && track.color !== "rgba(0, 0, 0, 0)" && track.radius !== "0px", `${scheme}: an off switch has no track ${JSON.stringify(track)}`);
+    }
+    await context.close();
+  },
   "not-found-follows-the-site-switch": async (browser) => {
     const origin = `http://127.0.0.1:${server.address().port}`;
     const context = await browser.newContext({ reducedMotion: "reduce" });
