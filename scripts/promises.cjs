@@ -198,7 +198,15 @@ const checks = {
         const manage = result.page.locator(".amplify-manage");
         await result.page.evaluate(() => {
           window.__privacyOpenEvents = 0;
+          window.__manageClicks = 0;
           document.addEventListener("n1:settings-cookies", () => { window.__privacyOpenEvents++; });
+          document.querySelector(".amplify-manage").addEventListener("click", () => { window.__manageClicks++; });
+        });
+        await manage.scrollIntoViewIfNeeded();
+        const hit = await manage.evaluate((node) => {
+          const rect = node.getBoundingClientRect();
+          const target = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          return { target: target?.className || target?.tagName || "none", width: rect.width, height: rect.height };
         });
         if (mobile) await manage.tap();
         else await manage.click();
@@ -208,7 +216,7 @@ const checks = {
           events: window.__privacyOpenEvents,
           bannerHidden: document.querySelector(".amplify-banner")?.hidden,
         }));
-        expect(state.open, `${style}/${look} panel did not open (events=${state.events}, bannerHidden=${state.bannerHidden}, errors=${result.errors.join("; ")})`);
+        expect(state.open, `${style}/${look} panel did not open (events=${state.events}, clicks=${await result.page.evaluate(() => window.__manageClicks)}, hit=${JSON.stringify(hit)}, bannerHidden=${state.bannerHidden}, errors=${result.errors.join("; ")})`);
         const geometry = await panel.evaluate((node) => ({ width: node.getBoundingClientRect().width, right: node.getBoundingClientRect().right, viewport: innerWidth, overflow: document.documentElement.scrollWidth > innerWidth }));
         expect(geometry.width <= width && geometry.right <= width && !geometry.overflow, `${width}px ${style}/${look} panel clipped or overflowed`);
         const parts = await panel.locator("[data-part]").evaluateAll((nodes) => nodes.map((node) => node.dataset.part));
@@ -337,21 +345,22 @@ const checks = {
     const origin = `http://127.0.0.1:${server.address().port}`;
     const context = await browser.newContext();
     const referrers = [];
-    context.on("request", (request) => referrers.push(request.headers().referer || ""));
+    context.on("request", (request) => referrers.push({ path: new URL(request.url()).pathname, referrer: request.headers().referer || "" }));
     const page = await context.newPage();
     await page.goto(`${origin}/knowledge/?q=${TYPED}`, { waitUntil: "load" });
     await page.waitForTimeout(800);
     expect(referrers.length > 0, "no page requests ran to check their referrers");
-    expect(!referrers.some((referrer) => referrer.includes(TYPED)), "search text appeared in a request referrer");
+    const leaks = referrers.filter(({ referrer }) => referrer.includes(TYPED)).map(({ path }) => path);
+    expect(!leaks.length, `search text appeared in request referrers for ${leaks.join(", ")}`);
   },
   "visits-are-counted-right": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
     const events = () => sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events);
     await page.evaluate(() => {
       const probe = document.createElement("div");
-      probe.style.cssText = "position:fixed;left:12px;top:160px;z-index:2147483647;background:#000";
+      probe.style.cssText = "display:block;position:relative;z-index:3;margin:24px;padding:12px;background:#000";
       probe.innerHTML = '<label id="probe-box" style="display:inline-block;padding:20px"><input type="checkbox"> Box</label> <button type="button" id="probe-one">One</button> <button type="button">Two</button>';
-      document.body.append(probe);
+      document.querySelector("footer").append(probe);
     });
     for (let i = 0; i < 2; i++) { await page.locator("#probe-box").click({ position: { x: 60, y: 30 } }); await page.waitForTimeout(1100); }
     await page.locator("#probe-one").press("Enter");
