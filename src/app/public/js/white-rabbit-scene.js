@@ -494,22 +494,26 @@ export function createScene({ onLost, onSound = () => {} }) {
   // through it, so the sun still comes and goes with the clouds. The live lights keep lighting everything
   // that isn't baked (the chairs, the car)
   const uSky = { value: new T.Color() }, uSun = { value: new T.Color() }, uCool = { value: new T.Vector3(1, 1, 1) };
-  function lit(material, share, range, [sky, sunlit], cap = 0) {
+  const uOpen = { value: 0 };
+  function lit(material, share, range, [sky, sunlit], cap = 0, open = null) {
     material.lightMap = sky; material.lightMapIntensity = 0;  // gives the shader the second UV map
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, { uShare: { value: share }, uRange: { value: range }, uSky, uSun, uCool, uSunMap: { value: sunlit }, uToSun: { value: LIGHT } });
+      if (open) Object.assign(shader.uniforms, { uOpen, uSkyUp: { value: open.maps[0] }, uSunUp: { value: open.maps[1] }, uRangeUp: { value: open.range } });
       const metal = material.isMeshStandardMaterial ? "(1.0 - metalnessFactor)" : "1.0";
-      shader.fragmentShader = "uniform float uShare; uniform vec2 uRange; uniform vec3 uSky, uSun, uCool, uToSun; uniform sampler2D uSunMap;\n" + shader.fragmentShader.replace("#include <aomap_fragment>", `
+      shader.fragmentShader = (open ? "uniform float uOpen; uniform sampler2D uSkyUp, uSunUp; uniform vec2 uRangeUp;\n" : "") + "uniform float uShare; uniform vec2 uRange; uniform vec3 uSky, uSun, uCool, uToSun; uniform sampler2D uSunMap;\n" + shader.fragmentShader.replace("#include <aomap_fragment>", `
         vec3 skyAt = texture2D(lightMap, vLightMapUv).rgb, sunAt_ = texture2D(uSunMap, vLightMapUv).rgb;
         // the maps are flat per surface: the grain of plaster and boards still catches the window's light
         float grain_ = 1.0 + 0.7 * dot(normal - nonPerturbedNormal, normalize((viewMatrix * vec4(uToSun, 0.0)).xyz));
-        vec3 light_ = (skyAt * skyAt * uRange.x * uSky + sunAt_ * sunAt_ * uRange.y * uSun) * uShare * clamp(grain_, 0.5, 1.5) * uCool;
+        vec3 skyL = skyAt * skyAt * uRange.x, sunL = sunAt_ * sunAt_ * uRange.y;
+        ${open ? "vec3 a_ = texture2D(uSkyUp, vLightMapUv).rgb, b_ = texture2D(uSunUp, vLightMapUv).rgb; skyL = mix(skyL, a_ * a_ * uRangeUp.x, uOpen); sunL = mix(sunL, b_ * b_ * uRangeUp.y, uOpen);" : ""}
+        vec3 light_ = (skyL * uSky + sunL * uSun) * uShare * clamp(grain_, 0.5, 1.5) * uCool;
         // right beside the window the light runs far past the rest of the room: rolled off, so it never burns out
         ${cap ? `light_ = ${cap.toFixed(2)} * (1.0 - exp(-light_ / ${cap.toFixed(2)}));   // a soft shoulder: shade stays open, the sill never burns out` : "light_ = min(light_, vec3(1.9)) + 0.3 * (1.0 - exp(-max(light_ - 1.9, 0.0)));"}
         reflectedLight.directDiffuse = vec3(0.0);
         reflectedLight.indirectDiffuse = diffuseColor.rgb * ${metal} * light_;`);
     };
-    material.customProgramCacheKey = () => `baked-${material.type}-${cap}`;
+    material.customProgramCacheKey = () => `baked-${material.type}-${cap}-${!!open}`;
     material.needsUpdate = true;
     return material;
   }
@@ -560,9 +564,11 @@ export function createScene({ onLost, onSound = () => {} }) {
         const g = unpacked(o.geometry).applyMatrix4(o.matrixWorld);
         // the sash is baked closed and slides: its geometry stays in its group's own space
         o.geometry.dispose(); part.geometry.dispose(); part.geometry = g;
-        for (const t of maps) { t.channel = 1; t.flipY = false; bakedTextures.push(t); }
+        const range = (k) => new T.Vector2(1.0 * scales[o.name][k[0]] / FULL.sky, 5.5 * scales[o.name][k[1]] / FULL.sun);
+        const up = scales[o.name]["sky-open"] && await Promise.all(["sky", "sun"].map((k) => loader.loadAsync(`/media/white-rabbit/lm-window/${o.name}-${k}-open.webp`)));
+        for (const t of [...maps, ...(up || [])]) { t.channel = 1; t.flipY = false; bakedTextures.push(t); }
         if (o.name === "window-wood" || o.name === "window-sash") part.material.color.set("#DDDED6");   // white paint is never the whole of white
-        lit(part.material, 1, new T.Vector2(1.0 * scales[o.name].sky / FULL.sky, 5.5 * scales[o.name].sun / FULL.sun), maps, 1.25);   // by the window the sun draws the shapes, over a softer sky
+        lit(part.material, 1, range(["sky", "sun"]), maps, 1.25, up && { maps: up, range: range(["sky-open", "sun-open"]) });   // by the window the sun draws the shapes, over a softer sky
         renderer.shadowMap.needsUpdate = true;
       }));
     }).catch((e) => console.info("[white rabbit] window light skipped", e));
@@ -652,6 +658,19 @@ export function createScene({ onLost, onSound = () => {} }) {
     stalk.setAttribute("color", new T.Float32BufferAttribute(shade, 3)); stalk.computeVertexNormals();
     leaf.add(new T.Mesh(stalk, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })));
     leaf.userData.occluder = true; scene.add(leaf); leaf.updateMatrixWorld(true);
+  }
+  // The frame shades this part of the sill, so what stands on it gets a soft, dark contact shadow of its own
+  {
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [at, a] of [[0, 0.82], [0.55, 0.66], [0.8, 0.26], [1, 0]]) r.addColorStop(at, `rgba(20,16,10,${a})`);
+    g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    const skin = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false });
+    const y = WINDOW.y - WINDOW.h / 2 + 0.0292, z = WINDOW.z - WINDOW.w / 2 + 0.13;
+    for (const [x, at, wide, long, turn] of [[-1.884, z + 0.008, 0.11, 0.14, 0.9], [-1.866, 0.9, 0.17, 0.34, 0.1]]) {
+      const m = new T.Mesh(new T.PlaneGeometry(wide, long), skin);
+      m.rotation.order = "YXZ"; m.rotation.set(-Math.PI / 2, turn, 0); m.position.set(x, y, at); scene.add(m);
+    }
   }
   // The model car on the sill, nose turned a little toward the room, kept inside the glass
   const carEnv = outdoors(renderer);
@@ -917,6 +936,7 @@ export function createScene({ onLost, onSound = () => {} }) {
     car.update(time, light);
     // The lower sash goes up with the scroll; moving it redraws the shadows it throws
     open = ramp(pr, OPEN);
+    uOpen.value = Math.min(1, Math.max(0, open));
     if (openWindow(open)) renderer.shadowMap.needsUpdate = true;
     glow.intensity = ramp(p, [[0, 0], [0.28, 0.6], [0.6, 0.3], [0.82, 0.2]]) * 0.02;
     grade.uniforms.uTint.value.copy(WHITE).lerp(TINT_COOL.clone().lerp(TINT_WARM, s), room);
