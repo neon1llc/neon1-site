@@ -170,14 +170,61 @@ export function createFoliage({ rnd, uniforms, shaderMat, shadow, far, touch }) 
         if (distant) mass(bx, by, bz, rx * 1.2, rx, 7, Math.round(7 * thin), w * 0.1 / Math.sqrt(thin), look, 0.8);
         else {
           mass(bx, by, bz, rx, rx * (0.65 + rnd() * 0.3), 16, Math.round(9 * thin), w * 0.061 / Math.sqrt(thin), look, 1.0);
-          mass(bx, by, bz, rx * 1.35, rx, 9, Math.round(3 * thin), w * 0.056, { ...look, cell: SPARSE }, 1.3);   // the ragged edge
+          mass(bx, by, bz, rx * 1.08, rx * 0.85, 9, Math.round(3 * thin), w * 0.056, { ...look, cell: SPARSE }, 1.3);   // the ragged edge
         }
       }
     }
     // Loose sprays between the boughs, so the crown closes up with sky still showing through it
-    mass(tx, y + h * 0.63, tz, w * 0.47, h * 0.3, Math.round((distant ? 46 : 80) * thin), Math.round((distant ? 5 : 4) * thin), w * (distant ? 0.092 : 0.055) / Math.sqrt(thin), { ...look, loose: 0.8 }, distant ? 0.8 : 1.1);
+    mass(tx, y + h * 0.62, tz, w * 0.42, h * 0.27, Math.round((distant ? 46 : 80) * thin), Math.round((distant ? 5 : 4) * thin), w * (distant ? 0.092 : 0.055) / Math.sqrt(thin), { ...look, loose: 0.8 }, distant ? 0.8 : 1.1);
     // The heart of the crown: a few broad cards, so it is a mass with a lit edge and not scraps with sky between
     mass(tx, y + h * 0.64, tz, w * 0.34, h * 0.23, Math.round(30 * thin), 1, w * 0.15, look, 0.3);
+    shadows.push([x, z, w * 0.5, 0.55, h * 0.45]);
+  }
+
+  // The yard's pear, as in the photos of it: a short rough trunk leaning a little and forking at knee height into
+  // crooked limbs that spread like a vase, dividing again and again into twigs, under a loose rounded crown wider
+  // than it is tall. Small oval leaves, turning: mostly green still, some yellow, some russet. Every clump of
+  // leaves sits on a twig
+  const PEAR = ["#8cac4e", "#98b456", "#7e9e46", "#8cac4e", "#86a84c", "#a8b048", "#ccae40", "#a4602c"];
+  function pear(x, y, z, w, h) {
+    const j = (k) => (rnd() - 0.5) * k;
+    const top = [x + 0.08, y + h * 0.66, z - 0.1], rx = w * 0.5, ry = h * 0.34;
+    const leaves = (cx, cy, cz, r, count) => {
+      const tint = pick(PEAR);
+      for (let i = 0; i < count; i++) {
+        onBall(); const g = Math.sqrt(rnd()), px = cx + dir.x * r * g, py = cy + dir.y * r * g * 0.75, pz = cz + dir.z * r * g;
+        normal.set((px - top[0]) / rx, (py - top[1]) / ry + 0.5, (pz - top[2]) / rx).normalize().multiplyScalar(0.7).addScaledVector(dir, 0.3).normalize();
+        sprig(px, py, pz, 0.13 * (0.75 + rnd() * 0.5), normal, OVAL, rgb(rnd() < 0.2 ? pick(PEAR) : tint, 0.9 + rnd() * 0.35, -1), NONE, 0.8 + rnd() * 0.2, 0.8);
+      }
+    };
+    // A branch from a to b in three crooked pieces, tapering
+    const crooked = (a, b, r0, r1, bend) => {
+      const pts = [a];
+      for (let i = 1; i < 3; i++) pts.push([0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * (i / 3) + j(bend)));
+      pts.push(b);
+      for (let i = 0; i < 3; i++) limb(...pts[i], ...pts[i + 1], r0 + (r1 - r0) * (i / 3), r0 + (r1 - r0) * ((i + 1) / 3));
+      return pts;
+    };
+    const along = (pts) => { const i = 1 + Math.floor(rnd() * (pts.length - 1)); return pts[i]; };
+    const shell = (a, lift, f) => [top[0] + Math.cos(a) * rx * f, top[1] + lift * ry, top[2] + Math.sin(a) * rx * f];
+    const fork = [x + 0.07, y + h * 0.2, z - 0.04];
+    limb(x, y, z, ...fork, 0.11, 0.085); limb(x, y, z, x + 0.01, y + 0.16, z, 0.17, 0.11);
+    const LIMBS = 5, turn = 0.4;
+    for (let i = 0; i < LIMBS; i++) {
+      // four reaching out, the lowest almost level, and one carrying on up through the middle
+      const lead = i === LIMBS - 1, a = turn + (i / (LIMBS - 1)) * 6.283 + j(0.5);
+      const main = crooked(fork, shell(a, lead ? 0.75 : [-0.25, 0.25, -0.5, 0.35][i], lead ? 0.12 : 0.68), 0.062, 0.018, 0.22);
+      for (let k = 0; k < 4; k++) {
+        const from = k === 0 ? main[3] : main[1 + (k % 2)], a2 = a + j(2.2);
+        const bough = crooked(from, shell(a2, -0.55 + rnd() * 1.4, 0.45 + rnd() * 0.5), 0.022, 0.007, 0.18);
+        for (let t = 0; t < 5; t++) {
+          const at = t === 0 ? bough[3] : along(bough), end = [at[0] + j(0.7), at[1] + j(0.45) + 0.06, at[2] + j(0.7)];
+          limb(...at, ...end, 0.006, 0.002);
+          leaves(...end, 0.26, touch ? 24 : 32);
+          leaves((at[0] + end[0]) / 2, (at[1] + end[1]) / 2, (at[2] + end[2]) / 2, 0.2, touch ? 10 : 14);
+        }
+      }
+    }
     shadows.push([x, z, w * 0.5, 0.55, h * 0.45]);
   }
 
@@ -244,7 +291,7 @@ export function createFoliage({ rnd, uniforms, shaderMat, shadow, far, touch }) 
     return t;
   }
 
-  return { tree, plant, litter, mesh, sticks, shade, get count() { return data.aPos.length / 3; } };
+  return { tree, pear, plant, litter, mesh, sticks, shade, get count() { return data.aPos.length / 3; } };
 }
 
 // The square of the yard's plan the ground shade covers

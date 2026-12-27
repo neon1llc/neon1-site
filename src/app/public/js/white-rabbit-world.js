@@ -986,7 +986,7 @@ export function createWorld({ scene, touch }) {
       const off = side * (0.18 + rnd() * 0.12);   // across the bed, alternating sides
       return [k, p.x - tan.z * off + (rnd() - 0.5) * 0.08, GROUND + Hb - 0.05, p.z + tan.x * off + (rnd() - 0.5) * 0.08, k === "mint" ? 5 : 0];
     });
-    items.push(["crepe", YARD.back + 0.9, GROUND, YARD.right + 0.9, 1], ["pear", MINT[0], GROUND, MINT[1], 0]);
+    items.push(["crepe", YARD.back + 0.9, GROUND, YARD.right + 0.9, 1], ["pearTree", MINT[0], GROUND, MINT[1], 0]);
     // At the bed's deck end, a full, spiky shrub of long, stiff, sword-like leaves, like a much longer-leafed agave,
     // all one green a little darker than the lawn: each leaf a slim tapered blade, folded down its middle, that
     // rises from the crown and arches out, short ones upright at the heart and many long outer ones bending over
@@ -1044,6 +1044,7 @@ export function createWorld({ scene, touch }) {
       items.push([f > 0.7 ? "mintLow" : "mint", MINT[0] + Math.cos(a) * r, GROUND, MINT[1] + Math.sin(a) * r, 5]);
     }
     for (const [k, x, y, z] of items) {
+      if (k === "pearTree") { leaves.pear(x, y, z, 4.7, 3.8); continue; }
       const f = FLORA[k], n = 0.9 + rnd() * 0.2;
       leaves.plant(k, x, y, z, f[0] * n, f[1] * n);
     }
