@@ -121,7 +121,7 @@ const GROUND_FRAG = /* glsl */`
   ${SHAPE_GLSL}
   uniform vec3 uTrees[48];   // x, z, and height; the unused slots come last, as (999, 999, 0)
   uniform vec4 uBed;
-  uniform sampler2D uLawn, uLawnN, uShadeMap;
+  uniform sampler2D uLawn, uLawnN;
   varying vec3 vW;
   void main() {
     float x = vW.x, z = vW.z, paved = 0.0;
@@ -278,16 +278,10 @@ const GROUND_FRAG = /* glsl */`
     else if (e > 2.2 && e < 4.2) col = vec3(0.7, 0.66, 0.58) * (0.85 + 0.25 * hash(floor(vW.xz * 30.0))) * (1.0 - 0.15 * (1.0 - smoothstep(0.0, 0.3, min(e - 2.2, 4.2 - e))));
     // The flower bed: patchy, half grown over (its plants and weeds are in the bed's picture)
     if (x > uBed.x && x < uBed.y && z > uBed.z && z < uBed.w) col = mix(col, vec3(0.24, 0.17, 0.1), 0.35 * noise(vW.xz * 3.0));
-    // Soft shade under every tree and plant (painted once, see foliage.shade), deepest at their feet
-    vec2 su = (vW.xz - vec2(${SHADE.x.toFixed(1)}, ${SHADE.z.toFixed(1)})) / ${SHADE.w.toFixed(1)};
-    float shade = texture2D(uShadeMap, su).r * step(0.0, su.x) * step(su.x, 1.0) * step(0.0, su.y) * step(su.y, 1.0);
-    col *= 1.0 - 0.25 * shade;
     // The turf's own relief only on grass, not on paving
     float turf = (x > ${STRIP.sidewalk1[0].toFixed(1)} || (x < ${STRIP.sidewalk2[1].toFixed(1)} && e > 4.2)) ? 1.0 - paved : 0.0;
-    // Gentle rolls in the ground (a lawn is never flat), as a slope from a slow noise, catching the sun
-    vec2 eps = vec2(0.6, 0.0);
-    vec2 roll = vec2(noise(vW.xz * 0.23 + eps) - noise(vW.xz * 0.23 - eps), noise(vW.xz * 0.23 + eps.yx) - noise(vW.xz * 0.23 - eps.yx));
-    vec3 n = normalize(vec3((tn.x * 0.9 + roll.x * 3.0) * turf, 1.0, (-tn.y * 0.9 + roll.y * 3.0) * turf));
+    // The ground's slopes are the turf's own only: broad rolls under so low a sun read as shadows of nothing
+    vec3 n = normalize(vec3(tn.x * 0.9 * turf, 1.0, -tn.y * 0.9 * turf));
     // Grass seen low against the sun carries a soft pale sheen off its tips
     float low = pow(1.0 - abs(normalize(cameraPosition - vW).y), 3.0);
     col += vec3(0.1, 0.11, 0.035) * turf * low * uSun * step(col.r, col.g);
@@ -435,7 +429,7 @@ export function createWorld({ scene, touch }) {
   const tile = (name, srgb) => { const t = loader.load(`/media/white-rabbit/tex/${name}.webp`); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.colorSpace = T.SRGBColorSpace; textures.push(t); return t; };
   const lawn = tile("lawn-color", true), lawnN = tile("lawn-normal", false);
   const ground = keep(new T.Mesh(new T.PlaneGeometry(1100, 1800), shaderMat({
-    uniforms: { ...common, uTrees: { value: shade }, uShadeMap: groundShade, uBed: { value: new T.Vector4(...BED) }, uLawn: { value: lawn }, uLawnN: { value: lawnN } }, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG,
+    uniforms: { ...common, uTrees: { value: shade }, uBed: { value: new T.Vector4(...BED) }, uLawn: { value: lawn }, uLawnN: { value: lawnN } }, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG,
   })));
   ground.rotation.x = -Math.PI / 2; ground.position.set(-2.0 - 550, GROUND, 0);
   // The concrete is a slab an inch proud of the soil around it: its outline runs along the right border,
@@ -483,7 +477,7 @@ export function createWorld({ scene, touch }) {
     }
     geo.setAttribute("aOff", new T.InstancedBufferAttribute(new Float32Array(off), 4)); geo.instanceCount = off.length / 4;
     const blades = keep(new T.Mesh(geo, shaderMat({
-      uniforms: { ...common, ...timed, uShadeMap: groundShade }, side: T.DoubleSide,
+      uniforms: { ...common, ...timed }, side: T.DoubleSide,
       vertexShader: `attribute vec4 aOff; attribute float aTip; uniform float uPhase, uWind; varying vec3 vW; varying float vTip;
         void main() { float c = cos(aOff.w), s = sin(aOff.w); vec3 p = position * aOff.z; p.xz = mat2(c, -s, s, c) * p.xz;
           float k = aTip * (0.012 + 0.035 * uWind);
@@ -492,15 +486,12 @@ export function createWorld({ scene, touch }) {
           vec3 w = vec3(aOff.x, ${GROUND.toFixed(2)}, aOff.y) + p; vW = w; vTip = aTip;
           gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
       fragmentShader: `${COMMON}\n${hash}\nvarying vec3 vW; varying float vTip;
-        uniform sampler2D uShadeMap;
         void main() { float patchy = fbm(vW.xz * 0.45), clump = noise(vW.xz * 2.6 + 11.0), dry = smoothstep(0.55, 0.8, fbm(vW.xz * 0.9 + 7.0));
           vec3 tipC = mix(vec3(0.11, 0.2, 0.035), vec3(0.3, 0.29, 0.07), dry) * mix(0.6, 1.35, patchy) * mix(0.8, 1.2, clump);
           float tuft = hash(floor(vW.xz * 11.0));
           tipC *= mix(vec3(0.75, 0.95, 1.05), vec3(1.3, 1.12, 0.8), tuft);
           tipC = mix(tipC, vec3(0.34, 0.27, 0.11), step(0.9, hash(floor(vW.xz * 23.0) + 3.0)));   // the odd dead blade
           vec3 c = mix(vec3(0.012, 0.028, 0.008), tipC, vTip);
-          vec2 su = (vW.xz - vec2(${SHADE.x.toFixed(1)}, ${SHADE.z.toFixed(1)})) / ${SHADE.w.toFixed(1)};
-          c *= 1.0 - 0.25 * texture2D(uShadeMap, su).r;
           float behind = pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.0), 3.0);
           gl_FragColor = vec4(outdoor(c * (1.0 + 1.6 * behind * vTip * uSun), vec3(0.0, 1.0, 0.0), vW), 1.0); }`,
     })));
@@ -1223,7 +1214,7 @@ export function createWorld({ scene, touch }) {
     const eye = new T.PerspectiveCamera(), mid = new T.Vector3(-24, GROUND, -2).add(SHIFT);
     eye.position.copy(mid).addScaledVector(SUNDIR, 90); eye.lookAt(mid); eye.updateMatrixWorld();
     const toEye = new T.Matrix4().copy(eye.matrixWorld).invert(), lo = new T.Vector3(1e9, 1e9, 1e9), hi = lo.clone().negate(), v = new T.Vector3();
-    for (const x of [-46, -1]) for (const y of [GROUND, GROUND + 7]) for (const z of [-20, 17]) { v.set(x, y, z).add(SHIFT).applyMatrix4(toEye); lo.min(v); hi.max(v); }
+    for (const x of [-58, -1]) for (const y of [GROUND, GROUND + 7]) for (const z of [-20, 17]) { v.set(x, y, z).add(SHIFT).applyMatrix4(toEye); lo.min(v); hi.max(v); }
     eye.projectionMatrix.makeOrthographic(lo.x, hi.x, hi.y, lo.y, 1, 180);
     const PACK = "vec4 e = fract(gl_FragCoord.z * vec4(1.0, 255.0, 65025.0, 16581375.0)); gl_FragColor = e - e.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0);";
     const swapped = [], hidden = [];
