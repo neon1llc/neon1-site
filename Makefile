@@ -14,8 +14,9 @@ AWS_REGION   ?= us-east-1
 PORT         ?= 8000
 # About 430 KB of it is the form and template editor (js/vendor/tiptap), fetched only by form and template pages
 # 69 KB is the session recorder (js/vendor/rrweb-record), fetched only when monitoring runs
-# Room to 11 MB since the privacy panel and legal pages (12-27): dev and the release check the same limit
-BUDGET_KB    ?= 11264
+# 12.5 MB since the white rabbit scene gained baked light and a 3D garden, about 7 MB of it fetched only on that walk
+# Dev and the release check the same limit
+BUDGET_KB    ?= 12800
 # The key value store whose "release" key names the live release folder (neon1-aws-core site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes
