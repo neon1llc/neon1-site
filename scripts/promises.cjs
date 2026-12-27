@@ -356,6 +356,9 @@ const checks = {
   "visits-are-counted-right": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
     const events = () => sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events);
+    const banner = page.locator(".amplify-banner");
+    await banner.locator("[data-x]").click();
+    await banner.waitFor({ state: "hidden" });
     await page.evaluate(() => {
       const probe = document.createElement("div");
       probe.style.cssText = "display:block;position:relative;z-index:3;margin:24px;padding:12px;background:#000";
