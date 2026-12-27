@@ -47,8 +47,8 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     W = w; H = h; dpr = d;
     cv.style.width = W + "px"; cv.style.height = H + "px";
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
-    const s = getComputedStyle(cv).getPropertyValue("--sp-5-0").trim(), rem = parseFloat(getComputedStyle(root).fontSize) || 16;
-    gap = (s.endsWith("rem") ? parseFloat(s) * rem : 24) * (W < 720 ? .75 : 1);
+    cv.style.columnGap = "var(--sp-5-0)"; // read back in pixels, whatever unit the token is in
+    gap = (parseFloat(getComputedStyle(cv).columnGap) || 24) * (W < 720 ? .75 : 1);
     cols = Math.floor(W / gap) + 1; rows = Math.floor(H / gap) + 1; padX = (W - (cols - 1) * gap) / 2;
     const ow = sw, oh = sh, oc = cur, op = prev;
     sw = 2 * cols + 2; sh = 2 * rows + 2;

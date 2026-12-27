@@ -15,9 +15,10 @@ process.on("exit", () => rmSync(SITE, { recursive: true, force: true }));
 cpSync(process.argv[2] || "src/app/public", SITE, { recursive: true });
 execFileSync(process.execPath, [join(__dirname, "bundle.mjs"), SITE], { stdio: "ignore" });
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".json": "application/json" };
+// A product's page, with a base text size of its own, which must not reach the frame
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>frame</title>
 <link rel="stylesheet" href="/shared/neon1.css"><link rel="stylesheet" href="/shared/pairs.css"><script type="module" src="/shared/site-frame.js"></script>
-<style>body { margin: 0; background: var(--page); } main { margin: auto; padding: 2rem; }</style></head>
+<style>html { font-size: 113% !important; } body { margin: 0; background: var(--page); } main { margin: auto; padding: 2rem; }</style></head>
 <body><n1-frame product="bright" landing><main><div data-landing-center>Sign in</div></main></n1-frame></body></html>`;
 
 const server = createServer((req, res) => {
@@ -45,8 +46,8 @@ const read = () => {
 (async () => {
   await new Promise((up) => server.listen(0, "127.0.0.1", up));
   const base = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch(), faults = [];
-  const visit = async (path, { look, phone, dark = false }) => {
-    const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile: phone, hasTouch: phone, colorScheme: dark ? "dark" : "light", reducedMotion: "reduce" });
+  const visit = async (path, { look, phone, wide, dark = false }) => {
+    const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: wide ? 2200 : 1440, height: 900 }, isMobile: phone, hasTouch: phone, colorScheme: dark ? "dark" : "light", reducedMotion: "reduce" });
     if (look) await context.addCookies([{ name: "n1_look", value: look, url: base }]);
     const page = await context.newPage();
     page.on("pageerror", (e) => faults.push(`${path} ${look}: ${e.message}`));
@@ -60,9 +61,9 @@ const read = () => {
     return { rain: shown("#rain"), water: shown(".water .hero-sea"), dark: root.querySelector(".theme-sw").getAttribute("aria-checked") === "true" };
   });
   const jobs = [];
-  for (const theme of ["sentinel", "matrix", "harbor", "ember", "dusk", "ink"]) for (const mode of ["light", "dark"]) for (const phone of [false, true]) jobs.push(async () => {
-    const at = `${theme} ${mode} ${phone ? "phone" : "desktop"}`, look = `${theme}.${mode}.100.f`;
-    const home = await visit("/", { look, phone }), frame = await visit("/frame-check.html", { look, phone });
+  for (const theme of ["sentinel", "matrix", "harbor", "ember", "dusk", "ink"]) for (const mode of ["light", "dark"]) for (const size of ["desktop", "phone", ...(theme === "sentinel" && mode === "light" ? ["wide desktop"] : [])]) jobs.push(async () => {
+    const phone = size === "phone", wide = size === "wide desktop", at = `${theme} ${mode} ${size}`, look = `${theme}.${mode}.100.f`;
+    const home = await visit("/", { look, phone, wide }), frame = await visit("/frame-check.html", { look, phone, wide });
     const [a, b] = [await home.evaluate(read), await frame.evaluate(read)];
     for (const part of ["bar", "footer"]) {
       const wrong = a[part].map((line, i) => (line === b[part][i] ? "" : `    home:  ${line}\n    frame: ${b[part][i]}`)).filter(Boolean);

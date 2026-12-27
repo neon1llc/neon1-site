@@ -12,7 +12,9 @@ const MARKS = ["data-pair", "data-pair-mode", "data-effects", "data-rule", "data
 const SIZES = ["--ctl-user", "--content-user"];
 const root = document.documentElement;
 const sheet = (text) => { const s = new CSSStyleSheet(); s.replaceSync(text); return s; };
-const STYLES = sheet(CSS);
+// The site's own rem (scripts/site-frame.mjs): a real length, so it is worked out once at the top of each part and the same all the way down
+try { CSS.registerProperty({ name: "--site-rem", syntax: "<length>", inherits: true, initialValue: "16px" }); } catch { /* defined already, or an old browser */ }
+const STYLES = sheet(SHEET);
 // Matrix's landing is dark in either mode, so the page behind the frame is too
 const PAGE = sheet("html[data-rain-screen], html[data-rain-screen] body { background: #0D0208; }");
 
