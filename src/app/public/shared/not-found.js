@@ -43,9 +43,14 @@ rain({ canvas: document.getElementById("rain") });
   const PAIRS = ["harbor", "ember", "dusk", "ink"];   // the themes whose ground tints the browser bar (Sentinel and Matrix keep their own bar colors)
   const GROUND = { harbor: ["#F4F6F9", "#0E141C"], ember: ["#FAF6F1", "#17110D"], dusk: ["#F7F5FB", "#120F1C"], ink: ["#FFFFFF", "#000000"] };
   const memory = new Map();
-  const read = (key) => { if (memory.has(key)) return memory.get(key); try { return localStorage.getItem(key); } catch { return null; } };
-  const write = (key, value) => { try { localStorage.setItem(key, value); memory.delete(key); return true; } catch { memory.set(key, value); return false; } };
-  const unset = (key) => { memory.delete(key); try { localStorage.removeItem(key); } catch {  } };
+  const keepsLook = () => {
+    try { const m = /(?:^|;\s*)n1_keep=([a-z]*)/.exec(document.cookie || ""); return !(m ? m[1] : localStorage.getItem("neon1.privacy.keep") || "on").includes("p"); } catch { return true; }
+  };
+  const store = () => (keepsLook() ? localStorage : sessionStorage);
+  window.neon1Display = store;   // the rain, the pill, and the sheets keep how things look there too
+  const read = (key) => { if (memory.has(key)) return memory.get(key); try { return store().getItem(key); } catch { return null; } };
+  const write = (key, value) => { try { store().setItem(key, value); memory.delete(key); return true; } catch { memory.set(key, value); return false; } };
+  const unset = (key) => { memory.delete(key); try { store().removeItem(key); } catch {  } };
   const dark = (look) => ["plugged", "desert-of-the-real", "matrix", "lamp"].includes(look);
   const snapTo = (lo, hi) => (v) => { const n = Number(v); if (v === undefined || v === null || v === "" || !Number.isFinite(n)) return 100; return lo + Math.round((Math.min(hi, Math.max(lo, n)) - lo) / 10) * 10; };
   const snap = snapTo(50, 150), snapContent = snapTo(50, 200);
@@ -71,7 +76,7 @@ rain({ canvas: document.getElementById("rain") });
     return clean({ theme, mode: dark(old) ? "dark" : "light" });
   };
   const jsonRec = (key) => { try { const j = JSON.parse(read(key) || "null"); return j ? clean(j) : null; } catch { return null; } };
-  const cookieRec = () => { const m = /(?:^|;\s*)n1_look=([^;]*)/.exec(document.cookie || ""); return m ? parseRec(m[1]) : null; };
+  const cookieRec = () => { const m = keepsLook() && /(?:^|;\s*)n1_look=([^;]*)/.exec(document.cookie || ""); return m ? parseRec(m[1]) : null; };
   const rec = () => jsonRec(OWN) || cookieRec() || jsonRec(KEY_PREFS) || legacyRec();
   const style = () => (rec().theme === "matrix" ? "matrix" : "sentinel");
   const mode = () => { const m = rec().mode; return m === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : m; };
@@ -82,7 +87,7 @@ rain({ canvas: document.getElementById("rain") });
     if (read(OWN) !== null) { write(OWN, JSON.stringify(next)); return; }
     const host = location.hostname || "";
     const parent = host === "neon1.tech" || host.endsWith(".neon1.tech") ? "; Domain=neon1.tech; Secure" : "";
-    document.cookie = `n1_look=${next.theme}.${next.mode}.${scaleCode(next.scale)}.${next.motion === "reduced" ? "r" : "f"}${next.content === 100 ? "" : `.c${String(next.content).padStart(3, "0")}`}; Path=/; Max-Age=34560000; SameSite=Lax${parent}`;
+    if (keepsLook()) document.cookie = `n1_look=${next.theme}.${next.mode}.${scaleCode(next.scale)}.${next.motion === "reduced" ? "r" : "f"}${next.content === 100 ? "" : `.c${String(next.content).padStart(3, "0")}`}; Path=/; Max-Age=34560000; SameSite=Lax${parent}`;
     write(KEY_PREFS, JSON.stringify(next));
     write("neon1.style", next.theme === "matrix" ? "matrix" : "sentinel");
     write("neon1.mode", mode());

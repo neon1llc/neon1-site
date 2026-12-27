@@ -18,6 +18,41 @@ export const SHARED_KEY = "neon1.prefs";
 export const EVENT = "n1:prefs";
 export const DEFAULTS = Object.freeze({ theme: "sentinel", mode: "light", scale: 100, content: 100, motion: "full" });
 
+// Two essential things a person can switch off in the privacy panel: "sessions" (staying signed in) and "preferences"
+// (display settings). The choice is a small cookie every neon1 host and the sign-in server read, mirrored in localStorage.
+// With preferences off, nothing about the display outlives the tab: it goes to sessionStorage, and no cookie is written.
+export const KEEP_COOKIE = "n1_keep";
+export const KEEP_KEY = "neon1.privacy.keep";
+/** The keys that hold how things look; with preferences off they go to sessionStorage (displayStore) */
+export const DISPLAY = /^(neon1\.(prefs(\..+)?|theme(\..+)?|style|mode|rain|fill\.view|pill\.last)$|1neon\.(motion$|projects\.view|homeBoxes\.)|work-layout:|lens:)/;
+const CODES = { sessions: "s", preferences: "p" };
+
+function kept(g) {
+  try { const m = /(?:^|;\s*)n1_keep=([a-z]*)/.exec(g.document.cookie || ""); if (m) return m[1]; } catch { /* blocked */ }
+  try { return g.localStorage.getItem(KEEP_KEY) || "on"; } catch { return "on"; }
+}
+
+/** Whether "sessions" or "preferences" is still on */
+export const keeps = (part, g = globalThis) => !kept(g).includes(CODES[part]) || kept(g) === "on";
+
+/** Where display settings are kept: this browser, or with preferences off only this tab */
+export const displayStore = (g = globalThis) => (keeps("preferences", g) ? g.localStorage : g.sessionStorage);
+
+const parentDomain = (g) => { const host = g.location?.hostname || ""; return host === "neon1.tech" || host.endsWith(".neon1.tech") ? "; Domain=neon1.tech; Secure" : ""; };
+
+/** Switch one of them. Preferences off moves the saved display settings into this tab and deletes them from the browser */
+export function setKeeps(part, on, g = globalThis) {
+  const off = Object.keys(CODES).filter((name) => (name === part ? !on : !keeps(name, g))).map((name) => CODES[name]).join("") || "on";
+  try { g.document.cookie = `${KEEP_COOKIE}=${off}; Path=/; Max-Age=34560000; SameSite=Lax${parentDomain(g)}`; } catch { /* blocked */ }
+  try { g.localStorage.setItem(KEEP_KEY, off); } catch { /* blocked: the cookie holds it */ }
+  if (part !== "preferences") return;
+  try {
+    const [from, to] = on ? [g.sessionStorage, g.localStorage] : [g.localStorage, g.sessionStorage];
+    for (const key of Array.from({ length: from.length }, (_, i) => from.key(i)).filter((k) => DISPLAY.test(k))) { to.setItem(key, from.getItem(key)); from.removeItem(key); }
+  } catch { /* storage blocked: there is nothing saved to move */ }
+  if (!on) try { for (const domain of ["", parentDomain(g)]) g.document.cookie = `${COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${domain}`; } catch { /* blocked */ }
+}
+
 const MOTION_CODE = { full: "f", reduced: "r" };
 const CODE_MOTION = { f: "full", r: "reduced" };
 
@@ -60,11 +95,11 @@ function browserEnv() {
   const mem = new Map();
   return {
     host: () => g.location?.hostname || "",
-    cookie: () => safe(() => g.document.cookie, ""),
-    setCookie: (s) => { try { g.document.cookie = s; } catch { /* blocked */ } },
-    get: (k) => (mem.has(k) ? mem.get(k) : safe(() => g.localStorage.getItem(k), null)),
-    set: (k, v) => { try { g.localStorage.setItem(k, v); mem.delete(k); } catch { mem.set(k, v); } },
-    del: (k) => { mem.delete(k); safe(() => g.localStorage.removeItem(k)); },
+    cookie: () => (keeps("preferences", g) ? safe(() => g.document.cookie, "") : ""),
+    setCookie: (s) => { try { if (keeps("preferences", g)) g.document.cookie = s; } catch { /* blocked */ } },
+    get: (k) => (mem.has(k) ? mem.get(k) : safe(() => displayStore(g).getItem(k), null)),
+    set: (k, v) => { try { displayStore(g).setItem(k, v); mem.delete(k); } catch { mem.set(k, v); } },
+    del: (k) => { mem.delete(k); safe(() => displayStore(g).removeItem(k)); },
     systemDark: () => !!g.matchMedia?.("(prefers-color-scheme: dark)").matches,
     systemReduced: () => !!g.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
     root: () => g.document?.documentElement,

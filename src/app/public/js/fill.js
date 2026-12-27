@@ -199,7 +199,7 @@ if (sheet && body && actions) {
   const phone = () => frame().clientWidth < PHONE;
   const VIEW = "neon1.fill.view";
   let column = false;
-  try { column = localStorage.getItem(VIEW) === "column"; } catch { /* storage blocked: the pages */ }
+  try { column = (window.neon1Display?.() ?? localStorage).getItem(VIEW) === "column"; } catch { /* storage blocked: the pages */ }
   // The next layout brings the writing back into view
   let follows = false;
   // While printing, the pages laid out for paper stay as they are: the printer's own resizes don't redo them.
@@ -501,7 +501,7 @@ if (sheet && body && actions) {
   const view = make("button", { type: "button", className: "btn btn-ghost kc-view" });
   view.addEventListener("click", () => {
     column = !column;
-    try { if (column) localStorage.setItem(VIEW, "column"); else localStorage.removeItem(VIEW); } catch { /* this visit only */ }
+    try { const look = window.neon1Display?.() ?? localStorage; if (column) look.setItem(VIEW, "column"); else look.removeItem(VIEW); } catch { /* this visit only */ }
     layout();
   });
   quiet.append(view);

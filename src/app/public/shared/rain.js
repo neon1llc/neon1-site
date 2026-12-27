@@ -69,10 +69,10 @@ const MONO = `"JetBrains Mono", ui-monospace, monospace`;
 // Settings persist per browser, so neon1.tech and 1NEON keep the same rain
 const KEY = "neon1.rain";
 function load() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+  try { return JSON.parse((globalThis.neon1Display?.() ?? localStorage).getItem(KEY)) || {}; } catch { return {}; }
 }
 function save(s) {
-  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage blocked: settings last for this page only */ }
+  try { (globalThis.neon1Display?.() ?? localStorage).setItem(KEY, JSON.stringify(s)); } catch { /* storage blocked: settings last for this page only */ }
 }
 
 

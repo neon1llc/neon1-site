@@ -73,7 +73,7 @@ html.amplify-open { overflow: hidden; }
 .amplify-settings .ap-list > .ap-item { display: block; }
 .ap-line { display: flex; align-items: center; min-height: 48px; }
 .ap-name { cursor: pointer; }
-.ap-list .ap-name { cursor: default; }
+.ap-list > .ap-item:not(.ap-choice) .ap-name { cursor: default; }
 .ap-on { display: grid; place-items: center; width: 44px; margin-left: auto; color: var(--muted); }
 .ap-on svg { width: 16px; height: 16px; }
 .ap-line > .n1-use { margin-left: auto; min-height: 44px; padding: 0; border: 0; justify-content: flex-end; }
@@ -83,7 +83,7 @@ html.amplify-open { overflow: hidden; }
 .ap-item > .ap-line::before { content: ""; position: absolute; left: 2px; top: calc(50% - 5px); width: 7px; height: 9px; border: solid var(--accent); border-width: 2px 2px 0 0; border-radius: 0 7px 0 0; }
 .ap-choice:has(input:not(:checked)) > .ap-line::before { border-color: color-mix(in srgb, var(--muted) 35%, transparent); }
 /* What can't be turned off reads a shade back from what can */
-.ap-list .ap-name { color: color-mix(in srgb, var(--text) 74%, transparent); }
+.ap-list > .ap-item:not(.ap-choice) .ap-name { color: color-mix(in srgb, var(--text) 74%, transparent); }
 /* Both headings sit the same distance over their first item */
 .amplify-settings legend:has(+ .ap-options) { margin-bottom: 0; }
 

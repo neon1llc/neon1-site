@@ -8,8 +8,8 @@ const API = window.n1Theme;
 if (top && API) {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const LAST = "neon1.pill.last";
-  const remember = () => { const t = API.get(); if (t !== "matrix") { try { localStorage.setItem(LAST, t); } catch { /* storage off */ } } };
-  const lastTheme = () => { try { const t = localStorage.getItem(LAST); return t && t !== "matrix" ? t : "sentinel"; } catch { return "sentinel"; } };
+  const remember = () => { const t = API.get(); if (t !== "matrix") { try { (window.neon1Display?.() ?? localStorage).setItem(LAST, t); } catch { /* storage off */ } } };
+  const lastTheme = () => { try { const t = (window.neon1Display?.() ?? localStorage).getItem(LAST); return t && t !== "matrix" ? t : "sentinel"; } catch { return "sentinel"; } };
   remember();
 
   const slot = document.createElement("div"); slot.className = "pill-slot";
