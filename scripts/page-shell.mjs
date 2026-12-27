@@ -46,7 +46,7 @@ export const keepBrandCase = (html) => KEEP_CASE.reduce((out, re) => out.replace
 
 // One page. current names the area whose bar link is marked as the current page; generator names the script
 // and make target that wrote it, for the comment at the top; head adds lines to <head>, such as a feed link
-export function page(frame, { title, description, path, main, kind, ld, current, generator, styles = [], scripts = [], head = "", referrer }) {
+export function page(frame, { title, description, path, main, kind, ld, current, generator, styles = [], scripts = [], referrer = "", head = "" }) {
   const url = SITE + path
   // The bar marks the current area (knowledge or blog) as the page the reader is on
   const navLinks = frame.barLinks.replace(/<a href="(\/[^"#]+\/)">([^<]+)<\/a>/g,
@@ -57,7 +57,7 @@ export function page(frame, { title, description, path, main, kind, ld, current,
 <head>
   <meta charset="utf-8" />${referrer ? `
   <!-- Ahead of everything that loads, or the first requests send the whole address -->
-  <meta name="referrer" content="${referrer}">` : ""}
+  <meta name="referrer" content="${esc(referrer)}">` : ""}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="version" content="${frame.version}" />
   <title>${esc(title)}</title>
@@ -124,6 +124,7 @@ ${keepBrandCase(main)}
   <script type="module" src="/js/neo.js"></script>
   <script type="module" src="/js/scroll-memory.js"></script>
   <script type="module" src="/js/amplify-consent.js"></script>
+  <script type="module" src="/js/amplify-events.js"></script>
 ${scripts.map((s) => `  <script type="module" src="${s}"></script>`).join("\n")}
 </body>
 </html>
