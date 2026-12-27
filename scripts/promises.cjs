@@ -75,6 +75,38 @@ function expect(ok, message) {
 }
 
 const checks = {
+  "failed-boot-policy-keeps-monitoring-off": async (browser) => {
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const sent = [];
+    let started;
+    const policyStarted = new Promise((resolve) => { started = resolve; });
+    await context.route("**/*", async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (!request.url().startsWith(origin)) return route.abort();
+      if (url.pathname !== "/amplify/v1/visit") return route.continue();
+      if (request.method() === "GET") {
+        started();
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        return route.fulfill({ status: 503, body: "unavailable" });
+      }
+      sent.push({ path: url.pathname, body: request.postDataJSON() });
+      return route.fulfill({ json: { stored: true } });
+    });
+    await context.addInitScript(() => localStorage.setItem("neon1.privacy", "on"));
+    const page = await context.newPage();
+    const failedPolicy = page.waitForResponse((response) => new URL(response.url()).pathname === "/amplify/v1/visit" && response.request().method() === "GET");
+    await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
+    await policyStarted;
+    await page.evaluate(() => dispatchEvent(new StorageEvent("storage", { key: "neon1.privacy", newValue: "on", storageArea: localStorage })));
+    expect((await failedPolicy).status() === 503, "the policy GET did not fail as expected");
+    await page.waitForTimeout(1500);
+    const outcome = await page.evaluate(() => ({ visitor: localStorage.getItem("neon1.visitor"), visited: localStorage.getItem("neon1.visitor.at") }));
+    expect(sent.length === 0, `monitoring sent ${sent.length} request(s) after the policy GET failed`);
+    expect(!outcome.visitor && !outcome.visited, "a visitor ID was written after the policy GET failed");
+    await context.close();
+  },
   "privacy-script-loads-on-public-pages": async (browser) => {
     const pages = [
       ["home", "/", 200],

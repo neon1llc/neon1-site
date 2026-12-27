@@ -61,7 +61,8 @@ function initialize() {
     }, true);
   }
 
-  let askFirst = false;
+  let askFirst = true;
+  let policyReady = false;
   // In California, or where the region can't be told, recordings and the finer detail wait for a yes
   let askRecord = false;
   const mayRecord = () => !askRecord || read(localStorage, okKey) === "1";
@@ -98,6 +99,7 @@ function initialize() {
     }
   }
   function keep() {
+    if (!policyReady) return;
     const choice = read(localStorage, choiceKey), seen = read(localStorage, seenKey), skip = [...skipped()];
     // An existing cookie is always rewritten, even with nothing left off, or it would switch parts off again on the next load
     if (choice || seen || skip.length || migratedReturns || /(?:^|; )neon1_privacy=/.test(document.cookie)) void send("choice", { choice, skip, seen, ok: read(localStorage, okKey) === "1" }, true);
@@ -232,7 +234,7 @@ function initialize() {
 
   const wanted = () => {
     const choice = read(localStorage, choiceKey);
-    return choice !== "off" && (!askFirst || choice === "on");
+    return policyReady && choice !== "off" && (!askFirst || choice === "on");
   };
   function choose(value) {
     write(localStorage, choiceKey, value);
@@ -495,7 +497,7 @@ function initialize() {
   // ---- On and off ----
   function start() {
     const counted = has("pages"), replayed = has("recording") && mayRecord();
-    if (active || !(counted || replayed)) return;
+    if (!policyReady || active || !(counted || replayed)) return;
     active = true;
     if (counted) watch();
     if (replayed) void record().catch(() => { /* events still arrive without a recording */ });
@@ -519,6 +521,7 @@ function initialize() {
       if (!response.ok) return;
       ({ askFirst = false, askRecord = false } = await response.json());
     } catch { return; }
+    policyReady = true;
     keep();   // each visit puts the cookie's end date off again
     if (dialog.open) show();   // opened from a link before the answer came
     if (wanted()) start();
