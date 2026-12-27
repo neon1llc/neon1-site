@@ -569,6 +569,19 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
     if (parts === moving.frame) m.userData.window = "sash";
     lower.add(m);
   }
+  // The finger ledge: a lighter line along its top edge and a soft shadow under it, so it reads at phone size
+  {
+    const w = win.w - 0.028 - 2 * sw2, face = innerX + deep / 2;
+    const c = document.createElement("canvas"); c.width = 4; c.height = 32;
+    const g = c.getContext("2d"), fade = g.createLinearGradient(0, 0, 0, 32);
+    fade.addColorStop(0, "rgba(25,28,22,.68)"); fade.addColorStop(0.35, "rgba(25,28,22,.36)"); fade.addColorStop(1, "rgba(25,28,22,0)");
+    g.fillStyle = fade; g.fillRect(0, 0, 4, 32);
+    const under = new T.Mesh(new T.PlaneGeometry(w, 0.016), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }));
+    under.position.set(face + 0.0006, y0 + 0.053 - 0.008, win.z);
+    const lip = new T.Mesh(new T.PlaneGeometry(w - 0.006, 0.0035), new T.MeshBasicMaterial({ color: "#FFFFFF", transparent: true, opacity: 0.75, depthWrite: false }));
+    lip.position.set(face + 0.0126, y0 + 0.053 + 0.03 - 0.0035, win.z);
+    for (const m of [under, lip]) { m.rotation.y = Math.PI / 2; lower.add(m); }
+  }
   scene.add(lower);
   const RISE = meet - (y0 + 0.028) - 0.07;                           // fully open, the bottom rail sits just under the meeting rail of the upper sash
   const openWindow = (f) => { const y = Math.min(1, Math.max(0, f)) * RISE; const moved = y !== lower.position.y; lower.position.y = y; return moved; };

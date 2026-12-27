@@ -530,7 +530,7 @@ export function createScene({ onLost, onSound = () => {} }) {
         // the maps are flat per surface: the grain of plaster and boards still catches the window's light
         float grain_ = 1.0 + 0.7 * dot(normal - nonPerturbedNormal, normalize((viewMatrix * vec4(uToSun, 0.0)).xyz));
         vec3 skyL = skyAt * skyAt * uRange.x, sunL = sunAt_ * sunAt_ * uRange.y;
-        ${open ? "vec3 a_ = texture2D(uSkyUp, vLightMapUv).rgb, b_ = texture2D(uSunUp, vLightMapUv).rgb; skyL = mix(skyL, a_ * a_ * uRangeUp.x, uOpen); sunL = mix(sunL, b_ * b_ * uRangeUp.y, uOpen);" : ""}
+        ${open ? `vec3 a_ = texture2D(uSkyUp, vLightMapUv).rgb, b_ = texture2D(uSunUp, vLightMapUv).rgb; skyL = mix(skyL, a_ * a_ * uRangeUp.x, ${open.at}); sunL = mix(sunL, b_ * b_ * uRangeUp.y, ${open.at});` : ""}
         vec3 light_ = (skyL * uSky + sunL * uSun) * uShare * clamp(grain_, 0.5, 1.5) * uCool;
         // right beside the window the light runs far past the rest of the room: rolled off, so it never burns out
         ${cap ? `light_ = ${cap.toFixed(2)} * (1.0 - exp(-light_ / ${cap.toFixed(2)}));   // a soft shoulder: shade stays open, the sill never burns out` : "light_ = min(light_, vec3(1.9)) + 0.3 * (1.0 - exp(-max(light_ - 1.9, 0.0)));"}
@@ -538,7 +538,7 @@ export function createScene({ onLost, onSound = () => {} }) {
         reflectedLight.indirectDiffuse = diffuseColor.rgb * ${metal} * light_;
         ${extra}`);
     };
-    material.customProgramCacheKey = () => `baked-${material.type}-${cap}-${!!open}-${extra}`;
+    material.customProgramCacheKey = () => `baked-${material.type}-${cap}-${open && open.at}-${extra}`;
     material.needsUpdate = true;
     return material;
   }
@@ -594,7 +594,8 @@ export function createScene({ onLost, onSound = () => {} }) {
         const up = scales[o.name]["sky-open"] && await Promise.all(["sky", "sun"].map((k) => loader.loadAsync(`/media/white-rabbit/lm-window-6/${o.name}-${k}-open.webp`)));
         for (const t of [...maps, ...(up || [])]) { t.channel = 1; t.flipY = false; bakedTextures.push(t); }
         if (o.name === "window-wood" || o.name === "window-sash") part.material.color.set("#EDEEE6");   // white paint is never the whole of white
-        lit(part.material, 1, range(["sky", "sun"]), maps, 1.25, up && { maps: up, range: range(["sky-open", "sun-open"]) }, o.name === "window-wood" || o.name === "window-sash" ? BOUNCE : "");   // by the window the sun draws the shapes, over a softer sky
+        lit(part.material, 1, range(["sky", "sun"]), maps, 1.25, up && { maps: up, range: range(["sky-open", "sun-open"]),
+          at: o.name === "window-sash" ? "smoothstep(0.0, 0.18, uOpen)" : "uOpen" }, o.name === "window-wood" || o.name === "window-sash" ? BOUNCE : "");   // by the window the sun draws the shapes, over a softer sky   // the car shades the sash only while it is down
         renderer.shadowMap.needsUpdate = true;
       }));
     }).catch((e) => console.info("[white rabbit] window light skipped", e));
