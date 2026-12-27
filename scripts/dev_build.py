@@ -29,6 +29,8 @@ LINKS = {
     "admin": ("/neon1-admin/dev/signin_key", "https://admin-dev.neon1.tech/__signin?k="),
 }
 SESSION_PARAM = "/neon1-site/dev/session_key"
+# Who hears when the link or the sessions are reset
+OWNER = "pradeep@neon1.tech"
 # The 1NEON dev pool, its dev-access group, and the gate's own client there
 DEV_POOL = "1neon-dev"
 DEV_GROUP = "dev-access"
@@ -160,6 +162,29 @@ def put_secret(name, value):
             "--value", f"file://{f.name}")
 
 
+def tell(subject, line):
+    """Email Pradeep when the dev link or sessions are reset, so it never comes as a surprise. No key goes in it.
+    A failed send only warns: the change itself has already happened."""
+    import tempfile
+    url = "https://dev.neon1.tech/"
+    notice = {"severity": "info", "title": subject, "text": line, "url": url, "source": "dev-gate",
+              "dedupeKey": f"dev-gate-{secrets.token_hex(4)}",
+              "email": {"subject": subject, "text": line, "html": f"<p>{line}</p>", "to": [OWNER]}}
+    with tempfile.TemporaryDirectory() as d:
+        sent, out = os.path.join(d, "notice.json"), os.path.join(d, "out.json")
+        with open(sent, "w") as f:
+            json.dump(notice, f)
+        done = subprocess.run(["aws", "--profile", "neon1", "--region", "us-east-1", "lambda", "invoke",
+                               "--function-name", "neon1-notify-prod", "--payload", f"fileb://{sent}", out],
+                              capture_output=True, text=True)
+        result = {}
+        if done.returncode == 0:
+            with open(out) as f:
+                result = json.load(f) or {}
+    if (result.get("delivered") or {}).get("email") in (None, "error"):
+        print(f"dev: could not email {OWNER}; tell him: {subject}. {line}")
+
+
 def link(site):
     """Copy a host's private sign-in link to the clipboard. It reads the key and changes nothing."""
     if site not in LINKS:
@@ -175,6 +200,7 @@ def relink():
     put_secret(LINK_PARAM, secrets.token_urlsafe(32))
     link("site")
     print("The old link no longer works. Signed-in devices stay in.")
+    tell("Your dev sign-in link was replaced", "The saved dev.neon1.tech sign-in link no longer works. Run make dev-link for the new one and save it over the old.")
 
 
 def signout(store):
@@ -186,6 +212,7 @@ def signout(store):
     etag = aws("cloudfront-keyvaluestore", "describe-key-value-store", "--kvs-arn", arn)["ETag"]
     aws("cloudfront-keyvaluestore", "put-key", "--kvs-arn", arn, "--if-match", etag, "--key", "session", "--value", key)
     print("Every device is signed out of dev.neon1.tech; sign in again with the private link (make dev-link)")
+    tell("Every device was signed out of dev", "Sign in again with your saved dev.neon1.tech link. The link itself did not change.")
 
 
 def pool():
