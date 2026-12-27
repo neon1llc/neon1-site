@@ -153,18 +153,14 @@ body.kc { background: var(--page); }
 .kc-doc-head h1 { margin: 0 0 var(--sp-3); font: 700 calc(clamp(28px, 4vw, 40px) * var(--content-user, 1))/1.15 var(--sans); color: var(--deep); letter-spacing: -.01em; }
 .kc-doc-head .case-fig { margin: 0 0 var(--sp-5); }
 .kc-summary { margin: 0 0 var(--sp-4); font-size: var(--fs-lg); color: var(--muted); }
-.kc-meta { margin: 0 0 var(--sp-3); font-size: var(--fs-sm); color: var(--muted); }
-/* The opened details lie over what follows, so pressing the line moves nothing. There is no height to ease (js/fold.js) */
-details.kc-meta { position: relative; --t-open: 0s; }
-.kc-meta > .kc-facts { position: absolute; top: 100%; left: 0; z-index: 2; max-width: 100%; box-sizing: border-box; margin: 0; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
-p.kc-meta { margin-bottom: var(--sp-4); }
-.kc-meta > summary { min-height: 44px; font-size: var(--fs-sm); }
-.kc-meta-line > span { white-space: nowrap; }
-.kc-facts { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: 0 0 var(--sp-2); }
-.kc-facts :is(dt, dd) { display: inline; margin: 0; }
-.kc-facts dd { color: var(--ink); }
+.kc-facts { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: 0 0 var(--sp-4); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--glow); background: rgb(var(--brand-rgb) / .1); border-radius: 0 var(--r-md) var(--r-md) 0; font-size: var(--fs-xs); line-height: 1.4; }
+.kc-facts div { display: flex; flex-direction: column; }
+.kc-facts dt { font: 600 var(--fs-xs) var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
+.kc-facts dd { margin: 0; color: var(--ink); }
+/* The narrowest phones take two even columns, so no fact is left alone on a row; a long one takes the whole row */
+@media (max-width: 359px) { .kc-facts { display: grid; grid-template-columns: 1fr 1fr; } .kc-facts div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 /* The Summary box: a light panel with a thin green outline, like 1NEON's Next step, so "read this first" looks
-   the same on the site and in the portal. Its label is small and in the mono */
+   the same on the site and in the portal. The label matches the facts' labels */
 .kc-short { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4) var(--sp-4); border: 1px solid var(--brand); border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .03); }
 .kc-short h2 { margin: 0 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mark); }
 .kc-short ul { margin: 0; padding-left: var(--sp-4); font-size: var(--fs-base); line-height: 1.55; color: var(--ink); }

@@ -220,21 +220,11 @@ ${items.map((h) => `            <li>${h}</li>`).join("\n")}
           </ul>
         </section>` : "")
 
-// A page's details as one quiet line under its Summary box: what it is, which edition, and how current. The line
-// opens to the rest (who it's for, when first published, a case's role and years), the site's "more" fold
-const short = (date) => date.replace(/^([A-Z][a-z]{2})[a-z]+ /, "$1 ")
-const LINE = { Type: (v) => v, Edition: (v) => `Edition ${v}`, Updated: (v) => `Updated ${short(v)}`, Published: (v) => `Published ${short(v)}`, Kind: (v) => v, By: (v) => v.replace(/<[^>]+>/g, ""), Read: (v) => `${v} read` }
-const factsLine = (facts) => {
-  const inLine = ([k]) => LINE[k] && (k !== "Published" || !facts.some(([x]) => x === "Updated"))
-  const line = facts.filter(inLine).map(([k, v, html]) => `<span>${LINE[k](html ? v : esc(v))}</span>`).join(" · ")
-  // A linked fact is listed below too, since a summary can't hold a link of its own
-  const rest = facts.filter((f) => !inLine(f) || f[2])
-  if (!rest.length) return `        <p class="kc-meta">${line}</p>`
-  return `        <details class="n1-fold n1-more kc-meta">
-          <summary><span class="kc-meta-line">${line}</span><span class="kc-sr"> More details</span></summary>
-          <dl class="kc-facts">${rest.map(([k, v, html]) => `<div><dt>${esc(k)}</dt> <dd>${html ? v : esc(v)}</dd></div>`).join("")}</dl>
-        </details>`
-}
+// A page's details as fine print under its Summary box: every fact in sight, grouped, with dates shortened
+const shortDate = (v) => String(v).replace(/^([A-Z][a-z]{2})[a-z]+ (\d{1,2}, \d{4})$/, "$1 $2")
+const factsPanel = (facts) => `        <dl class="kc-facts">
+${facts.map(([k, v, html]) => `          <div><dt>${esc(k)}</dt><dd>${html ? v : esc(shortDate(v))}</dd></div>`).join("\n")}
+        </dl>`
 
 // A document or post: breadcrumbs, title, summary, the Summary box, details, optional actions, the text, then
 // whatever follows it (share links), Read next, and the colophon. crumbs is a list of [label, href]; the last
@@ -251,7 +241,7 @@ export function docMain({ crumbs: trail, flag = "", title, summary, figure = "",
         <nav class="kc-crumbs" aria-label="Breadcrumb">${trailHtml}</nav>${sheet ? "" : `
         ${flag}<h1>${esc(title)}</h1>
         <p class="kc-summary">${esc(summary)}</p>${shortBox(short)}${figure}
-${factsLine(facts)}`}${actions}${t.fold}
+${factsPanel(facts)}`}${actions}${t.fold}
       </header>
 ${sheet ? `
       <div class="kc-sheet-wrap">${sheet}</div>
