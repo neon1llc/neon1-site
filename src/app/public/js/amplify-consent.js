@@ -98,7 +98,7 @@ function initialize() {
       migratedReturns = true;
     }
   }
-  // A choice can arrive from another neon1 host by cookie, so what this host saved before it goes on every load
+  // An off restored from the choice cookie, or saved by an earlier build, takes what was stored before it
   if (read(localStorage, choiceKey) === "off" || !has("return")) {
     write(localStorage, visitorKey, null);
     write(localStorage, visitedKey, null);
@@ -191,7 +191,7 @@ function initialize() {
     const { part } = event.target.dataset;
     if (!part) return;
     const { checked } = event.target;
-    if (part === "return" && !checked) write(localStorage, visitorKey, null);
+    if (part === "return" && !checked) { write(localStorage, visitorKey, null); write(localStorage, visitedKey, null); }
     if (boxes.every((box) => !box.checked)) {
       write(localStorage, skipKey, parts.map(([key]) => key).join(","));
       choose("off");
@@ -245,7 +245,7 @@ function initialize() {
   function choose(value) {
     write(localStorage, choiceKey, value);
     keep();
-    if (value === "off") { write(localStorage, visitorKey, null); write(localStorage, okKey, null); keep(); }
+    if (value === "off") { write(localStorage, visitorKey, null); write(localStorage, visitedKey, null); write(localStorage, okKey, null); keep(); }
     wanted() ? start() : stop();
   }
   // The notice's button: a yes to everything left checked, recordings included

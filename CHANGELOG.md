@@ -8,7 +8,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0.
 - Privacy settings let visitors switch off visits, activity, source details, and return visits separately.
 
 ### Fixed
-- Turning monitoring or return visits off on one neon1 site also removes the return-visit ID saved on the others.
+- Turning monitoring or return visits off removes the saved return-visit ID and its date.
+- The not-found page monitors only when the rest of the site does.
 
 ## v0.90.1
 

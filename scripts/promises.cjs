@@ -188,8 +188,8 @@ const checks = {
     const old = { "neon1.visitor": "old-return-id", "neon1.visitor.at": String(Date.now()), "1neon.email": "synthetic@example.test" };
     const migrated = { ...old, "neon1.privacy.return-migrated.v1": "1" };
     const cases = [
-      ["monitoring off on another host", migrated, { privacyCookie: "c=off" }, { visitor: false, email: true }],
-      ["returns off on another host", migrated, { privacyCookie: "c=on&k=return" }, { visitor: false, email: true }],
+      ["monitoring off from the choice cookie", migrated, { privacyCookie: "c=off" }, { visitor: false, email: true }],
+      ["returns off from the choice cookie", migrated, { privacyCookie: "c=on&k=return" }, { visitor: false, email: true }],
       ["dated sessions off", migrated, { cookie: "s.1700000000000" }, { visitor: true, email: false }],
       ["dated sessions and preferences off", old, { cookie: "sp.1700000000000" }, { visitor: false, email: false }],
       ["newer on beats a stale off", { ...old, "neon1.privacy.keep": "sp.100" }, { cookie: "on.200" }, { visitor: true, email: true }],
@@ -216,6 +216,23 @@ const checks = {
     await page.waitForTimeout(1500);
     expect(!requests.some((at) => at.startsWith("/amplify/")), "a page without the tag called the collector");
     expect(!(await page.evaluate(() => localStorage.getItem("neon1.visitor"))), "a page without the tag saved a visitor ID");
+    expect(!errors.length, `script error: ${errors.join("; ")}`);
+    await context.close();
+  },
+  "not-found-follows-the-site-switch": async (browser) => {
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const home = fs.readFileSync(path.join(SITE, "index.html"), "utf8").replace(/<meta name="neon1-amplify"[^>]*>/, "");
+    await context.route(origin + "/", (route) => route.fulfill({ contentType: "text/html", body: home }));
+    const page = await context.newPage();
+    const errors = [];
+    const requests = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    context.on("request", (request) => requests.push(new URL(request.url()).pathname));
+    await page.goto(origin + "/__off-404-check", { waitUntil: "load" });
+    await page.waitForTimeout(1500);
+    expect(requests.includes("/"), "the not-found page never checked the home page");
+    expect(!requests.some((at) => at.startsWith("/amplify/") || at === "/js/amplify-consent.js"), "the not-found page monitored with the switch off");
     expect(!errors.length, `script error: ${errors.join("; ")}`);
     await context.close();
   },
