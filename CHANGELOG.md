@@ -2,7 +2,7 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0.
 
-## Unreleased
+## v0.91.0
 
 ### Added
 - Privacy settings let visitors switch off visits, activity, source details, and return visits separately.
