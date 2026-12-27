@@ -562,7 +562,7 @@ export function createScene({ onLost, onSound = () => {} }) {
         o.geometry.dispose(); part.geometry.dispose(); part.geometry = g;
         for (const t of maps) { t.channel = 1; t.flipY = false; bakedTextures.push(t); }
         if (o.name === "window-wood" || o.name === "window-sash") part.material.color.set("#DDDED6");   // white paint is never the whole of white
-        lit(part.material, 1, new T.Vector2(0.8 * scales[o.name].sky / FULL.sky, 3.4 * scales[o.name].sun / FULL.sun), maps, 1.1);   // by the window the sun draws the shapes, over a softer sky
+        lit(part.material, 1, new T.Vector2(1.0 * scales[o.name].sky / FULL.sky, 5.5 * scales[o.name].sun / FULL.sun), maps, 1.25);   // by the window the sun draws the shapes, over a softer sky
         renderer.shadowMap.needsUpdate = true;
       }));
     }).catch((e) => console.info("[white rabbit] window light skipped", e));

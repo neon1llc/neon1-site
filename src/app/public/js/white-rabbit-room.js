@@ -564,8 +564,8 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   // Brass: the keeper on top of the upper sash's bottom rail (fixed); the lock on top of the meeting rail
   // and two lifts on the bottom rail's face move with the lower sash
   add(merged([box(0.016, 0.01, 0.026, [outerX + 0.004, meet + 0.005, win.z + 0.032])], shiny(1, { color: BRASS, metalness: 0.7, roughness: 0.3 })));
-  moving.brass.push(box(0.024, 0.01, 0.05, [innerX, meet + 0.005, win.z - 0.006]), box(0.008, 0.006, 0.02, [innerX - 0.012, meet + 0.012, win.z + 0.022]),
-    box(0.014, 0.02, 0.012, [innerX + deep / 2 + 0.007, y0 + 0.07, win.z - 0.3]), box(0.014, 0.02, 0.012, [innerX + deep / 2 + 0.007, y0 + 0.07, win.z + 0.3]));
+  moving.brass.push(box(0.026, 0.004, 0.05, [innerX, meet + 0.002, win.z - 0.006]), place(new T.CylinderGeometry(0.008, 0.01, 0.01, 14), { p: [innerX, meet + 0.009, win.z - 0.006] }), box(0.007, 0.004, 0.032, [innerX - 0.002, meet + 0.015, win.z + 0.008]),
+    ...[-0.3, 0.3].flatMap((dz) => [box(0.005, 0.006, 0.07, [innerX + deep / 2 + 0.012, y0 + 0.072, win.z + dz]), box(0.012, 0.009, 0.007, [innerX + deep / 2 + 0.005, y0 + 0.072, win.z + dz - 0.029]), box(0.012, 0.009, 0.007, [innerX + deep / 2 + 0.005, y0 + 0.072, win.z + dz + 0.029])]));
   // The lower sash as one group that slides; it isn't baked, and casts and takes the live shadows
   const lower = new T.Group();
   for (const [parts, mat] of [[moving.frame, shiny(0.35, { color: WINDOW_TRIM, roughness: 0.5 })], [moving.pane, clear()], [moving.brass, shiny(1, { color: BRASS, metalness: 0.7, roughness: 0.3 })]]) {

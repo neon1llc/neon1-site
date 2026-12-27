@@ -154,11 +154,11 @@ export function createFoliage({ rnd, uniforms, shaderMat, shadow, far, touch }) 
     const look = { cell: rnd() < 0.5 ? SERRATED : OVAL, leaf: hue, autumn: true }, thin = touch ? 0.75 : 1;
     limb(x, y, z, tx, fork, tz, h * 0.032, h * 0.022);
     limb(x, y, z, x, y + h * 0.05, z, h * 0.048, h * 0.03);   // the flare at the foot
-    look.crown = [tx, y + h * 0.63, tz, w * 0.52, h * 0.34]; look.loose = 1.45;
+    look.crown = [tx, y + h * 0.63, tz, w * 0.52, h * 0.34]; look.loose = 1.15;
     const limbs = distant ? 5 : 6 + Math.floor(rnd() * 3), turn = rnd() * 6.283;
     for (let i = 0; i <= limbs; i++) {
       // The last one is the leader, carrying on upward; the others spread, each at its own height and reach
-      const lead = i === limbs, a = turn + (i / limbs) * 6.283 + j(0.7), r = lead ? w * 0.08 : w * (0.2 + rnd() * 0.24);
+      const lead = i === limbs, a = turn + (i / limbs) * 6.283 + j(0.7), r = lead ? w * 0.08 : w * (0.18 + rnd() * 0.19);
       const ex = tx + Math.cos(a) * r, ez = tz + Math.sin(a) * r, ey = y + h * (lead ? 0.86 : 0.42 + rnd() * 0.38);
       const mx = (tx + ex) / 2 + j(w * 0.1), my = (fork + ey) / 2 + h * 0.06, mz = (tz + ez) / 2 + j(w * 0.1);
       limb(tx, fork - h * 0.02, tz, mx, my, mz, h * 0.019, h * 0.011); limb(mx, my, mz, ex, ey, ez, h * 0.011, h * 0.004);
