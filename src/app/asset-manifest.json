@@ -542,43 +542,43 @@
       "sha256": "b209bc42c48f93cdbcbd23954d1d9966cd76c28795450e4ed4208b41ad96b17c",
       "asset": "leaf-sprigs"
     },
-    "media/white-rabbit/lm-window/scales.json": {
+    "media/white-rabbit/lm-window-2/scales.json": {
       "sha256": "3c8ffef431fd5ae2ef4eb85832fce2140b4beb7e250f7871b24cc315e846b8d4",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window/window-sash-sky-open.webp": {
+    "media/white-rabbit/lm-window-2/window-sash-sky-open.webp": {
       "sha256": "2730fd4d4c883884e0ca35e2731d0907e02b28d8d1924a11837e037d39c9e8ac",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window/window-sash-sky.webp": {
+    "media/white-rabbit/lm-window-2/window-sash-sky.webp": {
       "sha256": "8c25e182fd307838abebe7d5c33534a146676f6bfd706bafde4648700ee5120e",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window/window-sash-sun-open.webp": {
+    "media/white-rabbit/lm-window-2/window-sash-sun-open.webp": {
       "sha256": "bf979c57cf1e15958da2806e47b16641adcc4c4ce1a0e779d642f75a2810ca0e",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window/window-sash-sun.webp": {
+    "media/white-rabbit/lm-window-2/window-sash-sun.webp": {
       "sha256": "96543a5329bdf6ff47b893622eab24182744e5b05d185232ce350a6c7ab5078d",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window/window-wood-sky-open.webp": {
+    "media/white-rabbit/lm-window-2/window-wood-sky-open.webp": {
       "sha256": "d1a9ee3954ad5c95c6a29011e82465bdf073ba910d81f90030415853eb59bc10",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window/window-wood-sky.webp": {
+    "media/white-rabbit/lm-window-2/window-wood-sky.webp": {
       "sha256": "31e1fe9df1521d28ce1004e8883df83a388d64f9a22b46b5966a5ef400c2807e",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window/window-wood-sun-open.webp": {
+    "media/white-rabbit/lm-window-2/window-wood-sun-open.webp": {
       "sha256": "d6182897cff853beace4783c7b2e99e7f60604ad75beb8286a49e2383ab8d487",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window/window-wood-sun.webp": {
+    "media/white-rabbit/lm-window-2/window-wood-sun.webp": {
       "sha256": "21059028cc4c307dfc90a493b093a35f3cace61f751f5b03be087cc24f0e5808",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window/window.glb": {
+    "media/white-rabbit/lm-window-2/window.glb": {
       "sha256": "34041bb472c1efba5b44aee865f383a721fbb83a19630ca25da190d36c4f7338",
       "asset": "room-bake"
     },
