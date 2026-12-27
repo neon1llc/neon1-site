@@ -494,7 +494,7 @@ export function createScene({ onLost, onSound = () => {} }) {
   // through it, so the sun still comes and goes with the clouds. The live lights keep lighting everything
   // that isn't baked (the chairs, the car)
   const uSky = { value: new T.Color() }, uSun = { value: new T.Color() }, uCool = { value: new T.Vector3(1, 1, 1) };
-  function lit(material, share, range, [sky, sunlit]) {
+  function lit(material, share, range, [sky, sunlit], cap = 0) {
     material.lightMap = sky; material.lightMapIntensity = 0;  // gives the shader the second UV map
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, { uShare: { value: share }, uRange: { value: range }, uSky, uSun, uCool, uSunMap: { value: sunlit }, uToSun: { value: LIGHT } });
@@ -505,11 +505,11 @@ export function createScene({ onLost, onSound = () => {} }) {
         float grain_ = 1.0 + 0.7 * dot(normal - nonPerturbedNormal, normalize((viewMatrix * vec4(uToSun, 0.0)).xyz));
         vec3 light_ = (skyAt * skyAt * uRange.x * uSky + sunAt_ * sunAt_ * uRange.y * uSun) * uShare * clamp(grain_, 0.5, 1.5) * uCool;
         // right beside the window the light runs far past the rest of the room: rolled off, so it never burns out
-        light_ = min(light_, vec3(1.9)) + 0.3 * (1.0 - exp(-max(light_ - 1.9, 0.0)));
+        ${cap ? `light_ = ${cap.toFixed(2)} * (1.0 - exp(-light_ / ${cap.toFixed(2)}));   // a soft shoulder: shade stays open, the sill never burns out` : "light_ = min(light_, vec3(1.9)) + 0.3 * (1.0 - exp(-max(light_ - 1.9, 0.0)));"}
         reflectedLight.directDiffuse = vec3(0.0);
         reflectedLight.indirectDiffuse = diffuseColor.rgb * ${metal} * light_;`);
     };
-    material.customProgramCacheKey = () => `baked-${material.type}`;
+    material.customProgramCacheKey = () => `baked-${material.type}-${cap}`;
     material.needsUpdate = true;
     return material;
   }
@@ -557,7 +557,7 @@ export function createScene({ onLost, onSound = () => {} }) {
       glb.scene.traverse((o) => { if (o.isMesh) { const g = unpacked(o.geometry).applyMatrix4(o.matrixWorld); o.geometry.dispose(); wood.geometry.dispose(); wood.geometry = g; } });
       for (const t of maps) { t.channel = 1; t.flipY = false; bakedTextures.push(t); }
       wood.material.color.set("#DDDED6");   // white paint is never the whole of white
-      lit(wood.material, 0.42, new T.Vector2(scales["window-0"].sky / FULL.sky, scales["window-0"].sun / FULL.sun), maps);
+      lit(wood.material, 1.15, new T.Vector2(scales["window-0"].sky / FULL.sky, scales["window-0"].sun / FULL.sun), maps, 1.18);
       renderer.shadowMap.needsUpdate = true;
     }).catch((e) => console.info("[white rabbit] window light skipped", e));
     scene.traverse((o) => { if (o.userData.standIn) o.visible = false; });
