@@ -280,8 +280,11 @@ const GROUND_FRAG = /* glsl */`
     if (x > uBed.x && x < uBed.y && z > uBed.z && z < uBed.w) col = mix(col, vec3(0.24, 0.17, 0.1), 0.35 * noise(vW.xz * 3.0));
     // The turf's own relief only on grass, not on paving
     float turf = (x > ${STRIP.sidewalk1[0].toFixed(1)} || (x < ${STRIP.sidewalk2[1].toFixed(1)} && e > 4.2)) ? 1.0 - paved : 0.0;
-    // The ground's slopes are the turf's own only: broad rolls under so low a sun read as shadows of nothing
-    vec3 n = normalize(vec3(tn.x * 0.9 * turf, 1.0, -tn.y * 0.9 * turf));
+    // Gentle rolls in the yard's lawn, catching the sun. Not past the fence: seen that far off and that low, under
+    // so low a sun, they read as shadows of nothing
+    vec2 eps = vec2(0.6, 0.0);
+    vec2 roll = vec2(noise(vW.xz * 0.23 + eps) - noise(vW.xz * 0.23 - eps), noise(vW.xz * 0.23 + eps.yx) - noise(vW.xz * 0.23 - eps.yx)) * step(${STRIP.fence.toFixed(1)}, x);
+    vec3 n = normalize(vec3((tn.x * 0.9 + roll.x * 3.0) * turf, 1.0, (-tn.y * 0.9 + roll.y * 3.0) * turf));
     // Grass seen low against the sun carries a soft pale sheen off its tips
     float low = pow(1.0 - abs(normalize(cameraPosition - vW).y), 3.0);
     col += vec3(0.1, 0.11, 0.035) * turf * low * uSun * step(col.r, col.g);
