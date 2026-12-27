@@ -548,17 +548,23 @@ export function createScene({ onLost, onSound = () => {} }) {
     }))).catch((e) => console.info("[white rabbit] baked light skipped", e));
     // The window's woodwork and sill take their own light, worked out with the leaf standing on them, so
     // corners, the sash's shade and the leaf's shadow all come from the one bake
-    const windowIn = Promise.all([new T.GLTFLoader().loadAsync("/media/white-rabbit/lm-window/window.glb"), fetch("/media/white-rabbit/lm-window/scales.json").then((r) => r.json()),
-      ...["sky", "sun"].map((part) => loader.loadAsync(`/media/white-rabbit/lm-window/window-0-${part}.webp`))]).then(([glb, scales, ...maps]) => {
-      let wood = null;
-      scene.traverse((o) => { if (o.userData.window) wood = o; });
-      if (disposed || !wood) return maps.forEach((t) => t.dispose());
+    const windowIn = Promise.all([new T.GLTFLoader().loadAsync("/media/white-rabbit/lm-window/window.glb"), fetch("/media/white-rabbit/lm-window/scales.json").then((r) => r.json())]).then(([glb, scales]) => {
+      const parts = new Map();
+      scene.traverse((o) => { if (o.userData.window) parts.set(`window-${o.userData.window}`, o); });
       glb.scene.updateMatrixWorld(true);
-      glb.scene.traverse((o) => { if (o.isMesh) { const g = unpacked(o.geometry).applyMatrix4(o.matrixWorld); o.geometry.dispose(); wood.geometry.dispose(); wood.geometry = g; } });
-      for (const t of maps) { t.channel = 1; t.flipY = false; bakedTextures.push(t); }
-      wood.material.color.set("#DDDED6");   // white paint is never the whole of white
-      lit(wood.material, 1.15, new T.Vector2(scales["window-0"].sky / FULL.sky, scales["window-0"].sun / FULL.sun), maps, 1.18);
-      renderer.shadowMap.needsUpdate = true;
+      const found = [];
+      glb.scene.traverse((o) => { if (o.isMesh && parts.has(o.name)) found.push([o, parts.get(o.name)]); });
+      return Promise.all(found.map(async ([o, part]) => {
+        const maps = await Promise.all(["sky", "sun"].map((k) => loader.loadAsync(`/media/white-rabbit/lm-window/${o.name}-${k}.webp`)));
+        if (disposed) return maps.forEach((t) => t.dispose());
+        const g = unpacked(o.geometry).applyMatrix4(o.matrixWorld);
+        // the sash is baked closed and slides: its geometry stays in its group's own space
+        o.geometry.dispose(); part.geometry.dispose(); part.geometry = g;
+        for (const t of maps) { t.channel = 1; t.flipY = false; bakedTextures.push(t); }
+        if (o.name === "window-wood" || o.name === "window-sash") part.material.color.set("#DDDED6");   // white paint is never the whole of white
+        lit(part.material, 1, new T.Vector2(0.8 * scales[o.name].sky / FULL.sky, 3.4 * scales[o.name].sun / FULL.sun), maps, 1.1);   // by the window the sun draws the shapes, over a softer sky
+        renderer.shadowMap.needsUpdate = true;
+      }));
     }).catch((e) => console.info("[white rabbit] window light skipped", e));
     scene.traverse((o) => { if (o.userData.standIn) o.visible = false; });
     renderer.shadowMap.needsUpdate = true;

@@ -541,7 +541,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
     const h = top - bottom, cy = (bottom + top) / 2, frame = into ? into.frame : sashes, glass = into ? into.pane : panes;
     // Each sash sits clear of the jamb liners and beads (a few millimeters), so no faces share a plane
     frame.push(soft(deep, topRail, win.w - 0.028, [x, top - topRail / 2, win.z]), soft(deep, bottomRail, win.w - 0.028, [x, bottom + bottomRail / 2, win.z]),
-      soft(deep, h, sw2, [x, cy, z0 + 0.014 + sw2 / 2]), soft(deep, h, sw2, [x, cy, z1 - 0.014 - sw2 / 2]));
+      soft(deep, h - topRail - bottomRail, sw2, [x, (bottom + bottomRail + top - topRail) / 2, z0 + 0.014 + sw2 / 2]), soft(deep, h - topRail - bottomRail, sw2, [x, (bottom + bottomRail + top - topRail) / 2, z1 - 0.014 - sw2 / 2]));
     const ph = h - topRail - bottomRail;
     glass.push(place(new T.PlaneGeometry(win.w - 0.028 - 2 * sw2, ph), { p: [x, bottom + bottomRail + ph / 2, win.z], r: [0, Math.PI / 2, 0] }));
   };
@@ -558,7 +558,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   // A lift lip along the lower sash's bottom rail, on its room face
   moving.frame.push(soft(0.012, 0.01, win.w * 0.5, [innerX + deep / 2 + 0.006, y0 + 0.028 + 0.05, win.z]));
   const woodwork = unbaked(add(merged([...trim, ...sashes], shiny(0.35, { color: WINDOW_TRIM, roughness: 0.5 }))));
-  woodwork.userData.window = true;
+  woodwork.userData.window = "wood";
   const clear = () => standard({ color: "#F4F8FA", roughness: 0.02, transparent: true, opacity: 0.035, depthWrite: false });
   add(merged(panes, clear()));
   // Brass: the keeper on top of the upper sash's bottom rail (fixed); the lock on top of the meeting rail
@@ -572,6 +572,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
     const m = merged(parts, mat);
     m.castShadow = m.receiveShadow = !mat.transparent;
     m.userData.room = true;
+    if (parts === moving.frame) m.userData.window = "sash";
     lower.add(m);
   }
   scene.add(lower);
@@ -614,8 +615,10 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   }
   add(merged(panels, standard({ color: WALL, map: scuffed(), normalMap: photo("plaster-normal", [1, 1]), normalScale: new T.Vector2(0.3, 0.3), roughness: 0.75 })));
   const brush = photo("plaster-normal", [6, 6]);
-  unbaked(add(merged(dark, standard({ color: "#023A03", roughness: 0.42, normalMap: brush, normalScale: new T.Vector2(0.15, 0.15) }))));
-  unbaked(add(merged(light, standard({ color: "#24562F", roughness: 0.42, normalMap: brush, normalScale: new T.Vector2(0.15, 0.15) }))));
+  const darkTrim = unbaked(add(merged(dark, standard({ color: "#023A03", roughness: 0.42, normalMap: brush, normalScale: new T.Vector2(0.15, 0.15) }))));
+  darkTrim.userData.window = "dark";
+  const lightTrim = unbaked(add(merged(light, standard({ color: "#24562F", roughness: 0.42, normalMap: brush, normalScale: new T.Vector2(0.15, 0.15) }))));
+  lightTrim.userData.window = "light";
 
   // ---- The rug, and soft shadows where things meet ----
   // The rug: a thin backing, the roots of the pile, darker, easing down to the floor at its edges; the

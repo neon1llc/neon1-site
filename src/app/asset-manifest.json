@@ -543,19 +543,43 @@
       "asset": "leaf-sprigs"
     },
     "media/white-rabbit/lm-window/scales.json": {
-      "sha256": "72c532a9c5607ebd3218cb7243671c00b6e2e78eec88a791b5a0a1a0cd394c57",
+      "sha256": "58df2e1627ea2dd6a78551aa7b0e986da7dc0d72eacc2a0a34dc323fd97ac282",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window/window-0-sky.webp": {
-      "sha256": "373610e6d2d65513370f7c15b919f3fe3357815ab72de0bdafde4f0cd948261f",
+    "media/white-rabbit/lm-window/window-dark-sky.webp": {
+      "sha256": "9d3895781ca0ceb00e5a955fc2e780ada049ab849484a4b9d5fd83369e1558f0",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm-window/window-0-sun.webp": {
-      "sha256": "5c079148f1aeedc875be82a5ed11d4ac1e1e8f8c621e50c0869b14de832aee12",
+    "media/white-rabbit/lm-window/window-dark-sun.webp": {
+      "sha256": "57dfe0e5847c2c40f03131a0646c84cf9b5ade5a8c1630bb36fe5d8c363c0c50",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window/window-light-sky.webp": {
+      "sha256": "83a14d7b4733d601ae65c18a238ffb92d19e69cc0ddff5b211be6f96522b6255",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window/window-light-sun.webp": {
+      "sha256": "d618e44651b5795f74f95633998efcdff7b9d4f584ca8919fa3ba23aeb98c1b3",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window/window-sash-sky.webp": {
+      "sha256": "8c25e182fd307838abebe7d5c33534a146676f6bfd706bafde4648700ee5120e",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window/window-sash-sun.webp": {
+      "sha256": "96543a5329bdf6ff47b893622eab24182744e5b05d185232ce350a6c7ab5078d",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window/window-wood-sky.webp": {
+      "sha256": "31e1fe9df1521d28ce1004e8883df83a388d64f9a22b46b5966a5ef400c2807e",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window/window-wood-sun.webp": {
+      "sha256": "21059028cc4c307dfc90a493b093a35f3cace61f751f5b03be087cc24f0e5808",
       "asset": "room-bake"
     },
     "media/white-rabbit/lm-window/window.glb": {
-      "sha256": "25486923d27fe3d58aeeb331833e51382a72452b3e6d9ae4de50ffd55238a290",
+      "sha256": "d8a2131fa96db7e5bbf64698e25f9641575d9ee1d6dcc551af711c6e93e6db26",
       "asset": "room-bake"
     },
     "media/white-rabbit/lm/room-0.webp": {

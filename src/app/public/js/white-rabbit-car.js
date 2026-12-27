@@ -77,6 +77,7 @@ export function unpacked(geo) {
 /** Builds the car at `at` ({ p, turn, scale, detail }) on the sill; env gives the paint its reflections */
 export function createCar({ scene, env, at, onSound = () => {} }) {
   const car = new T.Group(), shell = new T.Group();
+  car.userData.occluder = true;
   car.position.set(...at.p); car.rotation.y = at.turn; car.scale.setScalar(at.scale || 1);
   car.add(shell); scene.add(car);
   // Casts and takes shadows
