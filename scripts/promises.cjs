@@ -28,7 +28,7 @@ const server = http.createServer((req, res) => {
   let body = missing ? Buffer.from(NOT_FOUND) : writable ? Buffer.from(WRITABLE) : fs.readFileSync(served);
   // The check names the collector itself, whether or not this build does
   if (served && path.extname(served) === ".html") body = String(body).replace(/<meta name="neon1-amplify"[^>]*>/, "").replace("<head>", '<head><meta name="neon1-amplify" content="/amplify/v1">');
-  res.setHeader("Content-Type", TYPES[served ? path.extname(served) : ".html"]);
+  res.setHeader("Content-Type", TYPES[served ? path.extname(served) : ".html"] || "application/octet-stream");
   res.setHeader("Content-Security-Policy", CSP);
   res.end(body);
 });
@@ -185,7 +185,9 @@ const checks = {
         waitMs: 100,
         context: { viewport: { width, height }, ...(mobile && { isMobile: true, hasTouch: true }) },
       });
-      await result.page.locator(".amplify-banner [data-x]").click();
+      const banner = result.page.locator(".amplify-banner");
+      await banner.locator("[data-x]").click();
+      await banner.waitFor({ state: "hidden" });
       for (const [style, look, theme] of combinations) {
         await result.page.evaluate(([nextStyle, nextLook, nextTheme]) => {
           const root = document.documentElement;
