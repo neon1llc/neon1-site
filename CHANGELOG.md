@@ -4,6 +4,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Device connection steps no longer expose a verified address in recordings, preserve visit identifiers after failed verification, and reset sessions across tabs when a connection changes.
+- A failed connection-status request remains visible and can be retried.
+
 - Privacy panel: what is always on shows the same switch as the rest, with a lock in its knob; hovering, focusing, or pressing it says why, apart from the (i).
 - "sessions" and "preferences" in the privacy panel can be switched off. Without sessions, a 1NEON sign-in ends with the browser; without preferences, display settings last only as long as the tab. Returns works on its own switch; the Privacy Policy, cookie notice, and monitoring page change with it.
 
