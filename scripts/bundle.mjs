@@ -196,7 +196,7 @@ function minify() {
   }
 }
 
-// The desktop interface is 1.5 times the written sizes (scripts/desktop-scale.mjs, a copy of the one in @neon1llc/tokens)
+// The desktop interface is 1.25 times the written sizes (scripts/desktop-scale.mjs, a copy of the one in @neon1llc/tokens)
 function scaleSheets(dir, top = true) {
   for (const name of readdirSync(dir)) {
     if (name === "vendor" || (top && SKIP.has(name))) continue;

@@ -219,14 +219,14 @@ for (const [label, viewport, wide] of [["wide", { width: 1440, height: 900 }, tr
         const ways = R(q(".ways")), fit = R(q(".fit")), lead = R(q("#contact .lead")), h2 = R(q("#contact-h")), steps = R(q("#contact .steps"));
         const rows = [...q(".ways").children].filter((e) => e.offsetParent).map((e) => R(e).height);
         const link = q("a.way.ext"), edge = R(link).right + parseFloat(getComputedStyle(link, "::after").marginRight);
-        return { ways, fit, left: [h2.left, lead.left, ways.left], rows, labels: [...document.querySelectorAll(".fit dt")].map((d) => R(d).width), edge, facts: [...document.querySelectorAll(".fit .fact")].map((f) => R(f).height), sep: !!q(".fit .sep"), lead, steps };
+        return { ways, fit, left: [h2.left, lead.left, ways.left], rows, labels: [...document.querySelectorAll(".fit dt")].map((d) => R(d).width), u: +getComputedStyle(document.documentElement).getPropertyValue("--u") || 1, edge, facts: [...document.querySelectorAll(".fit .fact")].map((f) => R(f).height), sep: !!q(".fit .sep"), lead, steps };
       });
       expect(m.left.every((x) => Math.abs(x - m.left[0]) < 0.5), "the heading, lead, and ways do not share a left edge", m.left);
       expect(m.rows.every((h) => h >= 56), "a way row is under 56px", m.rows);
-      expect(m.labels.every((w) => Math.abs(w - 96) < 0.5), "the label column is not 96px", m.labels);
+      expect(m.labels.every((w) => Math.abs(w - 96 * m.u) < 0.5), "the label column is not 96px at this size", m.labels);
       expect(!m.sep && m.facts.every((h) => h > 0), "the facts carry separator characters");
-      expect(Math.abs(m.lead.bottom + 24 - m.steps.top) < 1, "the lead is not --sp-5 above the steps", [m.lead.bottom, m.steps.top]);
-      expect(Math.abs(m.steps.bottom + 32 - m.ways.top) < 1, "the steps are not --sp-6 above the lists", [m.steps.bottom, m.ways.top]);
+      expect(Math.abs(m.lead.bottom + 24 * m.u - m.steps.top) < 1, "the lead is not --sp-5 above the steps", [m.lead.bottom, m.steps.top]);
+      expect(Math.abs(m.steps.bottom + 32 * m.u - m.ways.top) < 1, "the steps are not --sp-6 above the lists", [m.steps.bottom, m.ways.top]);
       if (wide) expect(Math.abs(m.ways.top - m.fit.top) < 0.5 && Math.abs(m.ways.width - m.fit.width) < 0.5, "the columns do not start on one line at equal width", [m.ways, m.fit]);
       else expect(m.fit.top >= m.ways.bottom, "the facts are not below the ways", [m.ways, m.fit]);
     } finally { await context.close(); }
@@ -796,11 +796,11 @@ check("browser", "1NEON screens: the row and its controls fit between the bar an
       await page.waitForTimeout(500);
       const m = await page.evaluate(() => {
         const R = (s) => document.querySelector(s).getBoundingClientRect();
-        return { block: R(".shots-nav").bottom - R(".shots .shots-dots").top, room: innerHeight - R(".n1-bar").bottom, dots: R(".shots .shots-dots").bottom, row: R(".shots-track").top, arrows: R(".shots-nav").top, shot: R(".shot.is-current").bottom,
+        return { u: +getComputedStyle(document.documentElement).getPropertyValue("--u") || 1, block: R(".shots-nav").bottom - R(".shots .shots-dots").top, room: innerHeight - R(".n1-bar").bottom, dots: R(".shots .shots-dots").bottom, row: R(".shots-track").top, arrows: R(".shots-nav").top, shot: R(".shot.is-current").bottom,
           gaps: [...document.querySelectorAll(".shots-nav > button")].map((b) => b.getBoundingClientRect()).map((b, i, all) => (i ? b.left - all[i - 1].right : null)).slice(1),
           off: (R(".shots-nav > :first-child").left + R(".shots-nav > :last-child").right) / 2 - (R(".shots .shots-dots").left + R(".shots .shots-dots").right) / 2 };
       });
-      expect(m.gaps.length === 2 && m.gaps.every((g) => Math.abs(g - 8) <= 0.5) && Math.abs(m.off) <= 0.5, `the arrows are not centered under the dots with 8px between them at ${width}x${height}`, m);
+      expect(m.gaps.length === 2 && m.gaps.every((g) => Math.abs(g - 8 * m.u) <= 0.5) && Math.abs(m.off) <= 0.5, `the arrows are not centered under the dots with 8px between them at ${width}x${height}`, m);
       expect(m.block <= m.room, `the row is taller than the room under the bar at ${width}x${height}`, m);
       expect(m.dots <= m.row + 1 && m.arrows >= m.shot - 1, `the dots are not above the row with the arrows below it at ${width}x${height}`, m);
     } finally { await context.close(); }
@@ -1337,6 +1337,8 @@ check("browser", "home: no letter of the strip touches its top or bottom edge, f
     try {
       await page.waitForLoadState("load");
       await page.evaluate(() => document.fonts.ready);
+      // the drawn dots behind the pitch are not letters
+      await page.evaluate(() => document.querySelectorAll("canvas").forEach((c) => { c.style.visibility = "hidden"; }));
       await page.waitForTimeout(1200);
       const seen = [];
       for (let k = 0; k < 8; k++) {
