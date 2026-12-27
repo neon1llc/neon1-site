@@ -133,10 +133,12 @@ function initialize() {
   function showNotice() {
     // #notice brings the bar back after it has been closed
     if (location.hash !== "#notice" && closedLately()) return;
+    // A saved off stands: the bar then only closes, and the settings panel is where it's turned back on
+    const off = read(localStorage, choiceKey) === "off";
     notice.innerHTML =
-      '<p>' + why + (askFirst ? ' It stays off unless you allow it.' : '') +
+      '<p>' + why + (off ? ' It\'s off in this browser.' : askFirst ? ' It stays off unless you allow it.' : '') +
       ' <a href="/knowledge/policies/privacy/">Privacy Policy</a></p>' +
-      (askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : mayRecord() ? '' : '<button type="button" class="btn" data-allow>OK</button>') +
+      (off ? '' : askFirst ? '<button type="button" class="btn" data-allow>Allow</button>' : mayRecord() ? '' : '<button type="button" class="btn" data-allow>OK</button>') +
       '<button type="button" class="amplify-x" data-x aria-label="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     notice.hidden = false;
     document.body.append(notice);
@@ -250,6 +252,7 @@ function initialize() {
   }
   // The notice's button: a yes to everything left checked, recordings included
   function agree() {
+    if (read(localStorage, choiceKey) === "off") return;   // turned off since the bar was drawn
     write(localStorage, okKey, "1");
     stop();
     choose("on");

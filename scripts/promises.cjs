@@ -230,6 +230,27 @@ const checks = {
     expect(choices.join("|") === "pages|", `the choices sent were ${JSON.stringify(choices)}`);
     await result.context.close();
   },
+  "an-earlier-off-survives-every-notice-button": async (browser) => {
+    // What the site saved before this one when monitoring was turned off: the choice, with no list of parts
+    const saved = [["saved in the browser", { "neon1.privacy": "off" }, {}], ["saved in the choice cookie", {}, { privacyCookie: "c=off" }]];
+    const places = [["California or unknown state", { askFirst: false, askRecord: true }], ["ask first", { askFirst: true, askRecord: true }], ["elsewhere", { askFirst: false, askRecord: false }]];
+    for (const [how, stored, options] of saved) for (const [where, policy] of places) {
+      const name = `${how}, ${where}`;
+      const result = await visit(browser, policy, stored, "/", { ...options, waitMs: 100 });
+      const banner = result.page.locator(".amplify-banner");
+      const buttons = banner.locator("button");
+      expect(await buttons.count() === 1 && await banner.locator("[data-x]").count() === 1, `${name}: the notice offered more than closing`);
+      for (const button of await buttons.all()) await button.click();
+      await banner.waitFor({ state: "hidden" });
+      await result.page.reload({ waitUntil: "load" });
+      await result.page.waitForTimeout(1500);
+      await flush(result.page);
+      const left = await result.page.evaluate(() => ({ choice: localStorage.getItem("neon1.privacy"), ok: localStorage.getItem("neon1.privacy.ok"), visitor: localStorage.getItem("neon1.visitor"), visit: sessionStorage.getItem("neon1.visit") }));
+      expect(left.choice === "off" && !left.ok && !left.visitor && !left.visit, `${name}: stored ${JSON.stringify(left)}`);
+      expect(result.sent.every((item) => item.path === "choice" && item.body.choice === "off"), `${name}: sent ${JSON.stringify(result.sent.map((item) => [item.path, item.body.choice]))}`);
+      await result.context.close();
+    }
+  },
   "not-found-follows-the-site-switch": async (browser) => {
     const origin = `http://127.0.0.1:${server.address().port}`;
     const context = await browser.newContext({ reducedMotion: "reduce" });
