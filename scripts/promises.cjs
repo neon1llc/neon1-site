@@ -223,7 +223,7 @@ const checks = {
         expect(parts.join(",") === "pages,recording,details,return", `unexpected optional switches: ${parts.join(",")}`);
         expect(await panel.locator('[data-part="pages"]').getAttribute("role") === "switch", "visits switch lost its role");
         expect(await panel.locator('[data-part="return"]').isEnabled(), "returns switch was unexpectedly locked");
-        const alwaysOn = panel.locator("fieldset").first.locator('input[role="switch"]');
+        const alwaysOn = panel.locator("fieldset").first().locator('input[role="switch"]');
         expect(await alwaysOn.count() === 2 && await alwaysOn.evaluateAll((nodes) => nodes.every((node) => node.checked && node.disabled)), "security and privacy were not shown on and locked");
         expect(!/sessions|preferences|verify device/i.test(await panel.textContent()), "removed choices or device verification remain in the panel");
         expect(await panel.locator('a[href*="verify-device"]').count() === 0, "a device verification link remains in the panel");
@@ -354,7 +354,7 @@ const checks = {
     expect(!leaks.length, `search text appeared in request referrers for ${leaks.join(", ")}`);
   },
   "visits-are-counted-right": async (browser) => {
-    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, "/knowledge/policies/privacy/");
     const events = () => sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events);
     const banner = page.locator(".amplify-banner");
     await banner.locator("[data-x]").click();
