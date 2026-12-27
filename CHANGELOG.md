@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Privacy panel: what is always on shows the same switch as the rest, with a lock in its knob; pressing it says why.
 - "sessions" and "preferences" in the privacy panel can be switched off. Without sessions, a 1NEON sign-in ends with the browser; without preferences, display settings last only as long as the tab. With both off, returns is off too.
 
 - Neo's privacy link opens the whole Privacy Policy, and "what is" searches open product and help pages before policies.

@@ -161,8 +161,8 @@ function initialize() {
   // What each thing is, said when its (i) is pressed. It must match the Privacy Policy
   // Each says what it is, then how long it's kept
   const ABOUT = {
-    logs: ["The usual logs that keep the site safe. A passed human check is remembered for 90 days, and a browser you've signed in to 1NEON on for 180, to warn you of new ones. Always on.", "Kept 90 days, or up to a year after an attack"],
-    privacy: ["Remembers what you pick here, so anything you turn off stays off. Always on.", "Kept until you clear it"],
+    logs: ["The usual logs that keep the site safe. A passed human check is remembered for 90 days, and a browser you've signed in to 1NEON on for 180, to warn you of new ones. Always on, because it keeps the site safe.", "Kept 90 days, or up to a year after an attack"],
+    privacy: ["Remembers what you pick here, so anything you turn off stays off. Always on, or your choices would be lost.", "Kept until you clear it"],
     signin: ["Keeps you signed in to 1NEON.", "Kept up to 30 days"],
     saved: ["Remembers your display preferences, like theme and size.", "Kept until you clear them"],
     pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, and that you copied or pasted (not the words), so we can see what's useful and what's gathering dust.", "Kept 90 days"],
@@ -172,11 +172,12 @@ function initialize() {
     device: ["For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.", "Kept 400 days, or until you turn it off"],
   };
 
-  const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="currentColor"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>';
+  const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="currentColor"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   // The (i) is the shared one; shared.wireInfo() makes it work when the panel first opens
   const info = (id, name) => '<button type="button" class="n1-i" aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '"></button>';
   const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id][0] + '<span class="n1-life">' + ABOUT[id][1] + '</span></p>';
-  const locked = (id, name) => '<li class="ap-item"><div class="ap-line"><span class="ap-name">' + name + '</span>' + info(id, name) + note(id) + '<span class="ap-on" role="img" aria-label="always on">' + LOCK + '</span></div></li>';
+  // Looks like the other switches, on, with a lock in its knob. It never moves; pressing it says why
+  const locked = (id, name) => '<li class="ap-item"><div class="ap-line"><span class="ap-name">' + name + '</span>' + info(id, name) + note(id) + '<button type="button" class="ap-locked" role="switch" aria-checked="true" aria-disabled="true" aria-label="' + name + ', always on" aria-describedby="ap-about-' + id + '" data-about="ap-about-' + id + '"><span class="ap-track" aria-hidden="true">' + LOCK + '</span></button></div></li>';
   const essential = ([code, part, id, name]) => '<li class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(id, name) + note(id) +
     '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-keep="' + part + '" data-code="' + code + '"><span class="n1-tr" aria-hidden="true"></span></label></div></li>';
   const choice = ([part, name]) => '<div class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) + note(part) +
@@ -321,6 +322,11 @@ function initialize() {
     }
     show();
   }
+  dialog.addEventListener("click", (event) => {
+    const about = event.target.closest(".ap-locked")?.dataset.about;
+    // After this click has finished, so the note's own "pressed outside" doesn't close it again
+    if (about) setTimeout(() => dialog.querySelector('.n1-i[aria-controls="' + about + '"]').click());
+  });
   dialog.addEventListener("change", (event) => {
     if (event.target.dataset.keep) return void switchKept(event.target);
     const { part } = event.target.dataset;
