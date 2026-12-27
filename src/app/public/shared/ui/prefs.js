@@ -12,7 +12,7 @@
 // light and dark theme), Radix Themes (appearance and scaling on one root), Linear preferences (one surface for all of it).
 
 import { THEMES, MODES, MOTIONS, EFFECTS, RULED, snapScale, snapContent } from "./look.js";
-import { reconcileKeeps } from "./privacy-state.js";
+import { encodeKeeps, reconcileKeeps, stampKeeps } from "./privacy-state.js";
 
 export const COOKIE = "n1_look";
 export const SHARED_KEY = "neon1.prefs";
@@ -30,18 +30,18 @@ const CODES = { sessions: "s", preferences: "p" };
 
 function kept(g) {
   let cookie = null, local = null;
-  try { cookie = /(?:^|;\s*)n1_keep=([a-z]*)/.exec(g.document.cookie || "")?.[1] ?? null; } catch { /* blocked */ }
+  try { cookie = /(?:^|;\s*)n1_keep=([^;]*)/.exec(g.document.cookie || "")?.[1] ?? null; } catch { /* blocked */ }
   try { local = g.localStorage.getItem(KEEP_KEY); } catch { /* blocked */ }
-  const value = reconcileKeeps(cookie, local);
+  const record = reconcileKeeps(cookie, local), value = encodeKeeps(record);
   if (cookie !== null || local !== null) {
     if (cookie !== value) try { g.document.cookie = `${KEEP_COOKIE}=${value}; Path=/; Max-Age=34560000; SameSite=Lax${parentDomain(g)}`; } catch { /* blocked */ }
     if (local !== value) try { g.localStorage.setItem(KEEP_KEY, value); } catch { /* blocked */ }
   }
-  return value;
+  return record.value;
 }
 
 /** Whether "sessions" or "preferences" is still on */
-export const keeps = (part, g = globalThis) => !kept(g).includes(CODES[part]) || kept(g) === "on";
+export const keeps = (part, g = globalThis) => { const value = kept(g); return value === "on" || !value.includes(CODES[part]); };
 
 /** Where display settings are kept: this browser, or with preferences off only this tab */
 export const displayStore = (g = globalThis) => (keeps("preferences", g) ? g.localStorage : g.sessionStorage);
@@ -50,10 +50,17 @@ const parentDomain = (g) => { const host = g.location?.hostname || ""; return ho
 
 /** Switch one of them. Preferences off moves the saved display settings into this tab and deletes them from the browser */
 export function setKeeps(part, on, g = globalThis) {
+  const prior = (() => {
+    let cookie = null, local = null;
+    try { cookie = /(?:^|;\s*)n1_keep=([^;]*)/.exec(g.document.cookie || "")?.[1] ?? null; } catch { /* blocked */ }
+    try { local = g.localStorage.getItem(KEEP_KEY); } catch { /* blocked */ }
+    return reconcileKeeps(cookie, local);
+  })();
   const sharedLook = (() => { try { const m = /(?:^|;\s*)n1_look=([^;]*)/.exec(g.document.cookie || ""); return m && parse(m[1]); } catch { return null; } })();
-  const off = Object.keys(CODES).filter((name) => (name === part ? !on : !keeps(name, g))).map((name) => CODES[name]).join("") || "on";
-  try { g.document.cookie = `${KEEP_COOKIE}=${off}; Path=/; Max-Age=34560000; SameSite=Lax${parentDomain(g)}`; } catch { /* blocked */ }
-  try { g.localStorage.setItem(KEEP_KEY, off); } catch { /* blocked: the cookie holds it */ }
+  const off = Object.keys(CODES).filter((name) => (name === part ? !on : prior.value !== "on" && prior.value.includes(CODES[name]))).map((name) => CODES[name]).join("") || "on";
+  const saved = encodeKeeps(stampKeeps(off, prior));
+  try { g.document.cookie = `${KEEP_COOKIE}=${saved}; Path=/; Max-Age=34560000; SameSite=Lax${parentDomain(g)}`; } catch { /* blocked */ }
+  try { g.localStorage.setItem(KEEP_KEY, saved); } catch { /* blocked: the cookie holds it */ }
   if (part !== "preferences") return;
   try {
     const [from, to] = on ? [g.sessionStorage, g.localStorage] : [g.localStorage, g.sessionStorage];

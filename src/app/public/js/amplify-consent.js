@@ -4,6 +4,8 @@
 // Typed text is never read: recordings mask every input and stop for the rest of the visit at the first keystroke, since
 // pages show typed words back (a search's "no match" line, its address), and events carry no field values.
 
+import { allowsReturns, encodeKeeps, migrateReturns, reconcileKeeps } from "/shared/ui/privacy-state.js";
+
 const meta = document.querySelector('meta[name="neon1-amplify"]');
 if (meta?.content === "/amplify/v1") initialize();
 
@@ -41,15 +43,15 @@ function initialize() {
   const skipped = () => new Set((read(localStorage, skipKey) || "").split(",").filter(Boolean));
   // The two essential switches (shared/ui/prefs.js writes them; this file only reads before it has loaded). "s" and "p"
   // are what is switched off
-  const keepCookie = () => document.cookie.match(/(?:^|; )n1_keep=([a-z]*)/)?.[1] ?? null;
+  const keepCookie = () => document.cookie.match(/(?:^|; )n1_keep=([^;]*)/)?.[1] ?? null;
   const keptOff = () => {
     const cookie = keepCookie(), local = read(localStorage, "neon1.privacy.keep");
-    const value = reconcileKeeps(cookie, local);
+    const value = encodeKeeps(reconcileKeeps(cookie, local));
     if (cookie !== null || local !== null) {
       if (cookie !== value) document.cookie = `n1_keep=${value}; Path=/; Max-Age=34560000; SameSite=Lax; Domain=neon1.tech; Secure`;
       if (local !== value) write(localStorage, "neon1.privacy.keep", value);
     }
-    return value;
+    return reconcileKeeps(cookie, local).value;
   };
   const keeping = (code) => keptOff() === "on" || !keptOff().includes(code);
   const has = (part) => part === "return" ? allowsReturns(read(localStorage, skipKey) || "") : !skipped().has(part);
@@ -97,10 +99,9 @@ function initialize() {
   if (kept.get("o") && kept.get("c") !== "off") write(localStorage, okKey, "1");
   const migrationKey = "neon1.privacy.return-migrated.v1";
   function migrateReturnChoice() {
-    if (read(localStorage, migrationKey) === "1" || /(?:^|; )neon1_privacy_return_migrated=1(?:;|$)/.test(document.cookie)) return false;
+    if (read(localStorage, migrationKey) === "1") return false;
     const result = migrateReturns({ skip: read(localStorage, skipKey) || "", keeps: keptOff() });
     write(localStorage, migrationKey, "1");
-    document.cookie = "neon1_privacy_return_migrated=1; Path=/; Max-Age=34560000; SameSite=Lax; Domain=neon1.tech; Secure";
     if (result.removeVisitor) {
       write(localStorage, skipKey, result.skip);
       write(localStorage, visitorKey, null); write(localStorage, visitedKey, null);
@@ -185,18 +186,18 @@ function initialize() {
   const ABOUT = {
     logs: ["The usual logs that keep the site safe. A passed human check is remembered for 90 days, and a browser you've signed in to 1NEON on for 180, to warn you of new ones. Always on.", "Kept 90 days, or up to a year after an attack"],
     privacy: ["Remembers what you pick here, so anything you turn off stays off. Always on.", "Kept until you clear it"],
-    signin: ["Keeps you signed in to 1NEON. When off, this browser is signed out and its saved sign-in address is removed.", "Kept up to 30 days when on"],
+    signin: ["Keeps you signed in to 1NEON. When off, sign-in ends when this browser closes, and its saved sign-in address is removed.", "Kept up to 30 days when on"],
     saved: ["Remembers display settings, including theme, mode, size, motion, layouts, and views. When off, settings last only for this tab.", "The shared preference cookie lasts up to 400 days. The local copy has no expiry."],
     pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, and that you copied or pasted (not the words), so we can see what's useful and what's gathering dust.", "Kept 90 days"],
     recording: ["Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can see what's confusing, improve it, and spot abuse. What you type isn't recorded.", "Kept 30 days"],
     details: ["Where you're visiting from: the site that sent you, your device and browser, and your IP address, which gives a rough area.", "Kept 90 days"],
-    return: ["A random ID in your browser, so we know a second visit isn't someone new. Turning sessions and preferences off also turns returns off and locks it.", "Kept 90 days after your last visit when on"],
+    return: ["A random ID in your browser, so we know a second visit isn't someone new.", "Kept 90 days after your last visit when on"],
     device: ["For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.", "Kept 400 days, or until you turn it off"],
   };
 
   const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="currentColor"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   // Why a locked switch can't be changed: its own note, apart from what the (i) says the thing does
-  const WHY = { logs: "Always on. The site isn't safe without it.", privacy: "Always on. Without it, your choices would be lost.", return: "Turn sessions or preferences on to enable return visits." };
+  const WHY = { logs: "Always on. The site isn't safe without it.", privacy: "Always on. Without it, your choices would be lost." };
   // The (i) is the shared one; shared.wireInfo() makes it work when the panel first opens
   const info = (id, name) => '<button type="button" class="n1-i" aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '"></button>';
   const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id][0] + '<span class="n1-life">' + ABOUT[id][1] + '</span></p>';
@@ -205,8 +206,7 @@ function initialize() {
   const essential = ([code, part, id, name]) => '<li class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(id, name) + note(id) +
     '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-keep="' + part + '" data-code="' + code + '"><span class="n1-tr" aria-hidden="true"></span></label></div></li>';
   const choice = ([part, name]) => '<div class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) + note(part) +
-    (part === "return" ? '<p class="n1-about" id="ap-why-return" hidden>' + WHY.return + '</p>' : '') +
-    '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"' + (part === "return" ? ' aria-describedby="ap-why-return"' : '') + '><span class="n1-tr" aria-hidden="true"></span></label></div></div>';
+    '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"><span class="n1-tr" aria-hidden="true"></span></label></div></div>';
   // The title line comes from the shared module when the panel first opens
   dialog.innerHTML =
     '<div class="n1-settings-body">' +
@@ -321,9 +321,6 @@ function initialize() {
     void showDevice();
     const on = wanted();
     for (const box of boxes) {
-      const locked = box.dataset.part === "return" && returnsLocked(keptOff());
-      box.disabled = locked;
-      if (box.dataset.part === "return") dialog.querySelector("#ap-why-return").hidden = !locked;
       box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord());
     }
     for (const box of keepBoxes) box.checked = keeping(box.dataset.code);

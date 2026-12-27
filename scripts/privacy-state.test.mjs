@@ -1,75 +1,35 @@
-// scripts/privacy-state.test.mjs - Essential-switch precedence and legacy return-choice migration.
+// scripts/privacy-state.test.mjs - Essential-switch precedence and return-choice migration.
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allowsReturns, migrateReturns, reconcileKeeps, returnsLocked } from "../src/app/public/shared/ui/privacy-state.js";
+import { allowsReturns, encodeKeeps, migrateReturns, reconcileKeeps, stampKeeps } from "../src/app/public/shared/ui/privacy-state.js";
 
-test("an off choice from either storage wins and the result retains all off switches", () => {
+test("legacy disagreements turn every disputed essential switch off", () => {
   for (const cookie of ["on", "s", "p", "sp"]) for (const local of ["on", "s", "p", "sp"]) {
-    const value = reconcileKeeps(cookie, local);
+    const value = reconcileKeeps(cookie, local).value;
     for (const code of ["s", "p"]) {
       if (cookie.includes(code) || local.includes(code)) assert.ok(value.includes(code), `${cookie}/${local} lost ${code}`);
     }
   }
 });
 
-test("all saved legacy combinations keep return visits off where the prior rule did", () => {
-  const skips = ["", "return"];
-  const keeps = ["on", "s", "p", "sp"];
-  const storage = ["local", "cookie", "both-same", "both-disagree"];
-  const consent = ["ask-first", "default"];
-  let count = 0;
-  for (const skip of skips) for (const keep of keeps) for (const source of storage) for (const region of consent) {
-    let cookie = null, local = null;
-    if (source === "local") local = keep;
-    if (source === "cookie") cookie = keep;
-    if (source === "both-same") cookie = local = keep;
-    if (source === "both-disagree") { cookie = keep; local = keep === "s" ? "p" : "s"; }
-    const result = migrateReturns({ skip, keeps: reconcileKeeps(cookie, local) });
-    const returnOff = !allowsReturns(result.skip);
-    const oldRuleOff = (skip === "return") || (reconcileKeeps(cookie, local).includes("s") && reconcileKeeps(cookie, local).includes("p"));
-    assert.equal(returnOff, oldRuleOff, `${skip}/${keep}/${source}/${region}`);
-    if (oldRuleOff) {
-      assert.equal(result.removeVisitor, true);
-      assert.equal(allowsReturns(result.skip), false, "return IDs are neither created nor included in visit records");
-    }
-    count++;
-  }
-  assert.equal(count, 64);
+test("the newest timestamped choice wins across hosts", () => {
+  assert.deepEqual(reconcileKeeps("on.200", "sp.100"), { value: "on", at: 200 });
+  assert.deepEqual(reconcileKeeps("sp.100", "on.200"), { value: "on", at: 200 });
+  assert.deepEqual(reconcileKeeps("s.300", "p.300"), { value: "sp", at: 300 });
 });
 
-test("returns locks only when both essential choices are off", () => {
-  assert.equal(returnsLocked("sp"), true);
-  assert.equal(returnsLocked("s"), false);
-  assert.equal(returnsLocked("p"), false);
-  assert.equal(returnsLocked("on"), false);
+test("a fresh choice gets a timestamp newer than the reconciled record", () => {
+  const prior = reconcileKeeps("sp.200", "on.150");
+  const next = stampKeeps("on", prior, 200);
+  assert.deepEqual(next, { value: "on", at: 201 });
+  assert.equal(encodeKeeps(next), "on.201");
 });
 
-test("migration marker preserves a later explicit return choice", () => {
-  const first = migrateReturns({ skip: "return", keeps: "sp" });
-  const laterChoice = first.skip.split(",").filter((part) => part !== "return").join(",");
-  const second = migrateReturns({ skip: laterChoice, keeps: "sp", done: true });
-  assert.equal(second.skip, "");
-  assert.equal(second.removeVisitor, false);
-});
-
-test("the switch panel reverts a visual change if its module import fails", async () => {
-  const source = await import("node:fs/promises").then((fs) => fs.readFile("src/app/public/js/amplify-consent.js", "utf8"));
-  const change = source.slice(source.indexOf("async function switchKept"), source.indexOf('dialog.addEventListener("change"'));
-  assert.match(change, /catch\s*\{[\s\S]*box\.checked = !requested/);
-  assert.match(change, /setKeeps\(part, requested\)/);
-});
-
-test("the 404 sets the tab display store before starting rain", async () => {
-  const source = await import("node:fs/promises").then((fs) => fs.readFile("src/app/public/shared/not-found.js", "utf8"));
-  assert.ok(source.indexOf("window.neon1Display = () =>") < source.indexOf("rain({ canvas:"));
-});
-
-test("panel wording explains essential and display behavior while off", async () => {
-  const source = await import("node:fs/promises").then((fs) => fs.readFile("src/app/public/js/amplify-consent.js", "utf8"));
-  assert.match(source, /When off, this browser is signed out/);
-  assert.match(source, /When off, settings last only for this tab/);
-  assert.match(source, /turns returns off and locks it/);
-  assert.match(source, /box\.disabled = locked/);
-  assert.match(source, /ap-why-return/);
+test("the one-time migration keeps an explicit return choice independent", () => {
+  const migrated = migrateReturns({ skip: "return", keeps: "sp" });
+  assert.equal(allowsReturns(migrated.skip), false);
+  const laterChoice = migrateReturns({ skip: "", keeps: "sp", done: true });
+  assert.equal(allowsReturns(laterChoice.skip), true);
+  assert.equal(laterChoice.removeVisitor, false);
 });

@@ -1,3 +1,5 @@
+// scripts/not-found/page.js - Builds the not-found page shell and display store.
+
 import { rain } from "/shared/rain.js";
 
 // The edge sends a sentence and four links; this adds the site's bar, menu, and footer around them
@@ -28,9 +30,7 @@ fetch("/shared/ui/settings.js", { method: "HEAD" }).catch(() => null).then((r) =
 });
 
 window.neon1Display = () => {
-  const cookie = document.cookie.match(/(?:^|; )n1_keep=([a-z]*)/)?.[1] || "on";
-  const local = localStorage.getItem("neon1.privacy.keep") || "on";
-  const keep = ["s", "p"].filter((code) => cookie.includes(code) || local.includes(code)).join("") || (cookie === "on" && local === "on" ? "on" : "on");
+  const keep = window.neon1Keeps?.().value || "on";
   if (keep.includes("p")) {
     const display = /^(neon1\.(prefs(\..+)?|theme(\..+)?|style|mode|rain|fill\.view|pill\.last)$|1neon\.(motion$|projects\.view|homeBoxes\.)|work-layout:|lens:)/;
     try { for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (display.test(key)) localStorage.removeItem(key); } } catch { /* storage blocked */ }
