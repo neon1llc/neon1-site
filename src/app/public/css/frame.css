@@ -271,6 +271,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
    control takes a light wash of the theme's green while pressed, the same on all three */
 .n1-bar a, .n1-bar button { -webkit-tap-highlight-color: transparent; }
 .theme-sw:active, .n1-bar.light .menu-btn:active, .n1-bar.light .links .portal:active { background: rgb(var(--brand-rgb) / .1); }
+/* desktop-width: 1180px */
 @media (max-width: 1040px) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } }
 /* Desktop: the switch leaves the bar's row, so the logo, links, contact, and 1NEON sit exactly where they would without
    it, over the rain and on the light bar alike. It is centered in the empty page margin to the right of 1NEON: the bar

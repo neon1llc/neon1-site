@@ -13,6 +13,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
+import { scaleCss } from "./desktop-scale.mjs";
 
 
 const args = process.argv.slice(2), inPlace = args.includes("--in-place"), site = args.find((a) => !a.startsWith("--"));
@@ -194,6 +195,17 @@ function minify() {
     if (out !== html) writeFileSync(file, out);
   }
 }
+
+// The desktop interface is 1.5 times the written sizes (scripts/desktop-scale.mjs, a copy of the one in @neon1llc/tokens)
+function scaleSheets(dir, top = true) {
+  for (const name of readdirSync(dir)) {
+    if (name === "vendor" || (top && SKIP.has(name))) continue;
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) scaleSheets(p, false);
+    else if (name.endsWith(".css")) writeFileSync(p, scaleCss(readFileSync(p, "utf8"), { root: name === "neon1.css" }));
+  }
+}
+scaleSheets(site);
 
 let changed = 0, before = 0, after = 0;
 // Stylesheet and script tags on a page, for the before-and-after count
