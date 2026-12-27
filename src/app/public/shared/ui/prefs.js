@@ -51,6 +51,18 @@ export function setKeeps(part, on, g = globalThis) {
     for (const key of Array.from({ length: from.length }, (_, i) => from.key(i)).filter((k) => DISPLAY.test(k))) { to.setItem(key, from.getItem(key)); from.removeItem(key); }
   } catch { /* storage blocked: there is nothing saved to move */ }
   if (!on) try { for (const domain of ["", parentDomain(g)]) g.document.cookie = `${COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${domain}`; } catch { /* blocked */ }
+  if (on) {
+    try {
+      let rec = null;
+      const saved = g.localStorage.getItem(SHARED_KEY);
+      if (saved) rec = JSON.parse(saved);
+      if (!rec) {
+        const style = g.localStorage.getItem("neon1.style"), mode = g.localStorage.getItem("neon1.mode");
+        if (style || mode) rec = { theme: style === "matrix" || style === "stylized" ? "matrix" : "sentinel", mode: mode === "dark" ? "dark" : "light" };
+      }
+      if (rec) g.document.cookie = `${COOKIE}=${serialize(clean(rec))}; Path=/; Max-Age=34560000; SameSite=Lax${parentDomain(g)}`;
+    } catch { /* unavailable storage leaves this tab's saved look intact */ }
+  }
 }
 
 const MOTION_CODE = { full: "f", reduced: "r" };
