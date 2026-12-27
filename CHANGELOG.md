@@ -4,6 +4,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Every neon1 sign-in and 1NEON's public pages take this site's own bar, footer, and landing background, in the theme in use, from one shared file.
+- The home page's footer links look like every other page's: muted, not green.
+
 - On a desktop (mouse, 1024px and wider) everything is 50% larger, and the Controls and Content sliders scale from that new 100%. Phones and print are unchanged.
 
 - Privacy panel: what is always on shows the same switch as the rest, with a lock in its knob; hovering, focusing, or pressing it says why, apart from the (i).

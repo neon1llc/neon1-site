@@ -99,10 +99,12 @@ logic: ## Check the white rabbit's scene lifetime, and that the links check fail
 frame: ## Copy the shared bar and footer blocks from index.html into the other pages
 	@python3 scripts/frame.py sync $(SITE_DIR)
 	@node scripts/not-found.mjs sync $(SITE_DIR)
+	@node scripts/site-frame.mjs sync $(SITE_DIR)
 
 frame-check: ## Fail if any page's bar or footer differs from index.html
 	@python3 scripts/frame.py check $(SITE_DIR)
 	@node scripts/not-found.mjs check $(SITE_DIR)
+	@node scripts/site-frame.mjs check $(SITE_DIR)
 
 # Everything the corpus writes into the site, in one step. The Knowledge Center and blog folders are built here,
 # never committed, so a fresh checkout runs this before make serve or make check
@@ -211,6 +213,7 @@ budget: ## Fail if the deployed files outside the knowledge center exceed BUDGET
 behavior: ## Check the contact form, case studies, case links, and white rabbit in a real browser
 	@command -v node >/dev/null 2>&1 || { echo "behavior: install Node.js"; exit 1; }
 	node scripts/behavior.cjs $(SITE_DIR)
+	node scripts/site-frame.cjs $(SITE_DIR)
 	node scripts/promises.cjs $(SITE_DIR)
 
 promises: ## Check the public monitoring promises in a real browser
