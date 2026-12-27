@@ -61,7 +61,7 @@ const FRAG = /* glsl */`
     // Far off, the small mips thin the leaves away; put their cover back
     vec2 d = fwidth(vUv * vec2(1024.0, 512.0));
     float a = c.a * (1.0 + 0.25 * max(0.0, log2(max(d.x, d.y))));
-    a = clamp((a - 0.45) / max(fwidth(a), 0.02) + 0.5, 0.0, 1.0);
+    a = clamp((a - 0.45) / max(fwidth(a) * 1.7, 0.22) + 0.5, 0.0, 1.0);
     if (a < 0.05) discard;
     // Blossoms (the pale parts) take the plant's flower color, leaves its leaf color
     float petal = vBloom.r < 0.0 ? 0.0 : smoothstep(0.35, 0.55, min(c.r, c.g));
@@ -84,7 +84,7 @@ const FRAG = /* glsl */`
     sky *= 0.9;
     float behind = pow(max(dot(view, uSunDir), 0.0), 3.0);
     vec3 col = base * (sky * ao + sun * wrap * wrap * mix(ao, 1.0, 0.25));
-    col += base * vec3(1.3, 1.2, 0.45) * sun * (0.05 + 0.8 * behind) * ao * (1.0 - petal);   // the light through the leaf
+    col += base * base * vec3(4.2, 3.6, 1.4) * sun * (0.08 + 1.1 * behind) * ao * (1.0 - petal);   // the light through the leaf
     // The waxy skin glints where it catches the sun
     float glint = pow(max(dot(reflect(view, n), uSunDir), 0.0), 14.0);
     col += sun * glint * 0.11 * ao * (1.0 - petal);

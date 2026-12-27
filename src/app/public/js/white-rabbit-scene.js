@@ -249,7 +249,7 @@ const GLASS_FRAG = /* glsl */`
 const GRADE = {
   uniforms: {
     tDiffuse: { value: null }, uGrain: { value: 0 }, uVignette: { value: 0 }, uExposure: { value: 1 },
-    uTone: { value: 0 }, uWhite: { value: 0 }, uTime: { value: 0 }, uPaper: { value: new T.Color(PAPER) },
+    uTone: { value: 0 }, uPop: { value: 0 }, uWhite: { value: 0 }, uTime: { value: 0 }, uPaper: { value: new T.Color(PAPER) },
     uTint: { value: new T.Vector3(1, 1, 1) }, uFlare: { value: new T.Vector3(0.5, 0.5, 0) }, uAspect: { value: 1 },
   },
   vertexShader: /* glsl */`
@@ -257,7 +257,7 @@ const GRADE = {
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
-    uniform float uGrain, uVignette, uExposure, uTone, uWhite, uTime, uAspect;
+    uniform float uGrain, uVignette, uExposure, uPop, uTone, uWhite, uTime, uAspect;
     uniform vec3 uPaper, uTint, uFlare;
     varying vec2 vUv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -266,6 +266,10 @@ const GRADE = {
       vec4 t = texture2D(tDiffuse, vUv);
       vec3 c = t.rgb * uExposure * uTint;
       c = mix(c, aces(c * 0.9), uTone);
+      // Out in the yard the film curve leaves everything pale: give back a photograph's contrast and color
+      vec3 g = pow(max(c, 0.0), vec3(1.0 / 2.2));
+      g = mix(g, g * g * (3.0 - 2.0 * g), 0.3 * uPop);
+      c = pow(max(g, 0.0), vec3(2.2));
       c += (hash(vUv * 1000.0 + fract(uTime) * 100.0) - 0.5) * uGrain;
       c *= 1.0 - uVignette * smoothstep(0.35, 0.95, distance(vUv, vec2(0.5)));
       // The sun in your eyes: a hot core and a wide glow around it, a faint horizontal streak, a few
@@ -829,6 +833,7 @@ export function createScene({ onLost, onSound = () => {} }) {
     grade.uniforms.uGrain.value = ramp(p, [[0, 0], [0.12, 0.015]]);
     grade.uniforms.uVignette.value = ramp(p, [[0.28, 0], [0.6, 0.25], [0.94, 0.1]]);
     grade.uniforms.uTone.value = ramp(p, [[0.12, 0], [0.4, 1]]);
+    grade.uniforms.uPop.value = ramp(p, [[0.6, 0], [0.9, 1]]);
     grade.uniforms.uExposure.value = ramp(p, [[0.4, 1], [0.58, 1.15], [0.82, 1.15], [0.94, 1.25], [1, 1.6]]); // brighter once out of the TV
     grade.uniforms.uWhite.value = ramp(pr, [[0.985, 0], [0.999, 1]]);  // after the long look outside
     bloom.strength = bloomOn ? ramp(p, [[0.6, 0], [0.94, 0.12]]) : 0;

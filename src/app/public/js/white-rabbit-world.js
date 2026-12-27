@@ -96,8 +96,8 @@ const COMMON = /* glsl */`
   vec3 outdoor(vec3 albedo, vec3 n, vec3 world) {
     float lam = min(max(dot(n, uSunDir), 0.0), 0.6) * sunlit(world + n * 0.07);
     // A low warm sun several times the sky: what it misses goes cool and deep; upright faces get the ground's bounce
-    vec3 sky = mix(vec3(0.55, 0.55, 0.58), vec3(0.34, 0.41, 0.56), max(n.y, 0.0));
-    vec3 lit = albedo * (sky + vec3(2.4, 1.95, 1.3) * lam * (0.35 + 0.65 * uSun));
+    vec3 sky = mix(vec3(0.52, 0.55, 0.64), vec3(0.3, 0.42, 0.66), max(n.y, 0.0));
+    vec3 lit = albedo * (sky + vec3(2.6, 1.95, 1.15) * lam * (0.35 + 0.65 * uSun));
     float d = distance(world, cameraPosition);
     return mix(lit, uHaze, 1.0 - exp(-d / 1100.0));
   }`;
@@ -179,6 +179,8 @@ const GROUND_FRAG = /* glsl */`
     vec3 leafCol = mix(vec3(0.62, 0.28, 0.06), vec3(0.78, 0.55, 0.12), hash(floor(vW.xz * 18.0) + 1.7));
     grass = mix(grass, leafCol, leaf);
     vec3 col = grass;
+    float g1 = dot(col, vec3(0.3, 0.6, 0.1));
+    col = mix(col, mix(vec3(g1), col, 0.66) * mix(vec3(1.0), vec3(1.34, 1.08, 0.62), smoothstep(0.35, 0.72, fbm(vW.xz * 0.55 + 7.0))), step(col.r, col.g) * (1.0 - leaf));
     // Sidewalks: pale concrete with joints every 1.5 m
     float walk = ((x < ${STRIP.sidewalk1[0].toFixed(1)} && x > ${STRIP.sidewalk1[1].toFixed(1)}) || (x < ${STRIP.sidewalk2[0].toFixed(1)} && x > ${STRIP.sidewalk2[1].toFixed(1)})) ? 1.0 : 0.0;
     vec3 concrete = vec3(0.66, 0.64, 0.6) * (0.9 + 0.12 * noise(vW.xz * 7.0)) * (1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.03, abs(fract(z / 1.5) - 0.5) - 0.47)));
@@ -516,7 +518,8 @@ export function createWorld({ scene, touch }) {
       void main() {
         // The strip is rendered in Blender, light and all (blender/shore.py); here it only takes the clouds and the haze
         vec4 c = texture2D(uMap, vUv);
-        float air = 1.0 - exp(-distance(vW, cameraPosition) / 9000.0);
+        float air = 1.0 - exp(-distance(vW, cameraPosition) / 2800.0);
+        air = max(air, 0.34 * (1.0 - smoothstep(0.0, 9.0, vW.y - (${LAKE.toFixed(2)}))));
         vec3 col = mix(c.rgb * (0.85 + 0.35 * uSun), uHaze, air);
         float a = c.a;
         // The bank itself: a thin line of stone and dry reeds along the water, broken here and there

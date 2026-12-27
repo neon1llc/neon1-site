@@ -26,7 +26,7 @@ const FAR = REF;
 // Each layer: its image, rect on the reference plane (z0, z1, y0, y1), and the depth of its plane, far
 // past the lakefront (white-rabbit-world.js), which stands in front of them
 const LAYERS = {
-  sky: ["/media/white-rabbit/sky.webp", [-90, 70, -3, 37], -4000],
+  sky: ["/media/white-rabbit/sky-photo.webp", [-90, 70, -3, 37], -4000],
   clouds: ["/media/white-rabbit/clouds.webp", [-70, 60, 4, 24], -3500],
 };
 
@@ -55,10 +55,9 @@ const SKY_FRAG = /* glsl */`
   varying vec2 vUv, vQ;
   void main() {
     vec3 col = texture2D(uMap, vUv).rgb;
-    float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    col = mix(vec3(l), col, 1.9) * vec3(0.7, 0.88, 1.18);  // a deeper, clearer blue than the hazy render
+    col *= vec3(0.72, 0.82, 0.98);   // the grade lifts it again
     // Down to the horizon (the plane is 4 km out), the sky pales into the same haze the lakefront fades to
-    col = mix(vec3(0.74, 0.81, 0.9), col, smoothstep(0.0, 0.09, (vQ.y - 1.3) / 4000.0));
+    col = mix(vec3(0.68, 0.78, 0.92), col, smoothstep(-0.01, 0.035, (vQ.y - 1.3) / 4000.0));
     float ds = length(vQ - uSun.xy);
     col += vec3(1.0, 0.86, 0.62) * exp(-ds / (uSun.z * 2.2)) * 1.1;
     col += vec3(16.0, 13.5, 9.5) * (1.0 - smoothstep(uSun.z * 0.8, uSun.z, ds));
