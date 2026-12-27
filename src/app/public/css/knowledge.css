@@ -154,6 +154,9 @@ body.kc { background: var(--page); }
 .kc-doc-head .case-fig { margin: 0 0 var(--sp-5); }
 .kc-summary { margin: 0 0 var(--sp-4); font-size: var(--fs-lg); color: var(--muted); }
 .kc-meta { margin: 0 0 var(--sp-3); font-size: var(--fs-sm); color: var(--muted); }
+/* The opened details lie over what follows, so pressing the line moves nothing. There is no height to ease (js/fold.js) */
+details.kc-meta { position: relative; --t-open: 0s; }
+.kc-meta > .kc-facts { position: absolute; top: 100%; left: 0; z-index: 2; max-width: 100%; box-sizing: border-box; margin: 0; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
 p.kc-meta { margin-bottom: var(--sp-4); }
 .kc-meta > summary { min-height: 44px; font-size: var(--fs-sm); }
 .kc-meta-line > span { white-space: nowrap; }
