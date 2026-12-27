@@ -219,6 +219,17 @@ const checks = {
     expect(!errors.length, `script error: ${errors.join("; ")}`);
     await context.close();
   },
+  "a-rechecked-part-replaces-the-saved-choice": async (browser) => {
+    const result = await visit(browser, { askFirst: false, askRecord: false }, {}, "/", { waitMs: 100 });
+    await result.page.locator(".amplify-manage").click();
+    const pages = result.page.locator('[data-part="pages"]');
+    await pages.uncheck();
+    await pages.check();
+    await result.page.waitForTimeout(300);
+    const choices = result.sent.filter((item) => item.path === "choice").map((item) => item.body.skip.join(","));
+    expect(choices.join("|") === "pages|", `the choices sent were ${JSON.stringify(choices)}`);
+    await result.context.close();
+  },
   "not-found-follows-the-site-switch": async (browser) => {
     const origin = `http://127.0.0.1:${server.address().port}`;
     const context = await browser.newContext({ reducedMotion: "reduce" });

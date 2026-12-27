@@ -104,11 +104,11 @@ function initialize() {
     write(localStorage, visitedKey, null);
   }
   if (keptOff.includes("s")) write(localStorage, "1neon.email", null);
-  function keep() {
+  function keep(changed = false) {
     if (!policyReady) return;
     const choice = read(localStorage, choiceKey), seen = read(localStorage, seenKey), skip = [...skipped()];
     // An existing cookie is always rewritten, even with nothing left off, or it would switch parts off again on the next load
-    if (choice || seen || skip.length || migratedReturns || /(?:^|; )neon1_privacy=/.test(document.cookie)) void send("choice", { choice, skip, seen, ok: read(localStorage, okKey) === "1" }, true);
+    if (changed || choice || seen || skip.length || migratedReturns || /(?:^|; )neon1_privacy=/.test(document.cookie)) void send("choice", { choice, skip, seen, ok: read(localStorage, okKey) === "1" }, true);
   }
 
   // ---- Notice ----
@@ -201,7 +201,7 @@ function initialize() {
       if (checked && part === "recording") write(localStorage, okKey, "1");
       if (!wanted()) write(localStorage, choiceKey, "on");
       write(localStorage, skipKey, [...before].join(",") || null);
-      keep();
+      keep(true);   // an empty answer too: it replaces a cookie that may still be on its way
       stop();
       if (wanted()) start();
     }
