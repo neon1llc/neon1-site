@@ -13,3 +13,7 @@ export function migrateReturns({ skip = "", keeps = "on", done = false } = {}) {
   if (keeps.includes("s") && keeps.includes("p")) skipped.add("return");
   return { done: true, skip: [...skipped].join(","), removeVisitor };
 }
+
+export function allowsReturns(skip) {
+  return !new Set(String(skip || "").split(",").filter(Boolean)).has("return");
+}
