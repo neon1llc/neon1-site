@@ -220,17 +220,20 @@ ${items.map((h) => `            <li>${h}</li>`).join("\n")}
           </ul>
         </section>` : "")
 
-// A page's details as one quiet line under its Summary box: what it is, which edition, and how current. The rest
-// (who it's for, when first published, a case's role and years) waits behind More
-const PRIMARY = ["Type", "Edition", "Updated", "Kind", "By", "Read"]
+// A page's details as one quiet line under its Summary box: what it is, which edition, and how current. The line
+// opens to the rest (who it's for, when first published, a case's role and years), the site's "more" fold
+const short = (date) => date.replace(/^([A-Z][a-z]{2})[a-z]+ /, "$1 ")
+const LINE = { Type: (v) => v, Edition: (v) => `Edition ${v}`, Updated: (v) => `Updated ${short(v)}`, Published: (v) => `Published ${short(v)}`, Kind: (v) => v, By: (v) => v.replace(/<[^>]+>/g, ""), Read: (v) => `${v} read` }
 const factsLine = (facts) => {
-  const primary = (k) => PRIMARY.includes(k) || (k === "Published" && !facts.some(([x]) => x === "Updated"))
-  const list = (some) => some.map(([k, v, html]) => `<div><dt>${esc(k)}</dt> <dd>${html ? v : esc(v)}</dd></div>`).join("")
-  const rest = facts.filter(([k]) => !primary(k))
-  return `        <div class="kc-meta">
-          <dl class="kc-facts">${list(facts.filter(([k]) => primary(k)))}</dl>${rest.length ? `
-          <details class="kc-more"><summary>More<span class="kc-sr"> details</span></summary><dl class="kc-facts">${list(rest)}</dl></details>` : ""}
-        </div>`
+  const inLine = ([k]) => LINE[k] && (k !== "Published" || !facts.some(([x]) => x === "Updated"))
+  const line = facts.filter(inLine).map(([k, v, html]) => `<span>${LINE[k](html ? v : esc(v))}</span>`).join(" · ")
+  // A linked fact is listed below too, since a summary can't hold a link of its own
+  const rest = facts.filter((f) => !inLine(f) || f[2])
+  if (!rest.length) return `        <p class="kc-meta">${line}</p>`
+  return `        <details class="n1-fold n1-more kc-meta">
+          <summary><span class="kc-meta-line">${line}</span><span class="kc-sr"> More details</span></summary>
+          <dl class="kc-facts">${rest.map(([k, v, html]) => `<div><dt>${esc(k)}</dt> <dd>${html ? v : esc(v)}</dd></div>`).join("")}</dl>
+        </details>`
 }
 
 // A document or post: breadcrumbs, title, summary, the Summary box, details, optional actions, the text, then
