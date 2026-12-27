@@ -12,12 +12,12 @@ import * as T from "/js/vendor/three-0.187.0.rabbit.min.js";
 // How each part looks and moves: its picture or color, how far its tip leans (radians at 2 m), how far its
 // leaves turn, and how much sun comes through it
 const PARTS = {
-  sunflower: { map: "sunflower", lean: 0.085, turn: 0.2, through: 0.8 },
+  sunflower: { map: "sunflower", color: "#d6c9a2", lean: 0.085, turn: 0.2, through: 0.3 },
   tomato: { map: "tomato", lean: 0.035, turn: 0.16, through: 0.5 },
-  leaf: { map: "leaf", turn: 0.24, through: 1, stem: 1 },
+  leaf: { map: "leaf", color: "#f4f0d0", turn: 0.24, through: 0.9, stem: 1 },
   flower: { color: "#e8a20c", through: 0.6 },
   squash: { map: "squash", through: 0 },
-  tuft: { color: "#5f6a2c", lean: 2.2, through: 0.7 },   // short, so the same curve needs more to show
+  tuft: { color: "#7d8a38", lean: 2.2, through: 0.7 },   // short, so the same curve needs more to show
   wood: { map: "wood", color: "#c9b199", through: 0 },
   wire: { color: "#8b8d88", through: 0 },
   vine: { color: "#3f5a22", through: 0 },
@@ -63,7 +63,7 @@ const VERT = /* glsl */`
 // through a leaf or petal with the sun behind it
 const FRAG = /* glsl */`
   uniform sampler2D uMap;
-  uniform float uHasMap, uThrough, uLow;
+  uniform float uHasMap, uThrough, uLow, uStem;
   uniform vec3 uColor;
   varying vec3 vW, vN;
   varying vec2 vUv;
@@ -73,6 +73,8 @@ const FRAG = /* glsl */`
     float a = clamp((c.a - 0.45) / max(fwidth(c.a) * 1.7, 0.2) + 0.5, 0.0, 1.0);
     if (a < 0.05) discard;
     vec3 base = c.rgb * uColor * mix(vec3(0.9, 0.95, 1.06), vec3(1.14, 1.05, 0.82), fract(vSeed * 7.31) * step(0.01, uThrough));
+    // No two squash leaves one age: most green, some paler, a few gone yellow with the season
+    if (uStem > 0.5) base *= fract(vSeed * 13.7) > 0.9 ? vec3(2.3, 1.55, 0.6) : vec3(0.6 + 1.0 * fract(vSeed * 3.9)) * mix(vec3(1.0), vec3(1.25, 1.12, 0.8), fract(vSeed * 5.3));
     vec3 view = normalize(vW - cameraPosition);
     vec3 n = normalize(vN);
     if (dot(n, view) > 0.0) n = -n;
