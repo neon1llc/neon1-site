@@ -2,7 +2,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allowsReturns, migrateReturns, reconcileKeeps } from "../src/app/public/shared/ui/privacy-state.js";
+import { allowsReturns, migrateReturns, reconcileKeeps, returnsLocked } from "../src/app/public/shared/ui/privacy-state.js";
 
 test("an off choice from either storage wins and the result retains all off switches", () => {
   for (const cookie of ["on", "s", "p", "sp"]) for (const local of ["on", "s", "p", "sp"]) {
@@ -38,6 +38,13 @@ test("all saved legacy combinations keep return visits off where the prior rule 
   assert.equal(count, 64);
 });
 
+test("returns locks only when both essential choices are off", () => {
+  assert.equal(returnsLocked("sp"), true);
+  assert.equal(returnsLocked("s"), false);
+  assert.equal(returnsLocked("p"), false);
+  assert.equal(returnsLocked("on"), false);
+});
+
 test("migration marker preserves a later explicit return choice", () => {
   const first = migrateReturns({ skip: "return", keeps: "sp" });
   const laterChoice = first.skip.split(",").filter((part) => part !== "return").join(",");
@@ -63,4 +70,6 @@ test("panel wording explains essential and display behavior while off", async ()
   assert.match(source, /When off, this browser is signed out/);
   assert.match(source, /When off, settings last only for this tab/);
   assert.match(source, /turns returns off and locks it/);
+  assert.match(source, /box\.disabled = locked/);
+  assert.match(source, /ap-why-return/);
 });

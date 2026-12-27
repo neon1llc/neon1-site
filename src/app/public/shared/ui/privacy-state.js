@@ -17,3 +17,7 @@ export function migrateReturns({ skip = "", keeps = "on", done = false } = {}) {
 export function allowsReturns(skip) {
   return !new Set(String(skip || "").split(",").filter(Boolean)).has("return");
 }
+
+export function returnsLocked(keeps) {
+  return String(keeps || "on").includes("s") && String(keeps || "on").includes("p");
+}

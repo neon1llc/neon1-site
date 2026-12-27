@@ -205,7 +205,8 @@ function initialize() {
   const essential = ([code, part, id, name]) => '<li class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(id, name) + note(id) +
     '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-keep="' + part + '" data-code="' + code + '"><span class="n1-tr" aria-hidden="true"></span></label></div></li>';
   const choice = ([part, name]) => '<div class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) + note(part) +
-    '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"><span class="n1-tr" aria-hidden="true"></span></label></div></div>';
+    (part === "return" ? '<p class="n1-about" id="ap-why-return" hidden>' + WHY.return + '</p>' : '') +
+    '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"' + (part === "return" ? ' aria-describedby="ap-why-return"' : '') + '><span class="n1-tr" aria-hidden="true"></span></label></div></div>';
   // The title line comes from the shared module when the panel first opens
   dialog.innerHTML =
     '<div class="n1-settings-body">' +
@@ -319,7 +320,12 @@ function initialize() {
   function show() {
     void showDevice();
     const on = wanted();
-    for (const box of boxes) box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord());
+    for (const box of boxes) {
+      const locked = box.dataset.part === "return" && returnsLocked(keptOff());
+      box.disabled = locked;
+      if (box.dataset.part === "return") dialog.querySelector("#ap-why-return").hidden = !locked;
+      box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord());
+    }
     for (const box of keepBoxes) box.checked = keeping(box.dataset.code);
   }
   // The server re-sets the choice as its own cookie, which Safari keeps past a week, and with sessions off ends what it

@@ -11,6 +11,7 @@ const THEMES = ["sentinel", "matrix", "harbor", "ember", "dusk", "ink"];
 const MODES = ["light", "dark", "system"], MOTIONS = ["full", "reduced"], EFFECTS = {}, RULED = [];
 const snapScale = (value) => Number(value) || 100, snapContent = (value) => Number(value) || 100;
 `).replace(/^import \{ reconcileKeeps \} from "\.\/privacy-state\.js";$/m, `
+const returnsLocked = (keeps) => String(keeps || "on").includes("s") && String(keeps || "on").includes("p");
 const reconcileKeeps = (cookie, local) => { const values = [cookie, local].filter((value) => ["on", "s", "p", "sp"].includes(value)); if (!values.length || values.every((value) => value === "on")) return "on"; return ["s", "p"].filter((code) => values.some((value) => value.includes(code))).join("") || "on"; };
 `);
 const prefs = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
