@@ -230,8 +230,9 @@ jobs:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/promises.cjs .dev-build/site
 
+      # Runs even when a browser check above failed, so one failure never hides this one
       - name: whole-load check (nothing appears, leaves, or moves after first paint)
-        if: matrix.shard == 0
+        if: ${{ !cancelled() && matrix.shard == 0 }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/whole-load.cjs .dev-build/site
