@@ -1,17 +1,14 @@
 import { rain } from "/shared/rain.js";
 
-// The edge sends a sentence and four links; this adds the site's bar, menu, and footer around them
+// The edge sends a sentence and links; this adds the site's bar, menu, and footer around them. The bar holds the ways
+// on, so the links are dropped, and the page stays unshown until all of it is here (page.css)
 const main = document.querySelector("main");
 main.className = "nf";
 main.id = "main";
 const [home] = main.querySelectorAll("a");
 // Names that serve only this page send neon1.tech addresses, so every link here does too
 const base = home.getAttribute("href").startsWith("https://") ? "https://neon1.tech" : "";
-const row = document.createElement("nav");
-row.className = "nf-go";
-row.setAttribute("aria-label", "Where to go");
-row.append(...main.querySelectorAll("a"));
-main.append(row);
+main.querySelectorAll("a").forEach((a) => a.remove());
 
 document.body.className = "kc";
 const box = document.createElement("div");
@@ -46,3 +43,6 @@ settled.then(() => fetch("/")).then((page) => page.text()).then((home) => {
 }).catch(() => { /* can't tell, so nothing is monitored */ });
 
 rain({ canvas: document.getElementById("rain") });
+
+// Shown once, whole: after the buttons that cannot work here are gone and the fonts are in
+Promise.race([settled.then(() => document.fonts.ready), new Promise((r) => setTimeout(r, 4000))]).then(() => document.body.classList.add("nf-whole"));

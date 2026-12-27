@@ -176,7 +176,6 @@ const NETWORKS = [
 const LINKEDIN = (u) => `https://www.linkedin.com/sharing/share-offsite/?url=${u}`
 // Line icons drawn like the Knowledge Center's actions (css/knowledge.css .kc-share svg)
 const ICON_SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>'
-const ICON_LINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>'
 const ICON_MAIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'
 // An outbound service link: the arrow after its name, as in the text (css/frame.css a.ext)
 const out = (name, href) => `<a class="ext" href="${esc(href)}" target="_blank" rel="noopener"><span class="ext-end">${name}</span><span class="kc-sr"> (opens in a new tab)</span></a>`
@@ -189,8 +188,7 @@ function shareOf(p) {
       <aside class="kc-share" aria-labelledby="kc-share-h" data-url="${esc(url)}" data-title="${esc(p.title)}" data-text="${esc(p.summary)}">
         <h2 id="kc-share-h">Share</h2>
         <ul>
-          <li hidden><button type="button" class="kc-share-native">${ICON_SHARE}Share</button></li>
-          <li hidden><button type="button" class="kc-share-copy">${ICON_LINK}<span>Copy link</span></button></li>
+          <li class="kc-share-js"><button type="button" class="kc-share-btn">${ICON_SHARE}<span>Share</span></button></li>
 ${from.join("\n")}
           <li>${out("LinkedIn", LINKEDIN(u))}</li>
           <li><a href="${esc(mail)}">${ICON_MAIL}Email</a></li>
