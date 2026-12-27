@@ -458,6 +458,29 @@ const BAKED = new Set(["room-0", "room-1", "room-2", "room-8"]);
 // How strong the baked sky and sunlight are, set so the walk is as bright as it was with live light alone
 const FULL = { sky: 19.1, sun: 1.415 };  // the ranges the gains were set against
 const GAIN = { sky: 4.6, sun: 1.6, ceiling: 0.62 };  // the ceiling took the floor's colour before, not the window's light
+// The room's light story, as GLSL after the baked light: brightest round the window and easing into the far
+// corners, a cool sky tint on the ceiling, and the window's soft reflection on the floor at low angles
+const STORY = `
+  vec3 away_ = vAt - vec3(-1.9, 1.45, 0.6);
+  reflectedLight.indirectDiffuse *= mix(0.68, 1.3, exp(-dot(away_, away_) / 5.5));`;
+const SKY_TINT = `
+  reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(0.94, 0.99, 1.08), exp(-dot(away_, away_) / 6.0));`;
+const SHINE = `
+  vec3 eye_ = normalize(vAt - cameraPosition), ray_ = reflect(eye_, vec3(0.0, 1.0, 0.0));
+  if (ray_.x < -0.01) {
+    float far_ = (-1.96 - vAt.x) / ray_.x;
+    vec3 hit_ = vAt + ray_ * far_;
+    float soft_ = 0.04 + 0.1 * far_;
+    float pane_ = smoothstep(-soft_, soft_, 0.6 - abs(hit_.z - 0.6)) * smoothstep(-soft_, soft_, 0.65 - abs(hit_.y - 1.45))
+      * (1.0 - 0.45 * (1.0 - smoothstep(0.0, soft_ + 0.04, abs(hit_.y - 1.47))));
+    float fresnel_ = 0.05 + 0.95 * pow(1.0 - abs(eye_.y), 4.0);
+    float grainShine_ = clamp(0.3 + 2.2 * diffuseColor.g, 0.4, 1.5);   // the wood's grain takes the varnish unevenly
+    reflectedLight.indirectDiffuse += uSky * 0.085 * pane_ * fresnel_ * grainShine_;
+  }`;
+// White paint on the woodwork: the floor, ceiling, and walls hand light back to it, most where it has least
+const BOUNCE = `
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * uSky * vec3(1.02, 1.0, 0.95) * 0.022 * max(vec3(0.0), 1.0 - light_ / 1.25);`;
+
 export function createScene({ onLost, onSound = () => {} }) {
   const root = document.getElementById("whiteRabbit");
   const touch = matchMedia("(pointer: coarse)").matches;
@@ -495,13 +518,14 @@ export function createScene({ onLost, onSound = () => {} }) {
   // that isn't baked (the chairs, the car)
   const uSky = { value: new T.Color() }, uSun = { value: new T.Color() }, uCool = { value: new T.Vector3(1, 1, 1) };
   const uOpen = { value: 0 };
-  function lit(material, share, range, [sky, sunlit], cap = 0, open = null) {
+  function lit(material, share, range, [sky, sunlit], cap = 0, open = null, extra = "") {
     material.lightMap = sky; material.lightMapIntensity = 0;  // gives the shader the second UV map
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, { uShare: { value: share }, uRange: { value: range }, uSky, uSun, uCool, uSunMap: { value: sunlit }, uToSun: { value: LIGHT } });
       if (open) Object.assign(shader.uniforms, { uOpen, uSkyUp: { value: open.maps[0] }, uSunUp: { value: open.maps[1] }, uRangeUp: { value: open.range } });
       const metal = material.isMeshStandardMaterial ? "(1.0 - metalnessFactor)" : "1.0";
-      shader.fragmentShader = (open ? "uniform float uOpen; uniform sampler2D uSkyUp, uSunUp; uniform vec2 uRangeUp;\n" : "") + "uniform float uShare; uniform vec2 uRange; uniform vec3 uSky, uSun, uCool, uToSun; uniform sampler2D uSunMap;\n" + shader.fragmentShader.replace("#include <aomap_fragment>", `
+      shader.vertexShader = "varying vec3 vAt;\n" + shader.vertexShader.replace("#include <fog_vertex>", "#include <fog_vertex>\n vAt = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      shader.fragmentShader = "varying vec3 vAt;\n" + (open ? "uniform float uOpen; uniform sampler2D uSkyUp, uSunUp; uniform vec2 uRangeUp;\n" : "") + "uniform float uShare; uniform vec2 uRange; uniform vec3 uSky, uSun, uCool, uToSun; uniform sampler2D uSunMap;\n" + shader.fragmentShader.replace("#include <aomap_fragment>", `
         vec3 skyAt = texture2D(lightMap, vLightMapUv).rgb, sunAt_ = texture2D(uSunMap, vLightMapUv).rgb;
         // the maps are flat per surface: the grain of plaster and boards still catches the window's light
         float grain_ = 1.0 + 0.7 * dot(normal - nonPerturbedNormal, normalize((viewMatrix * vec4(uToSun, 0.0)).xyz));
@@ -511,9 +535,10 @@ export function createScene({ onLost, onSound = () => {} }) {
         // right beside the window the light runs far past the rest of the room: rolled off, so it never burns out
         ${cap ? `light_ = ${cap.toFixed(2)} * (1.0 - exp(-light_ / ${cap.toFixed(2)}));   // a soft shoulder: shade stays open, the sill never burns out` : "light_ = min(light_, vec3(1.9)) + 0.3 * (1.0 - exp(-max(light_ - 1.9, 0.0)));"}
         reflectedLight.directDiffuse = vec3(0.0);
-        reflectedLight.indirectDiffuse = diffuseColor.rgb * ${metal} * light_;`);
+        reflectedLight.indirectDiffuse = diffuseColor.rgb * ${metal} * light_;
+        ${extra}`);
     };
-    material.customProgramCacheKey = () => `baked-${material.type}-${cap}-${!!open}`;
+    material.customProgramCacheKey = () => `baked-${material.type}-${cap}-${!!open}-${extra}`;
     material.needsUpdate = true;
     return material;
   }
@@ -547,28 +572,29 @@ export function createScene({ onLost, onSound = () => {} }) {
       const maps = await Promise.all(["sky", "sun"].map((part) => loader.loadAsync(`/media/white-rabbit/lm3/${name}-${part}.webp`)));
       if (disposed) return maps.forEach((t) => t.dispose());
       for (const t of maps) { t.channel = 1; t.flipY = false; bakedTextures.push(t); }
-      lit(material, name === "room-1" ? GAIN.ceiling : 1, new T.Vector2(scales[name].sky / FULL.sky, scales[name].sun / FULL.sun), maps);
+      lit(material, name === "room-1" ? GAIN.ceiling : 1, new T.Vector2(scales[name].sky / FULL.sky, scales[name].sun / FULL.sun), maps, 0, null,
+        STORY + (name === "room-1" ? SKY_TINT : name === "room-2" ? SHINE : ""));
       renderer.shadowMap.needsUpdate = true;
     }))).catch((e) => console.info("[white rabbit] baked light skipped", e));
     // The window's woodwork and sill take their own light, worked out with the leaf standing on them, so
     // corners, the sash's shade and the leaf's shadow all come from the one bake
-    const windowIn = Promise.all([new T.GLTFLoader().loadAsync("/media/white-rabbit/lm-window-2/window.glb"), fetch("/media/white-rabbit/lm-window-2/scales.json").then((r) => r.json())]).then(([glb, scales]) => {
+    const windowIn = Promise.all([new T.GLTFLoader().loadAsync("/media/white-rabbit/lm-window-3/window.glb"), fetch("/media/white-rabbit/lm-window-3/scales.json").then((r) => r.json())]).then(([glb, scales]) => {
       const parts = new Map();
       scene.traverse((o) => { if (o.userData.window) parts.set(`window-${o.userData.window}`, o); });
       glb.scene.updateMatrixWorld(true);
       const found = [];
       glb.scene.traverse((o) => { if (o.isMesh && parts.has(o.name)) found.push([o, parts.get(o.name)]); });
       return Promise.all(found.map(async ([o, part]) => {
-        const maps = await Promise.all(["sky", "sun"].map((k) => loader.loadAsync(`/media/white-rabbit/lm-window-2/${o.name}-${k}.webp`)));
+        const maps = await Promise.all(["sky", "sun"].map((k) => loader.loadAsync(`/media/white-rabbit/lm-window-3/${o.name}-${k}.webp`)));
         if (disposed) return maps.forEach((t) => t.dispose());
         const g = unpacked(o.geometry).applyMatrix4(o.matrixWorld);
         // the sash is baked closed and slides: its geometry stays in its group's own space
         o.geometry.dispose(); part.geometry.dispose(); part.geometry = g;
         const range = (k) => new T.Vector2(1.0 * scales[o.name][k[0]] / FULL.sky, 5.5 * scales[o.name][k[1]] / FULL.sun);
-        const up = scales[o.name]["sky-open"] && await Promise.all(["sky", "sun"].map((k) => loader.loadAsync(`/media/white-rabbit/lm-window-2/${o.name}-${k}-open.webp`)));
+        const up = scales[o.name]["sky-open"] && await Promise.all(["sky", "sun"].map((k) => loader.loadAsync(`/media/white-rabbit/lm-window-3/${o.name}-${k}-open.webp`)));
         for (const t of [...maps, ...(up || [])]) { t.channel = 1; t.flipY = false; bakedTextures.push(t); }
-        if (o.name === "window-wood" || o.name === "window-sash") part.material.color.set("#DDDED6");   // white paint is never the whole of white
-        lit(part.material, 1, range(["sky", "sun"]), maps, 1.25, up && { maps: up, range: range(["sky-open", "sun-open"]) });   // by the window the sun draws the shapes, over a softer sky
+        if (o.name === "window-wood" || o.name === "window-sash") part.material.color.set("#EDEEE6");   // white paint is never the whole of white
+        lit(part.material, 1, range(["sky", "sun"]), maps, 1.25, up && { maps: up, range: range(["sky-open", "sun-open"]) }, o.name === "window-wood" || o.name === "window-sash" ? BOUNCE : "");   // by the window the sun draws the shapes, over a softer sky
         renderer.shadowMap.needsUpdate = true;
       }));
     }).catch((e) => console.info("[white rabbit] window light skipped", e));
