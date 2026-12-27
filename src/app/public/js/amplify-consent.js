@@ -80,24 +80,30 @@ function initialize() {
   if (kept.get("k")) write(localStorage, skipKey, [...new Set([...skipped(), ...kept.get("k").split(".")])].join(","));
   if (kept.get("s") && !read(localStorage, seenKey)) write(localStorage, seenKey, kept.get("s"));
   if (kept.get("o") && kept.get("c") !== "off") write(localStorage, okKey, "1");
+  // The sessions and preferences choice as an earlier build saved it: "on" or the letters of what was off, with or
+  // without when ("sp.1700000000000"). The newer of two dated copies counts; otherwise an off from either one does
+  const saved = [/(?:^|;\s*)n1_keep=([^;]*)/.exec(document.cookie || "")?.[1], read(localStorage, "neon1.privacy.keep")] // gitleaks:allow
+    .map((value) => /^(on|s|p|sp)(?:\.(\d+))?$/.exec(value || "")).filter(Boolean);
+  const dated = saved.length === 2 && saved.every((copy) => copy[2]) && saved[0][2] !== saved[1][2];
+  const keptOff = (dated ? [saved.sort((a, b) => b[2] - a[2])[0]] : saved).map((copy) => copy[1]).join("");
   const returnMigrationKey = "neon1.privacy.return-migrated.v1"; // gitleaks:allow
   let migratedReturns = false;
   if (read(localStorage, returnMigrationKey) !== "1") {
-    const legacyCookie = /(?:^|;\s*)n1_keep=([a-z]*)/.exec(document.cookie || "")?.[1] ?? null; // gitleaks:allow
-    const legacyLocal = read(localStorage, "neon1.privacy.keep");
-    const legacy = [legacyCookie, legacyLocal].filter((value) => ["on", "s", "p", "sp"].includes(value));
-    const keepOff = ["s", "p"].filter((code) => legacy.some((value) => value !== "on" && value.includes(code))).join("");
-    const oldReturnOff = skipped().has("return") || keepOff === "sp";
+    const oldReturnOff = skipped().has("return") || (keptOff.includes("s") && keptOff.includes("p"));
     write(localStorage, returnMigrationKey, "1");
     if (oldReturnOff) {
       const next = skipped();
       next.add("return");
       write(localStorage, skipKey, [...next].join(","));
-      write(localStorage, visitorKey, null);
-      write(localStorage, visitedKey, null);
       migratedReturns = true;
     }
   }
+  // A choice can arrive from another neon1 host by cookie, so what this host saved before it goes on every load
+  if (read(localStorage, choiceKey) === "off" || !has("return")) {
+    write(localStorage, visitorKey, null);
+    write(localStorage, visitedKey, null);
+  }
+  if (keptOff.includes("s")) write(localStorage, "1neon.email", null);
   function keep() {
     if (!policyReady) return;
     const choice = read(localStorage, choiceKey), seen = read(localStorage, seenKey), skip = [...skipped()];

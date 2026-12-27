@@ -27,7 +27,8 @@ const server = http.createServer((req, res) => {
   const served = missing || writable ? null : file;
   let body = missing ? Buffer.from(NOT_FOUND) : writable ? Buffer.from(WRITABLE) : fs.readFileSync(served);
   // The check names the collector itself, whether or not this build does
-  if (served && path.extname(served) === ".html") body = String(body).replace(/<meta name="neon1-amplify"[^>]*>/, "").replace("<head>", '<head><meta name="neon1-amplify" content="/amplify/v1">');
+  if (served && path.extname(served) === ".html" && req.url.includes("__untagged")) body = String(body).replace(/<meta name="neon1-amplify"[^>]*>/, "");
+  else if (served && path.extname(served) === ".html") body = String(body).replace(/<meta name="neon1-amplify"[^>]*>/, "").replace("<head>", '<head><meta name="neon1-amplify" content="/amplify/v1">');
   res.setHeader("Content-Type", TYPES[served ? path.extname(served) : ".html"] || "application/octet-stream");
   res.setHeader("Content-Security-Policy", CSP);
   res.end(body);
@@ -47,6 +48,7 @@ async function visit(browser, policy, stored = {}, at = "/", options = {}) {
     sent.push({ path: new URL(request.url()).pathname.split("/").pop(), body: request.postDataJSON() });
     return route.fulfill({ json: { stored: true } });
   });
+  if (options.block) await context.route(options.block, (route) => route.abort());
   const cookies = [];
   if (options.cookie) cookies.push({ name: "n1_keep", value: options.cookie, domain: "127.0.0.1", path: "/", sameSite: "Lax" });
   if (options.privacyCookie) cookies.push({ name: "neon1_privacy", value: options.privacyCookie, domain: "127.0.0.1", path: "/", sameSite: "Lax" });
@@ -180,6 +182,50 @@ const checks = {
     expect(outcome.skip.split(",").includes("return"), "cookie return opt-out was lost during migration");
     expect(!outcome.visitor, "cookie return opt-out created a visitor ID");
     expect(outcome.marker === "1", "cookie migration did not record its origin marker");
+    await result.context.close();
+  },
+  "saved-opt-outs-clear-this-hosts-old-values": async (browser) => {
+    const old = { "neon1.visitor": "old-return-id", "neon1.visitor.at": String(Date.now()), "1neon.email": "synthetic@example.test" };
+    const migrated = { ...old, "neon1.privacy.return-migrated.v1": "1" };
+    const cases = [
+      ["monitoring off on another host", migrated, { privacyCookie: "c=off" }, { visitor: false, email: true }],
+      ["returns off on another host", migrated, { privacyCookie: "c=on&k=return" }, { visitor: false, email: true }],
+      ["dated sessions off", migrated, { cookie: "s.1700000000000" }, { visitor: true, email: false }],
+      ["dated sessions and preferences off", old, { cookie: "sp.1700000000000" }, { visitor: false, email: false }],
+      ["newer on beats a stale off", { ...old, "neon1.privacy.keep": "sp.100" }, { cookie: "on.200" }, { visitor: true, email: true }],
+    ];
+    for (const [name, stored, options, stays] of cases) {
+      const result = await visit(browser, { askFirst: false, askRecord: false }, stored, "/", { ...options, waitMs: 100 });
+      await flush(result.page);
+      const left = await result.page.evaluate(() => ({ visitor: localStorage.getItem("neon1.visitor"), email: localStorage.getItem("1neon.email") }));
+      expect((left.visitor === "old-return-id") === stays.visitor, `${name}: saved visitor ID was ${left.visitor}`);
+      expect((left.email !== null) === stays.email, `${name}: saved sign-in address was ${left.email ? "kept" : "removed"}`);
+      expect(!words(result.sent.filter((item) => item.path === "visit")).includes("old-return-id") || stays.visitor, `${name}: the old ID was sent`);
+      await result.context.close();
+    }
+  },
+  "without-the-collector-tag-nothing-runs": async (browser) => {
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await context.newPage();
+    const errors = [];
+    const requests = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    context.on("request", (request) => requests.push(new URL(request.url()).pathname));
+    await page.goto(origin + "/?__untagged", { waitUntil: "load" });
+    await page.waitForTimeout(1500);
+    expect(!requests.some((at) => at.startsWith("/amplify/")), "a page without the tag called the collector");
+    expect(!(await page.evaluate(() => localStorage.getItem("neon1.visitor"))), "a page without the tag saved a visitor ID");
+    expect(!errors.length, `script error: ${errors.join("; ")}`);
+    await context.close();
+  },
+  "a-recorder-that-fails-to-load-records-nothing": async (browser) => {
+    const result = await visit(browser, { askFirst: false, askRecord: false }, {}, "/", { block: "**/js/vendor/rrweb-record-*", waitMs: 1800 });
+    await flush(result.page);
+    expect(result.requests.some((at) => at.includes("rrweb-record")), "the recorder was never asked for");
+    expect(result.sent.some((item) => item.path === "visit"), "visit records stopped with the recorder");
+    expect(!result.sent.some((item) => item.path === "replay"), "a recording was sent without a recorder");
+    expect(!result.errors.length, `script error: ${result.errors.join("; ")}`);
     await result.context.close();
   },
   "all-optional-switch-combinations-are-honored": async (browser) => {
