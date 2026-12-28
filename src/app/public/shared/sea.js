@@ -13,13 +13,9 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   const g = cv.getContext("2d", { alpha: true });
   const root = document.documentElement, reduceQ = matchMedia("(prefers-reduced-motion: reduce)"), coarse = matchMedia("(pointer: coarse)").matches;
 
-  // Tuning: wave speed (grid cells a step, squared, under the 0.5 stability bound), how much of its motion the water keeps a step, how fast its level evens out, the strength of the words' push,
-  // of a cursor's or finger's wake, of a tap's ring, and of the swell
-  const C2 = .35, KEEP = .982, LEVEL = 1e-4, PUSH = .1, WAKE = .085, TAP = 3, SWELL = .4, STEP = 1000 / 60;
-  // The swell: crossing waves of different length, heading and speed, so peaks build and fall where they meet. Lengths in dot spacings, speed in radians a second
-  const SEA = [[9, .3, .55, .5], [6.5, 2.2, .8, .35], [14, -1.1, .38, .45], [4.3, 1.4, 1.05, .2]].map(([len, dir, w, a], i) => ({ kx: Math.cos(dir) * 2 * Math.PI / len, ky: Math.sin(dir) * 2 * Math.PI / len, w, a, p: i * 1.7 }));
+  const pool = water({ live: () => raf });
 
-  let W = 0, H = 0, dpr = 1, gap = 24, padX = 0, cols = 0, rows = 0, sw = 0, sh = 0, cur = null, prev = null, nxt = null;
+  let W = 0, H = 0, dpr = 1, gap = 24, padX = 0, cols = 0, rows = 0;
   let styles = [];
 
   // The stylesheet puts the two tokens on the canvas (its color and its outline color), so a theme's own values and light-dark() are worked out by the browser. They are read back as
@@ -51,27 +47,8 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     cv.style.columnGap = "var(--sp-5-0)"; // read back in pixels, whatever unit the token is in
     gap = (parseFloat(getComputedStyle(cv).columnGap) || 24) * (W < 720 ? .75 : 1);
     cols = Math.floor(W / gap) + 1; rows = Math.floor(H / gap) + 1; padX = (W - (cols - 1) * gap) / 2;
-    const ow = sw, oh = sh, oc = cur, op = prev;
-    sw = 2 * cols + 2; sh = 2 * rows + 2;
-    cur = new Float32Array(sw * sh); prev = new Float32Array(sw * sh); nxt = new Float32Array(sw * sh);
-    if (oc) for (let y = 0; y < Math.min(oh, sh); y++) for (let x = 0; x < Math.min(ow, sw); x++) { cur[y * sw + x] = oc[y * ow + x]; prev[y * sw + x] = op[y * ow + x]; }
+    pool.fit({ cols, rows, gap, padX, W, H });
     return true;
-  };
-
-  // One step of the water. Interior cells take the wave equation; the margin copies its inner neighbor first, so the slope at the edge is zero and a wave reflects upright
-  let quiet = true;
-  const step = () => {
-    for (let x = 1; x < sw - 1; x++) { cur[x] = cur[sw + x]; cur[(sh - 1) * sw + x] = cur[(sh - 2) * sw + x]; }
-    for (let y = 0; y < sh; y++) { cur[y * sw] = cur[y * sw + 1]; cur[y * sw + sw - 1] = cur[y * sw + sw - 2]; }
-    let peak = 0;
-    for (let y = 1; y < sh - 1; y++) {
-      for (let x = 1, i = y * sw + 1; x < sw - 1; x++, i++) {
-        const h = cur[i], v = h + KEEP * (h - prev[i]) + C2 * (cur[i - 1] + cur[i + 1] + cur[i - sw] + cur[i + sw] - 4 * h) - LEVEL * h;
-        nxt[i] = v; const a = v < 0 ? -v : v; if (a > peak) peak = a;
-      }
-    }
-    const t = prev; prev = cur; cur = nxt; nxt = t;
-    if (peak < 6e-3) { cur.fill(0); prev.fill(0); quiet = true; }
   };
 
   // Where things are, read once a frame: the middle word's center, the strip's height, and the words that the dots stay faint under so they read
@@ -85,60 +62,17 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     if (strip) calm.push([r.left - o.left, wy - wh * .3, r.right - o.left, wy + wh * .3, .5]);
   };
 
-  // A wave sent one way, the way a paddle works: water piles up ahead and runs off that way as a crest, and a shallower dip runs off behind. A bump put in this step and, one step back
-  // along its way, in the last one is a wave already traveling, so each half goes in its own direction. (x, y) is on the canvas in pixels, (ux, uy) the unit heading, and the last three
-  // are in cells of the water: its size along the heading and across it, and how far ahead and behind the two halves start. With no heading it is a drop, which spreads as a ring
-  const wave = (x, y, ux, uy, amp, along, across, off) => {
-    const cx = (x - padX) / gap * 2 + 1, cy = y / gap * 2, c = Math.sqrt(C2), R = off + 2.6 * Math.max(along, across), ring = !ux && !uy;
-    const x0 = Math.max(1, Math.floor(cx - R)), x1 = Math.min(sw - 2, Math.ceil(cx + R)), y0 = Math.max(1, Math.floor(cy - R)), y1 = Math.min(sh - 2, Math.ceil(cy + R));
-    const bump = (p, at) => Math.exp(-((p - at) ** 2) / (2 * along * along));
-    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
-      const dx = i - cx, dy = j - cy, k = j * sw + i;
-      if (ring) { const h = amp * bump(Math.hypot(dx, dy), 0); cur[k] += h; prev[k] += h; continue; }
-      const p = dx * ux + dy * uy, q = dy * ux - dx * uy, a = amp * Math.exp(-(q * q) / (2 * across * across));
-      cur[k] += a * (bump(p, off) - .5 * bump(p, -off)); prev[k] += a * (bump(p, off - c) - .5 * bump(p, c - off));
-    }
-    quiet = false;
-  };
-  // The strip's push grows with its speed (d, in pixels a step), less than in proportion, so a slow turn still shows and a hard fling does not swamp the pool
-  const push = (d) => wave(wx, wy, d > 0 ? -1 : 1, 0, PUSH * Math.min(Math.abs(d), 80) ** .7, 2.4, Math.max(2, wh / gap), 2.6);
-
-  // The pressed mouse or finger: where it is in the window, where the water last felt it, and a tap waiting for the next frame. The listeners only take notes, and are passive, so scrolling, the
-  // strip's swipe and the links behave as if they were not there. A finger is followed by its touch events, since its pointer events stop once the browser takes the move as a scroll
-  let at = null, felt = null, held = false, tap = null, down = null;
-  const note = (e) => { at = [e.clientX, e.clientY]; if (!felt) felt = at; };
-  const lift = () => { at = felt = null; };
-  const wake = (n, moving) => {
-    if (tap) { const [x, y] = tap; tap = null; if (y > oy && y < oy + H) wave(x - ox, y - oy, 0, 0, TAP, 2, 2, 0); }
-    if (!at) return;
-    const [x0, y0] = felt, dx = at[0] - x0, dy = at[1] - y0, far = Math.hypot(dx, dy); felt = at;
-    // While a hand is moving the words, their own push is the wave
-    if (far < 1 || (held && moving)) return;
-    // One small wave for each cell and a half or so of the path (at most eight), sharing the strength of the whole move, so a quick stroke leaves a line and not a row of blobs.
-    // Water already high there takes less: a hand moving just as fast as the waves would otherwise ride its own crest and pile it up past the words' waves
-    const m = Math.min(8, Math.ceil(far / gap)), amp = WAKE * Math.min(far / n, 60) ** .9 * n / m;
-    for (let i = 1; i <= m; i++) { const x = x0 + dx * i / m - ox, y = y0 + dy * i / m - oy; 
-      if (y <= 0 || y >= H || x <= 0 || x >= W) continue;
-      const high = Math.abs(cur[Math.round(y / gap * 2) * sw + Math.round((x - padX) / gap * 2 + 1)]) || 0;
-      if (high < 1.2) wave(x, y, dx / far, dy / far, amp * (1 - high / 1.2), 1.5, 1.7, 1.3);
-    }
-  };
-
   // A frame: each dot reads the water under it plus the swell, grows and brightens on a crest (a little more on the side facing the light), and greens toward the middle word
   const draw = (now) => {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     const R2 = (Math.max(W, H) * .3) ** 2, t = now / 1000, r0 = coarse ? 1.3 : 1.55;
     const paths = [];
-    // Each swell wave splits into a part by column and a part by row (the sine of a sum), so a dot costs two products a wave, not a sine
-    const col = SEA.map((w) => Array.from({ length: cols }, (_, i) => [w.a * Math.sin(w.kx * i - w.w * t + w.p), w.a * Math.cos(w.kx * i - w.w * t + w.p)]));
+    const heights = pool.heights(t);
     for (let j = 0; j < rows; j++) {
-      const y = (j + .5) * gap, row = SEA.map((w) => [Math.cos(w.ky * j), Math.sin(w.ky * j)]);
+      const y = (j + .5) * gap;
       for (let i = 0; i < cols; i++) {
-        const x = i * gap + padX, k = (2 * j + 1) * sw + 2 * i + 1;
-        let s = 0;
-        for (let q = 0; q < row.length; q++) s += col[q][i][0] * row[q][0] + col[q][i][1] * row[q][1];
-        const e = Math.tanh(cur[k] + SWELL * s), slope = Math.tanh(2 * (cur[k + 1] - cur[k - 1]));
+        const x = i * gap + padX, e = Math.tanh(heights[j * cols + i]), slope = Math.tanh(2 * pool.slope(i, j));
         const dx = x - wx, dy = (y - wy) * 1.25, near = R2 / (R2 + dx * dx + dy * dy);
         let a = (.2 + .34 * near) * (1 + .7 * e) + .1 * Math.max(0, slope);
         for (const b of calm) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) { a *= b[4]; break; }
@@ -162,27 +96,27 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     raf = requestAnimationFrame(loop);
     const since = Math.min(100, now - (last || now)); last = now;
     acc += since; clock += since;
-    const n = Math.min(4, Math.floor(acc / STEP));
+    const n = Math.min(4, Math.floor(acc / WATER_STEP));
     if (n) {
-      acc = n === 4 ? 0 : acc - n * STEP;
+      acc = n === 4 ? 0 : acc - n * WATER_STEP;
       // A jump of more than half the strip is the row being rewound to its middle copy, not motion
       const left = strip?.scrollLeft ?? 0, d = left - lastLeft; lastLeft = left;
       place();
       const v = strip && Math.abs(d) < strip.clientWidth / 2 ? d / n : 0;
-      wake(n, v);
-      for (let i = 0; i < n; i++) { if (v) push(v); if (!quiet) step(); }
+      pool.stir(n, ox, oy, v);
+      for (let i = 0; i < n; i++) { if (v) pool.push(wx, wy, wh, v); pool.step(); }
     } else return;
     if (coarse && (odd = !odd)) return;
     draw(clock);
   };
   const free = () => { cv.width = cv.height = 0; };
-  const stop = () => { cancelAnimationFrame(raf); raf = 0; last = 0; acc = 0; tap = null; lift(); };
+  const stop = () => { cancelAnimationFrame(raf); raf = 0; last = 0; acc = 0; pool.drop(); };
   const run = () => {
     stop(); clearTimeout(away);
     if (getComputedStyle(cv).display === "none") { free(); return; }
     if (document.hidden) away = setTimeout(free, 30000); else if (!cv.width) { size(); place(); draw(still() ? 0 : clock); }
     if (!shown()) return;
-    if (still()) { cur.fill(0); prev.fill(0); quiet = true; place(); draw(0); reveal(); return; }
+    if (still()) { pool.level(); place(); draw(0); reveal(); return; }
     if (!on && !document.hidden) { place(); draw(clock); reveal(); }
     if (!seen || document.hidden || window.n1Covered?.()) return;
     lastLeft = strip?.scrollLeft ?? 0;
@@ -201,15 +135,6 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   watching(new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; run(); }), hero);
   document.addEventListener("visibilitychange", run, { signal });
   document.addEventListener("n1:cover", run, { signal });
-  const heed = (type, f) => addEventListener(type, (e) => { if (raf) f(e); }, { passive: true, signal });
-  heed("pointermove", (e) => { if (e.pointerType !== "touch" && down && e.buttons & 1) note(e); });
-  heed("pointerdown", (e) => { if (!e.isPrimary) return; held = true; down = [e.clientX, e.clientY, e.timeStamp]; if (e.pointerType !== "touch") { lift(); if (!e.button) note(e); } });
-  heed("pointerup", (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 10 && e.timeStamp - down[2] < 500) tap = down; });
-  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => { down = null; if (e.pointerType !== "touch") { held = false; lift(); } }, { signal });
-  heed("touchstart", (e) => { lift(); note(e.touches[0]); });
-  heed("touchmove", (e) => note(e.touches[0]));
-  for (const type of ["touchend", "touchcancel"]) addEventListener(type, (e) => { if (!e.touches.length) { held = false; lift(); } }, { passive: true, signal });
-  root.addEventListener("pointerleave", lift, { signal });
   reduceQ.addEventListener("change", run, { signal });
   // The look, the light or dark pair, and the motion setting all live on the root: a change repaints the colors (again once a theme's cross-fade has ended) and decides again
   // whether to run, restarting only if that answer changed
@@ -223,5 +148,121 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   state = key();
   watching(new MutationObserver(changed), root, { attributes: true, attributeFilter: ["data-effects", "data-pair", "data-pair-mode", "data-motion", "class"] });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", changed, { signal });
-  return { stop() { stop(); clearTimeout(away); clearTimeout(later); gone.abort(); eyes.forEach((o) => o.disconnect()); free(); cv.remove(); } };
+  return { stop() { stop(); clearTimeout(away); clearTimeout(later); gone.abort(); pool.stop(); eyes.forEach((o) => o.disconnect()); free(); cv.remove(); } };
+}
+
+// The water itself, for anything that draws it: sea() above, and bright's backdrop (neon1-bright apps/web/src/ui/backdrop.tsx). Fit it to a lattice, then on each frame stir() it with the
+// steps that are due, step() it that many times, and read heights() and slope(). `live` says whether it is being drawn, so a press while it rests is not saved up for later
+export const WATER_STEP = 1000 / 60;
+export function water({ live = () => true } = {}) {
+  // Tuning: wave speed (grid cells a step, squared, under the 0.5 stability bound), how much of its motion the water keeps a step, how fast its level evens out, the strength of a moving
+  // row's push, of a pressed mouse's or finger's wake, of a tap's ring, and of the swell
+  const C2 = .35, KEEP = .982, LEVEL = 1e-4, PUSH = .1, WAKE = .085, TAP = 3, SWELL = .4;
+  // The swell: crossing waves of different length, heading and speed, so peaks build and fall where they meet. Lengths in dot spacings, speed in radians a second
+  const SEA = [[9, .3, .55, .5], [6.5, 2.2, .8, .35], [14, -1.1, .38, .45], [4.3, 1.4, 1.05, .2]].map(([len, dir, w, a], i) => ({ kx: Math.cos(dir) * 2 * Math.PI / len, ky: Math.sin(dir) * 2 * Math.PI / len, w, a, p: i * 1.7 }));
+  let cols = 0, rows = 0, gap = 1, padX = 0, W = 0, H = 0, sw = 0, sh = 0, cur = null, prev = null, nxt = null, quiet = true, sum = new Float32Array(0);
+
+  // The water has half the lattice's spacing and a cell of margin all round for the mirrored edge. A new size keeps the water already there
+  const fit = (to) => {
+    ({ cols, rows, gap, padX, W, H } = to);
+    const ow = sw, oh = sh, oc = cur, op = prev;
+    sw = 2 * cols + 2; sh = 2 * rows + 2; sum = new Float32Array(cols * rows);
+    cur = new Float32Array(sw * sh); prev = new Float32Array(sw * sh); nxt = new Float32Array(sw * sh);
+    if (oc) for (let y = 0; y < Math.min(oh, sh); y++) for (let x = 0; x < Math.min(ow, sw); x++) { cur[y * sw + x] = oc[y * ow + x]; prev[y * sw + x] = op[y * ow + x]; }
+  };
+  const level = () => { cur?.fill(0); prev?.fill(0); quiet = true; };
+
+  // One step of the water. Interior cells take the wave equation; the margin copies its inner neighbor first, so the slope at the edge is zero and a wave reflects upright
+  const step = () => {
+    if (quiet) return;
+    for (let x = 1; x < sw - 1; x++) { cur[x] = cur[sw + x]; cur[(sh - 1) * sw + x] = cur[(sh - 2) * sw + x]; }
+    for (let y = 0; y < sh; y++) { cur[y * sw] = cur[y * sw + 1]; cur[y * sw + sw - 1] = cur[y * sw + sw - 2]; }
+    let peak = 0;
+    for (let y = 1; y < sh - 1; y++) {
+      for (let x = 1, i = y * sw + 1; x < sw - 1; x++, i++) {
+        const h = cur[i], v = h + KEEP * (h - prev[i]) + C2 * (cur[i - 1] + cur[i + 1] + cur[i - sw] + cur[i + sw] - 4 * h) - LEVEL * h;
+        nxt[i] = v; const a = v < 0 ? -v : v; if (a > peak) peak = a;
+      }
+    }
+    const t = prev; prev = cur; cur = nxt; nxt = t;
+    if (peak < 6e-3) level();
+  };
+
+  // The height at every dot, row by row: the water plus the swell at `t` seconds. Each swell wave splits into a part by column and a part by row (the sine of a sum), so a dot costs two
+  // products a wave, not a sine
+  const heights = (t) => {
+    const col = SEA.map((w) => Array.from({ length: cols }, (_, i) => [w.a * Math.sin(w.kx * i - w.w * t + w.p), w.a * Math.cos(w.kx * i - w.w * t + w.p)]));
+    for (let j = 0, n = 0; j < rows; j++) {
+      const row = SEA.map((w) => [Math.cos(w.ky * j), Math.sin(w.ky * j)]);
+      for (let i = 0; i < cols; i++, n++) {
+        let s = 0;
+        for (let q = 0; q < row.length; q++) s += col[q][i][0] * row[q][0] + col[q][i][1] * row[q][1];
+        sum[n] = cur[(2 * j + 1) * sw + 2 * i + 1] + SWELL * s;
+      }
+    }
+    return sum;
+  };
+  const slope = (i, j) => { const k = (2 * j + 1) * sw + 2 * i + 1; return cur[k + 1] - cur[k - 1]; };
+
+  // A wave sent one way, the way a paddle works: water piles up ahead and runs off that way as a crest, and a shallower dip runs off behind. A bump put in this step and, one step back
+  // along its way, in the last one is a wave already traveling, so each half goes in its own direction. (x, y) is on the canvas in pixels, (ux, uy) the unit heading, and the last three
+  // are in cells of the water: its size along the heading and across it, and how far ahead and behind the two halves start. With no heading it is a drop, which spreads as a ring
+  const wave = (x, y, ux, uy, amp, along, across, off) => {
+    const cx = (x - padX) / gap * 2 + 1, cy = y / gap * 2, c = Math.sqrt(C2), R = off + 2.6 * Math.max(along, across), ring = !ux && !uy;
+    const x0 = Math.max(1, Math.floor(cx - R)), x1 = Math.min(sw - 2, Math.ceil(cx + R)), y0 = Math.max(1, Math.floor(cy - R)), y1 = Math.min(sh - 2, Math.ceil(cy + R));
+    const bump = (p, at) => Math.exp(-((p - at) ** 2) / (2 * along * along));
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+      const dx = i - cx, dy = j - cy, k = j * sw + i;
+      if (ring) { const h = amp * bump(Math.hypot(dx, dy), 0); cur[k] += h; prev[k] += h; continue; }
+      const p = dx * ux + dy * uy, q = dy * ux - dx * uy, a = amp * Math.exp(-(q * q) / (2 * across * across));
+      cur[k] += a * (bump(p, off) - .5 * bump(p, -off)); prev[k] += a * (bump(p, off - c) - .5 * bump(p, c - off));
+    }
+    quiet = false;
+  };
+
+  // The push of a row of words `tall` pixels high around (x, y). It grows with the row's speed (d, in pixels a step), less than in proportion, so a slow turn still shows and a hard fling does
+  // not swamp the pool
+  const push = (x, y, tall, d) => wave(x, y, d > 0 ? -1 : 1, 0, PUSH * Math.min(Math.abs(d), 80) ** .7, 2.4, Math.max(2, tall / gap), 2.6);
+
+  // The pressed mouse or finger: where it is in the window, where the water last felt it, and a tap waiting for the next frame. The listeners only take notes, and are passive, so scrolling, the
+  // strip's swipe and the links behave as if they were not there. A finger is followed by its touch events, since its pointer events stop once the browser takes the move as a scroll
+  let at = null, felt = null, held = false, tap = null, down = null;
+  const note = (e) => { at = [e.clientX, e.clientY]; if (!felt) felt = at; };
+  const lift = () => { at = felt = null; };
+  // (ox, oy) is where the water starts in the window, and `moving` says that something else already pushes the water while it is held
+  const stir = (n, ox, oy, moving = 0) => {
+    if (tap) { const [x, y] = tap; tap = null; if (y > oy && y < oy + H) wave(x - ox, y - oy, 0, 0, TAP, 2, 2, 0); }
+    if (!at) return;
+    const [x0, y0] = felt, dx = at[0] - x0, dy = at[1] - y0, far = Math.hypot(dx, dy); felt = at;
+    // While a hand is moving the words, their own push is the wave
+    if (far < 1 || (held && moving)) return;
+    // One small wave for each cell and a half or so of the path (at most eight), sharing the strength of the whole move, so a quick stroke leaves a line and not a row of blobs.
+    // Water already high there takes less: a hand moving just as fast as the waves would otherwise ride its own crest and pile it up past the words' waves
+    const m = Math.min(8, Math.ceil(far / gap)), amp = WAKE * Math.min(far / n, 60) ** .9 * n / m;
+    for (let i = 1; i <= m; i++) {
+      const x = x0 + dx * i / m - ox, y = y0 + dy * i / m - oy;
+      if (y <= 0 || y >= H || x <= 0 || x >= W) continue;
+      const high = Math.abs(cur[Math.round(y / gap * 2) * sw + Math.round((x - padX) / gap * 2 + 1)]) || 0;
+      if (high < 1.2) wave(x, y, dx / far, dy / far, amp * (1 - high / 1.2), 1.5, 1.7, 1.3);
+    }
+  };
+  const gone = new AbortController(), signal = gone.signal;
+  const heed = (type, f) => addEventListener(type, (e) => { if (live()) f(e); }, { passive: true, signal });
+  heed("pointermove", (e) => { if (e.pointerType !== "touch" && down && e.buttons & 1) note(e); });
+  heed("pointerdown", (e) => { if (!e.isPrimary) return; held = true; down = [e.clientX, e.clientY, e.timeStamp]; if (e.pointerType !== "touch") { lift(); if (!e.button) note(e); } });
+  heed("pointerup", (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 10 && e.timeStamp - down[2] < 500) tap = down; });
+  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => { down = null; if (e.pointerType !== "touch") { held = false; lift(); } }, { signal });
+  heed("touchstart", (e) => { lift(); note(e.touches[0]); });
+  heed("touchmove", (e) => note(e.touches[0]));
+  for (const type of ["touchend", "touchcancel"]) addEventListener(type, (e) => { if (!e.touches.length) { held = false; lift(); } }, { passive: true, signal });
+  document.documentElement.addEventListener("pointerleave", lift, { signal });
+
+  return {
+    fit, level, step, heights, slope, push, stir,
+    // The pressed place in the window, or null
+    get at() { return at; },
+    // Forget what is pressed, when the drawing rests; and take the listeners away
+    drop() { tap = null; lift(); },
+    stop() { gone.abort(); },
+  };
 }
