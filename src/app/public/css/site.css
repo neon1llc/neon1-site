@@ -549,8 +549,11 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .shots { --shot-w: min(720px, 76vw, max(13rem, (var(--vh, 100svh) - var(--chrome-h, 64px) - var(--sp-7) * 3 - var(--sp-6)) * 5 / 3)); position: relative; margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); }
 /* A desktop keeps the row and its neighbors inside the column, like everything else */
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .shots { margin-inline: 0; } }
-.shots-track { --shots-gap: var(--sp-5); display: flex; gap: var(--shots-gap); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; touch-action: pan-x pan-y;
-  padding: var(--sp-1) 0 var(--sp-5); scrollbar-width: none;
+/* A scrolling row clips what falls outside it, so it keeps room above and below for a screen's glow (--lift-float reaches 120px) and gives the
+   room back as margin. The room lies over the words around the row, so only the screens take the pointer. The bottom margin holds the
+   arrows' own pull (--sp-3), since of two touching negative margins only the larger counts */
+.shots-track { --glow-room: 128px; --shots-gap: var(--sp-5); display: flex; gap: var(--shots-gap); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; touch-action: pan-x pan-y;
+  padding: calc(var(--sp-1) + var(--glow-room)) 0 calc(var(--sp-5) + var(--glow-room)); margin-block: calc(-1 * var(--glow-room)) calc(-1 * (var(--glow-room) + var(--sp-3))); pointer-events: none; scrollbar-width: none;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent);
   mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent); }
 /* Flex spacers center the end screens without computed, viewport-sized padding. Their fixed order keeps the infinite loop's parked
@@ -560,9 +563,10 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .shots-track::after { order: 2; }
 @media (max-width: 640px) { .shots-track { --shots-gap: var(--sp-3); -webkit-mask-image: none; mask-image: none; } }
 .shots-track::-webkit-scrollbar { display: none; }
-.shots-track:focus-visible { outline-offset: -2px; }
+.shots-track:focus-visible { outline: 0; }
+.shots-track:focus-visible .is-current img { outline: 2px solid var(--focus, var(--brand)); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .shots-track { scroll-behavior: smooth; } }
-.shot { flex: 0 0 var(--shot-w); scroll-snap-align: center; }
+.shot { flex: 0 0 var(--shot-w); scroll-snap-align: center; pointer-events: auto; }
 .shots-track > :first-child { order: clamp(0, var(--current) - (var(--children-count, sibling-count()) - 3), 1); }
 .shots-track > :last-child { order: calc(-1 * clamp(0, 2 - var(--current), 1)); }
 /* Only the screen in the middle is at full strength. The class is the plain form; where the browser can tie it to the scroll itself, it does */
