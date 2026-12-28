@@ -48,7 +48,8 @@
 .n1-login .n1-hint { font-size: calc(.875 * var(--site-rem) * var(--k)); line-height: 1.45; color: var(--muted); text-wrap: balance; }
 /* Other ways in, and anything else that isn't the form */
 .n1-login > .n1-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 calc(1.25 * var(--site-rem)); margin-top: calc(1.25 * var(--site-rem)); padding: calc(.5 * var(--site-rem)) var(--in); border-top: 1px solid var(--line); }
-.n1-login > .n1-more:empty { display: none; } .n1-login > :last-child:not(.n1-more) { padding-bottom: var(--in); }
+.n1-login > .n1-more:empty { display: none; }
+.n1-login:not(:has(> .n1-more > *)) { padding-bottom: var(--in); }
 .n1-login .n1-more :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font-size: calc(.9375 * var(--site-rem) * var(--k)); font-weight: 500; color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; cursor: pointer; }
 .n1-login :focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
 @media (max-width: 480px) { .n1-login { --in: calc(1.25 * var(--site-rem)); } }

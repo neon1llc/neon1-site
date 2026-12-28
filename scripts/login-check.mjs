@@ -68,6 +68,10 @@ function read() {
   const logo = box.querySelector(".n1-logo")
   if (logo && !logo.querySelector("svg")) faults.push("the logo is not drawn")
   if (box.querySelectorAll(".n1-go").length > 1) faults.push("more than one filled button")
+  // Whatever comes last keeps clear of the box's edge
+  const shown = [...box.querySelectorAll("form > *, .n1-lead, [role=alert], .n1-more > *")].filter((el) => el.checkVisibility() && el.getClientRects().length)
+  const clear = from.bottom - Math.max(...shown.map((el) => el.getBoundingClientRect().bottom))
+  if (clear < 6) faults.push(`its last line is ${Math.round(clear)}px from the box's edge`)
   if (document.documentElement.scrollWidth > innerWidth) faults.push("the page scrolls sideways")
   const add = (name, el, what) => {
     if (!el) return
