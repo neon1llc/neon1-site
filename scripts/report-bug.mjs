@@ -74,7 +74,7 @@ ${WHERE.map(([v, t]) => `            <option value="${v}">${t}</option>`).join("
       </div>
     </section>`
 
-const html = page_(frame, {
+const html = page_(frame, { type: "form",
   title: "Report a bug · neon1",
   description: "Report a bug on neon1.tech, 1NEON, or Neo. Say where it happened and what you did, and add screenshots. Leave an email only if you want a reply.",
   path: "/report-bug/",

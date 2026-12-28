@@ -46,7 +46,7 @@ export const keepBrandCase = (html) => KEEP_CASE.reduce((out, re) => out.replace
 
 // One page. current names the area whose bar link is marked as the current page; generator names the script
 // and make target that wrote it, for the comment at the top; head adds lines to <head>, such as a feed link
-export function page(frame, { title, description, path, main, kind, ld, current, generator, styles = [], scripts = [], referrer = "", head = "" }) {
+export function page(frame, { title, description, path, main, kind, ld, current, generator, styles = [], scripts = [], referrer = "", head = "", type = "reading" }) {
   const url = SITE + path
   // The bar marks the current area (knowledge or blog) as the page the reader is on
   const navLinks = frame.barLinks.replace(/<a href="(\/[^"#]+\/)">([^<]+)<\/a>/g,
@@ -113,7 +113,7 @@ ${frame.menuLinks}
   </div>
 
   <div class="top awake kc-page">
-  <main id="main">
+  <main id="main" data-type="${type}">
 ${keepBrandCase(main)}
   </main>
 

@@ -9,7 +9,7 @@
   border: 1px solid light-dark(rgb(var(--brand-rgb) / .3), rgb(108 255 168 / .4));
   border-radius: var(--r-md);
   box-shadow: var(--lift-deep);
-  font-size: var(--fs-ui);
+  font-size: var(--t-note);
   line-height: 1.5;
 }
 /* The dark side of Harbor, Ember, Dusk, and Ink: the bar takes the theme's own accent and ground, not Matrix's green */
@@ -56,11 +56,11 @@ body:has(.amplify-banner:not([hidden])) :is(.n1chat-launch, .rainctl) { translat
 .amplify-banner p a { position: relative; }
 .amplify-banner p a::after { content: ""; position: absolute; inset: 50% -4px auto; height: 44px; translate: 0 -50%; }
 @media (max-width: 600px) {
-  .amplify-banner { font-size: var(--fs-sm); line-height: 1.45; gap: var(--sp-2); }
+  .amplify-banner { font-size: var(--t-label); line-height: 1.45; gap: var(--sp-2); }
 }
 /* A phone held sideways has little height to spare */
 @media (max-height: 480px) {
-  .amplify-banner { font-size: var(--fs-xs); line-height: 1.4; padding-block: var(--sp-1) max(var(--sp-1), env(safe-area-inset-bottom)); }
+  .amplify-banner { font-size: var(--t-label); line-height: 1.4; padding-block: var(--sp-1) max(var(--sp-1), env(safe-area-inset-bottom)); }
 }
 .amplify-banner a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
 .amplify-banner .btn { min-height: 44px; border: 1px solid var(--consent-accent); background: var(--consent-accent); color: var(--consent-on); font: inherit; font-weight: 600; cursor: pointer; }
@@ -94,9 +94,9 @@ html.amplify-open { overflow: hidden; }
 
 /* Verify device: one step on screen at a time */
 .ap-head { min-height: 44px; }
-.ap-head .n1-i { font-size: var(--fs-xs); }
-.ap-title { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; letter-spacing: .02em; }
-.ap-step { margin-left: auto; color: var(--muted); font-size: var(--fs-xs); }
+.ap-head .n1-i { font-size: var(--t-label); }
+.ap-title { color: var(--muted); font-size: var(--t-label); font-weight: 600; letter-spacing: .02em; }
+.ap-step { margin-left: auto; color: var(--muted); font-size: var(--t-label); }
 .n1-settings .ap-why { margin: 0; }
 .amplify-device form { display: grid; gap: var(--sp-3); }
 .n1-settings .amplify-sent { margin: 0; overflow-wrap: anywhere; }

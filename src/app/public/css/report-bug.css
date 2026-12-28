@@ -11,14 +11,14 @@
 @media (max-width: 700px), (hover: none) { .n1chat-launch { display: none; } }
 .rb-form { --req-color: var(--brand); }
 
-.rb-label { display: block; font: 500 var(--fs-ui) var(--sans); color: var(--ink); }
-.rb-form label { display: grid; gap: var(--sp-1); font: 500 var(--fs-ui) var(--sans); color: var(--ink); }
-.rb-form .opt { font: 400 var(--fs-xs) var(--mono); color: var(--muted); margin-left: var(--sp-1); }
-.rb-help { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+.rb-label { display: block; font: 500 var(--t-note) var(--sans); color: var(--ink); }
+.rb-form label { display: grid; gap: var(--sp-1); font: 500 var(--t-note) var(--sans); color: var(--ink); }
+.rb-form .opt { font: 400 var(--t-label) var(--mono); color: var(--muted); margin-left: var(--sp-1); }
+.rb-help { margin: 0; font-size: var(--t-label); color: var(--muted); }
 .rb-security { margin-top: var(--sp-5); }
 .rb-form label > .rb-help { font-weight: 400; }
 
-.rb-form textarea, .rb-form input:not([type="file"]), .rb-form select { font: var(--fs-md)/1.45 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .52); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); width: 100%; box-sizing: border-box; min-height: 44px; }
+.rb-form textarea, .rb-form input:not([type="file"]), .rb-form select { font: var(--t-input)/1.45 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .52); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); width: 100%; box-sizing: border-box; min-height: 44px; }
 .rb-form textarea { resize: vertical; }
 .rb-form :is(textarea, input, select):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 /* A dropdown takes the same ring from the click that opens it until focus leaves, and shows a hand over it */
@@ -26,7 +26,7 @@
 .rb-form select, .rb-form select option { cursor: pointer; }
 .rb-form textarea, .rb-form input, .rb-form select { transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
 .rb-form [aria-invalid="true"] { border-color: var(--warn); }
-.rb-err { display: block; margin-top: calc(var(--sp-0) - var(--sp-4)); font-size: var(--fs-sm); color: var(--warn); animation: n1-appear var(--t-base) var(--ease) both; }
+.rb-err { display: block; margin-top: calc(var(--sp-0) - var(--sp-4)); font-size: var(--t-label); color: var(--warn); animation: n1-appear var(--t-base) var(--ease) both; }
 
 /* The dropdown: a native select (keyboard and screen readers unchanged). Safari and Firefox show the shared arrow on the closed box; Chrome
    and Edge (base-select) get the site's arrow, which turns as the list unrolls, as in the contact form */
@@ -61,9 +61,9 @@
 .rb-list:empty { display: none; }
 .rb-list li { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-2); border: 1px solid rgb(var(--ink-rgb) / .18); border-radius: var(--r-md); background: var(--surface); animation: n1-appear var(--t-base) var(--ease) both; }
 .rb-list img { width: 44px; height: 44px; object-fit: cover; border-radius: var(--r-xs); flex: none; background: var(--surface-2); }
-.rb-list .rb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--fs-ui) var(--sans); color: var(--ink); }
-.rb-list .rb-size { font: var(--fs-xs) var(--mono); color: var(--muted); white-space: nowrap; }
-.rb-list button { min-height: 44px; min-width: 44px; padding: 0 var(--sp-2); background: transparent; border: 0; color: var(--brand); font: 600 var(--fs-sm) var(--mono); cursor: pointer; border-radius: var(--r-xs); }
+.rb-list .rb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--t-note) var(--sans); color: var(--ink); }
+.rb-list .rb-size { font: var(--t-label) var(--mono); color: var(--muted); white-space: nowrap; }
+.rb-list button { min-height: 44px; min-width: 44px; padding: 0 var(--sp-2); background: transparent; border: 0; color: var(--brand); font: 600 var(--t-ctl) var(--mono); cursor: pointer; border-radius: var(--r-xs); }
 .rb-list button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 
 /* Hidden from people and screen readers; a bot that fills every field fills this one */
@@ -71,13 +71,13 @@
 
 .rb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
 .rb-actions .btn:disabled { opacity: .6; cursor: default; }
-.rb-status { margin: 0; font-size: var(--fs-ui); color: var(--brand); }
+.rb-status { margin: 0; font-size: var(--t-note); color: var(--brand); }
 .rb-status:not(:empty) { animation: n1-appear var(--t-base) var(--ease) both; }
 .rb-status.err { color: var(--warn); }
 
 .rb-done { padding: var(--sp-4); border: 1px solid rgb(var(--brand-rgb) / .3); border-radius: var(--r-md); background: var(--surface); justify-items: start; }
-.rb-done p { margin: 0; font-size: var(--fs-lg); color: var(--ink); }
-.rb-done .rb-help { font-size: var(--fs-ui); color: var(--muted); }
-.rb-ref { font: 600 var(--fs-lg) var(--mono); color: var(--brand); -webkit-user-select: all; user-select: all; }
+.rb-done p { margin: 0; font-size: var(--t-item); color: var(--ink); }
+.rb-done .rb-help { font-size: var(--t-note); color: var(--muted); }
+.rb-ref { font: 600 var(--t-item) var(--mono); color: var(--brand); -webkit-user-select: all; user-select: all; }
 
 @media (max-width: 700px) { .rb-inner { padding-top: var(--sp-5); } }

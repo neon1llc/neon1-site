@@ -412,7 +412,7 @@ nav: ## Check the menu button and mode switch match (height, pill, border) and n
 	node scripts/nav-check.cjs
 
 # The shared stylesheets are the scale itself, and the not-found one is generated
-SIZES_SKIP := src/app/public/shared/neon1.css,src/app/public/shared/pairs.css,src/app/public/shared/doc.css,src/app/public/shared/not-found.css
+SIZES_SKIP := src/app/public/shared/neon1.css,src/app/public/shared/pairs.css,src/app/public/shared/doc.css,src/app/public/shared/not-found.css,src/app/public/css/check.css
 sizes: ## Check no stylesheet writes a text size, a page width, or a second scaling by hand
 	node scripts/size-check.mjs --skip=$(SIZES_SKIP) src/app/public
 

@@ -76,14 +76,14 @@
 .kc-example-wrap .kc-sheet { cursor: default; }
 /* Out of sight, its room kept, until js/fill.js has cut it into pages (js/sheet-fit.js adds it, and takes it off by 2.5s at the latest) */
 @media screen { .kc-sheet.kc-pending { visibility: hidden; } }
-.kc-viewing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: var(--sp-4) 0 0; padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--brand); background: rgb(var(--brand-rgb) / .06); font-size: var(--fs-sm); color: var(--muted); }
+.kc-viewing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: var(--sp-4) 0 0; padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--brand); background: rgb(var(--brand-rgb) / .06); font-size: var(--t-label); color: var(--muted); }
 
 /* ---- What can be written: a light wash on hover and focus; nothing that would print ---- */
 .kc-sheet .kc-editing { outline: none; word-wrap: break-word; white-space: pre-wrap; caret-color: #246F38; }
 /* An iPhone zooms the window into an editor whose own text is under 16px, so the editor is 16px and its blocks keep the
    printed size */
 .kc-sheet-wrap:not(.kc-flow) .kc-sheet .kc-editing { font-size: 16px; }
-:where(.kc-sheet-wrap:not(.kc-flow) .kc-sheet .kc-editing > *) { font-size: var(--fs-base); }
+:where(.kc-sheet-wrap:not(.kc-flow) .kc-sheet .kc-editing > *) { font-size: var(--t-body); }
 .kc-sheet .kc-editing [contenteditable="false"] { white-space: normal; }
 .kc-sheet ::selection { background: rgb(36 111 56 / .2); }
 .ProseMirror-gapcursor { display: none; position: absolute; pointer-events: none; }
@@ -270,7 +270,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 
 
 /* ---- The toolbar: over the document, staying in reach while it scrolls. Its dock carries the open menu with it ---- */
-.kc-dock { position: sticky; top: 64px; z-index: 5; margin: 0 0 var(--sp-4); }
+.kc-dock { position: sticky; top: var(--chrome-h, 64px); z-index: 5; margin: 0 0 var(--sp-4); }
 .kc-tools {
   display: flex;
   flex-wrap: wrap;
@@ -318,8 +318,8 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 .kc-menu-group + .kc-menu-group { margin-top: var(--sp-1); padding-top: var(--sp-1); border-top: 1px solid var(--line); }
 .kc-menu.is-grouped { width: 392px; }
 .kc-menu.is-grouped .kc-menu-group { display: grid; grid-template-columns: 1fr 1fr; }
-.kc-menu-title { grid-column: 1 / -1; margin: 0; padding: var(--sp-1) var(--sp-2) 0; font: 600 var(--fs-xs)/1.5 var(--sans); color: var(--muted); }
-.kc-menu-item { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: 36px; padding: 0 var(--sp-2); border: 0; border-radius: var(--r-md); background: transparent; color: var(--ink); font: 500 var(--fs-ui)/1.3 var(--sans); text-align: left; cursor: pointer; transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.kc-menu-title { grid-column: 1 / -1; margin: 0; padding: var(--sp-1) var(--sp-2) 0; font: 600 var(--t-label)/1.5 var(--sans); color: var(--muted); }
+.kc-menu-item { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: 36px; padding: 0 var(--sp-2); border: 0; border-radius: var(--r-md); background: transparent; color: var(--ink); font: 500 var(--t-note)/1.3 var(--sans); text-align: left; cursor: pointer; transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
 .kc-menu-item svg { flex: none; width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .kc-menu-item[aria-checked="true"] { background: rgb(var(--brand-rgb) / .12); color: var(--brand); }
 .kc-menu-item:disabled { color: rgb(var(--ink-rgb) / .3); cursor: default; }
@@ -461,7 +461,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 .kc-flow .kc-sheet table:has(td[data-label]) tr:has(> td) { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); padding: var(--sp-3) 0 var(--sp-4); border-top: 1px solid var(--rule); }
 .kc-flow .kc-sheet table:has(td[data-label]) td { grid-column: 1 / -1; min-width: 0; padding: 0; border: 0; text-align: left; }
 .kc-flow .kc-sheet table:has(td[data-label]) td:first-child:not([data-label]) { font-weight: 700; }
-.kc-flow .kc-sheet td[data-label]::before { content: attr(data-label); display: block; font: 650 var(--fs-ui)/1.5 var(--body); color: var(--ink); }
+.kc-flow .kc-sheet td[data-label]::before { content: attr(data-label); display: block; font: 650 var(--t-note)/1.5 var(--body); color: var(--ink); }
 .kc-flow .kc-sheet table:has(td[data-label]) td.write[data-label] { grid-column: auto; display: flex; flex-direction: column; justify-content: space-between; font-size: 16px; padding: var(--sp-2) var(--sp-3) var(--sp-3); border-radius: 6pt; background: var(--mist); }
 /* One left over takes the whole line */
 .kc-flow .kc-sheet table:has(td[data-label]) :is(td:first-child:not([data-label]) ~ td:last-child:nth-child(even), td[data-label]:first-child ~ td:last-child:nth-child(odd)).write { grid-column: 1 / -1; }
