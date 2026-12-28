@@ -167,7 +167,7 @@ export function dots(cv) {
     start(w, h, d, most) { if (words) { sx = words.width / w; sy = words.height / h; } pen.start(w, h, d, most); },
     dot(x, y, r, color) {
       const left = words ? 1 - (words.data[4 * (Math.min(words.height - 1, Math.max(0, y * sy | 0)) * words.width + Math.min(words.width - 1, Math.max(0, x * sx | 0))) + 3] || 0) / 255 : 1;
-      if (left > .25) pen.dot(x, y, r * left, color);
+      if (left > .5) pen.dot(x, y, r * left, color); // less than half a dot reads as a stray period
     },
   };
 }
