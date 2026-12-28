@@ -7,7 +7,7 @@
   --spec: rgb(255 255 255 / .78); --spec-low: rgb(255 255 255 / .06); --wash: rgb(255 255 255 / .1); --rim: rgb(255 255 255 / .1); --edge: rgb(255 255 255 / .42); /* the light above: a crisp band on top, a soft wash falling off down the body, a thin faint rim of bounced light underneath */
   --fade: calc(var(--t-slow) * 3);
   --lift-y: 2px; --lift-r: 7deg; --lift-s: 1.06; /* the lifted pill: up, turned, larger (js/pill.js reads the turn to set the lifted pill's glint) */
-  position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + var(--chrome-h, 68px) + var(--pill-gap)); left: 0; right: 0;
+  position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + var(--chrome-h, 64px) + var(--pill-gap)); left: 0; right: 0;
   display: flex; justify-content: flex-end; pointer-events: none; }
 .pill-slot[data-side="left"] { justify-content: flex-start; }
 /* The pill belongs to the first screen: it fades as soon as the page scrolls, so it never slides under the bar */

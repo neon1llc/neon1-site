@@ -104,7 +104,7 @@
   --arr-fs: var(--fs-lg); --arr-fs-sm: var(--fs-md);
 }
 /* The kind of page, named once on its main (or any part of it). Landing, forms, and the frame take the roles as they are. Reading (the Knowledge Center,
-   the blog, policies, a case study) has larger running text; an app (1NEON, admin, bright) has smaller titles, so a screen of cards stays quiet */
+   the blog, policies, a case study, bright) has larger running text; an app (1NEON, admin) has smaller titles, so a screen of cards stays quiet */
 :where([data-type="reading"], [data-type="reading"] [data-content]) { --t-body: var(--fs-base); }
 :where([data-type="app"], [data-type="app"] [data-content]) { --t-group: var(--fs-lg); --t-item: var(--fs-base); }
 /* An icon takes the size of the scope it sits in (--k), like the text beside it: 16px, or the size its component asks for */
@@ -125,14 +125,14 @@
    --chrome-h top bar, --chrome-mark its logo mark, --menu-row a menu or nav row, --page-max the content width */
 :root { --hit: 44px; --ctl-user: 1;
   --ctl-in: clamp(var(--content-user, 1), var(--ctl-user), 1.25 * var(--content-user, 1)); /* a control on the page: see above */
-  --view-k: 1; --ctl-h-base: 36px; --ctl-h-sm-base: 32px; --chrome-h-base: 68px; --page-max-base: 1280px; --ctl-floor: 0px; --side: 1.5rem; --gut: 1.5rem; --dot-gap: 1.5rem; --col-gap: 3rem;
+  --view-k: 1; --ctl-h-base: 36px; --ctl-h-sm-base: 32px; --chrome-h-base: 64px; --page-max-base: 1280px; --ctl-floor: 0px; --side: 1.5rem; --gut: 1.5rem; --dot-gap: 1.5rem; --col-gap: 3rem;
   --wrap: min(80rem, 100vw - 2 * var(--side) + 2 * var(--gut));
   --col-in: calc((100vw - var(--wrap)) / 2 + var(--gut)); }
 /* --wrap is the column every row shares (the bar, the page, the footer), its inner --gut at each side included. --gut is the column's own inner padding, the same at every size setting, so a page's left edge stays on the bar's. --side is the empty space kept at the left and right of the window, for the bar, the page, and the footer alike. On a desktop it is a real distance, at least 1.5
    inches, and neither size setting can use it up. The text grows inside the column, never into the margins.
    --col-gap is the space between two columns of the page. The footer's columns use it too, so they start where the page's do; it follows neither size setting.
    --dot-gap is the space between two dots of the landing's background: a picture's own measure, so it does not shrink with the text */
-@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { :root { --side: clamp(1.5in, 13vw, 2.5in); --view-k: 1.125; --dot-gap: 2rem; } }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { :root { --side: clamp(1.5in, 13vw, 2.5in); --view-k: 1.125; --chrome-h-base: 68px; --dot-gap: 2rem; } }
 @media (pointer: coarse) { :root { --ctl-h-base: var(--hit); --ctl-h-sm-base: var(--hit); --ctl-floor: var(--hit); --input-floor: 16px; /* a phone zooms in on a smaller field */ } }
 :where(:root, main, [data-content], dialog, [role="dialog"], [popover], [data-scale-exempt]) {
   --ctl-k: calc(var(--view-k) * var(--ctl-user));
@@ -229,14 +229,14 @@
 .one { font-size: var(--wm-one, 1em); font-weight: var(--wm-one-w, 700); }
 
 /* The top bar and the neon1 logo in it, placed the same on every neon1 page */
-.n1-bar { position: fixed; left: 0; right: 0; top: 0; height: var(--chrome-h, 68px); z-index: 8; }
+.n1-bar { position: fixed; left: 0; right: 0; top: 0; height: var(--chrome-h, 64px); z-index: 8; }
 /* Home-screen apps draw under the status bar; keep the bar's content below it */
 .n1-bar { padding-top: env(safe-area-inset-top); box-sizing: content-box; }
 /* 1NEON pause notice: fixed above the fixed bar; frame.js sets --pause-h */
 .pause-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 9; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); justify-content: center; padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: var(--t-label); line-height: 1.4; text-align: center; }
 :root.paused body { padding-top: var(--pause-h); }
 :root.paused .n1-bar { top: var(--pause-h); }
-.n1-inner { max-width: var(--wrap); height: var(--chrome-h, 68px); margin: 0 auto; display: flex; align-items: center; gap: var(--sp-4);
+.n1-inner { max-width: var(--wrap); height: var(--chrome-h, 64px); margin: 0 auto; display: flex; align-items: center; gap: var(--sp-4);
   padding: 0 max(var(--gut), env(safe-area-inset-right)) 0 max(var(--gut), env(safe-area-inset-left)); }
 .n1-logo { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--glass-r); color: var(--neon);
   text-decoration: none; font: 700 var(--t-ctl) var(--mono); letter-spacing: .06em; text-shadow: 0 0 8px rgb(var(--neon-rgb) / .45); }

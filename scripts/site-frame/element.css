@@ -3,7 +3,7 @@
 .b { margin: 0; background: none !important; }
 .r, .b { overflow: visible !important; }
 .page { position: relative; z-index: 2; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
-.under-bar { height: calc(var(--chrome-h, 68px) + env(safe-area-inset-top, 0px)); }
+.under-bar { height: calc(var(--chrome-h, 64px) + env(safe-area-inset-top, 0px)); }
 .view { flex: 1; display: flex; flex-direction: column; }
 .view[data-rain-screen] { color: var(--ink); }
 /* The landing's first screen, held behind the page */

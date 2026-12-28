@@ -137,7 +137,7 @@
 /* ---- Base: box model, anchor scrolling clear of the bar, links, and focus rings ---- */
 * { box-sizing: border-box; }
 /* A link to a part of the page lands it under the bar, which a phone's browser can push down by its own (the safe area) */
-html { scroll-behavior: smooth; scroll-padding-top: calc(var(--chrome-h, 68px) + 8px + env(safe-area-inset-top, 0px)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--chrome-h, 64px) + 8px + env(safe-area-inset-top, 0px)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--void); color: var(--text); font: var(--t-body)/1.65 var(--sans); }
 body.woke { background-color: var(--page); }
 /* body is declared at the root, so its size is the base; the page's text re-declares it where Content applies (see the scale note in shared/neon1.css) */
@@ -274,7 +274,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
  * The top padding is set so the links read centered between the logo row and the screen's bottom edge:
  * the first link is lowercase with no tall letters and the last has descenders, so equal boxes look low */
 .menu { position: fixed; inset: 0 auto auto 0; z-index: 7; display: grid; box-sizing: border-box; block-size: 100dvh; inline-size: 100%; overflow: hidden auto; overscroll-behavior: contain;
-  padding: calc(var(--chrome-h, 68px) + env(safe-area-inset-top)) var(--sp-4) calc(clamp(16px, 5dvh, 48px) + env(safe-area-inset-bottom)); background: transparent; }
+  padding: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) var(--sp-4) calc(clamp(16px, 5dvh, 48px) + env(safe-area-inset-bottom)); background: transparent; }
 .menu[hidden] { display: none; }
 /* The menu is a column of separate cards over a scrim. Each card swings in from the top right corner, alternating its tilt; a close plays the
  * same motion backwards, last card first, a little quicker (js/frame.js waits --menu-close). The bar's logo and button are not in the menu and
@@ -343,7 +343,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 :root[data-effects="matrix"] .menu a:is(:hover, :focus-visible) { color: #e9ffee; text-shadow: 0 0 14px rgb(var(--neon-rgb) / .75); text-decoration: none; }
 /* The phone menu occupies only the visible space below the fixed bar, so its list centers between the real bounds */
 @media (max-width: 700px) {
-  .menu { inset-block: calc(var(--chrome-h, 68px) + env(safe-area-inset-top)) 0; block-size: auto; padding-block: clamp(12px, 2.5dvh, 24px) calc(clamp(12px, 2.5dvh, 24px) + env(safe-area-inset-bottom)); }
+  .menu { inset-block: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) 0; block-size: auto; padding-block: clamp(12px, 2.5dvh, 24px) calc(clamp(12px, 2.5dvh, 24px) + env(safe-area-inset-bottom)); }
   .menu ul { inline-size: 100%; }
   .menu a { min-block-size: clamp(44px, 6.2dvh, 56px); }
 }
