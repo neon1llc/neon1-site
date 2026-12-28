@@ -19,6 +19,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Moving backgrounds stop drawing while a dialog, the menu, or a case covers them, while paused, and when scrolled past, and hidden tabs give their memory back.
 - The dots are drawn by the graphics chip in one call, so they stay smooth on computers where they stuttered.
 - Matrix's glass draws a quarter of the pixels, and its buttons and the rabbit's walk do less work, with the same picture.
+- The (i) beside a setting opens its note from the icon alone with a mouse, no longer from the empty space beside it, and it and the row's bullet sit level with the small letters.
 - In dark mode, the product screens, case studies, and dialogs glow softly in the theme's color instead of casting a black shadow.
 - The site's own reduced motion setting stills the Matrix rain too.
 - security.txt names the disclosure policy, and Dependabot watches the Knowledge Center, brand, and three.js build tools.

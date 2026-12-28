@@ -12,7 +12,7 @@
 // and behave as Settings does. panelHead() is the title line with its X. In .n1-settings-body each group after the first sits
 // under a rule; a <legend> is its label. .n1-rows holds rows one 44px pitch apart (.n1-use is a switch row), .n1-field a
 // labelled input, .n1-input the input, .n1-line an input with its button, and .n1-links a row of links with .sep between them.
-// An item that needs explaining takes infoButton() at its label and infoNote() right after it, wired by wireInfo(): one
+// An item that needs explaining takes infoButton() at its label, the two in one .ink-row so they share a baseline, and infoNote() after it, wired by wireInfo(): one
 // small box that floats over the panel, opened by hover, keyboard focus, click, or tap. A control of a product's own
 // opens one the same way with data-n1-note, its note named by aria-controls.
 // Prior art: Inclusive Components' toggletips (a real button, pressed rather than hovered) for the (i); the native <dialog> modal pattern (focus held inside, Escape, inert page) as in Radix Dialog; GitHub's appearance
@@ -112,20 +112,23 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 .n1-btn { min-height: 44px; padding: 0 var(--sp-4, 1rem); border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-md, 8px); background: transparent; color: var(--accent, inherit); font: 600 var(--fs-sm, .8125rem) / var(--lh-xs) var(--sans, system-ui, sans-serif); cursor: pointer; }
 .n1-btn:hover { background: var(--accent-soft, rgb(0 0 0 / .06)); border-color: var(--accent, currentColor); }
 .n1-use:has(:disabled) { opacity: .5; cursor: default; }
-.n1-i { flex: none; display: grid; place-items: center start; width: 44px; height: 44px; margin: 0; padding: 0 0 0 var(--sp-2, .5rem); border: 0; border-radius: var(--r-md, 8px); background: none; color: var(--accent, currentColor); font: inherit; cursor: pointer; }
-/* A capital's height, centered on the small letters of the label beside it */
-.n1-i svg { width: 12px; height: 12px; border-radius: 50%; translate: 0 .07em; }
-.n1-i[aria-expanded="true"] svg, .n1-i:hover svg { background: var(--accent-soft, rgb(0 0 0 / .06)); }
+/* The button is one 44px line in its label's own font. On the label's baseline (an .ink-row, or a legend's line) the shared .ink-x (tokens, neon1.css) sets the glyph on the small letters' middle */
+.n1-i { flex: none; display: block; width: 44px; height: 44px; margin: 0; padding: 0 0 0 var(--sp-2, .5rem); border: 0; border-radius: var(--r-md, 8px); background: none; color: var(--accent, currentColor); font: inherit; line-height: 44px; text-align: left; cursor: pointer; }
+/* A capital's height. All of its circle takes the pointer, not only the drawn lines */
+.n1-i svg { --ink-h: 12px; border-radius: 50%; pointer-events: all; }
+/* A finger gets the whole 44px. A mouse opens the note from the glyph alone, so the empty part doesn't look pressable */
+@media (hover: hover) and (pointer: fine) { .n1-i { cursor: default; } .n1-i svg { cursor: pointer; } }
+.n1-i[aria-expanded="true"] svg, .n1-i svg:hover { background: var(--accent-soft, rgb(0 0 0 / .06)); }
 .n1-i:focus-visible { outline: 2px solid var(--focus, var(--accent, currentColor)); outline-offset: -2px; }
 .n1-settings .n1-about { position: fixed; inset: auto; z-index: 2; box-sizing: border-box; width: min(17rem, calc(100vw - 1rem)); height: fit-content; margin: 0; padding: var(--sp-2, .5rem) var(--sp-3, .75rem); border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-left: 2px solid var(--accent, currentColor); border-radius: var(--r-md, 8px); background: var(--panel, #fff); box-shadow: var(--lift-float, 0 8px 24px rgb(0 0 0 / .3)); color: var(--text, inherit); font: 400 var(--fs-sm, .8125rem) / var(--lh-md) var(--sans, system-ui, sans-serif); letter-spacing: normal; text-align: left; }
 .n1-settings .n1-about[hidden] { display: none; }
 /* A note's last line, such as how long something is kept, in the theme's color */
 .n1-settings .n1-about .n1-life { display: block; margin-top: var(--sp-1, .25rem); color: var(--accent, inherit); }
-.n1-settings legend .n1-i { position: relative; z-index: 1; display: inline-grid; margin: -14px 0; vertical-align: middle; }
+.n1-settings legend .n1-i { position: relative; z-index: 1; display: inline-block; margin: -14px 0; vertical-align: baseline; }
 .n1-settings .n1-here { justify-content: flex-start; gap: 0; cursor: default; }
 .n1-here > span { font-size: inherit; }
 .n1-here > .n1-tap { margin-left: auto; display: flex; align-items: center; min-height: 44px; cursor: pointer; }
-.n1-here > label:first-child { cursor: pointer; }
+.n1-here > .ink-row > label { cursor: pointer; }
 .n1-use { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3, .75rem); min-height: 45px; padding-top: var(--sp-3, .75rem); border-top: 1px solid var(--line, rgb(0 0 0 / .14)); cursor: pointer; }
 .n1-use .n1-tr { position: relative; flex: none; width: 44px; height: 26px; border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-pill, 99px); background: transparent; }
 .n1-use .n1-tr::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted, #666); transition: translate var(--t-base, .15s) var(--ease, ease); }
@@ -145,7 +148,7 @@ const T = {
 let sheet = null;
 /* The title line of a panel: the title, and the X that closes it */
 export const panelHead = (id, title, close) => `<div class="n1-settings-head"><h2 id="${id}">${title}</h2><button type="button" class="n1-settings-x" aria-label="${close}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
-const INFO = '<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.4" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6 5.4v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="6" cy="3.5" r=".8" fill="currentColor"/></svg>';
+const INFO = '<svg class="ink-x" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.4" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6 5.4v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="6" cy="3.5" r=".8" fill="currentColor"/></svg>';
 /* The (i) beside a label, and the note it opens; `id` is the note's */
 export const infoButton = (id, label) => `<button type="button" class="n1-i" aria-expanded="false" aria-controls="${id}" aria-label="${label}">${INFO}</button>`;
 export const infoNote = (id, text) => `<p class="n1-about" id="${id}" hidden>${text}</p>`;
@@ -162,6 +165,9 @@ export const wireInfo = (root) => {
   const noteOf = (b) => root.querySelector(`[id="${b.getAttribute("aria-controls")}"]`);
   const floats = typeof HTMLElement !== "undefined" && "popover" in HTMLElement.prototype;
   const within = (el) => !!open && !!el && (open.contains(el) || noteOf(open).contains(el));
+  // What a mouse rests on to open and keep a note: an (i)'s glyph, not the empty rest of its 44px, or the whole of a locked switch
+  const hovered = (el) => { const b = el?.closest?.(OPENER); return b && (!b.matches(".n1-i") || el.closest("svg")) ? b : null; };
+  const rests = (el) => !!open && !!el && (hovered(el) === open || noteOf(open).contains(el));
   const hide = () => {
     clearTimeout(timer);
     if (!open) return;
@@ -171,8 +177,8 @@ export const wireInfo = (root) => {
     note.hidden = true;
     open = null; held = false;
   };
-  // Under its (i)'s whole tap area, so it clears the row's own switch, or over it where the screen or the panel ends
-  // first; and always inside the panel's padding
+  // Close under its (i)'s glyph, so a mouse reaches it before it shuts, yet clear of the row's own switch; or over it
+  // where the screen or the panel ends first; and always inside the panel's padding
   const place = (b, note) => {
     const at = b.getBoundingClientRect(), panel = (b.closest("dialog") || root).getBoundingClientRect(), view = window.visualViewport;
     const top = view?.offsetTop || 0, height = view?.height || innerHeight;
@@ -185,8 +191,8 @@ export const wireInfo = (root) => {
       return;
     }
     note.style.left = `${Math.max(panel.left + pad, Math.min(at.left, panel.right - pad - note.offsetWidth))}px`;
-    const under = at.bottom + 2;
-    note.style.top = `${under + note.offsetHeight > Math.min(top + height, panel.bottom) - 8 ? Math.max(top + 8, at.top - note.offsetHeight - 2) : under}px`;
+    const glyph = (b.querySelector("svg") || b).getBoundingClientRect(), under = glyph.bottom + 10;
+    note.style.top = `${under + note.offsetHeight > Math.min(top + height, panel.bottom) - 8 ? Math.max(top + 8, glyph.top - note.offsetHeight - 10) : under}px`;
   };
   const show = (b) => {
     clearTimeout(timer);
@@ -202,11 +208,11 @@ export const wireInfo = (root) => {
   };
   root.addEventListener("pointerover", (e) => {
     if (e.pointerType !== "mouse") return;
-    const b = e.target.closest?.(OPENER);
-    if (b) show(b); else if (within(e.target)) clearTimeout(timer);
+    const b = hovered(e.target);
+    if (b) show(b); else if (rests(e.target)) clearTimeout(timer);
   });
   root.addEventListener("pointerout", (e) => {
-    if (e.pointerType !== "mouse" || held || !within(e.target) || within(e.relatedTarget)) return;
+    if (e.pointerType !== "mouse" || held || !rests(e.target) || rests(e.relatedTarget)) return;
     clearTimeout(timer);
     timer = setTimeout(hide, 200);
   });
@@ -296,7 +302,7 @@ export class N1Settings extends HTMLElement {
         <fieldset><legend>${t("motion")}</legend>${seg("motion", [["full", t("full")], ["reduced", t("reduced")]])}</fieldset>
         ${this.hasAttribute("cookies") ? `<div class="n1-row"><span>${t("cookies")}</span><button type="button" class="n1-btn" data-n1-cookies>${t("manage")}</button></div>` : ""}
         <div class="n1-extras"></div>
-        <div><div class="n1-use n1-here"><label for="${id}-here">${this.only()} ${this.label}</label>${infoButton(`${id}-about-here`, `about ${this.only()} ${this.label}`)}<label class="n1-tap"><input type="checkbox" id="${id}-here" name="${id}-here"><span class="n1-tr" aria-hidden="true"></span></label></div>${infoNote(`${id}-about-here`, sentence(T.aboutOnly))}</div>
+        <div><div class="n1-use n1-here"><span class="ink-row"><label for="${id}-here">${this.only()} ${this.label}</label>${infoButton(`${id}-about-here`, `about ${this.only()} ${this.label}`)}</span><label class="n1-tap"><input type="checkbox" id="${id}-here" name="${id}-here"><span class="n1-tr" aria-hidden="true"></span></label></div>${infoNote(`${id}-about-here`, sentence(T.aboutOnly))}</div>
       </div>`;
     // Set through CSSOM, not style attributes, so a strict style-src policy allows the tick positions
     for (const i of this.dialog.querySelectorAll(".n1-ticks i")) i.style.setProperty("--p", `${i.dataset.pos}%`);
