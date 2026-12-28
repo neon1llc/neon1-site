@@ -49,12 +49,16 @@ if (fold && form) {
     return out;
   }
 
+  // Topics production's 1NEON doesn't take yet go as words, so the message isn't refused (empty this once it does)
+  const AS_WORDS = { modernization: "Modernization", support: "General tech support" };
+
   // The message as the API takes it: every checked topic, plus the visitor's own words
   function message() {
     const f = form.elements;
+    const picked = [...form.querySelectorAll('[name="topics"]:checked')].map((c) => c.value);
     return {
-      topics: [...form.querySelectorAll('[name="topics"]:checked')].map((c) => c.value),
-      other: f.other.value.trim(),
+      topics: picked.filter((v) => !AS_WORDS[v]),
+      other: [f.other.value.trim(), ...picked.map((v) => AS_WORDS[v])].filter(Boolean).join(", ").slice(0, 120),
       today: f.today.value,
       name: f.name.value,
       email: f.email.value,

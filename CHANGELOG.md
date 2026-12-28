@@ -4,6 +4,10 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+## v0.92.0
+
+- The white rabbit's room and backyard are lit by the sun, with glare, dust, and a view you can drag to look around.
+
 - On a desktop (mouse, 1024px and wider) everything is 25% larger, and the Controls and Content sliders scale from that new 100%. Phones and print are unchanged.
 - Every neon1 sign-in and 1NEON's public pages take this site's own bar, footer, and landing background, in the theme in use, from one shared file, at one size whatever the product's own text size.
 - The home page's footer links look like every other page's: muted, not green.
@@ -12,7 +16,6 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A check holds scripts back and fails a release on anything that appears or moves after first paint.
 
 - Privacy panel: what is always on shows the same switch as the rest, with a lock in its knob; hovering, focusing, or pressing it says why, apart from the (i).
-- "sessions" and "preferences" in the privacy panel can be switched off. Without sessions, a 1NEON sign-in ends with the browser; without preferences, display settings last only as long as the tab. Returns works on its own switch; the Privacy Policy, cookie notice, and monitoring page change with it.
 
 - Neo's privacy link opens the whole Privacy Policy, and "what is" searches open product and help pages before policies.
 - A part of monitoring you switch off and back on stays on after a reload.

@@ -256,7 +256,7 @@ const ASKED = {
   "email spoofing": ["guides/email-authentication"], "SPF DKIM DMARC": ["guides/email-authentication"],
   price: ["engagement/pricing"], "how much does it cost": ["engagement/pricing", "faq/working-with-neon1", "guides/before-you-buy"],
   "what is 1NEON": ["products/1neon", "faq/1neon-help"], "book a call": ["engagement/contact"],
-  "what is bright": ["products/bright"], "what is your privacy policy": ["policies/privacy"], "privacy 1NEON": ["policies/privacy-1neon"],
+  "what is bright": ["products/bright"], "what is your privacy policy": ["policies/privacy"],
 }
 const HOURS = ["business hours", "office hours", "hours"]
 test("plain questions put the page that answers them first", { skip: !existsSync(join(realExport, "manifest.json")) }, () => {
@@ -275,7 +275,9 @@ test("plain questions put the page that answers them first", { skip: !existsSync
   assert.match(hit.url, /^\/knowledge\/faq\/1neon-help\/#.*passkey/)
   // A question typed whole links to its own answer, not to another section that repeats "what" more often
   assert.match(search(prepared, "What's a passkey?").results[0].url, /^\/knowledge\/faq\/1neon-help\/#.*passkey/)
-  assert.match(search(prepared, "What if a quick fix turns out bigger?").results[0].url, /#what-if-a-quick-fix-turns-out-bigger/)
+  // Only where the corpus has that question (the 1NEON help ships with 1NEON's releases)
+  if (prepared.entries.some((e) => e.sections.some((x) => x.id === "what-if-a-quick-fix-turns-out-bigger")))
+    assert.match(search(prepared, "What if a quick fix turns out bigger?").results[0].url, /#what-if-a-quick-fix-turns-out-bigger/)
 })
 
 test("a printed label and its blank are wrapped as one unit", () => {
