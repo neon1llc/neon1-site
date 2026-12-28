@@ -25,6 +25,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The not-found page shows only once it is whole, and its buttons are gone: the bar and footer hold the ways on.
 - A blog post's share button is in the page from the start.
 - A check holds scripts back and fails a release on anything that appears or moves after first paint.
+- The 1NEON settings panel shows whether Site visits are connected and lets the account turn the link off.
+- Device connection steps no longer expose a verified address in recordings, preserve visit identifiers after failed verification, and reset sessions across tabs when a connection changes.
+- A failed connection-status request remains visible and can be retried.
 
 - Privacy panel: what is always on shows the same switch as the rest, with a lock in its knob; hovering, focusing, or pressing it says why, apart from the (i).
 
