@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/feedback.mjs - Writes the feedback page (/feedback/) from the shared page shell, or checks it matches.
 // Usage: node scripts/feedback.mjs sync|check SITE_DIR   (make feedback, and make feedback-check)
 //
@@ -45,13 +46,13 @@ const main = `${band({
   id: "rb-h",
   eyebrow: "neon1",
   title: "Feedback",
-  lead: "A comment, a complaint, or a concern? Tell me what's on your mind.",
+  lead: "A comment, a complaint, a concern, or a suggestion?",
 })}
     <section class="rb" aria-label="Feedback form">
       <div class="rb-inner">
         <!-- The form shows at once; only without JavaScript (it can't send) is it swapped for the email link -->
         <noscript><link rel="stylesheet" href="/css/rb-nojs.css"><p class="rb-nojs">This form needs JavaScript. Email <a class="ext" href="mailto:hello@neon1.tech?subject=Feedback"><span class="ext-end">hello@neon1.tech</span></a> instead.</p></noscript>
-        <form class="rb-form" id="rb-form" novalidate>
+        <form class="rb-form" id="rb-form" method="post" novalidate>
           <label><span>What kind?<span class="req" aria-hidden="true">*</span></span><select name="kind" required>
             <option value="">Pick one</option>
 ${KIND.map(([v, t]) => `            <option value="${v}">${t}</option>`).join("\n")}
@@ -63,8 +64,9 @@ ${WHERE.map(([v, t]) => `            <option value="${v}">${t}</option>`).join("
           <label><span>What's on your mind?<span class="req" aria-hidden="true">*</span></span><textarea name="what" rows="6" maxlength="3000" required placeholder="What did you notice? What would you change, or what worries you?"></textarea></label>
           <label><span>Email <span class="opt">optional</span></span><input name="email" type="email" autocomplete="email" maxlength="200" /><span class="rb-help">Only if you want a reply.</span></label>
           <!-- Hidden from people and screen readers; a bot that fills every field fills this one -->
-          <div class="rb-hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+          <div class="rb-hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore /></label></div>
           <p class="rb-help" id="rb-sent">Sent with it: the page you came from, your theme, browser, and window size.</p>
+          <script src="/js/sent-line.js"></script>
           <div class="rb-actions"><button class="btn btn-primary" type="submit">Send feedback</button><p class="rb-status" id="rb-status" role="status"></p></div>
         </form>
         <div class="rb-done" id="rb-done" hidden tabindex="-1">
@@ -85,7 +87,7 @@ const html = page_(frame, {
   current: "",
   generator: "scripts/feedback.mjs. Edit it, then run make feedback",
   head: `\n  <meta name="robots" content="noindex" />`,
-  styles: ["/css/knowledge.css", "/css/report-bug.css"],
+  styles: ["/css/knowledge.css", "/css/report-bug.css", "/css/check.css"],
   scripts: ["/js/feedback.js"],
 })
 

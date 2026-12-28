@@ -43,7 +43,7 @@ const isEmoji = (ch) => /\p{Extended_Pictographic}/u.test(ch);
 const GOLD = "#ffd77a", NEON = "#6CFFA8";
 export const WORDS = [
   { weight: 3, color: GOLD, alpha: 0.95, words: ["listen", "simplicity", "ownership", "transparency", "recovery", "service", "automation", "networks", "cameras", "pipelines", "migration", "security", "cloud"] },
-  { weight: 2, color: NEON, alpha: 1, glow: 6, words: ["neon1", "1withtechnology", "1isgladtobeofservice", "1NEON", "onion"] },
+  { weight: 2, color: NEON, alpha: 1, glow: 6, words: ["neon1", "1isgladtobeofservice", "1NEON", "onion"] },
 ];
 
 // The rabbit: one glyph, drawn white whatever color the platform's emoji is, with a faint white glow
@@ -69,10 +69,10 @@ const MONO = `"JetBrains Mono", ui-monospace, monospace`;
 // Settings persist per browser, so neon1.tech and 1NEON keep the same rain
 const KEY = "neon1.rain";
 function load() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+  try { return JSON.parse((globalThis.neon1Display?.() ?? localStorage).getItem(KEY)) || {}; } catch { return {}; }
 }
 function save(s) {
-  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage blocked: settings last for this page only */ }
+  try { (globalThis.neon1Display?.() ?? localStorage).setItem(KEY, JSON.stringify(s)); } catch { /* storage blocked: settings last for this page only */ }
 }
 
 

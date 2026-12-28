@@ -29,14 +29,99 @@ const CHAT = "/1NEON/?signup=1";
 const EMAIL = "mailto:hello@neon1.tech";
 const PHONE = "tel:+14243263661";
 
-// These labels carry no conversation text and match the public event registry.
-function monitor(action) {
-  document.dispatchEvent(new CustomEvent("neon1:monitor", { detail: { action } }));
-}
-
 const SVG = "http://www.w3.org/2000/svg";
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
+// Read at each use, so a change to the setting applies without a reload
 const reduce = () => motion.matches;
+
+// The invisible bot check (Cloudflare Turnstile). The API's health answer carries the site key only
+// while the check is on, and nothing from Cloudflare loads until then and until Neo is opened
+const TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+// How long a question waits for a token before going without one
+const TOKEN_MS = 4000;
+
+let turnstileScript = null;
+function loadTurnstile() {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  turnstileScript ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    const failed = () => { turnstileScript = null; script.remove(); reject(new Error("turnstile")); };
+    Object.assign(script, { src: TURNSTILE, async: true, onload: () => (window.turnstile ? resolve(window.turnstile) : failed()), onerror: failed });
+    document.head.append(script);
+  });
+  return turnstileScript;
+}
+
+// What goes up with a question: the pass from an earlier answer, else a fresh token, else nothing.
+// The API answers either way, so a check that can't load never silences Neo
+function botCheck(endpoint, host) {
+  let pass = "", token = "", widget = null, starting = null, off = false, own = null;
+  let waiting = [];
+  const settle = (value) => { token = value; for (const done of waiting.splice(0)) done(value); };
+  async function start() {
+    const res = await fetch(endpoint.replace(/chat$/, "health"), { signal: AbortSignal.timeout(TOKEN_MS) });
+    const health = res.ok ? await res.json() : {};
+    // neon1's own check (js/check/) where the API says so; loaded only then, and takes Turnstile's place
+    if (health.verify) {
+      const [{ solve, watch }, { FACES }] = await Promise.all([import("/js/check/solve.js"), import("/js/check/faces.js"), sheet("/css/check.css")]);
+      own = { solve, FACES, signals: watch(document) };
+      return;
+    }
+    const key = health.check;
+    if (!key) { off = res.ok; return; }
+    const turnstile = await loadTurnstile();
+    widget = turnstile.render(host, {
+      sitekey: key,
+      action: "neo",
+      size: "flexible",
+      appearance: "interaction-only",
+      callback: settle,
+      "expired-callback": () => (token = ""),
+      "error-callback": () => { settle(""); return true; },
+    });
+  }
+  // Once at a time; a failure is tried again at the next opening or question
+  const prepare = () => {
+    if (off || own || widget !== null) return Promise.resolve();
+    return (starting ??= start().catch(() => {}).finally(() => (starting = null)));
+  };
+  // The answer to one challenge, with the puzzle first when it carries one. null: the visitor closed it
+  async function solved(challenge) {
+    const answer = challenge.puzzle ? await own.FACES[challenge.puzzle.face](challenge.puzzle) : undefined;
+    if (challenge.puzzle && answer === undefined) return null;
+    let monitoring;
+    try { monitoring = localStorage.getItem("neon1.privacy") !== "off"; } catch { monitoring = true; }
+    return { verify: { id: challenge.id, nonce: await own.solve(challenge, "neo"), ...(answer === undefined ? {} : { answer }), ...(monitoring ? { signals: own.signals() } : { monitoring }) } };
+  }
+  async function fields() {
+    // A pass starts with the time it runs out
+    if (pass && Number(pass.split(".")[0]) * 1000 > Date.now() + DEADLINE_MS) return { pass };
+    pass = "";
+    await Promise.race([prepare(), new Promise((r) => setTimeout(r, TOKEN_MS))]);
+    if (own) {
+      // A challenge that can't be had leaves the question to the unchecked allowance
+      const res = await fetch(endpoint.replace(/chat$/, "challenge"), { signal: AbortSignal.timeout(TOKEN_MS) }).catch(() => null);
+      const challenge = res?.ok ? (await res.json()).challenge : null;
+      return challenge ? solved(challenge) : {};
+    }
+    if (widget === null) return {};
+    const value = token || (await new Promise((done) => { waiting.push(done); setTimeout(() => done(""), TOKEN_MS); }));
+    return value ? { check: value } : {};
+  }
+  // A token is good once. After each answer keep the new pass, or drop one the API didn't take
+  function answered(sent, data) {
+    if (data.pass) pass = data.pass;
+    else if (data.unchecked || data.code === "unchecked") pass = "";
+    if (sent.check) { token = ""; if (widget !== null) window.turnstile.reset(widget); }
+  }
+  return { prepare, fields, answered, solved };
+}
+
+// A stylesheet added once, from this origin
+function sheet(href) {
+  if (document.querySelector(`link[href="${href}"]`)) return Promise.resolve();
+  return new Promise((done) => document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href, onload: done, onerror: done })));
+}
 
 // Small element helper: tag, class, text, and attributes
 function el(tag, cls, text, attrs = {}) {
@@ -68,15 +153,6 @@ function feedbackMark() {
 }
 
 // The neon1 mark (the site logo's eight arcs), drawn in the current text color
-function person() {
-  const svg = document.createElementNS(SVG, "svg");
-  for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "aria-hidden": "true", class: "n1chat-mark" })) svg.setAttribute(k, v);
-  const c = document.createElementNS(SVG, "circle"); c.setAttribute("cx", "12"); c.setAttribute("cy", "8"); c.setAttribute("r", "4");
-  const b = document.createElementNS(SVG, "path"); b.setAttribute("d", "M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7");
-  svg.append(c, b);
-  return svg;
-}
-
 function mark() {
   const svg = document.createElementNS(SVG, "svg");
   for (const [k, v] of Object.entries({ viewBox: "3 4 58 58", fill: "none", stroke: "currentColor", "stroke-width": "3.4", "stroke-linecap": "round", "aria-hidden": "true", class: "n1chat-mark" })) svg.setAttribute(k, v);
@@ -98,6 +174,7 @@ function clip(text, max) {
   if (text.length <= max) return text;
   const room = max - 1;
   const spans = [...text.matchAll(LINKISH)].map((m) => [m.index, m.index + m[0].length]);
+  // A cut point is free when it falls outside every link
   const free = (i) => !spans.some(([a, b]) => i > a && i < b);
   let sentence = -1, space = -1;
   for (let i = room; i > 0; i--) {
@@ -117,6 +194,7 @@ function clip(text, max) {
 // question fits on its own, so the newest question always goes up and the order stays valid
 function fit(history, question) {
   const turns = [...history, { role: "user", content: question }];
+  // Characters across every kept turn
   const size = () => turns.reduce((n, t) => n + t.content.length, 0);
   while (turns.length > LIMITS.turns || size() > LIMITS.total) turns.splice(0, 2);
   return turns;
@@ -132,6 +210,7 @@ function short(url) {
   return text.length > 30 ? `${text.slice(0, 28)}…` : text;
 }
 
+// Appends text with its Markdown and bare links turned into anchors; outside links open in a new tab
 function inline(target, text) {
   let last = 0;
   for (const m of text.matchAll(LINK)) {
@@ -174,8 +253,10 @@ function render(target, text) {
  * Mount Neo. `light` says whether the page around it is in its light ("awake") look; it's
  * checked on scroll and whenever an element in `watch` changes, so Neo follows the page.
  * `className` lets a host page place the window; "n1chat-right" anchors it bottom-right.
+ * `suggest` is a list that replaces the first starting questions (a page's own, as js/neo.js asks); an empty
+ * or too long one keeps the default at its place.
  */
-export function chat({ root = document.body, endpoint = ENDPOINT, className = "", light = () => false, watch = [] } = {}) {
+export function chat({ root = document.body, endpoint = ENDPOINT, className = "", light = () => false, watch = [], suggest = [] } = {}) {
   // Answered turns only, as whole question and answer pairs, each already within the contract
   const history = [];
 
@@ -207,7 +288,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
 
   // Suggested questions, shown until the first question is asked
   const chips = el("div", "n1chat-chips");
-  for (const q of SUGGESTIONS) {
+  const starts = SUGGESTIONS.map((q, i) => (typeof suggest[i] === "string" && suggest[i].trim() && suggest[i].trim().length <= LIMITS.chars ? suggest[i].trim() : q));
+  for (const q of starts) {
     const chip = el("button", "n1chat-chip", q, { type: "button" });
     chip.addEventListener("click", () => ask(q));
     chips.append(chip);
@@ -232,21 +314,23 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // A reminder by the box: Neo needs nothing private. The policy opens in a new tab, since the
   // conversation lives only in this page
   const note = el("p", "n1chat-note", "Don't share passwords, health details, or anything private. ", { id: "n1chat-note" });
-  note.append(el("a", "n1chat-plain", "Privacy", { href: "/1NEON/privacy", target: "_blank", rel: "noopener" }));
+  note.append(el("a", "n1chat-plain", "Privacy", { href: "/knowledge/policies/privacy/", target: "_blank", rel: "noopener" }));
 
   // A person is always one click away, whatever Neo says
+  // The last link keeps its full stop, so the stop never starts a line of its own
+  const last = el("span", "n1chat-last");
+  last.append(el("a", "n1chat-plain n1chat-ext", "call", { href: PHONE }), ".");
   const human = el("p", "n1chat-human");
   human.append(
     "Reach a person: ",
     // Chat is in 1NEON, with an account: this opens sign-up, where a free account is enough
-    el("a", "n1chat-plain n1chat-ext", "chat", { href: CHAT, target: "_blank", rel: "noopener", title: "Chat with me in 1NEON, with a free account" }),
+    el("a", "n1chat-plain n1chat-ext", "chat", { href: CHAT, target: "_blank", rel: "noopener", title: "Chat with neon1 in 1NEON, with a free account" }),
     ", ",
     el("a", "n1chat-plain n1chat-ext", "book", { href: BOOKING, target: "_blank", rel: "noopener" }),
     ", ",
     el("a", "n1chat-plain n1chat-ext", "email", { href: EMAIL, target: "_blank", rel: "noopener" }),
     ", or ",
-    el("a", "n1chat-plain n1chat-ext", "call", { href: PHONE }),
-    ".",
+    last,
   );
 
   // Bottom right: "report bug \\ feedback", each a form page in a new tab, so a bug seen or a thought had while talking to Neo is one
@@ -258,13 +342,17 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   feedbackLink.append(feedbackMark(), "feedback");
   bug.append(el("span", "n1chat-lead", "report"), bugLink, el("span", "n1chat-sep", "\\", { "aria-hidden": "true" }), feedbackLink);
 
+  // Stays empty unless Cloudflare needs the visitor to do something
+  const gate = el("div", "n1chat-check");
+  const check = botCheck(endpoint, gate);
+
   sub.hidden = true;
-  panel.append(head, sub, log, form, note, human, bug);
+  panel.append(head, sub, log, gate, form, note, human, bug);
   for (const cls of className.split(/\s+/).filter(Boolean)) for (const node of [launcher, panel]) node.classList.add(cls);
   root.append(launcher, panel);
 
   // ---- Other conversations beside Neo: a host page adds a tab (1NEON adds neon1), and Neo's own parts hide while it shows ----
-  const neoParts = [log, form, note, human];
+  const neoParts = [log, gate, form, note, human];
   const tabs = [];
   let neoTab = null;
   let current = "neo";
@@ -291,23 +379,32 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     const n = total();
     launcher.querySelector(".n1chat-badge")?.remove();
     if (n > 0) launcher.append(Object.assign(badge(n), { className: "n1chat-badge n1chat-badge-launch" }));
+    // With tabs the launcher is the neon1 mark alone, standing for everything to talk to here; Neo alone keeps "ask Neo"
     const named = tabs[0];
-    launchLabel.textContent = named ? named.launcher?.label ?? launchText : launchText;
-    launcher.setAttribute("aria-label", `${named ? named.launcher?.aria ?? launchAria : launchAria}${n > 0 ? `, ${n} new` : ""}`);
-    launcher.classList.toggle("n1chat-wide", Boolean(named?.launcher?.label));
+    launchLabel.textContent = named ? "" : launchText;
+    launcher.classList.toggle("n1chat-only-mark", Boolean(named));
+    launcher.setAttribute("aria-label", `${named ? named.launcher?.aria ?? launchAria : launchAria}${n > 0 ? `, ${n > 9 ? `9+ (${n})` : n} new` : ""}`);
+    settleTuck();
   }
-  function addTab({ id, label, hint, launcher: spec, onselect }) {
+  function addTab({ id, label, tag, hint, launcher: spec, onselect }) {
+    // With more than one conversation the head is one neon1 mark, then the names as tabs; the selected
+    // name is underlined, the mark never is (it stands for the whole window: everything to talk to here)
     if (!neoTab) {
       neoTab = el("button", "n1chat-title n1chat-tab", null, { type: "button", role: "tab", "aria-selected": "true" });
-      neoTab.append(mark(), "Neo");
+      neoTab.append(el("span", "n1chat-tab-name", "Neo"), el("span", "n1chat-tab-tag", "AI"));
       neoTab.addEventListener("click", () => select("neo"));
-      const bar = el("span", "n1chat-tabs", null, { role: "tablist" });
-      bar.append(neoTab);
+      const bar = el("span", "n1chat-tabs");
+      const list = el("span", "n1chat-tablist", null, { role: "tablist" });
+      list.append(neoTab);
+      bar.append(mark(), list);
       title.replaceWith(bar);
-      neoTab.bar = bar;
+      neoTab.bar = list;
+      neoTab.head = bar;
     }
-    const button = el("button", "n1chat-title n1chat-tab n1chat-tab-person", null, { type: "button", role: "tab", "aria-selected": "false" });
-    button.append(person(), label);
+    const button = el("button", "n1chat-title n1chat-tab", null, { type: "button", role: "tab", "aria-selected": "false" });
+    button.append(el("span", "n1chat-tab-name", label));
+    // Marks software tabs, so the one without it reads as a person
+    if (tag) button.append(el("span", "n1chat-tab-tag", tag));
     const count = badge(0);
     button.append(count);
     button.addEventListener("click", () => select(id));
@@ -327,7 +424,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
         tabs.splice(tabs.indexOf(t), 1);
         box.remove();
         button.remove();
-        if (!tabs.length && neoTab) { neoTab.bar.replaceWith(title); neoTab = null; }
+        if (!tabs.length && neoTab) { neoTab.head.replaceWith(title); neoTab = null; }
         select("neo");
         paintLauncher();
       },
@@ -351,7 +448,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
 
   // ---- The launcher peeks open once, so the round mark reads as "ask Neo" ----
   if (!reduce()) {
-    setTimeout(() => launcher.classList.add("n1chat-peek"), 1500);
+    setTimeout(() => { if (!tabs.length) launcher.classList.add("n1chat-peek"); }, 1500);
     setTimeout(() => launcher.classList.remove("n1chat-peek"), 5000);
   }
 
@@ -394,6 +491,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   }
 
   let folding = false;
+  // Shows or hides the panel, animating unless motion is reduced
   function open(show) {
     // Already there, or already on the way out; otherwise any animation still running ends now
     if (folding ? !show : show === !panel.hidden) return;
@@ -409,6 +507,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
       launcher.classList.add("n1chat-hidden");
       panel.hidden = false;
       requestAnimationFrame(fitInput);
+      check.prepare();
       if (!reduce()) animate("n1chat-grow", GROW_MS, () => {});
       // Focus lands on the window, not the box, so phones don't raise the keyboard until someone taps in
       if (!panel.hasAttribute("tabindex")) panel.tabIndex = -1;
@@ -430,10 +529,10 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     folding = true;
     animate("n1chat-fold", FOLD_MS, done);
   }
-  launcher.addEventListener("click", () => { monitor("opened"); open(true); });
+  launcher.addEventListener("click", () => open(true));
   close.addEventListener("click", () => open(false));
   // Tabs hear when the window opens or closes (it is hidden at the start of each fold's end and shown at each open)
-  new MutationObserver(tell).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
+  new MutationObserver(() => { tell(); settleTuck(); }).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
   panel.addEventListener("keydown", (e) => {
     if (e.key === "Escape") return open(false);
     // On a narrow screen the window covers the page, so it behaves as a modal there: Tab and Shift+Tab
@@ -445,9 +544,6 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (e.shiftKey && (at === first || at === panel)) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
   });
-  panel.addEventListener("click", (e) => {
-    if (e.target instanceof Element && e.target.closest("a.n1chat-link")) monitor("answer_link_followed");
-  });
   // aria-modal follows the same width rule, so assistive technology hears what the keyboard gets
   const narrow = matchMedia("(max-width: 600px)");
   // When Neo is open, a click on any page control closes it first, while the original
@@ -455,6 +551,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   const dismissFromControl = (event) => {
     if (panel.hidden || !(event.target instanceof Element)) return;
     if (panel.contains(event.target) || launcher.contains(event.target)) return;
+    // Neo's own puzzle opens over the page; working it is not leaving the window
+    if (event.target.closest?.("dialog.n1v")) return;
     if (!event.target.closest("button, a[href], input, select, textarea, [role=button]")) return;
     open(false);
   };
@@ -465,6 +563,100 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   narrow.addEventListener?.("change", modality);
   // Turning motion off midway ends the animation at once rather than waiting out the timer
   motion.addEventListener?.("change", () => finish?.());
+
+  // ---- Tuck: the button slides below the screen edge only to clear a visible field. It never leaves a phone's corner while the
+  // page scrolls, so it stays where the toolbar hides and shows ----
+
+  const phone = matchMedia("(max-width: 700px), (hover: none)");
+  // Never tucked while the window is open or the button has keyboard focus. The button never covers a field (below), at any width
+  let tuckField = false;
+  const tuckApply = () => {
+    const held = !panel.hidden || launcher.matches(":focus-visible");
+    launcher.classList.toggle("n1chat-tucked", !held && tuckField);
+  };
+
+  // The button never sits on a visible field, whatever the width or the scroll: a phone turned sideways puts the landing's
+  // box under it. A field within 8px of the button's resting place tucks it at once; it returns once the place has been
+  // clear for 200ms, so fields passing under during a scroll do not make it flicker
+  const FIELDS = "input, textarea, select, [contenteditable]";
+  // On a phone turned sideways the button is a seventh of the screen's height, so a link or a button under it counts too.
+  // Cards and other tall links do not: the button covers a corner of those, not their words
+  const SIDEWAYS = 480, SMALL = 64;
+  const CLEAR = 8, CLEAR_MS = 200, AWAY_MS = 500;
+  // 1NEON's signed-in screens are dense with row buttons and end in room to scroll the last one clear, so there the
+  // button stays for a link or a button that scrolling can free, and tucks only for one that it can't
+  const inApp = () => Boolean(document.querySelector(".shell:not(.example)"));
+  // How much further the content around an element can scroll up: its own scrolling box's room, or the page's
+  const room = (el) => {
+    let box = document.scrollingElement;
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.position === "fixed" || (n !== el && /auto|scroll/.test(cs.overflowY) && n.scrollHeight > n.clientHeight)) { box = n; break; }
+    }
+    return box.scrollHeight - box.clientHeight - box.scrollTop;
+  };
+  let clearSince = 0, clearTimer = 0, fieldFrame = 0;
+  // Where the button rests, from its computed place and size: its rect moves while it is tucked or in transition
+  function restingBox() {
+    const cs = getComputedStyle(launcher);
+    const w = launcher.offsetWidth, h = launcher.offsetHeight;
+    if (!w || !h) return null;
+    const left = cs.left !== "auto" ? parseFloat(cs.left) : document.documentElement.clientWidth - parseFloat(cs.right) - w;
+    // A page may lift the button above a bar of its own; tucking moves it the other way, which isn't its resting place
+    const lift = Math.min(0, parseFloat(cs.translate.split(" ")[1]) || 0);
+    const top = document.documentElement.clientHeight - parseFloat(cs.bottom) - h + lift;
+    return { l: left - CLEAR, t: top - CLEAR, r: left + w + CLEAR, b: top + h + CLEAR };
+  }
+  const visibleField = (f) => {
+    if (f.type === "hidden" || panel.contains(f)) return false;
+    const r = f.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) return false;
+    return f.checkVisibility ? f.checkVisibility({ visibilityProperty: true, opacityProperty: true }) : f.getClientRects().length > 0;
+  };
+  function checkFields() {
+    fieldFrame = 0;
+    clearTimeout(clearTimer);
+    if (!panel.hidden) return tuckApply();
+    const box = restingBox();
+    const sideways = phone.matches && innerHeight < SIDEWAYS;
+    const app = sideways && inApp();
+    const over = box && [...document.querySelectorAll([FIELDS, sideways && "a[href], button"].filter(Boolean).join(", "))].some((f) => {
+      const r = f.getBoundingClientRect();
+      if (r.left >= box.r || r.right <= box.l || r.top >= box.b || r.bottom <= box.t) return false;
+      if (f === launcher || (!f.matches(FIELDS) && r.height > SMALL)) return false;
+      if (app && !f.matches(FIELDS) && room(f) >= r.bottom - box.t) return false;
+      return visibleField(f);
+    });
+    // A field can also leave without a sign of it (a card above it grows as the page loads), so while the button is away it looks again
+    if (over) { clearSince = 0; tuckField = true; clearTimer = setTimeout(checkFields, AWAY_MS); }
+    else if (tuckField) {
+      clearSince ||= performance.now();
+      const wait = CLEAR_MS - (performance.now() - clearSince);
+      if (wait <= 0) { tuckField = false; clearSince = 0; }
+      else clearTimer = setTimeout(checkFields, wait + 10);
+    }
+    tuckApply();
+  }
+  const queueFields = () => (fieldFrame ||= requestAnimationFrame(checkFields));
+  addEventListener("resize", queueFields);
+  addEventListener("orientationchange", queueFields);
+  addEventListener("load", queueFields);
+  new ResizeObserver(queueFields).observe(document.body);
+  // A field added, shown, or hidden in place moves nothing else, so the page's size says nothing. Text changes are not fields
+  new MutationObserver((records) => {
+    if (records.some((m) => m.type === "attributes" || [...m.addedNodes, ...m.removedNodes].some((n) => n instanceof Element))) queueFields();
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "open"] });
+  // A field that opens or fades in without the page changing size (the landing's box, once its words have turned to "you") is
+  // seen when its own transition or animation ends
+  document.addEventListener("transitionend", queueFields, true);
+  document.addEventListener("animationend", queueFields, true);
+  queueFields();
+  // Focus changes settle a frame later, when :focus-visible has its answer
+  function settleTuck() { tuckApply(); requestAnimationFrame(tuckApply); }
+  // Fields pass under the button as the page scrolls, so each scroll re-checks them (a frame at most)
+  document.addEventListener("scroll", queueFields, { capture: true, passive: true });
+  launcher.addEventListener("focusin", settleTuck);
+  launcher.addEventListener("focusout", settleTuck);
 
   // ---- One request at a time, owned by one conversation ----
 
@@ -538,7 +730,9 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (who === "you") msg.textContent = text;
     else render(msg, text);
     log.append(msg);
+    // Your own message and a short answer end at the bottom; a long answer opens at its first line
     log.scrollTop = log.scrollHeight;
+    if (who !== "you" && msg.offsetHeight > log.clientHeight) log.scrollTop += msg.getBoundingClientRect().top - log.getBoundingClientRect().top - 8;
     return msg;
   }
 
@@ -555,6 +749,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // told apart: the first is the visitor's to shorten, the second the window fixes itself
   function trouble(res, data, late) {
     if (late) return "Neo is taking too long to answer. Try again in a moment.";
+    if (data.code === "closed") return "Not sent.";
     if (!res) return "No connection. Try again in a moment.";
     if (data.code === "question_too_long") return `Keep your question under ${LIMITS.chars.toLocaleString("en-US")} characters.`;
     if (data.code === "conversation_too_long") return "This conversation is too long for Neo to follow, so Neo will start fresh with your next question.";
@@ -573,7 +768,6 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     input.value = "";
     chips.hidden = true;
     say(q, "you");
-    monitor("message_sent");
     const messages = fit(history, q);
 
     // This request owns the controls until it settles, "new" cancels it, or its deadline passes
@@ -582,18 +776,42 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     active = req;
     send.disabled = true;
 
-    let res = null, data = {};
+    let res = null, data = {}, sent = {};
+    // The deadline covers the requests, never the time a person spends on a puzzle
+    const held = async (work) => {
+      clearTimeout(req.timer);
+      try { return await work(); } finally { req.timer = setTimeout(() => req.controller.abort(), DEADLINE_MS); }
+    };
+    const post = async () => {
+      // "new" or the deadline may have come while the check ran
+      req.controller.signal.throwIfAborted();
+      // "busy" is load on the human check, so it is tried again quietly before the visitor hears of it
+      for (const wait of [800, 2000, 0]) {
+        res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ messages, ...sent }),
+          signal: req.controller.signal,
+        });
+        data = (await res.json().catch(() => null)) ?? {};
+        if (data.code !== "busy" || !wait) break;
+        await new Promise((done) => setTimeout(done, wait + Math.random() * 400));
+      }
+    };
     try {
-      res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages }),
-        signal: req.controller.signal,
-      });
-      data = (await res.json().catch(() => null)) ?? {};
+      sent = await held(() => check.fields());
+      if (sent) await post();
+      for (let tries = 0; data.code === "check_again" && tries < 3; tries++) {
+        sent = await held(() => check.solved(data.challenge));
+        if (!sent) break;
+        await post();
+      }
+      // A closed puzzle: nothing more is sent, and the question goes back in the box
+      if (!sent) { res = null; data = { code: "closed" }; sent = {}; }
     } catch {
       res = null; // offline, refused, or aborted
     }
+    check.answered(sent, data);
 
     // A newer conversation owns the window now; this answer or error belongs to none
     if (req.generation !== generation || active !== req) return;

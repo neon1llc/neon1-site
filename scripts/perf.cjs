@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/perf.cjs - Measures the white rabbit's 3D scene and holds it to a budget.
 // Usage: node scripts/perf.cjs [SITE_DIR]   (make perf; needs Playwright and its Chromium)
 //        PERF_REPORT=docs/perf-report.md node scripts/perf.cjs   rewrites the report from this run
@@ -88,10 +89,12 @@ const server = http.createServer((req, res) => {
   res.end(body);
 });
 
+// Stats and timing helpers: median, the qth percentile, and a sleep
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
 const pct = (xs, q) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.ceil(q * s.length) - 1)] : 0; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Polls a page condition every 100ms until it holds or ms pass
 async function until(page, fn, arg, ms = 120000) {
   const end = Date.now() + ms;
   while (Date.now() < end) { if (await page.evaluate(fn, arg)) return true; await wait(100); }
@@ -103,6 +106,7 @@ const scrollTo = (page, from, to) => page.evaluate(([a, b]) => {
   dispatchEvent(new WheelEvent("wheel", { deltaY: (b - a) * 16 * innerHeight, cancelable: true }));
 }, [from, to]);
 
+// Loads the scene under one device profile: readiness, touch, per-step draw counts, hidden-tab audio, bytes, and errors
 async function measure(browser, origin, profile) {
   const context = await browser.newContext({ ...profile.context, reducedMotion: "no-preference" });
   // Every request stays on loopback; audio contexts are noted so the hidden-tab check can see them
@@ -115,9 +119,15 @@ async function measure(browser, origin, profile) {
   });
   const page = await context.newPage();
   const errors = [];
+  // The rabbit exists only in Matrix; make its opt-in look explicit instead of relying on a prior browser preference.
+  await context.addInitScript(() => {
+    localStorage.setItem("neon1.style", "matrix");
+    localStorage.setItem("neon1.mode", "dark");
+  });
   page.on("pageerror", (e) => errors.push(String(e)));
   let bytes = 0, counting = false;
-  page.on("response", async (r) => { if (counting) { const n = +(r.headers()["content-length"] || 0); bytes += n; } });
+  const seen = new Set();   // the test server forbids caching, so a file read twice is counted once
+  page.on("response", async (r) => { if (counting && !seen.has(r.url())) { seen.add(r.url()); const n = +(r.headers()["content-length"] || 0); bytes += n; } });
   if (profile.cpu > 1) { const cdp = await context.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate: profile.cpu }); }
 
   await page.goto(origin + "/?rabbit=now", { waitUntil: "load" });
@@ -182,6 +192,7 @@ async function measure(browser, origin, profile) {
   return { profile, ready, touch, rows, hidden, bytes, errors };
 }
 
+// Each profile's worst draw counts, and every one over its budget
 function check(results, budget) {
   const over = [];
   for (const r of results) {
@@ -197,6 +208,7 @@ function check(results, budget) {
   return over;
 }
 
+// The Markdown performance report
 function report(results, budget, over, version, browserVersion) {
   const n = (x) => x.toLocaleString("en-US");
   const lines = [
@@ -224,7 +236,7 @@ function report(results, budget, over, version, browserVersion) {
     lines.push("", `Hidden tab: audio ${r.hidden.before} before, ${r.hidden.during} while hidden, ${r.hidden.after} after.${r.errors.length ? ` Page errors: ${r.errors.join("; ")}` : ""}`, "");
   }
   lines.push("## Budget", "",
-    "`scripts/perf-budget.json` holds the most each profile may reach at any checkpoint. It was set from v0.31.0's counts with about 10% headroom, rounded up. The desktop's frame calls, textures, and programs also leave room for bloom. A feature that goes past the budget fails `make perf` and needs a deliberate budget change. Frame times are not budgeted, since this runner can't measure them.",
+    "`scripts/perf-budget.json` holds the most each profile may reach at any checkpoint. It was set from v0.31.0's counts with about 10% headroom, rounded up, and raised the same way for the fuller yard and the baked room light. The desktop's frame calls, textures, and programs also leave room for bloom. A feature that goes past the budget fails `make perf` and needs a deliberate budget change. Frame times are not budgeted, since this runner can't measure them.",
     "",
     "| Profile | Scene calls | Scene triangles | Frame calls | Geometries | Textures | Programs |",
     "| --- | ---: | ---: | ---: | ---: | ---: | ---: |");

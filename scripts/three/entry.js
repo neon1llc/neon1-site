@@ -8,7 +8,7 @@ export { DefaultLoadingManager, WebGLRenderer, WebGLRenderTarget, Scene, Perspec
   PlaneGeometry, CylinderGeometry, ShaderMaterial, MeshStandardMaterial, MeshLambertMaterial, MeshBasicMaterial,
   DirectionalLight, HemisphereLight, PointLight, CatmullRomCurve3, Vector3, Vector2, Color,
   MathUtils, SRGBColorSpace, LinearFilter, AdditiveBlending, HalfFloatType, Vector4, Points, BufferGeometry,
-  Float32BufferAttribute, DoubleSide, BackSide, Shape, ShapeGeometry, ExtrudeGeometry, LatheGeometry, SphereGeometry,
+  Float32BufferAttribute, DoubleSide, FrontSide, BackSide, MeshDepthMaterial, Shape, ShapeGeometry, ExtrudeGeometry, LatheGeometry, SphereGeometry,
   RepeatWrapping, PCFSoftShadowMap, MeshPhysicalMaterial, PMREMGenerator, Raycaster, TextureLoader,
   InstancedBufferGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Euler, ConeGeometry, TubeGeometry } from "three";
 

@@ -1,7 +1,11 @@
 /* knowledge/print.css - neon1 print styles for the Knowledge Center PDFs printed by scripts/knowledge-pdf.mjs.
-   The Awake look on paper, in the manner of neon1's own letters and proposals: a white page, the green mark and
-   wordmark as a letterhead, the title set right in brand green, solid green bars for sections, green arrows for
-   points, and a centered footer with the slogan. Set in Figtree, bundled so every PDF looks the same wherever it's printed. */
+   The Awake look on paper, the same document as the page: a white page, the green mark and wordmark as a
+   letterhead (the site's stacked logo), the title set right in brand green, the page's facts strip, green section heads over a hairline,
+   green arrows for points, and a centered footer with the slogan. The document blocks (steps, key figures,
+   before-and-after bars) come from the site's shared/doc.css, imported below with the steps mapped to points.
+   Set in Figtree, bundled so every PDF looks the same wherever it's printed. */
+
+@import url("../src/app/public/shared/doc.css");
 
 
 /* ---- Fonts: bundled, both under the SIL Open Font License ---- */
@@ -26,21 +30,30 @@
 }
 
 
-/* ---- Tokens: brand green from neon1's letterhead, ink and rules from the Awake theme ---- */
+/* ---- Tokens. One green on paper: #246F38, Sentinel's light accent and the logo's color, so a PDF, the page it
+   came from, and the logo on it agree. Heads, rules, labels, and figures all take it; nothing else is green ---- */
 :root {
-  --brand: #035704;
-  --brand-2: #327641;
-  --glow: #00a651;
+  --brand: #246F38;
+  --brand-2: var(--brand);
+  --glow: var(--brand);
   --ink: #1b1f1c;
   --muted: #59625c;
   --rule: #cfd7d1;
   --rule-strong: #9fb0a4;
   --wash: #eef4ef;
   --wash-2: #f7faf7;
+  /* The Field Guide's panel fill: answer spaces, the Summary box, callouts, a form's parts */
+  --mist: #e8efe9;
   --alarm: #9b1c1c;
   --alarm-wash: #fbeeee;
   --body: "Figtree", "Segoe UI", system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  /* The site's names, so shared/doc.css reads the same colors here */
+  --line: var(--rule);
+  --paper: #fff;
+  /* The shared type and spacing steps on paper: 10.5pt reading text, the rest in the same ratios as the screen's */
+  --fs-xs: 7.5pt; --fs-sm: 8pt; --fs-ui: 9pt; --fs-md: 9.5pt; --fs-base: 10.5pt; --fs-lg: 11.5pt; --fs-xl: 13pt; --fs-2xl: 17pt; --fs-3xl: 21pt; --fs-4xl: 30pt;
+  --sp-0: 1.5pt; --sp-1: 3pt; --sp-2: 6pt; --sp-3: 9pt; --sp-4: 12pt; --sp-5: 18pt; --sp-6: 24pt; --sp-7: 36pt;
 }
 
 
@@ -64,7 +77,7 @@ body {
   margin: 0;
   color: var(--ink);
   background: #fff;
-  font: 10.5pt/1.5 var(--body);
+  font: var(--fs-base)/1.5 var(--body);
   font-variant-numeric: lining-nums;
   hyphens: manual;
   orphans: 3;
@@ -72,143 +85,224 @@ body {
 }
 
 
-/* ---- Letterhead: the mark and wordmark on the left, the title block set right ---- */
+/* A document a few lines over its last page is set a little snugger, when that saves the page (doc-page.mjs) */
+body.snug {
+  line-height: 1.4;
+}
+
+body.snug p {
+  margin-bottom: 5pt;
+}
+
+body.snug h2 {
+  margin-top: 13pt;
+}
+
+/* A two-page read that isn't written on closes its lists up too, when that fits it on one (knowledge-pdf.mjs) */
+body.snug.closeup ul,
+body.snug.closeup ol {
+  margin-block: var(--sp-1);
+}
+
+body.snug.closeup li {
+  margin-block: 0;
+}
+
+body.snug.closeup h2 {
+  margin-top: var(--sp-3);
+}
+
+body.snug.closeup .summary {
+  margin-bottom: var(--sp-2);
+}
+
+
+/* ---- Letterhead (the Field Guide, docs/design/documents.md): the horizontal logo and the document's kind on one
+   line, then the title large and the summary under it. Edition and date sit in the running footer, not on the face.
+   Each type's first page expresses itself as much as its purpose allows (doc-page.mjs FAMILY) ---- */
 .letterhead {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: end;
-  gap: 18pt;
-  padding-bottom: 10pt;
-  border-bottom: 2pt solid var(--brand);
+  position: relative;
+  margin: 0 0 4pt;
+}
+
+.lh-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 26pt;
 }
 
 .brand {
-  display: grid;
-  justify-items: center;
-  gap: 3pt;
   color: var(--brand);
+  line-height: 0;
 }
 
 .brand svg {
-  width: 46pt;
-  height: 46pt;
+  display: block;
+  width: auto;
+  height: 24pt;
 }
 
-.brand .wordmark {
-  font: 600 13pt/1 var(--mono);
-  letter-spacing: 0.14em;
+.lh-top .kind {
+  margin: 0;
+  font: 500 var(--fs-sm) var(--mono);
+  color: var(--brand);
 }
 
 .titles {
-  text-align: right;
+  position: relative;
+  z-index: 1;
+  max-width: 5.1in;
 }
 
-.titles .kind {
-  margin: 0 0 3pt;
-  font: 700 8pt var(--body);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--brand-2);
+.titles .for {
+  margin: 0 0 5pt;
+  font: 500 var(--fs-sm) var(--mono);
+  color: var(--brand);
 }
 
 h1 {
   margin: 0;
-  font: 700 21pt/1.15 var(--body);
-  color: var(--brand);
-}
-
-.titles .dates {
-  margin: 5pt 0 0;
-  font: 700 9pt var(--body);
+  font: 800 var(--fs-4xl)/1.04 var(--body);
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 
-.summary {
-  margin: 12pt 0 10pt;
-  font-size: 11.5pt;
-  line-height: 1.45;
+/* A blank form or template carries a line for the day it's filled in; a filled PDF prints the date there */
+.titles .filled {
+  margin: 9pt 0 0;
+  font: 500 var(--fs-ui) var(--body);
   color: var(--muted);
 }
 
+.titles .filled .blank {
+  display: inline-block;
+  width: 96pt;
+  border-bottom: 0.75pt solid var(--ink);
+  vertical-align: baseline;
+}
 
-/* ---- The short version: a thin green box under the facts, its label in the facts' small capitals ---- */
+.summary {
+  max-width: 5.6in;
+  margin: 10pt 0 16pt;
+  font-size: var(--fs-xl);
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* The corner sweep, drawn from the mark: thin, in the one green, beside the title on reading documents */
+.sweep {
+  position: absolute;
+  right: 0;
+  top: 40pt;
+  width: auto;
+  height: 74pt;
+  color: var(--brand);
+  opacity: .85;
+}
+
+/* Case studies open on a green panel: the white logo, the title, and the summary, with the sweep inside it */
+.fam-case {
+  margin-bottom: 16pt;
+  padding: 16pt 20pt 20pt;
+  border-radius: 10pt;
+  background: var(--brand);
+  color: #fff;
+  overflow: hidden;
+}
+
+.fam-case .brand, .fam-case .lh-top .kind, .fam-case h1, .fam-case .titles .for { color: #fff; }
+.fam-case .lh-top { margin-bottom: 22pt; }
+.fam-case .summary { margin: 9pt 0 0; color: #d3eadb; max-width: 4.9in; }
+.fam-case .sweep { top: 40pt; right: 8pt; height: 112pt; color: #bfe6cb; opacity: .55; }
+
+/* A form's parts, mapped under its title and numbered as its heads are */
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4pt 6pt;
+  margin: -4pt 0 16pt;
+  padding: 0;
+  counter-reset: map;
+  break-inside: avoid;
+}
+
+.parts li {
+  margin: 0;
+  padding: 2.5pt 9pt 3pt 7pt;
+  border-radius: 20pt;
+  background: var(--mist);
+  font: 600 var(--fs-ui) var(--body);
+  counter-increment: map;
+}
+
+.parts li::before {
+  content: counter(map);
+  position: static;
+  margin-right: 5pt;
+  color: var(--brand);
+  font-weight: 800;
+}
+
+
+/* ---- The Summary box: a panel in the mist, its label set small in the mono ---- */
 .short {
   margin: 0 0 16pt;
-  padding: 8pt 12pt 9pt;
-  border: 0.75pt solid var(--brand);
-  border-radius: 4pt;
+  padding: 10pt 14pt 11pt;
+  border-radius: 8pt;
+  background: var(--mist);
   break-inside: avoid;
 }
 .short-label {
-  margin: 0 0 4pt;
-  font: 700 7.5pt var(--body);
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  margin: 0 0 5pt;
+  font: 500 var(--fs-xs) var(--mono);
   color: var(--brand);
 }
-.short ul { margin: 0; padding-left: 14pt; font-size: 10pt; line-height: 1.45; }
+.short ul { margin: 0; font-size: var(--fs-base); line-height: 1.45; }
 .short li + li { margin-top: 3pt; }
 
-/* ---- Document facts: a small bordered table under a green bar, like a proposal's "Design for" block ---- */
-.facts {
-  width: 100%;
-  margin: 0 0 16pt;
-  border: 0.75pt solid var(--rule-strong);
-  border-collapse: collapse;
-  font-size: 9pt;
-  break-inside: avoid;
-}
 
-.facts caption {
-  padding: 3pt 7pt;
-  background: var(--brand);
-  color: #fff;
-  font: 700 7.5pt var(--body);
-  letter-spacing: 0.12em;
-  text-align: left;
-  text-transform: uppercase;
-}
-
-.facts th, .facts td {
-  padding: 3.5pt 7pt;
-  border: 0.75pt solid var(--rule);
-  background: #fff;
-  text-align: left;
-  vertical-align: top;
-}
-
-.facts th {
-  width: 1.05in;
-  background: var(--wash-2);
-  font: 600 8pt var(--body);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--muted);
-}
-
-
-/* ---- Sections: a solid green bar, white small capitals, as on neon1's proposals ---- */
+/* ---- Sections: the page's heads, green over a green hairline. They replace the solid bars neon1's first
+   proposals used: a bar on every section shouted, and on a page of four sections the bars outweighed the words ---- */
 h2 {
-  margin: 16pt 0 8pt;
-  padding: 3.5pt 8pt;
-  background: var(--brand);
-  color: #fff;
-  font: 700 9.5pt/1.3 var(--body);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  margin: 20pt 0 7pt;
+  color: var(--ink);
+  font: 800 var(--fs-xl)/1.25 var(--body);
+  letter-spacing: -0.005em;
   break-after: avoid;
 }
 
+/* A form's parts are numbered, in green, as its parts map numbers them */
+body:has(.fam-form) {
+  counter-reset: part;
+}
+
+body:has(.fam-form) h2 {
+  counter-increment: part;
+}
+
+body:has(.fam-form) h2::before {
+  content: counter(part);
+  margin-right: 7pt;
+  color: var(--brand);
+  font-size: var(--fs-2xl);
+}
+
+/* A section head added without a number (js/doc-blocks.js) */
+body.fillable h2.plain { counter-increment: none; }
+body.fillable h2.plain::before { content: none; }
+body.fillable hr { margin: 12pt 0; border: 0; border-top: 0.75pt solid var(--rule-strong); }
+
 h3 {
   margin: 12pt 0 4pt;
-  font: 700 11pt/1.3 var(--body);
-  color: var(--brand);
+  font: 700 var(--fs-lg)/1.3 var(--body);
+  color: var(--ink);
   break-after: avoid;
 }
 
 h4 {
   margin: 10pt 0 3pt;
-  font: 700 10pt var(--body);
+  font: 700 var(--fs-base) var(--body);
   color: var(--ink);
   break-after: avoid;
 }
@@ -231,6 +325,14 @@ p {
   margin: 0 0 7pt;
 }
 
+.colophon {
+  margin-bottom: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.3;
+  break-before: avoid-page;
+  break-inside: avoid-page;
+}
+
 /* A short lead-in sentence stays with the list or table it introduces */
 p:has(+ ul), p:has(+ ol), p:has(+ table) {
   break-after: avoid;
@@ -243,6 +345,22 @@ a {
   text-underline-offset: 2pt;
 }
 
+/* Outbound links use the site's bold, arrow-marked treatment while internal links stay underlined */
+a.ext { font-weight: 700; text-decoration: none; }
+a.ext .ext-end { white-space: nowrap; }
+a.ext .ext-end::after,
+a.ext:not(:has(.ext-end))::after {
+  content: "";
+  display: inline-block;
+  width: .7em;
+  height: .7em;
+  margin-left: .18em;
+  vertical-align: .02em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
 strong {
   color: var(--ink);
   font-weight: 700;
@@ -252,7 +370,7 @@ code {
   padding: 0 2pt;
   border-radius: 2pt;
   background: var(--wash);
-  font: 8.75pt var(--mono);
+  font: var(--fs-ui) var(--mono);
 }
 
 
@@ -269,13 +387,28 @@ li {
   padding-left: 17pt;
 }
 
+/* A point is marked by one stroke of the mark: a quarter circle that turns down into a line */
 ul > li::before {
-  content: "⇒";
+  content: "";
   position: absolute;
-  left: 0;
-  top: 0;
-  color: var(--brand);
-  font-weight: 700;
+  left: 2pt;
+  top: 0.42em;
+  width: 5.5pt;
+  height: 7pt;
+  border: solid var(--brand);
+  border-width: 1.5pt 1.5pt 0 0;
+  border-radius: 0 5.5pt 0 0;
+}
+
+/* Plain dots, for a list its writer wants quiet (js/doc-model.js LISTS) */
+ul.dots > li::before {
+  left: 3pt;
+  top: 0.55em;
+  width: 4pt;
+  height: 4pt;
+  border: 0;
+  border-radius: 50%;
+  background: var(--brand);
 }
 
 li > ul {
@@ -287,9 +420,10 @@ li > ul > li {
 }
 
 li > ul > li::before {
-  content: "◦";
-  left: 2pt;
-  font-weight: 400;
+  width: 4pt;
+  height: 5pt;
+  border-width: 1pt 1pt 0 0;
+  border-radius: 0 4pt 0 0;
 }
 
 ol {
@@ -322,21 +456,23 @@ li.task, li.task-list-item {
   break-inside: avoid;
 }
 
-li.task input, li.task-list-item input {
+li.task input[type="checkbox"], li.task-list-item input[type="checkbox"] {
   display: none;
 }
 
 li.task::before, li.task-list-item::before {
   content: "";
+  left: 0;
   top: 2.5pt;
   width: 9pt;
   height: 9pt;
   border: 1pt solid var(--brand);
-  border-radius: 1.5pt;
+  border-radius: 2.5pt;
+  background: #fff;
 }
 
 /* Checked boxes in filled-in examples */
-li.task:has(input[checked])::after {
+li.task:has(input[checked])::after, li.task[data-checked="true"]::after {
   content: "";
   position: absolute;
   left: 3pt;
@@ -348,8 +484,11 @@ li.task:has(input[checked])::after {
   transform: rotate(45deg);
 }
 
-/* Keep a checklist whole, with the sentence that introduces it */
+/* Keep a checklist whole, with the sentence that introduces it, in an answer space like a field's */
 ul:has(> li.task) {
+  padding: 7pt 10pt 5pt;
+  border-radius: 6pt;
+  background: var(--mist);
   break-inside: avoid;
 }
 
@@ -357,17 +496,15 @@ ul:has(> li.task) {
 /* ---- Callouts: a green rule on the left and a light wash ---- */
 .callout {
   margin: 10pt 0;
-  padding: 7pt 11pt;
-  border-left: 3pt solid var(--brand);
-  background: var(--wash);
+  padding: 9pt 13pt 10pt;
+  border-radius: 8pt;
+  background: var(--mist);
   break-inside: avoid;
 }
 
 .callout-title {
   margin: 0 0 3pt;
-  font: 700 8pt var(--body);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 500 var(--fs-xs) var(--mono);
   color: var(--brand);
 }
 
@@ -393,58 +530,37 @@ aside.callout.warning .callout-title {
   color: #6e4b00;
 }
 
-aside.callout.example {
-  border-color: #6f58b0;
-  background: #f5f2fc;
-}
-
-aside.callout.example .callout-title {
-  color: #46307f;
-}
-
-
-/* ---- Tables: thin rules, a green header row, rows that never split ---- */
+/* ---- Tables: the page's open table. A green rule under small green column names, hairlines between rows, no
+   vertical rules or fills to read through, rows that never split, and numbers right-aligned (shared/doc.css) ---- */
 table {
   width: 100%;
   margin: 4pt 0 10pt;
-  border: 0.75pt solid var(--rule-strong);
   border-collapse: collapse;
-  font-size: 9.25pt;
+  font-size: var(--fs-md);
   line-height: 1.4;
 }
-
 thead {
   display: table-header-group;
 }
-
 th {
-  padding: 4pt 7pt;
-  border: 0.75pt solid var(--brand);
-  background: var(--brand);
-  color: #fff;
+  padding: 4pt 6pt 3pt;
+  border-bottom: 1pt solid var(--brand);
+  color: var(--brand);
   text-align: left;
-  font: 700 8pt/1.3 var(--body);
-  letter-spacing: 0.04em;
+  vertical-align: bottom;
+  font: 700 var(--fs-ui)/1.3 var(--body);
 }
-
 td {
-  padding: 4pt 7pt;
-  border: 0.75pt solid var(--rule);
+  padding: 4pt 6pt;
+  border-bottom: 0.5pt solid var(--rule);
   vertical-align: top;
 }
-
 tr {
   break-inside: avoid;
 }
-
-tbody tr:nth-child(even) td {
-  background: var(--wash-2);
-}
-
 td > p:last-child {
   margin-bottom: 0;
 }
-
 blockquote {
   margin: 8pt 0;
   padding-left: 10pt;
@@ -468,7 +584,7 @@ figure {
 /* ---- Reference block at the end: sources and framework IDs ---- */
 .refs {
   margin-top: 16pt;
-  font-size: 8.75pt;
+  font-size: var(--fs-ui);
   color: var(--muted);
   break-inside: avoid;
 }
@@ -482,7 +598,7 @@ figure {
 }
 
 .refs .maps b {
-  font: 600 7.5pt var(--mono);
+  font: 600 var(--fs-xs) var(--mono);
   color: var(--brand-2);
 }
 
@@ -491,7 +607,7 @@ figure {
   margin-top: 16pt;
   padding-top: 7pt;
   border-top: 0.75pt solid var(--rule);
-  font-size: 8pt;
+  font-size: var(--fs-sm);
   line-height: 1.45;
   color: var(--muted);
   break-inside: avoid;
@@ -521,18 +637,45 @@ p:has(.field ~ .field) .blank {
 }
 
 body.fillable p {
-  margin-bottom: 10pt;
+  margin-bottom: 8pt;
 }
 
+.fillable .sec:last-child p:has(.blank) {
+  margin-bottom: 2pt;
+}
+
+/* Far enough apart for each box to be 24px to press on the page (css/fill.css) */
 body.fillable li.task {
-  margin: 4pt 0;
+  margin: 5pt 0;
 }
 
-/* A blank on its own line is a full-width line to write on */
-p > .blank:only-child {
+/* A blank on its own line is a full-width line to write on (forms-lib marks it; one inside a sentence stays inline) */
+.blank-line {
   display: block;
   width: 100%;
+  min-width: 0;
   height: 20pt;
+}
+
+/* A checklist item that is only a line to write on: a line of writing tall, level with its box */
+li.task > .blank-line, li.task > label > .blank-line, li.task > div > p > .blank-line {
+  height: calc(1lh + 0.75pt);
+}
+
+/* Two or more blanks in one sentence share its width, so the sentence doesn't break around them */
+p:has(.blank ~ .blank) .blank:not(.blank-line),
+li:has(.blank ~ .blank) .blank:not(.blank-line) {
+  min-width: 1.3in;
+}
+
+/* A signer's lines (name, title, signature, date) never split across pages */
+.signoff {
+  break-inside: avoid;
+}
+
+/* ...and never start a page alone: the field or sentence just before them goes along */
+:is(p, .fields):has(+ .signoff, + .sign-blocks) {
+  break-after: avoid;
 }
 
 /* Fictional flag above the title of an example */
@@ -543,7 +686,37 @@ p > .blank:only-child {
   border: 0.75pt solid #b07800;
   background: #fff8e6;
   color: #6e4b00;
-  font: 700 7pt var(--body);
+  font: 700 var(--fs-xs) var(--body);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
+
+/* ---- Fill-in fields (scripts/forms-lib.mjs): label above a generous line, rows share the width ---- */
+.fields { display: flex; flex-wrap: wrap; gap: 5pt; margin: 5pt 0 9pt; break-inside: avoid; }
+/* Each field is an answer space in the mist (the Field Guide): its label over the lines to write on */
+.f { flex: 2 1 2.2in; min-width: 0; display: flex; flex-direction: column; padding: 4pt 9pt 6pt; border-radius: 6pt; background: var(--mist); }
+.f-short { flex: 1 1 1.2in; }
+.f-wide { flex-basis: 100%; }
+.f-label { font-size: var(--fs-ui); font-weight: 650; color: var(--ink); margin-bottom: 0; }
+.f-line { display: block; min-height: 22pt; border-bottom: 0.75pt solid #4f5a53; }
+.f-line + .f-line { margin-top: 4pt; }
+.f-sig .f-line { min-height: 34pt; }
+.f-filled { display: flex; align-items: flex-end; padding-bottom: 2pt; }
+/* On a form or template an answer already printed runs over ruled lines, as one written on its page does (css/fill.css) */
+body.fillable .f-filled { display: block; min-height: 26pt; margin-top: -4pt; padding: 0; border: 0; line-height: 26pt; background: repeating-linear-gradient(to bottom, #4f5a53 0 0.75pt, transparent 0.75pt 26pt) 0 25.25pt / 100% calc(100% - 25.25pt) no-repeat; }
+body.fillable .f-filled > span { position: relative; top: 3.75pt; }
+/* An answer under the sentence that asks for it: close to it, and never on another page. The gap is the sentence's and
+   the block's own, since a field pulled up by itself would leave its top edge behind at a page break */
+p:has(+ .fields > .f-area) { margin-bottom: 1pt; break-after: avoid; }
+.fields:has(> .f-area) { margin-top: 1pt; }
+.sign-blocks { display: grid; grid-template-columns: 1fr 1fr; gap: 28pt; margin: 10pt 0 14pt; break-inside: avoid; }
+.sign { display: flex; flex-direction: column; gap: 12pt; }
+.sign-party { margin: 0; font-weight: 800; padding-bottom: 3pt; border-bottom: 1.25pt solid var(--brand); color: var(--ink); }
+/* A whole cell to write in: the row's own rule is its line */
+td .blank-line { min-width: 0.9in; height: 1.4em; border-bottom: 0; }
+/* A choice in a cell or a sentence: the checklist's box, beside its word */
+.check { display: inline-block; position: relative; width: 9pt; height: 9pt; margin: 0 4pt 0 0; border: 1pt solid var(--brand); border-radius: 2.5pt; background: #fff; vertical-align: -1pt; }
+.check ~ .check { margin-left: 12pt; }
+.check.on::after { content: ""; position: absolute; left: 2pt; top: 0; width: 3pt; height: 6pt; border: solid var(--brand); border-width: 0 1.5pt 1.5pt 0; transform: rotate(45deg); }
+.sign .f { flex: none; padding: 0; background: none; }
+.fields > .f-short:only-child { flex: 0 1 2.4in; }

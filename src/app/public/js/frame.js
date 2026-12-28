@@ -1,12 +1,33 @@
 // src/app/public/js/frame.js - What every page's frame does: the footer year and the phone menu. Each page loads it as a module; pages react to the menu through the
 // "n1:menu" event instead of reaching into it.
+// A missing or failed notice module never stops the frame
+import("/shared/pause-banner.mjs").then((m) => m.showPauseBanner()).catch(() => {});
+const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
+// Old landing addresses (2026-12-18): about became a page, and work and writing became craft and articles
+{
+  const MOVED = { "#why": "/knowledge/company/about/", "#work": "#craft", "#writing": "#articles" };
+  // Old home-page anchors go to where their sections moved
+  const follow = () => { const to = location.pathname === "/" && MOVED[location.hash]; if (to) location.replace(to); };
+  follow();
+  addEventListener("hashchange", follow);
+}
 {
   // Footer year; without the script the line still reads "© neon1 LLC"
   const yr = document.getElementById("yr");
   if (yr) yr.textContent = new Date().getFullYear();
 
-  const header = document.querySelector(".n1-bar");
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  // shared:keys (scripts/site-frame.mjs copies the parts marked shared: into shared/site-frame.js, for the pages that are not this site's)
+  // ---- Focus rings for the keyboard only ----
+  // Tab, arrows, or F6 (outside a text field's own caret) mark html[data-keys]; a pointer or touch clears it. shared/neon1.css
+  // hides :focus-visible rings without it, the same rule 1NEON's lib/keys.ts sets
+  {
+    const root = document.documentElement;
+    const moves = new Set(["Tab", "F6", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
+    const field = (t) => t instanceof Element && t.matches("input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable='true']");
+    addEventListener("keydown", (e) => { if (moves.has(e.key) && !(e.key.startsWith("Arrow") && field(e.target))) root.dataset.keys = ""; }, true);
+    addEventListener("pointerdown", () => { delete root.dataset.keys; }, true);
+  }
+  // /shared:keys
 
   // ---- A tab left open across a deploy ----
   // The page in an old tab is the old release's, but the scripts it loads later (the white rabbit's scene, a lazy import)
@@ -44,8 +65,9 @@
   // destination once the jump is done, whether the page glides there (js/views.js) or the browser jumps
   // natively (reduced motion). Checked after the click settles, so it only fills in when focus went nowhere
   document.addEventListener("click", (e) => {
-    const a = e.target instanceof Element && e.target.closest('a[href^="#"]');
-    const id = a && a.getAttribute("href").slice(1);
+    // "/#contact" counts too on the home page, where it is this page (a service panel's contact link, RC-C1)
+    const a = e.target instanceof Element && e.target.closest(location.pathname === "/" ? 'a[href^="#"], a[href^="/#"]' : 'a[href^="#"]');
+    const id = a && a.getAttribute("href").split("#")[1].split("?")[0];
     if (!id || id.startsWith("case-") || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // case links focus their card
     setTimeout(() => {
       const el = document.getElementById(id);
@@ -58,12 +80,11 @@
   // One overlay owns the screen at a time: an open case study (js/cases.js) or white rabbit makes the
   // bar inert too, so the menu can't open over them, and the menu makes their openers unreachable.
   // Looked up each time, because the chat window arrives after the page starts; missing parts are skipped
-  const menu = document.getElementById("menu"), menuBtn = document.getElementById("menuBtn");
   // The Matrix landing menu is dark only while its rain hero is the active screen
   const rain = document.getElementById("rain"), nextView = rain && document.querySelector(".view");
   if (nextView) {
     const syncRainScreen = () => {
-      const nextTop = nextView.getBoundingClientRect().top + scrollY - 64;
+      const nextTop = nextView.getBoundingClientRect().top + scrollY - barH();
       document.documentElement.toggleAttribute("data-rain-screen", scrollY < nextTop - 2);
     };
     syncRainScreen();
@@ -71,7 +92,13 @@
     addEventListener("resize", syncRainScreen, { passive: true });
     addEventListener("pageshow", syncRainScreen);
   }
-  const behind = () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat");
+  wireMenu(document, () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat"));
+}
+// shared:menu
+// The bar's menu button and the full-screen menu, in the page or in a shadow root (`scope`). `behind` lists what goes inert under it
+function wireMenu(scope, behind) {
+  const menu = scope.getElementById("menu"), menuBtn = scope.getElementById("menuBtn"), header = scope.querySelector(".n1-bar");
+  if (!menu || !menuBtn) return;
   // Closing by Escape, the button, or a click outside gives focus back to the button. Choosing a link
   // doesn't: the page focuses where the link went (js/views.js), or the browser follows it (AS-02)
   // Opening and closing ease (css/frame.css); a close keeps the overlay up while it fades, then hides it
@@ -82,9 +109,11 @@
   // its own two elements, which costs nothing), since it sits above the menu
   let fading = 0, settling = 0, turn = 0;
   const chatAway = (away) => document.querySelectorAll(".n1chat, .n1chat-launch").forEach((el) => el.classList.toggle("under-menu", away));
+  // How long this option's motion takes (css/frame.css, --menu-open and --menu-close, in ms), so the page waits exactly as long as the panes move
+  const ms = (name, fallback) => { const v = getComputedStyle(menu).getPropertyValue(name).trim(); return v.endsWith("ms") ? parseFloat(v) : fallback; };
   function setMenu(open, restore = true) {
     clearTimeout(fading); clearTimeout(settling);
-    const moving = !still.matches;
+    const moving = !still.matches && document.documentElement.dataset.motion !== "off";
     // The entrance plays again on the next open. A close leaves "shown" on: dropping it would replay the links' rise as the fade starts
     if (open) menu.classList.remove("shown");
     menu.classList.toggle("closing", !open && !menu.hidden && moving);
@@ -108,15 +137,15 @@
       if (!open) { menu.hidden = true; menu.classList.remove("closing"); chatAway(false); }
       document.dispatchEvent(new CustomEvent("n1:menu", { detail: { open } }));
     };
-    if (open && moving) settling = setTimeout(settle, 380); // the links' rise (.36s) is over
-    else if (closing) fading = setTimeout(settle, 220); // the fade out (.22s) is over
+    if (open && moving) settling = setTimeout(settle, ms("--menu-open", 800)); // the panes' arrival is over
+    else if (closing) fading = setTimeout(settle, ms("--menu-close", 440)); // the panes' departure is over
     else settle();
     if (open) menu.querySelector("a").focus(); else if (restore) menuBtn.focus({ preventScroll: true });
   }
-  if (menu && menuBtn) {
-    // The entrance is over: drop its animations so a screenshot or restyle can't replay them from the first frame
-    menu.querySelector("ul").addEventListener("animationend", () => { if (!menu.hidden && !menu.classList.contains("closing")) menu.classList.add("shown"); });
-    menuBtn.addEventListener("click", () => setMenu(menu.hidden));
+  {
+    // The last link has arrived: drop the entrance animations so a screenshot or restyle can't replay them from the first frame
+    menu.addEventListener("animationend", (e) => { if (e.target === menu.querySelector("li:last-child") && !menu.hidden && !menu.classList.contains("closing")) menu.classList.add("shown"); });
+    menuBtn.addEventListener("click", () => setMenu(menu.hidden || menu.classList.contains("closing")));
     menu.addEventListener("click", (e) => {
       const a = e.target.closest("a");
       if (!a && e.target !== menu) return;
@@ -127,10 +156,11 @@
     // is hidden at that width, so focus goes to the same link in the bar, or the logo, never to nothing
     matchMedia("(min-width: 1041px)").addEventListener("change", (e) => {
       if (!e.matches || menu.hidden) return;
-      const href = menu.contains(document.activeElement) && document.activeElement.getAttribute("href");
+      const href = menu.contains(scope.activeElement) && scope.activeElement.getAttribute("href");
       setMenu(false, false);
-      const same = href && [...document.querySelectorAll(".links a")].find((l) => l.getAttribute("href") === href);
+      const same = href && [...scope.querySelectorAll(".links a")].find((l) => l.getAttribute("href") === href);
       (same || header.querySelector(".n1-logo"))?.focus({ preventScroll: true });
     });
   }
 }
+// /shared:menu

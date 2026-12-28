@@ -1,6 +1,6 @@
 # neon1-site
 
-The neon1.tech website: a static page in `src/app/public/`, served from a private S3 bucket through CloudFront. The hosting lives in [neon1-aws-infrastructure](https://github.com/neon1llc/neon1-aws-infrastructure) under `site/`.
+The neon1.tech website: a static page in `src/app/public/`, served from a private S3 bucket through CloudFront. The hosting lives in [neon1-aws-core](https://github.com/neon1llc/neon1-aws-core) under `site/`.
 
 `src/app/public/shared/` holds the design that [1NEON](https://github.com/neon1llc/neon1-1NEON) loads from this site: fonts, brand colors, the rain and its controls, and the chat window (`chat.js` and `chat.css`). Changes show up in both, so check the 1NEON sign-in screen too.
 
@@ -24,7 +24,7 @@ The asset check follows each page into its stylesheets and scripts, so a missing
 
 ## Words from neon1-corpus
 
-The case studies and the questions are written in [neon1-corpus](https://github.com/neon1llc/neon1-corpus), where neon1's public words live, and copied into `index.html` between `<!-- corpus:NAME -->` comments. Edit them there, not here. The Knowledge Center (`/knowledge/`) and the blog (`/blog/`, with an RSS feed at `/blog/feed.xml`) come from the same corpus, one folder of `index.html` pages per document or post, using the page shell in `scripts/page-shell.mjs`. Shelves and posts come from the corpus manifest, so new ones need no change here. Each post ends with share links to each service's share page, plus Copy link and the device share sheet from `js/blog-share.js`, with no outside scripts.
+The case studies, service cards, products rows, about paragraphs, and contact facts are written in [neon1-corpus](https://github.com/neon1llc/neon1-corpus), where neon1's public words live, and copied into `index.html` between `<!-- corpus:NAME -->` comments. Edit them there, not here. The Knowledge Center (`/knowledge/`) and the blog (`/blog/`, with an RSS feed at `/blog/feed.xml`) come from the same corpus, one folder of `index.html` pages per document or post, using the page shell in `scripts/page-shell.mjs`. Shelves and posts come from the corpus manifest, so new ones need no change here. Each post ends with share links to each service's share page, plus Copy link and the device share sheet from `js/blog-share.js`, with no outside scripts.
 
 Every build reads the newest corpus release (the highest `vX.Y.Z` tag; `make corpus-tag` prints it). `make content` writes the blocks in `index.html`, `/knowledge/`, `/blog/`, the sitemap's blocks, and `/llms.txt`. The `/knowledge/` and `/blog/` folders are built, never committed, and the committed `index.html` blocks are only the last sync.
 
@@ -52,13 +52,13 @@ The site stores family (Matrix or Sentinel) and mode (light or dark) separately 
 
 ## Content Security Policy
 
-CloudFront serves the page with a strict policy: scripts, styles, fonts, and connections only from neon1.tech, and images from neon1.tech or `data:` URLs. Keep scripts and styles in their own files, since inline `<script>`, `<style>`, `style=""` attributes, and `on…` handlers are blocked. Setting styles from JavaScript (`el.style.x = …`) is fine. A new outside origin needs a policy change in neon1-aws-infrastructure first.
+CloudFront serves the page with a strict policy: scripts, styles, fonts, and connections only from neon1.tech, and images from neon1.tech or `data:` URLs. Keep scripts and styles in their own files, since inline `<script>`, `<style>`, `style=""` attributes, and `on…` handlers are blocked. Setting styles from JavaScript (`el.style.x = …`) is fine. A new outside origin needs a policy change in neon1-aws-core first.
 
-`robots.txt`, `sitemap.xml`, and `.well-known/security.txt` are published with the page, along with square icons at fixed URLs: `/favicon.ico`, `/favicon-48.png`, and `/apple-touch-icon.png`. The structured data names `/media/neon1-logo-512.png` as the logo and keeps the wide link-preview card for `og:image`. `make icons` redraws all four from the bar's mark. Update the security contact's `Expires` date before it passes.
+`robots.txt`, `sitemap.xml`, and `.well-known/security.txt` are published with the page, along with square icons at fixed URLs: `/favicon.ico`, `/favicon-48.png`, and `/apple-touch-icon.png`. The structured data names `/media/neon1-logo-v6-512.png` as the logo and keeps the wide link-preview card for `og:image`. `make icons` redraws them, and the logo lockups in `/media`, with [the brand generator](brand/README.md). Update the security contact's `Expires` date before it passes.
 
 ## The white rabbit
 
-Now and then a white rabbit drops into the rain on the landing. Catching it stops the rain, and scrolling down pulls back out of an old TV into a sunlit room that ends on "Thanks for following the rabbit.". Scrolling up plays it back. The controller is `js/white-rabbit.js`. The 3D scene in `js/white-rabbit-scene.js` and the three.js bundle in `js/vendor/` load only after a catch. Reduced motion, or no WebGL, gets a still card instead, and turning on reduced motion mid-scene switches to it.
+Now and then a white rabbit drops into the rain on the landing. Catching it stops the rain, and scrolling down pulls back out of an old TV into a sunlit room that ends on "Thanks for following the rabbit". Scrolling up plays it back. The controller is `js/white-rabbit.js`. The 3D scene in `js/white-rabbit-scene.js` and the three.js bundle in `js/vendor/` load only after a catch. Reduced motion, or no WebGL, gets a still card instead, and turning on reduced motion mid-scene switches to it.
 
 From the keyboard, "follow the white rabbit" sits after the bar's links, off screen until it has focus, like the skip link. While a rabbit is caught, focus moves to a line only screen readers read (how to move, and that Esc leaves), Tab stays there, and focus goes back where it was when the scene ends. The scene is built at most once per catch, and its loop stops on every way out.
 
@@ -71,11 +71,11 @@ The test flags only add rabbits in production:
 
 `make three` rebuilds the bundle from `scripts/three/entry.js` with `npm ci` from `scripts/three/package-lock.json`, and says whether the result matches the hash in the asset manifest.
 
-The scene's models and images are in `media/white-rabbit/`, with credits in `media/white-rabbit/CREDITS.txt`. `src/app/asset-manifest.json` records every shipped third-party or baked asset, fonts and vendored bundles included: its sha256, source and license, how it was made, and which files load it. Where only a creator's profile or a library's home page is known, it says so, and its `unresolved` list tracks provenance still owed (the far trees' origin, the font releases, exact model pages). `make manifest` keeps that list tracked. The Blender files, recipes, and photos behind the scene stay in the owner's private planning folder. `make models` builds the room in Node and fails if `room.glb`, its baked maps in `lm/`, or the car's material names no longer match the code. The car model is based on "2019 Chevrolet Camaro" by IsaacOldton (CC BY 4.0), modified: unbranded, recolored, and optimized. The trees and photographed textures come from Poly Haven (CC0).
+The scene's models and images are in `media/white-rabbit/`, with credits in `media/white-rabbit/CREDITS-2.txt`. `src/app/asset-manifest.json` records every shipped third-party or baked asset, fonts and vendored bundles included: its sha256, source and license, how it was made, and which files load it. Where only a creator's profile or a library's home page is known, it says so, and its `unresolved` list tracks provenance still owed (the far trees' origin, the font releases, exact model pages). `make manifest` keeps that list tracked. The Blender files, recipes, and photos behind the scene stay in the owner's private planning folder. `make models` builds the room in Node and fails if `room.glb`, its baked maps in `lm/`, or the car's material names no longer match the code. The car model is based on "2019 Chevrolet Camaro" by IsaacOldton (CC BY 4.0), modified: unbranded, recolored, and optimized. The trees and photographed textures come from Poly Haven (CC0).
 
 ## Dev: dev.neon1.tech
 
-dev.neon1.tech is a private copy of the site for looking at changes before they ship. Its hosting and sign-in are described under `site-dev/` in neon1-aws-infrastructure.
+dev.neon1.tech is a private copy of the site for looking at changes before they ship. Its hosting and sign-in are described under `site-dev/` in neon1-aws-core.
 
 - **Any branch but main** deploys on push, in about 30 seconds, as a preview at `dev.neon1.tech/__preview?b=<branch>`. `/__preview` alone goes back to the dev release.
 - **The `dev` branch** is the dev release. `dev-sync` runs inside every production deploy, including a corpus release picked up by the 15-minute watch: it merges main into `dev` and rebuilds it beside the deploy job, so a dev failure shows red on the deploy run. A `.dev-corpus-ref` pin that lacks the corpus release production uses gets that release merged in on the runner (never pushed); if that conflicts, the build fails and the pinned corpus branch needs the release merged by hand. Merge work branches into `dev` to see them together, but each one goes to main on its own.
@@ -108,7 +108,9 @@ export AWS_PROFILE=neon1
 make deploy verify
 ```
 
-`make deploy` ships the site as one release, so nobody gets a new page with an old script. Pages, scripts, and styles go up whole to `releases/<id>/` in the bucket, where the id is a hash of their content. One write to the `neon1-site-release` key value store then makes it live, and neon1.tech's router serves every visitor from that folder (see neon1-aws-infrastructure's `site/`). The same content gives the same id, so a deploy with nothing new changes nothing. Fonts, media, and `.well-known` are shared at the bucket's top. Fonts and media are cached for a year, and everything else revalidates on each visit. A new folder means new cache keys, so no invalidation is needed. The last 5 releases are kept.
+`make deploy` ships the site as one release, so nobody gets a new page with an old script. Pages, scripts, and styles go up whole to `releases/<id>/` in the bucket, where the id is a hash of their content. One write to the `neon1-site-release` key value store then makes it live, and neon1.tech's router serves every visitor from that folder (see neon1-aws-core's `site/`). The same content gives the same id, so a deploy with nothing new changes nothing. Fonts, media, and `.well-known` are shared at the bucket's top. Fonts and media are cached for a year, and everything else revalidates on each visit. A new folder means new cache keys, so no invalidation is needed. The last 5 releases are kept.
+
+The release build joins files before it ships: `make bundle` (`scripts/bundle.mjs`, no dependencies) joins each page's stylesheets into one file after `css/first.css` (which stays its own, so the first paint's ground holds if another sheet fails), joins its deferred scripts into as few files as keep their order (classic scripts that run strict join modules), lists the joined modules' imports in the head, and asks in the head for the plain scripts in the body that set up the first screen (`js/hero-for.js`, `js/sheet-fit.js`), so the page is never drawn once without them. Joined files are named by a hash of their bytes under `/b/`; the separate files ship too, since 1NEON loads `/shared/` and pages import some scripts on demand. It runs in CI after `make content` and the static checks, and in `make dev-push`; the working pages in `src/app/public` keep naming each file, and the bundler refuses to rewrite them.
 
 `make rollback` switches to the release before the live one in seconds, without uploading anything. `RELEASE=<id>` picks a specific one. `make invalidate` clears CloudFront, needed only if a shared file changed in place. `make verify` checks that neon1.tech and www.neon1.tech return the version in the local `index.html`.
 
@@ -136,6 +138,6 @@ neon1-site is source-available. You can read, run, and change it, and every rele
 | Written copy and case studies | CC BY-ND 4.0. Share word for word with credit, no altered versions. | `LICENSE` |
 | Photos and photo-based textures of the white rabbit's room and yard | Not licensed for reuse | |
 | The neon1, 1NEON, N1 Supply and Ready, Secure, Go names, logos and brand marks | Not licensed for reuse | `TRADEMARK.md` |
-| Third-party models, textures, fonts and libraries | Their own licenses | `src/app/asset-manifest.json`, `src/app/public/media/white-rabbit/CREDITS.txt` |
+| Third-party models, textures, fonts and libraries | Their own licenses | `src/app/asset-manifest.json`, `src/app/public/media/white-rabbit/CREDITS-2.txt` |
 
 Required credit on every copy: "© neon1 LLC (neon1.tech)". Keep the `NOTICE` file with every copy.

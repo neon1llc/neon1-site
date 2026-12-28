@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// scripts/corpus.mjs - Writes the case studies and questions in index.html from neon1-corpus, or checks they match.
-// Usage: node scripts/corpus.mjs sync|check SITE_DIR CORPUS_EXPORT   (make corpus, and make corpus-check in make check)
+
+// scripts/corpus.mjs - Writes the case studies, service cards, products rows, articles list, steps and contact facts in index.html from neon1-corpus, or checks they match.
+// Usage: node scripts/corpus.mjs sync|check SITE_DIR CORPUS_EXPORT [BLOG_EXPORT KNOWLEDGE_EXPORT]   (make corpus, and make corpus-check in make check)
 //
 // neon1-corpus holds the words, and this page shows them. CORPUS_EXPORT is a corpus bundle written by its
 // tools/export.mjs --target site, from CORPUS_TAG (the newest corpus release unless the Makefile is told
@@ -9,18 +10,19 @@
 // blocks of the corpus it was built from, as static HTML: nothing is fetched while someone reads the page.
 // sync rewrites the blocks; check fails if a block differs from that corpus, so a hand edit here is caught.
 
-import { readFileSync, writeFileSync } from "node:fs"
+import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { bindExtArrows, classifyLinks } from "./knowledge-lib.mjs"
+import { bindExtArrows, classifyLinks, caseFigure } from "./knowledge-lib.mjs"
 
 
-const [mode, siteDir, exportDir] = process.argv.slice(2)
+const [mode, siteDir, exportDir, blogDir, knowledgeDir] = process.argv.slice(2)
 if (!["sync", "check"].includes(mode) || !siteDir || !exportDir) {
   console.error("usage: node scripts/corpus.mjs sync|check SITE_DIR CORPUS_EXPORT")
   process.exit(2)
 }
 
 const manifest = JSON.parse(readFileSync(join(exportDir, "manifest.json"), "utf8"))
+// One exported document by its manifest entry, and every document of a type
 const doc = (entry) => JSON.parse(readFileSync(join(exportDir, entry.json), "utf8"))
 const ofType = (type) => manifest.files.filter((f) => f.type === type).map(doc)
 
@@ -46,10 +48,10 @@ const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9
 // and the word the card's glance shows beside it. old names the field before neon1-corpus renamed it, so a build
 // from an older corpus release still fills the card
 const STAGES = [
-  { key: "the-problem", short: "short_problem", old: "short_needs", word: "problem" },
-  { key: "the-work", short: "short_work", old: "short_execute", word: "work" },
-  { key: "the-results", short: "short_results", old: "short_observe", word: "results" },
-  { key: "after-handover", short: "short_after", old: "short_normalize", word: "after" },
+  { key: "the-problem", short: "short_problem", old: "short_needs", word: "needs" },
+  { key: "the-work", short: "short_work", old: "short_execute", word: "execute" },
+  { key: "the-results", short: "short_results", old: "short_observe", word: "observe" },
+  { key: "after-handover", short: "short_after", old: "short_normalize", word: "normalize" },
 ]
 const STAGE_KEYS = STAGES.map((s) => s.key)
 
@@ -64,7 +66,7 @@ const withoutQuotes = (html) => html.replace(/(<p>[^<]*client's words:<\/p>)?<bl
 const confirmed = (v) => typeof v === "string" && v.trim() !== "" && v.trim() !== "TBD"
 const roleLine = (d) => {
   // Client work assumes neon1, so a neon1 or subcontracted engagement's label already says the role (Pradeep, 2026-11-15)
-  const role = d.kind === "neon1" || d.kind === "partner" ? null : d.role
+  const role = d.kind === "neon1" || d.kind === "partner" || d.kind === "community" ? null : d.role
   const facts = [role, d.when].filter(confirmed).join(", ")
   if (!d.kind_label) return facts
   return confirmed(role) ? `${d.kind_label}: ${facts}` : [d.kind_label, facts].filter(Boolean).join(", ")
@@ -74,52 +76,175 @@ const roleLine = (d) => {
 function caseCard(c) {
   const d = c.data
   if (!d.kind_label) console.warn(`corpus: case ${d.key} has no kind yet; its card shows only its role and years`)
-  const role = roleLine(d)
-  const glance = STAGES.map((s) => `<dt>${s.word}</dt><dd>${esc(d[s.short] ?? d[s.old])}</dd>`).join("")
+  // How the engagement ran (a scoped project, a phased one), after the kind and year; the corpus names it from v0.55
+  const role = [roleLine(d), d.engagement].filter(Boolean).join(" · ")
+  const facts = Array.isArray(d.highlights) && d.highlights.length ? `<ul class="case-facts">${d.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""
+  // The card tells the need and the work; the figure and the opened study tell the rest
+  const glance = STAGES.slice(0, 2).map((s) => `<dt>${s.word}</dt><dd>${esc(d[s.short] ?? d[s.old])}</dd>`).join("")
+  const fig = caseFigure(d)
   const deep = c.sections
     .filter((s) => STAGE_KEYS.includes(s.key))
     .map((s) => `<h4>${s.headingHtml}</h4>${withoutQuotes(forPage(s.html).replace(/\n/g, ""))}`)
     .join("")
   return [
-    `        <article class="case reveal-on" id="case-${d.key}">`,
+    `        <article class="case reveal-on${fig ? " has-fig" : ""}" id="case-${d.key}">`,
     `          <p class="idx">${esc(`${d.client} · ${d.area}`)}</p>`,
+    ...(CASE_ART[d.key] ? [`          <svg class="svc-art" viewBox="0 0 96 56" aria-hidden="true" focusable="false">${CASE_ART[d.key]}</svg>`] : []),
     `          <h3>${esc(c.title)}</h3>`,
     ...(role ? [`          <p class="role">${esc(role)}</p>`] : []),
+    ...(fig ? [`          ${fig}`] : []),
     `          <dl class="glance">${glance}</dl>`,
     `          <p class="stat"><b>${esc(d.stat_key)}</b> ${esc(d.stat)}</p>`,
     `          <button class="open" type="button" data-case="${d.key}" aria-haspopup="dialog" aria-label="Open case study: ${esc(c.title)}">${ARROW}</button>`,
-    `          <template class="deep">${deep}</template>`,
+    `          <template class="deep">${facts}${deep}<p class="svc-next"><a href="/#contact" data-view="contact">Ask about something similar</a></p></template>`,
     `        </article>`,
   ].join("\n")
 }
 
-// One question from the FAQ, as a details element
-const question = (s) => `        <details class="n1-fold reveal-on"><summary>${s.headingHtml}</summary>${forPage(s.html).replace(/\n/g, "")}</details>`
-
-
-// The home page keeps its questions short: the FAQ's `home` list (corpus v0.47 on) names which questions it
-// shows and in what order, and each shows only its answer's first paragraph. The Knowledge Center and Neo carry
-// every question in full, from the same text, so the short and long answers can't disagree
-const firstParagraph = (s) => ({ ...s, html: (s.html.match(/<p>[\s\S]*?<\/p>/) ?? [s.html])[0] })
-const homeQuestions = (faq) => {
-  const asked = faq.sections.filter((s) => s.heading)
-  if (Array.isArray(faq.data.home)) return faq.data.home.map((q) => asked.find((s) => s.heading === q)).filter(Boolean).map(firstParagraph)
-  // An older corpus without the list: every question but those the contact view's "where, when, size" list answers
-  const onContact = new Set(["Do you come on site?", "When do you work?", "How long does a project take?"])
-  return asked.filter((s) => !onContact.has(s.heading))
+// A service card, from the card_ fields of its Knowledge Center page. Links in the related-work line are Markdown with
+// site addresses; one to a section or card of this page (/#case-...) becomes a link within it
+const inline = (text) => esc(text).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, words, to) => `<a href="${to.startsWith("/#") ? to.slice(1) : to}">${words}</a>`)
+// A small drawing on each service card, in the drawing language of "Start wherever you are": gray is what the visitor has,
+// green is what the work adds. Kept here, not in the corpus, because it is the site's art, not its words
+const SVC_ART = {
+  software: '<rect class="have" x="2" y="6" width="92" height="44" rx="5"/><path class="have" d="M2 16H94"/><rect class="have" x="10" y="23" width="26" height="8" rx="2"/><rect class="have" x="10" y="36" width="26" height="8" rx="2"/><rect class="add fill" x="46" y="23" width="40" height="21" rx="3" pathLength="1"/><path class="add thin mid" d="M53 30H73M53 37H66" pathLength="1"/>',
+  workflow: '<rect class="have" x="2" y="6" width="22" height="16" rx="4"/><rect class="have" x="37" y="34" width="22" height="16" rx="4"/><rect class="have" x="72" y="6" width="22" height="16" rx="4"/><path class="add" d="M24 14H30Q34 14 34 18V38Q34 42 37 42" pathLength="1"/><path class="add mid" d="M59 42Q62 42 62 38V18Q62 14 66 14H72" pathLength="1"/>',
+  cloud: '<rect class="have dash" x="2" y="18" width="24" height="24" rx="4"/><path class="add thin" d="M32 30H50M46.5 26.5L50 30L46.5 33.5" pathLength="1"/><rect class="add fill mid" x="58" y="6" width="36" height="12" rx="3" pathLength="1"/><rect class="add fill mid" x="58" y="22" width="36" height="12" rx="3" pathLength="1"/><rect class="add fill late" x="58" y="38" width="36" height="12" rx="3" pathLength="1"/>',
+  modernization: '<rect class="have dash" x="2" y="14" width="30" height="28" rx="4"/><path class="have" d="M9 22H25M9 28H21M9 34H23"/><path class="add thin" d="M38 28H56M52.5 24.5L56 28L52.5 31.5" pathLength="1"/><rect class="add fill mid" x="62" y="14" width="32" height="28" rx="4" pathLength="1"/><path class="add thin late" d="M69 22H87M69 28H83M69 34H85" pathLength="1"/>',
+  networks: '<rect class="have" x="38" y="2" width="20" height="12" rx="3"/><path class="have" d="M48 14V22M14 22H82M14 22V30M48 22V30M82 22V30"/><rect class="have" x="6" y="34" width="16" height="12" rx="3"/><rect class="have" x="40" y="34" width="16" height="12" rx="3"/><rect class="have" x="74" y="34" width="16" height="12" rx="3"/><rect class="add thin" x="1" y="28" width="26" height="24" rx="5" pathLength="1"/><rect class="add thin mid" x="35" y="28" width="26" height="24" rx="5" pathLength="1"/><rect class="add thin late" x="69" y="28" width="26" height="24" rx="5" pathLength="1"/>',
+  security: '<g transform="translate(-16 0)"><rect class="have" x="28" y="14" width="40" height="28" rx="4"/><path class="have" d="M35 22H61M35 28H55M35 34H58"/><rect class="add" x="18" y="4" width="60" height="48" rx="10" pathLength="1"/><circle class="add fill late" cx="78" cy="44" r="8" pathLength="1"/><path class="add thin late" d="M74.5 44L77 46.5L81.5 41.5" pathLength="1"/></g>',
+  support: '<rect class="have" x="8" y="10" width="44" height="30" rx="3"/><path class="have" d="M2 46H58"/><rect class="have" x="66" y="12" width="20" height="34" rx="4"/><path class="have" d="M73 41H79"/><circle class="add fill mid" cx="52" cy="40" r="10" pathLength="1"/><path class="add late" d="M47.5 40L50.8 43.3L56.5 37" pathLength="1"/>',
+}
+const CASE_ART = {
+  accounting: '<rect class="have" x="2" y="12" width="30" height="38" rx="3"/><rect class="have" x="12" y="5" width="30" height="38" rx="3"/><path class="have" d="M18 15H36M18 22H36M18 29H28"/><circle class="add fill mid" cx="68" cy="25" r="14" pathLength="1"/><path class="add" d="M78 35L91 49" pathLength="1"/><path class="add thin late" d="M61 25L66 30L75 20" pathLength="1"/>',
+  dermatology: '<rect class="have dash" x="2" y="6" width="28" height="12" rx="3"/><rect class="have dash" x="2" y="22" width="28" height="12" rx="3"/><rect class="have dash" x="2" y="38" width="28" height="12" rx="3"/><path class="add thin" d="M36 28H52M48.5 24.5L52 28L48.5 31.5" pathLength="1"/><rect class="add fill mid" x="58" y="4" width="36" height="48" rx="5" pathLength="1"/><path class="add thin late" d="M65 16H87M65 24H87M65 32H79" pathLength="1"/><path class="add thin late" d="M80 42L83 45L89 38" pathLength="1"/>',
+  business: '<rect class="have" x="2" y="4" width="26" height="12" rx="3"/><rect class="have" x="2" y="22" width="26" height="12" rx="3"/><rect class="have" x="2" y="40" width="26" height="12" rx="3"/><path class="add thin" d="M28 10H38Q44 10 44 17V23Q44 28 50 28" pathLength="1"/><path class="add thin mid" d="M28 28H50" pathLength="1"/><path class="add thin late" d="M28 46H38Q44 46 44 39V33Q44 28 50 28" pathLength="1"/><rect class="add fill mid" x="56" y="10" width="38" height="36" rx="4" pathLength="1"/><path class="add thin late" d="M63 20H87M63 28H80M63 36H84" pathLength="1"/>',
+  migration: '<rect class="have dash" x="2" y="6" width="28" height="18" rx="3"/><path class="have" d="M8 15H14"/><rect class="have dash" x="2" y="32" width="28" height="18" rx="3"/><path class="have" d="M8 41H14"/><path class="add thin" d="M36 28H52M48.5 24.5L52 28L48.5 31.5" pathLength="1"/><path class="add fill mid" d="M64 42H86Q93 42 93 34Q93 27 85 27Q84 17 75 17Q66 17 65 27Q58 28 58 35Q58 42 64 42Z" pathLength="1"/><path class="add thin late" d="M69 33L74 38L84 28" pathLength="1"/>',
+}
+function serviceCard(s) {
+  const d = s.data, id = `service-${d.card_key}`, title = esc(d.card_title || d.title)
+  const facts = d.card_facts.map((f) => { const at = f.indexOf(": "); return `              <dt>${esc(f.slice(0, at))}</dt><dd>${esc(f.slice(at + 2))}</dd>` })
+  return [
+    `        <article class="svc reveal-on" id="${id}" aria-labelledby="${id}-h">`,
+    ...(SVC_ART[d.card_key] ? [`          <svg class="svc-art" viewBox="0 0 96 56" aria-hidden="true" focusable="false">${SVC_ART[d.card_key]}</svg>`] : []),
+    `          <h3 id="${id}-h">${title}</h3>`,
+    `          <p class="svc-line">${esc(d.card_line)}</p>`,
+    `          <ul class="svc-when">`,
+    ...d.card_when.map((w) => `            <li>${esc(w)}</li>`),
+    `          </ul>`,
+    `          <p class="svc-cue">details</p>`,
+    `          <button class="open" type="button" data-case="${id}" aria-haspopup="dialog" aria-label="Open service: ${title}">${ARROW}</button>`,
+    `          <template class="deep">`,
+    `            <dl class="svc-facts">`,
+    ...facts,
+    `              <dt>Related work</dt><dd>${inline(d.card_related)}</dd>`,
+    `            </dl>`,
+    `            <p class="svc-next link-row"><a href="/knowledge/guides/${d.id.replace(/^guides-/, "")}/">full description</a><span class="sep" aria-hidden="true">\\</span><a href="/#contact" data-view="contact">${esc(d.card_cta.charAt(0).toLowerCase() + d.card_cta.slice(1))}</a></p>`,
+    `          </template>`,
+    `        </article>`,
+  ].join("\n")
 }
 
+// Every exported document, for the blocks that read fields from more than one type
+const docs = manifest.files.map(doc)
+// Markdown links in a landing field. A link out is marked and opens in a new tab, with its last word bound to the arrow
+const extLink = (words, to) => { const at = words.lastIndexOf(" ") + 1; return `<a class="ext" href="${to}" target="_blank" rel="noopener">${words.slice(0, at)}<span class="ext-end">${words.slice(at)}</span></a>` }
+const prose = (text) => esc(text).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, words, to) => (/^https?:/.test(to) ? extLink(words, to) : `<a href="${to}">${words}</a>`))
+
+// A products row. The version stays with each repository's release, so the one already on the page is kept
+const page0 = readFileSync(join(siteDir, "index.html"), "utf8")
+const versionOf = (repo) => (page0.match(new RegExp(`github\\.com/neon1llc/${repo}"[^\\n]*?<p class="state">(v\\d+\\.\\d+\\.\\d+)`)) || [])[1]
+function repoRows(group) {
+  const rows = []
+  for (const { data: d } of docs) {
+    if (d.row_repo && d.row_group === group) rows.push({ order: d.row_order, repo: d.row_repo, name: d.row_name, license: d.row_license, line: d.row_line })
+    for (const r of d.repo_rows || []) {
+      const [g, order, repo, name, license, ...line] = r.split(" | ")
+      if (g === group) rows.push({ order: Number(order), repo, name, license, line: line.join(" | ") })
+    }
+  }
+  if (!rows.length) return null
+  return rows.sort((a, b) => a.order - b.order).map((r) => {
+    const version = versionOf(r.repo)
+    if (!version) { console.error(`corpus: index.html has no version for ${r.repo}; add its row by hand once, with the version`); process.exit(1) }
+    return `          <div class="row repo"><h3>${extLink(esc(r.name), `https://github.com/neon1llc/${r.repo}`)}</h3><p class="state">${version} · <span class="lic">${esc(r.license)}</span></p><p>${esc(r.line)}</p></div>`
+  }).join("\n")
+}
+
+const CLIENT_KINDS = new Set(["neon1", "partner"])
+
 const BLOCKS = {
+  // The home page's work is client work only: neon1's own engagements and partner subcontracts. Community,
+  // founder, and demonstration studies stay in the Knowledge Center (2026-12-04)
   "case-studies": () =>
     ofType("case-study")
-      .filter((c) => c.data.consumers.includes("site"))
+      .filter((c) => c.data.consumers.includes("site") && CLIENT_KINDS.has(c.data.kind))
       .sort((a, b) => a.data.order - b.data.order)
       .map(caseCard)
       .join("\n"),
-  questions: () =>
-    homeQuestions(doc(manifest.files.find((f) => f.id === "faq-working-with-neon1")))
-      .map(question)
-      .join("\n"),
+  // Work outside client engagements, listed under the cases: community education and what came before neon1. Each
+  // row is a case study's other_ fields, a title with its dates and kind, and opens its Knowledge Center page, or the address in
+  // other_link. An older corpus leaves the rows as they are
+  "other-work": () => {
+    const rows = ofType("case-study")
+      .filter((c) => c.data.consumers.includes("site") && !CLIENT_KINDS.has(c.data.kind) && c.data.other_line)
+      .sort((a, b) => a.data.other_order - b.data.other_order)
+    return rows.length
+      ? rows.map((c) => {
+          const slug = c.source.replace(/^corpus\//, "").replace(/\.md$/, "")
+          const to = c.data.other_link ?? `/knowledge/${slug}/`
+          return `          <li class="o-row"><a href="${to}">${esc(c.title)}</a><span class="o-meta">${esc(c.data.other_when)} · <span class="lic">${esc(c.data.role || c.data.kind_label)}</span></span></li>`
+        }).join("\n")
+      : null
+  },
+  // The products list, a block per group, from the product pages' row_ fields and the rows of repositories with no page
+  "repos-tools": () => repoRows("tools"),
+  "repos-guides": () => repoRows("guides"),
+  "repos-site": () => repoRows("site"),
+  // Articles: the posts and guides the corpus places here (landing_read), in that order, each a row like other work's.
+  // Without the blog and knowledge exports (an older Makefile), or from a release that places none, the committed rows stay
+  articles: () => {
+    const bundle = (dir) => (dir && existsSync(join(dir, "manifest.json")) ? JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")).files.map((f) => ({ ...f, doc: JSON.parse(readFileSync(join(dir, f.json), "utf8")) })) : null)
+    const posts = bundle(blogDir), kc = bundle(knowledgeDir)
+    if (!posts || !kc) return null
+    const all = new Map([...posts, ...kc].filter((f) => f.doc.data.landing_read && f.doc.data.status === "adopted").map((f) => [f.source, f]))
+    return [...all.values()].sort((a, b) => a.doc.data.landing_read - b.doc.data.landing_read).map((f) => {
+      const blog = f.source.startsWith("corpus/blog/"), to = f.source.replace(/^corpus\//, "").replace(/\.md$/, "")
+      return `          <li class="o-row"><a href="${blog ? "/" : "/knowledge/"}${to}/">${esc(f.title)}</a><span class="o-meta"><span class="lic">${blog ? "Blog" : "Guide"}</span></span></li>`
+    }).join("\n") || null
+  },
+  // A client's words, beside the cases: the first client case study carrying a quote approved in writing, linked to its page
+  quote: () => {
+    const c = ofType("case-study").filter((x) => x.data.quote && x.data.quote_by && CLIENT_KINDS.has(x.data.kind)).sort((a, b) => a.data.order - b.data.order)[0]
+    if (!c) return null
+    const slug = c.source.replace(/^corpus\//, "").replace(/\.md$/, "")
+    return [
+      `        <blockquote><p>\u201c${esc(c.data.quote)}\u201d</p></blockquote>`,
+      `        <figcaption>${esc(c.data.quote_by)}, on the <a href="/knowledge/${slug}/">${esc(c.title.toLowerCase())}</a></figcaption>`,
+    ].join("\n")
+  },
+  // The three steps from the first call to the work, from the Contact page: a title, then its line with any links
+  steps: () => {
+    const d = docs.find((x) => x.data.landing_steps)
+    return d ? d.data.landing_steps.map((t) => { const at = t.indexOf(": "); return `          <li class="step"><h3>${esc(t.slice(0, at))}</h3><p>${prose(t.slice(at + 2))}</p></li>` }).join("\n") : null
+  },
+  // One fact per line, no separator characters. Neighbouring facts that are only a link each share a line (the "then" row's three), so they sit together where they fit
+  fit: () => {
+    const d = docs.find((x) => x.data.landing_fit)
+    const group = (html) => html.reduce((out, h) => {
+      const only = /^<a [^>]*>.*<\/a>$/.test(h) && h.split("<a ").length === 2
+      if (only && out.at(-1)?.links) out.at(-1).items.push(h)
+      else out.push({ links: only, items: [h] })
+      return out
+    }, []).map((g) => (g.links ? `<span class="fact fact-links">${g.items.join(" ")}</span>` : `<span class="fact">${g.items[0]}</span>`)).join("")
+    return d ? d.data.landing_fit.map((f) => { const at = f.indexOf(": "); return `        <div><dt>${esc(f.slice(0, at))}</dt><dd>${group(f.slice(at + 2).split(" \\ ").map(prose))}</dd></div>` }).join("\n") : null
+  },
+  // The service cards, one per Knowledge Center service page that carries card fields. A corpus release from before
+  // those fields leaves the committed cards as they are
+  services: () => {
+    const cards = ofType("guide").filter((g) => g.data.card_key && g.data.consumers.includes("site")).sort((a, b) => a.data.card_order - b.data.card_order)
+    return cards.length ? cards.map(serviceCard).join("\n") : null
+  },
 }
 
 
@@ -134,7 +259,9 @@ for (const [name, build] of Object.entries(BLOCKS)) {
     console.error(`corpus: ${file} has no <!-- corpus:${name} --> block`)
     process.exit(1)
   }
-  const updated = next.replace(re, (_, open, close) => open + build() + close)
+  const built = build()
+  if (built === null) continue
+  const updated = next.replace(re, (_, open, close) => open + built + close)
   if (updated !== next) stale.push(name)
   next = updated
 }
@@ -145,4 +272,4 @@ if (mode === "sync") {
 } else if (stale.length) {
   console.error(`corpus: ${stale.join(", ")} in index.html differ from the corpus. Edit neon1-corpus, then run make corpus`)
   process.exit(1)
-} else console.log(`corpus: case studies and questions match ${manifest.digest.slice(0, 19)}`)
+} else console.log(`corpus: generated blocks match ${manifest.digest.slice(0, 19)}`)

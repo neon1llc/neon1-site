@@ -1,79 +1,123 @@
-// src/app/public/js/theme.js - Matrix or sentinel, with one independent light/dark preference across the site.
-// A blocking head script sets the look before paint. data-site-theme retains the CSS compatibility values
-// awake/matrix; data-site-look names awake, plugged, providence, or desert-of-the-real.
+// src/app/public/js/theme.js - Theme (sentinel, matrix, harbor, ember, dusk, or ink), light/dark/system, size and motion from one record across the site.
+// A blocking head script sets the look before paint: the pair, its mode, and the effects layer (the page's CSS reads those and the role tokens).
 
 (() => {
-  const KEY_MODE = "neon1.mode";
-  const KEY_STYLE = "neon1.style";
-  const KEY_SHARED = "neon1.theme.shared";
   const root = document.documentElement;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
-  // Keep the selected family and mode independent; old preferences migrate without losing their mode
+  // ---- The one preference record (the same as @neon1llc/ui prefs.js, which the settings dialog writes through) ----
+  // theme (sentinel, matrix, harbor, ember, dusk, or ink), mode (light, dark, system), size, motion. Read in this order: this product's own record
+  // ("use here only"), the shared n1_look cookie, its localStorage mirror, then the older neon1.style and neon1.mode keys.
+  // The older keys are still written, so a page not yet moved follows. System mode is opt-in; the default is light
+  const KEY_PREFS = "neon1.prefs";
+  const OWN = KEY_PREFS + ".site";
+  const THEMES = ["sentinel", "matrix", "harbor", "ember", "dusk", "ink"];
+  const PAIRS = ["harbor", "ember", "dusk", "ink"];   // the themes whose ground tints the browser bar (Sentinel and Matrix keep their own bar colors)
+  const GROUND = { harbor: ["#F4F6F9", "#0E141C"], ember: ["#FAF6F1", "#17110D"], dusk: ["#F7F5FB", "#120F1C"], ink: ["#FFFFFF", "#000000"] };
   const memory = new Map();
-  const read = (key) => { if (memory.has(key)) return memory.get(key); try { return localStorage.getItem(key); } catch { return null; } };
-  const write = (key, value) => { try { localStorage.setItem(key, value); memory.delete(key); return true; } catch { memory.set(key, value); return false; } };
-  const style = () => ["matrix", "stylized"].includes(read(KEY_STYLE)) ? "matrix" : "sentinel";
-  const dark = (look) => ["plugged", "desert-of-the-real", "matrix", "lamp"].includes(look);
-  const mode = () => {
-    const saved = read(KEY_MODE);
-    if (saved === "light" || saved === "dark") return saved;
-    const legacy = read(style() === "sentinel" ? "neon1.theme.business" : "neon1.theme");
-    return dark(legacy) ? "dark" : "light";
+  // With preferences switched off in the privacy panel, display settings last only as long as the tab (shared/ui/prefs.js)
+  const keepsLook = () => {
+    try { const m = /(?:^|;\s*)n1_keep=([a-z]*)/.exec(document.cookie || ""); return !(m ? m[1] : localStorage.getItem("neon1.privacy.keep") || "on").includes("p"); } catch { return true; }
   };
+  const store = () => (keepsLook() ? localStorage : sessionStorage);
+  window.neon1Display = store;   // the rain, the pill, and the sheets keep how things look there too
+  const read = (key) => { if (memory.has(key)) return memory.get(key); try { return store().getItem(key); } catch { return null; } };
+  const write = (key, value) => { try { store().setItem(key, value); memory.delete(key); return true; } catch { memory.set(key, value); return false; } };
+  const unset = (key) => { memory.delete(key); try { store().removeItem(key); } catch { /* storage off */ } };
+  const dark = (look) => ["plugged", "desert-of-the-real", "matrix", "lamp"].includes(look);
+  // Sizes: controls 50 to 150 and content 50 to 200, steps of 10 (the cookie writes a whole percent as 3 digits; an older half step is 4 digits in tenths and snaps)
+  const snapTo = (lo, hi) => (v) => { const n = Number(v); if (v === undefined || v === null || v === "" || !Number.isFinite(n)) return 100; return lo + Math.round((Math.min(hi, Math.max(lo, n)) - lo) / 10) * 10; };
+  const snap = snapTo(50, 150), snapContent = snapTo(50, 200);
+  const scaleCode = (n) => (Number.isInteger(n) ? String(n).padStart(3, "0") : String(Math.round(n * 10)).padStart(4, "0"));
+  const clean = (r) => ({
+    theme: THEMES.includes(r.theme) ? r.theme : "sentinel",
+    mode: ["light", "dark", "system"].includes(r.mode) ? r.mode : "light",
+    scale: snap(r.scale),
+    content: snapContent(r.content),
+    motion: r.motion === "reduced" ? "reduced" : "full",
+  });
+  const parseRec = (text) => {
+    const m = /^([a-z]+)\.(light|dark|system)(?:\.(\d{3,4}))?(?:\.([fr]))?(?:\.c(\d{3}))?$/.exec(text || "");
+    if (!m || !THEMES.includes(m[1])) return null;
+    return clean({ theme: m[1], mode: m[2], scale: m[3] ? (m[3].length === 4 ? Number(m[3]) / 10 : Number(m[3])) : undefined, motion: m[4] === "r" ? "reduced" : "full", content: m[5] ? Number(m[5]) : undefined });
+  };
+  const legacyRec = () => {
+    const family = read("neon1.style");
+    const theme = family === "matrix" || family === "stylized" ? "matrix" : "sentinel";
+    const saved = read("neon1.mode");
+    if (saved === "light" || saved === "dark") return clean({ theme, mode: saved });
+    const old = read(theme === "sentinel" ? "neon1.theme.business" : "neon1.theme");
+    return clean({ theme, mode: dark(old) ? "dark" : "light" });
+  };
+  const jsonRec = (key) => { try { const j = JSON.parse(read(key) || "null"); return j ? clean(j) : null; } catch { return null; } };
+  const cookieRec = () => { const m = keepsLook() && /(?:^|;\s*)n1_look=([^;]*)/.exec(document.cookie || ""); return m ? parseRec(m[1]) : null; };
+  const rec = () => jsonRec(OWN) || cookieRec() || jsonRec(KEY_PREFS) || legacyRec();
+  const style = () => (rec().theme === "matrix" ? "matrix" : "sentinel");
+  const mode = () => { const m = rec().mode; return m === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : m; };
   const lookFor = (family, mode) => family === "sentinel" ? (mode === "dark" ? "desert-of-the-real" : "providence") : (mode === "dark" ? "plugged" : "awake");
   const wantedLook = () => lookFor(style(), mode());
-  write(KEY_MODE, mode());
-
-  // ---- One choice across neon1's hosts ----
-  // An explicit choice also travels in the n1_look cookie on neon1.tech, so the owner's portal on its own host follows it and a
-  // choice made there comes back. KEY_SYNC remembers the last value both sides held: a cookie that differs was changed elsewhere
-  // and wins; otherwise a local choice that differs (made here or in 1NEON) is the newer one
-  const KEY_SYNC = "neon1.theme.cookie";
-  const cookieLook = () => /(?:^|;\s*)n1_look=(sentinel|matrix)\.(light|dark)(?:;|$)/.exec(document.cookie || "");
-  function publish() {
-    if (read(KEY_SHARED) !== "1" || typeof location === "undefined") return;
-    const value = `${style()}.${mode()}`;
+  // A change from a switch in this page: with an own record it goes there, else to the shared record (cookie, mirror, older keys)
+  function save(patch) {
+    const next = clean({ ...rec(), ...patch });
+    if (read(OWN) !== null) { write(OWN, JSON.stringify(next)); return; }
     const host = location.hostname || "";
     const parent = host === "neon1.tech" || host.endsWith(".neon1.tech") ? "; Domain=neon1.tech; Secure" : "";
-    document.cookie = `n1_look=${value}; Path=/; Max-Age=34560000; SameSite=Lax${parent}`;
-    write(KEY_SYNC, value);
+    if (keepsLook()) document.cookie = `n1_look=${next.theme}.${next.mode}.${scaleCode(next.scale)}.${next.motion === "reduced" ? "r" : "f"}${next.content === 100 ? "" : `.c${String(next.content).padStart(3, "0")}`}; Path=/; Max-Age=34560000; SameSite=Lax${parent}`;
+    write(KEY_PREFS, JSON.stringify(next));
+    write("neon1.style", next.theme === "matrix" ? "matrix" : "sentinel");
+    write("neon1.mode", mode());
+    write("neon1.theme.shared", "1");
   }
-  function reconcile() {
-    const found = cookieLook();
-    const value = found ? `${found[1]}.${found[2]}` : "";
-    if (found && value !== read(KEY_SYNC)) {
-      write(KEY_STYLE, found[1]);
-      write(KEY_MODE, found[2]);
-      write(KEY_SHARED, "1");
-      write(KEY_SYNC, value);
-    } else if (value !== `${style()}.${mode()}`) publish();
+  // The theme's palette, size and motion on the root, before first paint; the structure and light or dark follow below
+  // On paper: the light side of the theme and no effects, whatever is chosen
+  let paper = false;
+  function extras() {
+    const r = rec(), pair = r.theme;
+    if (pair) { root.setAttribute("data-pair", pair); root.setAttribute("data-pair-mode", paper ? "light" : mode()); } else { root.removeAttribute("data-pair"); root.removeAttribute("data-pair-mode"); }
+    // The marks the stylesheets read in place of a theme's name: the quiet accent blend (harbor, ember, dusk, ink) and the effects layer (matrix)
+    if (PAIRS.includes(r.theme)) root.dataset.rule = "blend"; else delete root.dataset.rule;
+    if (r.theme === "matrix" && !paper) root.dataset.effects = "matrix"; else delete root.dataset.effects;
+    if (root.style && root.style.setProperty) root.style.setProperty("--ctl-user", String(r.scale / 100));
+    if (root.style && root.style.setProperty) root.style.setProperty("--content-user", String(r.content / 100));
+    root.dataset.ctlScale = String(r.scale); root.dataset.contentScale = String(r.content);
+    if (r.motion === "reduced") root.dataset.motion = "off"; else if (root.dataset.motion === "off") delete root.dataset.motion;
   }
-  reconcile();
+  extras();
+  // An older saved choice moves to the common key once, so a page that has not moved still reads it
+  if (read(OWN) === null && !cookieRec() && rec().mode !== "system") write("neon1.mode", mode());
 
   // ---- Applying it: the attributes the CSS keys on, the switch's state, the browser bar's color ----
+  // What is on screen now (the look, its family, and its mode); the page itself carries only the pair attributes
+  let shownLook = null, shownStyle = null, shownTheme = null;
+  // The home page's two screenshots of a screen (light and dark): the one for the mode in use is shown, the other hidden
+  const shots = () => { if (document.querySelectorAll) document.querySelectorAll(".portal-shot img").forEach((i) => { i.hidden = i.classList.contains("ps-dark") !== (dark(shownLook) && !paper); }); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", shots);
   const BAR = { providence: "#F5F8F4", "desert-of-the-real": "#121A14" };
   function apply(look) {
     const biz = look === "providence" || look === "desert-of-the-real";
-    root.dataset.siteStyle = biz ? "sentinel" : "matrix";
-    root.dataset.siteLook = look;
-    root.dataset.siteTheme = dark(look) ? "matrix" : "awake";
-    document.querySelectorAll(".theme-sw:not(.style-sw)").forEach((b) => {
+    shownStyle = biz ? "sentinel" : "matrix";
+    shownLook = look;
+    shownTheme = dark(look) ? "matrix" : "awake";
+    document.querySelectorAll(".theme-sw").forEach((b) => {
       b.setAttribute("aria-checked", String(dark(look)));
       b.title = "light or dark";
     });
-    document.querySelectorAll(".style-sw").forEach((b) => b.setAttribute("aria-checked", String(biz)));
-    document.querySelectorAll("[data-look]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.look === "sentinel") === biz)));
     // Light pages (the Knowledge Center, the blog) tint the browser's bar paper; in plugged it takes the dark ground; sentinel takes its own
     // plain grounds on every page, the landing included (its black belongs to the rain). The home page's bar color is otherwise left alone
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       meta.dataset.awake ||= meta.content;
-      if (biz) meta.content = BAR[look];
+      const pr = PAIRS.includes(rec().theme) ? GROUND[rec().theme][dark(look) ? 1 : 0] : null;
+      if (pr) meta.content = pr;
+      else if (biz) meta.content = BAR[look];
       else if (meta.dataset.awake.toUpperCase() === "#F2F4F2") meta.content = dark(look) ? "#0F0A0D" : meta.dataset.awake;
       else meta.content = meta.dataset.awake;
+      // Some phones keep the tint they first read when only the tag's value changes: a fresh tag with the new value makes the bar follow every switch, not only the first paint
+      if (meta.dataset.tinted) { const fresh = meta.cloneNode(true); meta.replaceWith(fresh); }
+      document.querySelector('meta[name="theme-color"]').dataset.tinted = "1";
     }
-    document.dispatchEvent(new CustomEvent("n1:theme", { detail: { theme: root.dataset.siteTheme, look, style: root.dataset.siteStyle } }));
+    shots();
+    document.dispatchEvent(new CustomEvent("n1:theme", { detail: { theme: shownTheme, look, style: shownStyle } }));
   }
 
   // ---- A change eases, on the shared motion length; reduced motion makes it a plain change ----
@@ -99,12 +143,14 @@
   // The change runs inside a view transition (the light page comes up over the dark one); a browser without one eases the colors
   // instead. Reduced motion or motion off: a plain change
   function dawn(change) {
-    if (still.matches || root.dataset.motion === "off") { change(); return; }
+    if (still.matches || root.dataset.motion === "off" || root.dataset.pill) { change(); return; } // the landing's pill brings its own transition
     root.classList.remove("flick-on", "flick-off", "theme-shift");
     const done = () => root.classList.remove("dawn-vt", "theme-dawn");
-    if (typeof document.startViewTransition === "function") {
+    // On the landing's rain screen everything stays dark but the logo's and Neo's glow, so they fade on the page itself: a view transition's
+    // pictures of them vanished in Safari until it ended
+    if (typeof document.startViewTransition === "function" && root.dataset.rainScreen === undefined) {
       root.classList.add("dawn-vt");
-      try { document.startViewTransition(change).finished.then(done, done); } catch { done(); change(); }
+      try { const vt = document.startViewTransition(change); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); change(); }
     } else {
       const ms = parseFloat(getComputedStyle(root).getPropertyValue("--dawn")) * 1000 || 2200;
       root.classList.add("theme-dawn");
@@ -117,35 +163,59 @@
   // Painting always reads the saved choice (storage) when it runs, never a value captured earlier: a dawn paints a frame or more
   // after it starts, and the choice may have moved on (another switch, another tab). `revision` also retires a dawn that a newer
   // change has replaced, so the page can only end on the newest saved choice, however quickly the switches are pressed
-  let revision = 0;
+  let revision = 0, dawning = null;
   function change() {
-    const current = ++revision;
     const next = wantedLook();
-    if (root.dataset.siteLook === next) return;
+    // One choice can be announced more than once (a save writes several keys). A second dawn for the look already on its way would
+    // cut the first short, and the page would change at once
+    if (next === dawning) return;
+    const current = ++revision;
+    // Lighting up in Matrix: the classes go on before extras() switches the colors, so the logo's and Neo's glow starts from dark with its own
+    // fade (css/frame.css, "Neon"). Set after, the fade had already started on the page's short timing
+    const matrix = shownStyle === "matrix" && shownLook !== next && next !== "providence" && next !== "desert-of-the-real";
+    if (matrix && shownTheme !== "matrix") shift(next);
+    // Matrix going light: the colors switch inside the dawn, so it starts from the dark page. Switched before, the "old" picture was
+    // already light, and the logo's and Neo's glow snapped off instead of fading
+    if (matrix && shownTheme === "matrix") { dawning = next; dawn(() => { dawning = null; if (current === revision) { extras(); apply(wantedLook()); } }); return; }
+    extras();
+    if (shownLook === next) { if (PAIRS.includes(rec().theme)) apply(next); return; }
     // Sentinel to Matrix: the light page goes down to the dark and the rain page comes up out of it. The browser's own fade between the two
     // let the light page show through the dark one as a grey haze, with the rain's glass area darker than the rest
-    if (root.dataset.siteStyle === "sentinel" && (next === "awake" || next === "plugged") && !still.matches && root.dataset.motion !== "off" && typeof document.startViewTransition === "function") {
+    if (shownStyle === "sentinel" && (next === "awake" || next === "plugged") && !root.dataset.pill && !still.matches && root.dataset.motion !== "off" && typeof document.startViewTransition === "function") {
       root.classList.add("dusk-vt");
       const done = () => root.classList.remove("dusk-vt");
-      try { document.startViewTransition(() => { if (current === revision) apply(wantedLook()); }).finished.then(done, done); } catch { done(); apply(next); }
+      try { const vt = document.startViewTransition(() => { if (current === revision) apply(wantedLook()); }); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); apply(next); }
       return;
     }
-    if (next === "providence" || next === "desert-of-the-real" || root.dataset.siteStyle === "sentinel") { apply(next); return; }
-    if (root.dataset.siteTheme === "matrix") dawn(() => { if (current === revision) apply(wantedLook()); });
-    else { shift(next); apply(next); }
+    if (next === "providence" || next === "desert-of-the-real" || shownStyle === "sentinel") { apply(next); return; }
+    apply(next);
   }
 
   apply(wantedLook());
+  // The landing's pill (js/pill.js) asks for a theme by name; the mode stays the person's own
+  window.n1Theme = { get: () => rec().theme, set: (theme) => { if (THEMES.includes(theme)) { save({ theme }); change(); } } };
 
-  // Sentinel's bar is plain and light from the first paint. js/page.js sets the same classes, but as a module it runs after the
-  // page has shown, so the landing's bar used to start as Matrix glass and fade to light on every visit. The observer catches the
-  // header as the parser adds it; its callback runs before the browser can paint that header
-  if (root.dataset.siteStyle === "sentinel") {
+  // The bar starts as it will rest. Sentinel's is always plain and light. The landing's Matrix bar is light once the rain is
+  // behind it, as on a reload or a Back further down the page. js/page.js sets the same classes, but as a module it runs after
+  // the page has shown, so the bar used to start as Matrix glass and fade over. The observer catches the header as the parser
+  // adds it; its callback runs before the browser can paint that header
+  const kind = typeof performance === "object" ? performance.getEntriesByType?.("navigation")[0]?.type : undefined;
+  const returning = kind === "reload" || kind === "back_forward";
+  // Past the landing's first screen: by this entry's remembered spot (a view, or pixels), else by the #section in the address
+  const past = () => {
+    const spot = returning && window.n1Entry?.get(window.n1Entry.id());
+    if (spot) return spot.i === undefined ? spot.y >= innerHeight : spot.i > 0;
+    return location.hash.length > 1 && location.hash !== "#top";
+  };
+  {
     const settle = () => {
       const bar = document.querySelector("header.n1-bar");
       if (!bar) return false;
-      bar.classList.add("light");
-      document.body?.classList.add("woke");
+      // window.n1Entry is set further down this file, so it is there by the time the header is
+      if (shownStyle === "sentinel" || (root.dataset.pace === "index" && past())) {
+        bar.classList.add("light");
+        document.body?.classList.add("woke");
+      }
       return true;
     };
     if (!settle()) {
@@ -156,7 +226,7 @@
   }
 
   // The landing names the modules and the font its Matrix look uses. Only a Matrix visitor preloads them, so Sentinel downloads none
-  if (root.dataset.siteStyle === "matrix" && document.head) {
+  if (shownStyle === "matrix" && document.head) {
     const hint = (rel, href, extra = {}) => {
       const link = document.createElement("link");
       Object.assign(link, { rel, href }, extra);
@@ -167,76 +237,42 @@
   }
 
   // ---- The switches in the bar ----
-  // Mode: off is light (sun, left), on is dark (moon, right), independent of family.
-  // Style: on the landing's first screen only; its pick is kept under KEY_STYLE and wins everywhere
+  // Mode: off is light (sun, left), on is dark (moon, right), independent of family; from "system" it sets the opposite of what shows.
+  // The theme, size, motion, and cookies are the settings dialog, which writes the same record and announces it with n1:prefs
   function wire() {
-    document.querySelectorAll(".theme-sw:not(.style-sw)").forEach((b) => {
+    document.querySelectorAll(".theme-sw").forEach((b) => {
       b.setAttribute("aria-checked", String(dark(wantedLook())));
       b.title = "light or dark";
       b.addEventListener("click", () => {
-        write(KEY_MODE, mode() === "dark" ? "light" : "dark");
-        write(KEY_SHARED, "1");
-        publish();
-        change();
-      });
-    });
-    document.querySelectorAll(".style-sw").forEach((b) => {
-      b.setAttribute("aria-checked", String(style() === "sentinel"));
-      b.addEventListener("click", () => {
-        // From the saved family, not from what is painted (a dawn may still be waiting to paint)
-        const next = style() === "sentinel" ? "matrix" : "sentinel";
-        write(KEY_MODE, mode());
-        write(KEY_STYLE, next);
-        write(KEY_SHARED, "1");
-        publish();
+        save({ mode: mode() === "dark" ? "light" : "dark" });
         change();
       });
     });
   }
-  // The footer's two buttons set the same family from any page, without moving the mode
-  function wireLook() {
-    document.querySelectorAll("[data-look]").forEach((b) => {
-      b.setAttribute("aria-pressed", String((b.dataset.look === "sentinel") === (style() === "sentinel")));
-      b.addEventListener("click", () => {
-        if (style() === b.dataset.look) return;
-        // The two looks differ in height above the footer (Sentinel's first screen is taller than Matrix's), so the page would jump:
-        // the choice stays where it is on screen while the layout changes, for the moment the change takes to settle
-        const row = (b.closest && b.closest(".look-pick")) || b, can = typeof row.getBoundingClientRect === "function" && typeof scrollBy === "function";
-        const from = can ? row.getBoundingClientRect().top : 0;
-        const hold = () => { if (!can) return; const d = row.getBoundingClientRect().top - from; if (Math.abs(d) > 0.5) scrollBy({ top: d, behavior: "instant" }); };
-        const watch = can && window.ResizeObserver ? new ResizeObserver(hold) : null;
-        watch?.observe(document.documentElement);
-        const stop = () => { watch?.disconnect(); for (const ev of ["wheel", "touchstart", "keydown"]) removeEventListener(ev, stop, true); };
-        for (const ev of ["wheel", "touchstart", "keydown"]) addEventListener(ev, stop, { capture: true, passive: true });
-        setTimeout(stop, 1200);
-        write(KEY_MODE, mode());
-        write(KEY_STYLE, b.dataset.look);
-        write(KEY_SHARED, "1");
-        publish();
-        change();
-        hold();
-        if (can) requestAnimationFrame(() => requestAnimationFrame(hold));
-      });
-    });
-  }
-  const start = () => { wire(); wireLook(); };
+  const start = () => { wire(); };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", start); else start();
 
   // ---- Staying in step: other tabs, and a page restored by Back ----
   // A family change re-applies in place; the landing starts its Matrix effects only when needed
   addEventListener("storage", (e) => {
-    if (e.key === KEY_STYLE || e.key === KEY_MODE || e.key === null) change();
+    if (e.key === null || e.key === KEY_PREFS || e.key === OWN || e.key === "neon1.style" || e.key === "neon1.mode") change();
   });
+  // The settings dialog (or another script) announces a change it made to the record
+  addEventListener("n1:prefs", () => change());
   addEventListener("pageshow", (e) => {
     if (!e.persisted) return;
-    reconcile();
-    if (root.dataset.siteLook !== wantedLook()) change();
+    change();
   });
+  // Printing: the paper's look goes on before the sheets are drawn and comes off after. Some browsers announce it with the events,
+  // some only through the media query
+  const print = (on) => { if (paper !== on) { paper = on; extras(); shots(); } };
+  addEventListener("beforeprint", () => print(true));
+  addEventListener("afterprint", () => print(false));
+  matchMedia("print").addEventListener?.("change", (e) => print(e.matches));
   // A tab brought forward may have slept through a change made elsewhere
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
-    reconcile();
-    if (root.dataset.siteLook !== wantedLook()) change();
+    change();
   });
 })();
 
@@ -250,6 +286,7 @@
 (() => {
   if (typeof history === "undefined" || !history.pushState) return; // not a browser page (the preference tests)
   const KEY = "n1.entries";
+  // A new short entry id, and a state carrying one (an existing id is kept)
   const fresh = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const withId = (state, id) => (state && typeof state === "object" ? (state.eid ? state : { ...state, eid: id }) : { eid: id });
   const push = history.pushState.bind(history), replace = history.replaceState.bind(history);
@@ -297,7 +334,7 @@
   // fade on the next move, and one who switches to Sentinel loses it, though the page loaded the other way
   let sheet = null;
   const optIn = () => {
-    if (sheet || document.documentElement.dataset.siteStyle === "sentinel") return;
+    if (sheet || document.documentElement.dataset.effects !== "matrix") return;
     try {
       const next = new CSSStyleSheet();
       next.replaceSync("@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }");
@@ -311,8 +348,16 @@
     sheet = null;
   };
   document.addEventListener("n1:theme", (e) => { if (e.detail.style === "sentinel") optOut(); else optIn(); });
+  // A move the next page doesn't join (back or forward to a page that hasn't opted in yet) skips the fade; that skip is
+  // expected, so its rejected promises are handled here rather than logged as errors
+  const quiet = (e) => { const vt = e.viewTransition; if (vt) for (const k of ["ready", "finished", "updateCallbackDone"]) vt[k]?.catch(() => {}); };
+  addEventListener("pageswap", quiet);
+  addEventListener("pagereveal", quiet);
+  // Chromium also rejects the arriving page's own transition, which no event hands to a script, when that page comes
+  // back from history before it has opted in. Only that one skip is silenced
+  addEventListener("unhandledrejection", (e) => { if (e.reason?.name === "InvalidStateError" && /^Transition was aborted/.test(e.reason.message ?? "")) e.preventDefault(); });
   // The sentinel theme has no page effects at all, so pages simply change
-  if (document.documentElement.dataset.siteStyle === "sentinel") return;
+  if (document.documentElement.dataset.effects !== "matrix") return;
   let inside = false;
   try { inside = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch { /* treat as outside */ }
   if (inside) optIn();
@@ -335,3 +380,16 @@ addEventListener("load", () => {
     location.reload();
   } catch { /* storage blocked: leave the page as it is */ }
 });
+
+// Settings (the dialog's module) load when the gear is first pointed at or pressed, or long after the page is up, so the menu and the first screen never wait for it
+{
+  {
+  let loading;
+  const load = () => (loading ||= Promise.all(["look", "prefs", "pairs", "gear"].map((m) => import(`/shared/ui/${m}.js`)).concat(import("/shared/ui/settings.js"))).catch(() => { loading = null; }));
+  const gear = (e) => e.target.closest?.("[data-n1-settings-open]");
+  document.addEventListener("click", (e) => { const b = gear(e); if (b && !customElements.get("n1-settings")) { e.preventDefault(); load().then(() => customElements.get("n1-settings") && b.click()); } }, true);
+  for (const type of ["pointerover", "focusin", "touchstart"]) document.addEventListener(type, (e) => { if (gear(e)) load(); }, { capture: true, passive: true });
+  const later = () => (window.requestIdleCallback ? requestIdleCallback(() => document.querySelector("n1-settings") && load(), { timeout: 8000 }) : setTimeout(() => document.querySelector("n1-settings") && load(), 4000));
+  if (document.readyState === "complete") later(); else addEventListener("load", later, { once: true });
+}
+}

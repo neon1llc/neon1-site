@@ -1,6 +1,94 @@
 # Changelog
 
-Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0.
+Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.89.0 (2026-11-29); earlier minor numbers stay as tagged.
+
+## Unreleased
+
+## v0.92.0
+
+- Where monitoring is asked first, device details wait for Allow, even with monitoring allowed under an earlier notice.
+- Scripts change the menu and editing toolbar at the same widths as the stylesheets on a desktop.
+- A report or feedback form says so when its check can't be loaded again.
+- The white rabbit's room and backyard are lit by the sun, with glare, dust, and a view you can drag to look around.
+
+- On a desktop (mouse, 1024px and wider) everything is 25% larger, and the Controls and Content sliders scale from that new 100%. Phones and print are unchanged.
+- Every neon1 sign-in and 1NEON's public pages take this site's own bar, footer, and landing background, in the theme in use, from one shared file, at one size whatever the product's own text size.
+- The home page's footer links look like every other page's: muted, not green.
+- The not-found page shows only once it is whole, and its buttons are gone: the bar and footer hold the ways on.
+- A blog post's share button is in the page from the start.
+- A check holds scripts back and fails a release on anything that appears or moves after first paint.
+
+- Privacy panel: what is always on shows the same switch as the rest, with a lock in its knob; hovering, focusing, or pressing it says why, apart from the (i).
+
+- Neo's privacy link opens the whole Privacy Policy, and "what is" searches open product and help pages before policies.
+- A part of monitoring you switch off and back on stays on after a reload.
+
+- An (i) box no longer hangs past the bottom of the privacy panel on a short phone.
+
+- On Knowledge Center pages and posts the Summary comes right under the title, and type, edition, and dates sit below it as a small grouped panel.
+- The box at the top of long Knowledge Center pages, posts, and PDFs is now labeled "Summary".
+- Knowledge Center diagrams follow the dark theme, and a three-column table of short values stays a table on a phone.
+- The footer says "preferences", as does the panel it opens; "settings" is kept for structural pages.
+
+- Visit figures: a labeled box counts one click, keyboard presses land on their button, rage clicks need one target, time counts only with the page in front, a page that fits reads as fully seen, and a visit ends after 30 idle minutes.
+- The ID that recognizes a return visit now lapses 90 days after the last visit that used it.
+
+- Until Verify device is open to everyone, its section shows only from #verify-device or on a verified device, and no longer says whether a code was sent.
+
+- Dev deploys refuse a commit that would undo newer work.
+- The privacy panel is laid out as the settings panel is: an X in the title line and two ruled groups, essential and optional. The four optional choices (visits, activity, sources, returns) under security, privacy, sessions, and preferences each work on their own, each item has an (i) that ends on how long it is kept, required items show a lock, and Verify device asks one thing per step. Settings has the same (i) on the two sizes and the per-site switch. Links in a row are lowercase with the footer's spacing.
+- The contact form can ask for a quick check and an emailed code, where 1NEON has the check on.
+- Documents and forms you can write in are never recorded, including a saved draft you come back to.
+
+- Verify device in the privacy settings, where the collector offers it: a code by email marks this browser, and Turn off unmarks it.
+
+- A Knowledge Center search no longer reaches server logs through the files its page loads first.
+
+- The monitoring notice says neon1 monitors and records activity. In California, and where the region can't be told, session recordings and the finer detail of activity stay off until OK is pressed.
+
+- With Return visits unchecked, a visit says so, and it is never linked to another.
+
+- Monitoring notes hovers, repeated and unanswered clicks, idle and away time, pasting, and which form fields were used, never what was typed in them.
+
+[Every change in this release](https://github.com/neon1llc/neon1-site/blob/v0.90.0/docs/releases/v0.90.0.md).
+
+### Added
+- The privacy settings link to How neon1 monitors and records activity, as "Monitoring and recording".
+
+### Fixed
+- On a phone held sideways, Neo's button stays on signed-in 1NEON screens wherever scrolling can free what's under it.
+- The not-found page has the site's bar and footer and follows your look, with its buttons on their own row.
+- The pill and the rain buttons leave as soon as the first screen scrolls.
+- A lone case card sits centered, button rows fill a phone's width, pasted addresses wrap, and Neo's last full stop stays with its link.
+
+### Added
+- Neo's chat can run an invisible bot check (Cloudflare Turnstile), loaded only when Neo is opened and only while the check is on.
+- Settings, a gear in the footer: theme (Sentinel, Matrix, Harbor, Ember, Dusk, or Ink), light, dark or system, size, motion, and cookies. One choice applies on every neon1 site and portal.
+- Visit counting you can turn off, with no third party. A Global Privacy Control signal doesn't change it.
+- A new first screen: a word that turns through who neon1 works for, over a slow swell of dots.
+- A drawing on each service card and client case: what you have, and what the work adds. Each case leads with its result, drawn to scale.
+- Start wherever you are, four common situations with the usual first engagement, and a Ways to engage page.
+- Knowledge Center forms and templates are their printed pages: write on them, format them, and save a PDF. Nothing leaves your device.
+- Sections for articles and other work, the three contact steps, a client's own words, and a History page.
+- A releases page listing what changed in each product.
+
+### Changed
+- The white rabbit's closing line is dark green, on two lines with no period, and "go back" eases in without moving the line.
+- The landing runs services, work, then products. Services are a grid, or a wheel you spin on a phone.
+- Pages open sooner on a phone, in fewer files. The home page went from 32 requests to 12.
+- Wide desktop screens read larger. Corners, cards, and icons follow one shared scale.
+- 1NEON on the landing shows current screens that open full page, with zoom.
+
+### Fixed
+- Pressing the menu button again while the phone menu is closing opens it.
+- Reloading or going Back partway down the home page no longer flashes a see-through bar or the rain controls.
+- Neo's button stays put on every page load, move between pages, and closed chat, and in Matrix it turns light as gently as the page does.
+- In Matrix, turning light from another tab or the settings no longer switches at once.
+- Forms and templates no longer open blank, lose drafts, or cut off long writing, on phones and computers.
+- Writing in a form, Tab goes from one answer to the next, and a long answer keeps its blank lines.
+- Phone layout: Neo's button stays off fields and text, long tables read as cards, and large text sizes don't scroll sideways.
+- Matrix light mode is readable again, pages print on white, and a slow connection no longer shows an unstyled page.
+- Booking links use the current calendly.com address.
 
 ## v0.91.0
 
@@ -367,7 +455,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0.
 ## v0.76.0
 
 - The free-account invitations now also show on the private dev site (its sign-up check was refused without the dev cookie). Nothing changes on neon1.tech.
-- Contact: the service area reads "remote across the US, or on site within about 30 miles of Queens, NY. Outside the US, ask", the same as the Knowledge Center.
+- Contact: the service area reads "remote across the US, or on site by arrangement. Outside the US, ask", the same as the Knowledge Center.
 - Knowledge Center search no longer shows a percent match, which read like a chance the page answers the question. Results come in groups: best matches (your words in a title or heading), pages that mention them, and, when no page has every word, pages with only some of them, shown under the suggestions.
 - Switching themes flickers like a neon sign. The logo, wordmark, and Neo's launcher go dark in one flick, and light up with two quick flickers, a longer one, then a slow on. Below the rain they glow like a tube. Dark-green links, arrows, and headings take a softer version, and the mark glows in matrix. The wordmark glows green with the logo, and the slow on finishes without a jump.
 - Knowledge Center: the shelf bar is now one line, like "On this page" on a document: it names the shelf you are in and opens a list of every shelf by group, with counts. No more sideways scrolling.
@@ -426,7 +514,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0.
 ## v0.72.0
 
 - Public code shows neon1-corpus v0.43.0 and neon1-1NEON v0.12.0.
-- Case cards: a neon1 or subcontracted engagement shows just its label and year, such as "neon1 subcontracted engagement, 2026", with no role text and no partner name. The intro line over the cards says "each labeled by kind". The new label wording comes with the next corpus release.
+- Case cards: a neon1 or subcontracted engagement shows just its label and year, such as "neon1 subcontracted engagement, 2026" with no role text. The intro line over the cards says "each labeled by kind". The new label wording comes with the next corpus release.
 - Knowledge Center shelf bar: the group titles ("For you", "About neon1") are centered vertically with the shelf buttons and the arrow boxes; they sat a few pixels high.
 - Menu: "Book a call" is the same weight as the other menu items; it had come out lighter.
 - White rabbit: the closing screen has a "go back" button that plays the whole walk back to the TV on its own, over about 8.5 seconds, easing out of the window and into the screen, so each part of the room can be taken in on the way. A scroll takes over from wherever the view is, and Esc still leaves at once. With reduced motion, the card fades out instead. Keyboard users reach it with Tab from the closing screen, and Enter or Space presses it. Two behavior checks cover it: the card's keyboard path, and the scene's pace (most of the walk still ahead after two seconds, progress only going down) back to the landing.
@@ -449,7 +537,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0.
 ## v0.71.0
 
 - Case study cards and Knowledge Center case pages lead with the kind of work, so one can't be mistaken for another: a neon1 engagement, a partner engagement, founder experience, or an independent demonstration, as in "Partner engagement: As neon1, subcontracted by the partner, 2026" or "neon1 engagement, 2025". A role or year the corpus hasn't confirmed reads "not yet confirmed" instead of disappearing. The Knowledge Center's case studies shelf lists neon1 engagements first, then partner work, founder experience, and the fictional bakery proposal as an independent demonstration, each card labeled.
-- Client work: the line above the cards says each one is labeled as a neon1 or a partner engagement, with who did what and what changed, in place of "what was measured before and after". The rail gains the dry cleaner, my first client, from the corpus.
+- Client work: the line above the cards says each one is labeled as a neon1 or a partner engagement, with who did what and what changed, in place of "what was measured before and after". The rail gains a small business, my first client, from the corpus.
 - Public code shows neon1-corpus v0.42.0, neon1-1NEON v0.11.0, and neon1-chat v0.2.1.
 - Services: each line names who it's for ("you run a small business", "you lead a technical team", "your office or home", "your team or group"), opens with the situation that fits, and links where to start: how a workflow project goes, how a cloud project goes, what a first project costs, and how a security session goes.
 
@@ -771,7 +859,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0.
 ## v0.49.0
 
 ### Changed
-- On-site work is within about 30 miles of Queens, NY, on the home page and in the Knowledge Center (neon1-corpus v0.24.3).
+- On-site work reads the same on the home page and in the Knowledge Center (neon1-corpus v0.24.3).
 - The Knowledge Center's search jumps in with Ctrl+K (Cmd+K on a Mac) instead of a bare "/", which caught speech input and other single keys.
 - Checkboxes on forms, templates, and examples are printed marks: they show their state but no longer take focus or clicks, since the page saves nothing.
 - On a phone-width screen, Neo's window keeps Tab and Shift+Tab inside it, since it covers the page there.
@@ -1446,7 +1534,6 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0.
 - The fourth stage is Normalize: handoff, training, retiring the old setup, and cleanup.
 - Proposals come with estimates rather than fixed prices, and a new question covers how data and accounts are treated.
 - About speaks to close to 15 years of interest in technology and automation, and to leaving people knowing their options.
-- The partner links to its site from the case studies.
 - The logo is a real link to neon1.tech, for bookmarking, and still springs back to the top.
 - The 1NEON button fades the page out and hands over to the portal, which fades itself in.
 - The hero pane has more room, and the rain is lighter so the content reads first.
@@ -1558,7 +1645,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0.
 - Hero is only the wordmark, "1 is glad to be of service." and a falling scroll cue.
 - Navigation collapses into one "menu" button with a full-screen menu (Esc closes, focus returns). The header is invisible over the hero.
 - One dark-mode neon (#7CFF9E) for the wordmark, mark, buttons and cue.
-- Prices removed from the site; services say who each tier is for. The free call and fixed quote move to the contact band.
+- Services say who each tier is for. The free call and fixed quote move to the contact band.
 
 ## v0.4.0
 

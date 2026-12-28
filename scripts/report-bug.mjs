@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/report-bug.mjs - Writes the report-a-bug page (/report-bug/) from the shared page shell, or checks it matches.
 // Usage: node scripts/report-bug.mjs sync|check SITE_DIR   (make report-bug, and make report-bug-check)
 //
@@ -8,7 +9,7 @@
 // folder is built by make content and never committed. It is left out of the sitemap and asks search engines to skip it.
 //
 // The ?from= values the page understands (the "Where?" options) are the keys in WHERE below; other pages link
-// here with one of them, such as /report-bug/?from=neo, and js/report-bug.js has the same list for its prefill.
+// here with one of them, such as /report-bug/?from=neo, and js/where-from.js sets the dropdown from it.
 
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -38,13 +39,13 @@ const main = `${band({
   id: "rb-h",
   eyebrow: "neon1",
   title: "Report a bug",
-  lead: "Something broken? Tell me where and what happened.",
+  lead: "Something broken? Say where and what happened.",
 })}
     <section class="rb" aria-label="Report a bug form">
       <div class="rb-inner">
         <!-- The form shows at once; only without JavaScript (it can't send) is it swapped for the email link -->
         <noscript><link rel="stylesheet" href="/css/rb-nojs.css"><p class="rb-nojs">This form needs JavaScript. Email <a class="ext" href="mailto:hello@neon1.tech?subject=Bug%20report"><span class="ext-end">hello@neon1.tech</span></a> instead.</p></noscript>
-        <form class="rb-form" id="rb-form" novalidate>
+        <form class="rb-form" id="rb-form" method="post" novalidate>
           <label><span>Where?<span class="req" aria-hidden="true">*</span></span><select name="where" required>
             <option value="">Pick one</option>
 ${WHERE.map(([v, t]) => `            <option value="${v}">${t}</option>`).join("\n")}
@@ -59,8 +60,9 @@ ${WHERE.map(([v, t]) => `            <option value="${v}">${t}</option>`).join("
           </div>
           <label><span>Email <span class="opt">optional</span></span><input name="email" type="email" autocomplete="email" maxlength="200" /><span class="rb-help">Only if you want a reply.</span></label>
           <!-- Hidden from people and screen readers; a bot that fills every field fills this one -->
-          <div class="rb-hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+          <div class="rb-hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore /></label></div>
           <p class="rb-help" id="rb-sent">Sent with it: the page you came from, your theme, browser, and window size.</p>
+          <script src="/js/sent-line.js"></script>
           <div class="rb-actions"><button class="btn btn-primary" type="submit">Send report</button><p class="rb-status" id="rb-status" role="status"></p></div>
         </form>
         <div class="rb-done" id="rb-done" hidden tabindex="-1">
@@ -81,7 +83,7 @@ const html = page_(frame, {
   current: "",
   generator: "scripts/report-bug.mjs. Edit it, then run make report-bug",
   head: `\n  <meta name="robots" content="noindex" />`,
-  styles: ["/css/knowledge.css", "/css/report-bug.css"],
+  styles: ["/css/knowledge.css", "/css/report-bug.css", "/css/check.css"],
   scripts: ["/js/report-bug.js"],
 })
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/history.cjs - Back, Forward, and reload put every page back at the exact spot its history entry was left.
 // Usage: node scripts/history.cjs [SITE_DIR]   (make history; needs Playwright with Chromium and WebKit)
 //
@@ -145,6 +146,7 @@ async function viaMenu(page, selector) {
 async function back(page) { await page.goBack({ waitUntil: "load" }).catch(() => {}); await page.waitForTimeout(700); }
 async function forward(page) { await page.goForward({ waitUntil: "load" }).catch(() => {}); await page.waitForTimeout(700); }
 
+// Serves the site on loopback and runs every selected case in each engine and look
 async function main() {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -155,7 +157,7 @@ async function main() {
   const post = fs.readdirSync(path.join(SITE, "blog")).find((d) => fs.existsSync(path.join(SITE, "blog", d, "index.html")));
   const postPath = `/blog/${post}/`;
 
-  const MENU = ["#services", "#projects", "#why", "#process", "#work", "#faq", "#contact"];
+  const MENU = ["#services", "#craft", "#products", "#articles", "#contact"];
   for (const engine of ENGINES) for (const look of LOOKS) {
     const tag = `${engine} ${look}`;
 
@@ -183,8 +185,7 @@ async function main() {
     }
 
     // The buttons and the logo on the landing page
-    for (const [name, selector] of [["Discuss a project", ".hero a[href='#contact'], .hero a[data-view='contact']"], ["See the work", ".hero a[href='#projects']"], ["logo", ".n1-logo"]]) {
-      if (look === "matrix" && name === "See the work") continue; // Matrix's first screen has one quiet line, not the buttons
+    for (const [name, selector] of [["first call", "#services .intro a[data-view='contact']"], ["logo", ".n1-logo"]]) {
       await check(`${tag}: ${name} from y=2600, Back, Forward`, async () => {
         const { context, page } = await session(engine, look);
         try {
@@ -290,7 +291,7 @@ async function main() {
       try {
         await takeOver(page);
         const stops = [await at(page)];
-        for (const link of ["#services", "#process", "#contact"]) { await viaMenu(page, `#menu a[href="${link}"]`); stops.push(await at(page)); }
+        for (const link of ["#craft", "#services", "#contact"]) { await viaMenu(page, `#menu a[href="${link}"]`); stops.push(await at(page)); }
         for (let i = stops.length - 2; i >= 0; i--) { await back(page); same(await at(page), stops[i], `Back to stop ${i}`); }
         for (let i = 1; i < stops.length; i++) { await forward(page); same(await at(page), stops[i], `Forward to stop ${i}`); }
       } finally { await context.close(); }

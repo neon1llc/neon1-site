@@ -13,17 +13,35 @@ VERIFY_URLS  ?= https://neon1.tech/ https://www.neon1.tech/
 AWS_REGION   ?= us-east-1
 PORT         ?= 8000
 # About 430 KB of it is the form and template editor (js/vendor/tiptap), fetched only by form and template pages
-BUDGET_KB    ?= 9984
-# The key value store whose "release" key names the live release folder (neon1-aws-infrastructure site/)
+# 69 KB is the session recorder (js/vendor/rrweb-record), fetched only when monitoring runs
+# 12.5 MB since the white rabbit scene gained baked light and a 3D garden, about 7 MB of it fetched only on that walk
+# Dev and the release check the same limit
+BUDGET_KB    ?= 12800
+# The key value store whose "release" key names the live release folder (neon1-aws-core site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes
 # its newest release (the highest vX.Y.Z tag), so a corpus release reaches the site without a site change.
 # CORPUS_TAG=vX.Y.Z pins one instead, and CORPUS_DIR can point at a local checkout
 CORPUS_REPO  ?= https://github.com/neon1llc/neon1-corpus
+# A dev build off main reads the corpus branch named in .dev-corpus-ref, as dev.yml does: the pages in this
+# branch may link to words that no release holds yet
+ifeq ($(origin CORPUS_TAG),undefined)
+ifneq ($(filter dev-build dev-push,$(MAKECMDGOALS)),)
+ifneq ($(shell git rev-parse --abbrev-ref HEAD 2>/dev/null),main)
+DEV_CORPUS_REF := $(shell cat .dev-corpus-ref 2>/dev/null)
+endif
+endif
+endif
+ifneq ($(DEV_CORPUS_REF),)
+CORPUS_TAG   := $(DEV_CORPUS_REF)
+endif
 ifeq ($(origin CORPUS_TAG),undefined)
 CORPUS_TAG   := $(shell git ls-remote --tags --refs --sort=-v:refname $(CORPUS_REPO) 'v*' 2>/dev/null | sed -n 's|.*refs/tags/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$$|\1|p' | head -1)
 endif
 CORPUS_DIR   ?= .corpus/$(CORPUS_TAG)
+# A release tag never moves, so its copy is kept; a branch does, so its copy under .corpus/ is fetched again.
+# A CORPUS_DIR given from outside is someone's checkout and is never touched
+CORPUS_MOVES  = $(if $(filter file,$(origin CORPUS_DIR)),$(if $(filter v%,$(CORPUS_TAG)),,yes))
 # The tag travels to the generators, which record it in /knowledge/corpus.json
 export CORPUS_TAG
 
@@ -37,12 +55,15 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: help content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior promises history perf serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny
+.PHONY: settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
 
 
 ##@ Checks
 
-check: html js links logic frame-check corpus-check knowledge-check blog-check report-bug-check feedback-check static release manifest models budget secrets ## Run every static check
+check: html js theme-lint radius links logic frame-check corpus-check knowledge-check blog-check report-bug-check feedback-check static release manifest models budget secrets ## Run every static check
+
+theme-lint: ## Fail when a stylesheet or script names a theme more often than its baseline (a theme is only a palette)
+	@node scripts/theme-lint.mjs check
 
 # Every page served as HTML, so each check covers the tour as well as the home page
 PAGES := $(SITE_DIR)/index.html $(SITE_DIR)/tour.html
@@ -63,6 +84,7 @@ js: ## Syntax-check the JavaScript files, vendored modules, shared modules, and 
 	@for f in $(PAGES); do python3 scripts/check_page.py scripts "$$f" || exit 1; done
 
 links: ## Check in-page anchors and root-relative asset paths
+	@test -f $(SITE_DIR)/knowledge/index.html -a -f $(SITE_DIR)/blog/index.html || { echo "links: $(SITE_DIR) has no Knowledge Center or blog yet; run make $(if $(filter $(DEV_DIR),$(SITE_DIR)),dev-build,content) first"; exit 1; }
 	@for f in $(PAGES) $(KNOWLEDGE_PAGES) $(BLOG_PAGES) $(REPORT_PAGES); do python3 scripts/check_page.py links "$$f" || exit 1; done
 
 # No browser: replays the white rabbit's lifetime faults against the real controller, then breaks a fixture
@@ -72,14 +94,18 @@ logic: ## Check the white rabbit's scene lifetime, and that the links check fail
 	@node scripts/rabbit_lifecycle.cjs $(SITE_DIR)
 	@python3 scripts/test_check_page.py
 	@python3 scripts/test_change_map.py
-	@node --test scripts/knowledge.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/scale.test.cjs scripts/caret.test.cjs
+	@node --test scripts/knowledge.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/scale.test.cjs scripts/pause-banner.test.mjs scripts/bundle.test.mjs scripts/sent-line.test.mjs
 
 # The bar and footer markup lives once, in index.html; other pages get copies
 frame: ## Copy the shared bar and footer blocks from index.html into the other pages
 	@python3 scripts/frame.py sync $(SITE_DIR)
+	@node scripts/not-found.mjs sync $(SITE_DIR)
+	@node scripts/site-frame.mjs sync $(SITE_DIR)
 
 frame-check: ## Fail if any page's bar or footer differs from index.html
 	@python3 scripts/frame.py check $(SITE_DIR)
+	@node scripts/not-found.mjs check $(SITE_DIR)
+	@node scripts/site-frame.mjs check $(SITE_DIR)
 
 # Everything the corpus writes into the site, in one step. The Knowledge Center and blog folders are built here,
 # never committed, so a fresh checkout runs this before make serve or make check
@@ -92,14 +118,14 @@ corpus-tag: ## Print the neon1-corpus tag this build reads
 corpus-export:
 	@command -v node >/dev/null 2>&1 || { echo "corpus: install Node.js"; exit 1; }
 	@test -n "$(CORPUS_TAG)" || { echo "corpus: couldn't find a neon1-corpus release; set CORPUS_TAG=vX.Y.Z"; exit 1; }
-	@test -d $(CORPUS_DIR)/tools || { git init -q $(CORPUS_DIR) && git -C $(CORPUS_DIR) fetch -q --depth 1 $(CORPUS_REPO) $(CORPUS_TAG) && git -C $(CORPUS_DIR) checkout -q FETCH_HEAD; }
+	@test -d $(CORPUS_DIR)/tools -a -z "$(CORPUS_MOVES)" || { git init -q $(CORPUS_DIR) && git -C $(CORPUS_DIR) fetch -q --depth 1 $(CORPUS_REPO) $(CORPUS_TAG) && git -C $(CORPUS_DIR) checkout -q FETCH_HEAD; }
 	@node $(CORPUS_DIR)/tools/export.mjs --target site --out "$(abspath .corpus/export)" >/dev/null
 
-corpus: corpus-export ## Rewrite the case studies and questions in index.html from CORPUS_TAG
-	@node scripts/corpus.mjs sync $(SITE_DIR) .corpus/export/site
+corpus: corpus-export blog-export knowledge-export ## Rewrite the blocks index.html takes from CORPUS_TAG (cases, services, products, articles, steps, contact facts)
+	@node scripts/corpus.mjs sync $(SITE_DIR) .corpus/export/site .corpus/export/blog .corpus/export/knowledge
 
-corpus-check: corpus-export ## Fail if the case studies or questions differ from CORPUS_TAG
-	@node scripts/corpus.mjs check $(SITE_DIR) .corpus/export/site
+corpus-check: corpus-export blog-export knowledge-export ## Fail if a block index.html takes from CORPUS_TAG differs from it
+	@node scripts/corpus.mjs check $(SITE_DIR) .corpus/export/site .corpus/export/blog .corpus/export/knowledge
 
 # The knowledge center: every corpus document the knowledge bundle holds, as a page under /knowledge/
 knowledge-export: corpus-export
@@ -188,6 +214,8 @@ budget: ## Fail if the deployed files outside the knowledge center exceed BUDGET
 behavior: ## Check the contact form, case studies, case links, and white rabbit in a real browser
 	@command -v node >/dev/null 2>&1 || { echo "behavior: install Node.js"; exit 1; }
 	node scripts/behavior.cjs $(SITE_DIR)
+	node scripts/site-frame.cjs $(SITE_DIR)
+	node scripts/promises.cjs $(SITE_DIR)
 
 promises: ## Check the public monitoring promises in a real browser
 	@command -v node >/dev/null 2>&1 || { echo "promises: install Node.js"; exit 1; }
@@ -199,6 +227,9 @@ history: ## Check that Back, Forward, and reload restore the exact spot for ever
 	node scripts/history.cjs $(SITE_DIR)
 
 # Also headless Chromium, and a few minutes of software rendering, so it stays out of check too
+size-stress: ## Extreme Controls and Content sizes: no sideways scroll, nothing past the edge, the bar holds still
+	node scripts/size-stress.cjs $(SITE_DIR)
+
 perf: ## Measure the white rabbit's draw calls, triangles, and resources, and fail past scripts/perf-budget.json
 	@command -v node >/dev/null 2>&1 || { echo "perf: install Node.js"; exit 1; }
 	node scripts/perf.cjs $(SITE_DIR)
@@ -223,9 +254,9 @@ three: ## Rebuild the vendored three.js bundle for the white rabbit
 
 
 # The favicons, touch icon, and square logo are drawn from the bar's mark; a redrawn logo needs a new media name
-icons: ## Redraw the square brand icons from the mark (needs Playwright), then run make rehash
+icons: ## Redraw the brand icons and logos from brand/brand.json and the bar, then run make rehash
 	@command -v node >/dev/null 2>&1 || { echo "icons: install Node.js"; exit 1; }
-	node scripts/icons.cjs $(SITE_DIR)
+	cd brand && npm ci --silent && node neon1-brand.mjs site $(abspath $(SITE_DIR)) && node neon1-brand.mjs check
 
 
 ##@ Deploy
@@ -288,7 +319,7 @@ verify-live:
 
 ##@ Dev (dev.neon1.tech)
 
-# A private copy of the site for looking at changes before they ship (neon1-aws-infrastructure site-dev/).
+# A private copy of the site for looking at changes before they ship (neon1-aws-core site-dev/).
 # The dev branch is "release" in the dev store; any other branch is a preview at dev.neon1.tech/__preview?b=<name>.
 # Builds go to .dev-build/, so the working tree stays as it was. Dev deploys are never tagged or announced
 DEV_BUCKET ?= neon1-site-dev
@@ -303,12 +334,22 @@ dev-build: ## Build the site into .dev-build/ (CORPUS_TAG may name a corpus bran
 	@python3 scripts/dev_build.py prepare $(SITE_DIR) $(DEV_DIR) $(CORPUS_TAG)
 	@$(MAKE) --no-print-directory content SITE_DIR=$(DEV_DIR)
 	@if [ -n "$(PDF)" ]; then $(MAKE) --no-print-directory knowledge-pdf SITE_DIR=$(DEV_DIR); else python3 scripts/dev_pdfs.py $(DEV_DIR); fi
+	@python3 scripts/dev_build.py icons $(DEV_DIR)
+	@python3 scripts/dev_build.py measurement $(DEV_DIR)
+
+# Each page's stylesheets become one file and its deferred scripts as few as keep their order (scripts/bundle.mjs); a build step, so the
+# source pages keep naming each file
+bundle: ## Join each built page's stylesheets and deferred scripts (SITE_DIR=a build; never the working src/app/public)
+	@node scripts/bundle.mjs $(BUNDLE_FLAGS) $(SITE_DIR)
 
 # The checks that take seconds; the browser contracts and PDF printing stay on the way to main
 dev-check: ## Quick checks on the dev build: scripts, links, bar and footer, built text
-	@$(MAKE) --no-print-directory js links frame-check static SITE_DIR=$(DEV_DIR)
+	@$(MAKE) --no-print-directory js theme-lint links frame-check static SITE_DIR=$(DEV_DIR)
 
+# ROLLBACK=1 puts an older commit on the dev release on purpose
 dev-push: dev-build ## Build and put this branch on dev.neon1.tech (dev: the dev release; others: a preview)
+	@if [ "$(DEV_KEY)" = "release" ]; then ROLLBACK=$(if $(ROLLBACK),true) bash scripts/dev-current.sh . ':(exclude,glob)*.md' ':(exclude,glob)docs/**/*.md'; fi
+	@$(MAKE) --no-print-directory bundle SITE_DIR=$(DEV_DIR)
 	python3 scripts/deploy.py dev $(DEV_DIR) $(DEV_BUCKET) $(DEV_STORE) $(DEV_KEY)
 	@if [ "$(DEV_KEY)" = "release" ]; then echo "open https://dev.neon1.tech/"; else echo "open https://dev.neon1.tech/__preview?b=$(DEV_NAME)"; fi
 
@@ -345,3 +386,25 @@ help: ## Show targets
 	@awk 'BEGIN {FS = ":.*## "} \
 		/^##@/ {printf "\n%s\n", substr($$0, 5)} \
 		/^[a-z-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+# The footer's icons sit on their label's x-height midline, measured on rendered pixels in Chromium and WebKit, desktop and phone (needs Playwright; CI's check job runs it with behavior)
+settings: ## Check every page type under Controls x Content scales and every theme (overflow, 44px hits, contrast, slider ownership)
+	node scripts/settings-check.cjs
+
+first-load: ## Film the first seconds of a load (pill, theme flash, layout shift) in each starting state
+	node scripts/first-load.cjs
+
+whole-load: ## Fail if anything appears, leaves, or moves after a page's first paint, with scripts held back (SITE_DIR)
+	node scripts/whole-load.cjs $(SITE_DIR)
+
+nav: ## Check the menu button and mode switch match (height, pill, border) and neither moves through a menu open and close
+	node scripts/nav-check.cjs
+
+radius: ## Check every corner radius is drawn from the shared scale (--r-xs, --r-md, --r-lg, --r-pill)
+	node scripts/radius-check.mjs src/app/public
+
+print: ## Print one page of each kind from six looks: white paper, readable text, no bar or footer, and the screen's look back after
+	node scripts/print-check.cjs $(SITE_DIR)
+
+ink: ## Check the footer icons are within 0.5px of the x-height midline
+	node scripts/ink-check.cjs

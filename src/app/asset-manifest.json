@@ -45,14 +45,6 @@
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/"
     },
-    "rose": {
-      "title": "Rose bush",
-      "author": "RosticOstafi",
-      "source_url": "https://sketchfab.com/RosticOstafi",
-      "exactness": "creator profile only",
-      "license": "CC BY 4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/"
-    },
     "polyhaven-trees": {
       "title": "tree_small_02, jacaranda_tree",
       "author": "Poly Haven",
@@ -77,13 +69,13 @@
       "license": "CC0 1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
-    "inter": {
-      "title": "Inter",
-      "author": "The Inter Project Authors",
-      "source_url": "https://github.com/rsms/inter",
-      "exactness": "project home, from fonts/OFL-Inter.txt; the release used is not recorded",
-      "license": "SIL OFL 1.1",
-      "license_file": "fonts/OFL-Inter.txt"
+    "polyhaven-autumn-field": {
+      "title": "Autumn Field (Pure Sky) HDRI",
+      "author": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/autumn_field_puresky",
+      "exactness": "asset autumn_field_puresky, 2k HDR",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "jetbrains-mono": {
       "title": "JetBrains Mono",
@@ -117,6 +109,14 @@
       "license": "SIL OFL 1.1",
       "license_file": "fonts/OFL-Figtree.txt"
     },
+    "tiptap": {
+      "title": "TipTap 3.35.2 and ProseMirror",
+      "author": "Tiptap GmbH and the ProseMirror contributors",
+      "source_url": "https://www.npmjs.com/package/@tiptap/core/v/3.35.2",
+      "exactness": "exact package versions, each listed in the license file",
+      "license": "MIT",
+      "license_file": "js/vendor/tiptap-LICENSE.md"
+    },
     "rrweb": {
       "title": "rrweb record 2.4.2",
       "author": "rrweb contributors",
@@ -127,15 +127,12 @@
     }
   },
   "assets": {
-    "font-inter": {
-      "title": "Inter, Latin subset, variable weight",
-      "origin": "third-party",
-      "sources": [
-        "inter"
-      ],
-      "made": "Shipped as a Latin-subset variable-weight WOFF2; the build it was taken from is not recorded.",
+    "portal-screens": {
+      "title": "Five 1NEON screens, light and dark",
+      "origin": "first-party",
+      "made": "Screenshots of the made-up MATRIS client in 1NEON on dev (Home, a project, projects by phase, updates, files), so all the data is fictional, scaled to 1040 by 624 and saved as WebP.",
       "consumers": [
-        "shared/neon1.css"
+        "index.html"
       ]
     },
     "font-jetbrains-mono": {
@@ -153,7 +150,7 @@
     "og-card": {
       "title": "Link-preview card",
       "origin": "first-party",
-      "made": "The neon1 mark, name, and the landing's first line on a dark card, drawn for neon1 LLC by scripts/og-card.cjs. og-card-1.png is the earlier card, kept for link previews already shared.",
+      "made": "The neon1 mark, name, and the landing's first line on a dark card, drawn for neon1 LLC by scripts/og-card.cjs. og-card-2.png is the earlier card, kept for link previews already shared.",
       "consumers": [
         "index.html"
       ]
@@ -191,7 +188,7 @@
       "sources": [
         "polyhaven-textures"
       ],
-      "made": "Prepared for the site and converted to WebP by blender/textures.py (the owner's private planning folder). carpet-detail.webp is shipped but no script loads it at present.",
+      "made": "Prepared for the site and converted to WebP by blender/textures.py (the owner's private planning folder).",
       "consumers": [
         "js/white-rabbit-room.js"
       ]
@@ -207,17 +204,6 @@
         "js/white-rabbit-world.js"
       ]
     },
-    "trees-atlas": {
-      "title": "Tree sprite atlas",
-      "origin": "third-party",
-      "sources": [
-        "polyhaven-trees"
-      ],
-      "made": "Rendered in Blender by blender/world.py (the owner's private planning folder) into one atlas; its cells are listed in js/white-rabbit-world.js (CELLS).",
-      "consumers": [
-        "js/white-rabbit-world.js"
-      ]
-    },
     "far-trees": {
       "title": "Far tree line",
       "origin": "unrecorded",
@@ -227,30 +213,51 @@
         "css/site.css"
       ]
     },
-    "flora-atlas": {
-      "title": "Stone bed plant atlas",
+    "leaf-sprigs": {
+      "title": "Leaf sprigs",
       "origin": "third-party",
       "sources": [
-        "rose",
-        "polyhaven-plants"
+        "polyhaven-plants",
+        "polyhaven-trees"
       ],
-      "made": "Plants posed, recolored, and rendered in Blender (the owner's private planning folder) into one atlas. Which of the Poly Haven plants it uses, beyond nettle, gazania, and periwinkle, is not recorded.",
+      "made": "Rendered by blender/leaves.py (the owner's private planning folder) from the same Poly Haven leaf scans as the leaf sprig atlas; the blossoms are drawn by script.",
       "consumers": [
         "js/white-rabbit-world.js"
       ]
     },
-    "yard-garden": {
-      "title": "Back-fence garden picture",
+    "far-shore": {
+      "title": "Far shore of the pond",
+      "origin": "third-party",
+      "sources": [
+        "polyhaven-trees"
+      ],
+      "made": "Rendered by blender/shore.py (the owner's private planning folder) from Poly Haven's scanned trees (tree_small_02, jacaranda_tree), turned to autumn colors.",
+      "consumers": [
+        "js/white-rabbit-world.js"
+      ]
+    },
+    "garden-parts": {
+      "title": "Back-fence garden model",
       "origin": "third-party",
       "sources": [
         "sunflower",
         "tomato",
-        "squash",
-        "polyhaven-plants"
+        "squash"
       ],
-      "made": "Sunflowers weathered and posed in a bed, tomatoes in wire cages, and squash on trellises, stretched, recolored, and rendered in Blender (blender/yard.blend, the owner's private planning folder) with their own shadows, among Poly Haven weeds and grass clumps.",
+      "made": "Sunflowers, tomatoes, and long squash from the Blender yard (blender/yard.blend), simplified and marked for wind by blender/garden.py (the owner's private planning folder), with the trellises, vines, leaves, and grass built there.",
       "consumers": [
-        "js/white-rabbit-world.js"
+        "js/white-rabbit-garden.js"
+      ]
+    },
+    "sky-photo": {
+      "title": "Photographed sky",
+      "origin": "third-party",
+      "sources": [
+        "polyhaven-autumn-field"
+      ],
+      "made": "Cut from Poly Haven's Autumn Field (Pure Sky) HDRI, CC0, by blender/sky_photo.py (the owner's private planning folder).",
+      "consumers": [
+        "js/white-rabbit-sky.js"
       ]
     },
     "sky": {
@@ -296,9 +303,9 @@
       ]
     },
     "brand-icons": {
-      "title": "Square brand icons: favicons, touch icon, and logo",
+      "title": "Brand icons and logos: favicons, touch icon, square logo, and lockups",
       "origin": "first-party",
-      "made": "The neon1 mark from the bar, drawn on the brand's dark ground by scripts/icons.cjs in headless Chromium (make icons). favicon.ico holds 16, 32, and 48 px PNGs.",
+      "made": "The neon1 mark and wordmark from the bar, drawn by brand/neon1-brand.mjs from brand/brand.json in headless Chromium (make icons); the lockups' letters are outlines of the site's own fonts, placed where the bar lays them out. Tab and search icons have no ground: brand green, and matrix green in favicon-tab-dark.png for dark browsers; the favicon-tab files are what index.html links, so a redraw takes new names. The touch icon and logo sit on the brand's dark ground. favicon.ico holds 16, 32, and 48 px PNGs.",
       "consumers": [
         "index.html"
       ]
@@ -322,6 +329,37 @@
         "index.html"
       ]
     },
+    "tiptap-bundle": {
+      "title": "TipTap editor bundle for forms and templates",
+      "origin": "third-party",
+      "sources": [
+        "tiptap"
+      ],
+      "made": "One minified ES module of @tiptap/core, starter-kit, extension-table, extension-list, extensions and the ProseMirror libraries, built by scripts/vendor-editor.sh with esbuild, unchanged otherwise; the license file lists every package bundled.",
+      "consumers": [
+        "js/fill.js"
+      ]
+    },
+    "room-light": {
+      "title": "The room's baked window light: sky and sun maps",
+      "origin": "first-party",
+      "made": "Baked in Blender by blender/room_light.py (the owner's private planning folder) from the room js/white-rabbit-room.js builds, on room.glb's second UVs; scales.json holds each map's range.",
+      "consumers": [
+        "js/white-rabbit-scene.js"
+      ]
+    },
+    "leaf-atlas": {
+      "title": "Leaf sprig atlas",
+      "origin": "third-party",
+      "sources": [
+        "polyhaven-plants",
+        "polyhaven-trees"
+      ],
+      "made": "Sprigs composed by blender/leaf_atlas.py (the owner's private planning folder) from Poly Haven's scanned leaf textures (tree_small_02, jacaranda_tree, shrub_01, shrub_02, island_tree_02); the blossoms are drawn by the script.",
+      "consumers": [
+        "js/white-rabbit-world.js"
+      ]
+    },
     "rrweb-record": {
       "title": "rrweb session recorder",
       "origin": "third-party",
@@ -336,24 +374,28 @@
   },
   "files": {
     "apple-touch-icon.png": {
-      "sha256": "5665dcc7e94f8e8c62a5eb2214f513256521f1c4ae60748a8cabe5301294aa7f",
+      "sha256": "6ab6e0d7c6b69669e2ba97361c09296ddbf521e94ef1caf7833c61eaea13c903",
       "asset": "brand-icons"
     },
     "favicon-48.png": {
-      "sha256": "217aa3e5d2d853472b3dcfb2541c23ba315d7decf65c220124dbdb89427a96ab",
+      "sha256": "b224dd9c7478566905c9a02457223987dba665b2066177b03ada0efe89b92edc",
+      "asset": "brand-icons"
+    },
+    "favicon-tab-dark.png": {
+      "sha256": "16a06ce46bf996ec94f47d9336f7ca190c9343e0709275a05f8114af7701befb",
+      "asset": "brand-icons"
+    },
+    "favicon-tab-light.png": {
+      "sha256": "b224dd9c7478566905c9a02457223987dba665b2066177b03ada0efe89b92edc",
       "asset": "brand-icons"
     },
     "favicon.ico": {
-      "sha256": "0069dd4f037348e80fdaf4ed156061d7951807b17eb532b1d636b200c1a05819",
+      "sha256": "55094dbeb74ced01cb7f6b23d50b2bc4e162b547acf03eccf1385d8b04116479",
       "asset": "brand-icons"
     },
     "fonts/OFL-Figtree.txt": {
       "sha256": "ee23e6c84000126692e112ff067b456470493349f993ceaa8b4d3766dd6fad5d",
       "asset": "font-figtree"
-    },
-    "fonts/OFL-Inter.txt": {
-      "sha256": "8c8fa881d9091ee315d2c80d207bb73afd4e90a66c9782ca445c5642f25db6dc",
-      "asset": "font-inter"
     },
     "fonts/OFL-JetBrainsMono.txt": {
       "sha256": "bb1c26eb6fe1839e3759548777c8a35b9495ce4878a4b833b1b63d43ff313a4b",
@@ -366,10 +408,6 @@
     "fonts/figtree-latin-wght-normal.woff2": {
       "sha256": "4ba7d3d096695818fe0686be4f1e82c6b05134e18a22260336130335027462dd",
       "asset": "font-figtree"
-    },
-    "fonts/inter-latin-wght-normal.woff2": {
-      "sha256": "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af",
-      "asset": "font-inter"
     },
     "fonts/jetbrains-mono-latin-wght-normal.woff2": {
       "sha256": "d8188600846f4100acc72730c0576d8abca97ae837c2dbf188362df2fa785d82",
@@ -393,22 +431,78 @@
     },
     "js/vendor/three-0.187.0.rabbit.min.js": {
       "asset": "three-bundle",
-      "sha256": "077bf2cedf750fcff01ea9651197fd36dc7540e6cdbd1b9de9f0af8d06b0428c"
+      "sha256": "475d0260b372fac33b584e8078fe1cbb39d681eee274340ed6424c878cbeccfe"
     },
     "js/vendor/three-LICENSE.md": {
       "asset": "three-bundle",
       "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
     },
-    "media/neon1-logo-512.png": {
-      "sha256": "ba9cd3a993ba720b5f66ce0356269ff8da026762b05d20299c02fbde80aac3db",
+    "js/vendor/tiptap-3.35.2.min.js": {
+      "sha256": "3e451af47c916d0f60a1d4479435ffde6b87f66c24ff53f6cb34f507dda633a4",
+      "asset": "tiptap-bundle"
+    },
+    "js/vendor/tiptap-LICENSE.md": {
+      "sha256": "a26bffbb2c1f8de7b75e4381abbb34257b54ec3c27d72bb03c2d145d91a6ecae",
+      "asset": "tiptap-bundle"
+    },
+    "media/1neon-files-dark-6.webp": {
+      "sha256": "0a9e07acf53dc3c123603fd5560213675de615699403a48ed129352de606774c",
+      "asset": "portal-screens"
+    },
+    "media/1neon-files-light-6.webp": {
+      "sha256": "8d205df809f8cab3c7aceca2c5f834d320cb64d1a9390920ed15cf84dd1d406b",
+      "asset": "portal-screens"
+    },
+    "media/1neon-home-dark-5.webp": {
+      "sha256": "3710b3eddf63e7897b48bd235eee1208861f30e5d5f345a3fef5575166f50897",
+      "asset": "portal-screens"
+    },
+    "media/1neon-home-light-5.webp": {
+      "sha256": "d5a0ec1664f01f14546e1423666422ef1ca5874d429556086c6590430bcc72c3",
+      "asset": "portal-screens"
+    },
+    "media/1neon-project-dark-5.webp": {
+      "sha256": "bb183e30319163d0466e08f48538e673422f79122cd4db3d4bf1c3f2409decfe",
+      "asset": "portal-screens"
+    },
+    "media/1neon-project-light-5.webp": {
+      "sha256": "85665ba146fbe33f423f3d7dd89765928ced1477fab3d825a952f2bcfd760047",
+      "asset": "portal-screens"
+    },
+    "media/1neon-updates-dark-5.webp": {
+      "sha256": "fff90df8440a8d9281c1b3a8e9f42c40b6e09be1b8c02b6c819dbf82d342f887",
+      "asset": "portal-screens"
+    },
+    "media/1neon-updates-light-5.webp": {
+      "sha256": "3dd876911451781bc09fc9eb80010ab512c1c51360516327cc037b0af86dd7c8",
+      "asset": "portal-screens"
+    },
+    "media/1neon-work-dark-5.webp": {
+      "sha256": "99fc7a8b30d56b0e8f1d05978445c6fa1582bcfc853bb6a3394eba0e053c187f",
+      "asset": "portal-screens"
+    },
+    "media/1neon-work-light-5.webp": {
+      "sha256": "3a50046742c12e340ba778713e01c5697d9a15f785a05f1702a351e2bac07bed",
+      "asset": "portal-screens"
+    },
+    "media/neon1-logo-v6-512.png": {
+      "sha256": "46bf425aca36b69bfbc3323730004f80d5480062bbe6b6644b3443a7d4fbf1e8",
       "asset": "brand-icons"
     },
-    "media/og-card-1.png": {
-      "sha256": "7a06a3a04aecf5533a9fe7ecf72b76fda7f37e5f0b8423230db9a60dfbddd06f",
-      "asset": "og-card"
+    "media/neon1-logo-v6-horizontal.svg": {
+      "sha256": "9a7e63f333e016267c55750dfe9426f1eebe423e3072ef8ae320376e077bd120",
+      "asset": "brand-icons"
+    },
+    "media/neon1-logo-v6-stacked.svg": {
+      "sha256": "06b8209888914c98ee35cd02f2e20ac02d1362b0d457686d66a37e043306da3b",
+      "asset": "brand-icons"
     },
     "media/og-card-2.png": {
       "sha256": "380ac661c77b1413b6cdf6959dbc2b2e660482f3e99ea9c596ca3ef9cf12fb41",
+      "asset": "og-card"
+    },
+    "media/og-card-3.jpg": {
+      "sha256": "caee60e5d1effb3606a3b7ce82de535f6adc9d1de497aba70d2005444d3f2ab7",
       "asset": "og-card"
     },
     "media/pradeep-380.jpg": {
@@ -422,6 +516,10 @@
     "media/white-rabbit-v8.m4a": {
       "sha256": "113e77b1817599d079cd1799c60328acc04c11d23a9f9f7ffe267574b9259b0d",
       "asset": "v8-recording"
+    },
+    "media/white-rabbit/CREDITS-2.txt": {
+      "sha256": "78da7f413ce34f34ff2f659145612d3f7ad9759f59dd3db6de392150a0844245",
+      "asset": "credits"
     },
     "media/white-rabbit/CREDITS.txt": {
       "sha256": "94ccf4382e8b9418098cf7fcf418ddc2e76cdec04066f6f91de936c34d4bbce2",
@@ -439,9 +537,77 @@
       "sha256": "75da2730cba980ea1e64ac9b519a5a2ee7e3fa9fa8de10ba694ec740bbda9244",
       "asset": "sky"
     },
-    "media/white-rabbit/flora-atlas.webp": {
-      "sha256": "bee4ca01312baa4315d73fa29200d7951a57c4e7772fb8bff6965cd10b40bdcf",
-      "asset": "flora-atlas"
+    "media/white-rabbit/garden/garden.glb": {
+      "sha256": "75439f76f20fae12cbaf685049ca9af1a66902ba72af46cb549d2afffcf965e1",
+      "asset": "garden-parts"
+    },
+    "media/white-rabbit/garden/garden.json": {
+      "sha256": "c40c6f574afb60228cccf7a9a0d9c4ab1498cc55a937d05a4e4b165f791e2ce1",
+      "asset": "garden-parts"
+    },
+    "media/white-rabbit/garden/leaf.webp": {
+      "sha256": "b8b7861051db302cdcc8ef90035177a912699023b5bceec7aba46ab6428038c9",
+      "asset": "garden-parts"
+    },
+    "media/white-rabbit/garden/squash.webp": {
+      "sha256": "391803223135c19d1572247fe77509d881f546d0227f63f76d7e8b45e1f3a052",
+      "asset": "garden-parts"
+    },
+    "media/white-rabbit/garden/sunflower.webp": {
+      "sha256": "2a3626aacdb9566736d7d1b2af7ae34640b72515c0ba41ed84aaba0d26645083",
+      "asset": "garden-parts"
+    },
+    "media/white-rabbit/garden/tomato.webp": {
+      "sha256": "c77af049791326febe1fe2ac9d5fcdac27439f98a92d9cbc5ca5d015f9276e91",
+      "asset": "garden-parts"
+    },
+    "media/white-rabbit/leaf-atlas.webp": {
+      "sha256": "6c59892fb4440b6a98870083b806798c9036abd482eab1eccf820edb93d78500",
+      "asset": "leaf-atlas"
+    },
+    "media/white-rabbit/leaf-sprigs-2.webp": {
+      "sha256": "b209bc42c48f93cdbcbd23954d1d9966cd76c28795450e4ed4208b41ad96b17c",
+      "asset": "leaf-sprigs"
+    },
+    "media/white-rabbit/lm-window-8/scales.json": {
+      "sha256": "2881419f88bf7da93660b8b36fad4e73ab5c3b7d7bbb11150343a77f609f3f7a",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window-8/window-sash-sky-open.webp": {
+      "sha256": "c65a3ff2381f7379513397570dacc5fe0aeba08af8a0caaa03eb451048f19743",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window-8/window-sash-sky.webp": {
+      "sha256": "04c4f983791e796cdd3e9598f0da9a2c6babaccda129bac31096d6e78ba111f3",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window-8/window-sash-sun-open.webp": {
+      "sha256": "fd1724e788f63450354630477bb7b62372c5687b7066eb3c9d77ff91d3256297",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window-8/window-sash-sun.webp": {
+      "sha256": "d422035c0ae7e756bd4467948ae90a11d180d821c02a12fde04bd098d5b19b67",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window-8/window-wood-sky-open.webp": {
+      "sha256": "6823bfaf75e63104219fe32b3bd5a2f995cb4982a2b1a4567e8001ae57e46d89",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window-8/window-wood-sky.webp": {
+      "sha256": "91cd99f3af828a7387cd9b38b92c36c6a013ea4f51db6ea22632c14559a136f7",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window-8/window-wood-sun-open.webp": {
+      "sha256": "2983b11c8cfe9b7d04f80e78d51a6fbc3fd9e461c1f679968f05963ebd52c80e",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window-8/window-wood-sun.webp": {
+      "sha256": "55a3744ac406adc3b77c16ccd4b591a27c453fe3e040e6423ffe008e5051e46c",
+      "asset": "room-bake"
+    },
+    "media/white-rabbit/lm-window-8/window.glb": {
+      "sha256": "dfa2b87c3aa48576e8119099901df968c150f2cd380c07df91adc9e31013aa49",
+      "asset": "room-bake"
     },
     "media/white-rabbit/lm/room-0.webp": {
       "sha256": "493617f6bd9675e9a1ce872aae11cc47bd2addf6963788c83358a7274da63ed6",
@@ -449,10 +615,6 @@
     },
     "media/white-rabbit/lm/room-1.webp": {
       "sha256": "ba2cc54992d04c4e5cb2d146d6b7a8d196a4ad2f5222ea9aacad5d23fceb1930",
-      "asset": "room-bake"
-    },
-    "media/white-rabbit/lm/room-10.webp": {
-      "sha256": "e54d9fcc1e127868b3dc4eec83c1d5d8f6e82739dce64280897ef6ccedcebf67",
       "asset": "room-bake"
     },
     "media/white-rabbit/lm/room-11.webp": {
@@ -503,10 +665,6 @@
       "sha256": "66045dc686b8f3e454e8d875d40c7d40a6bd8bd8d407bb3e73e53d6db78d0e17",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm/room-3.webp": {
-      "sha256": "3637d96e8f946ab184e99d0bde37e689bd2d25bc4032810713960821726697ce",
-      "asset": "room-bake"
-    },
     "media/white-rabbit/lm/room-5.webp": {
       "sha256": "7414c385a22621b750e61da98cc440d6daf6c5317c1eb37565a3b8ef83a7a83c",
       "asset": "room-bake"
@@ -523,21 +681,57 @@
       "sha256": "29b63c4400996ef960f97e7b239993cff472b18c91329fec0f90925d762cdfbf",
       "asset": "room-bake"
     },
-    "media/white-rabbit/lm/room-9.webp": {
-      "sha256": "3c94ba17dfc91d108fbfd6577f2b35a27a0e4272254fb77247da77641ada20ba",
+    "media/white-rabbit/lm3/room-0-sky.webp": {
+      "sha256": "62329b36fdaedead774c7d133bfdc0c89fd841f2090c38c5fa0991e6e8974c09",
+      "asset": "room-light"
+    },
+    "media/white-rabbit/lm3/room-0-sun.webp": {
+      "sha256": "8c5ec4664622def79205cee4b569c995b3c3bfc7a5089b970b728f0beb2a3437",
+      "asset": "room-light"
+    },
+    "media/white-rabbit/lm3/room-1-sky.webp": {
+      "sha256": "899800317eed920ddb013a158267b0ab6334eb0c7e7228cd2714b80ee27054db",
+      "asset": "room-light"
+    },
+    "media/white-rabbit/lm3/room-1-sun.webp": {
+      "sha256": "444e787e042e8bd3d8f3161e593db50bf3e695be58e9af0f2ab41182b20e6920",
+      "asset": "room-light"
+    },
+    "media/white-rabbit/lm3/room-2-sky.webp": {
+      "sha256": "6481bcf43f03e676f0974ab8fbcfe54811a79d1dc1f89586feb6c3316f149bf3",
+      "asset": "room-light"
+    },
+    "media/white-rabbit/lm3/room-2-sun.webp": {
+      "sha256": "2962ac4cd1cd863233c1d12fb294e6a98fbddd15362d4412a6752facf7f7310d",
+      "asset": "room-light"
+    },
+    "media/white-rabbit/lm3/room-8-sky.webp": {
+      "sha256": "d98a1366a5d7c4a05f8f9075c6c9f218dfc6c5bf7430e7a2b1a6b30d673b3656",
+      "asset": "room-light"
+    },
+    "media/white-rabbit/lm3/room-8-sun.webp": {
+      "sha256": "9131802bf109add24bc1e9762382767c0ab71c380bf82e5f665797edd0a729ff",
+      "asset": "room-light"
+    },
+    "media/white-rabbit/lm3/scales.json": {
+      "sha256": "2ebcb50aa4db45a1e742a9268e0a25a4684fe2a1b3932add5b712ebd15313489",
+      "asset": "room-light"
+    },
+    "media/white-rabbit/room-3.glb": {
+      "sha256": "0b3673f1e283be0ef6151eeb09dc3b295c6c7ba88753f0dfffe22a5e23a0d5f6",
       "asset": "room-bake"
     },
-    "media/white-rabbit/room.glb": {
-      "sha256": "b0ea342dab9fe10f16d87813e868c7571cc775912d8077e336cec597e01a4039",
-      "asset": "room-bake"
+    "media/white-rabbit/shore.webp": {
+      "sha256": "a063e089d7bbdbb8485755f161b87971ece08e85c35faff046821e51fe4a3f9a",
+      "asset": "far-shore"
+    },
+    "media/white-rabbit/sky-photo.webp": {
+      "sha256": "63b1b9758605f532167aa41dd8a9dd8a469eb31ea7ded5f346fae0dbd032ab86",
+      "asset": "sky-photo"
     },
     "media/white-rabbit/sky.webp": {
       "sha256": "aa2849a80b77c5b15e7363fe589bf4681f73ed4177fe744d9c530cb0b08d3a3f",
       "asset": "sky"
-    },
-    "media/white-rabbit/tex/carpet-detail.webp": {
-      "sha256": "f777e921afd601f0784e923b444704262a0608d2d9acc9112a33a2f2c3e8a8e7",
-      "asset": "room-photo-maps"
     },
     "media/white-rabbit/tex/carpet-normal.webp": {
       "sha256": "6d751759de1f02d50887b23e34d55f7866264e73d318e9b396f834de7201f071",
@@ -579,17 +773,9 @@
       "sha256": "ef099e8e373a8cc5b307ca6440a14990a7a93b6a2918ba6d486b00a9bed44222",
       "asset": "room-photo-maps"
     },
-    "media/white-rabbit/trees-atlas.webp": {
-      "sha256": "871554655a0576f38aa09208aac1b7737ad96056cad41a94e57eb5951c7157f5",
-      "asset": "trees-atlas"
-    },
     "media/white-rabbit/trees-far.webp": {
       "sha256": "c98be14f628c3770046ef4f117f8bf346ad57c3909f026ddd60f45fd227ac990",
       "asset": "far-trees"
-    },
-    "media/white-rabbit/yard-garden.webp": {
-      "sha256": "00f1237aabd88ddbf69521d679a4a5b37ae2a4c5298abcf70a159fb3ed414bd1",
-      "asset": "yard-garden"
     }
   },
   "unresolved": [
@@ -601,10 +787,9 @@
     },
     {
       "refs": [
-        "inter",
         "jetbrains-mono"
       ],
-      "missing": "The exact font releases the WOFF2 subsets were taken from, and how they were subset."
+      "missing": "The exact font release the WOFF2 subset was taken from, and how it was subset."
     },
     {
       "refs": [
@@ -617,8 +802,7 @@
         "camaro",
         "sunflower",
         "tomato",
-        "squash",
-        "rose"
+        "squash"
       ],
       "missing": "The exact Sketchfab model pages and download records; only each creator's profile is recorded."
     },

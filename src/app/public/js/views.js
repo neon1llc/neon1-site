@@ -16,37 +16,56 @@
   "use strict";
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
-  // ---- Cards: previous and next buttons ----
-  // Wired before the Motion check, so they work with reduced motion or without Motion too.
-  // Each press moves one card width plus the gap; reduced motion jumps instead of gliding
+  // ---- Cases: the sideways row on a phone (js/case-fig.js plays each card's figure) ----
+  // Wired before the Motion check, so they work with reduced motion or without Motion too. From 641px the four cards sit in two columns and
+  // nothing scrolls; below it they are one sideways row, which takes a focus stop and a name for it, a line of previous, dots, and next
+  // under it, and Previous or Next moves to the neighboring card's own snap position (so a gap or card width that changes needs no number here)
   const rail = document.getElementById("cases");
+  const sideways = () => !!rail && rail.scrollWidth > rail.clientWidth + 1;
   if (rail) {
-    const step = () => rail.querySelector(".case").getBoundingClientRect().width + 20;
-    document.querySelectorAll("[data-rail]").forEach((b) =>
-      b.addEventListener("click", () => rail.scrollBy({ left: step() * +b.dataset.rail, behavior: reduce.matches ? "auto" : "smooth" })));
+    const cards = [...rail.querySelectorAll(".case")], n = cards.length;
+    const ctl = document.querySelector(".case-ctl"), dots = ctl?.querySelector(".shots-dots");
+    const phone = matchMedia("(max-width: 640px)");
+    const snap = (card) => Math.max(0, Math.min(rail.scrollWidth - rail.clientWidth, card.offsetLeft - (parseFloat(getComputedStyle(rail).scrollPaddingInlineStart) || 0)));
+    // The card at the row's start: the last one once the row can go no further, since it never reaches the start
+    const at = () => {
+      if (rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 1) return n - 1;
+      return cards.reduce((best, c, i) => (Math.abs(snap(c) - rail.scrollLeft) < Math.abs(snap(cards[best]) - rail.scrollLeft) ? i : best), 0);
+    };
+    const go = (i) => rail.scrollTo({ left: snap(cards[i]), behavior: reduce.matches ? "auto" : "smooth" });
+    const place = () => {
+      if (phone.matches) { rail.tabIndex = 0; rail.setAttribute("aria-label", "Client work case studies, scroll sideways"); }
+      else { rail.removeAttribute("tabindex"); rail.removeAttribute("aria-label"); }
+      if (!ctl) return;
+      const i = at(), prev = ctl.querySelector('[data-rail="-1"]'), next = ctl.querySelector('[data-rail="1"]');
+      prev.disabled = i === 0; next.disabled = i === n - 1;
+      [...dots.children].forEach((d, k) => { if (k === i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
+    };
+    if (ctl) {
+      cards.forEach((c, i) => {
+        const d = document.createElement("button");
+        d.type = "button"; d.className = "shots-dot"; d.setAttribute("aria-label", `${c.querySelector("h3").textContent}, ${i + 1} of ${n}`);
+        d.addEventListener("click", () => go(i));
+        dots.append(d);
+      });
+      ctl.querySelectorAll("[data-rail]").forEach((b) => b.addEventListener("click", () => go(Math.max(0, Math.min(n - 1, at() + +b.dataset.rail)))));
+      ctl.hidden = false;
+    }
+    let frame = 0;
+    rail.addEventListener("scroll", () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; place(); }); }, { passive: true });
+    phone.addEventListener("change", place);
+    new ResizeObserver(place).observe(rail);
+    place();
   }
-
-  // ---- Services: on a phone one swipeable row; its buttons step through it, and a link to a service slides it into place ----
-  const svcRail = document.getElementById("svc-rail");
-  const svcStep = () => { const c = svcRail.querySelector(".svc"); return c ? c.getBoundingClientRect().width + 20 : 0; };
-  const svcScrolls = () => svcRail && svcRail.scrollWidth > svcRail.clientWidth + 2;
+  // ---- Services: a link to one service marks its card for a moment (the link handler below brings it into sight) ----
   let svcMark = 0;
-  if (svcRail) {
-    document.querySelectorAll("[data-svc-rail]").forEach((b) =>
-      b.addEventListener("click", () => svcRail.scrollBy({ left: svcStep() * +b.dataset.svcRail, behavior: reduce.matches ? "auto" : "smooth" })));
-  }
-  // Slides the row so the service sits at its start and marks it for a moment (cleared on its own, or at once when the row is swiped)
   function showService(card) {
-    if (!svcRail || !svcScrolls()) return;
-    const pad = parseFloat(getComputedStyle(svcRail).scrollPaddingInlineStart) || 0;
-    svcRail.scrollTo({ left: svcRail.scrollLeft + card.getBoundingClientRect().left - svcRail.getBoundingClientRect().left - pad, behavior: reduce.matches ? "auto" : "smooth" });
-    svcRail.querySelectorAll(".svc.is-target").forEach((c) => c.classList.remove("is-target"));
+    document.querySelectorAll(".svc.is-target").forEach((c) => c.classList.remove("is-target"));
     card.classList.add("is-target");
     clearTimeout(svcMark);
     svcMark = setTimeout(() => card.classList.remove("is-target"), 2600);
   }
   window.n1ShowService = showService;
-  if (svcRail) svcRail.addEventListener("touchstart", () => svcRail.querySelectorAll(".svc.is-target").forEach((c) => c.classList.remove("is-target")), { passive: true });
 
   // ---- Folds open in place ----
   // Views start at their top (css/site.css), so a fold grows downward and nothing above it moves. The page stays where the
@@ -67,16 +86,28 @@
     return el && el.matches(".case") ? el : null;
   };
 
-  // Sideways to the card, to the same place a snap would put it, then mark and focus it
-  function slide(card, focus = true) {
-    const pad = parseFloat(getComputedStyle(rail).scrollPaddingInlineStart) || 0;
-    const left = rail.scrollLeft + card.getBoundingClientRect().left - rail.getBoundingClientRect().left - pad;
-    rail.scrollTo({ left, behavior: native() });
-    rail.querySelectorAll(".case.is-target").forEach((c) => c.classList.remove("is-target"));
+  // Marks the card and moves focus to its open button
+  function mark(card, focus) {
+    document.querySelectorAll(".case.is-target").forEach((c) => c.classList.remove("is-target"));
     card.classList.add("is-target");
     if (focus) card.querySelector("[data-case]").focus({ preventScroll: true });
   }
-  const reveal = (card) => { toView(card.closest(".view")); slide(card); };
+  // On a phone the row slides sideways to the card, to the same place a snap would put it
+  function slide(card, focus = true) {
+    if (sideways()) {
+      const pad = parseFloat(getComputedStyle(rail).scrollPaddingInlineStart) || 0;
+      const left = rail.scrollLeft + card.getBoundingClientRect().left - rail.getBoundingClientRect().left - pad;
+      rail.scrollTo({ left, behavior: native() });
+    }
+    mark(card, focus);
+  }
+  // Wider, all four cards are on the page, so the card only needs to come into sight below the bar (64px, and some air)
+  const reveal = (card) => {
+    if (sideways()) { toView(card.closest(".view")); slide(card); return; }
+    const top = card.getBoundingClientRect().top;
+    if (top < 80 || card.getBoundingClientRect().bottom > innerHeight) toY(Math.max(0, scrollY + top - 80));
+    mark(card, true);
+  };
   // True while the page's own steered move is running (set by the steering below); a native smooth scroll is told by its position
   let steering = () => false;
   // Calls back once the page and the card row have stopped moving: still for 120ms, and no steered move running
@@ -125,7 +156,9 @@
   const { animate, stagger } = M;
 
   // Gesture feel and easing curves
-  const HEADER = 64;
+  const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
+  let HEADER = barH();
+  addEventListener("resize", () => { HEADER = barH(); });
   const IDLE = 160;        // ms of quiet before the page may settle on a view edge
   const settleEase = [0.22, 1, 0.36, 1];
   const enterEase = [0.19, 1, 0.22, 1];
@@ -418,11 +451,17 @@
     if (sameAddress && window.n1AutoAddress !== location.hash && Math.abs(scrollY - range(i)[0]) <= 2) history.replaceState(history.state, "", url);
     else { keepSpot(); history.pushState(null, "", url); }
     forgetSaved(); // the entry just made has no record yet: save where it ends up, even if that is where the last save was
-    goTo(i, { link: true });
-    // A link to one service slides the phone's row to it
-    if (el.classList.contains("svc")) showService(el);
-    // Keyboard focus follows the view, so the next Tab continues inside it (AS-02); the logo keeps its own
-    if (!a.dataset.view) window.n1focus?.(id);
+    // A link to one service marks its card. A card too far down a phone's single column to show from the section's top is centered instead
+    let spot;
+    if (el.classList.contains("svc")) {
+      showService(el);
+      const r = el.getBoundingClientRect(), top = r.top + scrollY;
+      if (top + r.height > range(i)[0] + innerHeight) spot = top - (innerHeight - r.height) / 2;
+    }
+    goTo(i, spot === undefined ? { link: true } : { link: true, y: spot });
+    // Keyboard focus follows the view, so the next Tab continues inside it (AS-02), from a contact link in a service
+    // panel too (RC-C1); the logo keeps its own
+    if (a.dataset.view !== "top") window.n1focus?.(id);
   });
 
   // ---- Keyboard focus: Tab and Shift+Tab ----
@@ -472,6 +511,8 @@
     }
   }
   addEventListener("scroll", () => {
+    // A scroll the landing did not start (a tap on the browser's top bar, a script), after the first moments, is the visitor's: the landing stands down
+    if (!putting && performance.now() - shownAt0 > 1500) touched = true;
     if (!settling && !pullDir && !landing()) showVisible();
     // Opened at a #section: the browser's own jump to it, which can come late, is put back on the view's top
     if (landing()) { land(); return; }
@@ -493,6 +534,10 @@
   addEventListener("resize", () => {
     if (settling) return;
     if (free) { target = y = scrollY; return; }
+    // The browser may have moved the page since the last scroll event was handled (a tap on the status bar scrolls to the top while the toolbar
+    // changes the window's height, so this resize can come first): the page is where it is drawn, not where the steering last put it, or
+    // it would be put back in the view it was leaving
+    if (!pullDir && Math.abs(scrollY - y) > 2) y = target = scrollY;
     const [top, bottom] = range(indexAt(target));
     target = y = Math.max(top, Math.min(bottom, target));
     rest();
@@ -572,10 +617,11 @@
 
   // Fonts can change heights after the first paint, so land again until the visitor scrolls
   // The first few seconds of a visit opened at a #section or restored, until the visitor scrolls, clicks, or types
-  let touched = false;
+  const shownAt0 = performance.now();
+  let touched = false, putting = 0;
   for (const ev of ["pointerdown", "keydown", "touchstart", "wheel", "popstate", "hashchange"]) addEventListener(ev, () => { touched = true; }, { capture: true, once: true });
   const landing = () => wantsLanding && !lastInput && !touched && !settling && performance.now() < 4000 && Math.abs(scrollY - aim()) > 2;
-  const land = () => { if (wantsLanding && !lastInput && !touched && !settling) { scrollTo(0, aim()); sync(); } };
+  const land = () => { if (wantsLanding && !lastInput && !touched && !settling) { putting++; scrollTo(0, aim()); sync(); setTimeout(() => { putting--; }, 120); } };
   land();
   // The layout can still move in the first moments (fonts, images, entrances) while the page's total size stays the same, which the
   // observer below never hears; so the landing is repeated every frame for the first two seconds, until the visitor touches the page
@@ -588,6 +634,9 @@
   // put back on that view's remembered spot
   let hands = true, shownAt = performance.now();
   for (const ev of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(ev, () => { hands = false; }, { capture: true, passive: true });
+  // A scroll this did not start (a tap on the browser's top bar, a script, a key) is the visitor's or the browser's to make: after the page has settled for a moment, it stands down for good.
+  // Its own puts are marked, and the browser's first moves after the page is shown (a reset or restore) are the ones it is here to undo
+  addEventListener("scroll", () => { if (hands && !putting && performance.now() - shownAt > 1500) hands = false; }, { passive: true });
   const expected = () => {
     const m = spotNow(), i = m ? (m.v ? views.findIndex((v) => v.id === m.v) : m.i) : -1;
     if (m && i >= 0 && (i > 0 || m.dy > 2)) return { i, y: Math.min(range(i)[0] + m.dy, maxY()) };
@@ -599,7 +648,7 @@
     if (!hands || off || settling || pullDir || fingers || performance.now() - shownAt > 4000) return;
     if (document.body.classList.contains("case-open") || document.body.classList.contains("n1chat-open")) return;
     const e = expected();
-    if (e && indexAt(scrollY) !== e.i) { scrollTo(0, e.y); sync(); }
+    if (e && indexAt(scrollY) !== e.i) { putting++; scrollTo(0, e.y); sync(); setTimeout(() => { putting--; }, 120); }
   };
   addEventListener("pageshow", (ev) => {
     if (ev.persisted && window.n1Entry) here = n1Entry.id(); // shown again from the browser's cache: the same as coming back
@@ -652,11 +701,19 @@
     follow();
     if (caseCard(location.hash)) return; // the card's own entry: the rail shows it
     const m = spotNow(), i = m ? (m.v ? views.findIndex((v) => v.id === m.v) : m.i) : -1;
-    if (i < 0) return;
+    if (i < 0) { toHash(); return; }
     // Already there (a browser that restored it, or a stray popstate): a settle of no distance would never finish
     const to = Math.min(range(i)[0] + m.dy, maxY());
     if (Math.abs(scrollY - to) > 2) goTo(i, { y: to });
   });
+  // An entry left before its spot was stored (Back pressed while the link's own scroll was still playing) has no memory, and the page
+  // keeps scrolling by hand, so Forward to it stayed at the top in WebKit: the address names the section, so the view's top is the spot
+  const toHash = () => {
+    const el = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)).split("?")[0]);
+    const j = views.indexOf(el && el.closest ? el.closest(".view") : null);
+    if (j > 0 && indexAt(scrollY) !== j) goTo(j, { link: true });
+  };
+  addEventListener("hashchange", () => { if (!spotNow()) toHash(); });
   // A section link clears the entry's memory (below), so the next rest saves again even at an unchanged spot
   forgetSaved = () => { lastSaved = ""; lastSavedY = NaN; clearTimeout(rememberTimer); rememberTimer = setTimeout(remember, 700); };
 

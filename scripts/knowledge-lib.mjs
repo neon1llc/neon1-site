@@ -6,6 +6,7 @@
 
 import { readFileSync } from "node:fs"
 import { join, posix } from "node:path"
+import { formFields } from "./forms-lib.mjs"
 
 
 export const SITE = "https://neon1.tech"
@@ -15,6 +16,15 @@ export const CORPUS_BLOB = "https://github.com/neon1llc/neon1-corpus/blob/main/"
 // Escapes text for HTML written by hand
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#x27;" }
 export const esc = (text) => String(text ?? "").replace(/[&<>"']/g, (c) => ESC[c])
+
+// Text of an HTML fragment: tags go (repeated until none are left, so a split tag can't survive), each becomes gap,
+// and entities decode with &amp; last so "&amp;lt;" stays "&lt;". Whitespace is left for the caller
+const ENTITY = { "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#x27;": "'", "&#39;": "'", "&nbsp;": " " }
+export function htmlText(html, gap = "") {
+  let text = String(html ?? ""), last
+  do { last = text; text = text.replace(/<[^>]+>/g, gap) } while (text !== last)
+  return text.replace(/&(lt|gt|quot|#x27|#39|nbsp);/g, (e) => ENTITY[e]).replace(/&amp;/g, "&")
+}
 
 // Words a section's ids may start with, so "policy-privacy" on the policies shelf becomes /knowledge/policies/privacy/
 const PREFIXES = {
@@ -81,7 +91,8 @@ export const TYPE_LABELS = {
 
 // ---- Body repair, done once here so the page and the PDF agree ----
 
-const plain = (s) => String(s).replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim().toLowerCase()
+// Text of some HTML, spaces collapsed and lowercased, for comparing headings
+const plain = (s) => htmlText(s).replace(/\s+/g, " ").trim().toLowerCase()
 
 // The page's own heading is the generated title, so a body <h1> that repeats it is dropped (even when a callout comes
 // first), and any other body <h1> becomes an <h2>. The document then has exactly one H1.
@@ -105,11 +116,21 @@ export function classifyLinks(html) {
     .replace(/<a href="((?:mailto|tel):[^"]+)">/g, (whole, href) => `<a class="ext" href="${href}">`)
 }
 
+// Mark links that leave neon1.tech while keeping their absolute addresses for printed copies
+export function classifyPdfLinks(html) {
+  return html.replace(/<a\b([^>]*\bhref="([^"]+)"[^>]*)>/g, (whole, attrs, href) => {
+    if (!/^(?:https?:|mailto:|tel:)/i.test(href) || SAME_ORIGIN.test(href)) return whole
+    const classes = attrs.match(/\bclass="([^"]*)"/)
+    if (classes) return whole.replace(classes[0], `class="${classes[1].split(/\s+/).includes("ext") ? classes[1] : `${classes[1]} ext`}"`)
+    return `<a class="ext"${attrs}>`
+  })
+}
+
 // An outbound link's arrow is drawn after its last word, and that word and the arrow never part at a line
 // break: the last word goes in a nowrap span that carries the arrow (css/frame.css a.ext .ext-end). The rest
 // of a long link still wraps normally. Already-bound links are left as they are
 export function bindExtArrows(html) {
-  return html.replace(/(<a class="ext"[^>]*>)([\s\S]*?)(<\/a>)/g, (whole, open, inner, close) => {
+  return html.replace(/(<a\b(?=[^>]*\bclass="[^"]*\bext\b[^"]*")[^>]*>)([\s\S]*?)(<\/a>)/g, (whole, open, inner, close) => {
     if (inner.includes('class="ext-end"')) return whole
     // The last run of text outside any tag, split at its last space; a link ending in markup binds whole
     const m = /^([\s\S]*\s)?([^\s<>]+)$/.exec(inner)
@@ -128,8 +149,32 @@ export function staticChecks(html) {
   return html.replace(/<input type="checkbox"( checked)?>/g, (whole, on) => `<input type="checkbox"${on ?? ""} disabled>`)
 }
 
+// A document's body as the page shows it: one H1, form fields, site links, classified links, kept arrows, and labeled cells
 export function pageBody(doc, corpus) {
-  return bindExtArrows(staticChecks(classifyLinks(relink(singleH1(doc.html, doc.title), doc, corpus))))
+  return labelCells(bindExtArrows(staticChecks(classifyLinks(relink(formFields(singleH1(doc.html, doc.title)), doc, corpus)))))
+}
+
+// A table of three or more columns stacks each row on a phone (css/knowledge.css): the first cell is the row's title and every other
+// cell carries its column's name, written here since a stylesheet cannot read it. Comparison tables draw their own phone layout.
+// A table whose cells are all short fits a phone as it is, and is easier to compare that way
+const SHORT_CELL = 26
+// A column that only describes the row (best for, what it covers) is marked data-plain: under the title its value says so by itself
+const PLAIN = /^(best for|who|kind|work|document|what i did|what it(['\u2019]s for| covers| keeps| means| did| holds| does\b.*))$/i
+export function labelCells(html) {
+  return html.replace(/<table(?![^>]*\bcompare\b)[^>]*>[\s\S]*?<\/table>/g, (table) => {
+    const head = /<thead[^>]*>([\s\S]*?)<\/thead>/.exec(table)
+    if (!head) return table
+    const heads = [...head[1].matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)]
+      .map((m) => htmlText(m[1]).replace(/\s+/g, " ").trim())
+    if (heads.length < 3) return table
+    const cells = [...table.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((m) => htmlText(m[1]).trim())
+    if (heads.length === 3 && cells.every((c) => c.length <= SHORT_CELL)) return table.replace(/^<table/, '<table class="fits"')
+    return table.replace(/<tr\b[^>]*>[\s\S]*?<\/tr>/g, (row) => {
+      if (/<th\b/.test(row)) return row
+      let i = -1
+      return row.replace(/<td\b([^>]*)>/g, (whole, attrs) => (++i > 0 && heads[i] ? `<td${attrs} data-label="${esc(heads[i])}"${PLAIN.test(heads[i]) ? " data-plain" : ""}>` : whole))
+    })
+  })
 }
 
 // Counts and the PDF claim, read from the documents so no sentence can say more than the manifest does
@@ -141,14 +186,38 @@ export function catalogFacts(docs) {
 }
 
 
+// A case's figure: the result drawn, before then after. The landing's card and the head of the case's Knowledge Center page
+// both draw it from here, and css/frame.css styles it. Each row is "value | part | part". When both rows have one numeric part,
+// the parts are amounts and each bar is its share of the larger one, so the picture is to scale; otherwise the parts are words,
+// drawn as equal blocks across the track. The bar's width is an attribute, since the page's policy allows no inline style.
+// figure_link rings the after blocks as one whole and leads a dashed line to a word. Several blocks that became one are marked data-merge.
+// A case without it (an older corpus release) has no figure
+const NUM = /^\d+(\.\d+)?$/
+export function caseFigure(d) {
+  if (!Array.isArray(d.figure) || d.figure.length !== 2 || !d.figure_label) return null
+  const rows = d.figure.map((r) => r.split(" | ").map((x) => x.trim()))
+  const amounts = rows.every((r) => r.length === 2 && NUM.test(r[1]))
+  const top = amounts ? Math.max(...rows.map((r) => Number(r[1]))) : 0
+  // A row's track: a bar sized against the larger amount, or the row's words as blocks
+  const track = ([, ...parts]) => amounts
+    ? `<svg class="fig-bar" width="${Math.round((Number(parts[0]) / top) * 10000) / 100}%" height="10" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>`
+    : parts.map((w) => `<span class="fig-block"><span>${esc(w)}</span></span>`).join("")
+  const merges = !amounts && rows[0].length > 2 && rows[1].length === 2
+  // A ring drawn around the merged result, and one before or after row
+  const ringed = (html) => `<span class="fig-ring"><svg aria-hidden="true" focusable="false"><rect width="100%" height="100%" rx="14" pathLength="1"/></svg>${html}</span><span class="fig-link">${esc(d.figure_link)}</span>`
+  const row = (r, kind) => `<div class="fig-row is-${kind}"><span class="fig-v">${esc(r[0])}</span><span class="fig-track${amounts ? "" : " is-words"}">${kind === "after" && d.figure_link && !amounts ? ringed(track(r)) : track(r)}</span></div>`
+  return `<div class="case-fig"${merges ? " data-merge" : ""}><p class="fig-label">${esc(d.figure_label)}</p>${row(rows[0], "before")}${row(rows[1], "after")}</div>`
+}
+
+
 // ---- Search index ----
 
 // A section's HTML as plain text for searching and snippets
 export function htmlToText(html) {
-  return String(html)
-    .replace(/<\/(p|li|h[1-6]|tr|aside|div|blockquote)>/g, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&nbsp;/g, " ")
+  // Buttons, forms, and fill-in blanks are controls, not content: a snippet should never read "Print Download ____"
+  const plain = String(html).replace(/<(button|form|script|style|svg)\b[\s\S]*?<\/\1>/gi, " ")
+  return htmlText(plain.replace(/<\/(p|li|h[1-6]|tr|aside|div|blockquote)>/g, " "), " ")
+    .replace(/_{2,}/g, " ")
     .replace(/[*_`]/g, "")
     .replace(/\s+/g, " ")
     .trim()
@@ -157,8 +226,6 @@ export function htmlToText(html) {
 // One small JSON file the browser fetches on first use: for each document its title, summary, shelf, and sections
 // as plain text with the anchor each heading has on the page. Matching, weights, and synonyms live in the
 // browser module, so the file holds only text.
-const CITATION_LISTS = new Set(["company-sources"])
-
 export function searchIndex(corpus) {
   return {
     v: 1,
@@ -169,20 +236,27 @@ export function searchIndex(corpus) {
       sh: corpus.manifest.shelves[d.section].label,
       ty: TYPE_LABELS[d.type] ?? d.type,
       // [anchor id, heading, text]; the lead has no heading. Citations say where a method comes from, not what a
-      // document is about, so a Sources section and the reading list's entries stay out of search; the reading
-      // list is still found by its title, summary, and lead
+      // document is about, so a Sources section stays out of search
       k: d.sections
-        .filter((x) => x.heading !== "Sources" && !(CITATION_LISTS.has(d.id) && x.heading))
-        .map((x) => [x.heading ? x.key : "", x.heading || "", htmlToText(x.html)]).filter((x) => x[2] || x[1]),
+        .filter((x) => x.heading !== "Sources")
+        .flatMap((x) => [...subsections(x)]).filter((x) => x[2] || x[1]),
     })),
   }
+}
+
+// A section as search entries: its own text, then each H3 (a question in an FAQ) as an entry with the H3's own anchor,
+// so a result links to the answer and not to the top of a long section
+function* subsections(x) {
+  const parts = x.html.split(/<h3 id="([^"]+)"[^>]*>(.*?)<\/h3>/s)
+  yield [x.heading ? x.key : "", x.heading || "", htmlToText(parts[0])]
+  for (let i = 1; i < parts.length; i += 3) yield [parts[i], htmlToText(parts[i + 1]), htmlToText(parts[i + 2])]
 }
 
 
 // Four ways in for someone who doesn't know the library's shelves yet, with documents chosen by id
 export const TASK_PATHS = [
   { key: "considering", title: "Considering a project", blurb: "Before a first call or a purchase.",
-    ids: ["guides-first-call", "guides-before-you-buy", "case-security-for-non-security-people"] },
+    ids: ["company-contact", "guides-before-you-buy", "case-security-for-non-security-people"] },
   { key: "recurring", title: "Fixing a recurring problem", blurb: "The same thing keeps going wrong.",
     ids: ["guides-backups-you-can-trust", "guides-use-case-workflows"] },
   { key: "using", title: "Using 1NEON", blurb: "Portal answers, and what it is.",
@@ -201,3 +275,35 @@ export const keepFields = (html) => html.replace(new RegExp(`(<strong>[^<]*</str
 // Other document types keep only the CC BY-ND credit line
 export const FILL_NOTE = "You may fill in, adapt, and share completed copies of this template for your own work, with or without credit. Please don't republish the blank template as your own."
 export const fillNote = (doc) => (["template", "form", "example"].includes(doc.type) ? FILL_NOTE : "")
+
+
+// A section of one document that still prints as a PDF of its own. The blank services agreement lives inside the
+// Service agreement page (corpus redesign/kc), but a client who signs on paper still needs it as its own document
+// with a page-by-page Initials footer, so it is printed from that section as it was before it moved: its subheadings
+// back at the top level, under its own title, edition, and address. The edition and date are the blank form's own.
+export const PDF_SECTIONS = [{
+  from: "policy-service-agreement", start: "the-blank-agreement-template", end: "partner-responsibilities",
+  id: "templates-services-agreement", slug: "services-agreement", section: "templates", type: "template",
+  title: "Services agreement",
+  summary: "The short agreement a client and neon1 sign once, before any paid work: how work is agreed, paid for, accepted, owned, and ended.",
+  edition: "2.2", created: "2025-09-16", updated: "2026-11-27", label: "Download the blank agreement (PDF)",
+}]
+
+// The documents PDF_SECTIONS describe, each shaped like a corpus document so the printer treats it like one
+export function pdfSections(corpus) {
+  return PDF_SECTIONS.flatMap((s) => {
+    const parent = corpus.byId.get(s.from)
+    if (!parent) return []
+    const at = parent.html.indexOf(`<h2 id="${s.start}">`)
+    const to = parent.html.indexOf(`<h2 id="${s.end}">`)
+    if (at < 0) return []
+    if (to < at) throw new Error(`knowledge: ${s.from} has no section ${s.start} before ${s.end}`)
+    const html = parent.html.slice(at, to).replace(/^<h2 id="[^"]*">[\s\S]*?<\/h2>\s*/, "").replace(/<(\/?)h3\b/g, "<$1h2")
+    const dir = `${BASE}${s.section}/${s.slug}/`
+    return [{
+      ...parent, id: s.id, section: s.section, type: s.type, title: s.title, summary: s.summary, shortHtml: [], sections: [],
+      html, slug: s.slug, url: dir, pdf: `${dir}neon1-${s.slug}.pdf`, pdfOnly: true, from: parent,
+      data: { ...parent.data, edition: s.edition, created: s.created, updated: s.updated, pdf: true, featured: false },
+    }]
+  })
+}

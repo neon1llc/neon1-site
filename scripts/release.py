@@ -7,7 +7,7 @@
 # then runs the check, so a release is one commit with no identifier left to fix on a second push (make bump VERSION=X.Y.Z).
 #
 # The release is named in several hand-edited places: the version meta on every page (make verify
-# and the white rabbit's media loader read it), the footer's link text, and the CHANGELOG's top entry.
+# and the white rabbit's media loader read it), the neon1-site row under built, and the CHANGELOG's top entry.
 # A literal ?v=X.Y.Z written into a page, stylesheet, or script must name it too; the scene's loader
 # reads the meta at run time instead, so it has no copy to drift.
 
@@ -25,6 +25,7 @@ SOURCES = ("*.html", "css/*.css", "js/*.js", "shared/*.js", "shared/*.css")
 
 
 def bump(root, changelog, version):
+    """Write version into every place that names the release, once the changelog's top entry is that version."""
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         sys.exit(f"release: {version!r} isn't X.Y.Z")
     top = TOP_ENTRY.search(changelog.read_text())
@@ -32,6 +33,7 @@ def bump(root, changelog, version):
         sys.exit(f"release: write the '## v{version}' entry at the top of {changelog.name} first")
 
     def swap(path, pattern, flags=0):
+        """Rewrite the version inside each match of pattern in one file."""
         text = path.read_text()
         # Replace the version inside each match only, so no other number on the page is touched
         out = pattern.sub(lambda m: m.group(0).replace(m.group(1), version), text)
@@ -51,6 +53,7 @@ def bump(root, changelog, version):
 
 
 def main():
+    """Check that every place naming the release agrees, after an optional --bump."""
     if len(sys.argv) == 5 and sys.argv[1] == "--bump":
         bump(pathlib.Path(sys.argv[3]), pathlib.Path(sys.argv[4]), sys.argv[2])
         sys.argv = [sys.argv[0], sys.argv[3], sys.argv[4]]
@@ -65,15 +68,16 @@ def main():
         if len(metas) != 1:
             sys.exit(f"release: {page.name} has {len(metas)} version metas, expected 1")
         found.append((f"{page.name} meta", metas[0]))
+    # The footer no longer names the release (2026-12-04: the version lives on the neon1-site row and what's new);
+    # a footer link that comes back must still agree
     footer = FOOTER.search((root / "index.html").read_text())
-    if not footer:
-        sys.exit("release: index.html's footer block has no vX.Y.Z link")
-    found.append(("index.html footer", footer.group(1)))
+    if footer:
+        found.append(("index.html footer", footer.group(1)))
     found.append(("version.json", json.loads((root / "version.json").read_text())["version"]))
-    # The code-and-resources row for this repository names the release being built, like the footer
+    # The built section's row for this repository names the release being built, like the footer
     row = SITE_ROW.search((root / "index.html").read_text())
     if not row:
-        sys.exit("release: index.html has no neon1-site row in code and resources")
+        sys.exit("release: index.html has no neon1-site row under built")
     found.append(("index.html neon1-site row", row.group(1)))
     top = TOP_ENTRY.search(changelog.read_text())
     if not top:

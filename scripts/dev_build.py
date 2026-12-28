@@ -3,6 +3,7 @@
 # scripts/dev_build.py - Helpers for the dev.neon1.tech targets in the Makefile.
 # Usage: python3 scripts/dev_build.py name BRANCH                       (a branch's preview name)
 #        python3 scripts/dev_build.py prepare SITE_DIR DEV_DIR CORPUS_TAG (fresh copy to build into)
+#        python3 scripts/dev_build.py icons DEV_DIR                    (dev's own mark at every icon address)
 #        python3 scripts/dev_build.py link [site|admin]                 (copy a private sign-in link)
 #        python3 scripts/dev_build.py relink                            (replace dev's link, if it leaked)
 #        python3 scripts/dev_build.py signout STORE                     (sign every device out)
@@ -20,19 +21,20 @@ import sys
 # Every dev build lives under here; prepare refuses to clear anything else
 DEV_ROOT = ".dev-build"
 CORPUS_REPO = "https://github.com/neon1llc/neon1-corpus"
-# The two sign-in keys (neon1-aws-infrastructure site-dev/sign-in.tf reads them at the edge)
-LINK_PARAM = "/neon1-site/dev/link_key"
+# The two sign-in keys (neon1-aws-core site-dev/sign-in.tf reads them at the edge)
+LINK_PARAM = "/neon1-site/dev/signin_key"
 # Each private host's link key and sign-in address; admin-dev's key is checked by neon1-admin's gate
 LINKS = {
     "site": (LINK_PARAM, "https://dev.neon1.tech/__signin?k="),
     "admin": ("/neon1-admin/dev/signin_key", "https://admin-dev.neon1.tech/__signin?k="),
 }
 SESSION_PARAM = "/neon1-site/dev/session_key"
+# Who hears when the link or the sessions are reset
+OWNER = "pradeep@neon1.tech"
 # The 1NEON dev pool, its dev-access group, and the gate's own client there
 DEV_POOL = "1neon-dev"
 DEV_GROUP = "dev-access"
 DEV_CLIENT = "neon1-dev-gate"
-AUTH_HOST = "https://auth-dev.neon1.tech"
 
 
 def name(branch):
@@ -69,7 +71,8 @@ def prepare(site_dir, dev_dir, corpus_tag):
 
 
 def measurement(dev_dir):
-    """Switch visitor monitoring on in a build: its pages name the collector at /amplify/v1. The production deploy when the VISIT_COUNTING variable is on."""
+    """Switch the privacy banner on in a build: its pages name the collector at /amplify/v1. Every dev build, and the
+    production deploy when the VISIT_COUNTING variable is on."""
     tag = '<meta name="neon1-amplify" content="/amplify/v1" />'
     for root, _, files in os.walk(dev_dir):
         for file in files:
@@ -96,7 +99,54 @@ def show_drafts(export):
     print("dev-build: corpus drafts included")
 
 
+# Dev's mark (src/dev-icons/, from the brand set's neon1-dev-icon/favicon) and every address it is served at.
+# A browser keeps an icon by its address, so pages link the favicon-dev names; the site's own names carry the
+# same mark for a browser or bookmark that asks for them unprompted. Each name starts with "favicon" because
+# those are the only icon addresses dev's gate serves without a sign-in, which is how a bookmark fetches one
+DEV_ICONS = {
+    "tab-48-light.png": ("favicon-dev-light.png", "favicon-tab-light.png", "favicon-48.png"),
+    "tab-48-dark.png": ("favicon-dev-dark.png", "favicon-tab-dark.png"),
+    "favicon.svg": ("favicon-dev.svg", "favicon.svg", "favicon-awake.svg", "favicon-matrix.svg"),
+    "touch.png": ("favicon-dev-touch.png", "apple-touch-icon.png"),
+    "icon-192.png": ("favicon-192.png",),
+    "tab.ico": ("favicon.ico",),
+}
+DEV_LINKS = {
+    'href="/favicon-tab-light.png"': 'href="/favicon-dev-light.png"',
+    'href="/favicon-tab-dark.png"': 'href="/favicon-dev-dark.png"',
+    'href="/favicon.svg"': 'href="/favicon-dev.svg"',
+    'href="/apple-touch-icon.png"': 'href="/favicon-dev-touch.png"',
+}
+
+
+def icons(dev_dir):
+    """Put dev's mark at every icon address in the build and point each page at it."""
+    source = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "src", "dev-icons")
+    for art, names in DEV_ICONS.items():
+        for n in names:
+            shutil.copyfile(os.path.join(source, art), os.path.join(dev_dir, n))
+    pages = 0
+    for folder, _, files in os.walk(dev_dir):
+        for f in files:
+            if not f.endswith(".html"):
+                continue
+            path = os.path.join(folder, f)
+            with open(path, encoding="utf-8") as fh:
+                was = fh.read()
+            now = was
+            for old, new in DEV_LINKS.items():
+                now = now.replace(old, new)
+            if now != was:
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(now)
+            pages += 'href="/favicon-dev-' in now
+    if not pages:
+        sys.exit("dev-build: no page links an icon; the head's icon links changed")
+    print(f"dev-build: dev's mark on {pages} pages")
+
+
 def aws(*args):
+    """Run an AWS CLI command and return its JSON output, or None when it prints nothing."""
     out = subprocess.run(["aws", *args, "--output", "json"], check=True, text=True, stdout=subprocess.PIPE)
     return json.loads(out.stdout) if out.stdout.strip() else None
 
@@ -110,6 +160,29 @@ def put_secret(name, value):
         f.flush()
         aws("ssm", "put-parameter", "--name", name, "--type", "SecureString", "--overwrite",
             "--value", f"file://{f.name}")
+
+
+def tell(subject, line):
+    """Email Pradeep when the dev link or sessions are reset, so it never comes as a surprise. No key goes in it.
+    A failed send only warns: the change itself has already happened."""
+    import tempfile
+    url = "https://dev.neon1.tech/"
+    notice = {"severity": "info", "title": subject, "text": line, "url": url, "source": "dev-gate",
+              "dedupeKey": f"dev-gate-{secrets.token_hex(4)}",
+              "email": {"subject": subject, "text": line, "html": f"<p>{line}</p>", "to": [OWNER]}}
+    with tempfile.TemporaryDirectory() as d:
+        sent, out = os.path.join(d, "notice.json"), os.path.join(d, "out.json")
+        with open(sent, "w") as f:
+            json.dump(notice, f)
+        done = subprocess.run(["aws", "--profile", "neon1", "--region", "us-east-1", "lambda", "invoke",
+                               "--function-name", "neon1-notify-prod", "--payload", f"fileb://{sent}", out],
+                              capture_output=True, text=True)
+        result = {}
+        if done.returncode == 0:
+            with open(out) as f:
+                result = json.load(f) or {}
+    if (result.get("delivered") or {}).get("email") in (None, "error"):
+        print(f"dev: could not email {OWNER}; tell him: {subject}. {line}")
 
 
 def link(site):
@@ -127,6 +200,7 @@ def relink():
     put_secret(LINK_PARAM, secrets.token_urlsafe(32))
     link("site")
     print("The old link no longer works. Signed-in devices stay in.")
+    tell("Your dev sign-in link was replaced", "The saved dev.neon1.tech sign-in link no longer works. Run make dev-link for the new one and save it over the old.")
 
 
 def signout(store):
@@ -138,6 +212,7 @@ def signout(store):
     etag = aws("cloudfront-keyvaluestore", "describe-key-value-store", "--kvs-arn", arn)["ETag"]
     aws("cloudfront-keyvaluestore", "put-key", "--kvs-arn", arn, "--if-match", etag, "--key", "session", "--value", key)
     print("Every device is signed out of dev.neon1.tech; sign in again with the private link (make dev-link)")
+    tell("Every device was signed out of dev", "Sign in again with your saved dev.neon1.tech link. The link itself did not change.")
 
 
 def pool():
@@ -157,7 +232,7 @@ def check_email(email):
 def allow(email):
     """Let someone sign in to dev: a dev account if they have none (no invite email), then the group."""
     check_email(email)
-    pid, client = pool()
+    pid, _ = pool()
     found = aws("cognito-idp", "list-users", "--user-pool-id", pid, "--filter", f'email = "{email}"')["Users"]
     if found:
         user = found[0]["Username"]
@@ -168,8 +243,7 @@ def allow(email):
         print(f"created a dev account for {email}")
     aws("cognito-idp", "admin-add-user-to-group", "--user-pool-id", pid, "--username", user, "--group-name", DEV_GROUP)
     print(f"{email} may sign in to dev.neon1.tech (an email code works; a passkey is quicker).")
-    print("Sign in with the private link (make dev-link), then add a passkey here:")
-    print(f"{AUTH_HOST}/passkeys/add?client_id={client}&redirect_uri=https://dev.neon1.tech/__auth")
+    print("Sign in with the private link (make dev-link), then add a passkey in 1NEON dev.")
 
 
 def deny(email):
@@ -185,13 +259,16 @@ def deny(email):
 
 
 def main():
+    """Run the subcommand named on the command line."""
     a = sys.argv[1:]
     if a[:1] == ["name"] and len(a) == 2:
         print(name(a[1]))
-    elif a[:1] == ["prepare"] and len(a) in (3, 4):
-        prepare(a[1], a[2], a[3] if len(a) == 4 else "")
     elif a[:1] == ["measurement"] and len(a) == 2:
         measurement(a[1])
+    elif a[:1] == ["prepare"] and len(a) in (3, 4):
+        prepare(a[1], a[2], a[3] if len(a) == 4 else "")
+    elif a[:1] == ["icons"] and len(a) == 2:
+        icons(a[1])
     elif a[:1] == ["link"] and len(a) in (1, 2):
         link(a[1] if len(a) == 2 else "site")
     elif a == ["relink"]:
@@ -203,7 +280,7 @@ def main():
     elif a[:1] == ["deny"] and len(a) == 2:
         deny(a[1])
     else:
-        sys.exit("usage: dev_build.py name BRANCH | prepare SITE_DIR DEV_DIR [CORPUS_TAG] | measurement DIR | link [site|admin] | relink | signout STORE | allow EMAIL | deny EMAIL")
+        sys.exit("usage: dev_build.py name BRANCH | prepare SITE_DIR DEV_DIR [CORPUS_TAG] | icons DEV_DIR | link [site|admin] | relink | signout STORE | allow EMAIL | deny EMAIL")
 
 
 if __name__ == "__main__":

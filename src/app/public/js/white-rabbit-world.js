@@ -7,8 +7,8 @@
 // park around an old quarry pond: a skewed closed loop of water with a stone rim, a gravel walkway all
 // the way around, trees beyond it, and a few ducks paddling about, with a wooded rise and hazy hills
 // behind. Everything is cheap: the ground is one plane whose shader paints each strip and the pond's
-// rings, the trees are sprites from one atlas (rendered in Blender by blender/world.py) that turn to
-// face the camera, and the water is one plane cut to the pond's outline, with moving ripples, the sky
+// rings, the trees and plants are built of leaves (white-rabbit-foliage.js),
+// and the water is one plane cut to the pond's outline, with moving ripples, the sky
 // in them, and the sun's reflection and glitter. All of it is lit by the same sun, dimmed
 // as clouds cover it, and fades into the haze with distance. The trees, swings, and flowers move with
 // the wind the sound and the room share.
@@ -17,6 +17,8 @@
 // undefined when its first edge is the larger, so a driver may return anything there.
 
 import * as T from "/js/vendor/three-0.187.0.rabbit.min.js";
+import { createFoliage, SHADE } from "/js/white-rabbit-foliage.js";
+import { createGarden } from "/js/white-rabbit-garden.js";
 
 
 // The ground's height, the sun's direction as painted in the sky, and the haze far things fade into
@@ -69,18 +71,34 @@ const PATCH = { x0: GREEN.x1 + 0.3, x1: GREEN.x1 + 0.3 + (GREEN.x1 - GREEN.x0), 
 const DECK = { x0: DECK_FRONT, x1: HOUSE_X, z0: 0.1, z1: YARD.left - SOIL, y: GROUND + 0.8 };   // out from the house on the left, its left side by the left border, its right side at z0
 const CROSS = { walk1: [-10.6, -12.6], road: [-12.6, -19.6], walk2: [-19.6, -21.6] };
 
-// The atlas cells: u0, v0, u1, v1, and width over height (from blender/world.py), and each kind's height in meters
-const CELLS = [[0.0306, 0.5, 0.3021, 1.0, 0.652], [0.3333, 0.5, 0.6667, 0.8125, 1.28], [0.6667, 0.5, 1.0, 0.8453, 1.158],
-  [0.0, 0.0, 0.3333, 0.3445, 1.161], [0.3333, 0.0, 0.6667, 0.3453, 1.158], [0.6667, 0.0, 1.0, 0.2469, 1.62]];
+// Each kind of tree's height in meters
 const TALL = [8.5, 11, 7.5, 11.5, 7.8, 10];
+
+// The sun's shadows: the yard drawn once from the sun (bake), its depth packed into a color texture, and
+// read back by every outdoor shader
+const SHADOW_GLSL = /* glsl */`
+  uniform sampler2D uShadowMap;
+  uniform mat4 uShadowMat;
+  float sunDepth(ivec2 at) { return dot(texelFetch(uShadowMap, at, 0), vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0)); }
+  float sunlit(vec3 world) {
+    vec3 q = (uShadowMat * vec4(world + OFF, 1.0)).xyz * 0.5 + 0.5;
+    if (any(lessThan(q, vec3(0.002))) || any(greaterThan(q, vec3(0.998)))) return 1.0;
+    vec2 p = q.xy * vec2(textureSize(uShadowMap, 0)) - 0.5, f = fract(p);
+    ivec2 i = ivec2(p);
+    float z = q.z - 0.0004;
+    return mix(mix(step(z, sunDepth(i)), step(z, sunDepth(i + ivec2(1, 0))), f.x), mix(step(z, sunDepth(i + ivec2(0, 1))), step(z, sunDepth(i + ivec2(1, 1))), f.x), f.y);
+  }`;
 
 // Lighting and haze shared by every outdoor shader: the sun's share by the clouds, and fog by distance
 const COMMON = /* glsl */`
   uniform vec3 uSunDir, uHaze;
   uniform float uSun;
+  ${SHADOW_GLSL}
   vec3 outdoor(vec3 albedo, vec3 n, vec3 world) {
-    float lam = max(dot(n, uSunDir), 0.0);
-    vec3 lit = albedo * (vec3(0.42, 0.47, 0.56) + vec3(1.05, 0.95, 0.8) * lam * (0.35 + 0.65 * uSun));
+    float lam = min(max(dot(n, uSunDir), 0.0), 0.6) * sunlit(world + n * 0.07);
+    // A low warm sun several times the sky: what it misses goes cool and deep; upright faces get the ground's bounce
+    vec3 sky = mix(vec3(0.52, 0.55, 0.64), vec3(0.3, 0.42, 0.66), max(n.y, 0.0));
+    vec3 lit = albedo * (sky + vec3(2.6, 1.95, 1.15) * lam * (0.35 + 0.65 * uSun));
     float d = distance(world, cameraPosition);
     return mix(lit, uHaze, 1.0 - exp(-d / 1100.0));
   }`;
@@ -140,6 +158,14 @@ const GROUND_FRAG = /* glsl */`
       float wear = (1.0 - smoothstep(0.4, 1.7, distance(vW.xz, vec2(-11.0, -4.0)) + noise(vW.xz * 3.0) * 0.6));
       grass = mix(grass, vec3(0.36, 0.3, 0.2) * (0.8 + 0.4 * hash(floor(vW.xz * 25.0))), wear * 0.85);   // worn only under the swing, no path across the lawn
     }
+    // Close up, turf is streaks of blades lying every which way, with dark gaps down between them
+    float near = 1.0 - smoothstep(9.0, 26.0, distance(vW, cameraPosition));
+    vec2 q = vW.xz + 0.05 * vec2(noise(vW.xz * 9.0), noise(vW.xz * 9.0 + 4.0));
+    float lay = noise(vW.xz * 2.1) * 6.283;
+    vec2 along = mat2(cos(lay), sin(lay), -sin(lay), cos(lay)) * q;
+    float streak = noise(along * vec2(70.0, 14.0)), gap = smoothstep(0.62, 0.85, noise(q * 23.0));
+    grass *= 1.0 + near * ((streak - 0.5) * 0.75 - gap * 0.35);
+    grass = mix(grass, grass * vec3(1.55, 1.3, 0.7), near * smoothstep(0.7, 0.9, noise(along * vec2(31.0, 7.0) + 9.0)) * (0.35 + 0.5 * dry));
     float dande = step(0.9965, hash(floor(vW.xz * 7.0))) * step(0.4, noise(vW.xz * 0.5)) * (1.0 - smoothstep(0.12, 0.2, length(fract(vW.xz * 7.0) - 0.5)));   // round flower heads
     grass = mix(grass, vec3(0.92, 0.75, 0.12), dande);
     // Fallen leaves lie under and downwind of the real trees only: the first unused slot ends the list,
@@ -154,6 +180,8 @@ const GROUND_FRAG = /* glsl */`
     vec3 leafCol = mix(vec3(0.62, 0.28, 0.06), vec3(0.78, 0.55, 0.12), hash(floor(vW.xz * 18.0) + 1.7));
     grass = mix(grass, leafCol, leaf);
     vec3 col = grass;
+    float g1 = dot(col, vec3(0.3, 0.6, 0.1));
+    col = mix(col, mix(vec3(g1), col, 0.66) * mix(vec3(1.0), vec3(1.34, 1.08, 0.62), smoothstep(0.35, 0.72, fbm(vW.xz * 0.55 + 7.0))), step(col.r, col.g) * (1.0 - leaf));
     // Sidewalks: pale concrete with joints every 1.5 m
     float walk = ((x < ${STRIP.sidewalk1[0].toFixed(1)} && x > ${STRIP.sidewalk1[1].toFixed(1)}) || (x < ${STRIP.sidewalk2[0].toFixed(1)} && x > ${STRIP.sidewalk2[1].toFixed(1)})) ? 1.0 : 0.0;
     vec3 concrete = vec3(0.66, 0.64, 0.6) * (0.9 + 0.12 * noise(vW.xz * 7.0)) * (1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.03, abs(fract(z / 1.5) - 0.5) - 0.47)));
@@ -164,8 +192,12 @@ const GROUND_FRAG = /* glsl */`
       float mid = ${((STRIP.road[0] + STRIP.road[1]) / 2).toFixed(2)};
       float yellow = (1.0 - smoothstep(0.05, 0.07, abs(abs(x - mid) - 0.12)));
       float white = (1.0 - smoothstep(0.06, 0.08, abs(x - (${(STRIP.road[0] - 0.3).toFixed(2)})))) + (1.0 - smoothstep(0.06, 0.08, abs(x - (${(STRIP.road[1] + 0.3).toFixed(2)}))));
+      // tires polish two paler tracks in each lane, and old cracks are sealed with tar
+      float lane = abs(abs(x - mid) - 1.75);
+      tar *= 1.0 + 0.28 * (1.0 - smoothstep(0.15, 0.6, abs(lane - 0.75))) * (0.7 + 0.5 * noise(vec2(x * 3.0, z * 0.25)));
+      tar *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.01, abs(fbm(vW.xz * 0.45 + 19.0) - 0.5))) * step(0.5, noise(vW.xz * 0.3));
       col = mix(tar, vec3(0.85, 0.66, 0.12), yellow);
-      col = mix(col, vec3(0.86), white);
+      col = mix(col, vec3(0.86) * (0.8 + 0.25 * noise(vW.xz * 12.0)), white);   // paint worn thin
     }
     // The cross street off to the right, running out from beside the house to the road, with its sidewalks
     if (x > ${STRIP.road[1].toFixed(1)}) {
@@ -236,6 +268,10 @@ const GROUND_FRAG = /* glsl */`
         } else if (md < spill + 0.1) col *= 0.7;
       }
     }
+    // The greenhouse's foot: rain off its eaves and the shade it casts darken the concrete round it
+    vec2 gh = abs(vW.xz - vec2(${((GREEN.x0 + GREEN.x1) / 2).toFixed(2)}, ${((GREEN.z0 + GREEN.z1) / 2).toFixed(2)})) - vec2(${((GREEN.x1 - GREEN.x0) / 2).toFixed(2)}, ${((GREEN.z1 - GREEN.z0) / 2).toFixed(2)});
+    float out_ = length(max(gh, 0.0));
+    col *= 1.0 - 0.38 * (1.0 - smoothstep(0.0, 0.7, out_)) - 0.12 * step(max(gh.x, gh.y), 0.0);
     // Deep shade under the deck
     if (x > ${DECK.x0.toFixed(2)} - 0.3 && x < ${DECK.x1.toFixed(2)} && z > ${DECK.z0.toFixed(2)} - 0.3 && z < ${DECK.z1.toFixed(2)} + 0.3) col *= 0.45;
     // Around the pond: a rim of quarry stone at the water, a strip of grass, then the gravel walkway
@@ -243,20 +279,16 @@ const GROUND_FRAG = /* glsl */`
     else if (e > 2.2 && e < 4.2) col = vec3(0.7, 0.66, 0.58) * (0.85 + 0.25 * hash(floor(vW.xz * 30.0))) * (1.0 - 0.15 * (1.0 - smoothstep(0.0, 0.3, min(e - 2.2, 4.2 - e))));
     // The flower bed: patchy, half grown over (its plants and weeds are in the bed's picture)
     if (x > uBed.x && x < uBed.y && z > uBed.z && z < uBed.w) col = mix(col, vec3(0.24, 0.17, 0.1), 0.35 * noise(vW.xz * 3.0));
-    // Soft shade under every tree, offset away from the sun
-    float shade = 0.0;
-    for (int i = 0; i < 48; i++) {
-      if (uTrees[i].z <= 0.0) break;
-      vec2 c = uTrees[i].xy - uSunDir.xz / uSunDir.y * uTrees[i].z * 0.45;
-      shade = max(shade, 1.0 - smoothstep(uTrees[i].z * 0.12, uTrees[i].z * 0.42, distance(vW.xz, c)));
-    }
-    col *= 1.0 - 0.45 * shade * (0.3 + 0.7 * uSun);
     // The turf's own relief only on grass, not on paving
     float turf = (x > ${STRIP.sidewalk1[0].toFixed(1)} || (x < ${STRIP.sidewalk2[1].toFixed(1)} && e > 4.2)) ? 1.0 - paved : 0.0;
-    // Gentle rolls in the ground (a lawn is never flat), as a slope from a slow noise, catching the sun
+    // Gentle rolls in the yard's lawn, catching the sun. Not past the fence: seen that far off and that low, under
+    // so low a sun, they read as shadows of nothing
     vec2 eps = vec2(0.6, 0.0);
-    vec2 roll = vec2(noise(vW.xz * 0.23 + eps) - noise(vW.xz * 0.23 - eps), noise(vW.xz * 0.23 + eps.yx) - noise(vW.xz * 0.23 - eps.yx));
+    vec2 roll = vec2(noise(vW.xz * 0.23 + eps) - noise(vW.xz * 0.23 - eps), noise(vW.xz * 0.23 + eps.yx) - noise(vW.xz * 0.23 - eps.yx)) * step(${STRIP.fence.toFixed(1)}, x);
     vec3 n = normalize(vec3((tn.x * 0.9 + roll.x * 3.0) * turf, 1.0, (-tn.y * 0.9 + roll.y * 3.0) * turf));
+    // Grass seen low against the sun carries a soft pale sheen off its tips
+    float low = pow(1.0 - abs(normalize(cameraPosition - vW).y), 3.0);
+    col += vec3(0.1, 0.11, 0.035) * turf * low * uSun * step(col.r, col.g);
     gl_FragColor = vec4(outdoor(col, n, vW), 1.0);
   }`;
 
@@ -264,6 +296,7 @@ const GROUND_FRAG = /* glsl */`
 const WATER_FRAG = /* glsl */`
   ${COMMON}
   ${SHAPE_GLSL}
+  ${hash}
   uniform float uTime, uWind;
   varying vec3 vW;
   void main() {
@@ -273,7 +306,7 @@ const WATER_FRAG = /* glsl */`
     vec2 p = vW.xz;
     // Far off, the ripples blur together (and would shimmer if drawn), so they fade with distance
     float d = distance(vW, cameraPosition);
-    float a = (0.6 + 0.8 * uWind) * exp(-d / 90.0);
+    float a = (0.6 + 0.8 * uWind) * exp(-d / 45.0) * (0.45 + 1.1 * noise(p * vec2(0.09, 0.05) + uTime * 0.04));
     vec2 g = vec2(0.0);
     g += vec2(0.8, 0.6) * cos(dot(p, vec2(0.8, 0.6)) * 0.9 + uTime * 1.1) * 0.06;
     g += vec2(-0.5, 0.86) * cos(dot(p, vec2(-0.5, 0.86)) * 1.7 + uTime * 1.6) * 0.04;
@@ -284,6 +317,13 @@ const WATER_FRAG = /* glsl */`
     // The sky in it: pale at the horizon, bluer above; darker where the far shore's trees would show
     vec3 sky = mix(vec3(0.5, 0.63, 0.82), vec3(0.28, 0.46, 0.78), smoothstep(-0.02, 0.25, r.y));
     sky = mix(vec3(0.22, 0.24, 0.16), sky, smoothstep(0.005, 0.03, r.y));
+    // Calm lanes and ruffled ones lie across it, and the far trees hang in it, broken by the breeze
+    sky *= 0.88 + 0.2 * fbm(p * vec2(0.14, 0.035) + vec2(uTime * 0.02, 0.0));
+    float shore = smoothstep(-9.0, -0.5, edge) * step(p.x, -60.0);
+    sky = mix(sky, mix(vec3(0.16, 0.14, 0.08), vec3(0.3, 0.16, 0.06), noise(p * 0.12)), shore * (0.55 + 0.25 * noise(p * vec2(0.9, 0.2) + uTime * 0.3)));
+    // The far bank's trees lie upside down along the far water, broken into streaks by the ripples
+    float bank = (1.0 - smoothstep(0.012, 0.045, r.y + 0.02 * (noise(p * vec2(0.5, 0.08) + uTime * 0.2) - 0.5) - 0.012 * noise(p * vec2(0.02, 0.11)))) * smoothstep(60.0, 160.0, d);
+    sky = mix(sky, mix(vec3(0.17, 0.13, 0.09), vec3(0.36, 0.2, 0.09), noise(p * vec2(0.03, 0.09))), 0.7 * bank);
     float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, -v), 0.0), 5.0);
     vec3 deep = vec3(0.05, 0.14, 0.2);
     vec3 col = mix(deep, sky, fres);
@@ -294,74 +334,6 @@ const WATER_FRAG = /* glsl */`
     // Darker right at the stone rim, where the bank shades the water
     col *= 0.75 + 0.25 * (1.0 - smoothstep(-2.0, -0.2, edge));
     gl_FragColor = vec4(mix(col, uHaze, 1.0 - exp(-d / 1400.0)), 1.0);
-  }`;
-
-// ---- Trees: sprites standing on the ground, turned to the camera about their trunks, swaying at the top ----
-const TREE_VERT = /* glsl */`
-  attribute vec3 aBase;
-  attribute vec2 aSize;
-  attribute vec4 aCell;
-  attribute float aSeed;
-  attribute float aBush;
-  uniform float uPhase, uWind;
-  varying vec2 vUv;
-  varying vec3 vW;
-  varying float vSeed;
-  varying vec4 vCell;
-  void main() {
-    vec3 toCam = cameraPosition - aBase; toCam.y = 0.0;
-    vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), normalize(toCam)));
-    float top = position.y * position.y;
-    // Wind moves the card itself, the way a tree moves: the trunk holds at the ground and bends more
-    // toward the top, the whole crown rocking slowly and leaning off in the gusts, and the outer limbs
-    // bobbing a beat apart from it. Every motion is broad (a few waves across the whole tree at most), so
-    // limbs and clumps move as pieces and the picture itself never ripples
-    float t = uPhase, s0 = aSeed * 6.283, g = uWind, small = 1.0 + 0.5 * (1.0 - smoothstep(1.0, 3.0, aSize.y));   // small plants move a touch more, not much
-    float sway = ((0.005 + 0.03 * g) * sin(t * 0.55 + s0) + (0.0025 + 0.012 * g) * sin(t * 1.3 + s0 * 1.7) + 0.03 * g * g) * small;
-    float limb = (0.002 + 0.011 * g) * small * smoothstep(0.35, 1.0, position.y) * (0.4 + 1.6 * abs(position.x));
-    float lx = limb * sin(t * 1.9 + s0 * 3.1 + position.x * 2.6 + position.y * 1.7);
-    float ly = limb * 0.6 * cos(t * 2.2 + s0 * 2.3 + position.x * 3.1) * abs(position.x) * 2.0;
-    // Bushes (aBush) hardly sway: they rustle, each clump of leaves stirring on its own, quick and small,
-    // more in the gusts, as if the bush were breathing
-    vec2 cellId = floor(position.xy * vec2(4.0, 8.0) + 0.5);
-    float ph = fract(sin(dot(cellId, vec2(12.9898, 78.233)) + aSeed * 17.0) * 43758.5453) * 6.283;
-    float rust = aBush * (0.006 + 0.022 * g) * smoothstep(0.1, 0.4, position.y) * mix(0.5, 1.0, smoothstep(1.0, 3.0, aSize.y));   // small bushes breathe less
-    sway *= 1.0 - 0.7 * aBush; lx *= 1.0 - 0.6 * aBush;
-    lx += rust * (sin(t * 3.3 + ph) + 0.5 * sin(t * 7.1 + ph * 2.3));
-    ly += rust * 0.7 * cos(t * 2.9 + ph * 1.7);
-    vec3 w = aBase + right * (position.x * aSize.x + (sway * top + lx) * aSize.y) + vec3(0.0, (position.y + ly) * aSize.y, 0.0);
-    vUv = mix(aCell.xy, aCell.zw, position.xy + vec2(0.5, 0.0));
-    vW = w; vSeed = aSeed; vCell = aCell;
-    gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
-  }`;
-// Leaves catch the light as they turn in the wind (the motion itself is in TREE_VERT)
-const BREATHE = /* glsl */`
-  uniform float uPhase, uWind;
-  varying vec4 vCell;
-  // The picture is never warped (that read as heat haze): the card moves instead (TREE_VERT), and only
-  // the light on the leaves flickers (shimmer). Kept as a pass-through so every caller reads the same
-  vec2 breathe(vec2 uv, float seed, float amount) { return uv; }
-  // Leaves turning in the wind catch the light: a small, quick flicker of brightness, patch by patch
-  float shimmer(vec2 uv, float seed) {
-    vec2 L = (uv - vCell.xy) / (vCell.zw - vCell.xy), f = L * vec2(30.0, 34.0) + seed * 11.0;
-    return 1.0 + (0.05 + 0.07 * uWind) * sin(f.x * 1.3 + f.y + uPhase * 6.0 + 3.0 * sin(f.y * 0.4 - uPhase * 1.7)) * smoothstep(0.2, 0.6, L.y);
-  }`;
-const TREE_FRAG = /* glsl */`
-  ${COMMON}
-  ${hash}
-  ${BREATHE}
-  uniform sampler2D uMap;
-  varying vec2 vUv;
-  varying vec3 vW;
-  varying float vSeed;
-  void main() {
-    vec4 c = texture2D(uMap, breathe(vUv, vSeed, 0.004));
-    if (c.a < 0.45) discard;
-    // About a third of the trees wear mixed autumn leaves: patches of the crown turned redder, others more gold
-    vec2 L = (vUv - vCell.xy) / (vCell.zw - vCell.xy);
-    float mixed = step(0.66, fract(vSeed * 5.3)), leaf = hash(floor(L * vec2(18.0, 22.0) + vSeed * 40.0));
-    c.rgb *= mix(vec3(1.0), leaf < 0.33 ? vec3(1.18, 0.72, 0.6) : leaf < 0.66 ? vec3(1.05, 1.05, 0.7) : vec3(0.92, 0.88, 0.8), mixed * smoothstep(0.25, 0.45, L.y));
-    gl_FragColor = vec4(outdoor(c.rgb * (0.92 + 0.16 * vSeed) * 1.25 * shimmer(vUv, vSeed), normalize(vec3(0.3, 0.7, 0.2)), vW), 1.0);
   }`;
 
 // ---- Plain lit things: fence, swing set (instanced or not) ----
@@ -394,14 +366,6 @@ const SOLID_FRAG = /* glsl */`
     gl_FragColor = vec4(outdoor(c, normalize(vN), vW), 1.0);
   }`;
 
-// A card cut 4 across and 8 up, so the wind can bend it smoothly from trunk to crown (see TREE_VERT)
-const cardGrid = (geo) => {
-  const pos = [], idx = [], NX = 4, NY = 8;
-  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) pos.push(i / NX - 0.5, j / NY, 0);
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i; idx.push(a, a + 1, a + NX + 2, a, a + NX + 2, a + NX + 1); }
-  geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); return geo;
-};
-
 /** Builds the lakefront into scene; ready resolves when the tree atlas is in */
 // Every outdoor shader is written in plan coordinates: vW, the camera, the trees' bases, and the grass all stay
 // in the plan, and only gl_Position is moved over by SHIFT (meshes get it from the group's position; the trees
@@ -412,10 +376,12 @@ const shaderMat = (o) => new T.ShaderMaterial({ ...o,
   vertexShader: OFF_GLSL + planCam(o.vertexShader).replace(/vW = w\.xyz/g, "vW = w.xyz - OFF").replace(/viewMatrix \* vec4\(w, 1\.0\)/g, "viewMatrix * vec4(w + OFF, 1.0)"),
   fragmentShader: OFF_GLSL + planCam(o.fragmentShader) });
 
+// Builds the yard and lakefront (ground, grass, pond, fences, deck, trees) in one group; returns ready, update, and dispose
 export function createWorld({ scene, touch }) {
-  const common = { uSunDir: { value: SUNDIR }, uHaze: { value: HAZE }, uSun: { value: 1 } };
+  const common = { uSunDir: { value: SUNDIR }, uHaze: { value: HAZE }, uSun: { value: 1 }, uShadowMap: { value: null }, uShadowMat: { value: new T.Matrix4() } };
   const timed = { uTime: { value: 0 }, uPhase: { value: 0 }, uWind: { value: 0 } };
   const group = new T.Group(), textures = [];
+  // Adds to the world's group; a seeded random keeps the layout the same on every visit
   const keep = (o) => { group.add(o); return o; };
   scene.add(group); group.position.copy(SHIFT);
   const rnd = (() => { let n = 7; return () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646; })();
@@ -435,32 +401,33 @@ export function createWorld({ scene, touch }) {
     const r = SHAPE(a) + (7 + rnd() * 6) / POND.ax;
     trees.push([POND.x + Math.cos(a) * POND.ax * r, POND.z + Math.sin(a) * POND.az * r, rnd(), 0.9]);
   }
-  const base = [], size = [], cell = [], seed = [], shade = [];
+  // Every tree and yard plant is built of leaves (white-rabbit-foliage.js), with its own random run so the rest
+  // of the yard is laid out the same whatever the plants do. Far ones, past the walk's close looks, are simpler
+  const leafRnd = (() => { let n = 11; return () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646; })();
+  const leaves = createFoliage({ rnd: leafRnd, uniforms: { ...common, ...timed }, shaderMat, shadow: SHADOW_GLSL, touch, far: (x, z) => x < -44 || Math.hypot(x, z) > 40 });
+  const shade = [];
   for (const [x, z, r, scale] of trees) {
-    const k = Math.floor(r * 6) % 6, h = TALL[k] * scale * (0.85 + rnd() * 0.3), c = CELLS[k];
-    base.push(x, GROUND, z); size.push(h * c[4], h); cell.push(c[0], c[1], c[2], c[3]); seed.push(rnd());
-    if (shade.length < 48) shade.push(new T.Vector3(x, z, h * c[4]));
+    const h = TALL[Math.floor(r * 6) % 6] * scale * (0.85 + rnd() * 0.3);
+    leaves.tree(x, GROUND, z, h, h * (0.66 + 0.3 * rnd()), Math.floor(r * 31));
+    if (shade.length < 48) shade.push(new T.Vector3(x, z, h));
   }
   while (shade.length < 48) shade.push(new T.Vector3(999, 999, 0));
-  const quad = new T.InstancedBufferGeometry();
-  cardGrid(quad);
-  quad.setAttribute("aBase", new T.InstancedBufferAttribute(new Float32Array(base), 3));
-  quad.setAttribute("aSize", new T.InstancedBufferAttribute(new Float32Array(size), 2));
-  quad.setAttribute("aCell", new T.InstancedBufferAttribute(new Float32Array(cell), 4));
-  quad.setAttribute("aSeed", new T.InstancedBufferAttribute(new Float32Array(seed), 1));
-  quad.setAttribute("aBush", new T.InstancedBufferAttribute(new Float32Array(trees.length), 1));   // trees sway, never rustle
-  quad.instanceCount = trees.length;
-  const atlas = { value: null };
-  const treeMesh = keep(new T.Mesh(quad, shaderMat({ uniforms: { ...common, ...timed, uMap: atlas }, vertexShader: TREE_VERT, fragmentShader: TREE_FRAG, side: T.DoubleSide })));
-  treeMesh.frustumCulled = false;
   const loader = new T.TextureLoader();
   // Images that land after dispose are freed rather than kept (late() is true then)
   let gone = false;
   const late = (t) => gone && (t.dispose(), true);
-  const ready = new Promise((done) => loader.load("/media/white-rabbit/trees-atlas.webp", (t) => {
+  const leafMap = { value: null }, groundShade = { value: null };
+  const ready = new Promise((done) => loader.load("/media/white-rabbit/leaf-sprigs-2.webp", (t) => {
     if (late(t)) { done(); return; }
-    t.colorSpace = T.SRGBColorSpace; atlas.value = t; textures.push(t); done();
+    t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; leafMap.value = t; textures.push(t); done();
   }, undefined, () => done()));
+
+  // Leaves down on the lawn and the verge: thick under each crown near the house, a few blown everywhere else
+  for (const [x, z] of trees) {
+    if (x < -44 || Math.hypot(x, z) > 40) continue;
+    for (let i = 0; i < 70; i++) { const a = leafRnd() * 6.283, r = 3.2 * Math.sqrt(leafRnd()); leaves.litter(x + 0.6 + Math.cos(a) * r, GROUND + 0.015, z + Math.sin(a) * r, 0.09 + leafRnd() * 0.07); }
+  }
+  for (let i = 0; i < 500; i++) leaves.litter(YARD.back + 0.3 + leafRnd() * 15, GROUND + 0.05, YARD.right + 0.3 + leafRnd() * (YARD.left - YARD.right - 0.6), 0.07 + leafRnd() * 0.07);
 
   // The ground, from the house out past the pond; the lawn photo and its relief tile
   const tile = (name, srgb) => { const t = loader.load(`/media/white-rabbit/tex/${name}.webp`); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.colorSpace = T.SRGBColorSpace; textures.push(t); return t; };
@@ -498,14 +465,15 @@ export function createWorld({ scene, touch }) {
   {
     const zb = (x) => { let z = CURVE[0][1]; for (let i = 1; i < CURVE.length; i++) if (x < CURVE[i - 1][0]) z = CURVE[i - 1][1] + (CURVE[i][1] - CURVE[i - 1][1]) * Math.min(1, Math.max(0, (x - CURVE[i - 1][0]) / (CURVE[i][0] - CURVE[i - 1][0]))); return z; };
     const pos = [], tip = [];
-    for (let b = 0; b < 6; b++) {
-      const a = rnd() * 6.283, r = rnd() * 0.05, bx = Math.cos(a) * r, bz = Math.sin(a) * r, h = 0.06 + rnd() * 0.07, turn = rnd() * 6.283, w = 0.006 + rnd() * 0.004;
-      const lx = Math.cos(a) * h * 0.35, lz = Math.sin(a) * h * 0.35, cx = Math.cos(turn) * w, cz = Math.sin(turn) * w;
-      pos.push(bx - cx, 0, bz - cz, bx + cx, 0, bz + cz, bx + lx, h, bz + lz); tip.push(0, 0, 1);
+    for (let b = 0; b < 8; b++) {   // each blade bends over: two triangles, from the root to its middle and on to the tip
+      const a = rnd() * 6.283, r = rnd() * 0.09, bx = Math.cos(a) * r, bz = Math.sin(a) * r, h = 0.05 + rnd() * 0.08, turn = rnd() * 6.283, w = 0.0045 + rnd() * 0.0035;
+      const lx = Math.cos(a) * h * 0.55, lz = Math.sin(a) * h * 0.55, cx = Math.cos(turn) * w, cz = Math.sin(turn) * w;
+      const l = [bx - cx, 0, bz - cz], rt = [bx + cx, 0, bz + cz], mid = [bx + lx * 0.35 + cx * 0.8, h * 0.7, bz + lz * 0.35 + cz * 0.8], top = [bx + lx, h, bz + lz];
+      pos.push(...l, ...rt, ...mid, ...l, ...mid, ...top); tip.push(0, 0, 0.65, 0, 0.65, 1);
     }
     const geo = new T.InstancedBufferGeometry();
     geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); geo.setAttribute("aTip", new T.Float32BufferAttribute(tip, 1));
-    const off = [], N = 7000, x0 = YARD.back + SOIL + 0.12, x1 = DECK.x0 - 0.15, zl = YARD.left - SOIL - 0.1;
+    const off = [], N = touch ? 6500 : 12000, x0 = YARD.back + SOIL + 0.12, x1 = DECK.x0 - 0.15, zl = YARD.left - SOIL - 0.1;
     for (let i = 0; i < N * 3 && off.length < N * 4; i++) {
       const x = x0 + rnd() * (x1 - x0), z = rnd() * 12 - 1;
       if (z > zl + 0.25 * WOB(x + 7) || z < zb(x) + 0.78 || x < x0 + 0.25 * WOB(z + 3)) continue;
@@ -522,9 +490,14 @@ export function createWorld({ scene, touch }) {
           vec3 w = vec3(aOff.x, ${GROUND.toFixed(2)}, aOff.y) + p; vW = w; vTip = aTip;
           gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
       fragmentShader: `${COMMON}\n${hash}\nvarying vec3 vW; varying float vTip;
-        void main() { float patchy = fbm(vW.xz * 0.25), clump = noise(vW.xz * 2.6 + 11.0);
-          vec3 c = mix(vec3(0.03, 0.08, 0.025), vec3(0.15, 0.31, 0.08) * mix(0.85, 1.1, patchy) * mix(0.85, 1.1, clump), vTip);
-          gl_FragColor = vec4(outdoor(c, vec3(0.0, 1.0, 0.0), vW), 1.0); }`,
+        void main() { float patchy = fbm(vW.xz * 0.45), clump = noise(vW.xz * 2.6 + 11.0), dry = smoothstep(0.55, 0.8, fbm(vW.xz * 0.9 + 7.0));
+          vec3 tipC = mix(vec3(0.11, 0.2, 0.035), vec3(0.3, 0.29, 0.07), dry) * mix(0.6, 1.35, patchy) * mix(0.8, 1.2, clump);
+          float tuft = hash(floor(vW.xz * 11.0));
+          tipC *= mix(vec3(0.75, 0.95, 1.05), vec3(1.3, 1.12, 0.8), tuft);
+          tipC = mix(tipC, vec3(0.34, 0.27, 0.11), step(0.9, hash(floor(vW.xz * 23.0) + 3.0)));   // the odd dead blade
+          vec3 c = mix(vec3(0.012, 0.028, 0.008), tipC, vTip);
+          float behind = pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.0), 3.0);
+          gl_FragColor = vec4(outdoor(c * (1.0 + 1.6 * behind * vTip * uSun), vec3(0.0, 1.0, 0.0), vW), 1.0); }`,
     })));
     blades.frustumCulled = false;
   }
@@ -535,19 +508,33 @@ export function createWorld({ scene, touch }) {
 
   // The far banks: the old far tree row as a wooded line around the far side of the pond, in segments
   // facing across the water, with hazy hills behind
-  const shoreTex = loader.load("/media/white-rabbit/trees-far.webp", (t) => { t.colorSpace = T.SRGBColorSpace; });
+  const shoreTex = loader.load("/media/white-rabbit/shore.webp", (t) => { t.colorSpace = T.SRGBColorSpace; });
   shoreTex.wrapS = T.RepeatWrapping; textures.push(shoreTex);
   const bankMat = shaderMat({
     uniforms: { ...common, uMap: { value: shoreTex } }, vertexShader: GROUND_VERT, side: T.DoubleSide,
-    fragmentShader: `${COMMON}\nuniform sampler2D uMap; varying vec3 vW; varying vec2 vUv;
-      void main() { vec4 c = texture2D(uMap, vUv * vec2(3.0, 1.0)); if (c.a < 0.4) discard; vec3 k = c.rgb * vec3(0.78, 0.66, 0.5); gl_FragColor = vec4(outdoor(k, vec3(0.3, 0.8, 0.2), vW), 1.0); }`,
+    fragmentShader: `${COMMON}\n${hash}\nuniform sampler2D uMap; varying vec3 vW; varying vec2 vUv;
+      void main() {
+        // The strip is rendered in Blender, light and all (blender/shore.py); here it only takes the clouds and the haze
+        vec4 c = texture2D(uMap, vUv);
+        float air = 1.0 - exp(-distance(vW, cameraPosition) / 2800.0);
+        air = max(air, 0.34 * (1.0 - smoothstep(0.0, 9.0, vW.y - (${LAKE.toFixed(2)}))));
+        vec3 col = mix(c.rgb * (0.85 + 0.35 * uSun), uHaze, air);
+        float a = c.a;
+        // The bank itself: a thin line of stone and dry reeds along the water, broken here and there
+        float y = vW.y - (${LAKE.toFixed(2)});
+        float bankTop = 0.5 + 1.1 * noise(vec2((vW.x + vW.z) * 0.09, 3.0));
+        if (y < bankTop) { a = 1.0; col = mix(mix(vec3(0.2, 0.18, 0.14), vec3(0.52, 0.47, 0.34), noise(vec2((vW.x + vW.z) * 0.8, y * 3.0))), uHaze, air * 0.8); }
+        if (a < 0.4) discard;
+        gl_FragColor = vec4(col, 1.0); }`,
   });
   for (let i = 0; i < 12; i++) {
     const a0 = 1.2 + (i / 12) * 3.9, a1 = 1.2 + ((i + 1) / 12) * 3.9, out = 60 / POND.ax;
     const p0 = new T.Vector3(POND.x + Math.cos(a0) * POND.ax * (SHAPE(a0) + out), 0, POND.z + Math.sin(a0) * POND.az * (SHAPE(a0) + out));
     const p1 = new T.Vector3(POND.x + Math.cos(a1) * POND.ax * (SHAPE(a1) + out), 0, POND.z + Math.sin(a1) * POND.az * (SHAPE(a1) + out));
-    const len = p0.distanceTo(p1) * 1.08, bank = keep(new T.Mesh(new T.PlaneGeometry(len, 22), bankMat));
-    bank.position.set((p0.x + p1.x) / 2, GROUND + 9, (p0.z + p1.z) / 2);
+    const len = p0.distanceTo(p1) * 1.08, bank = keep(new T.Mesh(new T.PlaneGeometry(len, 42), bankMat));
+    const uv = bank.geometry.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setX(k, i + uv.getX(k));   // the strip runs on from one segment to the next
+    bank.position.set((p0.x + p1.x) / 2, LAKE + 20.5, (p0.z + p1.z) / 2);
     bank.rotation.y = -Math.atan2(p1.z - p0.z, p1.x - p0.x);
   }
   const hills = keep(new T.Mesh(new T.PlaneGeometry(7000, 200), shaderMat({
@@ -570,9 +557,12 @@ export function createWorld({ scene, touch }) {
     uniforms: { ...common }, vertexShader: SOLID_VERT,
     fragmentShader: `${COMMON}\n${hash}\nvarying vec3 vW, vN, vTint;
       void main() { float a = ${along}, y = vW.y - ${GROUND.toFixed(1)};
-        vec3 c = vec3(0.8, 0.79, 0.75) * (1.0 - 0.18 * (1.0 - smoothstep(0.0, 0.012, abs(fract(a / 0.178) - 0.5) - 0.48)));
-        c *= mix(vec3(0.74, 0.76, 0.68), vec3(1.0), smoothstep(0.0, 0.5, y)) * (0.96 + 0.06 * noise(vec2(a * 3.0, y * 2.0)));
+        vec3 c = vec3(0.7, 0.69, 0.66) * (1.0 - 0.34 * (1.0 - smoothstep(0.0, 0.012, abs(fract(a / 0.178) - 0.5) - 0.48)));
+        c *= mix(vec3(0.52, 0.54, 0.46), vec3(1.0), smoothstep(0.0, 1.2, y)) * (0.96 + 0.06 * noise(vec2(a * 3.0, y * 2.0)));
         c *= 1.0 - 0.08 * smoothstep(0.65, 0.9, noise(vec2(a * 0.7, y * 1.3) + 4.0));   // a streak of dirt from the rain
+        c *= (0.9 + 0.14 * hash(vec2(floor(a / 0.178), 3.0))) * (1.0 - 0.07 * abs(fract(a / 0.178) - 0.5));
+        c *= 1.0 - 0.4 * smoothstep(1.6, 1.73, y) * step(y, 1.74);                          // the rail's shadow
+        c *= 1.0 - 0.3 * (1.0 - smoothstep(0.12, 0.2, y)) * step(0.12, y);
         gl_FragColor = vec4(outdoor(c, normalize(vN), vW), 1.0); }`,
   });
   const cedar = solid("#6F6658", 1), post5 = solid("#E6E3DA");
@@ -639,6 +629,7 @@ export function createWorld({ scene, touch }) {
   // white-trimmed windows (a few lit warm, a couple with blinds half down), a back door and step, and a
   // downspout, weathered a little where the rain runs
   const HOUSE = { x0: -18.5, x1: -7.5, z0: 14, z1: 24, h: 6.2, ridge: 9.0 };
+  const HOUSE_EAVE = HOUSE.h - 0.25;
   const siding = shaderMat({
     uniforms: { ...common }, vertexShader: SOLID_VERT,
     fragmentShader: `${COMMON}\n${hash}\nvarying vec3 vW, vN, vTint;
@@ -648,6 +639,7 @@ export function createWorld({ scene, touch }) {
         c *= 0.86 + 0.14 * smoothstep(0.0, 0.03, fract(y / 0.2));                 // clapboard shadow lines
         c *= 0.92 + 0.08 * noise(vW.xz * 0.7 + y * 0.3);
         c = mix(c * 0.8, c, smoothstep(0.0, 0.6, y));                               // splash grime at the foot
+        c *= 1.0 - 0.38 * smoothstep(${(HOUSE_EAVE - 0.9).toFixed(2)}, ${HOUSE_EAVE.toFixed(2)}, y);     // the eave's shadow down the wall
         vec2 f = abs(n.z) > 0.5 ? vec2(vW.x, y) : vec2(vW.z, y);
         // Windows: two rows, set unevenly along the wall, each a white frame round dark glass
         for (int r = 0; r < 2; r++) {
@@ -658,10 +650,17 @@ export function createWorld({ scene, touch }) {
             float frame = step(max(d.x, d.y), 0.08), glass = step(max(d.x, d.y), 0.0);
             float blind = step(wy + 0.75 + 0.72 - (hash(vec2(float(k), float(r))) > 0.6 ? 0.6 : 0.0), y);
             vec3 g = mix(vec3(0.08, 0.1, 0.12), vec3(0.85, 0.7, 0.45), step(0.85, hash(vec2(float(k) + 3.0, float(r)))) * 0.6);
+            // the panes mirror the sky, brighter toward the top, with a slanting streak of it
+            float up = clamp((f.y - wy) / 1.5, 0.0, 1.0);
+            g = mix(g, mix(vec3(0.22, 0.3, 0.4), vec3(0.45, 0.62, 0.86), up), 0.35 + 0.3 * smoothstep(0.06, 0.0, abs(fract((f.x + f.y) * 0.55) - 0.5) - 0.08));
             g = mix(g, vec3(0.8, 0.78, 0.7), blind * glass);
+            c *= 1.0 - 0.25 * step(max(d.x, d.y + 0.09), 0.08) * (1.0 - frame);       // each frame's own shadow
             c = mix(c, vec3(0.93), frame); c = mix(c, g, glass);
           }
         }
+        // low autumn sun: the walls that face it are warm and bright, the others cool
+        float face = dot(n, vec3(${SUNDIR.x.toFixed(3)}, ${SUNDIR.y.toFixed(3)}, ${SUNDIR.z.toFixed(3)}));
+        c *= mix(vec3(0.9, 0.95, 1.06), vec3(1.12, 1.04, 0.9), smoothstep(-0.1, 0.4, face));
         gl_FragColor = vec4(outdoor(c, n, vW), 1.0);
       }`,
   });
@@ -693,7 +692,7 @@ export function createWorld({ scene, touch }) {
   // center, to the lawn, and off the right side, 7 spindles from the front corner, to the concrete; the left side
   // runs railed all the way back to the house
   {
-    const paint = solid("#34201F", 1), worn = new T.Color(), H = DECK.y, OC = 0.16, PS = 0.12, CAP = 0.92;
+    const paint = solid("#3A2422", 1), worn = new T.Color(), H = DECK.y, OC = 0.16, PS = 0.12, CAP = 0.92;
     const D = DECK.x1 - DECK.x0, L = DECK.z1 - DECK.z0, BW = 0.14, rows = Math.floor(D / (BW + 0.01));
     const planks = keep(new T.InstancedMesh(new T.BoxGeometry(BW, 0.025, 1), paint, rows * 6));
     let k = 0;
@@ -771,38 +770,6 @@ export function createWorld({ scene, touch }) {
     spindles.count = ns;
   }
 
-  // The porch swing and the garden: rendered in Blender (planning folder, blender/yard.blend) from the way
-  // the window looks at them, with their own shadows, so each stands as a card facing the house. The swing
-  // is a three-seat porch swing on an A-frame of matte black tube, modeled after the owner's own: rounded
-  // shoulders into the top bar, braces and stretchers, silver bolts at the joints, and rust coming through
-  // at the feet. Its seat, hung on springs, carries a one-piece seat-and-back cushion, and is a second card
-  // hung from the bar, swinging a little in the wind. The garden runs along the back fence: sunflowers (Sketchfab,
-  // by zvanstone, CC BY 4.0), late in the season and wilting, among weeds and grass clumps (Poly Haven, CC0);
-  // a long raised bed with two leaning lattice trellises, squash vines climbing them and running on along
-  // the fence with big leaves, yellow flowers, and long squash hanging (the fruit from a scan by
-  // vtIndigenousCommunityGarden, Sketchfab, CC BY 4.0); and a bed of cherry tomatoes in wire cages (Sketchfab,
-  // by zvanstone, CC BY 4.0). The plants sway with the wind, more toward their tops
-  const sprite = (url, w, h, at, toward, sway = 0, parent = group) => {
-    const map = { value: null };
-    loader.load(url, (t) => { if (late(t)) return; t.colorSpace = T.SRGBColorSpace; map.value = t; textures.push(t); });
-    const card = new T.PlaneGeometry(w, h, 24, 4); card.translate(0, h / 2, 0);
-    const mesh = new T.Mesh(card, shaderMat({
-      uniforms: { ...common, ...timed, uMap: map, uSway: { value: sway } }, transparent: true, depthWrite: false, side: T.DoubleSide,
-      vertexShader: `uniform float uPhase, uWind, uSway; varying vec3 vW; varying vec2 vUv;
-        void main() { vUv = uv; vec3 p = position;
-          float k = uv.y * uv.y * uSway;
-          p.x += (sin(uPhase * 0.9 + uv.x * 9.0) * 0.04 + sin(uPhase * 1.9 + uv.x * 17.0) * 0.012) * (1.0 + 2.0 * uWind) * k + uWind * 0.07 * k;   // each plant a beat apart, never a ripple
-          vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `${COMMON}\nuniform sampler2D uMap; varying vec3 vW; varying vec2 vUv;
-        void main() { vec4 c = texture2D(uMap, vUv); if (c.a < 0.02) discard;
-          float d = distance(vW, cameraPosition);
-          gl_FragColor = vec4(mix(c.rgb * (0.78 + 0.22 * uSun), uHaze, 1.0 - exp(-d / 1100.0)), c.a); }`,
-    }));
-    parent.add(mesh);
-    mesh.position.set(at[0], at[1], at[2]);
-    if (toward) mesh.rotation.y = Math.atan2(toward[0], toward[2]);
-    return mesh;
-  };
   // The porch swing, built in 3D: parallel to the right fence (its top bar runs along x), on the concrete in
   // line with the greenhouse and the trellis square, just past the square toward the house. Matte black A-frame
   // with a little dark rust at the feet; the seat hangs from springs on the bar, facing left (+z), with a thick
@@ -892,9 +859,11 @@ export function createWorld({ scene, touch }) {
     const cs = cushion(SL - 0.02, 0.13, SD - 0.04, 1, fabricSeat); cs.position.set(0, SY + 0.11, 0.03); seat.add(cs);
     const cb = cushion(SL - 0.02, 0.52, 0.12, 2, fabric); cb.position.set(0, SY + 0.44, -SD / 2 - 0.02); cb.rotation.x = -0.32; seat.add(cb);
   }
-  // The garden was rendered square on to its row and lies along it (the back fence), so both its ends
-  // stand at their true depths from any view
-  sprite("/media/white-rabbit/yard-garden.webp", 17.04, 2.99, [(BED[0] + BED[1]) / 2, GROUND - 0.32, (BED[2] + BED[3]) / 2 + 0.17], [1, 0, 0], 1);   // set into the soil
+  // The garden along the back fence, standing in 3D (white-rabbit-garden.js)
+  const garden = createGarden({
+    parent: group, at: [(BED[0] + BED[1]) / 2, GROUND, (BED[2] + BED[3]) / 2 + 0.17],
+    uniforms: { ...common, ...timed }, shaderMat, lighting: `uniform vec3 uSunDir, uHaze; uniform float uSun; ${SHADOW_GLSL}`, loader, textures, late,
+  });
 
   // The stone bed: a low curving wall along CURVE of tan split-face retaining blocks, as in the photos, each a
   // little rough and its own shade of sun-faded tan, laid in three staggered courses on both faces and across
@@ -905,7 +874,15 @@ export function createWorld({ scene, touch }) {
   {
     const path = new T.CatmullRomCurve3(CURVE.map(([x, z]) => new T.Vector3(x, 0, z)), false, "centripetal");
     const len = path.getLength(), W = 1.43, Hb = 0.55, n = Math.ceil(len / 0.3);
-    const stone = solid("#FFFFFF", 0.6), dirt = solid("#26170C", 1), mossMat = solid("#FFFFFF", 1);
+    const stone = shaderMat({ uniforms: { ...common }, vertexShader: SOLID_VERT,
+      fragmentShader: `${COMMON}\n${hash}\nvarying vec3 vW, vN, vTint;
+        void main() {
+          vec2 q = vec2(vW.x + vW.y * 0.7, vW.z - vW.y * 0.7);
+          float speck = noise(q * 60.0), broad = fbm(q * 9.0), pit = smoothstep(0.72, 0.85, noise(q * 27.0 + 5.0));
+          vec3 c = vTint * (0.72 + 0.4 * broad + 0.22 * speck) * (1.0 - 0.45 * pit);
+          c *= mix(vec3(0.6, 0.64, 0.52), vec3(1.0), smoothstep(${GROUND.toFixed(1)}, ${(GROUND + 0.2).toFixed(2)}, vW.y));
+          gl_FragColor = vec4(outdoor(c, normalize(vN + (vec3(noise(q * 20.0), noise(q * 20.0 + 7.0), noise(q * 20.0 + 13.0)) - 0.5) * 0.7), vW), 1.0);
+        }` }), dirt = solid("#26170C", 1), mossMat = solid("#FFFFFF", 1);
     // Four rough stone shapes: a subdivided box with every corner pushed about (shared corners move
     // together, so the faces stay closed), chipped and lumpy; each placement also stretches and turns its own
     const rough = (k) => {
@@ -925,7 +902,7 @@ export function createWorld({ scene, touch }) {
       e.set((rnd() - 0.5) * 0.08, yaw + (rnd() - 0.5) * 0.1, (rnd() - 0.5) * 0.08, "YXZ");
       inst.setMatrixAt(used[k], m.compose(at0.set(x, y, z), qq.setFromEuler(e), sc0.set(sx, sy, sz)));
       // Every block its own sun-faded tan, a few darker with weather
-      const g = (0.34 + rnd() * 0.1) * (rnd() < 0.15 ? 0.8 : 1);
+      const g = (0.24 + rnd() * 0.12) * (rnd() < 0.2 ? 0.7 : 1);
       inst.setColorAt(used[k]++, tint.setRGB(g, g * 0.86, g * 0.64));
     };
     // Dark green moss grown into the joints: tufts in the gaps between stones and runs along the course line
@@ -934,7 +911,7 @@ export function createWorld({ scene, touch }) {
       if (km >= cap * 2) return;
       e.set(0, yaw + (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3, "YXZ");
       moss.setMatrixAt(km, m.compose(at0.set(x, y, z), qq.setFromEuler(e), sc0.set(sx, sy, sz)));
-      const g = 0.7 + rnd() * 0.5; moss.setColorAt(km++, tint.setRGB(0.045 * g, 0.1 * g, 0.032 * g));
+      const g = 0.7 + rnd() * 0.5; moss.setColorAt(km++, tint.setRGB(0.07 * g, 0.075 * g, 0.035 * g));
     };
     // Both faces: each course walks the curve laying stones of its own lengths, so the joints never line up
     for (const side of [-1, 1]) for (const [y0, h0] of [[0.0, 0.19], [0.18, 0.19], [0.36, 0.19]]) {
@@ -973,10 +950,10 @@ export function createWorld({ scene, touch }) {
       const core = keep(new T.Mesh(new T.BoxGeometry(W - 0.22, top, len / n + 0.03), dirt)); core.position.set(p.x, GROUND + top / 2, p.z); core.rotation.y = Math.atan2(tng.x, tng.z);
     }
     // The plants, standing in the bed and turning to the camera like the trees
-    const FLORA = { bush: [0.0, 0.5, 0.25, 0.8145, 1.3, 0.85], mint: [0.0, 0.5, 0.25, 0.8145, 1.0, 0.78], flowersA: [0.25, 0.5, 0.5, 0.9219, 0.75, 0.55], flowersB: [0.5, 0.5, 0.75, 0.8906, 0.85, 0.6],
-      rose: [0.7964, 0.5, 0.9531, 1.0, 1.0, 1.45], andromeda: [0.2788, 0.0, 0.4707, 0.5, 3.0, 2.6], andromedaXL: [0.2788, 0.0, 0.4707, 0.5, 3.3, 4.2],
-      mintLow: [0.0, 0.5, 0.25, 0.8145, 1.45, 0.42], branchy: [0.5259, 0.0, 0.7241, 0.5, 2.0, 2.7],
-      pinkrose: [0.7964, 0.5, 0.9531, 1.0, 1.3, 2.1], daylily: [0.0, 0.0, 0.25, 0.2627, 1.25, 0.62], crepe: [0.2788, 0.0, 0.4707, 0.5, 4.4, 5.8], pear: [0.5054, 0.0, 0.7437, 0.5, 5.25, 5.5] };
+    const FLORA = { bush: [1.3, 0.85], mint: [1.0, 0.78], flowersA: [0.75, 0.55], flowersB: [0.85, 0.6],
+      rose: [1.0, 1.45], andromeda: [3.0, 2.6], andromedaXL: [3.3, 4.2],
+      mintLow: [1.45, 0.42], branchy: [2.0, 2.7],
+      pinkrose: [1.3, 2.1], daylily: [1.25, 0.62], crepe: [4.4, 5.8], pear: [5.25, 5.5] };
     // As the photos have it, planted thick: a crowd of color at the deck end (marigolds and cosmos), then the
     // bed filled on up its length, two staggered rows of daylily leaves, mint, bushy plants, roses, and more
     // flowers, with the long-leafed spiky shrub (built below) at the deck end, before the flowers
@@ -989,14 +966,14 @@ export function createWorld({ scene, touch }) {
       const off = side * (0.18 + rnd() * 0.12);   // across the bed, alternating sides
       return [k, p.x - tan.z * off + (rnd() - 0.5) * 0.08, GROUND + Hb - 0.05, p.z + tan.x * off + (rnd() - 0.5) * 0.08, k === "mint" ? 5 : 0];
     });
-    items.push(["crepe", YARD.back + 0.9, GROUND, YARD.right + 0.9, 1], ["pear", MINT[0], GROUND, MINT[1], 0]);
+    items.push(["crepe", YARD.back + 0.9, GROUND, YARD.right + 0.9, 1], ["pearTree", MINT[0], GROUND, MINT[1], 0]);
     // At the bed's deck end, a full, spiky shrub of long, stiff, sword-like leaves, like a much longer-leafed agave,
     // all one green a little darker than the lawn: each leaf a slim tapered blade, folded down its middle, that
     // rises from the crown and arches out, short ones upright at the heart and many long outer ones bending over
     // and down to the plant's foot, so it reads as a full, frilled mound
     {
       path.getPointAt(0.02, p);
-      const pos = [], N = 130;
+      const pos = [], leafAt = [], N = 130;
       for (let i = 0; i < N; i++) {
         const a = i * 2.39996 + rnd() * 0.3, t = i / N, tilt = 0.1 + 1.0 * t + (rnd() - 0.5) * 0.12;   // inner leaves upright, outer ones splayed
         const L = 0.5 + 0.8 * t + rnd() * 0.25, w = 0.04 + 0.02 * rnd(), droop = t < 0.45 ? 0.2 * t : 0.4 + 1.9 * (t - 0.45) + rnd() * 0.3;   // the outer half arcs over and down
@@ -1009,10 +986,23 @@ export function createWorld({ scene, touch }) {
         for (let k = 0; k < seg; k++) for (const [e0, e1] of [[0, 1], [1, 2]]) {
           const A = pts[k][e0], B = pts[k][e1], C = pts[k + 1][e0], D = pts[k + 1][e1];
           pos.push(...A, ...B, ...C, ...B, ...D, ...C);
+          // how far along its leaf each corner is, and the leaf's own shade
+          const own = (i * 0.618) % 1; leafAt.push(k / seg, own, k / seg, own, (k + 1) / seg, own, k / seg, own, (k + 1) / seg, own, (k + 1) / seg, own);
         }
       }
       const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-      const mat = solid("#2C5424", 0.5); mat.side = T.DoubleSide;
+      g.setAttribute("leafAt", new T.Float32BufferAttribute(leafAt, 2));
+      // Dark and shaded at the heart, paler toward the tips, each leaf its own green, lit through from behind
+      const mat = shaderMat({ uniforms: { ...common }, side: T.DoubleSide,
+        vertexShader: "attribute vec2 leafAt; varying vec2 vLeaf; varying vec3 vW, vN; void main() { vLeaf = leafAt; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+        fragmentShader: `${COMMON}
+          varying vec2 vLeaf; varying vec3 vW, vN;
+          void main() {
+            vec3 n = normalize(vN); if (dot(n, cameraPosition - vW) < 0.0) n = -n;
+            vec3 c = mix(vec3(0.012, 0.035, 0.012), mix(vec3(0.07, 0.17, 0.05), vec3(0.17, 0.27, 0.07), vLeaf.y), smoothstep(0.0, 0.8, vLeaf.x));
+            float behind = pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.0), 3.0);
+            gl_FragColor = vec4(outdoor(c * (1.0 + 1.5 * behind * uSun), n, vW), 1.0);
+          }` });
       const agave = keep(new T.Mesh(g, mat)); agave.position.set(p.x, GROUND + Hb - 0.08, p.z); agave.scale.setScalar(1.25);
     }
     // An andromeda behind the greenhouse; and the left border, from the back corner toward the house: the dog
@@ -1033,57 +1023,30 @@ export function createWorld({ scene, touch }) {
       const a = rnd() * 6.28, f = Math.sqrt(rnd()), r = MINT[2] * (0.15 + f * 1.1);
       items.push([f > 0.7 ? "mintLow" : "mint", MINT[0] + Math.cos(a) * r, GROUND, MINT[1] + Math.sin(a) * r, 5]);
     }
-    // Leafy bushes rustle in the wind; the trees, the flowers on their stems, and the daylilies sway
-    const BUSHY = new Set(["bush", "mint", "mintLow", "rose", "pinkrose", "andromeda", "andromedaXL", "branchy"]);
-    const base = [], size = [], cell = [], seed = [], pinks = [], bush = [];
-    for (const [k, x, y, z, pink] of items) {
-      const f = FLORA[k], s = 0.9 + rnd() * 0.2;
-      base.push(x, y, z); size.push(f[4] * s, f[5] * s); cell.push(f[0], f[1], f[2], f[3]); seed.push(rnd()); pinks.push(pink + (k === "rose" ? 2 : 0)); bush.push(BUSHY.has(k) ? 1 : 0);
+    for (const [k, x, y, z] of items) {
+      if (k === "pearTree") { leaves.pear(x, y, z, 4.7, 3.8); continue; }
+      const f = FLORA[k], n = 0.9 + rnd() * 0.2;
+      leaves.plant(k, x, y, z, f[0] * n, f[1] * n);
     }
-    const fq = new T.InstancedBufferGeometry();
-    cardGrid(fq);
-    fq.setAttribute("aBase", new T.InstancedBufferAttribute(new Float32Array(base), 3));
-    fq.setAttribute("aSize", new T.InstancedBufferAttribute(new Float32Array(size), 2));
-    fq.setAttribute("aCell", new T.InstancedBufferAttribute(new Float32Array(cell), 4));
-    fq.setAttribute("aSeed", new T.InstancedBufferAttribute(new Float32Array(seed), 1));
-    fq.setAttribute("aPink", new T.InstancedBufferAttribute(new Float32Array(pinks), 1));
-    fq.setAttribute("aBush", new T.InstancedBufferAttribute(new Float32Array(bush), 1));
-    fq.instanceCount = items.length;
-    const flora = { value: null };
-    loader.load("/media/white-rabbit/flora-atlas.webp", (t) => { if (late(t)) return; t.colorSpace = T.SRGBColorSpace; flora.value = t; textures.push(t); });
-    const fm = keep(new T.Mesh(fq, shaderMat({
-      uniforms: { ...common, ...timed, uMap: flora }, side: T.DoubleSide,
-      // Each plant is mirrored or not, leans its own way, and is a little wider or narrower than the last,
-      // so repeats of the same plant never match: the flowers stay true, the growth doesn't
-      vertexShader: TREE_VERT.replace("attribute float aSeed;", "attribute float aSeed;\n  attribute float aPink;\n  varying float vPink;")
-        .replace("vec3 w = aBase + right * (position.x * aSize.x", "float flip = fract(aSeed * 7.31) > 0.5 ? 1.0 : -1.0, lean = (fract(aSeed * 13.7) - 0.5) * 0.35 * (1.0 - step(4.0, aSize.y)), stretch = 0.8 + 0.4 * fract(aSeed * 3.9);\n    vec3 w = aBase + right * (position.x * aSize.x * stretch * flip + lean * aSize.y * top")
-        .replace("vW = w; vSeed = aSeed;", "vW = w; vSeed = aSeed; vPink = aPink;"),
-      fragmentShader: `${COMMON}\n${hash}\n${BREATHE}\nuniform sampler2D uMap; varying vec2 vUv; varying vec3 vW; varying float vSeed, vPink;
-        void main() { vec4 c = texture2D(uMap, breathe(vUv, vSeed, 0.0035)); if (c.a < 0.45) discard;
-          vec3 k = c.rgb * (0.92 + 0.16 * vSeed) * 1.2 * shimmer(vUv, vSeed);
-          // The crepe myrtle's crown in pink bloom, flecked through the green; the roses lifted from near black to deep red
-          if (vPink > 0.5 && vPink < 1.5) k = mix(k, vec3(0.95, 0.42, 0.66) * (0.7 + 0.5 * hash(floor(vUv * 400.0))), 0.7 * step(0.35, hash(floor(vUv * 260.0))) * smoothstep(0.2, 0.5, (vUv.y - ${(0.0).toFixed(1)}) * 2.0));
-          if (vPink > 1.5 && vPink < 2.5) k = k * vec3(2.4, 1.6, 1.6) + vec3(0.06, 0.0, 0.01);
-          // The andromeda: dense dark evergreen, hung with strings of tiny white flowers
-          if (vPink > 2.5 && vPink < 3.5) { vec2 Lc = (vUv - vCell.xy) / (vCell.zw - vCell.xy); k *= vec3(0.6, 0.85, 0.55); k = mix(k, vec3(0.93, 0.92, 0.86), 0.45 * step(0.9, hash(floor(Lc * vec2(150.0, 170.0)))) * smoothstep(0.15, 0.4, Lc.y)); }
-          // The tall rose in pink
-          if (vPink > 3.5 && vPink < 4.5) { float red = smoothstep(0.02, 0.12, c.r - c.g); k = mix(k * vec3(1.5, 2.0, 1.4), vec3(0.97, 0.55, 0.7), red * 0.9); }
-          // Mint: a deep, dull green, never bright
-          if (vPink > 4.5) k *= vec3(0.42, 0.55, 0.4) * (0.8 + 0.4 * hash(floor(vUv * 90.0 + vSeed * 7.0)));
-          gl_FragColor = vec4(outdoor(k, normalize(vec3(0.3, 0.7, 0.2)), vW), 1.0); }`,
-    })));
-    fm.frustumCulled = false;
   }
 
   // The greenhouse: an 8 by 12 foot kit (Palram-style) square in the back-right corner of the concrete,
   // its gable door facing the house: silver aluminum frame, clear twin-wall panels, two roof vents
   {
-    const g = GREEN, alu = solid("#B8BCC0"), panelMat = shaderMat({
+    const g = GREEN, alu = solid("#90969C"), panelMat = shaderMat({
       uniforms: { ...common }, vertexShader: SOLID_VERT, transparent: true, depthWrite: false, side: T.DoubleSide,
       fragmentShader: `${COMMON}\nvarying vec3 vW, vN, vTint;
         void main() { vec3 n = normalize(vN); float rib = 0.5 + 0.5 * sin((abs(n.x) > 0.5 ? vW.z : vW.x) * 260.0);
           vec3 c = vec3(0.86, 0.9, 0.92) * (0.9 + 0.1 * rib);
-          gl_FragColor = vec4(outdoor(c, n, vW), 0.32 + 0.08 * rib); }`,
+          // The panels mirror the sky at a slant and flash where they face the sun
+          vec3 v = normalize(vW - cameraPosition), r = reflect(v, faceforward(n, v, n));
+          float fres = pow(1.0 - abs(dot(n, v)), 3.0), glint = pow(max(dot(r, uSunDir), 0.0), 40.0) * uSun;
+          vec3 sky = mix(vec3(0.75, 0.82, 0.9), vec3(0.32, 0.5, 0.8), smoothstep(0.0, 0.5, r.y));
+          // each sheet sits a little differently in its frame, so each holds its own light, with a film of dust at the foot
+          float sheet = fract(sin(floor((abs(n.x) > 0.5 ? vW.z : vW.x) / 0.62) * 91.7 + n.x * 7.0 + n.z * 13.0) * 437.5);
+          vec3 glass = mix(outdoor(c, n, vW), sky * (0.82 + 0.3 * sheet), clamp(fres + 0.18 * sheet, 0.0, 1.0));
+          float dust = 1.0 - smoothstep(0.0, 0.55, vW.y - ${GROUND.toFixed(1)});
+          gl_FragColor = vec4(mix(glass, vec3(0.5, 0.46, 0.38), 0.5 * dust) + glint, 0.28 + 0.14 * sheet + 0.08 * rib + 0.25 * fres + 0.4 * glint + 0.2 * dust); }`,
     });
     const L = g.x1 - g.x0, Wd = g.z1 - g.z0, cx = (g.x0 + g.x1) / 2, cz = (g.z0 + g.z1) / 2, Y = GROUND;
     const bar = (w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = keep(new T.Mesh(new T.BoxGeometry(w, h, d), alu)); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
@@ -1200,6 +1163,27 @@ export function createWorld({ scene, touch }) {
     keep(duck); ducks.push(duck);
   }
 
+  // All the leaves in one mesh, their wood in another, and the ground's shade under them
+  // The big tree from the photos, just past the left fence: tall and close, gold below and turning russet and
+  // red toward the top. Added last, so nothing else in the yard moves for it
+  {
+    const at = [-20.5, YARD.left + 0.8], h = 11.8, free = shade.findIndex((t) => t.z <= 0);
+    leaves.tree(at[0], GROUND, at[1], h, 8.6, 1, ["#9c3418", "#8a2418", "#b4581a"]);
+    if (free >= 0) shade[free].set(at[0], at[1], h);
+  }
+  groundShade.value = leaves.shade(SUNDIR); textures.push(groundShade.value);
+  keep(leaves.mesh(leafMap, groundShade.value));
+  keep(leaves.sticks(shaderMat({ uniforms: { ...common },
+    vertexShader: "varying vec3 vW, vN; void main() { vN = normal; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+    // Bark: ridges running up the wood, broken by patches of paler scale
+    fragmentShader: `${COMMON}\n${hash}
+      varying vec3 vW, vN;
+      void main() {
+        float ridge = noise(vec2((vW.x + vW.z) * 38.0, vW.y * 5.0)), patchy = noise(vec2((vW.x - vW.z) * 7.0, vW.y * 4.0));
+        vec3 c = mix(vec3(0.045, 0.03, 0.02), vec3(0.2, 0.16, 0.12), ridge * 0.75 + 0.25 * patchy);
+        gl_FragColor = vec4(outdoor(c, normalize(vN), vW), 1.0);
+      }` })));
+
   // Each frame: the clock and the wind for the moving things, and the sun's share by the clouds
   function update(time, wind, phase, sunShare) {
     for (const d of ducks) {
@@ -1213,6 +1197,41 @@ export function createWorld({ scene, touch }) {
     seat.rotation.x = Math.sin(phase * 0.85) * (0.04 + 0.16 * wind) + Math.sin(phase * 2.3 + 1) * 0.012 + wind * 0.05;
   }
 
+  // Once, after ready: the yard as the sun sees it, for the shadows. Nothing here moves enough to matter
+  function bake(renderer) {
+    const size = touch ? 2048 : 3072, target = new T.WebGLRenderTarget(size, size);
+    textures.push(target);
+    // The box that casts into the yard, seen along the sun
+    const eye = new T.PerspectiveCamera(), mid = new T.Vector3(-24, GROUND, -2).add(SHIFT);
+    eye.position.copy(mid).addScaledVector(SUNDIR, 90); eye.lookAt(mid); eye.updateMatrixWorld();
+    const toEye = new T.Matrix4().copy(eye.matrixWorld).invert(), lo = new T.Vector3(1e9, 1e9, 1e9), hi = lo.clone().negate(), v = new T.Vector3();
+    for (const x of [-58, -1]) for (const y of [GROUND, GROUND + 7]) for (const z of [-20, 17]) { v.set(x, y, z).add(SHIFT).applyMatrix4(toEye); lo.min(v); hi.max(v); }
+    eye.projectionMatrix.makeOrthographic(lo.x, hi.x, hi.y, lo.y, 1, 180);
+    const PACK = "vec4 e = fract(gl_FragCoord.z * vec4(1.0, 255.0, 65025.0, 16581375.0)); gl_FragColor = e - e.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0);";
+    const swapped = [], hidden = [];
+    group.traverse((o) => {
+      if (!o.isMesh) return;
+      const m = o.material, src = m.fragmentShader || "";
+      // The ground only receives; blades are too fine; glass lets the sun by
+      if (!m.isShaderMaterial || m.transparent || src.includes("uLawn,") || o.geometry.attributes.aOff) { if (o.visible) { o.visible = false; hidden.push(o); } return; }
+      const cut = m.uniforms.uMap && /varying vec2[^;]*\bvUv\b/.test(src);
+      swapped.push([o, m]);
+      o.material = new T.ShaderMaterial({ uniforms: m.uniforms, vertexShader: m.vertexShader, side: T.DoubleSide,
+        fragmentShader: cut ? `uniform sampler2D uMap; varying vec2 vUv; void main() { if (texture2D(uMap, vUv).a < 0.45) discard; ${PACK} }` : `void main() { ${PACK} }` });
+    });
+    const was = new T.Color(), alpha = renderer.getClearAlpha(), from = new T.Scene();
+    renderer.getClearColor(was);
+    from.add(group);
+    renderer.setClearColor(0xffffff, 1);
+    renderer.setRenderTarget(target); renderer.clear(); renderer.render(from, eye); renderer.setRenderTarget(null);
+    renderer.setClearColor(was, alpha);
+    scene.add(group);
+    for (const [o, m] of swapped) { o.material.dispose(); o.material = m; }
+    for (const o of hidden) o.visible = true;
+    common.uShadowMap.value = target.texture;
+    common.uShadowMat.value.multiplyMatrices(eye.projectionMatrix, toEye);
+  }
+
   // Frees what the world made
   function dispose() {
     gone = true;
@@ -1221,5 +1240,5 @@ export function createWorld({ scene, touch }) {
     scene.remove(group);
   }
 
-  return { ready, update, dispose };
+  return { ready: Promise.all([ready, garden]), bake, update, dispose };
 }

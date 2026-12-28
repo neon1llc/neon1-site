@@ -17,7 +17,7 @@ export const PRODUCTS = [
   ["neon1-1NEON", "1NEON"],
   ["neon1-chat", "Neo"],
   ["neon1-corpus", "Knowledge Center documents"],
-  ["neon1-aws-infrastructure", "neon1's AWS infrastructure"],
+  ["neon1-aws-core", "neon1's AWS infrastructure"],
   ["refmark", "Refmark"],
   ["deploy-ops", "DeployOps"],
   ["aws-clip", "AWS CLIP"],
@@ -59,6 +59,7 @@ export function parseTags(text) {
 
 // Newest first by number; a pre-release sorts below its release
 export function compareVersions(a, b) {
+  // A version as [major, minor, patch, pre]; a release with no pre-release part gets Infinity, so it ranks above its pre-releases
   const parse = (v) => { const m = v.match(/^v(\d+)\.(\d+)\.(\d+)(?:-[a-z]+\.(\d+))?/) || []; return [+m[1], +m[2], +m[3], m[4] === undefined ? Infinity : +m[4]] }
   const x = parse(a), y = parse(b)
   for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return y[i] - x[i]
@@ -83,9 +84,11 @@ function inline(text, repo, tag) {
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[+i]}</code>`)
 }
 
+// One changelog entry's Markdown (paragraphs and nested lists) as HTML
 export function entryHtml(md, repo, tag) {
   const out = []
   let para = [], list = null
+  // Ends the open paragraph or list
   const flushPara = () => { if (para.length) out.push(`<p>${inline(para.join(" "), repo, tag)}</p>`); para = [] }
   const flushList = () => {
     if (!list) return
@@ -101,9 +104,12 @@ export function entryHtml(md, repo, tag) {
     if (head) { flushPara(); flushList(); out.push(`<p class="kc-rel-kind">${inline(head[1], repo, tag)}</p>`); continue }
     if (item) { flushPara(); list ??= []; list.push({ text: item[1], sub: [] }); continue }
     if (sub && list) { list.at(-1).sub.push(sub[1]); continue }
-    // A wrapped line continues the bullet or paragraph above it
-    if (list) list.at(-1).text += " " + line.trim()
-    else para.push(line.trim())
+    // A wrapped line continues the bullet (nested or not) or paragraph above it
+    if (list) {
+      const last = list.at(-1)
+      if (last.sub.length) last.sub[last.sub.length - 1] += " " + line.trim()
+      else last.text += " " + line.trim()
+    } else para.push(line.trim())
   }
   flushPara(); flushList()
   return out.join("\n")
@@ -143,7 +149,7 @@ export function gather(dir) {
 // ---- The page ----
 
 // Under the company shelf: neon1.tech sends a one-level folder such as /knowledge/releases/ to that shelf on the
-// front page (neon1-aws-infrastructure site-router.js), so a page of its own needs two levels
+// front page (neon1-aws-core site-router.js), so a page of its own needs two levels
 export const RELEASES_URL = `${BASE}company/releases/`
 
 // The body docMain wraps: the current versions, then the newest releases across every product
@@ -177,4 +183,5 @@ export const releasesSections = [{ heading: "Current versions", key: "current" }
 // The pin the deploy watch compares: every repository's newest tag, so a new release anywhere republishes the page
 export const pinOf = (dir) => (existsSync(join(dir, "pin.txt")) ? readFileSync(join(dir, "pin.txt"), "utf8").trim() : "local")
 
+// The releases page's structured data
 export const releasesLd = (updated) => ({ "@type": "CollectionPage", "@id": `${SITE}${RELEASES_URL}#page`, url: `${SITE}${RELEASES_URL}`, name: "neon1 releases", inLanguage: "en-US", ...(updated ? { dateModified: updated } : {}) })

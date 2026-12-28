@@ -2,17 +2,18 @@
  * Dark over the rain, light ("awake") over the light pages, switched by .n1chat-light. */
 
 /* ---- The launcher: a round mark, styled like "book a call", that stretches to "ask Neo" ---- */
-/* The dark launcher's ground wherever page text can pass behind it, here and in 1NEON. Only the landing's rain leaves it clear */
+/* The dark launcher's ground wherever page text can pass behind it, here and in 1NEON */
 :root { --neo-fill: rgb(15 10 13 / .96); }
 /* --n1chat-bottom is the clearance above any fixed bottom bar; a host page with one (1NEON's phone tab
  * bar) raises it, and the launcher and the window both sit above it. Without one they keep 16px from the
  * edges and clear the home indicator and notch, on the same baseline as the rain controls */
-.n1chat-launch { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: var(--n1chat-bottom, max(16px, env(safe-area-inset-bottom))); z-index: 10; display: inline-flex; align-items: center;
-  height: 48px; min-width: 48px; padding: 0 var(--sp-3); border-radius: 24px; cursor: pointer;
+.n1chat-launch { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: var(--n1chat-bottom, max(16px, env(safe-area-inset-bottom))); z-index: 10; display: inline-flex; align-items: center; justify-content: center;
+  height: round(calc(48px * var(--ctl-user, 1)), 2px); min-width: round(calc(48px * var(--ctl-user, 1)), 2px); padding: 0 round(calc(12px * var(--ctl-user, 1) - 1px), 1px); border-radius: var(--r-pill); cursor: pointer;
   font: 500 var(--fs-sm) var(--mono); letter-spacing: .02em; color: var(--neon); background: transparent;
-  border: 1px solid var(--neon); transition: background-color .25s, color .25s, border-color .25s, box-shadow .25s; }
+  border: 1px solid var(--neon); transition: background-color .25s, color .25s, border-color .25s, box-shadow .25s, translate var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
+.n1chat-launch::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; } /* 44px to hit at every Controls size */
 .n1chat-launch:hover { background: rgb(var(--neon-rgb) / .08); }
-.n1chat-launch .n1chat-mark { width: 22px; height: 22px; flex: none; }
+.n1chat-launch .n1chat-mark { width: round(calc(22px * var(--ctl-user, 1)), 1px); height: round(calc(22px * var(--ctl-user, 1)), 1px); flex: none; }
 .n1chat-label { max-width: 0; opacity: 0; margin-left: 0; overflow: hidden; white-space: nowrap;
   transition: max-width .35s ease, opacity .25s ease, margin-left .35s ease; }
 .n1chat-launch:hover .n1chat-label, .n1chat-launch:focus-visible .n1chat-label, .n1chat-launch.n1chat-peek .n1chat-label {
@@ -25,6 +26,9 @@
   .n1chat-launch:hover .n1chat-label, .n1chat-launch:focus-visible .n1chat-label, .n1chat-launch.n1chat-peek .n1chat-label { max-width: 0; opacity: 0; margin-left: 0; }
 }
 .n1chat-hidden { display: none; }
+
+/* Tucked: the button slides below the screen edge, clear and inert, so it never sits on a field (any width; shared/chat.js). Scrolling never tucks it. It stays in the tab order: keyboard focus untucks it. Reduced motion and data-motion="off" end the slide at once (--t-base is 0s) */
+.n1chat-launch.n1chat-tucked { translate: 0 calc(100% + var(--n1chat-bottom, max(16px, env(safe-area-inset-bottom))) + var(--sp-2)); opacity: 0; pointer-events: none; }
 
 /* ---- The window: colors are variables, so the light look only swaps the palette ---- */
 .n1chat { --bg: rgb(13, 2, 8); --fg: #d8f5e1; --line: rgb(var(--neon-rgb) / .45); --soft: rgb(var(--neon-rgb) / .2);
@@ -45,7 +49,7 @@
 .n1chat-title .n1chat-mark { width: 18px; height: 18px; }
 .n1chat-tools { display: flex; gap: var(--sp-1); }
 .n1chat-tool { font: var(--fs-xs) var(--mono); color: var(--muted); background: transparent; border: 1px solid var(--soft);
-  border-radius: var(--glass-r); padding: var(--sp-1) var(--sp-2); cursor: pointer; }
+  border-radius: var(--r-md); padding: var(--sp-1) var(--sp-2); cursor: pointer; }
 .n1chat-tool:hover { color: var(--accent); border-color: var(--line); }
 
 /* ---- The conversation: visitor on the right, Neo on the left ---- */
@@ -63,14 +67,16 @@
 .n1chat-link { color: var(--link); font-weight: 600; text-decoration: none; }
 /* The same drawn outbound arrow as neon1.tech's links (css/frame.css a.ext) */
 .n1chat-end { white-space: nowrap; }
-.n1chat-end::after { content: ""; display: inline-block; width: .7em; height: .7em; margin-left: .18em; vertical-align: .02em; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .15s ease; }
+.n1chat-end::after { content: ""; display: inline-block; width: .7em; height: .7em; margin-left: .18em; vertical-align: var(--ink-arrow-lift, .02em); background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .15s ease; }
 .n1chat-link:hover .n1chat-end::after, .n1chat-link:focus-visible .n1chat-end::after { transform: translate(1px, -1px); }
+@media (prefers-reduced-motion: reduce) { .n1chat-end::after { transition: none; } }
 
 /* Suggested questions: small outlined buttons that wrap */
+.n1chat-last { white-space: nowrap; }
 .n1chat-chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
 .n1chat-chips[hidden] { display: none; }
 .n1chat-chip { font: var(--fs-xs) var(--sans); color: var(--accent); background: transparent; border: 1px solid var(--line);
-  border-radius: 999px; padding: var(--sp-1) var(--sp-2); cursor: pointer; text-align: left; }
+  border-radius: var(--r-pill); padding: var(--sp-1) var(--sp-2); cursor: pointer; text-align: left; max-width: 100%; text-wrap: balance; overflow-wrap: anywhere; }
 .n1chat-chip:hover { background: var(--you); }
 
 /* Three dots while Neo writes */
@@ -80,16 +86,21 @@
 .n1chat-typing span:nth-child(3) { animation-delay: .3s; }
 
 /* ---- The question box, send, and the route to a person ---- */
-.n1chat-form { display: flex; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-1); border-top: 1px solid var(--soft); }
+/* The box to write in sits evenly in its band: the same inset on every side. A note under it (Neo's) takes the
+   band's bottom inset instead, so the pair is still centered */
+/* The bot check: no height unless Cloudflare asks the visitor to do something */
+.n1chat-check { padding: 0 var(--sp-3); }
+.n1chat-form { display: flex; gap: var(--sp-2); padding: var(--sp-3); border-top: 1px solid var(--soft); }
+.n1chat-form:has(+ .n1chat-note:not([hidden])) { padding-bottom: var(--sp-2); }
 .n1chat-input { flex: 1 1 auto; min-width: 0; width: 100%; min-height: 40px; max-height: 160px; height: auto; field-sizing: content; overflow-y: hidden;
   resize: none; font: var(--fs-ui)/1.4 var(--sans); color: var(--fg); background: var(--field);
-  border: 1px solid var(--soft); border-radius: var(--glass-r); padding: var(--sp-2) var(--sp-2); }
+  border: 1px solid var(--soft); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-2); }
 .n1chat-input::placeholder { color: var(--muted); }
 /* Phones zoom the page in on any field under 16px when it takes focus; at 16px they only raise the
  * keyboard. Touch screens only, so desktops keep the smaller box text. Pinch zoom stays available */
 @media (pointer: coarse) { .n1chat-input { font-size: var(--fs-base); } }
 .n1chat-send { font: 500 var(--fs-sm) var(--mono); color: var(--accent-ink); background: var(--accent); border: 0;
-  border-radius: var(--glass-r); padding: 0 var(--sp-3); cursor: pointer; }
+  border-radius: var(--r-md); padding: 0 var(--sp-3); cursor: pointer; }
 .n1chat-send:disabled { opacity: .5; cursor: wait; }
 /* The reminder by the box (nothing private, and a link to the policy), then the route to a person */
 .n1chat-note { margin: 0; padding: 0 var(--sp-3) var(--sp-0); font-size: var(--fs-xs); color: var(--muted); }
@@ -97,13 +108,13 @@
 /* "report bug \\ feedback", alone on the last row at the right, with the outbound arrow neon1's external links have */
 .n1chat-bug { margin: 0; padding: 0 var(--sp-3) var(--sp-2); text-align: right; font-size: var(--fs-xs); }
 /* The bug's drawing, 1.17em like the footer's and 1NEON's, with the same gap to the text as the text has to the arrow (.18em) */
-.n1chat-bugmark { width: 1.17em; height: 1.17em; margin-right: .18em; vertical-align: -.335em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.n1chat-bugmark { width: 1.17em; height: 1.17em; margin-right: .18em; vertical-align: calc(.5ex - .585em); flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .n1chat-lead { color: var(--muted); margin-right: .7em; }
 .n1chat-sep { font-family: var(--mono, ui-monospace, monospace); opacity: .6; margin: 0 .5em; }
 /* The row above is links too, so the report row sits a full link-height below it, and its links have tap room, to keep thumbs from hitting the wrong one */
 .n1chat-human:has(+ .n1chat-bug) { padding-bottom: var(--sp-3); }
 .n1chat-bug .n1chat-buglink { display: inline-block; padding: var(--sp-1) 0; }
-.n1chat-ext::after { content: ""; display: inline-block; width: .7em; height: .7em; margin-left: .18em; vertical-align: .02em; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .15s ease; }
+.n1chat-ext::after { content: ""; display: inline-block; width: .7em; height: .7em; margin-left: .18em; vertical-align: var(--ink-arrow-lift, .02em); background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .15s ease; }
 .n1chat-ext:hover::after, .n1chat-ext:focus-visible::after { transform: translate(1px, -1px); }
 @media (prefers-reduced-motion: reduce) { .n1chat-ext::after { transition: none; } }
 .n1chat-plain { color: var(--link); font-weight: 600; text-decoration: none; }
@@ -135,6 +146,8 @@
   from { clip-path: inset(calc(100% - 48px) 0 0 calc(100% - 48px) round 24px); }
   to { clip-path: inset(0 0 0 0 round var(--glass-r)); }
 }
+/* The launcher has no entrance: it is part of the page's frame, like the bar, so loading, moving between pages, and closing the window leave it
+   standing. Its one fade is the Matrix glow on going dark, which the host page draws */
 @keyframes n1chat-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes n1chat-dot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
@@ -157,10 +170,21 @@ body.case-open .n1chat, body.case-open .n1chat-launch, body.white-rabbit-on .n1c
 
 /* ---- Tabs: Neo beside another conversation (1NEON adds neon1). A hidden part stays hidden whatever display it has ---- */
 .n1chat [hidden] { display: none !important; }
-.n1chat-tabs { display: inline-flex; align-items: center; gap: var(--sp-3); }
-.n1chat-tab { background: none; border: 0; padding: 0 0 2px; cursor: pointer; opacity: .6; border-bottom: 2px solid transparent; }
-.n1chat-tab[aria-selected="true"] { opacity: 1; border-bottom-color: var(--accent); }
-.n1chat-badge { min-width: 18px; height: 18px; padding: 0 5px; margin-left: var(--sp-1); border-radius: 9px; background: var(--accent); color: var(--accent-ink); font: 700 var(--fs-xs) var(--mono); display: inline-grid; place-items: center; }
+/* The head with more than one conversation: the neon1 mark, then each name as a tab. Only the selected name is underlined;
+   the mark and the gaps never are */
+.n1chat-tabs { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.n1chat-tabs > .n1chat-mark { width: 18px; height: 18px; flex: none; color: var(--accent); }
+.n1chat-tablist { display: inline-flex; align-items: center; gap: var(--sp-3); }
+/* A tab's hit area reaches 24px and more (WCAG 2.2 target size) without moving anything: padding out, margin back */
+.n1chat-tab { background: none; border: 0; padding: 0; padding-block: var(--sp-1); margin-block: calc(-1 * var(--sp-1)); cursor: pointer; }
+/* The unselected name is muted by color, not opacity, so it keeps AA contrast in both themes */
+.n1chat-tab:not([aria-selected="true"]) { color: var(--muted); }
+.n1chat-tab-tag { margin-left: var(--sp-1); padding: 0 var(--sp-1); border: 1px solid var(--line); border-radius: var(--r-xs); font: var(--fs-xs) var(--sans); color: var(--muted); }
+.n1chat-tab-name { padding-bottom: 2px; border-bottom: 2px solid transparent; transition: border-color var(--t-hover, .2s) ease; }
+.n1chat-tab:hover .n1chat-tab-name { border-bottom-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.n1chat-tab[aria-selected="true"] .n1chat-tab-name { border-bottom-color: var(--accent); }
+.n1chat-launch.n1chat-only-mark .n1chat-label { display: none; }
+.n1chat-badge { min-width: 18px; height: 18px; padding: 0 var(--sp-1); margin-left: var(--sp-1); border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 700 var(--fs-xs) var(--mono); display: inline-grid; place-items: center; }
 .n1chat-launch .n1chat-badge-launch { position: absolute; top: -6px; right: -6px; margin: 0; }
 .n1chat-extra { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 /* The launcher names both when it has a second tab, so its label is wider (a phone keeps the round mark, as above) */
@@ -174,3 +198,18 @@ body.case-open .n1chat, body.case-open .n1chat-launch, body.white-rabbit-on .n1c
 .n1chat-tab-person { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .n1chat-tab-person .n1chat-mark { width: 1em; height: 1em; }
 .n1chat.n1chat-person .n1chat-head { box-shadow: inset 0 -2px 0 var(--accent); }
+
+/* Every control in the panel has a 44 by 44 hit area on a touch screen or a phone, and the visible parts stay as they are: a control short of 44
+   either way grows an invisible ::before (the ::after is the link arrow) out to 44, centered on itself (the min() is 0 when it is already 44 or more). The tabs, the tools,
+   the host's own buttons (1NEON's edit, lift, and conversation rows), and the bug and feedback links are spaced so no two areas overlap. Links inside a sentence ("Privacy", "chat, book, email, or call") are
+   exempt as WCAG 2.2 (2.5.8) allows, since a 44px area on each would overlap its neighbors */
+@media (pointer: coarse), (max-width: 700px) {
+  .n1chat-tool, .n1chat-tab, .n1chat-chip, .n1chat-send, .n1chat-input { min-block-size: 44px; }
+  .n1chat button, .n1chat [role="button"], .n1chat-buglink { position: relative; }
+  .n1chat button::before, .n1chat [role="button"]::before, .n1chat-buglink::before {
+    content: ""; position: absolute; inset: min(0px, calc((100% - 44px) / 2)); }
+  /* A tab is 44 wide by itself (its name, and the underline under it, stay as wide as the word), so the names sit 44 apart at most and nothing overlaps */
+  .n1chat .n1chat-tab { min-inline-size: 44px; justify-content: center; }
+  .n1chat-tablist { gap: 0; }
+  .n1chat-tools { gap: var(--sp-2); }
+}

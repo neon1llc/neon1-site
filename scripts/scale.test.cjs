@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const PUBLIC = path.join(__dirname, "..", "src", "app", "public");
-const FILES = ["css/frame.css", "css/site.css", "css/sentinel.css", "css/knowledge.css", "css/report-bug.css", "shared/chat.css", "shared/not-found.css", "shared/neon1.css"];
+const FILES = ["css/frame.css", "css/site.css", "css/sentinel.css", "css/knowledge.css", "css/report-bug.css", "shared/chat.css", "shared/not-found.css", "shared/neon1.css", "shared/doc.css"];
 // Declarations of text size: font or font-size
 const SIZE = /(?<![\w-])font(?:-size)?\s*:([^;{}]*)/g;
 
@@ -23,7 +23,8 @@ test("text is sized by a step, or by a fluid clamp() for the page's own headline
   for (const f of FILES) {
     const css = fs.readFileSync(path.join(PUBLIC, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     for (const m of css.matchAll(SIZE)) {
-      const v = m[1].replace(/clamp\([^;]*?\)(?=\s|$)/g, "").replace(/var\(--[^)]*\)/g, "").replace(/\/\s*[\d.]+/g, "");
+      // round(step, 1px) is still the step, on a whole pixel
+      const v = m[1].replace(/round\((.*), 1px\)/g, "$1").replace(/clamp\([^;]*?\)(?=\s|$)/g, "").replace(/var\(--[^)]*\)/g, "").replace(/\/\s*[\d.]+/g, "");
       if (/[\d.]+(px|rem)\b/.test(v) && !/clamp\(/.test(m[1])) loose.push(`${f}: ${m[0].trim()}`);
     }
   }

@@ -1,0 +1,15 @@
+/* The parts around a product's page. A product's own rules stop at the shadow root, so these only place the parts */
+:host { display: block; position: relative; min-width: 0; }
+.b { margin: 0; background: none !important; }
+.r, .b { overflow: visible !important; }
+.page { position: relative; z-index: 2; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+.under-bar { height: calc(var(--chrome-h, 64px) + env(safe-area-inset-top, 0px)); }
+.view { flex: 1; display: flex; flex-direction: column; }
+.view[data-rain-screen] { color: var(--ink); }
+/* The landing's first screen, held behind the page */
+.ground { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+:host(:not([landing])) .ground { display: none; }
+.ground :is(#rain, #lens) { opacity: .6; }
+.ground:not([data-effects="matrix"]) .b > :not(.water), .ground[data-effects="matrix"] .water { display: none; }
+.water { position: absolute; inset: 0; }
+.awake { background: none; }

@@ -18,7 +18,9 @@ SOURCE_BRANCH="${SOURCE_BRANCH:-dev}"
 VERSIONED="${VERSIONED:-}"
 POLL="${POLL:-10}"
 
+# Stops the run with a GitHub error annotation
 fail() { echo "::error::$*"; exit 1; }
+# Prints a line and adds it to the job summary when there is one
 summary() { echo "$*" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"; }
 
 [[ "$EXPECTED_MAIN" =~ ^[0-9a-f]{40}$ ]] || fail "expected_main must be a full commit id"

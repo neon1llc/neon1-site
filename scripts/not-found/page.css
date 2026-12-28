@@ -1,0 +1,17 @@
+/* The message fills the first screen under the bar; the footer is the next section */
+html, body { margin: 0; height: auto; }
+/* page.js puts the page together, so nothing shows until it is whole; if it never runs, the plain page shows after a wait */
+/* (opacity, not visibility: the bar's switch eases its visibility and would arrive a frame late) */
+body:not(.nf-whole) { opacity: 0; animation: nf-late 0s 6s forwards; }
+@keyframes nf-late { to { opacity: 1; } }
+body.kc { display: block; min-height: 100%; background: var(--page); }
+.awake.nf-page { background: transparent; }
+.nf { position: relative; z-index: 2; box-sizing: border-box; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: calc(var(--chrome-h, 64px) + env(safe-area-inset-top) + var(--sp-5)) max(var(--sp-4), env(safe-area-inset-right)) var(--sp-5) max(var(--sp-4), env(safe-area-inset-left)); }
+.nf h1 { margin: 0; font: 700 clamp(56px, 14vw, 96px)/1 var(--mono); color: var(--brand); }
+:root[data-effects="matrix"] .nf h1 { text-shadow: 0 0 8px rgb(var(--neon-rgb) / .65), 0 0 20px rgb(var(--neon-rgb) / .35); }
+.nf p { margin: var(--sp-3) 0 var(--sp-5); font: var(--fs-ui) var(--mono); color: var(--muted); max-width: 40ch; text-wrap: balance; }
+:root:not([data-effects="matrix"]) #rain { display: none; }
+
+/* The glitch copies are for the eye: assistive tech reads 404 once (R66) */
+.glitch::before, .glitch::after { content: attr(data-text) / ""; }

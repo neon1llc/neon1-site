@@ -5,32 +5,40 @@
 .veil { position: fixed; inset: 0; z-index: 1; pointer-events: none;
   background: radial-gradient(70% 45% at 50% 48%, rgb(var(--void-rgb) / .6), rgb(var(--void-rgb) / .15) 75%); }
 main, .top { position: relative; z-index: 2; }
+/* The page below the rain is solid from its first line, so the rain never shows behind a heading. The fade into it lies above that line, over the
+   end of the first screen. At rest at the top (js/viewport.js, .at-top) the whole page below waits unseen and comes up with the first scroll, so the
+   first screen is the rain alone, also behind a phone browser's toolbar */
+:root[data-pace="index"][data-effects="matrix"] .awake { background: var(--paper); transition: opacity var(--t-base) var(--ease); }
+:root[data-pace="index"][data-effects="matrix"].at-top .awake { opacity: 0; }
+:root[data-pace="index"][data-effects="matrix"] .awake::before { content: ""; position: absolute; inset: auto 0 100%; height: 200px; pointer-events: none;
+  background: var(--paper); -webkit-mask-image: linear-gradient(to top, #000, rgb(0 0 0 / .55) 35%, transparent); mask-image: linear-gradient(to top, #000, rgb(0 0 0 / .55) 35%, transparent); }
+@media print { .awake::before { display: none; } :root[data-pace="index"][data-effects="matrix"].at-top .awake { opacity: 1; } }
 
 /* ---- Layout ---- */
 section { max-width: 1100px; margin: 0 auto; padding: 96px 20px; }
 
 /* Headings: mono type, with a prompt mark before each h2 */
 h1, h2, h3 { font-family: var(--mono); font-weight: 600; letter-spacing: .01em; }
-h2 { color: var(--glow); font-size: clamp(20px, 2.4vw, 26px); font-weight: 500; margin: 0 0 28px; }
+h2 { color: var(--glow); font-size: calc(clamp(20px, 2.4vw, 26px) * var(--content-user, 1)); font-weight: 500; margin: 0 0 28px; }
 h2::before { content: "> "; color: var(--mid); }
 
 /* Lead paragraphs and the card grid */
-.lead { color: var(--muted); max-width: 620px; }
-.grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.lead { color: var(--muted); max-width: 38.75rem; }
+.grid { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 
 /* Rate sheet and project list: rows on a rule, not a card kit */
 .rows { border-top: 1px solid var(--line); }
-.row { display: grid; grid-template-columns: 1fr 180px 2fr; gap: 24px; align-items: baseline; padding: 22px 0;
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 180px minmax(0, 2fr); gap: 24px; align-items: baseline; padding: var(--sp-5) 0;
   border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
 .row h3 { margin: 0; font-size: var(--fs-lg); }
-.row .price, .row .state { margin: 0; font: 500 var(--fs-ui) var(--mono); color: var(--glow); }
-:root[data-site-theme="matrix"] .row .price, :root[data-site-theme="matrix"] .row .state { color: var(--ink-soft); }
-.row .state.dim, :root[data-site-theme="matrix"] .row .state.dim { color: var(--muted); }
+.row .price, .row .state { margin: 0; font: 500 var(--fs-ui) var(--mono); color: light-dark(var(--glow), var(--ink-soft)); }
+.row .state.dim { color: var(--muted); }
 /* A public code row's license, quieter than its visibility and version */
 .row .state .lic { color: var(--muted); }
 /* Matrix: mono metadata and index labels are neutral; green stays on headings, links, row titles, and bold stats */
-:root[data-site-theme="matrix"] :is(.case .idx, .say .idx, .case-body .idx, .fit dt) { color: var(--muted-ink); }
-:root[data-site-theme="matrix"] .steps div::before { color: var(--muted-ink); }
+:root :is(.case .idx, .say .idx, .fit dt) { color: light-dark(var(--glow), var(--muted-ink)); }
+:root .case-body .idx { color: light-dark(var(--brand), var(--muted-ink)); }
+:root .steps div::before { color: light-dark(var(--glow), var(--muted-ink)); }
 .row p:last-child { margin: 0; color: var(--muted); font-size: var(--fs-md); }
 a.row:hover h3 { color: var(--glow); }
 @media (max-width: 700px) { .row { grid-template-columns: 1fr auto; gap: 6px 16px; } .row p:last-child { grid-column: 1 / -1; } }
@@ -42,27 +50,24 @@ a.card { text-decoration: none; }
 .card h3 { margin: 0 0 4px; font-size: var(--fs-lg); color: var(--text); }
 .price { font: 500 var(--fs-ui) var(--mono); color: var(--glow); margin: 0 0 12px; }
 .card p { margin: 0; color: var(--muted); font-size: var(--fs-md); }
-.tag { display: inline-block; font: var(--fs-xs) var(--mono); border-radius: 99px; padding: 2px 10px; margin-bottom: 10px; color: var(--void); background: var(--glow); }
+.tag { display: inline-block; font: var(--fs-xs) var(--mono); border-radius: var(--r-pill); padding: 2px 10px; margin-bottom: 10px; color: var(--void); background: var(--glow); }
 .tag.dim { background: transparent; color: var(--muted); border: 1px solid var(--line); }
 
 /* ---- Hero: quiet, lets the rain carry the drama ---- */
 .hero { min-height: calc(100svh - 56px); display: grid; place-content: center; text-align: center; }
 
 /* Wordmark and tagline keep the v0.1 look: system monospace, wide tracking, soft double glow */
-.brand { font: 700 clamp(29px, 4.2vw, 52px)/1 var(--mono);
+.brand { font: 700 calc(clamp(29px, 4.2vw, 52px) * var(--content-user, 1))/1 var(--mono);
   letter-spacing: .06em; margin: 0; color: var(--neon);
   text-shadow: 0 0 8px rgb(var(--neon-rgb) / .65), 0 0 20px rgb(var(--glow-rgb) / .35); }
-.tagline { font: clamp(13px, 1.6vw, 16px)/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color: var(--neon); opacity: .78; margin: 18px auto 0; max-width: 560px; }
+.tagline { font: calc(clamp(13px, 1.6vw, 16px) * var(--content-user, 1))/1.6 var(--mono);
+  color: var(--neon); opacity: .78; margin: 18px auto -.26em; max-width: 560px; }
 
-/* Matrix's one quiet line under the slogan: what neon1 is, and the way in */
-.landing-line { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 14px auto 0; max-width: 640px; font: clamp(12px, 1.3vw, 13px)/1.6 var(--mono); color: var(--neon); }
-.landing-line span { opacity: .9; }
-.landing-line :is(span, a) { text-shadow: 0 0 3px #0D0208, 0 0 8px #0D0208, 0 0 14px rgb(13 2 8 / .9); } /* the rain runs behind it */
-/* The way in is always its own line after the description. It rests white and underlined, and turns matrix green when pointed at or focused */
-/* The dimmed underline is an opaque mix with the page's dark, not a see-through color: WebKit (every iPhone browser) paints a see-through line under text with a wide shadow, as this has over the rain, about 40px below the words */
-.landing-line a { color: #e9ffee; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, #e9ffee 55%, #0D0208); transition: color var(--t-fast, .15s) var(--ease, ease); }
-.landing-line a:is(:hover, :focus-visible) { color: var(--neon); }
+
+@media (max-width: 400px) { :root[data-effects="matrix"] .hero-pane { padding-inline: 16px; } }
+
+/* The rain's controls show once the rain script is running (js/matrix-effects.js), not before: they do nothing until then */
+:root[data-effects="matrix"] .rainctl:not(.on) { visibility: hidden; }
 
 /* Hero text fades up in turn */
 .reveal { opacity: 0; animation: rise .9s ease-out forwards; }
@@ -73,20 +78,19 @@ a.card { text-decoration: none; }
 .hero { position: relative; }
 
 /* ---- Steps ---- */
-.steps { counter-reset: s; display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.steps { counter-reset: s; display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .steps div { counter-increment: s; border-left: 2px solid var(--mid); padding: 4px 0 4px 18px; }
 .steps div::before { content: "0" counter(s); font: 600 var(--fs-xs) var(--mono); color: var(--glow); }
 .steps h3 { margin: 4px 0; font-size: var(--fs-base); }
 .steps p { margin: 0; color: var(--muted); font-size: var(--fs-md); }
 
 /* ---- Story ---- */
-.story { display: grid; gap: 32px; grid-template-columns: 1.2fr 1fr; align-items: center; }
-.story blockquote { margin: 0; font: italic 400 var(--fs-xl)/1.45 var(--mono); color: var(--glow); border-left: 2px solid var(--mid); padding-left: 20px; }
-@media (max-width: 760px) { .story { grid-template-columns: 1fr; } }
 
 /* ---- Contact ---- */
-.contact { text-align: center; }
-.contact .lead { margin: 0 auto 28px; }
+/* Left aligned like every section: ways to reach me on the left, facts beside them from 1001px (below that, one after the other) */
+.contact .lead { margin: 0 0 var(--sp-5); }
+.contact-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
+@media (min-width: 1001px) { .contact-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--sp-7); } }
 
 .awake .card { box-shadow: 0 1px 2px rgba(16,36,26,.04); }
 .awake .card:hover { border-color: rgb(var(--brand-rgb) / .4); box-shadow: 0 8px 24px rgba(16,36,26,.08); }
@@ -100,10 +104,12 @@ a.card { text-decoration: none; }
 
 /* Hero fills the visible height measured by the head script */
 .hero { min-height: var(--vh, 100svh); }
+/* Matrix: the wordmark and the slogan are centered in the room under the bar (64px, and the safe area above it), not in the whole screen, so the space above and the space below match */
+:root[data-effects="matrix"] .hero { box-sizing: border-box; padding-top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
 
 /* Type scale: big, tight section headings; mono kept for labels and the prompt mark */
-section { max-width: 1200px; padding: 112px 24px; }
-h2 { font: 600 clamp(32px, 4vw, 48px)/1.05 var(--sans); letter-spacing: -.022em; color: var(--text); margin: 0 0 clamp(20px, 3.5vh, 36px); }
+section { max-width: var(--wrap); padding: 7rem 1.5rem; }
+h2 { font: 600 calc(clamp(2rem, 4vw, 3rem) * var(--content-user, 1))/1.05 var(--sans); letter-spacing: -.022em; color: var(--text); margin: 0 0 clamp(20px, 3.5vh, 36px); }
 h2::before { content: none; }
 .awake h2 { color: var(--brand); }
 
@@ -116,15 +122,15 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 
 /* Services: one two-tone sentence per row */
 .say-rows { border-top: 1px solid rgb(var(--ink-rgb) / .12); }
-.say { padding: 22px 0 24px; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
+.say { padding: var(--sp-5) 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
 .say .idx { margin: 0 0 10px; font: 500 var(--fs-xs) var(--mono); color: var(--glow); }
-.say .line { margin: 0; max-width: 900px; font: 500 clamp(17px, 1.8vw, 22px)/1.4 var(--sans); letter-spacing: -.015em; }
+.say .line { margin: 0; max-width: 900px; font: 500 calc(clamp(17px, 1.8vw, 22px) * var(--content-user, 1))/1.4 var(--sans); letter-spacing: -.015em; }
 .say .line strong { color: var(--ink); font-weight: 600; }
 .say .line span { color: var(--muted-ink); font-weight: 400; } /* only the service name is bold; its description reads as separate, in regular weight */
 .say .line span a { font-weight: 500; }
-.say { padding: 16px 0 18px; }
+.say { padding: var(--sp-4) 0; }
 .say .line strong { display: block; margin-bottom: 4px; font-size: 1.08em; letter-spacing: -.02em; }
-.say .line span { display: block; max-width: 88ch; font-size: clamp(15px, 1.3vw, 17px); line-height: 1.5; letter-spacing: -.005em; } /* 5.1:1 on the paper surface, enough at phone sizes */
+.say .line span { display: block; max-width: 88ch; font-size: calc(clamp(15px, 1.3vw, 17px) * var(--content-user, 1)); line-height: 1.5; letter-spacing: -.005em; } /* 5.1:1 on the paper surface, enough at phone sizes */
 .quote { margin-top: 32px; max-width: 680px; }
 
 /* Process: sticky title on the left, a timeline on the right */
@@ -140,97 +146,138 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 @media (max-width: 760px) { .split { grid-template-columns: 1fr; gap: 8px; } .split h2 { position: static; } }
 
 /* Story column and project rows on the same rules */
-.story { max-width: 1000px; }
 .awake .rows, .awake .row { border-color: rgb(var(--ink-rgb) / .12); }
 .row h3 { font-size: var(--fs-lg); }
 
-/* Case study cards: one row of equal cards that fades into both screen edges */
-/* 100vw counts a classic scrollbar, so --sbw (js/viewport.js) keeps the row from widening the page */
-.rail-wrap { position: relative; margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); }
-.cases { display: flex; gap: 20px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
-  padding: 4px max(24px, calc(50vw - 576px)) 8px; scroll-padding-inline: max(24px, calc(50vw - 576px)); scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent); }
-.cases::-webkit-scrollbar { display: none; }
-.cases:focus-visible { outline-offset: -2px; }
-.case { flex: 0 0 clamp(290px, 31vw, 392px); scroll-snap-align: start; }
+/* Case study cards: two equal columns where all four fit, and a sideways row on a phone (below) */
+.rail-wrap { position: relative; }
+.cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
+/* A last card alone on its row sits centered, as the services grid's does */
+@media (min-width: 641px) { .cases > .case:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - var(--sp-5) / 2); } }
 
-/* Previous and next buttons, kept on phones too, so the cards never need a swipe */
-/* The previous and next buttons sit centered on the page at every width, as on a phone, instead of at the rail's right end where nothing lines up */
-.rail-nav { display: flex; gap: 8px; justify-content: center; max-width: 1152px; margin: 6px auto 0; padding: 0 24px; }
-@media (max-width: 640px) { .case { flex-basis: 82vw; } }
+/* Card face, by flex order: the label and open arrow, the figure, the title, role, and the need and the work. The markup keeps the
+   title and role first, so a reader without the figure meets them in that order */
+.case { background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: var(--r-md); padding: var(--pad-card); display: flex; flex-direction: column; }
+.case > .idx { order: 1; min-height: calc(46px - var(--pad-card)); display: flex; align-items: center; margin: 0; padding-right: var(--sp-6); font: 500 var(--fs-xs) var(--mono); color: var(--glow); }
+.case > .case-fig, .case > .stat { order: 2; }
+.case > h3 { order: 3; font: 600 var(--fs-xl)/1.25 var(--sans); letter-spacing: -.015em; margin: var(--sp-5) 0 0; color: var(--ink); }
+.case > .role { order: 4; margin: var(--sp-1) 0 0; font: 500 var(--fs-sm)/1.4 var(--mono); color: var(--muted); }
+.case > .glance { order: 5; margin: var(--sp-3) 0 0; }
+/* A card from an older corpus release has no figure and keeps its stat line, pinned to the foot */
+.case > .stat { margin: auto 0 0; padding-top: var(--sp-3); border-top: 1px solid rgb(var(--ink-rgb) / .1); font: var(--fs-sm) var(--mono); color: var(--muted); }
+.case > .stat b { color: var(--brand); font-weight: 600; }
+/* The opened panel clones the stat line from the card, so it stays in the markup and only the card's copy goes */
+.case.has-fig > .stat { display: none; }
+/* A case's drawing shows only in its opened panel, where js/cases.js copies it above the title; the card has its figure */
+.case > .svc-art { display: none; }
 
-/* Card face: label, title, NEON rows, and a stat pinned to the bottom */
-.case { background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: 6px; padding: clamp(20px, 2.6vh, 26px); display: flex; flex-direction: column; }
-.case .idx { margin: 0 0 14px; font: 500 var(--fs-xs) var(--mono); color: var(--glow); }
-.case h3 { font: 600 var(--fs-xl)/1.25 var(--sans); letter-spacing: -.015em; margin: 0 0 12px; color: var(--ink); }
-.case p { margin: 0 0 14px; color: var(--muted); font-size: var(--fs-md); line-height: 1.55; }
-.case .stat { margin: auto 0 0; padding-top: 12px; border-top: 1px solid rgb(var(--ink-rgb) / .1); font: var(--fs-sm) var(--mono); color: var(--muted); }
-.case .stat b { color: var(--brand); font-weight: 600; }
+/* Where the browser can share the cards' rows, the two cards of a row align their figures, titles, roles, and needs; otherwise each is its own column */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 641px) {
+    .case { display: grid; grid-row: span 5; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 0; align-content: start; }
+    .case > .idx { grid-row: 1; }
+    .case > .case-fig, .case > .stat { grid-row: 2; }
+    .case > h3 { grid-row: 3; }
+    .case > .role { grid-row: 4; }
+    .case > .glance { grid-row: 5; }
+    .case > .stat { align-self: end; }
+  }
+}
+
+/* A phone: one sideways row, each card 82vw with the next peeking, bleeding to both screen edges with the page's own gutter at each end.
+   Its focus stop and the line of arrows and dots come from js/views.js */
+@media (max-width: 640px) {
+  .rail-wrap { margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); }
+  .cases { display: flex; gap: var(--sp-4); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+    padding: var(--sp-1) var(--sp-5) var(--sp-2); scroll-padding-inline: var(--sp-5); scrollbar-width: none; }
+  .cases::-webkit-scrollbar { display: none; }
+  .cases:focus-visible { outline-offset: -2px; }
+  .case { flex: 0 0 82vw; scroll-snap-align: start; }
+}
+
+/* Previous, the dots, and next on one centered line: the 1NEON screens' own controls (.chip.arrow, .shots-dots), only on a phone, where the row scrolls */
+.case-ctl { display: none; }
+@media (max-width: 640px) {
+  .case-ctl:not([hidden]) { display: flex; justify-content: center; align-items: center; gap: var(--sp-2); }
+  .case-ctl .shots-dots { margin: 0; }
+  /* A 44px target around the same 8px dot: the dot shows through the padding box, so only the hit area grows */
+  .case-ctl .shots-dot { border-block-width: 18px; }
+  .case-ctl .shots-dot[aria-current="true"] { border-radius: var(--r-pill); }
+  .case-ctl .chip:disabled { opacity: .35; cursor: default; pointer-events: none; }
+}
 
 /* Questions: native disclosure, ruled rows */
 .faq { border-top: 1px solid rgb(var(--ink-rgb) / .12); }
 .faq details { border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
-.faq summary { cursor: pointer; list-style: none; padding: 20px 32px 20px 0; position: relative; font: 500 var(--fs-xl)/1.35 var(--sans); letter-spacing: -.01em; color: var(--ink); }
+.faq summary { cursor: pointer; list-style: none; padding: var(--sp-4) var(--sp-6) var(--sp-4) 0; position: relative; font: 500 var(--fs-xl)/1.35 var(--sans); letter-spacing: -.01em; color: var(--ink); }
 .faq summary::-webkit-details-marker { display: none; }
-.faq details { --fold-arrow: var(--brand); --arr-t: .109em; }
-.faq summary::after { position: absolute; right: 4px; top: 25px; font-size: var(--fs-xl); }
-.faq details p { margin: -4px 0 22px; max-width: 720px; color: var(--muted); }
+.faq details { --fold-arrow: var(--brand); }
+.faq summary::after { position: absolute; right: 0; top: calc(20px + .675 * var(--fs-xl) - .4em); }
+.faq details p { margin: calc(-1 * var(--sp-1)) 0 var(--sp-5); max-width: 720px; color: var(--muted); }
 
-.glance { display: grid; grid-template-columns: max-content 1fr; gap: 6px 10px; margin: 0 0 14px; font-size: var(--fs-ui); line-height: 1.4; }
+.glance { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-2); margin: 0; font-size: var(--fs-ui); line-height: 1.4; }
 .glance dt { font: 700 var(--fs-sm)/1.5 var(--mono); color: var(--brand); }
 .glance dd { margin: 0; color: var(--muted); }
 
 /* Read-more link on each card */
 /* Whole card opens its case study; the corner arrow opens it, the panel arrow closes it */
 .case { position: relative; cursor: pointer; transition: box-shadow .2s, border-color .2s; }
-.case:hover { border-color: rgb(var(--brand-rgb) / .35); box-shadow: 0 8px 24px rgb(var(--ink-shadow-rgb) / .08); }
+.case:hover { border-color: rgb(var(--brand-rgb) / .35); box-shadow: var(--lift-2); }
 /* The card a case link (from the contact form or elsewhere) landed on, so the eye finds it too (js/views.js) */
 .case.is-target { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; }
-.open, .case-close { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--brand); }
+.open, .case-close { display: grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; border: 0; background: none; cursor: pointer; color: var(--brand); }
 .open svg, .case-close svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
 .open { position: absolute; top: 10px; right: 10px; }
-.case:hover .open svg { transform: translate(2px, -2px); }
-.case-close:hover svg { transform: translate(-2px, 2px); }
+/* The nudge is for a pointer. A touch leaves :hover on whatever was tapped last, which would hold the cross 2px off its middle */
+@media (hover: hover) { .case:hover .open svg { transform: translate(2px, -2px); } .case-close:hover svg { transform: translate(-2px, 2px); } }
 
 /* Case study layer below the header; the page behind it stops scrolling */
-.case-layer { position: fixed; inset: 64px 0 0; z-index: 9; }
+.case-layer { position: fixed; inset: var(--chrome-h, 64px) 0 0; z-index: 9; }
 .case-layer[hidden] { display: none; }
 html.case-lock { overflow: hidden; }
 .case-scrim { position: absolute; inset: 0; background: rgb(var(--page-rgb) / .9); }
 .case-panel { will-change: transform; position: absolute; inset: 16px max(16px, calc(50vw - 440px)); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .12);
-  border-radius: 8px; box-shadow: 0 24px 60px rgb(var(--ink-shadow-rgb) / .16); overflow: auto; overscroll-behavior: contain; transform-origin: 0 0; outline: none; }
+  border-radius: var(--r-md); box-shadow: 0 24px 60px rgb(var(--ink-shadow-rgb) / .16); overflow: auto; overscroll-behavior: contain; transform-origin: 0 0; outline: none; }
 .case-close { position: sticky; top: 12px; float: right; margin: 12px 12px 0 0; z-index: 1; }
 /* The close button says what it does: the word, then the arrow turning in toward the panel */
-.case-close { display: inline-flex; gap: 6px; width: auto; padding: 0 6px 0 12px; font: 600 var(--fs-sm) var(--mono); letter-spacing: .02em; border: 1px solid var(--ctl-line); border-radius: var(--glass-r); background: var(--surface); }
-.case-close svg { width: 18px; height: 18px; }
+.case-close { display: inline-flex; gap: var(--sp-2); width: auto; padding: 0 var(--sp-2) 0 var(--sp-3); font: 600 var(--fs-sm) var(--mono); letter-spacing: .02em; border: 1px solid var(--ctl-line); border-radius: var(--r-md); background: var(--surface); }
+.case-close svg { width: 18px; height: 18px; margin-right: -1px; } /* the cross's side bearing */
 .case-close:hover { border-color: var(--brand); }
 
 /* Full case study text, tables, and stat */
-.case-body { padding: clamp(22px, 4vw, 44px); max-width: 760px; color: var(--ink); }
-.case-body .idx { font: 500 var(--fs-xs) var(--mono); color: var(--brand); margin: 0 0 10px; }
-.case-body h3 { font: 600 clamp(24px, 3vw, 32px)/1.15 var(--sans); letter-spacing: -.02em; margin: 0 0 6px; }
-.case-body h4 { font: 600 var(--fs-xl) var(--sans); margin: 30px 0 8px; } .case-body h4 span { font-family: var(--mono); color: var(--brand); }
+.case-body { padding: var(--sp-6); max-width: 760px; color: var(--ink); }
+.case-body .idx { font: 500 var(--fs-xs) var(--mono); color: var(--brand); margin: 0 0 var(--sp-2); }
+.case-body h3 { font: 600 var(--fs-3xl)/1.15 var(--sans); letter-spacing: -.02em; margin: 0 0 var(--sp-2); }
+.case-body h4 { font: 600 var(--fs-xl) var(--sans); margin: var(--sp-6) 0 var(--sp-2); } .case-body h4 span { font-family: var(--mono); color: var(--brand); }
 .case-body p, .case-body li { color: var(--ink-soft); font-size: var(--fs-base); line-height: 1.6; }
-.case-body ul { padding-left: 20px; } .case-body li { margin-bottom: 6px; }
-.case-body table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); margin: 6px 0 10px; }
-.case-body th, .case-body td { text-align: left; padding: 9px 10px 9px 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .1); vertical-align: top; }
+.case-body ul { padding-left: var(--sp-4); } .case-body li { margin-bottom: var(--sp-2); }
+.case-body table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); margin: var(--sp-2) 0; }
+.case-body th, .case-body td { text-align: left; padding: var(--sp-2) var(--sp-2) var(--sp-2) 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .1); vertical-align: top; }
 .case-body th { font: 500 var(--fs-xs) var(--mono); color: var(--brand); }
-.case-body .stat { font: var(--fs-sm) var(--mono); color: var(--muted); }
+.case-body .stat { margin: var(--sp-3) 0; font: var(--fs-sm) var(--mono); color: var(--ink-soft); }
 /* Links to other sites inside a case study: brand green, a fine underline, and a small arrow */
 .case-body .stat b { color: var(--brand); }
 
 /* Phones: the panel fills the screen below the header */
-@media (max-width: 640px) { .case-layer { inset: 64px 0 0; } .case-panel { inset: 0; border-radius: 0; border: 0; } }
+@media (max-width: 640px) { .case-layer { inset: var(--chrome-h, 64px) 0 0; } .case-panel { inset: 0; border-radius: 0; border: 0; } }
+@media (max-width: 640px) { .case-body { padding: var(--sp-5); } .case-body h3 { font-size: var(--fs-2xl); } }
 
-/* Room around the wordmark and slogan comes from the shared .glass-pane */
+/* Room around the wordmark and slogan comes from the shared .glass-pane. The boxes end at the letters, so that room is equal above and below by ink: JetBrains Mono's
+ * ink starts .13em inside the wordmark's line (cap 0.730, descender 0.010, ascent 1.020, descent 0.300, line-height 1) and ends .26em before the slogan's line
+ * does (ascender 0.777, descender 0.180, line-height 1.6), the same in WebKit and Chromium. On a phone the pane's side room is smaller so the slogan stays one line at 320px */
 /* The 1.3x "neon" adds .3em of empty line space above the letters; pull it back so the pane looks balanced */
-.hero-pane .brand { margin-top: -.3em; }
+.hero-pane .brand { margin-top: -.385em; }
+/* Where the browser trims a line's empty space (text-box), the wordmark's box ends at the letters' top (the 1's cap) and baseline and the slogan's at its baseline, with the
+ * slogan's descenders (.18em) hanging below: the same ink room in every engine, where the em offsets above (measured) are off by a pixel in Chromium, which rounds a font's line metrics */
+@supports (text-box: trim-both cap alphabetic) {
+  .hero-pane .brand { text-box: trim-both cap alphabetic; margin: 0 0 .385em; }
+  .hero-pane .tagline { text-box: trim-both cap alphabetic; margin: 18px auto .18em; }
+}
 
 /* Views: each section is a "view". Motion (js/motion) runs the entrances; without JS everything is visible */
 .motion-ready .view h2, .motion-ready .view .reveal-on { opacity: 0; }
 /* A view centers its content in the snap viewport; a view taller than the screen starts at its top (safe) */
-.view { min-height: calc(var(--vh, 100svh) - 64px); display: flex; flex-direction: column; justify-content: safe center; scroll-margin-top: 0; /* the page's scroll-padding already clears the bar; both together landed 72px low */
+.view { min-height: calc(var(--vh, 100svh) - var(--chrome-h, 64px)); display: flex; flex-direction: column; justify-content: safe center; scroll-margin-top: 0; /* the page's scroll-padding already clears the bar; both together landed 72px low */
   padding-top: clamp(28px, 5vh, 56px); padding-bottom: clamp(28px, 5vh, 56px); }
 .view > .btn { align-self: center; }
 
@@ -238,20 +285,8 @@ html.case-lock { overflow: hidden; }
    viewport, so leave room for it at the end of each view */
 @media (pointer: coarse) { .view { padding-bottom: calc(clamp(28px, 5vh, 56px) + 72px); } }
 
-/* Views set their own spacing; the about story reads as one column */
-.story { display: block; max-width: 760px; }
-.story p { font-size: var(--fs-lg); line-height: 1.65; margin: 0 0 18px; }
-
-/* About: the photo beside the story, above it on a phone. The photo is one fixed size everywhere (no scaling on a phone): 154px square,
-   so on a desktop its top lines up with the top of the first line's letters and its bottom with the foot of the last line's, over the two
-   paragraphs' five lines (18px type on a 1.65 line, with the 18px between paragraphs) */
-.about { --photo: 154px; display: grid; grid-template-columns: var(--photo) minmax(0, 760px); gap: clamp(24px, 4vw, 48px); align-items: start; }
-.portrait { margin: 7px 0 0; }
-.portrait img { display: block; width: var(--photo); height: var(--photo); aspect-ratio: 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
-.about .story p:last-child { margin-bottom: 0; }
-@media (max-width: 760px) { .about { grid-template-columns: 1fr; } .portrait { margin-top: 0; } }
 /* "More" links: a line of its own under a section, in the site's usual bold link style (.ext) */
-.more { margin: 18px 0 0; }
+.more { margin: var(--sp-4) 0 0; }
 .row p b { color: var(--ink); font-weight: 600; }
 
 /* Process view centers as a grid */
@@ -263,7 +298,7 @@ html.case-lock { overflow: hidden; }
 .glide { overflow-anchor: none; }
 
 /* Case studies intro line */
-.intro { margin: -6px 0 clamp(18px, 3vh, 30px); }
+.intro { margin: calc(-1 * var(--sp-2)) 0 clamp(18px, 3vh, 30px); }
 
 /* Notched phones in landscape: the page runs edge to edge, with content kept inside the safe area
    (the rain controls and Neo keep clear of it in shared/neon1.css and shared/chat.css) */
@@ -277,10 +312,10 @@ a.row:hover .go, a.row:focus-visible .go { opacity: 1; transform: translate(2px,
 .row:hover .lock, .lock:focus { opacity: 1; }
 /* Touch screens have no hover, so the marks stay faintly visible */
 @media (hover: none) { .go, .lock { opacity: .7; } }
-.lock { position: relative; cursor: help; border-radius: 6px; outline-offset: 2px; }
+.lock { position: relative; cursor: help; border-radius: var(--r-md); outline-offset: 2px; }
 /* The note sits to the right of the lock, centered on it */
 .lock::after { content: "currently\Aprivate"; white-space: pre; position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%);
-  font: 500 var(--fs-xs)/1.35 var(--mono); color: var(--brand); text-align: center; background: var(--surface); border: 1px solid var(--brand); border-radius: 8px;
+  font: 500 var(--fs-xs)/1.35 var(--mono); color: var(--brand); text-align: center; background: var(--surface); border: 1px solid var(--brand); border-radius: var(--r-md);
   padding: 6px 12px; opacity: 0; pointer-events: none; transition: opacity .2s; }
 .lock:hover::after, .lock:focus::after { opacity: 1; }
 
@@ -291,7 +326,7 @@ html.white-rabbit-repaint { background-color: var(--void); }
 body.white-rabbit-hover { cursor: pointer; }
 
 /* The layer over everything: the scene's canvas, or the card, and the closing line */
-.white-rabbit { position: fixed; inset: 0; z-index: 20; visibility: hidden; pointer-events: none; }
+.white-rabbit { --rabbit-green: #035704; position: fixed; inset: 0; z-index: 20; visibility: hidden; pointer-events: none; }
 body.white-rabbit-cover .white-rabbit { visibility: visible; pointer-events: auto; }
 body.white-rabbit-scene > :not(.white-rabbit) { visibility: hidden; }
 .white-rabbit-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -299,7 +334,8 @@ body.white-rabbit-scene > :not(.white-rabbit) { visibility: hidden; }
 .white-rabbit-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: clamp(20px, 5vh, 40px);
   padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
   opacity: 0; text-align: center; }
-.white-rabbit-grass { margin: 0; font: 500 clamp(22px, 4vw, 40px)/1.3 var(--mono); color: var(--brand); }
+/* The closing line sits on the white-out, so it keeps the brand's dark green in every look */
+.white-rabbit-grass { margin: 0; font: 500 calc(clamp(22px, 4vw, 40px) * var(--content-user, 1))/1.3 var(--mono); color: var(--rabbit-green); white-space: pre-line; }
 .white-rabbit-card { display: none; }
 
 /* The card, for reduced motion or no WebGL: a window out of the dark into the light. Scrolling sets
@@ -310,7 +346,7 @@ body.white-rabbit-scene > :not(.white-rabbit) { visibility: hidden; }
 .white-rabbit-sign { width: min(54vw, 30vh, 300px); height: auto; margin-bottom: 12px; filter: drop-shadow(0 4px 10px rgba(255,240,210,.12)); }
 
 /* The casing, then the view: the same Blender-rendered sky, clouds, and two rows of trees as the scene */
-.white-rabbit-casing { padding: 12px; background: #E8ECE8; border-radius: 2px; box-shadow: 0 0 60px rgba(255, 244, 220, .18); }
+.white-rabbit-casing { padding: 12px; background: #E8ECE8; border-radius: var(--r-xs); box-shadow: 0 0 60px rgba(255, 244, 220, .18); }
 .white-rabbit-window { position: relative; overflow: hidden; width: min(54vw, 34vh, 300px); aspect-ratio: 4 / 5; background: #6f9fd8; container-type: inline-size; }
 .white-rabbit-window > span { position: absolute; inset: 0; background-repeat: no-repeat; }
 .white-rabbit-sky { background: url("/media/white-rabbit/sky.webp") 62% 58% / 260% auto; filter: saturate(1.9) hue-rotate(-6deg) brightness(.95); }
@@ -322,7 +358,7 @@ body.white-rabbit-scene > :not(.white-rabbit) { visibility: hidden; }
 /* The closing line rises from behind the treetops into the sky of the upper sash, a small move, mostly a fade */
 /* Sized to the window (cqw), centered in the sky above the trees, so two lines always fit at any width */
 .white-rabbit-window > .white-rabbit-rise { inset: 4% 0 74% 0; display: flex; align-items: center; justify-content: center; padding: 0 5cqw; text-align: center; text-wrap: balance; font: 500 6.4cqw/1.25 var(--mono);
-  color: var(--brand); text-shadow: 0 0 12px rgba(255, 255, 255, .7); opacity: var(--card-rise, 0);
+  color: var(--rabbit-green); text-shadow: 0 0 12px rgba(255, 255, 255, .7); opacity: var(--card-rise, 0);
   transform: translateY(calc((1 - var(--card-rise, 0)) * 36px)); }
 
 /* A double-hung sash, closed: the upper sash in the outer track, the lower one in front of it with the
@@ -331,28 +367,30 @@ body.white-rabbit-scene > :not(.white-rabbit) { visibility: hidden; }
 .white-rabbit-sash::before, .white-rabbit-sash::after { content: ""; position: absolute; left: 0; right: 0; border: solid #EFEDE5; }
 .white-rabbit-sash::before { top: 0; bottom: 52%; border-width: 7px 7px 5px; }
 .white-rabbit-sash::after { top: 46%; bottom: 0; border-width: 11px 9px 18px; box-shadow: 0 -2px 4px rgb(var(--ink-shadow-rgb) / .25), inset 0 2px 3px rgb(var(--ink-shadow-rgb) / .15); }
-.white-rabbit-latch { position: absolute; left: 50%; top: calc(46% - 3px); width: 18px; height: 6px; margin-left: -9px; border-radius: 2px; background: #b08d57; z-index: 1; }
+.white-rabbit-latch { position: absolute; left: 50%; top: calc(46% - 3px); width: 18px; height: 6px; margin-left: -9px; border-radius: var(--r-xs); background: #b08d57; z-index: 1; }
 
 /* The sill under it */
 .white-rabbit-sill { width: calc(min(54vw, 34vh, 300px) + 52px); height: 14px; background: linear-gradient(#F3F1EA, #D8D4C8);
-  border-radius: 3px 3px 9px 9px / 3px 3px 12px 12px; box-shadow: 0 7px 10px rgba(0,0,0,.4); position: relative; }
-.white-rabbit-sill::after { content: ""; position: absolute; left: 14px; right: 14px; top: 100%; height: 7px; background: #E4E1D6; border-radius: 0 0 4px 4px; }
+  border-radius: 3px 3px 9px 9px / 3px 3px 12px 12px; /* radius-ok: the drawn tab of a figure, not a UI corner */ box-shadow: 0 7px 10px rgba(0,0,0,.4); position: relative; }
+.white-rabbit-sill::after { content: ""; position: absolute; left: 14px; right: 14px; top: 100%; height: 7px; background: #E4E1D6; border-radius: 0 0 var(--r-xs) var(--r-xs); }
 
 /* "go back" at the end of the walk (js/white-rabbit.js): a chip like the keyboard way in, shown only once the walk is
    done, fading in with the closing line; pressing it hides it again while the walk plays back */
-.white-rabbit-back { display: none; min-height: 44px; padding: 10px 18px; border-radius: var(--glass-r); font: 500 var(--fs-ui) var(--mono); color: var(--neon);
-  background: rgb(var(--void-rgb) / .86); border: 1px solid rgba(0,255,65,.3); cursor: pointer; }
-.white-rabbit[data-state="done"] .white-rabbit-back { display: inline-block; animation: white-rabbit-back-in .6s ease both; }
+.white-rabbit-back { min-height: 44px; padding: 10px 18px; border-radius: var(--r-md); font: 500 var(--fs-ui) var(--mono); color: var(--neon);
+  background: rgb(var(--void-rgb) / .86); border: 1px solid rgba(0,255,65,.3); cursor: pointer;
+  opacity: 0; visibility: hidden; translate: 0 8px; }
+/* It keeps its place while hidden, so the line above never jumps when it arrives, and it eases up into it */
+.white-rabbit[data-state="done"] .white-rabbit-back { opacity: 1; visibility: visible; translate: none;
+  transition: opacity calc(var(--t-open) * 2) var(--ease-open), translate calc(var(--t-open) * 2) var(--ease-open), border-color var(--t-fast); }
 .white-rabbit-back:hover { border-color: rgba(0,255,65,.6); }
-.white-rabbit-back:focus-visible { outline: 2px solid var(--neon); outline-offset: 3px; }
-@keyframes white-rabbit-back-in { from { opacity: 0; } to { opacity: 1; } }
+.white-rabbit-back:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
 /* With reduced motion, "go back" fades the card out rather than moving anything */
 .white-rabbit.white-rabbit-fading .white-rabbit-end { opacity: 0; transition: opacity .5s ease; }
 
 /* The keyboard way in: a chip over the rain only while it has keyboard focus, like the skip link. Otherwise it is
    clipped to nothing and transparent, not just moved below the screen: phone browsers draw the page under a
    see-through bottom bar, where a chip parked off the bottom still showed, over the landing and the sections below */
-.white-rabbit-in { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); z-index: 8; transform: translateX(-50%); padding: 10px 16px; border-radius: var(--glass-r);
+.white-rabbit-in { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); z-index: 8; transform: translateX(-50%); padding: 10px 16px; border-radius: var(--r-md);
   font: 500 var(--fs-sm) var(--mono); color: var(--neon); background: rgb(var(--void-rgb) / .86); border: 1px solid rgba(0,255,65,.3); cursor: pointer;
   opacity: 0; clip-path: inset(50%); pointer-events: none; }
 .white-rabbit-in:focus-visible { opacity: 1; clip-path: none; pointer-events: auto; }
@@ -362,40 +400,63 @@ body.white-rabbit-scene > :not(.white-rabbit) { visibility: hidden; }
 /* The layer stays hidden until something covers the page, so the line opts back in on its own while caught */
 body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 
-/* ---- Engagement fit: five short facts beside the booking button ---- */
-.fit { max-width: 760px; margin: 0 auto 26px; display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid rgb(var(--ink-rgb) / .12); text-align: left; align-content: start; }
-.fit div { display: grid; grid-template-columns: 108px 1fr; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
-.fit dt { font: 500 var(--fs-xs)/1.9 var(--mono); color: var(--glow); }
-.fit dd { margin: 0; color: var(--ink); font-size: var(--fs-base); }
-@media (max-width: 480px) { .fit div { grid-template-columns: 1fr; gap: 2px; } }
+/* ---- Ways to reach me: ruled rows like the code groups under products, each a whole-row target with one helper line ---- */
+.ways { border-top: 1px solid rgb(var(--ink-rgb) / .12); }
+.way { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--sp-3); min-height: 56px; padding: var(--sp-3) 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); text-decoration: none; }
+.way-t { font: 700 var(--fs-lg)/1.4 var(--sans); color: var(--brand); }
+.way-h { grid-column: 1; font-size: var(--fs-sm); font-weight: 400; line-height: 1.4; color: var(--muted); }
+/* The outbound arrow takes the right-hand column, centred on the title's line, where the fold's arrow sits. It is drawn a little larger than
+   its text arrow so its ink matches the fold arrow's height, and sits as low as that one (which is centred on the x-height, not the line); the negative margin puts the ink's right edge, not the box's, on the column's edge */
+a.way.ext::after { grid-column: 2; grid-row: 1; align-self: center; width: calc(var(--arr-fs) * 1.15); height: calc(var(--arr-fs) * 1.15); margin: 0 calc(var(--arr-fs) * -.21) 0 0; vertical-align: baseline; translate: 0 calc(var(--arr-fs) * .07); }
+a.way.ext:is(:hover, :focus-visible) .way-t { color: var(--brand); }
+a.way:focus-visible, .way-t:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-xs); }
+a.way.ext:focus-visible { outline-offset: -2px; }
+@media (hover: hover) { a.way.ext:hover { background: rgb(var(--brand-rgb) / .05); } }
+/* The sign-up row has two links, so it is not one target; its title is an ordinary in-site link */
+.way[data-signup] .way-t { grid-column: 1; width: fit-content; }
+.way[data-signup] .way-h a { font-weight: inherit; }
+@media (pointer: coarse) { .way[data-signup] .way-t { position: relative; } .way[data-signup] .way-t::after { content: ""; position: absolute; inset: -12px 0 -7px; } .way-h a { display: inline-block; padding-block: calc((44px - 1lh) / 2); margin-block: calc((1lh - 44px) / 2); } }
+
+/* ---- Engagement fit: where, when, what size, and the first call, one fact to a line ---- */
+.fit { margin: 0; display: grid; align-content: start; border-top: 1px solid rgb(var(--ink-rgb) / .12); }
+.fit div { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: var(--sp-3); align-items: baseline; padding: var(--sp-3) 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
+.fit dt { font: 500 var(--fs-xs)/1.6 var(--mono); color: var(--glow); }
+.fit dd { margin: 0; color: var(--ink); font-size: var(--fs-md); line-height: 1.6; }
+.fit .fact { display: block; }
+/* The three links after the proposal sit on one line where they fit */
+.fit .fact-links { display: flex; flex-wrap: wrap; column-gap: var(--sp-4); }
 
 /* ---- Contact form: topic chips, common situations, fields, and the engagement facts beside them ---- */
 /* Folds (.fold): a bold dark green label whose arrow sits right beside it, pointing left when closed
    and down when open. No underline, tap flash, or text selection, so a tap only turns the arrow */
-.fold > summary { display: flex; align-items: baseline; gap: 4px; width: fit-content; list-style: none; cursor: pointer; font: 700 var(--fs-lg) var(--sans); color: var(--brand); padding: 6px 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.fold > summary { display: flex; align-items: baseline; gap: 4px; width: fit-content; list-style: none; cursor: pointer; font: 700 var(--fs-lg) var(--sans); color: var(--brand); padding: var(--sp-2) 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .fold > summary::-webkit-details-marker { display: none; }
 .fold > summary:focus { outline: none; }
-.fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; border-radius: 4px; }
-/* The contact form's fold, centered under the fit list */
-.cfold { max-width: 760px; margin: 8px auto 0; text-align: left; }
+.fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; border-radius: var(--r-xs); }
+/* The contact form's fold: the first row of the ways, its form opening under it at the column's width */
+.cfold { border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
 .cfold[hidden] { display: none; }
+.cfold > summary { width: auto; justify-content: space-between; align-items: center; min-height: 56px; box-sizing: border-box; padding: var(--sp-3) 0; --turn-shift: .105em; }
+/* "send a message" is a row among the contact rows, so it follows the content size like they do, not the controls size */
+.cfold > summary { --fs-lg: calc(var(--fs-lg-0) * var(--content-user, 1)); --sp-3: calc(var(--sp-3-0) * var(--content-user, 1)); }
 /* The form is tall, so its fold opens and closes at half the usual speed, and the arrow turns on the same time (js/views.js reads it) */
 @media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .cfold { --t-open: 1.2s; } }
-.cfold > summary { margin: 0 auto; }
 /* The prose groups: one line above and below each label, like the fit list's rows */
 .fold.group { border-top: 1px solid rgb(var(--ink-rgb) / .12); }
 .fold.group:last-of-type { border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
 /* A group's label spans the row and its arrow sits at the row's end, so the whole row reads as the
    control; the arrow still points left when closed and turns down when open, like every fold */
-.fold.group > summary { padding: 14px 0; width: auto; justify-content: space-between; }
+.fold.group > summary { padding: var(--sp-4) 0; width: auto; justify-content: space-between; }
 .fold.group > .rows { border-top: 0; margin-bottom: 8px; }
 .repos .row { padding: 12px 0; }
 .repos .row h3 { font-size: var(--fs-base); }
 .repos .row:first-child { border-top: 0; }
 .repos .row:last-child { border-bottom: 0; }
-.repos .row { grid-template-columns: 1fr 220px 2fr; }
+.repos .row { grid-template-columns: minmax(0, 1fr) 220px minmax(0, 2fr); }
+.repos .row h3, .repos .row h3 > a { min-width: 0; }
+.repos .row .ext-end { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .repos .row { grid-template-columns: 1fr; gap: 4px; } }
-.cfold[open] > .cform, .cfold[open] > .cdone { margin-top: 18px; }
+.cfold[open] > .cform, .cfold[open] > .cdone { margin-top: 6px; margin-bottom: var(--sp-5); }
 .cform, .cdone { display: grid; gap: 14px; }
 /* A field's own error, under it, in the same dark red as the summary */
 /* A field's message in amber, as in 1NEON: green already means "fine" there, and red clashes with the
@@ -408,7 +469,7 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 .cform[hidden], .cdone[hidden] { display: none; }
 .cform label { display: grid; gap: 6px; font: 500 var(--fs-ui) var(--sans); color: var(--ink); }
 .cform .opt { font: 400 var(--fs-xs) var(--mono); color: var(--muted); }
-.cform textarea, .cform input, .cform select { font: var(--fs-md)/1.45 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .2); border-radius: var(--glass-r); padding: 9px 11px; width: 100%; box-sizing: border-box; min-height: 44px; }
+.cform textarea, .cform input, .cform select { font: var(--fs-md)/1.45 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .2); border-radius: var(--r-md); padding: 9px 11px; width: 100%; box-sizing: border-box; min-height: 44px; }
 .cform :is(textarea, input, select):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 /* A phone zooms the page when a field under 16px takes focus, and stays zoomed, so a touch screen's fields are 16px */
 @media (pointer: coarse) { .cform :is(textarea, input, select) { font-size: max(var(--fs-base), 1em); } }
@@ -420,28 +481,25 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 .cform textarea, .cform input, .cform select, .ctopic .pick { transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
 .cstatus:not(:empty) { animation: n1-appear var(--t-base) var(--ease) both; }
 /* The "How did you find neon1?" dropdown stays a native select (keyboard and screen readers unchanged), as in 1NEON.
-   Safari and Firefox: a plain chevron in the brand green with room for it, and the browser's own list. Chrome and
-   Edge (base-select): a left arrow that turns down as the list unrolls, both over --t-base so they finish together */
-.cform select { appearance: none; padding-right: 44px;
-  background-image: linear-gradient(45deg, transparent 50%, var(--brand) 50%), linear-gradient(135deg, var(--brand) 50%, transparent 50%);
-  background-position: calc(100% - 23px) 50%, calc(100% - 18px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+   Safari and Firefox: the closed box shows the shared arrow (shared/neon1.css) and the browser's own list. Chrome and
+   Edge (base-select): the arrow turns down as the list unrolls, both over --t-base so they finish together */
+.cform select { --arr-color: var(--brand); }
 @supports (appearance: base-select) {
   .cform select, .cform select::picker(select) { appearance: base-select; }
   .cform select { background-image: none; padding-right: 10px; display: inline-flex; align-items: center; gap: 12px; }
-  .cform select { --arr-t: .105em; } /* the stroke 1NEON's dropdown arrows draw (about 1.6px at 15px), so every dropdown arrow matches */
-  .cform select::picker-icon { content: ""; width: .95em; height: .75em; font: var(--fs-md) var(--sans); background: var(--brand); clip-path: var(--arr-shape); align-self: center; margin-left: auto; margin-right: 2px; transition: rotate var(--t-base) var(--ease); }
+  .cform select::picker-icon { content: ""; width: .95em; height: .8em; font: var(--arr-fs-sm) var(--sans); background: var(--brand); clip-path: var(--arr-shape); align-self: center; margin-left: auto; margin-right: 2px; transition: rotate var(--t-base) var(--ease); }
   .cform select:open::picker-icon { rotate: -90deg; }
   /* The list opens above when there isn't room below (js/motion.js sets data-dir), and the arrow turns clockwise to point up */
   .cform select[data-dir="up"]::picker(select) { position-area: block-start span-inline-end; margin: 0 0 4px; }
   .cform select[data-dir="up"]:open::picker-icon { rotate: 90deg; }
   .cform select[data-dir="up"]:open::picker(select) { animation-name: n1-unroll-up; }
   .cform select::picker(select) { max-height: var(--picker-max, min(320px, 60vh)); position-try-fallbacks: none; }
-  .cform select::picker(select) { border: 1px solid rgb(var(--ink-rgb) / .2); border-radius: var(--glass-r); background: var(--surface); box-shadow: 0 12px 32px rgba(0,0,0,.16); padding: 4px; margin-top: 4px; }
+  .cform select::picker(select) { border: 1px solid rgb(var(--ink-rgb) / .2); border-radius: var(--r-md); background: var(--surface); box-shadow: 0 12px 32px rgba(0,0,0,.16); padding: 4px; margin-top: 4px; }
   .cform select:open::picker(select) { animation: n1-unroll var(--t-base) var(--ease); }
-  .cform select option { padding: 8px 12px; border-radius: 6px; }
+  .cform select option { padding: 8px 12px; border-radius: var(--r-md); }
   .cform select option::checkmark { display: none; }
   /* A line under the default choice (the word for what is being chosen), from padding to padding, in the arrow's color */
-  .cform select option[value=""] { background-image: linear-gradient(var(--brand), var(--brand)); background-repeat: no-repeat; background-size: calc(100% - 24px) 1.5px; background-position: 12px 100%; margin-bottom: 5px; padding-bottom: 9px; border-radius: 6px 6px 0 0; }
+  .cform select option[value=""] { background-image: linear-gradient(var(--brand), var(--brand)); background-repeat: no-repeat; background-size: calc(100% - 24px) 1.5px; background-position: 12px 100%; margin-bottom: 5px; padding-bottom: 9px; border-radius: var(--r-md) var(--r-md) 0 0; }
   .cform select option:checked { color: var(--brand); font-weight: 600; }
   .cform select option:is(:hover, :focus-visible) { background-color: rgb(var(--brand-rgb) / .08); outline: none; }
 }
@@ -451,7 +509,7 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 @media (max-width: 520px) { .crow { grid-template-columns: 1fr; } }
 .ctopic { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .ctopic legend { font: 500 var(--fs-ui) var(--sans); color: var(--ink); margin-bottom: 8px; padding: 0; }
-.ctopic .pick { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px; border: 1px solid rgb(var(--ink-rgb) / .18); border-radius: var(--glass-r); cursor: pointer; font: var(--fs-md) var(--sans); color: var(--ink); background: var(--surface); }
+.ctopic .pick { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px; border: 1px solid rgb(var(--ink-rgb) / .18); border-radius: var(--r-md); cursor: pointer; font: var(--fs-md) var(--sans); color: var(--ink); background: var(--surface); }
 .ctopic .pick:has(input:checked) { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; }
 .ctopic .pick:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
 .ctopic .pick input { accent-color: var(--brand); margin: 0; width: auto; min-height: 0; }
@@ -471,71 +529,293 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 .cactions .btn:disabled { opacity: .6; cursor: default; }
 .cstatus { margin: 0; font-size: var(--fs-ui); color: var(--brand); }
 .cstatus.err { color: var(--err); }
-.cdone { padding: 20px; border: 1px solid rgb(var(--brand-rgb) / .3); border-radius: var(--glass-r); background: var(--surface); justify-items: start; }
+.cdone { padding: 20px; border: 1px solid rgb(var(--brand-rgb) / .3); border-radius: var(--r-md); background: var(--surface); justify-items: start; }
 .cdone p { margin: 0; font-size: var(--fs-lg); color: var(--ink); }
 .cdone:focus { outline: none; }
 
 /* The link from the process steps to the sample tour */
 /* It sits under the steps across both columns, so it reads on one line, with a gap about the size of the one under the case cards */
-.tour-link { margin: 22px 0 0; color: var(--muted); max-width: none; }
-.split > .tour-link { grid-column: 1 / -1; margin: -20px 0 0; }
-@media (max-width: 760px) { .split > .tour-link { margin: 16px 0 0; } }
-/* Under the case studies: the next step after the proof */
-.start-line { margin: clamp(0px, 1vh, 8px) 0 0; max-width: none; }
-/* A case card's role and years, above its glance */
-.case .role { margin: -4px 0 10px; font: 500 var(--fs-sm)/1.4 var(--mono); color: var(--muted); }
-
+/* Built: 1NEON first, its words beside one real project screen (a made-up client), then the repositories in folds */
+.built-feature { margin: 0 0 var(--sp-6); }
+.built-text { max-width: 47.5rem; margin: 0 0 var(--sp-4); }
+.built-text h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-xl); }
+.built-text p { margin: 0; color: var(--muted); font-size: var(--fs-md); line-height: 1.55; }
+.portal-shot { margin: 0; }
+.portal-shot img { display: block; width: 100%; height: auto; border-radius: var(--r-lg); border: 1px solid var(--line); }
+/* js/theme.js hides the screenshot that is not for the mode in use */
+.portal-shot img[hidden] { display: none; }
+.portal-shot figcaption { margin-top: var(--sp-2); font-size: var(--fs-xs); color: var(--muted); text-align: center; }
+/* 1NEON's screens: one row across the page that snaps to the screen in the middle, with its neighbors dimmed at both sides. It has no end:
+   the first or last screen is parked beside the current one with order (--current, set by js/shots.js), never copied. After Embla's
+   loop, Swiper's centered slides, and the peeking, dimmed neighbors on Apple's and Linear's product pages */
+/* A whole screen and its controls fit between the bar and the bottom of the small viewport, so a phone on its side shows all of one */
+.shots { --shot-w: min(720px, 76vw, max(13rem, (var(--vh, 100svh) - var(--chrome-h, 64px) - var(--sp-7) * 3 - var(--sp-6)) * 5 / 3)); position: relative; margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); }
+.shots-track { --shots-gap: var(--sp-5); display: flex; gap: var(--shots-gap); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; touch-action: pan-x pan-y;
+  padding: var(--sp-1) 0 var(--sp-5); scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent); }
+/* Flex spacers center the end screens without computed, viewport-sized padding. Their fixed order keeps the infinite loop's parked
+   neighbor between a screen and the edge spacer. The gap is subtracted because flex gaps also sit between a spacer and its screen. */
+.shots-track::before, .shots-track::after { content: ""; flex: 0 0 max(0px, calc(50% - var(--shot-w) / 2 - var(--shots-gap))); }
+.shots-track::before { order: -2; }
+.shots-track::after { order: 2; }
+@media (max-width: 640px) { .shots-track { --shots-gap: var(--sp-3); -webkit-mask-image: none; mask-image: none; } }
+.shots-track::-webkit-scrollbar { display: none; }
+.shots-track:focus-visible { outline-offset: -2px; }
+@media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .shots-track { scroll-behavior: smooth; } }
+.shot { flex: 0 0 var(--shot-w); scroll-snap-align: center; }
+.shots-track > :first-child { order: clamp(0, var(--current) - (var(--children-count, sibling-count()) - 3), 1); }
+.shots-track > :last-child { order: calc(-1 * clamp(0, 2 - var(--current), 1)); }
+/* Only the screen in the middle is at full strength. The class is the plain form; where the browser can tie it to the scroll itself, it does */
+.shots-track[data-live] .shot { opacity: .38; transition: opacity var(--t-base) var(--ease); }
+.shots-track[data-live] .shot:not(.is-current) { cursor: pointer; }
+.shots-track[data-live] .shot.is-current { opacity: 1; }
+@keyframes shot-near { 0%, 100% { opacity: .3; } 42%, 58% { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    :root:not([data-motion="off"]) .shots-track[data-live] .shot, :root:not([data-motion="off"]) .shots-track[data-live] .shot.is-current { opacity: 1; transition: none; animation: shot-near auto linear both; animation-timeline: view(inline); }
+  }
+}
+/* Dots above the row and arrows under it: the work cards' row has its arrows under it too, and dots here tell the two rows apart */
+.shots-dots { position: relative; z-index: 1; display: flex; justify-content: center; gap: var(--sp-1); margin: 0 auto var(--sp-1); }
+.shots-nav { position: relative; z-index: 1; display: flex; justify-content: center; gap: var(--sp-2); margin: calc(-1 * var(--sp-3)) auto 0; }
+.shots-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.shots-track[data-live] .shot.is-current { cursor: zoom-in; }
+/* A 24px target around an 8px dot; the current one is a longer bar, so it isn't told by color alone */
+.shots-dot { box-sizing: content-box; width: 8px; height: 8px; padding: 0; border: 8px solid transparent; border-radius: 50%; background: rgb(var(--ink-rgb) / .52); background-clip: padding-box; cursor: pointer; touch-action: manipulation;
+  transition: width var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
+.shots-dot[aria-current="true"] { width: 24px; border-radius: var(--r-pill); background-color: var(--brand); }
+/* On touch, every dot row takes the phone controls' 44px target (below): the hit area grows into the row's margins, the line stays where it was */
+@media (pointer: coarse) { .shots-dot { border-block-width: 18px; margin-block: -10px; } .shots-dot[aria-current="true"] { border-radius: var(--r-pill); } }
+.shots-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The large view: the same five screens across the whole page over the case studies' scrim. One screen per page of a snapping row;
+   each screen is its own scroll box, so a zoomed one pans by scrolling and only an unzoomed one hands a swipe to the row.
+   After PhotoSwipe (tap to close, double tap to zoom at the point, swipe only when fit), GitHub's image viewer, and the case layer here */
+.shots-view { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); overflow: hidden; overscroll-behavior: contain;
+  opacity: 0; transition-property: opacity, display, overlay; transition-duration: var(--t-base); transition-timing-function: var(--ease); transition-behavior: allow-discrete; }
+.shots-view[open] { opacity: 1; }
+@starting-style { .shots-view[open] { opacity: 0; } }
+.shots-view::backdrop { background: rgb(var(--page-rgb) / .94); overflow: hidden; overscroll-behavior: contain; }
+.sv-track { display: flex; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.sv-track::-webkit-scrollbar { display: none; }
+.sv-slide { --fit: min(100vw - var(--sp-4) * 2, (100dvh - var(--sp-7) * 3) * 5 / 3); flex: 0 0 100%; display: flex; height: 100%; overflow: hidden; scroll-snap-align: center; scroll-snap-stop: always; cursor: zoom-out; }
+.sv-slide img { flex: none; display: block; margin: auto; width: calc(var(--fit) * var(--z, 1)); height: auto; max-width: none; border-radius: var(--r-md); border: 1px solid var(--line); box-shadow: var(--lift-2); -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+.sv-slide.is-zoomed { overflow: auto; overscroll-behavior: contain; cursor: grab; }
+.sv-slide.is-zoomed img { border-radius: 0; box-shadow: none; }
+.sv-close { position: absolute; top: calc(env(safe-area-inset-top) + var(--sp-2)); right: calc(env(safe-area-inset-right) + var(--sp-2)); }
+.sv-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.sv-bar { position: absolute; inset: auto 0 calc(env(safe-area-inset-bottom) + var(--sp-2)); display: flex; justify-content: center; align-items: center; gap: var(--sp-3); pointer-events: none; }
+.sv-bar > * { pointer-events: auto; }
+/* A phone on its side: the screen takes the height, and the controls sit over its lower edge */
+@media (max-height: 480px) { .sv-slide { --fit: min(100vw - var(--sp-7) * 2, (100dvh - var(--sp-4) * 2) * 5 / 3); } .sv-name { display: none; } .sv-bar { justify-content: space-between; inset: auto var(--sp-2) calc(50% - 22px); } }
+.sv-name { min-width: 14ch; margin: 0; font: var(--fs-sm) var(--mono); color: var(--ink-soft); text-align: center; }
+/* On paper no screen is a whole sheet, and a card or picture isn't cut across two */
+@media print { .pill-slot { display: none !important; } .hero, :root[data-pace] .view, :root[data-pace] .view.contact { min-height: 0 !important; } .hero { padding-block: var(--sp-6) !important; } :is(.svc, .case, .shot, .row) { break-inside: avoid; } h2 { break-after: avoid; } .shots-track { -webkit-mask-image: none; mask-image: none; } }
+@media print { .shots-track { flex-wrap: wrap; overflow: visible; padding-inline: 0; } .shots-nav, .shots-dots { display: none; } .shots-track[data-live] .shot { opacity: 1; animation: none; } }
+/* Under the cards: the other work, an always visible list. One ruled line per piece: its title, then the dates and kind at the right (under it on a phone).
+   After Stripe's customer stories (the number first) and the dated one-line rows of Linear's and Vercel's changelogs */
+.other { margin-top: var(--sp-6); }
+.o-list { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-5); list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+/* The row's whole width opens the link: its title link stretches over the row */
+.o-row { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; row-gap: var(--sp-1); min-height: 44px; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+.o-row a { justify-self: start; font-size: var(--fs-base); line-height: 1.4; }
+.o-row a::after { content: ""; position: absolute; inset: 0; }
+.o-meta { font: 500 var(--fs-ui)/1.4 var(--mono); color: var(--muted); text-align: right; }
+@media (max-width: 860px) { .o-list { grid-template-columns: minmax(0, 1fr); } .o-row { padding: var(--sp-3) 0; } .o-meta { text-align: left; } }
+.o-all { margin: var(--sp-2) 0 0; }
+.o-all a { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* Invitations to start a free 1NEON account stay hidden until js/signup.js hears sign-up is open */
 [data-signup][hidden] { display: none !important; }
 
 /* Matrix (dark) theme: the launcher's dark ground and glow live in frame.css, shared with every page; hover lifts it a little */
-:root[data-site-theme="matrix"]:has(.n1-bar.light) .n1chat-launch:not(.n1chat-light):hover { background: rgb(18 34 24 / .96); }
+:root[data-effects="matrix"] .n1chat-launch:not(.n1chat-light):hover { background: rgb(18 34 24 / .96); }
 
 /* ---- Matrix readability: light text on dark ----
    Running text has the same letter spacing in light and dark, so switching mode never changes where a line wraps */
 /* Inline links in running text carry an underline, so they do not rely on color alone, and take the brand green: Matrix's light-mode
    glow is a pale neon that cannot be read on the light page, while the brand green is dark there (and the same hue as the glow in dark) */
-:is(.awake :is(p, li), .kc-text, .case-body, .say) a:not(.ext, .btn, .btn-primary, .row, .card, .kc-card, .go) {
+:is(.awake :is(p, li, dd), .kc-text, .case-body, .say) a:not(:where(.foot a), .ext, .btn, .btn-primary, .row, .card, .kc-card, .go) {
   color: var(--brand); text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 /* Fields: a visible edge (>= 3:1 on the surface), labels one step softer than typed text, placeholders at the faint level */
-:root[data-site-theme="matrix"] .cform :is(textarea, input, select), :root[data-site-theme="matrix"] .ctopic .pick { border-color: rgb(var(--ink-rgb) / .45); }
-:root[data-site-theme="matrix"] .cform [aria-invalid="true"] { border-color: var(--err); }
-:root[data-site-theme="matrix"] :is(.cform label, .ctopic legend) { color: var(--ink-soft); }
-:root[data-site-theme="matrix"] .cform :is(textarea, input)::placeholder { color: var(--m-faint); opacity: 1; }
+:root .cform :is(textarea, input, select) { border-color: light-dark(rgb(var(--ink-rgb) / .52), rgb(var(--ink-rgb) / .45)); }
+:root .ctopic .pick { border-color: light-dark(rgb(var(--ink-rgb) / .18), rgb(var(--ink-rgb) / .45)); }
+:root .cform [aria-invalid="true"] { border-color: var(--err); }
+:root :is(.cform label, .ctopic legend) { color: light-dark(var(--ink), var(--ink-soft)); }
+.cform :is(textarea, input)::placeholder { color: light-dark(#757575, var(--m-faint)); opacity: 1; }
 
 
 /* ---- Services: four equal blocks, each opening to its deliverables, limits, and next step ---- */
 /* Services: four cards like the client work cards. The whole card opens a panel with what you get, limits, and the next step
    (js/cases.js); the card keeps the summary and when it fits */
-.svc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.svc { position: relative; display: flex; flex-direction: column; padding: clamp(20px, 2.6vh, 26px); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1);
-  border-radius: 6px; cursor: pointer; transition: box-shadow .2s, border-color .2s; }
-.svc:hover { border-color: rgb(var(--brand-rgb) / .35); box-shadow: 0 8px 24px rgb(var(--ink-shadow-rgb) / .08); }
+/* Seven compact cards: one column on a phone, two from 641px, three from 1101px (a last card alone in its row spans it). Each says what the
+   service is in one line and opens its details (js/cases.js), where .svc-when shows */
+/* A service card's drawing: the same language as "Start wherever you are" (gray is what you have, green is what the work adds),
+   at the head of the card, drawn in once as the cards show and again on hover (js/start.js). Oxide and Stripe give each capability
+   a small drawing of the thing itself; these use the site's own parts instead of icons */
+.svc { --start-t: calc(var(--t-open) * 2.2 * var(--art-k)); --start-bg: var(--surface); --start-have: color-mix(in srgb, var(--ink) 50%, var(--start-bg)); }
+.svc-art { --art-ref: var(--fs-xl); font-size: var(--art-ref); display: block; width: 3.6em; height: 2.1em; margin: 0 0 var(--sp-4); overflow: visible; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.svc-art :is(rect, path, circle) { vector-effect: non-scaling-stroke; }
+/* In an opened card the drawing keeps its size relative to the title above it */
+.case-body .svc-art { --art-ref: var(--fs-3xl); --start-bg: var(--surface); --start-have: color-mix(in srgb, var(--ink) 50%, var(--start-bg)); --start-t: calc(var(--t-open) * 2.9 * var(--art-k)); --start-ease: cubic-bezier(.65, 0, .35, 1); }
+@media (max-width: 640px) { .case-body .svc-art { --art-ref: var(--fs-2xl); } }
+.svc-art .have { stroke: var(--start-have); transition: stroke var(--t-base) var(--ease); }
+.svc-art rect.have { fill: rgb(var(--ink-rgb) / .06); }
+.svc-art .dash { stroke-dasharray: 3 2; stroke-linecap: butt; }
+.svc-art .add { stroke: var(--brand); }
+.svc-art .add.fill { fill: rgb(var(--brand-rgb) / .18); }
+.svc-art .add.thin { stroke-width: 1.5; }
+.svc:is(:hover, :focus-within) .svc-art .have { stroke: color-mix(in srgb, var(--ink) 75%, var(--start-bg)); }
+.svc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-5); }
+.svc-grid .svc > .svc-when { display: none; }
+/* The catch-all (general tech support) sits alone and centered under the six specific services */
+.svc-grid > .svc:last-child:nth-child(3n + 1) { grid-column: 2; }
+@media (max-width: 1100px) { .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .svc-grid > .svc:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - var(--sp-5) / 2); } }
+@media (max-width: 640px) { .svc-grid { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); } .svc-grid > .svc:last-child:nth-child(odd) { width: auto; justify-self: stretch; } }
+.svc { position: relative; display: flex; flex-direction: column; padding: var(--sp-5); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1);
+  border-radius: var(--r-md); cursor: pointer; transition: box-shadow .2s, border-color .2s; }
+.svc:hover { border-color: rgb(var(--brand-rgb) / .35); box-shadow: var(--lift-2); }
 .svc:hover .open svg { transform: translate(2px, -2px); }
-.svc h3 { font: 600 clamp(19px, 1.8vw, 22px)/1.25 var(--sans); letter-spacing: -.015em; margin: 0 0 8px; padding-right: 36px; color: var(--ink); }
-.svc-line { margin: 0 0 10px; color: var(--ink-soft); font-size: var(--fs-md); line-height: 1.5; }
-.svc-when { margin: 0 0 14px; padding-left: 18px; color: var(--muted-ink); font-size: var(--fs-ui); line-height: 1.5; }
+.svc h3 { font: 600 var(--fs-xl)/1.25 var(--sans); letter-spacing: -.015em; margin: 0 0 var(--sp-2); padding-right: var(--sp-6); color: var(--ink); }
+.svc-line { margin: 0 0 var(--sp-2); color: var(--ink-soft); font-size: var(--fs-md); line-height: 1.5; }
+.svc-when { margin: 0 0 var(--sp-3); padding-left: var(--sp-4); color: var(--muted-ink); font-size: var(--fs-ui); line-height: 1.5; }
 .svc-when li { margin: 0 0 4px; }
 .svc-cue { margin: auto 0 0; padding-top: 12px; border-top: 1px solid rgb(var(--ink-rgb) / .1); font: var(--fs-sm) var(--mono); color: var(--brand); }
 .svc-facts { margin: 4px 0 8px; }
 .svc-facts dt { font: 700 var(--fs-xs)/1.4 var(--mono); color: var(--brand); margin: 12px 0 2px; }
 .svc-facts dd { margin: 0; color: var(--ink-soft); font-size: var(--fs-ui); line-height: 1.55; }
-.case-body .svc-facts dt { font-size: var(--fs-sm); margin-top: 22px; }
+.case-body .svc-facts dt { font-size: var(--fs-sm); margin-top: var(--sp-5); }
 .case-body .svc-facts dd { font-size: var(--fs-base); line-height: 1.6; }
-.case-body .svc-line { font-size: var(--fs-lg); color: var(--ink); margin-top: 10px; }
-.svc-next { margin: 8px 0 4px; font-size: var(--fs-ui); }
+.case-body .svc-line { font-size: var(--fs-lg); color: var(--ink); margin-top: var(--sp-2); }
+.svc-next { margin: var(--sp-2) 0 var(--sp-1); font-size: var(--fs-ui); }
 .case-body .svc-next { margin-top: 24px; font-size: var(--fs-base); }
-.svc-foot { margin-top: 24px; max-width: 760px; }
-/* On a phone the services are one row you swipe, like the client work cards: each snaps to the start, the row fades into both screen edges, and a link to a
-   service slides it into place (js/views.js). Where they sit 2 by 2 the row's buttons and full-bleed width are not needed */
-@media (max-width: 860px) {
-  .svc-grid { display: flex; gap: 20px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding: 4px 24px 8px; scroll-padding-inline: 24px; scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
-  .svc-grid::-webkit-scrollbar { display: none; }
-  .svc { flex: 0 0 82vw; scroll-snap-align: start; }
+/* Start wherever you are: four situations, each a small drawing of the same three parts and the usual first engagement from it.
+   Gray is what the visitor has, green is what the work adds; both are drawn at rest, so nothing waits on a script. The idea is Softeq's
+   "we take over at any development phase"; the content is neon1's own ways to engage; the joined stops are GOV.UK's step by step navigation. */
+.start { --start-bg: var(--paper); --start-have: color-mix(in srgb, var(--ink) 55%, var(--start-bg)); /* opaque, so a line meeting a block does not double up */ --art-w: 96px; --art-h: calc(var(--art-w) * 56 / 96); margin-top: var(--sp-6); }
+.start h3 { margin: 0 0 var(--sp-4); font-size: var(--fs-xl); }
+.start-list { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-5); margin: 0; padding: 0; list-style: none; }
+.stop { position: relative; min-width: 0; }
+/* The rail: one thin line through the middle of the drawings, joined across the gap to the next stop and ending at the row's last */
+.stop::before { content: ""; position: absolute; top: calc(var(--art-h) / 2 - .5px); left: 0; right: calc(-1 * var(--sp-5)); height: 1px; background: rgb(var(--ink-rgb) / .2); }
+/* The last stop of a row ends its rail at its own drawing, which covers the rest */
+.stop:nth-child(4n)::before { right: auto; width: calc(var(--art-w) / 2); }
+/* The drawing sits on a page-colored patch (a shadow, so it adds no layout) so the rail never crosses a stroke */
+.stop-art { position: relative; z-index: 1; display: block; width: var(--art-w); height: var(--art-h); margin: 0 0 var(--sp-3); overflow: visible;
+  background: var(--start-bg); box-shadow: 0 0 0 var(--sp-2) var(--start-bg); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.stop-art :is(rect, path) { vector-effect: non-scaling-stroke; }
+.stop-art .have { stroke: var(--start-have); transition: stroke var(--t-base) var(--ease); }
+.stop-art rect.have { fill: rgb(var(--ink-rgb) / .07); }
+.stop-art .dash { stroke-dasharray: 3 2; stroke-linecap: butt; } /* butt, so the 2px gaps are not eaten by round caps */
+.stop-art .add { stroke: var(--brand); } /* solid at rest: a dash exactly as long as its path leaves a hairline gap at the seam of a box */
+.stop-art .add.fill { fill: rgb(var(--brand-rgb) / .2); }
+.stop-art .add.thick { stroke-width: 2.5; }
+.stop-art .add.thin, .stop-art .add.page { stroke-width: 1.5; }
+.stop-art .add.page { fill: var(--start-bg); }
+.stop-art .patch { fill: var(--start-bg); stroke: none; }
+.stop-words h4 { margin: 0; font: 600 var(--fs-md)/1.3 var(--sans); color: var(--ink); }
+.stop-step, .stop-get { margin: var(--sp-1) 0 0; }
+.stop-step { font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
+.stop-get { color: var(--muted); font-size: var(--fs-ui); line-height: 1.5; }
+/* The whole stop is the link: one tab stop, and the ring goes around the stop */
+.stop-step a { color: var(--brand); text-decoration: underline; }
+.stop-step a::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: var(--r-md); }
+.stop-step a:focus-visible { outline: none; }
+.stop-step a:focus-visible::after { outline: 2px solid var(--brand); outline-offset: var(--sp-2); }
+.stop:is(:hover, :focus-within) .have { stroke: color-mix(in srgb, var(--ink) 80%, var(--start-bg)); }
+/* The green draws itself when the stop first shows and again on hover or focus (js/start.js). Before the first draw it is hidden only while
+   the script is waiting for the stop to come into view; the end state is the resting state */
+.stop.wait .add, .svc.wait .svc-art .add, .svc-art.wait .add { opacity: 0; }
+:root[data-motion="off"] :is(.stop, .svc, .svc-art).wait .add { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { :is(.stop, .svc, .svc-art).wait .add { opacity: 1; } }
+/* A drawing takes 2.9 times the open length and eases in and out, slow to start, quickest in the middle, slow to land (js/start.js plays the four one at a time) */
+:root { --art-k: .67; } /* the drawings' pace: their length is this share of the base run (a third faster) */
+.start, .svc-grid { --start-t: calc(var(--t-open) * 2.9 * var(--art-k)); --start-ease: cubic-bezier(.65, 0, .35, 1); }
+.stop.draw:not(.done) .add, .svc.draw:not(.done) .svc-art .add, .svc-art.draw:not(.done) .add { stroke-dasharray: 1; }
+.stop.draw .add, .svc.draw .svc-art .add, .svc-art.draw .add { animation: start-draw var(--start-t) var(--start-ease) both; }
+.stop.draw .add.mid, .svc.draw .svc-art .add.mid, .svc-art.draw .add.mid { animation-duration: calc(var(--start-t) * .8); animation-delay: calc(var(--start-t) * .2); }
+.stop.draw .add.late, .svc.draw .svc-art .add.late, .svc-art.draw .add.late { animation-duration: calc(var(--start-t) * .6); animation-delay: calc(var(--start-t) * .4); }
+@keyframes start-draw { from { stroke-dashoffset: 1; opacity: 0; fill-opacity: 0; } 4% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; fill-opacity: 1; } }
+@media (max-width: 1100px) { .start-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--sp-6); } .stop:nth-child(4n)::before { right: calc(-1 * var(--sp-5)); width: auto; } .stop:nth-child(2n)::before { right: auto; width: calc(var(--art-w) / 2); } }
+@media (min-width: 1001px) { .start { --art-w: 112px; } }
+/* A phone: the drawing at the left, the words to its right, and the rail runs down through the drawings' centers from the first to the last */
+@media (max-width: 640px) {
+  .start { --art-w: 72px; }
+  .start-list { grid-template-columns: minmax(0, 1fr); row-gap: var(--sp-5); }
+  .stop { display: grid; grid-template-columns: var(--art-w) minmax(0, 1fr); column-gap: var(--sp-4); align-items: start; min-height: 44px; }
+  .stop-art { margin: 0; }
+  /* Each rail piece starts 8px under its own drawing and ends 8px above the next one's, the same at both ends */
+  .stop::before, .stop:nth-child(2n)::before, .stop:nth-child(4n)::before { top: calc(var(--art-h) + var(--sp-2)); bottom: calc(var(--sp-2) - var(--sp-5)); left: calc(var(--art-w) / 2 - .5px); right: auto; width: 1px; height: auto; }
+  .stop:last-child::before { display: none; }
 }
-@media (min-width: 861px) { .svc-rail-wrap { margin-inline: 0; } .svc-nav { display: none; } }
-/* The service a link brought you to, marked for a moment so you can tell which card the row slid to */
+.sub-h { margin: 0 0 var(--sp-3); font-size: var(--fs-xl); }
+.svc-foot { margin-top: var(--sp-5); margin-bottom: var(--sp-4); max-width: none; }
+/* A case study's highlight facts, at the top of its opened panel */
+.case-body .case-facts { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); margin: var(--sp-3) 0 0; padding: 0; list-style: none; }
+.case-body .case-facts li { padding: var(--sp-1) var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-pill); font: 500 var(--fs-sm)/1.3 var(--mono); color: var(--ink-soft); }
+/* The service a link brought you to, marked for a moment */
 .svc.is-target { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; }
 
+
+/* The landing's links row weights are the same tokens in every look (Matrix does not show the row, so its weights only keep the two looks from drifting) */
+.pitch-links a { font-weight: var(--weight-link); }
+.pitch-links a.ext { font-weight: var(--weight-link-strong); }
+
+/* Writing: the blog's posts and featured guides, ruled rows like other work's */
+.o-list.articles { margin-top: var(--sp-2); }
+
+/* Contact's three steps, first call to the work: numbered, one column on a phone, one row from 720px. The number is the list's own counter,
+   in the mono labels' style, so a screen reader still hears an ordered list */
+.steps { counter-reset: step; list-style: none; display: grid; gap: var(--sp-4); margin: 0 0 var(--sp-6); padding: 0; }
+.step { counter-increment: step; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-3); align-content: start; align-items: baseline; padding-top: var(--sp-3); border-top: 1px solid rgb(var(--ink-rgb) / .12); }
+.step::before { content: counter(step); font: 500 var(--fs-xs)/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--glow); } /* Sentinel's face has proportional figures: equal-width numbers keep the three steps' words on one edge */
+.step::before { color: light-dark(var(--glow), var(--muted-ink)); }
+.step h3 { margin: 0 0 var(--sp-1); font-size: var(--fs-lg); line-height: 1.35; }
+.step p { grid-column: 2; margin: 0; color: var(--muted); font-size: var(--fs-md); line-height: 1.6; }
+@media (min-width: 720px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--sp-5); } }
+
+/* A client's words under the cases: a rule at the left in the accent, the words a size above reading text, the source in the mono labels' style */
+.client-quote { margin: var(--sp-6) 0 0; padding-left: var(--sp-5); border-left: 2px solid var(--glow); max-width: 53.75rem; }
+.client-quote blockquote { margin: 0; }
+.client-quote p { margin: 0; font-size: var(--fs-xl); line-height: 1.5; color: var(--ink); }
+.client-quote figcaption { margin-top: var(--sp-3); font: 500 var(--fs-ui)/1.5 var(--mono); color: var(--muted); }
+
+/* The Matrix landing is dark in either mode (docs/DESIGN.md, "The Matrix landing"): everything on the rain screen takes Matrix's
+   dark side, the same values as shared/pairs.css "matrix.dark" (make behavior compares the two modes). The switch still shows and
+   changes the visitor's mode, which applies below the landing. html: outranks the light side's own rule for the bar */
+html:root[data-effects="matrix"][data-rain-screen] :is(.n1-bar, .top, .rainctl, .n1chat-launch, .n1chat, .amplify-banner) {
+  color-scheme: dark;
+  --brand: #6CFFA8; --brand-rgb: 108 255 168;
+  --accent: #6CFFA8; --accent-rgb: 108 255 168; --accent-ink: #0F0A0D; --accent-soft: rgb(108 255 168 / .1); --accent-wash: var(--accent-soft); --focus: #6CFFA8; --leaf: #6CFFA8;
+  --paper: #0F0A0D; --page: #0F0A0D; --page-rgb: 15 10 13; --bg: #0F0A0D; --frame: #0D0208; --glow: #00E676;
+  --ink: #EDF1ED; --ink-rgb: 237 241 237; --text: #EDF1ED; --ink-soft: #E3E7E4; --muted-ink: #CBD1CC; --muted: #CBD1CC; --faint: #B1B8B2;
+  --m-ink: #EDF1ED; --m-ink-soft: #E3E7E4; --m-muted: #CBD1CC; --m-faint: #B1B8B2;
+  --surface: #17110F; --surface-rgb: 23 17 15; --surface-2: #0A0608; --panel: #17110F; --card-top: #261E1C; --card-bottom: #17110F;
+  --line: rgb(237 241 237 / .14); --line-strong: rgb(237 241 237 / .6); --field-line: rgb(237 241 237 / .6); --ctl-line: rgb(237 241 237 / .6);
+  --err: #FF8A80; --red: #FF8A80; --warn: #FFB547; --amber: #FFB547; --ok: #7CC59A; --band-bg: #17110F;
+  --l1: #50B67A; --l2: #63E799; --l3: #89FFB9; --l4: #A7FFCB; --badge-ink: #0F0A0D;
+  --sel-arr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 95 80'%3E%3Cpolygon points='0,40 37,3 48.03,14.03 29.86,32.2 95,32.2 95,47.8 29.86,47.8 48.03,65.97 37,77' fill='%236CFFA8'/%3E%3C/svg%3E");
+  --dark: 1;
+  --lift-1: inset 0 1px 0 rgb(108 255 168 / .1), 0 0 0 1px rgb(108 255 168 / .05), 0 12px 28px -14px rgb(108 255 168 / .22); --lift-2: inset 0 1px 0 rgb(108 255 168 / .16), 0 0 0 1px rgb(108 255 168 / .1), 0 16px 34px -14px rgb(108 255 168 / .32);
+  --deep-shadow-rgb: 0 0 0; --lift-deep: 0 3px 5px rgb(0 0 0 / .82), 0 12px 20px -7px rgb(0 0 0 / .98);
+  --accent-blend: linear-gradient(90deg, #6CFFA8, #6CFFA8); --accent-blend-a: #6CFFA8; --accent-blend-b: #6CFFA8;
+}
+/* The bar and the landing take their words' color from the page's body, which keeps the light side: give them their own */
+html:root[data-effects="matrix"][data-rain-screen] :is(.n1-bar, .top) { color: var(--ink); }
+
+/* The mode switch alone still shows the visitor's own mode: knob at the sun, sun lit */
+html:root[data-effects="matrix"][data-rain-screen]:has(.theme-sw[aria-checked="false"]) .theme-sw { --dark: 0; }
+html:root[data-effects="matrix"][data-rain-screen]:has(.theme-sw[aria-checked="false"]) .theme-sw .theme-sun { color: var(--brand); }
+html:root[data-effects="matrix"][data-rain-screen]:has(.theme-sw[aria-checked="false"]) .theme-sw .theme-moon { color: var(--muted-ink); }
+
+/* The logo and Neo's launcher follow the visitor's mode: in light both are Matrix green at full strength with no glow (dark keeps the glow) */
+html:root[data-effects="matrix"][data-rain-screen]:has(.theme-sw[aria-checked="false"]) .n1-bar .n1-logo { color: #6CFFA8; text-shadow: none; }
+html:root[data-effects="matrix"][data-rain-screen]:has(.theme-sw[aria-checked="false"]) .n1-bar .n1-logo svg { filter: none; }
+html:root[data-effects="matrix"][data-rain-screen]:has(.theme-sw[aria-checked="false"]) .n1chat-launch:not(.n1chat-light) { box-shadow: none; }
+html:root[data-effects="matrix"][data-rain-screen]:has(.theme-sw[aria-checked="false"]) .n1chat-launch:not(.n1chat-light) svg { filter: none; }
+
+/* The rain's switches get a backing and a visible edge, so they read over the falling words (R04) */
+.rainctl button { color: #9dc0a5; background: rgb(var(--page-rgb, 2 8 4) / .88); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-color: rgba(0, 255, 65, .4); }
+
+/* Matrix sets every heading in the mono face and one line-height, so a page other than the landing never mixes the two families or shifts when a font loads (R05) */
+:root[data-effects="matrix"]:not([data-pace="index"]) :is(h1, h2, h3, h4, h5, h6) { font-family: var(--mono); line-height: 1.25; }

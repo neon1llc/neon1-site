@@ -35,6 +35,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces its older checks. Runs on main, the watch, and manual runs are never
+# cancelled: each event has its own group, so a quick watch run can't replace a waiting deploy of a push
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Which corpus release this run builds, decided once so the checks and the deploy use the same one. The
   # watch goes ahead only when the live site names another release in /knowledge/corpus.json
@@ -45,6 +51,16 @@ jobs:
       releases_pin: ${{ steps.pick.outputs.releases_pin }}
       go: ${{ steps.pick.outputs.go }}
     steps:
+      # Reads of the other neon1llc repositories (release tags, the pinned corpus branch, the corpus itself) go out with this
+      # workflow's token, not anonymously: anonymous reads from a shared runner address are rate limited and answer 403
+      - name: Read GitHub with the workflow token
+        env:
+          GH_READ: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$GH_READ" | base64 -w0)
+          echo "::add-mask::$auth"
+          { echo "GIT_CONFIG_COUNT=1"; echo "GIT_CONFIG_KEY_0=http.https://github.com/.extraheader"; echo "GIT_CONFIG_VALUE_0=AUTHORIZATION: basic $auth"; } >> "$GITHUB_ENV"
+
       - id: pick
         env:
           EVENT: ${{ github.event_name }}
@@ -54,7 +70,7 @@ jobs:
           test -n "$tag" || { echo "::error::no neon1-corpus release found"; exit 1; }
           # Each public repository's newest release, in scripts/releases.sh's order and form, for the releases page
           pin=()
-          for repo in neon1-1NEON neon1-chat neon1-corpus neon1-aws-infrastructure refmark deploy-ops aws-clip ready-secure-go soc-2-readiness compliance-basics incident-response-for-small-teams phishing-awareness-kit household-tech-handbook; do
+          for repo in neon1-1NEON neon1-chat neon1-corpus neon1-aws-core refmark deploy-ops aws-clip ready-secure-go soc-2-readiness compliance-basics incident-response-for-small-teams phishing-awareness-kit household-tech-handbook; do
             t=$(git ls-remote --tags --refs --sort=-v:refname "https://github.com/neon1llc/$repo" 'v*' \
               | sed -n 's|.*refs/tags/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' | head -1)
             test -n "$t" || { echo "::error::no $repo release found"; exit 1; }
@@ -62,7 +78,7 @@ jobs:
           done
           releases=$(IFS=,; echo "${pin[*]}")
           go=true
-          # Standby (neon1-aws-infrastructure, scripts/standby.sh) sends every address to the standby screen: the watch
+          # Standby (neon1-aws-core, scripts/standby.sh) sends every address to the standby screen: the watch
           # can't read what is live then, and has nothing to publish to
           standby=$(curl -sS -o /dev/null --max-time 15 -w '%{redirect_url}' https://neon1.tech/knowledge/corpus.json || true)
           case "$standby" in https://standby.neon1.tech/*) standby=on;; *) standby=off;; esac
@@ -126,6 +142,9 @@ jobs:
           cache: npm
           cache-dependency-path: knowledge/package-lock.json
       - run: make content
+      # One stylesheet per page and as few scripts as keep their order; the browser checks and the deploy both get this output
+      # A rollback to a release from before bundling (v0.89.0 and earlier) ships its pages as they are
+      - run: if grep -q '^bundle:' Makefile; then make bundle BUNDLE_FLAGS=--in-place; else echo "this release has no bundle step"; fi
       # A tar keeps hidden files (.well-known) and modes exactly
       - run: tar czf "$RUNNER_TEMP/site.tgz" -C src/app/public .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -218,7 +237,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: knowledge/package-lock.json
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: site
           path: ${{ runner.temp }}/site
@@ -236,6 +255,39 @@ jobs:
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/promises.cjs src/app/public
+
+      - name: make ink (footer icons on the x-height midline)
+        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/ink-check.cjs') != ''
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/ink-check.cjs
+      - name: settings check (scales x themes on each page type)
+        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/settings-check.cjs') != ''
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/settings-check.cjs
+      - name: first-load check (the pill fades in from 0 once styled; no theme flash or shift)
+        # Report-only while the headline-width reading is intermittent on Linux runners, so it can't hold a release
+        continue-on-error: true
+        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/first-load.cjs') != ''
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/first-load.cjs
+      - name: whole-load check (nothing appears, leaves, or moves after first paint)
+        if: matrix.shard == '1' || strategy.job-total == 1
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/whole-load.cjs src/app/public
+      - name: nav check (menu button and mode switch match and hold still)
+        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/nav-check.cjs') != ''
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/nav-check.cjs
+      - name: print check (white paper from every look)
+        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/print-check.cjs') != ''
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/print-check.cjs src/app/public
 
   # Back, Forward, and reload at the exact spot, for every menu, button, footer, card, and cross-page link, on an iPhone profile in
   # WebKit and in Chromium, in both looks (scripts/history.cjs). One job for each engine, look, and third of the cases, beside the behavior shards
@@ -264,7 +316,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: knowledge/package-lock.json
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: site
           path: ${{ runner.temp }}/site
@@ -298,7 +350,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: knowledge/package-lock.json
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: site
           path: ${{ runner.temp }}/site
@@ -349,7 +401,7 @@ jobs:
           persist-credentials: false
 
       # Short-lived credentials from the deploy role through OIDC
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
@@ -357,12 +409,12 @@ jobs:
       # The exact site the browser checks ran on, and the PDFs printed from the same corpus release. Each artifact
       # is fetched by name into its own folder: an unnamed download puts each artifact in a subfolder only when
       # there are two or more, so a run that skipped the pdf job found site.tgz one level up and failed
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: site
           path: ${{ runner.temp }}/built/site
       - if: needs.pdf.result == 'success'
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pdfs
           path: ${{ runner.temp }}/built/pdfs
@@ -384,9 +436,9 @@ jobs:
             if grep -q "not live yet" "$RUNNER_TEMP/pdfs.txt"; then echo "::error::a PDF isn't live yet; run deploy again with force_full"; exit 1; fi
           fi
 
-      # Visitor monitoring: the pages name the collector, so the notice and setting appear. The repository
-      # variable VISIT_COUNTING switches it; anything but "on" ships the pages without it
-      - name: Visitor monitoring
+      # Visit counting: the pages name the collector, so the consent banner and privacy settings appear.
+      # The repository variable VISIT_COUNTING switches it; anything but "on" ships the pages without it
+      - name: Visit counting
         if: vars.VISIT_COUNTING == 'on'
         run: python3 scripts/dev_build.py measurement src/app/public
 

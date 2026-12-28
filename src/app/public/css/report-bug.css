@@ -7,6 +7,8 @@
 .rb-form, .rb-done { display: grid; gap: var(--sp-4); max-width: 620px; }
 .rb-form[hidden], .rb-done[hidden] { display: none; }
 .rb-nojs { margin: 0; color: var(--muted); }
+/* On a phone Neo's button rests over the form's send button, and Neo is what sends most people here: it stays away */
+@media (max-width: 700px), (hover: none) { .n1chat-launch { display: none; } }
 .rb-form { --req-color: var(--brand); }
 
 .rb-label { display: block; font: 500 var(--fs-ui) var(--sans); color: var(--ink); }
@@ -16,7 +18,7 @@
 .rb-security { margin-top: var(--sp-5); }
 .rb-form label > .rb-help { font-weight: 400; }
 
-.rb-form textarea, .rb-form input:not([type="file"]), .rb-form select { font: var(--fs-md)/1.45 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .2); border-radius: var(--glass-r); padding: var(--sp-2) var(--sp-3); width: 100%; box-sizing: border-box; min-height: 44px; }
+.rb-form textarea, .rb-form input:not([type="file"]), .rb-form select { font: var(--fs-md)/1.45 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .52); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); width: 100%; box-sizing: border-box; min-height: 44px; }
 .rb-form textarea { resize: vertical; }
 .rb-form :is(textarea, input, select):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 /* A dropdown takes the same ring from the click that opens it until focus leaves, and shows a hand over it */
@@ -24,27 +26,25 @@
 .rb-form select, .rb-form select option { cursor: pointer; }
 .rb-form textarea, .rb-form input, .rb-form select { transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
 .rb-form [aria-invalid="true"] { border-color: var(--warn); }
-.rb-err { display: block; margin-top: var(--sp-0); font-size: var(--fs-sm); color: var(--warn); animation: n1-appear var(--t-base) var(--ease) both; }
+.rb-err { display: block; margin-top: calc(var(--sp-0) - var(--sp-4)); font-size: var(--fs-sm); color: var(--warn); animation: n1-appear var(--t-base) var(--ease) both; }
 
-/* The dropdown: a native select (keyboard and screen readers unchanged). Safari and Firefox get a plain chevron; Chrome
+/* The dropdown: a native select (keyboard and screen readers unchanged). Safari and Firefox show the shared arrow on the closed box; Chrome
    and Edge (base-select) get the site's arrow, which turns as the list unrolls, as in the contact form */
-.rb-form select { appearance: none; padding-right: var(--sp-7);
-  background-image: linear-gradient(45deg, transparent 50%, var(--brand) 50%), linear-gradient(135deg, var(--brand) 50%, transparent 50%);
-  background-position: calc(100% - 23px) 50%, calc(100% - 18px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+.rb-form select { --arr-color: var(--brand); }
 @supports (appearance: base-select) {
   .rb-form select, .rb-form select::picker(select) { appearance: base-select; }
-  .rb-form select { background-image: none; padding-right: var(--sp-2); display: inline-flex; align-items: center; gap: var(--sp-3); --arr-t: .105em; }
-  .rb-form select::picker-icon { content: ""; width: .95em; height: .75em; font: var(--fs-md) var(--sans); background: var(--brand); clip-path: var(--arr-shape); align-self: center; margin-left: auto; margin-right: var(--sp-0); transition: rotate var(--t-base) var(--ease); }
+  .rb-form select { background-image: none; padding-right: var(--sp-2); display: inline-flex; align-items: center; gap: var(--sp-3); }
+  .rb-form select::picker-icon { content: ""; width: .95em; height: .8em; font: var(--arr-fs-sm) var(--sans); background: var(--brand); clip-path: var(--arr-shape); align-self: center; margin-left: auto; margin-right: var(--sp-0); transition: rotate var(--t-base) var(--ease); }
   .rb-form select:open::picker-icon { rotate: -90deg; }
   .rb-form select[data-dir="up"]::picker(select) { position-area: block-start span-inline-end; margin: 0 0 var(--sp-1); }
   .rb-form select[data-dir="up"]:open::picker-icon { rotate: 90deg; }
-  .rb-form select::picker(select) { max-height: var(--picker-max, min(320px, 60vh)); position-try-fallbacks: none; border: 1px solid rgb(var(--ink-rgb) / .2); border-radius: var(--glass-r); background: var(--surface); box-shadow: 0 12px 32px rgba(0,0,0,.16); padding: var(--sp-1); margin-top: var(--sp-1); }
+  .rb-form select::picker(select) { max-height: var(--picker-max, min(320px, 60vh)); position-try-fallbacks: none; border: 1px solid rgb(var(--ink-rgb) / .2); border-radius: var(--r-md); background: var(--surface); box-shadow: 0 12px 32px rgba(0,0,0,.16); padding: var(--sp-1); margin-top: var(--sp-1); }
   .rb-form select:open::picker(select) { animation: rb-unroll var(--t-base) var(--ease); }
   .rb-form select[data-dir="up"]:open::picker(select) { animation-name: rb-unroll-up; }
-  .rb-form select option { padding: var(--sp-2) var(--sp-3); border-radius: 6px; }
+  .rb-form select option { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); }
   .rb-form select option::checkmark { display: none; }
   /* A line under the default choice (the word for what is being chosen), from padding to padding, in the arrow's color */
-  .rb-form select option[value=""] { background-image: linear-gradient(var(--brand), var(--brand)); background-repeat: no-repeat; background-size: calc(100% - 24px) 1.5px; background-position: 12px 100%; margin-bottom: var(--sp-1); padding-bottom: var(--sp-2); border-radius: 6px 6px 0 0; }
+  .rb-form select option[value=""] { background-image: linear-gradient(var(--brand), var(--brand)); background-repeat: no-repeat; background-size: calc(100% - 24px) 1.5px; background-position: 12px 100%; margin-bottom: var(--sp-1); padding-bottom: var(--sp-2); border-radius: var(--r-md) var(--r-md) 0 0; }
   .rb-form select option:checked { color: var(--brand); font-weight: 600; }
   .rb-form select option:is(:hover, :focus-visible) { background-color: rgb(var(--brand-rgb) / .08); outline: none; }
 }
@@ -59,11 +59,11 @@
 .rb-shots[data-full] .rb-add { opacity: .5; pointer-events: none; }
 .rb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); width: 100%; }
 .rb-list:empty { display: none; }
-.rb-list li { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-2); border: 1px solid rgb(var(--ink-rgb) / .18); border-radius: var(--glass-r); background: var(--surface); animation: n1-appear var(--t-base) var(--ease) both; }
-.rb-list img { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; flex: none; background: var(--surface-2); }
+.rb-list li { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-2); border: 1px solid rgb(var(--ink-rgb) / .18); border-radius: var(--r-md); background: var(--surface); animation: n1-appear var(--t-base) var(--ease) both; }
+.rb-list img { width: 44px; height: 44px; object-fit: cover; border-radius: var(--r-xs); flex: none; background: var(--surface-2); }
 .rb-list .rb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--fs-ui) var(--sans); color: var(--ink); }
 .rb-list .rb-size { font: var(--fs-xs) var(--mono); color: var(--muted); white-space: nowrap; }
-.rb-list button { min-height: 44px; min-width: 44px; padding: 0 var(--sp-2); background: transparent; border: 0; color: var(--brand); font: 600 var(--fs-sm) var(--mono); cursor: pointer; border-radius: 4px; }
+.rb-list button { min-height: 44px; min-width: 44px; padding: 0 var(--sp-2); background: transparent; border: 0; color: var(--brand); font: 600 var(--fs-sm) var(--mono); cursor: pointer; border-radius: var(--r-xs); }
 .rb-list button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 
 /* Hidden from people and screen readers; a bot that fills every field fills this one */
@@ -75,9 +75,9 @@
 .rb-status:not(:empty) { animation: n1-appear var(--t-base) var(--ease) both; }
 .rb-status.err { color: var(--warn); }
 
-.rb-done { padding: var(--sp-4); border: 1px solid rgb(var(--brand-rgb) / .3); border-radius: var(--glass-r); background: var(--surface); justify-items: start; }
+.rb-done { padding: var(--sp-4); border: 1px solid rgb(var(--brand-rgb) / .3); border-radius: var(--r-md); background: var(--surface); justify-items: start; }
 .rb-done p { margin: 0; font-size: var(--fs-lg); color: var(--ink); }
 .rb-done .rb-help { font-size: var(--fs-ui); color: var(--muted); }
 .rb-ref { font: 600 var(--fs-lg) var(--mono); color: var(--brand); -webkit-user-select: all; user-select: all; }
 
-@media (max-width: 700px) { .rb-inner { padding: var(--sp-5) var(--sp-4) var(--sp-7); } }
+@media (max-width: 700px) { .rb-inner { padding-top: var(--sp-5); } }

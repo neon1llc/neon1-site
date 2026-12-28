@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // scripts/blog.mjs - Writes the blog (/blog/) from neon1-corpus, or checks it matches.
 // Usage: node scripts/blog.mjs sync|check SITE_DIR BLOG_EXPORT KNOWLEDGE_EXPORT   (make blog, and make blog-check)
 //
@@ -10,7 +11,7 @@
 
 import { readFileSync } from "node:fs"
 import { join, posix } from "node:path"
-import { load, slugOf, singleH1, classifyLinks, bindExtArrows, staticChecks, esc, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
+import { load, slugOf, singleH1, classifyLinks, bindExtArrows, staticChecks, labelCells, esc, htmlText, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
 import { homeFrame, page as page_, ORG, WEBSITE, AUTHOR, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
@@ -63,11 +64,11 @@ function relink(html, doc, { absolute = false } = {}) {
     return `href="${url}${hash ? `#${hash}` : ""}"`
   })
 }
-const bodyOf = (p) => bindExtArrows(staticChecks(classifyLinks(relink(singleH1(p.html, p.title), p))))
-// The short version's sentences, linked the same way as the text
+const bodyOf = (p) => labelCells(bindExtArrows(staticChecks(classifyLinks(relink(singleH1(p.html, p.title), p)))))
+// The Summary box's sentences, linked the same way as the text
 const shortOf = (p) => (p.shortHtml ?? []).map((h) => bindExtArrows(classifyLinks(relink(h, p))))
 // The same sentences as plain text, for structured data (a jump to one of the post's own sections is left out)
-const plainText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim()
+const plainText = (html) => htmlText(html).replace(/\s+/g, " ").trim()
 
 // Minutes to read the text, Sources left out, at 230 words a minute, never under one
 const WPM = 230
@@ -98,11 +99,12 @@ const posting = (p) => ({
 // ---- Pages ----
 
 const feedLink = `\n  <link rel="alternate" type="application/rss+xml" title="neon1 blog" href="${FEED}" />`
+// A blog page in the shared frame, with the feed linked
 const page = (opts) => page_(frame, {
   ...opts,
   current: "blog",
   generator: "scripts/blog.mjs from neon1-corpus. Edit the corpus, then run make blog",
-  styles: ["/css/knowledge.css"],
+  styles: ["/css/knowledge.css", "/shared/doc.css"],
   scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/blog-share.js"],
   head: feedLink,
 })
@@ -123,6 +125,7 @@ const card = (p) => cardOf({
   kicker: `<time datetime="${p.data.created}">${longDate(p.data.created)}</time> · ${esc(TOPICS[p.data.topic])}`,
 })
 
+// The blog's index: every post as a card, newest first
 function indexPage() {
   const list = posts.length
     ? `      <ul class="kc-cards">
@@ -173,7 +176,6 @@ const NETWORKS = [
 const LINKEDIN = (u) => `https://www.linkedin.com/sharing/share-offsite/?url=${u}`
 // Line icons drawn like the Knowledge Center's actions (css/knowledge.css .kc-share svg)
 const ICON_SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>'
-const ICON_LINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>'
 const ICON_MAIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'
 // An outbound service link: the arrow after its name, as in the text (css/frame.css a.ext)
 const out = (name, href) => `<a class="ext" href="${esc(href)}" target="_blank" rel="noopener"><span class="ext-end">${name}</span><span class="kc-sr"> (opens in a new tab)</span></a>`
@@ -186,8 +188,7 @@ function shareOf(p) {
       <aside class="kc-share" aria-labelledby="kc-share-h" data-url="${esc(url)}" data-title="${esc(p.title)}" data-text="${esc(p.summary)}">
         <h2 id="kc-share-h">Share</h2>
         <ul>
-          <li hidden><button type="button" class="kc-share-native">${ICON_SHARE}Share</button></li>
-          <li hidden><button type="button" class="kc-share-copy">${ICON_LINK}<span>Copy link</span></button></li>
+          <li class="kc-share-js"><button type="button" class="kc-share-btn">${ICON_SHARE}<span>Share</span></button></li>
 ${from.join("\n")}
           <li>${out("LinkedIn", LINKEDIN(u))}</li>
           <li><a href="${esc(mail)}">${ICON_MAIL}Email</a></li>
@@ -196,6 +197,7 @@ ${from.join("\n")}
       </aside>`
 }
 
+// One post's page, with its share links and what to read next
 function postPage(p) {
   const body = bodyOf(p)
   // Read next: the post's related documents, then the two newest other posts not already listed
@@ -205,7 +207,7 @@ function postPage(p) {
   const next = [...related, ...more].map((d) => ({ url: d.url, kicker: kicker(d), title: d.title }))
   const main = docMain({
     crumbs: [["Blog", BLOG], [TOPICS[p.data.topic]]],
-    title: p.title, summary: p.summary, facts: factsOf(p), short: shortOf(p), sections: p.sections, body, after: shareOf(p), next,
+    title: p.title, summary: p.summary, facts: factsOf(p), short: shortOf(p), sections: p.sections, body, after: shareOf(p), next, from: "blog",
     colophon: `${rights(p.source)} <a href="${FEED}">Follow with RSS</a>.`,
   })
   const ld = [

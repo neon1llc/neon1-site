@@ -57,6 +57,7 @@ export async function swap(out, inn) {
 // turns the arrow with it (down: counterclockwise a quarter turn; up: clockwise). `rows` and `rowPx` estimate the list's
 // height, `maxPx` is the cap the stylesheet puts on it. Selects whose browser draws its own list still open natively.
 export function watchDirection(select, { rowPx = 38, maxPx = 320, pad = 10 } = {}) {
+  // Measures the room and sets data-dir and --picker-max for this opening
   const decide = () => {
     const r = select.getBoundingClientRect();
     const need = Math.min(maxPx, select.options.length * rowPx + pad, innerHeight * 0.6);

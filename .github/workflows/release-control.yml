@@ -63,7 +63,7 @@ jobs:
           CHECKS_WORKFLOW: deploy.yml
           REQUIRED_CHECKS: check
           DEPLOY_WORKFLOW: deploy.yml
-          KEEP_PATHS: ""
+          KEEP_PATHS: ".gitleaksignore"
         run: |
           cp .github/release-control.sh "$RUNNER_TEMP/release-control.sh"
           bash "$RUNNER_TEMP/release-control.sh"

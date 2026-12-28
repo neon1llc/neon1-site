@@ -42,16 +42,15 @@ const BEATS = [
   // until both chairs and the set are in view (path() keeps this always moving back, never forward again)
   [0.13, [0.03, 0.53, -1.32], [0, 0.53, -1.9], 48], [0.25, [0.47, 0.55, 0.14], [0.01, 0.55, -1.9], 51],
   [0.37, [0.91, 0.56, 1.6], [0.02, 0.56, -1.9], 54],
-  // one smooth turn left to the window, the gaze rising slowly: a third of the rise by halfway, the other two thirds
-  // after, ending on the window in the sun and the dust (yaw eases in and out; the rise follows t^1.585), and a moment
-  // there before getting up, so the rise has settled when the view dips
+  // one smooth turn left to the window, the gaze rising until it meets the sun itself, then easing down to the
+  // window in the sun and the dust, and a moment there before getting up, so the view has settled when it dips
   [0.388, [0.92, 0.56, 1.6], [-0.12, 0.60, -1.64], 54],
-  [0.406, [0.92, 0.56, 1.6], [-0.62, 0.69, -1.43], 54],
-  [0.424, [0.92, 0.56, 1.6], [-1.27, 0.80, -0.99], 54],
-  [0.430, [0.92, 0.56, 1.6], [-1.47, 0.85, -0.80], 54],
-  [0.442, [0.92, 0.56, 1.6], [-1.83, 0.94, -0.37], 54],
-  [0.460, [0.92, 0.56, 1.6], [-2.16, 1.11, 0.27], 54],
-  [0.478, [0.92, 0.56, 1.6], [-2.27, 1.29, 0.69], 54],
+  [0.406, [0.92, 0.56, 1.6], [-0.62, 0.72, -1.43], 54],
+  [0.424, [0.92, 0.56, 1.6], [-1.27, 0.90, -0.99], 54],
+  [0.430, [0.92, 0.56, 1.6], [-1.47, 0.99, -0.80], 54],
+  [0.442, [0.92, 0.56, 1.6], [-1.83, 1.27, -0.37], 54],
+  [0.460, [0.92, 0.56, 1.6], [-2.13, 1.70, 0.35], 54],          // straight into the sun, on the way past
+  [0.478, [0.92, 0.56, 1.6], [-2.25, 1.53, 0.66], 54],
   [0.490, [0.92, 0.56, 1.6], [-2.27, 1.41, 0.78], 54],
   [0.510, [0.92, 0.56, 1.6], [-2.27, 1.41, 0.78], 54],           // watching the light and the dust
   [0.55, [0.85, 1.05, 1.55], [-1.9, 0.95, 0.9], 54],             // getting up: the view dips
@@ -71,8 +70,25 @@ const KEYS = BEATS.map((b) => b[0]), FOV = BEATS.map((b) => b[3]), LOOK = BEATS.
 // The sash starts a little up and goes the rest of the way as the camera steps closer
 const OPEN = [[0.79, 0.3], [0.85, 1]];
 // Getting up tilts the view (counterclockwise, in radians), and the walk bobs with each step
+// How far a drag may turn the view at each point of the walk, in degrees: [progress, to either side, up, down].
+// Nothing before the room is there to look round, and never past where it or the yard is built
+const TURN = [[0.14, 0, 0, 0], [0.3, 110, 45, 45], [0.985, 110, 45, 45], [0.999, 0, 0, 0]];
 const ROLL = [[0.51, 0], [0.55, 0.07], [0.58, -0.015], [0.6, 0]];
 const WALK = [0.59, 0.72], STEPS = 7;
+// How much of the sun an eye behind the window sees: the share of nine lines, spread over a few centimeters,
+// that pass the opening and miss the rails of both sashes (the lower one up by `open`), as room.js builds them
+function sunThrough(eye, open) {
+  const y0 = WINDOW.y - WINDOW.h / 2, y1 = WINDOW.y + WINDOW.h / 2, z0 = WINDOW.z - WINDOW.w / 2, z1 = WINDOW.z + WINDOW.w / 2;
+  const meet = WINDOW.y + 0.018, up = Math.min(1, Math.max(0, open)) * (meet - (y0 + 0.028) - 0.07), k = (-2 - eye.x) / SUNDIR.x;
+  let n = 0;
+  for (const dy of [-0.05, 0, 0.05]) for (const dz of [-0.05, 0, 0.05]) {
+    const y = eye.y + dy + SUNDIR.y * k, z = eye.z + dz + SUNDIR.z * k;
+    const rail = (y > meet - 0.03 && y < meet) || (y > meet - 0.05 + up && y < meet + up) || (y > y0 + 0.028 + up && y < y0 + 0.103 + up);
+    if (y > y0 && y < y1 && z > z0 + 0.03 && z < z1 - 0.03 && !rail) n++;
+  }
+  return n / 9;
+}
+
 // The lighting, screen, and grade below were timed on an earlier, shorter walk; this maps progress (the screen
 // part is kept short, so the first scrolls already move the view and never feel stuck)
 // onto that timeline (the room appearing, the window coming into view, the white-out)
@@ -83,7 +99,7 @@ const LEGACY = [[0, 0], [0.035, 0.28], [0.17, 0.4], [0.33, 0.6], [0.64, 0.82], [
 // plus its turning in degrees (the look, the roll of getting up, and the zoom), plus METER for each meter moved. The
 // pauses cost their DWELL on top, as they change nothing: [from, to, cost]. path() adds it up into PACE
 const BASE = 100, METER = 12;
-const DWELL = [[0, 0.035, 8], [0.49, 0.51, 12], [0.85, 0.88, 24], [0.955, 0.985, 40], [0.985, 1, 14]];
+const DWELL = [[0, 0.035, 8], [0.457, 0.463, 14], [0.49, 0.51, 12], [0.85, 0.88, 24], [0.955, 0.985, 40], [0.985, 1, 14]];
 const PACE_STEPS = 1000;
 let PACE = null;  // PACE[i]: the share of the scroll spent by progress i / PACE_STEPS
 function progress(q) {
@@ -235,15 +251,15 @@ const GLASS_FRAG = /* glsl */`
 const GRADE = {
   uniforms: {
     tDiffuse: { value: null }, uGrain: { value: 0 }, uVignette: { value: 0 }, uExposure: { value: 1 },
-    uTone: { value: 0 }, uWhite: { value: 0 }, uTime: { value: 0 }, uPaper: { value: new T.Color(PAPER) },
-    uTint: { value: new T.Vector3(1, 1, 1) }, uFlare: { value: new T.Vector3(0.5, 0.5, 0) }, uAspect: { value: 1 },
+    uTone: { value: 0 }, uPop: { value: 0 }, uWhite: { value: 0 }, uTime: { value: 0 }, uPaper: { value: new T.Color(PAPER) },
+    uTint: { value: new T.Vector3(1, 1, 1) }, uFlare: { value: new T.Vector3(0.5, 0.5, 0) }, uAspect: { value: 1 }, uPeak: { value: 0 },
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
-    uniform float uGrain, uVignette, uExposure, uTone, uWhite, uTime, uAspect;
+    uniform float uGrain, uVignette, uExposure, uPop, uTone, uWhite, uTime, uAspect, uPeak;
     uniform vec3 uPaper, uTint, uFlare;
     varying vec2 vUv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -252,22 +268,39 @@ const GRADE = {
       vec4 t = texture2D(tDiffuse, vUv);
       vec3 c = t.rgb * uExposure * uTint;
       c = mix(c, aces(c * 0.9), uTone);
+      // Out in the yard the film curve leaves everything pale: give back a photograph's contrast and color
+      vec3 g = pow(max(c, 0.0), vec3(1.0 / 2.2));
+      g = mix(g, g * g * (3.0 - 2.0 * g), 0.3 * uPop);
+      c = pow(max(g, 0.0), vec3(2.2));
       c += (hash(vUv * 1000.0 + fract(uTime) * 100.0) - 0.5) * uGrain;
       c *= 1.0 - uVignette * smoothstep(0.35, 0.95, distance(vUv, vec2(0.5)));
-      // The sun in your eyes: a hot core and a wide glow around it, a faint horizontal streak, a few
-      // ghosts of the lens along the line through the middle, and a veil of light over everything
+      // The sun in your eyes. uFlare.z is how much of it reaches the eye; uPeak is how squarely the eye is on it.
+      // A hot core and a glow that softens outward, thin uneven rays, faint tinted circles of the lens trailing
+      // down and across, and a veil of light over everything, all much stronger when looking straight in
       if (uFlare.z > 0.001) {
         vec2 a = vec2(uAspect, 1.0), d = (vUv - uFlare.xy) * a;
-        float r = length(d);
-        vec3 warm = vec3(1.0, 0.9, 0.74);
-        vec3 f = warm * (exp(-r * 30.0) * 2.2 + exp(-r * 7.0) * 0.55 + exp(-r * 2.2) * 0.18);
-        f += warm * exp(-abs(d.y) * 160.0) * exp(-abs(d.x) * 4.0) * 0.28;
-        for (int i = 1; i <= 3; i++) {
-          vec2 gp = mix(uFlare.xy, vec2(0.5), 1.0 + float(i) * 0.45);
-          float gr = length((vUv - gp) * a);
-          f += vec3(0.55, 0.75, 1.0) * (1.0 - smoothstep(0.0, 0.05 + 0.03 * float(i), gr)) * 0.06 / float(i);
+        float r = length(d), ang = atan(d.y, d.x), k = uFlare.z, pk = uPeak;
+        vec3 warm = vec3(1.0, 0.9, 0.72);
+        vec3 f = warm * (exp(-r * mix(30.0, 19.0, pk)) * 2.1 + exp(-r * 7.0) * (0.45 + 0.25 * pk) + exp(-r * 3.0) * (0.09 + 0.03 * pk));
+        // broad soft wedges of light, not lines
+        float rays = pow(abs(sin(ang * 2.0 + 0.4)), 6.0) * 0.5 + pow(abs(sin(ang * 3.5 + 2.1)), 8.0) * 0.35;
+        // seen from the side the rays run long; head on they shorten into one soft light over everything
+        f += warm * rays * exp(-r * mix(2.8, 6.0, pk)) * mix(0.3, 0.16, pk);
+        // Each circle: a soft disc, a little brighter at its rim, its own color, breathing very slightly
+        vec2 axis = (vec2(0.5) - uFlare.xy) + vec2(-0.20, -0.30);
+        for (int i = 0; i < 6; i++) {
+          float n = float(i);
+          float at = 0.30 + 0.27 * n + 0.07 * sin(n * 4.1);
+          float rad = 0.028 + 0.062 * fract(n * 0.618 + 0.2);
+          float x = length((vUv - uFlare.xy - axis * at) * a) / rad;
+          float disc = (1.0 - smoothstep(0.86, 1.0, x)) * (0.45 + 0.55 * smoothstep(0.35, 0.92, x));
+          vec3 tint = 0.5 + 0.5 * cos(6.2832 * (n * 0.37 + 0.55 + vec3(0.0, 0.33, 0.67)) + 0.35 * x);
+          // added where the picture is darker, so the circles show on the pale wall without burning out
+          f += tint * disc * (0.075 + 0.085 * pk) * (0.92 + 0.08 * sin(uTime * 1.7 + n * 2.3)) * (1.0 - 0.5 * clamp(dot(c, vec3(0.33)), 0.0, 1.0));
+          c = mix(c, c * (0.6 + 0.8 * tint), disc * 0.34 * k);
         }
-        c = c * (1.0 - 0.12 * uFlare.z) + f * uFlare.z + warm * 0.1 * uFlare.z;
+        // looking straight in, the eye closes down and the room falls away around the glare
+        c = c * (1.0 - k * (0.1 + 0.22 * pk)) + f * k + warm * k * (0.02 + 0.03 * pk);
       }
       gl_FragColor = vec4(mix(c, uPaper, uWhite), t.a);
     }`,
@@ -395,6 +428,7 @@ async function picture(out) {
 // ceiling, and the bright window on the left wall, seen from beside the TV. Drawn once
 function environment(renderer) {
   const env = new T.Scene(), pm = new T.PMREMGenerator(renderer), stuff = [];
+  // One unlit, untoned piece of the map, placed and kept for disposal
   const part = (geo, color, p, r = [0, 0, 0], back = false) => {
     const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: new T.Color(...color), side: back ? T.BackSide : T.DoubleSide, toneMapped: false }));
     m.position.set(...p); m.rotation.set(...r); env.add(m); stuff.push(m);
@@ -414,6 +448,7 @@ function environment(renderer) {
 // the window's glow, so the clear coat stays black but draws a crisp line along the shoulder
 function outdoors(renderer) {
   const env = new T.Scene(), pm = new T.PMREMGenerator(renderer), stuff = [];
+  // One unlit, untoned piece of the map, seen from inside, placed and kept for disposal
   const part = (geo, color, p, r = [0, 0, 0]) => {
     const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: new T.Color(...color), side: T.BackSide, toneMapped: false }));
     m.position.set(...p); m.rotation.set(...r); env.add(m); stuff.push(m);
@@ -433,6 +468,34 @@ function outdoors(renderer) {
  * Builds the scene on a new canvas in #whiteRabbit; throws without WebGL. onLost() runs if the
  * context goes; onSound(kind) hears the car on the sill ("click", "crank", "fire", "stop")
  */
+// walls, ceiling, floor, the wainscot's panels and its two greens
+const BAKED = new Set(["room-0", "room-1", "room-2", "room-8"]);
+// How strong the baked sky and sunlight are, set so the walk is as bright as it was with live light alone
+const FULL = { sky: 19.1, sun: 1.415 };  // the ranges the gains were set against
+const GAIN = { sky: 4.6, sun: 1.6, ceiling: 0.62 };  // the ceiling took the floor's colour before, not the window's light
+// The room's light story, as GLSL after the baked light: brightest round the window and easing into the far
+// corners, a cool sky tint on the ceiling, and the window's soft reflection on the floor at low angles
+const STORY = `
+  vec3 away_ = vAt - vec3(-1.9, 1.45, 0.6);
+  reflectedLight.indirectDiffuse *= mix(0.68, 1.3, exp(-dot(away_, away_) / 5.5));`;
+const SKY_TINT = `
+  reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(0.94, 0.99, 1.08), exp(-dot(away_, away_) / 6.0));`;
+const SHINE = `
+  vec3 eye_ = normalize(vAt - cameraPosition), ray_ = reflect(eye_, vec3(0.0, 1.0, 0.0));
+  if (ray_.x < -0.01) {
+    float far_ = (-1.96 - vAt.x) / ray_.x;
+    vec3 hit_ = vAt + ray_ * far_;
+    float soft_ = 0.04 + 0.1 * far_;
+    float pane_ = smoothstep(-soft_, soft_, 0.6 - abs(hit_.z - 0.6)) * smoothstep(-soft_, soft_, 0.65 - abs(hit_.y - 1.45))
+      * (1.0 - 0.45 * (1.0 - smoothstep(0.0, soft_ + 0.04, abs(hit_.y - 1.47))));
+    float fresnel_ = 0.05 + 0.95 * pow(1.0 - abs(eye_.y), 4.0);
+    float grainShine_ = clamp(0.3 + 2.2 * diffuseColor.g, 0.4, 1.5);   // the wood's grain takes the varnish unevenly
+    reflectedLight.indirectDiffuse += uSky * 0.085 * pane_ * fresnel_ * grainShine_;
+  }`;
+// White paint on the woodwork: the floor, ceiling, and walls hand light back to it, most where it has least
+const BOUNCE = `
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * uSky * vec3(1.02, 1.0, 0.95) * 0.022 * max(vec3(0.0), 1.0 - light_ / 1.25);`;
+
 export function createScene({ onLost, onSound = () => {} }) {
   const root = document.getElementById("whiteRabbit");
   const touch = matchMedia("(pointer: coarse)").matches;
@@ -443,7 +506,7 @@ export function createScene({ onLost, onSound = () => {} }) {
   const canvas = document.createElement("canvas");
   canvas.className = "white-rabbit-gl";
   canvas.setAttribute("aria-hidden", "true");
-  const renderer = new T.WebGLRenderer({ canvas, antialias: !touch, powerPreference: "high-performance" });
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   root.prepend(canvas);
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (!disposed) onLost(); });
   renderer.setPixelRatio(ratio);
@@ -465,13 +528,43 @@ export function createScene({ onLost, onSound = () => {} }) {
   // checks the match); the painted stand-in contact shadows go once it is in. If it fails, the room simply
   // stays as built
   const bakedTextures = [];
-  const baked = new Promise((done) => new T.GLTFLoader().load("/media/white-rabbit/room.glb", (gltf) => {
+  // The light each surface receives, worked out once in Blender in two parts, the window's sky and the sun
+  // through it, so the sun still comes and goes with the clouds. The live lights keep lighting everything
+  // that isn't baked (the chairs, the car)
+  const uSky = { value: new T.Color() }, uSun = { value: new T.Color() }, uCool = { value: new T.Vector3(1, 1, 1) };
+  const uOpen = { value: 0 };
+  function lit(material, share, range, [sky, sunlit], cap = 0, open = null, extra = "") {
+    material.lightMap = sky; material.lightMapIntensity = 0;  // gives the shader the second UV map
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, { uShare: { value: share }, uRange: { value: range }, uSky, uSun, uCool, uSunMap: { value: sunlit }, uToSun: { value: LIGHT } });
+      if (open) Object.assign(shader.uniforms, { uOpen, uSkyUp: { value: open.maps[0] }, uSunUp: { value: open.maps[1] }, uRangeUp: { value: open.range } });
+      const metal = material.isMeshStandardMaterial ? "(1.0 - metalnessFactor)" : "1.0";
+      shader.vertexShader = "varying vec3 vAt;\n" + shader.vertexShader.replace("#include <fog_vertex>", "#include <fog_vertex>\n vAt = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      shader.fragmentShader = "varying vec3 vAt;\n" + (open ? "uniform float uOpen; uniform sampler2D uSkyUp, uSunUp; uniform vec2 uRangeUp;\n" : "") + "uniform float uShare; uniform vec2 uRange; uniform vec3 uSky, uSun, uCool, uToSun; uniform sampler2D uSunMap;\n" + shader.fragmentShader.replace("#include <aomap_fragment>", `
+        vec3 skyAt = texture2D(lightMap, vLightMapUv).rgb, sunAt_ = texture2D(uSunMap, vLightMapUv).rgb;
+        // the maps are flat per surface: the grain of plaster and boards still catches the window's light
+        float grain_ = 1.0 + 0.7 * dot(normal - nonPerturbedNormal, normalize((viewMatrix * vec4(uToSun, 0.0)).xyz));
+        vec3 skyL = skyAt * skyAt * uRange.x, sunL = sunAt_ * sunAt_ * uRange.y;
+        ${open ? `vec3 a_ = texture2D(uSkyUp, vLightMapUv).rgb, b_ = texture2D(uSunUp, vLightMapUv).rgb; skyL = mix(skyL, a_ * a_ * uRangeUp.x, ${open.at}); sunL = mix(sunL, b_ * b_ * uRangeUp.y, ${open.at});` : ""}
+        vec3 light_ = (skyL * uSky + sunL * uSun) * uShare * clamp(grain_, 0.5, 1.5) * uCool;
+        // right beside the window the light runs far past the rest of the room: rolled off, so it never burns out
+        ${cap ? `light_ = ${cap.toFixed(2)} * (1.0 - exp(-light_ / ${cap.toFixed(2)}));   // a soft shoulder: shade stays open, the sill never burns out` : "light_ = min(light_, vec3(1.9)) + 0.3 * (1.0 - exp(-max(light_ - 1.9, 0.0)));"}
+        reflectedLight.directDiffuse = vec3(0.0);
+        reflectedLight.indirectDiffuse = diffuseColor.rgb * ${metal} * light_;
+        ${extra}`);
+    };
+    material.customProgramCacheKey = () => `baked-${material.type}-${cap}-${open && open.at}-${extra}`;
+    material.needsUpdate = true;
+    return material;
+  }
+  const baked = new Promise((done) => new T.GLTFLoader().load("/media/white-rabbit/room-3.glb", (gltf) => {
     // Arriving after dispose: free the model and make no textures for a scene that is gone
     if (disposed) { gltf.scene.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); done(); return; }
     gltf.scene.updateMatrixWorld(true);
     const byName = new Map();
     scene.traverse((o) => { if (o.isMesh && o.userData.bake) byName.set(o.name, o); });
     const loader = new T.TextureLoader();
+    const found = [];
     gltf.scene.traverse((o) => {
       const target = o.isMesh && byName.get(o.name);
       if (!target) return;
@@ -479,10 +572,48 @@ export function createScene({ onLost, onSound = () => {} }) {
       o.geometry.dispose(); target.geometry.dispose(); target.geometry = g;
       // The carved sign's face keeps its full light, so the letters stay legible on the window wall
       if (target.material.alphaTest > 0) return;
-      const t = loader.load(`/media/white-rabbit/lm/${o.name}.webp`);
-      t.channel = 1; t.flipY = false; bakedTextures.push(t);
-      target.material.aoMap = t; target.material.aoMapIntensity = 0.8; target.material.needsUpdate = true;
+      // Only the room's broad flat surfaces take the baked light. The set, the furniture, the rug's rim, and
+      // the window's trim keep the live light and today's occlusion: their finer maps showed dark seams
+      if (!BAKED.has(o.name) || !g.attributes.uv1) {
+        const t = loader.load(`/media/white-rabbit/lm/${o.name}.webp`);
+        t.channel = 1; t.flipY = false; bakedTextures.push(t);
+        target.material.aoMap = t; target.material.aoMapIntensity = 0.8; target.material.needsUpdate = true;
+        return;
+      }
+      found.push([o.name, target.material]);
     });
+    // each map holds its own full range; scales.json says what that range is
+    const lightIn = fetch("/media/white-rabbit/lm3/scales.json").then((r) => r.json()).then((scales) => Promise.all(found.map(async ([name, material]) => {
+      const maps = await Promise.all([`${name}-sky`, `${name}-sun`].map((file) => loader.loadAsync(`/media/white-rabbit/lm3/${file}.webp`)));
+      if (disposed) return maps.forEach((t) => t.dispose());
+      for (const t of maps) { t.channel = 1; t.flipY = false; bakedTextures.push(t); }
+      lit(material, name === "room-1" ? GAIN.ceiling : 1, new T.Vector2(scales[name].sky / FULL.sky, scales[name].sun / FULL.sun), maps, 0, null,
+        STORY + (name === "room-1" ? SKY_TINT : name === "room-2" ? SHINE : ""));
+      renderer.shadowMap.needsUpdate = true;
+    }))).catch((e) => console.info("[white rabbit] baked light skipped", e));
+    // The window's woodwork and sill take their own light, worked out with the leaf standing on them, so
+    // corners, the sash's shade and the leaf's shadow all come from the one bake
+    const windowIn = Promise.all([new T.GLTFLoader().loadAsync("/media/white-rabbit/lm-window-8/window.glb"), fetch("/media/white-rabbit/lm-window-8/scales.json").then((r) => r.json())]).then(([glb, scales]) => {
+      const parts = new Map();
+      scene.traverse((o) => { if (o.userData.window) parts.set(`window-${o.userData.window}`, o); });
+      glb.scene.updateMatrixWorld(true);
+      const found = [];
+      glb.scene.traverse((o) => { if (o.isMesh && parts.has(o.name)) found.push([o, parts.get(o.name)]); });
+      return Promise.all(found.map(async ([o, part]) => {
+        const maps = await Promise.all([`${o.name}-sky`, `${o.name}-sun`].map((file) => loader.loadAsync(`/media/white-rabbit/lm-window-8/${file}.webp`)));
+        if (disposed) return maps.forEach((t) => t.dispose());
+        const g = unpacked(o.geometry).applyMatrix4(o.matrixWorld);
+        // the sash is baked closed and slides: its geometry stays in its group's own space
+        o.geometry.dispose(); part.geometry.dispose(); part.geometry = g;
+        const range = (k) => new T.Vector2(1.0 * scales[o.name][k[0]] / FULL.sky, 5.5 * scales[o.name][k[1]] / FULL.sun);
+        const up = scales[o.name]["sky-open"] && await Promise.all([`${o.name}-sky-open`, `${o.name}-sun-open`].map((file) => loader.loadAsync(`/media/white-rabbit/lm-window-8/${file}.webp`)));
+        for (const t of [...maps, ...(up || [])]) { t.channel = 1; t.flipY = false; bakedTextures.push(t); }
+        if (o.name === "window-wood" || o.name === "window-sash") part.material.color.set("#EDEEE6");   // white paint is never the whole of white
+        lit(part.material, 1, range(["sky", "sun"]), maps, 1.25, up && { maps: up, range: range(["sky-open", "sun-open"]),
+          at: o.name === "window-sash" ? "smoothstep(0.0, 0.18, uOpen)" : "uOpen" }, o.name === "window-wood" || o.name === "window-sash" ? BOUNCE : "");   // by the window the sun draws the shapes, over a softer sky   // the car shades the sash only while it is down
+        renderer.shadowMap.needsUpdate = true;
+      }));
+    }).catch((e) => console.info("[white rabbit] window light skipped", e));
     scene.traverse((o) => { if (o.userData.standIn) o.visible = false; });
     renderer.shadowMap.needsUpdate = true;
     // The chairs are too dense to ship twice: their occlusion comes as one byte per vertex, in the
@@ -494,9 +625,95 @@ export function createScene({ onLost, onSound = () => {} }) {
       if (!ao || ao.length !== n || !col) return;
       for (let i = 0; i < n; i++) col.setXYZ(i, col.getX(i) * ao[i] / 255, col.getY(i) * ao[i] / 255, col.getZ(i) * ao[i] / 255);
       col.needsUpdate = true;
-    }).catch(() => {}))).then(done);
+    }).catch(() => {})).concat(lightIn, windowIn)).then(done);  // no frame before the light is in, so nothing changes under the eye
   }, undefined, () => done())).then(pile);
 
+  // One fallen pear leaf on the sill with every stage on it at once: green still along the veins, then gold,
+  // orange, and red out to the edge
+  {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 384;
+    const k = c.getContext("2d");
+    const rim = [];   // the outline, finely and unevenly toothed
+    for (const [p0, p1, p2, p3] of [[[128, 320], [10, 300], [6, 130], [128, 14]], [[128, 14], [250, 130], [246, 300], [128, 320]]]) for (let i = 0; i < 64; i++) {
+      const t = i / 64, m = 1 - t, at = (d) => m * m * m * p0[d] + 3 * m * m * t * p1[d] + 3 * m * t * t * p2[d] + t * t * t * p3[d], x = at(0), y = at(1);
+      const tooth = (i % 4 === 1 ? 2.2 : i % 4 === 3 ? -1.3 : 0) * (0.6 + 0.6 * Math.abs(Math.sin(i * 7.3))) * Math.min(1, 6 * t * m), l = Math.hypot(x - 128, y - 190) || 1;
+      rim.push([x + (x - 128) / l * tooth, y + (y - 190) / l * tooth]);
+    }
+    const blade = () => { k.beginPath(); rim.forEach(([x, y], i) => (i ? k.lineTo(x, y) : k.moveTo(x, y))); k.closePath(); };
+    const veins = [[128, 320, 128, 30, 0]];
+    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) veins.push([128, 285 - i * 48 + s * 5, 128 + s * (88 - i * 10), 235 - i * 48, s]);
+    // The color, spot by spot: green held along the veins, then gold, orange, and red as it gets farther from them
+    // and nearer the edge, blotched unevenly the way a real one turns; the right edge has dried brown
+    blade(); k.fillStyle = "#000"; k.fill();
+    const img = k.getImageData(0, 0, 256, 384), px = img.data;
+    const RAMP = [[62, 98, 36], [112, 134, 36], [198, 170, 34], [224, 150, 30], [198, 80, 26], [148, 36, 24]];
+    const rand = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
+    const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = (x - i) * (x - i) * (3 - 2 * (x - i)), v = (y - j) * (y - j) * (3 - 2 * (y - j)); return (rand(i, j) * (1 - u) + rand(i + 1, j) * u) * (1 - v) + (rand(i, j + 1) * (1 - u) + rand(i + 1, j + 1) * u) * v; };
+    const segs = veins.flatMap(([x0, y0, x1, y1, side]) => { const pts = []; for (let i = 0; i <= 6; i++) { const t = i / 6, m = 1 - t; pts.push([m * m * x0 + 2 * m * t * (x0 + side * 30) + t * t * x1, m * m * y0 + 2 * m * t * (y0 - 22) + t * t * y1]); } return pts.slice(1).map((p, i) => [pts[i], p, side ? 0.5 * (1 - i / 7) : 1 - i / 9]); });
+    for (let y = 0; y < 384; y++) for (let x = 0; x < 256; x++) {
+      const o = (y * 256 + x) * 4; if (!px[o + 3]) continue;
+      let vein = 1e9;
+      for (const [[ax, ay], [bx, by], w] of segs) { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); vein = Math.min(vein, Math.hypot(x - ax - t * dx, y - ay - t * dy) + (1 - w) * 12); }
+      const out = Math.hypot((x - 128) / 92, (y - 180) / 158), blot = noise(x / 34, y / 34) - 0.5, fine = noise(x / 9, y / 9) - 0.5;
+      const t = Math.max(0, Math.min(1, 0.26 * Math.min(1, vein / 30) + 0.95 * out * out - 0.04 + 0.62 * blot + 0.18 * fine - 0.3 * Math.max(0, 1 - vein / 9))) * (RAMP.length - 1);
+      const i = Math.min(RAMP.length - 2, Math.floor(t)), f = t - i, dry = Math.max(0, Math.min(1, (x - 195 + (y - 230) * 0.2 + 26 * blot + 14 * fine) / 14));
+      const grain = 1 + 0.16 * (noise(x / 3, y / 3) - 0.5);
+      for (let c = 0; c < 3; c++) px[o + c] = ((RAMP[i][c] * (1 - f) + RAMP[i + 1][c] * f) * (1 - dry) + [108, 68, 30][c] * dry) * grain;
+    }
+    k.putImageData(img, 0, 0);
+    k.save(); blade(); k.clip();   // the veins end at the edge
+    k.lineCap = "round"; k.strokeStyle = "rgba(196, 190, 104, 0.7)";
+    for (const [x0, y0, x1, y1, side] of veins) { k.lineWidth = side ? 1.4 : 3.4; k.beginPath(); k.moveTo(x0, y0); k.quadraticCurveTo(x0 + side * 30, y0 - 22, x1, y1); k.stroke(); }
+    for (const [x, y, r] of [[82, 190, 5.5], [164, 108, 3.4], [150, 244, 3], [96, 120, 2.2], [176, 196, 1.8], [70, 236, 1.6], [138, 70, 1.4]]) {
+      k.fillStyle = "rgba(150, 110, 30, 0.55)"; k.beginPath(); k.ellipse(x, y, r * 1.7, r * 1.4, 0.6, 0, 6.3); k.fill(); k.fillStyle = "rgba(66, 36, 16, 0.85)"; k.beginPath(); k.ellipse(x, y, r, r * 0.75, 0.6, 0, 6.3); k.fill();
+    }
+    k.globalCompositeOperation = "destination-out"; k.beginPath(); k.moveTo(8, 168); k.lineTo(50, 184); k.lineTo(10, 196); k.closePath(); k.fill(); k.globalCompositeOperation = "source-over";   // a nick
+    const relief = document.createElement("canvas"); relief.width = 256; relief.height = 384;
+    const h = relief.getContext("2d"); h.fillStyle = "#808080"; h.fillRect(0, 0, 256, 384); h.strokeStyle = "rgba(255,255,255,0.8)"; h.lineCap = "round";
+    for (const [x0, y0, x1, y1, s] of veins) { h.lineWidth = s ? 3 : 6; h.beginPath(); h.moveTo(x0, y0); h.quadraticCurveTo(x0 + s * 30, y0 - 22, x1, y1); h.stroke(); }
+    const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4;
+    // Cupped along the midrib and twisted, so one half takes the light and the other turns from it; the tip and
+    // the dried edge stand clear of the sill, and it rests on two or three points
+    const lift = (x, y) => 24 * x * x + 11 * Math.max(0, y) ** 2 + 4 * Math.min(0, y + 0.02) ** 2 + 10 * x * y + 1.5 * Math.max(0, x - 0.017) + 0.0009 * Math.sin(y * 190) * (Math.abs(x) / 0.032);
+    const geo = new T.PlaneGeometry(0.064, 0.096, 18, 28), at = geo.attributes.position;
+    let low = 1; for (let i = 0; i < at.count; i++) { const z = lift(at.getX(i), at.getY(i)); at.setZ(i, z); low = Math.min(low, z); }
+    for (let i = 0; i < at.count; i++) at.setZ(i, at.getZ(i) - low);
+    geo.computeVertexNormals();
+    const leaf = new T.Group(), y0 = WINDOW.y - WINDOW.h / 2 + 0.0294;
+    leaf.rotation.order = "YXZ"; leaf.rotation.set(-Math.PI / 2, 0.9, 0); leaf.scale.setScalar(1.18);
+    leaf.position.set(-1.893, y0, WINDOW.z - WINDOW.w / 2 + 0.13); leaf.updateMatrixWorld();
+    // The low sun through the window, the same one that lies across the yard, shades it by how each part turns
+    const sun = new T.Vector3(-30.2, 11.3, -12.4).normalize(), nrm = geo.attributes.normal, lit = new Float32Array(at.count * 3), v = new T.Vector3();
+    for (let i = 0; i < at.count; i++) { v.set(nrm.getX(i), nrm.getY(i), nrm.getZ(i)).applyQuaternion(leaf.quaternion); const l = Math.max(0.85, Math.min(1.45, 1.15 + 0.8 * (v.dot(sun) - sun.y))); lit.set([l, l, l * 0.96], i * 3); }
+    geo.setAttribute("color", new T.Float32BufferAttribute(lit, 3));
+    // (a little of its own color back: sunlight coming through where it is thin)
+    const skin = new T.MeshStandardMaterial({ map, vertexColors: true, bumpMap: new T.CanvasTexture(relief), bumpScale: 1.4, roughness: 0.55, emissive: 0x343434, emissiveMap: map, alphaTest: 0.5, side: T.DoubleSide });
+    leaf.add(new T.Mesh(geo, skin));
+    // The stalk: one smooth round curve out of the midrib, tapering, with the little heel where it let go
+    const base = lift(0, -0.031) - low, path = new T.CatmullRomCurve3([[0, -0.026, lift(0, -0.026) - low], [0.0004, -0.037, base * 0.8], [0.0028, -0.049, 0.0016], [0.0068, -0.057, 0.0017], [0.0108, -0.0608, 0.0026]].map((p) => new T.Vector3(...p)));
+    const stalk = new T.TubeGeometry(path, 32, 1, 8, false), sp = stalk.attributes.position, shade = new Float32Array(sp.count * 3), from = new T.Color(0x8d8a34), to = new T.Color(0x5a3a1a), tone = new T.Color();
+    for (let i = 0; i < sp.count; i++) {
+      const t = Math.floor(i / 9) / 32, mid = path.getPointAt(t), r = 0.00095 - 0.0004 * Math.min(1, t * 1.4) + 0.0006 * Math.max(0, (t - 0.86) / 0.14);
+      v.fromBufferAttribute(sp, i).sub(mid).setLength(r).add(mid); sp.setXYZ(i, v.x, v.y, v.z);
+      tone.copy(from).lerp(to, Math.min(1, t * 1.7)); shade.set([tone.r, tone.g, tone.b], i * 3);
+    }
+    stalk.setAttribute("color", new T.Float32BufferAttribute(shade, 3)); stalk.computeVertexNormals();
+    leaf.add(new T.Mesh(stalk, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })));
+    leaf.userData.occluder = true; scene.add(leaf); leaf.updateMatrixWorld(true);
+  }
+  // The frame shades this part of the sill, so what stands on it gets a soft, dark contact shadow of its own
+  {
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [at, a] of [[0, 0.82], [0.55, 0.66], [0.8, 0.26], [1, 0]]) r.addColorStop(at, `rgba(20,16,10,${a})`);
+    g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    const skin = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false });
+    const y = WINDOW.y - WINDOW.h / 2 + 0.0292, z = WINDOW.z - WINDOW.w / 2 + 0.13;
+    for (const [x, at, wide, long, turn] of [[-1.884, z + 0.008, 0.11, 0.14, 0.9], [-1.866, 0.9, 0.17, 0.34, 0.1]]) {
+      const m = new T.Mesh(new T.PlaneGeometry(wide, long), skin);
+      m.rotation.order = "YXZ"; m.rotation.set(-Math.PI / 2, turn, 0); m.position.set(x, y, at); scene.add(m);
+    }
+  }
   // The model car on the sill, nose turned a little toward the room, kept inside the glass
   const carEnv = outdoors(renderer);
   const car = createCar({ scene, env: carEnv, at: { p: [-1.872, WINDOW.y - WINDOW.h / 2 + 0.028, 0.9], turn: 0.1, scale: 1.25, lite: touch }, onSound });
@@ -534,8 +751,9 @@ export function createScene({ onLost, onSound = () => {} }) {
   Object.assign(sun.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: 1, far: 18 });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025;
+  renderer.debug.checkShaderErrors = false; // the check waits on every program as it links
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.type = 1; // PCF, which this three.js uses for PCFSoft anyway; named here so programs built early match
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   scene.add(sun.target);
@@ -555,7 +773,7 @@ export function createScene({ onLost, onSound = () => {} }) {
   scene.add(hemi, sun, glow);
 
   // ---- Postprocessing: the scene, light shafts, bloom on desktops, the grade, then sRGB output ----
-  const composer = new T.EffectComposer(renderer, new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: touch ? 0 : 4 }));
+  const composer = new T.EffectComposer(renderer, new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: 4 }));
   composer.addPass(new T.RenderPass(scene, camera));
   const shafts = createShafts({ touch });
   composer.addPass(shafts);
@@ -583,6 +801,63 @@ export function createScene({ onLost, onSound = () => {} }) {
     const h = (SH * rh) / ch;
     fit = { h, d0: h / 2 / Math.tan(T.MathUtils.degToRad(20)), lines: (innerHeight * ratio * ch) / rh };
     path();
+    await (warmed = warmed || warm());
+  }
+
+  // What the first frame would otherwise stop for is done while the landing still shows: the programs are
+  // built off the main thread where the browser can, and the textures go up a few per frame
+  let warmed = null;
+  async function warm() {
+    world.bake(renderer);
+    renderer.setRenderTarget(composer.readBuffer);
+    const built = renderer.compileAsync(scene, camera);
+    // The shadow pass draws with a material of its own, so its programs are built here too. The materials are
+    // kept: letting one go would let its program go with it
+    const own = [];
+    if (T.MeshDepthMaterial) scene.traverse((o) => {
+      if (!o.isMesh || !o.castShadow) return;
+      const m = [o.material].flat()[0];
+      own.push([o, o.material]);
+      o.material = new T.MeshDepthMaterial({ side: m.side === T.DoubleSide ? T.DoubleSide : m.side === T.BackSide ? 0 : T.BackSide, map: m.map || null, alphaMap: m.alphaMap || null, alphaTest: m.alphaTest || 0 });
+      bakedTextures.push(o.material); // freed with the baked maps
+    });
+    const shadows = renderer.compileAsync(scene, camera);
+    for (const [o, m] of own) o.material = m;
+    renderer.setRenderTarget(null);
+    await Promise.all([built, shadows]).catch(() => {});
+    const maps = new Set();
+    scene.traverse((o) => {
+      for (const m of [o.material].flat()) {
+        if (m) for (const v of [...Object.values(m), ...Object.values(m.uniforms || {}).map((u) => u.value)]) if (v && v.isTexture && v.image && !v.isRenderTargetTexture) maps.add(v);
+      }
+    });
+    let at = 0;
+    for (const t of maps) {  // as many as fit in 12 ms, then let a frame by
+      if (performance.now() - at > 12) { await new Promise(requestAnimationFrame); at = performance.now(); }
+      if (disposed) return;
+      renderer.initTexture(t);
+    }
+    // One frame nobody sees, drawing everything: some browsers only finish a program when it first draws, which
+    // would otherwise be at the first scroll
+    const culled = [];
+    scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+    bloom.enabled = true;
+    // A share of the meshes at a time, letting a frame by between, so no one draw holds the page for long
+    const shown = [];
+    scene.traverse((o) => { if ((o.isMesh || o.isPoints) && o.visible) shown.push(o); });
+    for (let part = 0; part < 6; part++) {
+      shown.forEach((o, i) => { o.visible = i % 6 === part; });
+      composer.render();
+      await new Promise(requestAnimationFrame);
+      if (disposed) return;
+    }
+    for (const o of shown) o.visible = true;
+    composer.render();
+    const gl = renderer.getContext();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); // wait here for that frame, not at the first scroll
+    bloom.enabled = false;
+    for (const o of culled) o.frustumCulled = true;
+    renderer.shadowMap.needsUpdate = true;
   }
 
   // Camera paths through the beats: where the camera is, and which way it looks (a unit direction, so a pause holds the
@@ -622,9 +897,31 @@ export function createScene({ onLost, onSound = () => {} }) {
     PACE = cost.map((c) => c / total);
   }
 
+  // ---- Looking around ----
+  // A drag turns the head from wherever the walk has it looking; walking on eases it back
+  const UP = new T.Vector3(0, 1, 0), lookTo = new T.Vector2(), looking = new T.Vector2();
+  let lookAtPr = 0, most = [0, 0, 0];
+  const rad = T.MathUtils.degToRad;
+  function hold(v) { v.x = T.MathUtils.clamp(v.x, -most[0], most[0]); v.y = T.MathUtils.clamp(v.y, -most[2], most[1]); }
+  function lookBy(dx, dy) {
+    const k = rad(camera.fov) / innerHeight;   // the picture follows the finger
+    lookTo.x += dx * k; lookTo.y += dy * k; hold(lookTo);
+  }
+  function turn(pr, dt) {
+    most = [1, 2, 3].map((i) => rad(ramp(pr, TURN.map((b) => [b[0], b[i]]))));
+    // out through the window there is nothing built behind the house's wall: no edge of the view turns past it
+    const halfAcross = Math.atan(Math.tan(rad(camera.fov) / 2) * camera.aspect);
+    most[0] = T.MathUtils.lerp(most[0], Math.min(most[0], Math.max(0, rad(86) - halfAcross)), 1 - T.MathUtils.smoothstep(camera.position.x, -2.0, -1.4));
+    most[2] = T.MathUtils.lerp(most[2], Math.min(most[2], rad(28)), 1 - T.MathUtils.smoothstep(camera.position.x, -2.0, -1.4));   // nor down past the deck to the house's foot
+    lookTo.multiplyScalar(Math.exp(-Math.abs(pr - lookAtPr) * 22)); lookAtPr = pr;
+    hold(lookTo);
+    looking.lerp(lookTo, dt > 0 ? 1 - Math.exp(-dt / 0.07) : 1); hold(looking);
+    camera.rotateOnWorldAxis(UP, looking.x); camera.rotateX(looking.y);
+  }
+
   // ---- One frame ----
-  const P = new T.Vector3(), L = new T.Vector3(), D = new T.Vector3(), sunAt = new T.Vector3(), stirV = new T.Vector3(), lastCam = new T.Vector3();
-  let frames = 0, spent = 0, lastFrame = 0, prev = 0, facing = 1, beat = 0, open = 0;
+  const P = new T.Vector3(), L = new T.Vector3(), D = new T.Vector3(), sunAt = new T.Vector3();
+  let frames = 0, spent = 0, lastFrame = 0, prev = 0, facing = 1, beat = 0, open = 0, flare = 0;
   function render(q, { speed = 0, still = false } = {}) {
     if (disposed || !posAt) return;
     const pr = progress(q);
@@ -664,6 +961,7 @@ export function createScene({ onLost, onSound = () => {} }) {
     camera.position.copy(P); camera.lookAt(L);
     camera.rotateZ(ramp(pr, ROLL));
     camera.fov = fov; camera.aspect = aspect; camera.updateProjectionMatrix();
+    turn(pr, dt);
     // How squarely and closely the camera faces the set, for the sound of its hum
     camera.getWorldDirection(D);
     const toSet = L.copy(SC).sub(camera.position), far = toSet.length();
@@ -694,10 +992,16 @@ export function createScene({ onLost, onSound = () => {} }) {
     hemi.color.copy(COOL).lerp(WARM, s);
     sun.intensity = light * (0.15 + 1.2 * s);
     fill.intensity = light * (0.55 + 0.35 * s);
+    uSky.value.copy(hemi.color).multiplyScalar(light * ramp(p, [[0.55, 3.5], [0.86, 1.3]]) * GAIN.sky);
+    uSun.value.copy(WARM).multiplyScalar(light * s * GAIN.sun * (1 + 1.4 * T.MathUtils.smoothstep(s, 0.5, 1)));   // a little richer in full sun
+    // In sun the warm bounce off the floor turns the white walls yellow, so the baked light leans cool;
+    // under cloud it is already neutral
+    uCool.value.set(1 - 0.04 * s, 1, 1 + 0.2 * s);
     for (const [m, k] of glossy) m.envMapIntensity = k * light;
     car.update(time, light);
     // The lower sash goes up with the scroll; moving it redraws the shadows it throws
     open = ramp(pr, OPEN);
+    uOpen.value = Math.min(1, Math.max(0, open));
     if (openWindow(open)) renderer.shadowMap.needsUpdate = true;
     glow.intensity = ramp(p, [[0, 0], [0.28, 0.6], [0.6, 0.3], [0.82, 0.2]]) * 0.02;
     grade.uniforms.uTint.value.copy(WHITE).lerp(TINT_COOL.clone().lerp(TINT_WARM, s), room);
@@ -707,31 +1011,30 @@ export function createScene({ onLost, onSound = () => {} }) {
     grade.uniforms.uGrain.value = ramp(p, [[0, 0], [0.12, 0.015]]);
     grade.uniforms.uVignette.value = ramp(p, [[0.28, 0], [0.6, 0.25], [0.94, 0.1]]);
     grade.uniforms.uTone.value = ramp(p, [[0.12, 0], [0.4, 1]]);
+    grade.uniforms.uPop.value = ramp(p, [[0.6, 0], [0.9, 1]]);
     grade.uniforms.uExposure.value = ramp(p, [[0.4, 1], [0.58, 1.15], [0.82, 1.15], [0.94, 1.25], [1, 1.6]]); // brighter once out of the TV
     grade.uniforms.uWhite.value = ramp(pr, [[0.985, 0], [0.999, 1]]);  // after the long look outside
     bloom.strength = bloomOn ? ramp(p, [[0.6, 0], [0.94, 0.12]]) : 0;
     bloom.enabled = bloom.strength > 0.001;
     sky.aim(camera, shafts, ramp(p, [[0.55, 0], [0.75, 1]]) * 0.3);
     sky.open = open;
-    // The camera's own speed stirs the dust it moves through
-    if (dt > 0) sky.stir = stirV.subVectors(camera.position, lastCam).divideScalar(Math.max(dt, 1 / 120)).clampLength(0, 2);
-    lastCam.copy(camera.position);
-    // The sun in the eyes: where it sits on screen, and how much of it reaches the camera: through the
-    // window opening while inside, past the clouds, and only when it is near the middle of the view
+    // The camera's own movement stirs the dust it moves through
+    if (!still) sky.walk(camera.position, dt);
+    // The sun in the eyes, only for a viewer who is in its path: the sun in view, and a clear line to it past the
+    // window frame, the sash rails, and the clouds. It comes and goes over a few frames, never in one step
     sunAt.copy(camera.position).addScaledVector(SUNDIR, 1000);
     const sp = sunAt.clone().project(camera);
-    let seen = 0;
-    if (sp.z < 1 && Math.abs(sp.x) < 1.3 && Math.abs(sp.y) < 1.3) {
-      if (camera.position.x < -1.97) seen = 1;
-      else {
-        const k = (-1.95 - camera.position.x) / SUNDIR.x, hy = camera.position.y + SUNDIR.y * k, hz = camera.position.z + SUNDIR.z * k;
-        const y0 = WINDOW.y - WINDOW.h / 2, y1 = WINDOW.y + WINDOW.h / 2, z0 = WINDOW.z - WINDOW.w / 2, z1 = WINDOW.z + WINDOW.w / 2;
-        seen = T.MathUtils.smoothstep(Math.min(hy - y0, y1 - hy, hz - z0, z1 - hz), 0, 0.06);
-      }
-    }
+    const inView = sp.z < 1 ? 1 - T.MathUtils.smoothstep(Math.max(Math.abs(sp.x), Math.abs(sp.y)), 0.45, 1.1) : 0;
+    const clear = inView && (camera.position.x < -1.97 ? 1 : sunThrough(camera.position, open));
     camera.getWorldDirection(D);
-    const facingSun = Math.max(0, D.dot(SUNDIR)) ** 6;
-    grade.uniforms.uFlare.value.set((sp.x + 1) / 2, (sp.y + 1) / 2, seen * s * facingSun * 0.9 * ramp(p, [[0.5, 0], [0.62, 1]]));
+    const facingSun = Math.max(0, D.dot(SUNDIR)) ** 3;
+    const straight = 1 - T.MathUtils.smoothstep(D.angleTo(SUNDIR), 0.03, 0.34);  // radians off the sun
+    // any sliver past a rail or a cloud dazzles nearly as much as the whole disc
+    const glare = inView * (1 - (1 - clear) ** 3) * sky.blaze * facingSun * 0.68 * ramp(p, [[0.5, 0], [0.62, 1]]);
+    flare = still ? glare : flare + (glare - flare) * (1 - Math.exp(-dt / 0.12));
+    grade.uniforms.uPeak.value = straight * straight;
+    sky.dazzle = [Math.min(1, flare / 0.6), straight * straight];
+    grade.uniforms.uFlare.value.set((sp.x + 1) / 2, (sp.y + 1) / 2, flare);
     grade.uniforms.uAspect.value = aspect;
     composer.render();
 
@@ -789,5 +1092,5 @@ export function createScene({ onLost, onSound = () => {} }) {
     canvas.remove();
   }
 
-  return { compose, render, resize, dispose, pick, over: (x, y) => pick(x, y, true), get facing() { return facing; }, get wind() { return sky.wind; }, get carRunning() { return car.running; }, get beat() { return beat; }, get open() { return open; } };
+  return { compose, render, resize, dispose, pick, lookBy, over: (x, y) => pick(x, y, true), get facing() { return facing; }, get wind() { return sky.wind; }, get carRunning() { return car.running; }, get beat() { return beat; }, get open() { return open; } };
 }

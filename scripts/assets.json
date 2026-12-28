@@ -8,18 +8,63 @@
   "dynamic": [
     {
       "template": "/media/white-rabbit/tex/${name}.webp",
-      "from_calls": ["photo", "tile"],
+      "from_calls": [
+        "photo",
+        "tile"
+      ],
       "why": "The room's and the lawn's photographed maps (js/white-rabbit-room.js photo(), js/white-rabbit-world.js tile())"
     },
     {
       "template": "/media/white-rabbit/lm/${o.name}.webp",
-      "from_glb_nodes": "/media/white-rabbit/room.glb",
-      "why": "The baked occlusion map for each mesh in room.glb (js/white-rabbit-scene.js); a rebuilt model with new or renamed meshes fails here until its maps ship"
+      "from_glb_nodes": "/media/white-rabbit/room-3.glb",
+      "why": "The baked occlusion map for each mesh in room-3.glb (js/white-rabbit-scene.js); a rebuilt model with new or renamed meshes fails here until its maps ship"
     },
     {
       "template": "/media/white-rabbit/lm/${m.name}.ao?v=${VER}",
-      "names": ["room-24", "room-25", "room-26"],
+      "names": [
+        "room-24",
+        "room-25",
+        "room-26"
+      ],
       "why": "Per-vertex occlusion for the dense chair meshes, one byte per vertex in build order (js/white-rabbit-scene.js)"
+    },
+    {
+      "template": "/shared/ui/${m}.js",
+      "names": [
+        "look",
+        "prefs",
+        "pairs",
+        "gear"
+      ],
+      "why": "The settings dialog's parts, fetched alongside settings.js when the gear is first used (js/theme.js)"
+    },
+    {
+      "template": "/media/white-rabbit/lm3/${file}.webp",
+      "names": [
+        "room-0-sky",
+        "room-0-sun",
+        "room-1-sky",
+        "room-1-sun",
+        "room-2-sky",
+        "room-2-sun",
+        "room-8-sky",
+        "room-8-sun"
+      ],
+      "why": "The room's baked sky and sun light (js/white-rabbit-scene.js)"
+    },
+    {
+      "template": "/media/white-rabbit/lm-window-8/${file}.webp",
+      "names": [
+        "window-wood-sky",
+        "window-wood-sky-open",
+        "window-wood-sun",
+        "window-wood-sun-open",
+        "window-sash-sky",
+        "window-sash-sky-open",
+        "window-sash-sun",
+        "window-sash-sun-open"
+      ],
+      "why": "The window woodwork's baked light, sash closed and open (js/white-rabbit-scene.js)"
     }
   ]
 }

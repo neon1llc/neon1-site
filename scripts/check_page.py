@@ -55,8 +55,8 @@ JS_TYPES = {"", "text/javascript", "application/javascript", "module"}
 REF_ATTRS = {"href", "src", "poster", "data"}
 CSS_URL = re.compile(r"url\(\s*['\"]?(/[^'\")]+)")
 
-# A link written straight against the text before it shows as "free1NEON account"
-GLUED_LINK = re.compile(r"[A-Za-z0-9,.;:!?]<a[\s>]")
+# A link written straight against the text before it shows as "free1NEON account"; an opening quote (&quot;) is fine
+GLUED_LINK = re.compile(r"(?<!&quot)[A-Za-z0-9,.;:!?]<a[\s>]")
 
 
 # ---- The asset graph below the page ----
@@ -78,6 +78,7 @@ class Page(HTMLParser):
     """Collects ids, references and inline scripts in one pass."""
 
     def __init__(self):
+        """Start with empty ids, references, and scripts."""
         super().__init__(convert_charrefs=True)
         self.ids = set()
         self.anchors = []
@@ -86,6 +87,7 @@ class Page(HTMLParser):
         self._script = None
 
     def handle_starttag(self, tag, attrs):
+        """Record the tag's id and any link or asset it references, and start collecting an inline script."""
         attrs = dict(attrs)
         line = self.getpos()[0]
 
@@ -115,10 +117,12 @@ class Page(HTMLParser):
             self._script = [line, kind, []]
 
     def handle_data(self, data):
+        """Collect text inside an open script."""
         if self._script is not None:
             self._script[2].append(data)
 
     def handle_endtag(self, tag):
+        """Close the script being collected and keep it with its line and kind."""
         if tag == "script" and self._script is not None:
             line, kind, parts = self._script
             self.scripts.append((line, kind, "".join(parts)))
@@ -209,6 +213,7 @@ def check_graph(path, page):
     todo = [unquote(urlsplit(ref).path) for _, ref in page.refs if not ref.startswith(OTHER_APPS)]
 
     def need(ref, origin, line):
+        """Report a referenced file the site doesn't have; folder prefixes and deploy-built files are skipped."""
         local = unquote(urlsplit(ref).path)
         if not local or local.endswith("/") or BUILT_AT_DEPLOY.match(local):
             return  # a folder prefix, such as the media URL rewrite in the scene, or a PDF the deploy prints
@@ -289,7 +294,20 @@ def check_scripts(path, page):
     return problems
 
 
+def corpus_hint(path, problems):
+    """Say which corpus the pages came from when a page or section it writes is missing: an older corpus is the usual cause."""
+    if not any(re.search(r"(missing file|in) /(knowledge|blog)/", p) for p in problems):
+        return None
+    try:
+        with open(os.path.join(site_root(path), "knowledge", "corpus.json"), encoding="utf-8") as f:
+            tag = json.load(f).get("tag")
+    except (OSError, ValueError):
+        return None
+    return f"links: these pages were built from corpus {tag}; if a missing one is newer, build with the corpus branch that holds it (CORPUS_TAG=<branch>)"
+
+
 def main():
+    """Run the links or scripts check on one page and exit non-zero on any problem."""
     if len(sys.argv) != 3 or sys.argv[1] not in ("links", "scripts"):
         sys.exit("Usage: check_page.py links|scripts FILE")
     check, path = sys.argv[1], sys.argv[2]
@@ -297,6 +315,9 @@ def main():
     problems = check_links(path, page) + check_graph(path, page) if check == "links" else check_scripts(path, page)
     for problem in problems:
         print(problem, file=sys.stderr)
+    hint = corpus_hint(path, problems) if check == "links" else None
+    if hint:
+        print(hint, file=sys.stderr)
     if problems:
         sys.exit(1)
     print(f"{path}: {check} ok")

@@ -5,52 +5,45 @@
 
 /* The colors a document's flag, warning, example, and diagram card use, named once so a look changes them in one place. Warnings stay amber
    and examples violet, lifted in Matrix to read on the dark ground. Diagrams keep a light card in both, since their drawings are made for a light ground */
-:root { --kc-warn-line: #c98a00; --kc-warn-bg: #fff8e6; --kc-warn-ink: #7a5200; --kc-ex-line: #b9a3e3; --kc-ex-bg: #f6f2fd; --kc-ex-ink: #4b2f8a;
-  --kc-flag-bg: #fff4d6; --kc-flag-ink: #6b4e00; --kc-diagram-bg: #fff; }
-:root[data-site-theme="matrix"] { --kc-warn-bg: rgb(255 181 71 / .08); --kc-warn-ink: #FFB547; --kc-ex-bg: rgb(185 163 227 / .1); --kc-ex-ink: #CDB8F5;
-  --kc-flag-bg: rgb(255 181 71 / .14); --kc-flag-ink: #FFB547; --kc-diagram-bg: #E8ECE8 }
+:root { --kc-warn-line: #c98a00; --kc-warn-bg: light-dark(#fff8e6, rgb(255 181 71 / .08)); --kc-warn-ink: light-dark(#7a5200, #FFB547);
+  --kc-flag-bg: light-dark(#fff4d6, rgb(255 181 71 / .14)); --kc-flag-ink: light-dark(#6b4e00, #FFB547); --kc-diagram-bg: light-dark(#fff, #E8ECE8); }
+
 
 body.kc { background: var(--page); }
 .kc-page { background: var(--paper); min-height: 100vh; }
-.kc main { padding-top: calc(64px + env(safe-area-inset-top)); }
-.kc :focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 4px; }
+.kc main { padding-top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); }
+.kc :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: var(--r-xs); }
 /* The dark parts of a knowledge page (the phone menu, the band, and the dark bar) take the neon ring */
 .kc .menu :focus-visible, .kc .n1-bar:not(.light) :focus-visible { outline-color: var(--neon); }
-.kc .kc-band :focus-visible { outline-color: #fff; }
-:root[data-site-theme="matrix"] .kc .kc-band :focus-visible { outline-color: var(--neon); }
+:root .kc .kc-band :focus-visible { outline-color: light-dark(#fff, var(--neon)); }
 
 /* ---- The band at the top of an index page ---- */
 /* Awake: the brand's deep green, flat, with light type, so the band is plainly the light theme's own heading and not a dark patch; its foot takes
    the bar's gray hairline and a soft shadow, the light theme's version of matrix's green rule and glow. Matrix: the dark ground lifted by a
    green wash, with a neon rule along its foot, so it stays apart from the page under it */
-.kc-band { --band-text: #f1faf3; --band-soft: #cfe8d5; --band-eyebrow: #bff5cf;
-  position: relative; background: #035704; color: var(--band-text);
-  box-shadow: 0 1px 0 rgb(var(--ink-rgb) / .08), 0 10px 20px -10px rgb(var(--ink-rgb) / .35); }
-:root[data-site-theme="matrix"] .kc-band { --band-soft: var(--m-muted); --band-eyebrow: var(--neon);
-  background: #0F0A0D; border-bottom: 1px solid rgb(var(--neon-rgb) / .55); box-shadow: 0 1px 18px -4px rgb(var(--neon-rgb) / .35);
-  background-image: linear-gradient(180deg, rgb(var(--neon-rgb) / .13), rgb(var(--neon-rgb) / .03)), radial-gradient(ellipse at 20% 0%, rgba(0, 143, 17, .28), transparent 60%); }
+.kc-band { --band-text: #f1faf3; --band-soft: light-dark(#cfe8d5, var(--m-muted)); --band-eyebrow: light-dark(#bff5cf, var(--neon));
+  position: relative; background: light-dark(#035704, #0F0A0D); color: var(--band-text); border-bottom: calc(1px * var(--dark, 0)) solid light-dark(transparent, rgb(var(--neon-rgb) / .55));
+  box-shadow: 0 1px 0 light-dark(rgb(var(--ink-rgb) / .08), transparent), 0 10px 20px -10px light-dark(rgb(var(--ink-rgb) / .35), transparent), 0 1px 18px -4px light-dark(transparent, rgb(var(--neon-rgb) / .35));
+  background-image: linear-gradient(180deg, light-dark(transparent, rgb(var(--neon-rgb) / .13)), light-dark(transparent, rgb(var(--neon-rgb) / .03))), radial-gradient(ellipse at 20% 0%, light-dark(transparent, rgba(0, 143, 17, .28)), transparent 60%); }
 /* The band's own space: the same above and below its words, and the same on the Knowledge Center and the blog; the Knowledge Center's
    search results line holds its room inside the bottom space (about 26px, less 5 for the line-height gap a lone last line brings), so the box does not grow when a search starts */
-.kc-band-inner { --band-y: 48px; max-width: 1040px; margin: 0 auto; padding: var(--band-y) 24px var(--band-y); }
+.kc-band-inner { --band-y: 48px; max-width: 65rem; margin: 0 auto; padding: var(--band-y) var(--sp-5) var(--band-y); }
 .kc-band-inner:has(.kc-results) { padding-bottom: max(8px, calc(var(--band-y) - 21px)); }
 .kc-eyebrow { margin: 0 0 var(--sp-3); font: 600 var(--fs-xs) var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--band-eyebrow); }
-:root[data-site-theme="matrix"] .kc-eyebrow { text-shadow: 0 0 8px rgb(var(--neon-rgb) / .35); }
+:root .kc-eyebrow { text-shadow: 0 0 8px light-dark(transparent, rgb(var(--neon-rgb) / .35)); }
 /* "neon1" stays lowercase. The face's lowercase is 0.55 as tall as its digits (0.73), so "neon" is 1.33 times larger to stand as tall
    as the 1, and its weight drops so the larger strokes read as thick as the 1's */
-.kc-band h1 { margin: 0 0 var(--sp-4); font: 700 clamp(30px, 4.4vw, 48px)/1.12 var(--sans); letter-spacing: -.01em; color: var(--band-text); max-width: 22ch; }
+.kc-band h1 { margin: 0 0 var(--sp-4); font: 700 calc(clamp(30px, 4.4vw, 48px) * var(--content-user, 1))/1.12 var(--sans); letter-spacing: -.01em; color: var(--band-text); max-width: 22ch; }
 .kc-lead { margin: 0; max-width: 62ch; font-size: var(--fs-lg); color: var(--band-soft); }
 .kc-shelf-desc p, .kc-group-desc p { max-width: 62ch; } /* a shelf's one line about itself, kept to the band lead's measure */
 
 /* Search, shown once the script runs */
-.kc-search { margin-top: var(--sp-5); max-width: 560px; }
+.kc-search { margin-top: var(--sp-5); max-width: 35rem; }
 .kc-search label { display: block; margin-bottom: var(--sp-2); font: var(--fs-xs) var(--mono); letter-spacing: .06em; color: var(--band-soft); }
-.kc-search input { width: 100%; min-height: 48px; padding: 0 var(--sp-4); border-radius: 8px; border: 1px solid rgba(255, 255, 255, .55);
-  background: #fff; color: #12241a; font: var(--fs-base) var(--sans); }
-.kc-search input::placeholder { color: #5f7567; }
-.kc-search input:focus { outline: none; border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); }
-:root[data-site-theme="matrix"] .kc-search input { border-color: rgb(var(--neon-rgb) / .55); background: rgb(var(--void-rgb) / .6); color: var(--m-ink); }
-:root[data-site-theme="matrix"] .kc-search input::placeholder { color: var(--m-faint); }
-:root[data-site-theme="matrix"] .kc-search input:focus { border-color: var(--neon); box-shadow: 0 0 0 3px rgb(var(--neon-rgb) / .2); outline: 2px solid var(--neon); outline-offset: 2px; }
+.kc-search input { width: 100%; min-height: calc(var(--ctl-h) + var(--sp-2)); font-size: max(var(--fs-input-min, 0px), var(--fs-ui)); padding: 0 var(--sp-4); border-radius: var(--r-md); border: 1px solid light-dark(rgba(255, 255, 255, .55), rgb(var(--neon-rgb) / .55));
+  background: light-dark(#fff, rgb(var(--void-rgb) / .6)); color: light-dark(#12241a, var(--m-ink)); font: var(--fs-base) var(--sans); }
+.kc-search input::placeholder { color: light-dark(#5f7567, var(--m-faint)); }
+.kc-search input:focus { outline: calc(2px * var(--dark, 0)) solid light-dark(transparent, var(--neon)); outline-offset: calc(2px * var(--dark, 0)); border-color: light-dark(#fff, var(--neon)); box-shadow: 0 0 0 3px light-dark(rgba(255, 255, 255, .35), rgb(var(--neon-rgb) / .2)); }
 .kc-results { min-height: 1.4em; margin: var(--sp-2) 0 0; font: var(--fs-sm) var(--mono); color: var(--band-soft); }
 
 /* ---- Shelf links under the band ---- */
@@ -59,12 +52,12 @@ body.kc { background: var(--page); }
  * names it and closes it). Its strip is page-colored so cards scrolling under the gaps around it don't show through */
 /* Rest: an inset rounded box. Stuck under the site's bar (js/knowledge-groups.js adds .is-stuck): it eases out to the screen's edges as a square bar,
  * as the document pages' index does, and its contents move to the content column's own edges (--bar-pad) */
-.kc-shelves { --kc-pad: 24px; --bar-pad: 14px; position: sticky; top: calc(64px + env(safe-area-inset-top)); z-index: 3; height: 46px; margin-top: var(--sp-7); background: var(--page); }
-.kc-shelves-in { position: relative; max-width: 1040px; height: 100%; margin: 0 auto; padding: 0 var(--sp-5); box-sizing: border-box; }
-.kc-shelves-fold { --fold-arrow: var(--brand); --arr-t: .13em; position: absolute; top: 0; left: 24px; right: 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+.kc-shelves { --kc-pad: var(--sp-5); --bar-pad: var(--sp-4); position: sticky; top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); z-index: 3; height: 46px; margin-top: var(--sp-7); background: var(--page); }
+.kc-shelves-in { position: relative; max-width: 65rem; height: 100%; margin: 0 auto; padding: 0 var(--sp-5); box-sizing: border-box; }
+.kc-shelves-fold { --fold-arrow: var(--brand); position: absolute; top: 0; left: var(--kc-pad); right: var(--kc-pad); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
   transition: left .34s cubic-bezier(.28,.11,.32,1), right .34s cubic-bezier(.28,.11,.32,1), top .34s cubic-bezier(.28,.11,.32,1), border-radius .34s cubic-bezier(.28,.11,.32,1), box-shadow .34s cubic-bezier(.28,.11,.32,1), background-color .34s, border-color .34s; }
 .kc-shelves-fold[open] { box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
-.kc-shelves.is-stuck { --bar-pad: calc((100vw - min(100vw, 1040px)) / 2 + var(--kc-pad)); }
+.kc-shelves.is-stuck { --bar-pad: calc((100vw - min(100vw, 65rem)) / 2 + var(--kc-pad)); }
 .kc-shelves.is-stuck .kc-shelves-fold { top: 0; left: calc((100% - 100vw) / 2); right: calc((100% - 100vw) / 2); border-radius: 0; border-color: transparent transparent var(--line);
   background: rgb(var(--surface-rgb) / .94); -webkit-backdrop-filter: saturate(1.8) blur(16px); backdrop-filter: saturate(1.8) blur(16px); box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
 .kc-shelves-fold > summary { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: 44px; padding: 0 var(--bar-pad); cursor: pointer; list-style: none; font: 600 var(--fs-ui) var(--sans); color: var(--brand);
@@ -79,20 +72,22 @@ body.kc { background: var(--page); }
 .kc-shelves ul::before { content: ""; display: block; height: 1.5px; margin-bottom: var(--sp-1); background: var(--brand); }
 @media (prefers-reduced-motion: reduce) { .kc-shelves-fold, .kc-shelves-fold > summary, .kc-shelves ul { transition: none; } }
 .kc-shelves li { display: flex; align-items: center; }
-.kc-shelves a { display: flex; flex: 1; align-items: baseline; justify-content: flex-start; gap: .4em; padding: var(--sp-1) 0; font: var(--fs-ui)/1.4 var(--sans); color: var(--muted); text-decoration: none; }
+.kc-shelves a { display: flex; flex: 1; align-items: baseline; justify-content: flex-start; gap: var(--sp-2); padding: var(--sp-1) 0; font: var(--fs-ui)/1.4 var(--sans); color: var(--muted); text-decoration: none; }
 .kc-shelves a:hover { color: var(--brand); }
 .kc-shelves a[aria-current] { color: var(--brand); font-weight: 600; }
 .kc-shelves a[aria-current] .kc-n { color: var(--brand); font-weight: 600; }
 
 /* ---- Featured row and the two groups ---- */
-.kc-body { --kc-gap: 42px; } /* the one gap: the line above the bar to the bar, and the bar, group bands, shelf titles and cards from each other */
+.kc-body { --kc-gap: var(--sp-7); } /* the one gap: the line above the bar to the bar, and the bar, group bands, shelf titles and cards from each other */
 #kc-browse { overflow-x: clip; }
-.kc-group { padding-top: var(--kc-gap); scroll-margin-top: 108px; }
+/* A link to a group lands its band at the bar's foot, and one to a shelf its title 14px under it, as js/knowledge-groups.js does: the padding
+   above each is most of the bar's height, so little margin is left to add */
+.kc-group { padding-top: var(--kc-gap); scroll-margin-top: -10px; }
 .kc-group[hidden] { display: none; }
 /* A group's heading is a band edge to edge, square, with a brand line above and below and nothing at the sides. Its text sits on the same
  * left edge as the shelf headings and cards, and is larger and heavier than they are. It scrolls with the page: the "On this page" bar names
  * the group and shelf being read (js/knowledge-groups.js) */
-.kc-group-head { margin: 0 calc(50% - 50vw); padding: 20px calc(50vw - 50%) 18px; border: solid var(--brand); border-width: 1.5px 0; color: var(--ink); }
+.kc-group-head { margin: 0 calc(50% - 50vw); padding: var(--sp-5) calc(50vw - 50%) var(--sp-4); border: solid var(--brand); border-width: 1.5px 0; color: var(--ink); }
 /* Spaced, uppercase monospace like the group names in the sticky bar's menu, at the same size as before: a quieter way to be a big heading (Pradeep, 2026-11-16) */
 .kc-group-head h2 { margin: 0 0 var(--sp-2); font: 700 var(--fs-2xl)/1.15 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--brand); }
 .kc-group-desc p { margin: 0; color: var(--muted-ink); font-size: var(--fs-md); }
@@ -101,59 +96,80 @@ body.kc { background: var(--page); }
 .kc-nav-group a .kc-n { letter-spacing: 0; }
 .kc-n, .kc-nav-group .kc-n, .kc-shelves a .kc-n { display: inline; padding: 0; font: 400 .85em var(--mono); letter-spacing: 0; opacity: 1; font-variant-numeric: tabular-nums;
   color: var(--muted-ink); } /* an article count, quieter than its title and still readable (4.5:1 in every look) */
+:is(h2, h3) .kc-n { font-size: var(--fs-lg); }
 .kc-shelf-head :is(h2, h3) .kc-n { margin-left: .35em; font-weight: 500; }
 
 /* ---- Shelves and cards ---- */
-.kc-body { max-width: 1040px; margin: 0 auto; padding: 0 var(--sp-5) var(--sp-7); }
-.kc-shelf { --shelf-pt: var(--kc-gap); padding-top: var(--shelf-pt); scroll-margin-top: 120px; }
+.kc-body { max-width: 65rem; margin: 0 auto; padding: 0 var(--sp-5) var(--sp-7); }
+.kc-shelf { --shelf-pt: var(--kc-gap); padding-top: var(--shelf-pt); scroll-margin-top: 4px; }
 .kc-shelf[hidden] { display: none; }
 /* Developer standards: a closed fold at the end of their shelf, opened by a click or a search */
 .kc-fold { margin-top: var(--sp-4); }
 .kc-fold[hidden] { display: none; }
-.kc-fold > summary { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font: 500 var(--fs-ui) var(--mono); color: var(--brand); list-style: none; }
+.kc-fold > summary { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); cursor: pointer; font: 500 var(--fs-ui) var(--mono); color: var(--brand); list-style: none; }
 .kc-fold > summary::-webkit-details-marker { display: none; }
-.kc-fold { --arr-t: .109em; }
+.kc-fold > summary { --turn-shift: .105em; }
 .kc-fold > summary span { color: var(--muted); }
 .kc-fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .kc-fold > .kc-cards { margin-top: var(--sp-3); }
+/* The middle dot before "updated" needs more than a bare space beside a link */
+.kc-new-list li { word-spacing: var(--sp-0); }
 /* A shelf's heading is part of the page: the group's bar above names the shelf once this heading scrolls under it */
 .kc-shelf-head { margin-bottom: var(--sp-4); padding: 0 0 var(--sp-2); border-bottom: 1.5px solid var(--brand); }
 .kc-shelf-head :is(h2, h3) { margin: 0 0 var(--sp-3); font: 700 var(--fs-xl) var(--sans); color: var(--brand); }
 .kc-shelf-desc p { margin: 0; color: var(--muted); font-size: var(--fs-md); }
 .kc-shelf-head > .kc-shelf-desc { margin: 0; color: var(--muted); font-size: var(--fs-md); }
-.kc-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.kc-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+/* auto-fit lets one or two cards fill the row (up to three columns); a lone card keeps a readable width */
+.kc-cards > li:only-child { max-width: 35rem; }
+/* Phones: a long shelf shows three cards and an "All" button for the rest (js/knowledge-groups.js); wider
+   screens and pages without scripts show every card */
+.kc-all { display: none; }
+@media (max-width: 640px) {
+  .kc-js .kc-shelf:not(.unfolded) .kc-cards > li:nth-child(n + 4) { display: none; }
+  .kc-js .kc-all:not([hidden]) { display: inline-flex; align-items: center; min-height: var(--ctl-h); margin-top: var(--sp-3); padding: 0 var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent; color: var(--accent); font: 600 var(--fs-sm) var(--mono); cursor: pointer; }
+  .kc-js .kc-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
 .kc-card[hidden] { display: none; }
-.kc-card a, .kc-next a { display: flex; flex-direction: column; gap: var(--sp-1); height: 100%; padding: var(--sp-4) var(--sp-4) var(--sp-4); border-radius: 10px;
+.kc-card a, .kc-next a { display: flex; flex-direction: column; gap: var(--sp-1); height: 100%; padding: var(--sp-4) var(--sp-4) var(--sp-4); border-radius: var(--r-md);
   background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
-.kc-card a:hover, .kc-next a:hover { border-color: rgb(var(--brand-rgb) / .45); box-shadow: 0 6px 18px rgb(var(--brand-rgb) / .08); transform: translateY(-1px); }
+.kc-card a, .kc-next a { box-shadow: var(--lift-1); }
+.kc-card a:hover, .kc-next a:hover { border-color: rgb(var(--brand-rgb) / .45); box-shadow: var(--lift-2); transform: translateY(-1px); }
 .kc-card-title { font: 650 var(--fs-base)/1.3 var(--sans); color: var(--ink); }
 .kc-card-summary { font-size: var(--fs-ui); line-height: 1.5; color: var(--muted); }
 .kc-kicker { font: 600 var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mark); }
-.kc-tags { display: flex; gap: var(--sp-1); margin-top: auto; padding-top: var(--sp-1); }
-.kc-tags span { padding: var(--sp-0) var(--sp-2); border-radius: 4px; background: rgb(var(--brand-rgb) / .1); font: var(--fs-xs) var(--mono); color: var(--brand); }
+.kc-tags { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: auto; padding-top: var(--sp-1); }
+.kc-tags span { padding: var(--sp-0) var(--sp-2); border-radius: var(--r-xs); background: rgb(var(--brand-rgb) / .1); font: var(--fs-xs) var(--mono); color: var(--brand); }
+/* A Read next card says why to open it: the document's first sentence, three lines at most */
+.kc-next .kc-card-summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .kc-card a, .kc-next a { transition: none; } .kc-card a:hover, .kc-next a:hover { transform: none; } }
 
 /* ---- A document ---- */
-.kc-doc { max-width: 780px; margin: 0 auto; padding: var(--sp-6) var(--sp-5) var(--sp-7); }
+.kc-doc { max-width: 48.75rem; margin: 0 auto; padding: var(--sp-6) var(--sp-5) var(--sp-7); }
 .kc-crumbs { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-4); font: var(--fs-sm) var(--mono); color: var(--muted); }
 .kc-crumbs a { color: var(--muted); text-decoration: none; } .kc-crumbs a:hover { color: var(--brand); text-decoration: underline; }
-.kc-flag { display: inline-block; margin: 0 0 var(--sp-3); padding: var(--sp-0) var(--sp-2); border-radius: 4px; background: var(--kc-flag-bg); color: var(--kc-flag-ink);
+.kc-flag { display: inline-block; margin: 0 0 var(--sp-3); padding: var(--sp-0) var(--sp-2); border-radius: var(--r-xs); background: var(--kc-flag-bg); color: var(--kc-flag-ink);
   font: 600 var(--fs-xs) var(--mono); letter-spacing: .06em; text-transform: uppercase; }
-.kc-doc-head h1 { margin: 0 0 var(--sp-3); font: 700 clamp(28px, 4vw, 40px)/1.15 var(--sans); color: var(--deep); letter-spacing: -.01em; }
+.kc-doc-head h1 { margin: 0 0 var(--sp-3); font: 700 calc(clamp(28px, 4vw, 40px) * var(--content-user, 1))/1.15 var(--sans); color: var(--deep); letter-spacing: -.01em; }
+.kc-doc-head .case-fig { margin: 0 0 var(--sp-5); }
 .kc-summary { margin: 0 0 var(--sp-4); font-size: var(--fs-lg); color: var(--muted); }
-.kc-facts { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border-left: 3px solid var(--glow); background: rgb(var(--brand-rgb) / .1); border-radius: 0 6px 6px 0; }
+.kc-facts { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: 0 0 var(--sp-4); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--glow); background: rgb(var(--brand-rgb) / .1); border-radius: 0 var(--r-md) var(--r-md) 0; font-size: var(--fs-xs); line-height: 1.4; }
 .kc-facts div { display: flex; flex-direction: column; }
-.kc-facts dt { font: 600 var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); }
-.kc-facts dd { margin: 0; font-size: var(--fs-ui); color: var(--ink); }
-/* The short version: a light panel with a thin green outline, like 1NEON's Next step, so "read this first" looks
+.kc-facts dt { font: 600 var(--fs-xs) var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
+.kc-facts dd { margin: 0; color: var(--ink); }
+/* The narrowest phones take two even columns, so no fact is left alone on a row; a long one takes the whole row */
+@media (max-width: 359px) { .kc-facts { display: grid; grid-template-columns: 1fr 1fr; } .kc-facts div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* The Summary box: a light panel with a thin green outline, like 1NEON's Next step, so "read this first" looks
    the same on the site and in the portal. The label matches the facts' labels */
-.kc-short { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4) var(--sp-4); border: 1px solid var(--brand); border-radius: 8px; background: rgb(var(--brand-rgb) / .03); }
+.kc-short { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4) var(--sp-4); border: 1px solid var(--brand); border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .03); }
 .kc-short h2 { margin: 0 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mark); }
 .kc-short ul { margin: 0; padding-left: var(--sp-4); font-size: var(--fs-base); line-height: 1.55; color: var(--ink); }
 .kc-short li + li { margin-top: var(--sp-1); }
 .kc-short a { color: var(--brand); }
 .kc-short h2::before { content: none; }
 .kc-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-bottom: var(--sp-5); border-bottom: 1px solid var(--line); }
+/* A narrow screen shares each row between its buttons, so none is left short at the end */
+@media (max-width: 560px) { .kc-actions .btn { flex: 1 1 auto; justify-content: center; } }
 .kc-actions .btn { min-height: 44px; font: 600 var(--fs-ui) var(--sans); text-decoration: none; }
 .kc-actions .btn-outline { background: var(--surface); color: var(--brand); border-color: rgb(var(--brand-rgb) / .35); }
 .kc-actions .btn-outline:hover { border-color: var(--brand); background: var(--surface); }
@@ -162,19 +178,19 @@ body.kc { background: var(--page); }
 
 /* ---- On this page: beside the text on wide screens, folded under the actions on narrower ones ---- */
 .kc-toc ol { list-style: none; margin: 0; padding: 0; counter-reset: toc; }
-.kc-toc li { counter-increment: toc; }
+.kc-toc ol > li { counter-increment: toc; }
 .kc-toc a { display: grid; grid-template-columns: 22px 1fr; gap: var(--sp-1); padding: var(--sp-1) 0; color: var(--muted); text-decoration: none; font-size: var(--fs-ui); line-height: 1.4; }
 .kc-toc a::before { content: counter(toc); font: 600 var(--fs-xs)/20px var(--mono); color: var(--mark); }
 .kc-toc a:hover { color: var(--brand); }
 .kc-toc-title { margin: 0 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mark); }
 .kc-toc-side { display: none; }
-.kc-toc-fold { margin-top: var(--sp-4); border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.kc-toc-fold { margin-top: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
 .kc-toc-fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 var(--sp-3); cursor: pointer; list-style: none;
   font: 600 var(--fs-ui) var(--sans); color: var(--brand); }
 .kc-toc-fold > summary::-webkit-details-marker { display: none; }
 .kc-toc-fold > summary span { flex: 1; min-width: 0; margin-left: var(--sp-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right;
   font: var(--fs-xs) var(--mono); color: var(--muted); }
-.kc-toc-fold { --fold-arrow: var(--brand); --arr-t: .13em; }
+.kc-toc-fold { --fold-arrow: var(--brand); }
 .kc-toc-fold > summary::after { margin-left: var(--sp-2); }
 .kc-toc-fold ol { padding: 0 var(--sp-3) var(--sp-2); }
 .kc-toc-fold[open] ol::before { content: ""; display: block; height: 1.5px; margin-bottom: var(--sp-1); background: var(--brand); }
@@ -186,15 +202,14 @@ body.kc { background: var(--page); }
 
 /* Docked: once the folded index reaches the top bar it is held there, easing out from its own width to the screen's,
    and rejoins the page the moment the reader scrolls back to its resting place. A spacer keeps its room meanwhile */
-.kc-toc-fold.docked { position: fixed; z-index: 7; top: var(--dock-top, 64px); left: var(--from-left, 0); right: var(--from-right, 0); margin: 0;
+.kc-toc-fold.docked { position: fixed; z-index: 7; top: var(--dock-top, var(--chrome-h, 64px)); left: var(--from-left, 0); right: var(--from-right, 0); margin: 0;
   transition: left .34s cubic-bezier(.28,.11,.32,1), right .34s cubic-bezier(.28,.11,.32,1), border-radius .34s cubic-bezier(.28,.11,.32,1),
     box-shadow .34s cubic-bezier(.28,.11,.32,1), background-color .34s; }
 .kc-toc-fold.docked.wide { left: 0; right: 0; border-radius: 0; border-color: transparent transparent var(--line); background: rgb(var(--surface-rgb) / .94);
   -webkit-backdrop-filter: saturate(1.8) blur(16px); backdrop-filter: saturate(1.8) blur(16px); box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
 .kc-toc-fold.docked > summary { padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
 .kc-toc-fold.docked.wide > summary, .kc-toc-fold.docked.wide ol { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
-@media (max-width: 600px) { .kc-toc-fold.docked.wide > summary, .kc-toc-fold.docked.wide ol { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); } }
-.kc-toc-fold.docked.wide > summary, .kc-toc-fold.docked.wide ol { max-width: 780px; margin: 0 auto; }
+.kc-toc-fold.docked.wide > summary, .kc-toc-fold.docked.wide ol { max-width: 48.75rem; margin: 0 auto; }
 .kc-toc-fold.docked ol { max-height: min(60vh, 420px); overflow-y: auto; overscroll-behavior: contain; padding: 0 max(16px, env(safe-area-inset-left)) 12px; }
 /* Undocked: back in the page at once, then easing from full width (negative margins) to its resting size */
 .kc-toc-fold.settling { transition: margin .34s cubic-bezier(.28,.11,.32,1), border-radius .34s cubic-bezier(.28,.11,.32,1),
@@ -202,13 +217,18 @@ body.kc { background: var(--page); }
 .kc-toc-fold.settling.bleed { margin-left: var(--bleed-l, 0); margin-right: var(--bleed-r, 0); border-radius: 0; border-color: transparent transparent var(--line);
   background: rgb(var(--surface-rgb) / .94); box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
 @media (prefers-reduced-motion: reduce) { .kc-toc-fold.docked, .kc-toc-fold.settling, .kc-toc a { transition: none; } }
-@media (max-width: 1139px) { .has-toc .kc-text h2, .kc-text h2 { scroll-margin-top: 64px; } }
-/* Every Knowledge Center and blog page starts its words at one left edge: the band's (1040px box, its 24px padding), so a reader's eye
-   finds the same line on the index, on a document with the index beside it, and on one without (1440px: 224px) */
+/* A section link lands its title 14px under what is stuck above it, as the index page does (js/knowledge-groups.js): the top bar, and on
+   narrower screens the docked index too. The page's scroll-padding already clears the bar by 8px */
+.kc-doc [id] { scroll-margin-top: 6px; }
+@media (max-width: 1139px) { .has-toc .kc-doc [id] { scroll-margin-top: 51px; } } /* the docked index is 45px tall */
+/* Every Knowledge Center and blog page starts its words at one left edge: the band's (65rem box, its --sp-5 padding), so a reader's eye
+   finds the same line on the index, on a document with the index beside it, and on one without (1440px: 224px). The index column takes
+   the slack, so the words start at the box's left and the index ends at its right; the padding is rem, like the box, so the edge holds
+   where the root size grows past 1440px */
 @media (min-width: 1140px) {
-  .kc-doc-wrap:not(.has-toc) { max-width: 1040px; margin: 0 auto; }
-  .kc-doc-wrap:not(.has-toc) .kc-doc { margin: 0; max-width: 760px; }
-  .kc-doc-wrap.has-toc { display: grid; grid-template-columns: minmax(0, 760px) 240px; gap: var(--sp-6); justify-content: center; max-width: 1040px; margin: 0 auto; }
+  .kc-doc-wrap:not(.has-toc) { max-width: 65rem; margin: 0 auto; }
+  .kc-doc-wrap:not(.has-toc) .kc-doc { margin: 0; max-width: 47.5rem; }
+  .kc-doc-wrap.has-toc { display: grid; grid-template-columns: minmax(0, 47.5rem) 15rem; gap: var(--sp-6); justify-content: space-between; max-width: 65rem; margin: 0 auto; }
   .kc-doc-wrap.has-toc .kc-doc { margin: 0; width: 100%; }
   .kc-toc-side { display: block; position: sticky; top: calc(88px + env(safe-area-inset-top)); align-self: start; max-height: calc(100vh - 120px); overflow-y: auto;
     margin-top: var(--sp-6); padding: var(--sp-1) 0; }
@@ -217,27 +237,30 @@ body.kc { background: var(--page); }
 
 /* The document's own text */
 .kc-text { padding-top: var(--sp-3); font-size: var(--fs-base); line-height: 1.7; color: var(--ink); }
-.kc-text h2 { margin: var(--sp-6) 0 var(--sp-3); padding-bottom: var(--sp-1); border-bottom: 1.5px solid var(--glow); font: 700 var(--fs-xl)/1.3 var(--sans); color: var(--brand); scroll-margin-top: 90px; }
+.kc-text h2 { margin: var(--sp-6) 0 var(--sp-3); padding-bottom: var(--sp-1); border-bottom: 1.5px solid var(--glow); font: 700 var(--fs-xl)/1.3 var(--sans); color: var(--brand); }
 .kc-text h3 { margin: var(--sp-5) 0 var(--sp-2); font: 700 var(--fs-lg) var(--sans); color: var(--deep); }
 .kc-text p { margin: 0 0 var(--sp-3); }
 /* A line of reading holds about 75 characters (56ch in Figtree, whose zero is wide: the 68ch the audit named still gave 90); tables, code,
    figures, and headings keep the whole column */
 .kc-text :is(p, ul, ol, dl, blockquote) { max-width: 56ch; }
 .kc-text a { color: var(--brand); }
+.kc-text .kc-ask { margin-top: var(--sp-5); }
 /* Long outside links wrap like text, so a source title never widens a phone's page */
 .kc-text a.ext { white-space: normal; overflow-wrap: anywhere; }
 .kc-text strong { color: var(--deep); }
 .kc-text ul, .kc-text ol { margin: 0 0 var(--sp-4); padding-left: var(--sp-5); }
 .kc-text li { margin: var(--sp-1) 0; }
-.kc-text code { padding: 1px var(--sp-1); border-radius: 4px; background: rgb(var(--brand-rgb) / .1); font: var(--fs-ui) var(--mono); }
+.kc-text code { padding: var(--sp-0) var(--sp-1); border-radius: var(--r-xs); background: rgb(var(--brand-rgb) / .1); font: var(--fs-ui) var(--mono); }
 /* Code blocks scroll inside themselves, so a long command never widens a phone's page */
-.kc-text pre { margin: var(--sp-3) 0 var(--sp-4); padding: var(--sp-3) var(--sp-3); overflow-x: auto; border-radius: 8px; background: rgb(var(--brand-rgb) / .06); font: var(--fs-sm)/1.5 var(--mono); }
+.kc-text pre { margin: var(--sp-3) 0 var(--sp-4); padding: var(--sp-3) var(--sp-3); overflow-x: auto; border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .06); font: var(--fs-sm)/1.5 var(--mono); }
 .kc-text pre code { padding: 0; background: none; font: inherit; }
 .kc-text blockquote { margin: var(--sp-4) 0; padding: var(--sp-1) 0 var(--sp-1) var(--sp-4); border-left: 3px solid var(--glow); color: var(--muted); }
 .kc-text hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-5) 0; }
 /* Tables scroll sideways on phones; from tablet width up they span the column like any table */
 .kc-text table { width: 100%; margin: var(--sp-3) 0 var(--sp-4); border-collapse: collapse; font-size: var(--fs-md); display: block; overflow-x: auto; }
 @media (min-width: 700px) { .kc-text table { display: table; } }
+.kc-text table.fits { display: table; }
+.kc-text table.fits :is(th, td) { min-width: 0; }
 /* On a phone a wide table keeps readable columns and scrolls, and a soft edge on the side that has more says so. The cover gradients
    ride with the content (local) and hide the edge shadows (scroll) once that end is reached, as Lea Verou's scroll shadows and GOV.UK's scrollable tables do */
 @media (max-width: 699px) {
@@ -250,6 +273,24 @@ body.kc { background: var(--page); }
       linear-gradient(to left, rgb(var(--brand-rgb) / .22), transparent) right / var(--sp-3) 100% no-repeat scroll;
   }
 }
+/* Under 640px a table the generator labeled (three or more columns, scripts/knowledge-lib.mjs labelCells) becomes a card for each row. The
+   first cell is its title; what describes the row follows as plain text (data-plain); every other cell runs on from its column's name. A column
+   of capital labels, one over each value, was read as noise. The head row and the plain cells' names are clipped, as .kc-sr is, so both are still read */
+@media (max-width: 639px) {
+  .kc-text table:has(td[data-label]) { overflow: visible; background: none; }
+  .kc-text table:has(td[data-label]) :is(tr, td) { display: block; }
+  .kc-text table:has(td[data-label]) tbody { display: grid; gap: var(--sp-3); }
+  .kc-text table:has(td[data-label]) thead, .kc-text td[data-plain]::before { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .kc-text table:has(td[data-label]) tbody tr { padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); line-height: 1.5; }
+  .kc-text table:has(td[data-label]) tbody tr:nth-child(n) td { min-width: 0; padding: 0; border: 0; background: none; }
+  .kc-text table:has(td[data-label]) td:first-child { font: 650 var(--fs-base)/1.3 var(--sans); color: var(--ink); }
+  /* Links in a title are its examples, so they stay lighter than the name */
+  .kc-text table:has(td[data-label]) td:first-child a { font-weight: 500; }
+  .kc-text table:has(td[data-label]) td:first-child strong { font-weight: inherit; color: inherit; }
+  .kc-text table:has(td[data-label]) tbody tr:nth-child(n) td[data-label] { margin-top: var(--sp-2); }
+  .kc-text table:has(td[data-label]) tbody tr:nth-child(n) td:first-child + td[data-plain] { margin-top: var(--sp-1); }
+  .kc-text td[data-label]::before { content: attr(data-label); margin-right: var(--sp-2); font-weight: 600; color: var(--muted); }
+}
 .lc { text-transform: none; } /* neon1 keeps its lowercase inside labels set in capitals (scripts/page-shell.mjs) */
 .kc-text th { padding: var(--sp-2) var(--sp-2); border-bottom: 1.5px solid var(--brand); text-align: left; font: 600 var(--fs-xs) var(--mono); letter-spacing: .04em;
   text-transform: uppercase; color: var(--brand); vertical-align: bottom; }
@@ -259,19 +300,21 @@ body.kc { background: var(--page); }
 /* Forms and templates: lines to write on, and boxes to tick */
 .kc-text .blank { display: inline-block; min-width: 12em; height: 1.1em; vertical-align: -.2em; border-bottom: 1px solid rgb(var(--ink-rgb) / .45); }
 .kc-text td .blank { min-width: 5em; }
-.kc-text p > .blank:only-child { display: block; width: 100%; height: 1.6em; }
+.kc-text .blank-line { display: block; width: 100%; min-width: 0; height: 1.6em; }
+.kc-text p:has(.blank ~ .blank) .blank:not(.blank-line), .kc-text li:has(.blank ~ .blank) .blank:not(.blank-line) { min-width: 7em; }
 .kc-text li.task { list-style: none; margin-left: calc(-1 * var(--sp-5)); }
-.kc-text li.task label { display: inline-flex; gap: var(--sp-2); align-items: baseline; cursor: pointer; }
-.kc-text li.task input { width: 16px; height: 16px; margin: 0; accent-color: var(--brand); transform: translateY(2px); }
+.kc-text li.task label { cursor: pointer; }
+.kc-text li.task input { width: 16px; height: 16px; margin: 0; accent-color: var(--brand); }
+/* The box hangs beside the words, so links inside them wrap as one line of text. Printed form sheets place their own */
+.kc-text li.task label:not(.kc-sheet label) { display: block; position: relative; padding-left: calc(16px + var(--sp-2)); }
+.kc-text li.task input:not(.kc-sheet input) { position: absolute; left: 0; top: calc((1lh - 16px) / 2); font: inherit; }
 
 /* Callouts */
-.kc-text .callout { margin: var(--sp-4) 0; padding: var(--sp-3) var(--sp-4); border: 1px solid rgb(var(--brand-rgb) / .45); border-left-width: 4px; border-radius: 6px; background: rgb(var(--brand-rgb) / .06); }
+.kc-text .callout { margin: var(--sp-4) 0; padding: var(--sp-3) var(--sp-4); border: 1px solid rgb(var(--brand-rgb) / .45); border-left-width: 4px; border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .06); }
 .kc-text .callout > :last-child { margin-bottom: 0; }
 .kc-text .callout-title { margin: 0 0 var(--sp-1); font: 600 var(--fs-xs) var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
 .kc-text .callout.warning { border-color: var(--kc-warn-line); background: var(--kc-warn-bg); }
 .kc-text .callout.warning .callout-title { color: var(--kc-warn-ink); }
-.kc-text .callout.example { border-color: var(--kc-ex-line); background: var(--kc-ex-bg); }
-.kc-text .callout.example .callout-title { color: var(--kc-ex-ink); }
 
 /* Where to go next */
 .kc-next { margin-top: var(--sp-7); padding-top: var(--sp-5); border-top: 1px solid var(--line); }
@@ -279,7 +322,9 @@ body.kc { background: var(--page); }
 .kc-next ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .kc-next .kc-pair a { border-color: rgb(var(--brand-rgb) / .35); background: rgb(var(--brand-rgb) / .035); }
 
-.kc-colophon { margin: var(--sp-6) 0 0; font-size: var(--fs-sm); color: var(--muted); }
+/* A pasted address breaks anywhere rather than widening a narrow page */
+.kc-doc p a { overflow-wrap: anywhere; }
+.kc-colophon { margin: var(--sp-6) 0 0; font-size: var(--fs-sm); color: var(--muted); overflow-wrap: anywhere; }
 
 /* Share: one quiet row after the post, a small label over at most four buttons drawn like the Knowledge
    Center's actions (.kc-actions .btn-outline), so the row fits one line on a phone */
@@ -288,10 +333,12 @@ body.kc { background: var(--page); }
 .kc-share h2::before { content: none; }
 .kc-share ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .kc-share li[hidden] { display: none; }
+@media (scripting: none) { .kc-share-js { display: none; } }
 .kc-share a, .kc-share button { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-3); border: 1px solid rgb(var(--brand-rgb) / .35);
-  border-radius: 4px; background: var(--surface); color: var(--brand); font: 600 var(--fs-ui) var(--sans); text-decoration: none; cursor: pointer; }
+  border-radius: var(--r-xs); background: var(--surface); color: var(--brand); font: 600 var(--fs-ui) var(--sans); text-decoration: none; cursor: pointer; }
 .kc-share a:hover, .kc-share button:hover { border-color: var(--brand); color: var(--brand); }
 .kc-share a:focus-visible, .kc-share button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.kc-share .kc-share-btn svg { margin-left: -3px; }
 .kc-share svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* The copy note is for screen readers; the button itself says "Copied". A failed copy shows the link to copy by hand */
 .kc-share-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
@@ -299,17 +346,21 @@ body.kc { background: var(--page); }
   font-size: var(--fs-sm); color: var(--muted); overflow-wrap: anywhere; }
 
 @media (max-width: 600px) {
-  .kc-band-inner { --band-y: 36px; padding-left: var(--sp-4); padding-right: var(--sp-4); }
-  .kc-body, .kc-doc { padding-left: var(--sp-4); padding-right: var(--sp-4); }
-  .kc-shelves { --kc-pad: 16px; } .kc-shelves-in { padding: 0 var(--sp-4); } .kc-shelves-fold { left: 16px; right: 16px; }
+  .kc-band-inner { --band-y: var(--sp-6); }
   .kc-text { font-size: var(--fs-base); }
   .kc-text .blank { min-width: 8em; }
-  /* Phones list many cards, so each one is tighter: two lines of summary, the PDF tag beside the title */
+  /* Phones list many cards, so each one is tighter: two lines of summary */
   .kc-cards { gap: var(--sp-2); }
   .kc-card a { padding: var(--sp-3) var(--sp-3); gap: var(--sp-1); display: grid; grid-template-columns: 1fr auto; column-gap: var(--sp-2); }
   .kc-card .kc-card-title { font-size: var(--fs-md); }
   .kc-card .kc-card-summary { grid-column: 1 / -1; font-size: var(--fs-sm); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .kc-card .kc-tags { grid-column: 2; grid-row: 1; margin: 0; padding: 0; align-self: start; }
+  /* Tags (a client case's result, the PDF mark) take their own line under the summary, so a title never runs under them at any width */
+  .kc-card a:has(.kc-tags) > .kc-card-title { grid-column: 1 / -1; }
+  .kc-card .kc-tags { grid-column: 1 / -1; margin: 0; padding-top: var(--sp-1); }
+  /* A post's card reads title, then its date and kind on one line under it, then the summary (the kicker was a narrow column beside the title) */
+  .kc-card a:has(> .kc-kicker) > :is(.kc-card-title, .kc-kicker) { grid-column: 1 / -1; }
+  .kc-card a:has(> .kc-kicker) > .kc-card-title { grid-row: 1; }
+  .kc-card a:has(> .kc-kicker) > .kc-kicker { grid-row: 2; }
 }
 
 @media print {
@@ -319,10 +370,10 @@ body.kc { background: var(--page); }
 }
 
 /* ---- Task paths, above the full catalog ---- */
-.kc-paths { max-width: 1040px; margin: 0 auto; padding: var(--sp-6) var(--sp-5) 0; }
+.kc-paths { max-width: 65rem; margin: 0 auto; padding: var(--sp-6) var(--sp-5) 0; }
 .kc-paths h2 { margin: 0 0 var(--sp-3); font: 700 var(--fs-xl) var(--sans); color: var(--brand); }
-.kc-path-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-.kc-path { padding: var(--sp-4); border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.kc-path-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); /* two across at tablet width, not three and one */ }
+.kc-path { padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
 .kc-path h3 { margin: 0 0 var(--sp-1); font: 650 var(--fs-base)/1.3 var(--sans); color: var(--deep); }
 .kc-path p { margin: 0 0 var(--sp-2); font-size: var(--fs-ui); line-height: 1.5; color: var(--muted); }
 .kc-path ul { margin: 0; padding-left: var(--sp-4); font-size: var(--fs-md); line-height: 1.5; }
@@ -331,21 +382,21 @@ body.kc { background: var(--page); }
 .kc-paths-more { margin: var(--sp-4) 0 0; font-size: var(--fs-md); color: var(--muted); }
 
 /* ---- Search results and the empty state ---- */
-.kc-found, .kc-none { max-width: 1040px; margin: 0 auto; padding: var(--sp-6) var(--sp-5) var(--sp-7); }
+.kc-found, .kc-none { max-width: 65rem; margin: 0 auto; padding: var(--sp-6) var(--sp-5) var(--sp-7); }
 .kc-hits { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
 /* Search result groups: best matches, pages that mention the search, pages with only some of its words */
 .kc-rgroup + .kc-rgroup { margin-top: var(--sp-5); }
 /* Suggestions above weak results: one gap between them, not two sections' worth */
 .kc-none:not([hidden]):has(+ .kc-found:not([hidden])) { padding-bottom: var(--sp-2); }
 .kc-rgroup-title { margin: 0 0 var(--sp-3); font: var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.kc-hit a { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-4) var(--sp-4); border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+.kc-hit a { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-4) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
   text-decoration: none; color: inherit; }
 .kc-hit a:hover { border-color: rgb(var(--brand-rgb) / .45); }
 .kc-hit-where { font: var(--fs-xs) var(--mono); letter-spacing: .04em; color: var(--mark); }
-.kc-hit mark { background: rgba(0, 184, 79, .22); color: inherit; border-radius: 2px; }
+.kc-hit mark { background: rgba(0, 184, 79, .22); color: inherit; border-radius: var(--r-xs); }
 .kc-none h2 { margin: 0 0 var(--sp-2); font: 700 var(--fs-xl) var(--sans); color: var(--brand); }
 .kc-none ul { display: flex; flex-wrap: wrap; gap: var(--sp-2); list-style: none; margin: var(--sp-3) 0; padding: 0; }
-.kc-none li a { display: inline-block; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: 999px; color: var(--brand); text-decoration: none; }
+.kc-none li a { display: inline-block; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--brand); text-decoration: none; }
 .kc-none a { color: var(--brand); }
 .kc-found[hidden], .kc-none[hidden], #kc-browse[hidden] { display: none; }
 /* Search results, the no-match note, and the catalog ease in as they swap */
@@ -354,9 +405,12 @@ body.kc { background: var(--page); }
 /* --- Diagrams (drawn by neon1-corpus tools/diagrams.mjs): a white card that scrolls sideways on narrow
    screens rather than shrinking labels past reading, with the Mermaid source folded beneath --- */
 .diagram { margin: var(--sp-5) 0; }
-.diagram-scroll { overflow-x: auto; padding: var(--sp-3); border: 1px solid var(--line); border-radius: 10px; background: var(--kc-diagram-bg); }
-:root[data-site-theme="matrix"] .diagram-scroll { border-color: transparent; }
+.diagram-scroll { overflow-x: auto; padding: var(--sp-3); border: 1px solid light-dark(var(--line), transparent); border-radius: var(--r-md); background: var(--kc-diagram-bg); }
+
 .diagram-scroll img { display: block; max-width: none; height: auto; margin: 0 auto; }
+/* The drawings are made for a light ground, so a dark look inverts them and turns the hues back. Print uses print.css and stays light */
+:root:has(.theme-sw[aria-checked="true"]) .diagram-scroll { background: transparent; border-color: var(--line); }
+:root:has(.theme-sw[aria-checked="true"]) .diagram-scroll img { filter: invert(.92) hue-rotate(180deg); }
 /* Wide screens fit the drawing to the column; narrower ones keep it readable (up to 820px wide) and scroll */
 @media (min-width: 900px) { .diagram-scroll img { max-width: 100%; } }
 @media (max-width: 899px) { .diagram-scroll img { max-width: 820px; } }
@@ -366,6 +420,8 @@ body.kc { background: var(--page); }
 @media (min-width: 1140px) {
   .has-toc .diagram { --bleed: min(260px, max(0px, 50vw - 530px)); margin-left: calc(-1 * var(--bleed)); }
   .has-toc .diagram > :not(.diagram-scroll) { margin-left: var(--bleed); } /* the link stays in the text column */
+  /* The frame takes only as much of that margin as the drawing needs: one that fits the column stays in it, not hung to the left */
+  .has-toc .diagram > .diagram-scroll { box-sizing: border-box; width: fit-content; min-width: calc(100% - var(--bleed)); max-width: 100%; margin-left: auto; }
 }
 .diagram-open { margin: var(--sp-2) 0 0; font: var(--fs-sm) var(--mono); }
 .diagram-open a { color: var(--brand); }
@@ -376,7 +432,8 @@ body.kc { background: var(--page); }
 .kc-rel h3 { margin: var(--sp-5) 0 var(--sp-0); scroll-margin-top: 90px; }
 .kc-text .kc-rel-date { margin: 0 0 var(--sp-2); font: var(--fs-sm) var(--mono); color: var(--muted); }
 .kc-text .kc-rel-kind { margin: var(--sp-3) 0 var(--sp-1); font: 600 var(--fs-xs) var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--brand); }
-.kc-text a.kc-ver { font-family: var(--mono); font-size: .9em; }
+.kc-text a.kc-ver { font-family: var(--mono); font-size: var(--fs-ui); }
+.kc-text h3 a.kc-ver { font-size: var(--fs-base); } /* a step under the 18px heading, as the mono face sets wider */
 
 /* The index's contents, open at the right of the page on a wide screen as a document's index is, where the "On this page" bar steps aside */
 .kc-index-side { display: none; }
@@ -392,12 +449,14 @@ body.kc { background: var(--page); }
 /* ---- How far the reader is, in the section index's own marks (shared/page-index.js): the side list's line is one part per
    section, each filling as it is read, with the rings under it; the stuck bar carries the same parts along its foot ---- */
 .kc-toc-side li { position: relative; padding-left: var(--sp-4); }
-.kc-toc-side li::before, .kc-toc-side li::after { content: ""; position: absolute; left: 0; top: 1px; bottom: 1px; width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 35%, transparent); }
+.kc-toc-side li::before, .kc-toc-side li::after { content: ""; position: absolute; left: 0; top: 1px; bottom: 1px; width: 2px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--muted) 35%, transparent); }
 .kc-index-side .kc-part { position: relative; padding-left: var(--sp-4); }
-.kc-index-side .kc-part::before, .kc-index-side .kc-part::after { content: ""; position: absolute; left: 0; top: 1px; bottom: 1px; width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 35%, transparent); }
+.kc-index-side .kc-part::before, .kc-index-side .kc-part::after { content: ""; position: absolute; left: 0; top: 1px; bottom: 1px; width: 2px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--muted) 35%, transparent); }
 .kc-index-side .kc-part::after { background: var(--accent, var(--brand)); transform: scaleY(var(--p, 0)); transform-origin: top; }
 .kc-toc-side li::after { background: var(--accent, var(--brand)); transform: scaleY(var(--p, 0)); transform-origin: top; }
 .kc-toc-side > .pi-rings, .kc-index-side > .pi-rings { display: block; margin: var(--sp-3) 0 0; }
+/* The script adds the rings, so they stay unseen until reading lights one: nothing arrives on a page at rest */
+.kc-toc-side > .pi-rings:not(:has(.lit)), .kc-index-side > .pi-rings:not(:has(.lit)) { visibility: hidden; }
 .kc-toc-line { display: none; position: absolute; left: -1px; right: -1px; top: calc(44px - 3px); pointer-events: none; }
 .kc-toc-fold.docked .kc-toc-line, .kc-shelves.is-stuck .kc-toc-line { display: flex; }
 /* Where the progress line shows, it is the bar's one divider: the open list's own rule and the closed bar's border give way to it */
@@ -406,3 +465,98 @@ body.kc { background: var(--page); }
 .kc-toc-fold.docked.wide:not([open]), .kc-shelves.is-stuck .kc-shelves-fold:not([open]) { border-bottom-color: transparent; }
 @media print { .kc-toc-line { display: none; } }
 
+
+/* Fill-in fields (scripts/forms-lib.mjs): each label above its own line, fields in a row sharing the width,
+   a date short, a signature tall, a longer answer as several lines, and each party's signature block side by side */
+.kc-text .fields { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-5); margin: var(--sp-3) 0 var(--sp-5); }
+.kc-text .f { flex: 2 1 14em; min-width: 0; display: flex; flex-direction: column; }
+.kc-text .f-short { flex: 1 1 8em; }
+.kc-text .f-wide { flex-basis: 100%; }
+.kc-text .f-label { font: 600 var(--fs-xs) var(--mono); letter-spacing: .04em; text-transform: uppercase; color: rgb(var(--ink-rgb) / .72); margin-bottom: var(--sp-1); }
+.kc-text .f-line { display: block; min-height: 2.2em; border-bottom: 1px solid rgb(var(--ink-rgb) / .5); }
+.kc-text .f-line + .f-line { margin-top: var(--sp-1); }
+.kc-text .f-sig .f-line { min-height: 3em; }
+.kc-text .f-filled { display: flex; align-items: flex-end; padding-bottom: 2px; }
+.kc-text .f-area { margin-top: calc(-1 * var(--sp-3)); }
+.kc-text .sign-blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr)); gap: var(--sp-6); margin: var(--sp-4) 0 var(--sp-5); }
+.kc-text .sign { display: flex; flex-direction: column; gap: var(--sp-4); }
+.kc-text .sign-party { margin: 0; font-weight: 600; padding-bottom: var(--sp-1); border-bottom: 1.5px solid var(--brand); color: var(--brand); }
+.kc-text td .blank-line { min-width: 5em; height: 1.8em; }
+.kc-text .sign .f { flex: none; }
+.kc-text .fields > .f-short:only-child { flex: 0 1 14em; }
+.kc-text li > .blank-line { height: 1.8em; }
+
+/* History: one vertical timeline, the line and dots of the home page's process steps. The line runs the whole log, through
+   the year headings, which sit on it as larger marks. Each entry is a date, what happened, and its record */
+/* The line is a 1px background that starts at the first year's mark, not above it */
+/* A numbered step's text starts one step in on the page; the PDF keeps shared/doc.css's own measure */
+.kc-text.doc ol.steps > li { padding-left: var(--sp-6); }
+.kc-text .kc-tl-run { --tl-x: calc(var(--sp-1) + var(--sp-0)); margin: var(--sp-5) 0; background: linear-gradient(rgb(var(--ink-rgb) / .16) 0 0) var(--tl-x) var(--sp-3) / 1px calc(100% - var(--sp-3)) no-repeat; }
+.kc-text .kc-timeline { list-style: none; margin: 0; padding: 0 0 var(--sp-5); }
+.kc-text .kc-tl-run > .kc-timeline:last-child { padding-bottom: 0; }
+.kc-text .kc-timeline li { position: relative; margin: 0; padding: 0 0 var(--sp-5) var(--sp-6); }
+.kc-text .kc-timeline li:last-child { padding-bottom: 0; }
+.kc-text .kc-timeline li::after, .kc-text h2.kc-tl-year::after { content: ""; position: absolute; left: calc(var(--tl-x) - 4px); top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px var(--paper); }
+.kc-text h2.kc-tl-year { position: relative; margin: 0 0 var(--sp-4); padding: 0 0 0 var(--sp-6); border-bottom: 0; font: 700 var(--fs-2xl)/1.2 var(--sans); }
+.kc-text h2.kc-tl-year::after { left: calc(var(--tl-x) - 8px); top: calc(.6em - 8px); width: 17px; height: 17px; }
+.kc-text .kc-timeline p { margin: 0; }
+.kc-text .kc-tl-when { font: 600 var(--fs-xs)/20px var(--mono); color: var(--glow); letter-spacing: .02em; text-transform: uppercase; }
+.kc-text .kc-tl-what { margin-top: var(--sp-1); font-size: var(--fs-base); color: var(--ink); }
+.kc-text .kc-tl-rec { margin-top: var(--sp-1); font-size: var(--fs-md); color: var(--muted-ink); }
+/* The day the company was formed is the one bold entry: a larger dot marks it on the line */
+.kc-text .kc-timeline li:has(.kc-tl-what strong)::after { left: calc(var(--tl-x) - 7px); top: 4px; width: 13px; height: 13px; }
+/* An entry a mark of the strip points at is the one lit; it clears the bar when it is jumped to */
+.kc-text .kc-timeline li { scroll-margin-top: calc(var(--chrome-h, 64px) + var(--sp-4)); }
+.kc-text .kc-timeline li:target .kc-tl-what { margin-inline: calc(var(--sp-2) * -1); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-xs); background: rgb(var(--brand-rgb) / .12); }
+
+/* ---- Saga's strip of months (scripts/saga-strip.mjs) ----
+   The drawing is scaled with its svg, so its words (the label and the years) are HTML rows laid out on the same shares: a gap svg's width
+   attribute is where a word starts. Gray is what was there before neon1 LLC, green the work since, as in the landing's drawings */
+.kc-text .kc-strip { margin: var(--sp-5) 0 var(--sp-6); }
+.kc-strip-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.kc-gap { display: block; flex: none; height: 1px; }
+.kc-strip-flag { display: flex; font: 600 var(--fs-xs)/20px var(--mono); letter-spacing: .02em; color: var(--ink); }
+.kc-strip-flag span { padding-left: var(--sp-1); white-space: nowrap; }
+.kc-strip-years { display: flex; margin-top: var(--sp-1); font: var(--fs-xs)/16px var(--mono); color: var(--muted-ink); }
+.kc-yr { flex: none; width: 0; overflow: visible; white-space: nowrap; text-indent: var(--sp-1); }
+.kc-strip :is(.kc-baseline, .kc-mo-tick, .kc-yr-rule, .kc-formed-rule) { fill: none; vector-effect: non-scaling-stroke; }
+.kc-baseline, .kc-mo-tick { stroke: rgb(var(--ink-rgb) / .55); }
+.kc-yr-rule { stroke: rgb(var(--ink-rgb) / .16); }
+.kc-formed-rule { stroke: var(--ink); }
+.kc-hit { fill: transparent; }
+/* A mark is about 5px on a phone, too small to tap; touch uses the list under it */
+@media (pointer: coarse) { .kc-mark { pointer-events: none; } }
+.kc-mk { stroke: var(--paper); stroke-width: 1.5px; vector-effect: non-scaling-stroke; transition: stroke var(--t-fast) var(--ease); }
+.kc-mark.is-before .kc-mk { fill: rgb(var(--ink-rgb) / .5); }
+.kc-mark.is-after .kc-mk { fill: var(--brand); }
+.kc-mark.is-mark .kc-mk { fill: var(--ink); }
+.kc-mark:hover .kc-mk { stroke: var(--ink); }
+@media (forced-colors: active) { .kc-mark .kc-mk { fill: CanvasText; stroke: Canvas; } .kc-mark.is-before .kc-mk { fill: GrayText; } .kc-formed-rule, .kc-baseline, .kc-mo-tick { stroke: CanvasText; } }
+
+/* About neon1's photo, under the summary: one fixed square, the frame of the site's other pictures */
+.kc-portrait { margin: var(--sp-5) 0; }
+.kc-portrait img { display: block; width: 154px; height: 154px; object-fit: cover; border-radius: var(--r-lg); border: 1px solid var(--line); }
+/* At 400% zoom or with wider text spacing, long words and file names wrap instead of pushing the page sideways */
+@media (max-width: 400px) {
+  .kc-text :is(td, th, code) { overflow-wrap: anywhere; }
+}
+
+/* The page-index rail is navigation, fixed at a set width, so it keeps the base type and spacing at any content size */
+.kc-index-side { --fs-xs: var(--fs-xs-0); --fs-sm: var(--fs-sm-0); --fs-ui: var(--fs-ui-0); --fs-md: var(--fs-md-0); --fs-base: var(--fs-base-0); --fs-lg: var(--fs-lg-0); --fs-xl: var(--fs-xl-0); --fs-2xl: var(--fs-2xl-0); --fs-3xl: var(--fs-3xl-0); --sp-0: var(--sp-0-0); --sp-1: var(--sp-1-0); --sp-2: var(--sp-2-0); --sp-3: var(--sp-3-0); --sp-4: var(--sp-4-0); --sp-5: var(--sp-5-0); --sp-6: var(--sp-6-0); --sp-7: var(--sp-7-0); }
+
+/* Questions and versions under their section in On this page: one level, shown for the section being read (js/knowledge-toc.js
+   marks it .is-open and sets [data-nest]; without the script they stay listed in full) */
+.kc-toc-sub { list-style: none; margin: 0 0 var(--sp-1); padding: 0 0 0 calc(22px + var(--sp-1)); }
+.kc-toc-sub a { display: block; padding: var(--sp-2) 0; font-size: var(--fs-xs); line-height: 1.4; }
+.kc-toc-sub a::before { content: none; }
+.kc-toc-sub li { padding-left: 0; }
+.kc-toc-side .kc-toc-sub li::before, .kc-toc-side .kc-toc-sub li::after { content: none; }
+.kc-toc[data-nest] li:not(.is-open) > .kc-toc-sub { display: none; }
+@media print { .kc-toc-sub { display: none; } }
+/* On a touch screen every link in the contents and in the shelves takes a full target, its words in the middle */
+@media (pointer: coarse) { :is(.kc-toc, .kc-toc-sub, .kc-shelves) a { min-height: var(--hit); box-sizing: border-box; padding-block: calc((var(--hit) - 1.4em) / 2); } }
+
+/* Under a document's text: one line that opens the feedback form from the page being read */
+.kc-helpful { margin: var(--sp-5) 0 0; color: var(--muted); font-size: var(--fs-ui); }
+.kc-helpful a { display: inline-flex; align-items: center; min-height: 44px; margin-left: var(--sp-1); }
+@media print { .kc-helpful { display: none; } }

@@ -11,6 +11,7 @@ function initialize() {
   const choiceKey = "neon1.privacy";          // "off" | "on"; a storage key name. gitleaks:allow
   const seenKey = "neon1.privacy.seen";  // gitleaks:allow
   const okKey = "neon1.privacy.ok";      // pressed OK or Allow; gitleaks:allow
+  const deviceKey = "neon1.device";       // set once this browser is verified; gitleaks:allow
   const skipKey = "neon1.privacy.skip";  // parts unchecked, comma separated. gitleaks:allow
   const visitorKey = "neon1.visitor";
   const visitedKey = "neon1.visitor.at";  // when that ID last went with a visit; gitleaks:allow
@@ -38,6 +39,10 @@ function initialize() {
   // visits or activity: with both of those off, nothing about a visit is sent
   const parts = [["pages", "visits"], ["recording", "activity"], ["details", "sources"], ["return", "returns"]];
   const skipped = () => new Set((read(localStorage, skipKey) || "").split(",").filter(Boolean));
+  // The two essential switches (shared/ui/prefs.js writes them; this file only reads before it has loaded). "s" and "p"
+  // are what is switched off
+  const keptOff = () => document.cookie.match(/(?:^|; )n1_keep=([a-z]*)/)?.[1] ?? read(localStorage, "neon1.privacy.keep") ?? "on";
+  const keeping = (code) => keptOff() === "on" || !keptOff().includes(code);
   const has = (part) => !skipped().has(part);
 
   // ---- Typing ----
@@ -65,6 +70,8 @@ function initialize() {
   let policyReady = false;
   // In California, or where the region can't be told, recordings and the finer detail wait for a yes
   let askRecord = false;
+  // Whether this site's collector can verify a device yet
+  let canVerify = false;
   const mayRecord = () => !askRecord || read(localStorage, okKey) === "1";
   // Where monitoring is asked first, the finer detail also needs the button: a saved "on" from the earlier notice never covered it
   const mayDetail = () => mayRecord() && (!askFirst || read(localStorage, okKey) === "1");
@@ -82,16 +89,16 @@ function initialize() {
   if (kept.get("k")) write(localStorage, skipKey, [...new Set([...skipped(), ...kept.get("k").split(".")])].join(","));
   if (kept.get("s") && !read(localStorage, seenKey)) write(localStorage, seenKey, kept.get("s"));
   if (kept.get("o") && kept.get("c") !== "off") write(localStorage, okKey, "1");
-  // The sessions and preferences choice as an earlier build saved it: "on" or the letters of what was off, with or
-  // without when ("sp.1700000000000"). The newer of two dated copies counts; otherwise an off from either one does
+  // The sessions and preferences choice as saved: "on" or the letters of what is off, with or without when
+  // ("sp.1700000000000"). The newer of two dated copies counts; otherwise an off from either one does
   const saved = [/(?:^|;\s*)n1_keep=([^;]*)/.exec(document.cookie || "")?.[1], read(localStorage, "neon1.privacy.keep")] // gitleaks:allow
     .map((value) => /^(on|s|p|sp)(?:\.(\d+))?$/.exec(value || "")).filter(Boolean);
   const dated = saved.length === 2 && saved.every((copy) => copy[2]) && saved[0][2] !== saved[1][2];
-  const keptOff = (dated ? [saved.sort((a, b) => b[2] - a[2])[0]] : saved).map((copy) => copy[1]).join("");
+  const savedOff = (dated ? [saved.sort((a, b) => b[2] - a[2])[0]] : saved).map((copy) => copy[1]).join("");
   const returnMigrationKey = "neon1.privacy.return-migrated.v1"; // gitleaks:allow
   let migratedReturns = false;
   if (read(localStorage, returnMigrationKey) !== "1") {
-    const oldReturnOff = skipped().has("return") || (keptOff.includes("s") && keptOff.includes("p"));
+    const oldReturnOff = skipped().has("return") || (savedOff.includes("s") && savedOff.includes("p"));
     write(localStorage, returnMigrationKey, "1");
     if (oldReturnOff) {
       const next = skipped();
@@ -105,7 +112,7 @@ function initialize() {
     write(localStorage, visitorKey, null);
     write(localStorage, visitedKey, null);
   }
-  if (keptOff.includes("s")) write(localStorage, "1neon.email", null);
+  if (savedOff.includes("s")) write(localStorage, "1neon.email", null);
   function keep(changed = false) {
     if (!policyReady) return;
     const choice = read(localStorage, choiceKey), seen = read(localStorage, seenKey), skip = [...skipped()];
@@ -172,34 +179,188 @@ function initialize() {
     Promise.allSettled(notice.getAnimations().map((animation) => animation.finished)).then(gone);
   }
 
-  // The footer and privacy policy open the same four-choice panel
+  // ---- The one setting, opened from the footer's settings ----
+  // Built as the settings panel is (shared/ui/settings.js): its frame, title line, X, group labels, switches, and buttons
   const dialog = document.createElement("dialog");
-  dialog.className = "amplify-settings";
+  dialog.className = "n1-settings amplify-settings";
   dialog.dataset.amplifyUi = "";
-  dialog.setAttribute("aria-labelledby", "amplify-settings-title");
+  dialog.dataset.scaleExempt = "";
   dialog.tabIndex = -1;
-  const row = (part, label) => '<label class="amplify-switch"><span>' + label + '</span><span class="amplify-control"><input type="checkbox" role="switch" data-part="' + part + '"><span class="amplify-track" aria-hidden="true"></span></span></label>';
-  const locked = (label) => '<label class="amplify-switch is-locked"><span>' + label + '</span><span class="amplify-control"><svg class="amplify-lock" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8" width="12" height="9" rx="2" fill="currentColor"/><path d="M7 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg><input type="checkbox" role="switch" checked disabled><span class="amplify-track" aria-hidden="true"></span></span></label>';
+  dialog.setAttribute("aria-labelledby", "amplify-settings-title");
+  // What each thing is, said when its (i) is pressed. It must match the Privacy Policy
+  // Each says what it is, then how long it's kept
+  const ABOUT = {
+    logs: ["The usual logs that keep the site safe. A passed human check is remembered for 90 days, and a browser you've signed in to 1NEON on for 180, to warn you of new ones.", "Kept 90 days, or up to a year after an attack"],
+    privacy: ["Remembers what you pick here, so anything you turn off stays off.", "Kept until you clear it"],
+    signin: ["Keeps you signed in to 1NEON.", "Kept up to 30 days"],
+    saved: ["Remembers your display preferences, like theme and size.", "Kept until you clear them"],
+    pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, and that you copied or pasted (not the words), so we can see what's useful and what's gathering dust.", "Kept 90 days"],
+    recording: ["Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can see what's confusing, improve it, and spot abuse. What you type isn't recorded.", "Kept 30 days"],
+    details: ["Where you're visiting from: the site that sent you, your device and browser, and your IP address, which gives a rough area.", "Kept 90 days"],
+    return: ["A random ID in your browser, so we know a second visit isn't someone new.", "Kept 90 days after your last visit"],
+    device: ["For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.", "Kept 400 days, or until you turn it off"],
+  };
+
+  // Production's 1NEON doesn't act on the sessions and preferences choices yet, nor keep the longer sign-in records, so
+  // neon1.tech offers neither until its next release (drop this and both branches then)
+  const EARLY = /^(www\.)?neon1\.tech$/.test(location.hostname);
+  if (EARLY) ABOUT.logs = ["The usual logs that keep the site safe.", ABOUT.logs[1]];
+  const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="currentColor"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+  // Why a locked switch can't be changed: its own note, apart from what the (i) says the thing does
+  const WHY = { logs: "Always on. The site isn't safe without it.", privacy: "Always on. Without it, your choices would be lost.", signin: "Always on for now.", saved: "Always on for now." };
+  // The (i) is the shared one; shared.wireInfo() makes it work when the panel first opens
+  const info = (id, name) => '<button type="button" class="n1-i" aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '"></button>';
+  const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id][0] + '<span class="n1-life">' + ABOUT[id][1] + '</span></p>';
+  // Looks like the other switches, on, with a lock in its knob. It never moves; hovering, focusing, or pressing it says why
+  const locked = (id, name) => '<li class="ap-item"><div class="ap-line"><span class="ap-name">' + name + '</span>' + info(id, name) + note(id) + '<button type="button" class="ap-locked" role="switch" aria-checked="true" aria-disabled="true" aria-label="' + name + '" aria-controls="ap-why-' + id + '" aria-describedby="ap-why-' + id + '" data-n1-note><span class="ap-track" aria-hidden="true">' + LOCK + '</span></button><p class="n1-about" id="ap-why-' + id + '" hidden>' + WHY[id] + '</p></div></li>';
+  const essential = ([code, part, id, name]) => '<li class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(id, name) + note(id) +
+    '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-keep="' + part + '" data-code="' + code + '"><span class="n1-tr" aria-hidden="true"></span></label></div></li>';
+  const choice = ([part, name]) => '<div class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) + note(part) +
+    '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"><span class="n1-tr" aria-hidden="true"></span></label></div></div>';
+  // The title line comes from the shared module when the panel first opens
   dialog.innerHTML =
-    '<header class="amplify-settings-head"><h2 id="amplify-settings-title">Privacy</h2><button type="button" class="amplify-close" data-close aria-label="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>' +
-    '<div class="amplify-settings-body"><fieldset><legend>Always on</legend>' + locked("Security") + locked("Privacy") + '</fieldset>' +
-    '<fieldset><legend>Your choices</legend>' + parts.map(([part, label]) => row(part, label)).join("") + '</fieldset>' +
-    '<p class="amplify-links"><a href="/knowledge/policies/privacy/">Privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">Monitoring and recording</a></p></div>';
+    '<div class="n1-settings-body">' +
+    '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + (EARLY ? locked("signin", "sessions") + locked("saved", "preferences") : [["s", "sessions", "signin", "sessions"], ["p", "preferences", "saved", "preferences"]].map(essential).join("")) + '</ul></fieldset>' +
+    '<fieldset><legend>optional</legend><div class="ap-options">' + parts.map(choice).join("") + '</div></fieldset>' +
+    '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
+    '<div class="ap-line ap-head"><span class="ap-title" id="ap-device">verify device</span>' + info("device", "verify device") + note("device") + '<span class="ap-step"></span></div>' +
+    '<div class="ap-steps"></div><p class="helper warn amplify-note" role="status"></p></div>' +
+    '<p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
+    '</div>';
+  let closeInfo;
   document.body.append(dialog);
   const boxes = [...dialog.querySelectorAll("[data-part]")];
-  const show = () => {
-    const on = wanted();
-    for (const box of boxes) box.checked = on && has(box.dataset.part) && (!["recording", "details"].includes(box.dataset.part) || mayRecord());
+  const keepBoxes = [...dialog.querySelectorAll("[data-keep]")];
+  // ---- Verify device: marks this browser with a code sent to its owner's email ----
+  const deviceBox = dialog.querySelector(".amplify-device");
+  const panel = deviceBox.querySelector(".ap-steps");
+  const counter = deviceBox.querySelector(".ap-step");
+  const status = deviceBox.querySelector("[role=status]");
+  const field = (name, label, attributes) => '<input class="n1-input" name="' + name + '" aria-label="' + label + '" placeholder="' + label + '" required ' + attributes + '>';
+  const action = (label) => '<button class="n1-btn">' + label + '</button>';
+  const call = async (path, method, body) => {
+    const response = await fetch("/amplify/v1/" + path, { method, credentials: "same-origin", cache: "no-store", ...(body && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
+    if (!response.ok) throw new Error(String(response.status));
+    return response.status === 204 ? {} : response.json();
   };
+  // "Safari on iPhone": enough to tell one's own browsers apart
+  const likely = () => {
+    const agent = navigator.userAgent;
+    const browser = [["DuckDuckGo", /DuckDuckGo|Ddg/], ["Edge", /Edg/], ["Opera", /OPR/], ["Firefox", /Firefox|FxiOS/], ["Chrome", /Chrome|CriOS/], ["Safari", /Safari/]].find(([, sign]) => sign.test(agent))?.[0];
+    const system = /iPhone|iPad|Android|Mac|Windows|Linux/.exec(agent)?.[0];
+    return [browser, system].filter(Boolean).join(" on ");
+  };
+  const OFFLINE = "You're offline.";
+  let request = "";
+  let busy = false;
+  // One request at a time; what went wrong is said under the fields, which are marked when they are what's wrong
+  async function attempt(work, wrong) {
+    if (busy) return;
+    busy = true;
+    status.textContent = "";
+    panel.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
+    try { await work(); }
+    catch (error) {
+      status.textContent = !navigator.onLine || error instanceof TypeError ? OFFLINE : error.message === "400" ? wrong : error.message === "410" ? "That code expired." : "Try again later.";
+      if (/^4(00|10)$/.test(error.message)) panel.querySelector("[name=email], [name=code]")?.setAttribute("aria-invalid", "true");
+    }
+    busy = false;
+  }
+  function step(html, submit, wrong, count = "") {
+    counter.textContent = count;
+    deviceBox.append(status);   // out of the form that is about to be replaced
+    panel.innerHTML = "<form novalidate>" + html + "</form>";
+    deviceBox.querySelector(":scope > .n1-links")?.remove();
+    status.textContent = "";
+    panel.firstChild.addEventListener("submit", (event) => {
+      event.preventDefault();
+      // The browser's own bubble would sit over the panel, so an empty or malformed field is said in the same place as the rest
+      const bad = [...event.target.elements].find((el) => el.willValidate && !el.validity.valid);
+      if (bad) { bad.setAttribute("aria-invalid", "true"); bad.focus(); status.textContent = bad.type === "email" ? (bad.value ? "Check that email address." : "Enter your email.") : bad.name === "code" ? "Enter the 6 digits." : "Name this device."; return; }
+      const values = Object.fromEntries(new FormData(event.target));
+      void attempt(() => submit(values), wrong);
+    });
+  }
+  const sendCode = async (email, again) => {
+    ({ request } = await call("device/code", "POST", { email }));
+    askCode(email, again);
+    panel.querySelector("[name=code]").focus({ preventScroll: true });
+    reveal();
+  };
+  const links = (...buttons) => deviceBox.insertAdjacentHTML("beforeend", '<p class="n1-links">' + buttons.map(([key, text]) => '<button type="button" data-' + key + '>' + text + '</button>').join('<span class="sep" aria-hidden="true">\\</span>') + '</p>');
+  const on = (key, run) => deviceBox.querySelector("[data-" + key + "]").addEventListener("click", run);
+  const askEmail = () => step('<p class="ap-why">keeps your visits out of neon1\'s totals</p><div class="n1-line">' + field("email", "email", 'type="email" autocomplete="email"') + action("send code") + '</div>',
+    ({ email }) => sendCode(email.trim()), "Check that email address.", "step 1 of 2");
+  // Only the code is asked for. The device names itself and can be renamed once it's verified
+  function askCode(email, again) {
+    step('<p class="amplify-sent"></p><div class="n1-line">' + field("code", "code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"') + action("verify") + '</div>',
+    async ({ code }) => {
+      const verified = await call("device", "POST", { request, code, name: likely() });
+      write(localStorage, deviceKey, "1");
+      showVerified(verified.name);
+    }, "That didn't match.", "step 2 of 2");
+    // Only some addresses can be verified for now, and the answer mustn't say which
+    panel.querySelector(".amplify-sent").textContent = "if this address can be verified, a " + (again ? "new " : "") + "code is on its way to " + email;
+    // Under the message, so what went wrong stays next to the fields
+    panel.querySelector(".n1-line").after(status);
+    links(["resend", "send a new code"], ["change", "change email"]);
+    on("resend", () => void attempt(() => sendCode(email, true), "Try again later."));
+    on("change", () => { askEmail(); panel.querySelector("input").focus(); });
+  }
+  function showVerified(name) {
+    step('<div class="n1-row"><span></span>' + action("turn off") + '</div>', async () => {
+      await call("device", "DELETE");
+      write(localStorage, deviceKey, null);
+      askEmail();
+    }, "Try again later.");
+    panel.querySelector("span").textContent = "verified as " + name;
+  }
+  // Offered by its own link or on a verified device until it's open to everyone. The server decides who may verify
+  async function showDevice() {
+    deviceBox.hidden = !canVerify || !(location.hash === "#verify-device" || read(localStorage, deviceKey));
+    if (deviceBox.hidden || panel.firstChild) return;
+    if (!read(localStorage, deviceKey)) return askEmail();
+    // Without a connection nothing is known either way, so the mark stays and the next opening asks again
+    if (!navigator.onLine) { status.textContent = OFFLINE; return; }
+    const found = await call("device", "GET").catch(() => ({}));
+    status.textContent = "";
+    if (found.name) showVerified(found.name); else { write(localStorage, deviceKey, null); askEmail(); }
+  }
+
+  function show() {
+    void showDevice();
+    const on = wanted();
+    for (const box of boxes) box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord()) && (box.dataset.part !== "details" || mayDetail());
+    for (const box of keepBoxes) box.checked = keeping(box.dataset.code);
+  }
+  // The server re-sets the choice as its own cookie, which Safari keeps past a week, and with sessions off ends what it
+  // keeps about a sign-in. Said again on each later visit while something is off, so a failed call is made up
+  const tellServer = () => void fetch("/1NEON/api/auth/keep", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "x-1neon": "1" } }).catch(() => { /* said again next visit */ });
+  if (keptOff() !== "on") tellServer();
+  async function switchKept(box) {
+    const part = box.dataset.keep;
+    const { setKeeps } = await import("/shared/ui/prefs.js");
+    setKeeps(part, box.checked);
+    if (part === "sessions" && !box.checked) {
+      // Nothing about signing in outlasts the browser now: the address kept to fill in goes, and the server ends the rest with it
+      write(localStorage, "1neon.email", null);
+      write(localStorage, "1neon.last", null);
+    }
+    tellServer();
+    show();
+  }
   dialog.addEventListener("change", (event) => {
+    if (event.target.dataset.keep) return void switchKept(event.target);
     const { part } = event.target.dataset;
     if (!part) return;
     const { checked } = event.target;
     if (part === "return" && !checked) { write(localStorage, visitorKey, null); write(localStorage, visitedKey, null); }
+    // Every switch off is the whole "off", which the server's cookie keeps and every older page understands
     if (boxes.every((box) => !box.checked)) {
       write(localStorage, skipKey, parts.map(([key]) => key).join(","));
       choose("off");
     } else {
+      // Where everything was off, or still waited for a yes, only what's switched on now comes on
       const before = wanted() ? skipped() : new Set(parts.map(([key]) => key));
       checked ? before.delete(part) : before.add(part);
       // Turning on activity or sources while they wait is the yes they wait for; sources alone leaves activity off
@@ -208,39 +369,103 @@ function initialize() {
       if (!wanted()) write(localStorage, choiceKey, "on");
       write(localStorage, skipKey, [...before].join(",") || null);
       keep(true);   // an empty answer too: it replaces a cookie that may still be on its way
+      // Starting again picks up the new set of parts
       stop();
       if (wanted()) start();
     }
     show();
   });
-  let returnFocus = null;
+  // Closing eases out as the settings panel does, and Back closes it on a phone by the one history entry it takes
+  let closer = 0, entry = false, from = null;
+  function close() {
+    if (!dialog.open || closer) return;
+    dialog.classList.remove("n1-shown");
+    const ms = Math.max(0, ...getComputedStyle(dialog).transitionDuration.split(",").map((part) => (parseFloat(part) || 0) * 1000));
+    if (!ms) return dialog.close();
+    closer = setTimeout(() => dialog.close(), ms);
+  }
+  const push = () => { try { history.pushState({ ...(history.state || {}), amp: 1 }, ""); entry = true; } catch { /* no entry: Back leaves the page as before */ } };
+  dialog.addEventListener("close", () => {
+    clearTimeout(closer);
+    closer = 0;
+    dialog.classList.remove("n1-shown");
+    document.documentElement.classList.remove("amplify-open");
+    document.documentElement.style.removeProperty("padding-right");
+    const back = entry && history.state?.amp;
+    entry = false;
+    if (from?.isConnected) from.focus({ preventScroll: true });
+    if (back) requestAnimationFrame(() => setTimeout(() => history.back(), 0));
+  });
+  addEventListener("popstate", () => { if (dialog.open && entry && !history.state?.amp) { entry = false; dialog.close(); } });
+  dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
+  dialog.addEventListener("keydown", (event) => { if (event.key === "Escape") event.stopPropagation(); });
+  dialog.addEventListener("click", (event) => { if (event.target === dialog || event.target.closest(".n1-settings-x")) close(); });
+  // With a phone's keyboard up, the panel stays inside what is left of the screen and the field in use stays in view
+  // The step being worked on stays whole on screen, keyboard up or not
+  function reveal() {
+    const body = dialog.querySelector(".n1-settings-body");
+    if (!panel.querySelector("[name=code], [name=email]")) return;
+    const box = deviceBox.getBoundingClientRect(), view = body.getBoundingClientRect();
+    const past = Math.min(box.bottom - view.bottom + 12, box.top - view.top);
+    if (past > 0) body.scrollTop += past;
+  }
+  const fit = () => {
+    const view = window.visualViewport;
+    // iPhone Safari may also pan the page up under the keyboard, so how tall the keyboard is and how much of the
+    // bottom it covers are read apart, and the title line with its X stays on screen either way
+    const keyboard = dialog.open && view ? innerHeight - view.height : 0;
+    const covered = keyboard > 80 ? Math.max(0, Math.round(keyboard - view.offsetTop)) : 0;
+    dialog.classList.toggle("amplify-lifted", keyboard > 80);
+    if (keyboard <= 80) return;
+    const working = deviceBox.contains(document.activeElement);
+    dialog.style.setProperty("--amplify-kb", covered + "px");
+    dialog.style.setProperty("--amplify-view", Math.round(view.height) + "px");
+    if (working) reveal();
+    else if (dialog.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: "nearest" });
+  };
+  window.visualViewport?.addEventListener("resize", fit);
+  window.visualViewport?.addEventListener("scroll", fit);
+  // The Privacy Policy's link to the settings, followed here or arrived at
   const open = () => document.dispatchEvent(new CustomEvent("n1:settings-cookies"));
-  const linked = () => { if (location.hash === "#privacy-settings") open(); };
+  const linked = () => { if (/^#(privacy-settings|verify-device)$/.test(location.hash)) open(); };
   document.addEventListener("click", (event) => {
     if (!event.target.closest?.('a[href$="#privacy-settings"]')) return;
     event.preventDefault();
     open();
   });
   addEventListener("hashchange", linked);
-  setTimeout(linked);
-  const policies = document.querySelector("footer .policies");
+  setTimeout(linked);   // once the listener below is in place
+  // A footer without the settings panel gets its own way in
+  const policies = !document.querySelector("n1-settings") && document.querySelector("footer .policies");
   if (policies) {
-    const manage = document.createElement("button");
-    manage.type = "button";
-    manage.className = "amplify-manage";
-    manage.textContent = "cookies: manage";
-    manage.addEventListener("click", open);
-    policies.prepend(manage, Object.assign(document.createElement("span"), { className: "sep", textContent: "\\", ariaHidden: "true" }));
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "amplify-manage";
+    open.textContent = "cookies: manage";
+    open.addEventListener("click", () => document.dispatchEvent(new CustomEvent("n1:settings-cookies")));
+    policies.prepend(open, Object.assign(document.createElement("span"), { className: "sep", textContent: "\\", ariaHidden: "true" }));
   }
-  dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("cancel", () => { returnFocus?.focus?.({ preventScroll: true }); });
-  dialog.addEventListener("close", () => returnFocus?.focus?.({ preventScroll: true }));
-  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
-  document.addEventListener("n1:settings-cookies", () => {
+
+  document.addEventListener("n1:settings-cookies", async () => {
     if (dialog.open) return;
-    returnFocus = document.activeElement;
+    const settings = document.querySelector("n1-settings");
+    const over = settings?.dialog?.open;
+    // The settings panel's own module carries the look both share
+    const shared = await import("/shared/ui/settings.js").catch(() => null);
+    shared?.installPanelStyles();
+    if (shared) { closeInfo ||= shared.wireInfo(dialog); closeInfo(); }
+    if (shared && !dialog.querySelector(".n1-settings-head")) dialog.insertAdjacentHTML("afterbegin", shared.panelHead("amplify-settings-title", "privacy", "close"));
+    if (dialog.open) return;
+    from = over ? document.querySelector("[data-n1-settings-open]") : document.activeElement;
+    // Its Back step runs after it has closed, so this panel's entry goes in once that has happened
+    if (over) { addEventListener("popstate", () => { if (dialog.open) push(); }, { once: true }); settings.close(); }
     show();
     dialog.showModal();
+    if (!over) push();
+    const root = document.documentElement, before = root.clientWidth;
+    root.classList.add("amplify-open");
+    if (root.clientWidth > before) root.style.paddingRight = root.clientWidth - before + "px";
+    requestAnimationFrame(() => requestAnimationFrame(() => dialog.classList.add("n1-shown")));
     dialog.focus({ preventScroll: true });
   });
 
@@ -263,7 +488,7 @@ function initialize() {
   }
 
   // ---- Sending ----
-  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("pages") && { statistics: false }), ...(!(has("recording") && mayRecord()) && { recordings: false }), ...(!(has("details") && mayRecord()) && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }), ...(read(localStorage, okKey) === "1" && { recording: "granted" }) });
+  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("pages") && { statistics: false }), ...(!(has("recording") && mayRecord()) && { recordings: false }), ...(!(has("details") && mayDetail()) && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }), ...(read(localStorage, okKey) === "1" && { recording: "granted" }) });
   const send = (path, body, leaving = false) => fetch("/amplify/v1/" + path, {
     method: "POST", credentials: "same-origin", cache: "no-store", keepalive: leaving,
     headers: { "content-type": "application/json" }, body: JSON.stringify(body),
@@ -289,7 +514,7 @@ function initialize() {
   const about = () => {
     const visitor = has("return") ? id(localStorage, visitorKey) : undefined;
     if (visitor) write(localStorage, visitedKey, String(Date.now()));
-    return has("details") && mayRecord() ? { ...device(), visitor } : visitor && { visitor };
+    return has("details") && mayDetail() ? { ...device(), visitor } : visitor && { visitor };
   };
 
   let sentDevice = false;
@@ -532,7 +757,7 @@ function initialize() {
     try {
       const response = await fetch("/amplify/v1/visit", { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) return;
-      ({ askFirst = false, askRecord = false } = await response.json());
+      ({ askFirst = false, askRecord = false, verify: canVerify = false } = await response.json());
     } catch { return; }
     policyReady = true;
     keep();   // each visit puts the cookie's end date off again

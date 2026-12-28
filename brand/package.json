@@ -1,0 +1,14 @@
+{
+  "name": "neon1-brand",
+  "private": true,
+  "description": "Draws every neon1 logo, icon, and favicon from brand.json",
+  "type": "module",
+  "bin": {
+    "neon1-brand": "./neon1-brand.mjs"
+  },
+  "dependencies": {
+    "fontkit": "2.0.4",
+    "playwright": "1.65.1",
+    "wawoff2": "2.0.1"
+  }
+}

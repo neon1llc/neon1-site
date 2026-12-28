@@ -6,76 +6,62 @@
 // email link shows instead. It is the report page's sibling (js/report-bug.js), without screenshots.
 
 import { swap, watchDirection } from "/shared/motion.js";
-import { startGate } from "/js/form-gate.js";
+import { gatedForm } from "/js/form-gate.js";
+import { prefillWhere } from "/js/where-from.js";
 
 const form = document.getElementById("rb-form");
 if (form) {
-  // The bot gate's challenge is asked for now and solved while the form is filled (js/form-gate.js)
-  const gate = startGate("feedback");
+  // The bot gate's challenge is solved while the form is filled (js/form-gate.js)
+  const gate = gatedForm(document.getElementById("rb-form"), "feedback");
   const status = document.getElementById("rb-status");
   const done = document.getElementById("rb-done");
   const submit = form.querySelector('[type="submit"]');
 
   const WAIT = 15000;
-  const UNSURE = "I couldn't confirm it sent. It may have arrived, so email hello@neon1.tech before sending again.";
+  const UNSURE = "Sending couldn't be confirmed. It may have arrived, so email hello@neon1.tech before sending again.";
   const NO_NET = "That didn't send. You can also email hello@neon1.tech.";
   let pending = false;
 
   // ---- What the page captures ----
-  // A link from another neon1 page names where it is (?from=), else the page it came from says; a person can change it
-  const FROM = new Set(["site", "1neon", "demo", "walkthrough", "neo", "kc", "blog", "other"]);
-  function guessWhere(ref) {
-    const from = new URLSearchParams(location.search).get("from")?.toLowerCase();
-    if (from && FROM.has(from)) return from;
-    let p = "";
-    try { const u = new URL(ref); if (u.origin === location.origin) p = u.pathname; } catch { /* no referrer */ }
-    if (/^\/1NEON\/live/i.test(p)) return "walkthrough";
-    if (/^\/1NEON\/(example|demo)/i.test(p)) return "demo";
-    if (/^\/1NEON/i.test(p)) return "1neon";
-    if (p.startsWith("/knowledge")) return "kc";
-    if (p.startsWith("/blog")) return "blog";
-    return p ? "site" : "";
-  }
   // The page they came from, as far as the browser says: the full address from a neon1 page, only the site from elsewhere
   const referrer = document.referrer || "";
-  const currentTheme = () => (document.documentElement.dataset.siteTheme === "matrix" ? "matrix" : "awake");
+  const currentTheme = () => (getComputedStyle(document.documentElement).getPropertyValue("--dark").trim() === "1" ? "matrix" : "awake");
   let theme = currentTheme();
   const browser = navigator.userAgent.slice(0, 300);
-  // A short name for the line shown under the form: "Safari 17", not the whole agent string
-  function browserName() {
-    const m = /(Edg|OPR|Firefox|Chrome|CriOS|FxiOS|Version)\/(\d+)/.exec(navigator.userAgent);
-    const name = { Edg: "Edge", OPR: "Opera", CriOS: "Chrome", FxiOS: "Firefox", Version: "Safari" }[m?.[1]] || m?.[1];
-    return m ? `${name} ${m[2]}` : "your browser";
-  }
   const viewport = () => `${innerWidth}x${innerHeight}${devicePixelRatio && devicePixelRatio !== 1 ? ` @${devicePixelRatio}x` : ""}`;
-  // Empty when the visitor arrived without a page to come from, so the line names only what is sent
-  function pageLabel() {
-    try { const u = new URL(referrer); return u.origin === location.origin ? u.pathname : u.origin; } catch { return ""; }
-  }
-  const sentLine = document.getElementById("rb-sent");
-  const showSent = () => { sentLine.textContent = `Sent with it: ${pageLabel() ? `the page you came from (${pageLabel()}), ` : ""}your ${theme === "matrix" ? "dark" : "light"} mode, ${browserName()}, and a ${innerWidth} by ${innerHeight} window.`; };
-  showSent();
-  // The theme is read again at send time, and the line under the form follows a switch
-  document.addEventListener("n1:theme", () => { theme = currentTheme(); showSent(); });
+  // The theme is read again at send time (js/sent-line.js keeps the line under the form in step)
+  document.addEventListener("n1:theme", () => { theme = currentTheme(); });
 
-  const where = guessWhere(referrer);
-  if (where) form.elements.where.value = where;
+  prefillWhere(form.elements.where);
+  // Kept for the next one: "Send more" starts on the same page
+  const where = form.elements.where.value;
   watchDirection(form.elements.kind);
   watchDirection(form.elements.where);
   // Safari does not focus a dropdown when it is pressed, so the focus ring would wait until a choice; press focuses it, as in 1NEON
   for (const sel of [form.elements.kind, form.elements.where]) sel.addEventListener("pointerdown", (e) => { if (document.activeElement !== e.currentTarget) e.currentTarget.focus({ preventScroll: true }); });
 
   // ---- Fields and their messages ----
-  // Each message sits under its field, linked by aria-describedby, and typing in the field clears it
+  // Each message follows its field label, is linked by aria-describedby, and typing clears only that message link
+  function describedBy(el) { return (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean); }
+  function linkDescription(el, id, add) {
+    const ids = describedBy(el).filter((value) => value !== id);
+    if (add) ids.push(id);
+    if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+    else el.removeAttribute("aria-describedby");
+  }
   function fieldError(el, text) {
     const id = `rb-err-${el.name}`;
     document.getElementById(id)?.remove();
-    if (!text) { el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); return; }
+    linkDescription(el, id, false);
+    if (!text) { el.removeAttribute("aria-invalid"); return; }
     const note = document.createElement("span");
     note.id = id; note.className = "rb-err"; note.textContent = text;
-    (el.closest("label") || el.closest(".rb-shots") || el).append(note);
+    const label = el.closest("label");
+    const group = label || el.closest(".rb-shots");
+    if (group) group.after(note);
+    else el.after(note);
     el.setAttribute("aria-invalid", "true");
-    el.setAttribute("aria-describedby", id);
+    linkDescription(el, id, true);
   }
   form.addEventListener("input", (e) => { if (e.target.getAttribute?.("aria-invalid") === "true") fieldError(e.target, ""); });
   form.addEventListener("change", (e) => { if (e.target.getAttribute?.("aria-invalid") === "true") fieldError(e.target, ""); });
@@ -116,23 +102,33 @@ if (form) {
     submit.disabled = true;
     status.className = "rb-status";
     status.textContent = "Sending…";
+    // Nothing typed after Send is wiped unsent: the fields are held until this one is done
+    const hold = (on) => { for (const el of form.querySelectorAll("input, textarea, select, button")) if (el.type !== "submit") el.disabled = on; };
     const f = form.elements;
     let answer;
     try {
-      const gateAnswer = await gate.take();
-      const r = await post("/1NEON/api/feedback", {
+      // Read once, then held: a puzzle may open before anything leaves
+      const data = {
+        kind: f.kind.value,
+        where: f.where.value,
+        what: f.what.value,
+        ...(f.email.value.trim() ? { email: f.email.value.trim() } : {}),
+        page: referrer, theme, browser, viewport: viewport(),
+        website: f.website.value,
+      };
+      hold(true);
+      const r = await gate.send((extra) => post("/1NEON/api/feedback", {
         headers: { "content-type": "application/json", "x-1neon": "1" },
-        body: JSON.stringify({
-          kind: f.kind.value,
-          where: f.where.value,
-          what: f.what.value,
-          ...(f.email.value.trim() ? { email: f.email.value.trim() } : {}),
-          page: referrer, theme, browser, viewport: viewport(),
-          website: f.website.value,
-          ...(gateAnswer ? { gate: gateAnswer } : {}),
-        }),
-      }, WAIT);
+        body: JSON.stringify({ ...data, ...extra }),
+      }, WAIT));
+      // Closing the puzzle sends nothing, and the words stay
+      if (!r) {
+        hold(false);
+        status.textContent = "";
+        return;
+      }
       if (!r.ok) {
+        hold(false);
         const j = await r.json().catch(() => ({}));
         // The server's checks answer field by field; each message goes under its field
         const fields = j.error === "check_fields" && j.current?.fields;
@@ -153,7 +149,8 @@ if (form) {
       answer = await r.json();
     } catch (err) {
       // The draft is kept. An aborted wait is an unknown outcome, so it says to check before sending again
-      status.textContent = err.name === "AbortError" ? UNSURE : NO_NET;
+      status.textContent = navigator.onLine === false ? NO_NET : UNSURE;
+      hold(false);
       status.className = "rb-status err";
       return;
     } finally {
@@ -163,6 +160,7 @@ if (form) {
 
     // It is in: the reference to quote
     document.getElementById("rb-ref").textContent = answer.ref;
+    hold(false);
     form.reset();
     if (where) form.elements.where.value = where;
     status.textContent = "";

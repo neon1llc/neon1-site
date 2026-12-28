@@ -7,6 +7,7 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const token = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const running = new WeakMap();
 
+// Animates one fold's height open or shut, cancelling any motion still running on it
 function ease(d, opening) {
   running.get(d)?.cancel();
   const own = parseFloat(getComputedStyle(d).getPropertyValue("--t-open"));
@@ -20,6 +21,7 @@ function ease(d, opening) {
   d.style.overflow = "hidden";
   const run = d.animate({ height: [`${h0}px`, `${h1}px`] }, { duration: time, easing: curve });
   running.set(d, run);
+  // Settles the fold if this run is still the latest: shut when closing, clipping removed
   const done = () => {
     if (running.get(d) !== run) return;
     running.delete(d);
@@ -38,3 +40,15 @@ document.addEventListener("click", (e) => {
   e.preventDefault();
   ease(d, !d.open || d.classList.contains("closing"));
 });
+
+// A link to something inside a closed fold (a day on What's new, from a release note or the address bar) opens the folds
+// around it and brings it into view. Browsers that already do this find the folds open
+function reveal() {
+  let target = null;
+  try { target = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null; } catch { return; }
+  let opened = false;
+  for (let d = target?.closest("details:not([open])"); d; d = d.parentElement?.closest("details:not([open])")) { d.open = true; opened = true; }
+  if (opened) target.scrollIntoView();
+}
+addEventListener("hashchange", reveal);
+reveal();

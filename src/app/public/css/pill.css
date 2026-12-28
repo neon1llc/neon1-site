@@ -1,0 +1,62 @@
+/* css/pill.css - The landing's pill: red on every look but Matrix, blue on Matrix; one at a time, at the right end of the first screen, under the bar.
+   Realistic capsule in layered gradients (translucent gelatin, a specular band, a rim lit from the light's side, a cast shadow that lengthens
+   when it lifts). The light is the page's own: the wordmark's neon in Matrix (low and to the left of the pill), plain daylight above
+   left in Sentinel. Sizes follow the shared control scale (--ctl-h, so --view-k and --ctl-user), so it scales with the bar. */
+.pill-slot { --pw: round(calc(26px * .869 * var(--view-k, 1) * var(--ctl-user, 1)), 2px); --ph: calc(var(--pw) * .44); --pill-gap: var(--sp-4);
+  --sx: 2px; --sy: 3px; --hx: 2px; --hy: 3px; --glint: rgb(255 255 255 / .55); --halo: transparent;
+  --spec: rgb(255 255 255 / .78); --spec-low: rgb(255 255 255 / .06); --wash: rgb(255 255 255 / .1); --rim: rgb(255 255 255 / .1); --edge: rgb(255 255 255 / .42); /* the light above: a crisp band on top, a soft wash falling off down the body, a thin faint rim of bounced light underneath */
+  --fade: calc(var(--t-slow) * 3);
+  --lift-y: 2px; --lift-r: 7deg; --lift-s: 1.06; /* the lifted pill: up, turned, larger (js/pill.js reads the turn to set the lifted pill's glint) */
+  position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + var(--chrome-h, 64px) + var(--pill-gap)); left: 0; right: 0;
+  display: flex; justify-content: flex-end; pointer-events: none; }
+.pill-slot[data-side="left"] { justify-content: flex-start; }
+/* The pill belongs to the first screen: it fades as soon as the page scrolls, so it never slides under the bar */
+.pill-slot { transition: opacity var(--t-base) var(--ease), visibility var(--t-base); }
+:root:not(.at-top) .pill-slot { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .pill-slot { transition: none; } }
+.pill-slot[hidden] { display: none; }
+/* Matrix in dark mode: the glowing wordmark is the light. JS sets --sx/--sy (away from it), --hx/--hy (the same, turned back for the tilt) and --gk (how strong it reaches) */
+:root[data-effects="matrix"] .pill-slot { --glint: light-dark(rgb(255 255 255 / .55), rgb(108 255 168 / calc(.5 + .45 * var(--gk, 1)))); --halo: light-dark(transparent, rgb(108 255 168 / calc(.2 + .35 * var(--gk, 1))));
+  --spec: light-dark(rgb(255 255 255 / .78), rgb(176 255 212 / .9)); --spec-low: light-dark(rgb(255 255 255 / .06), rgb(108 255 168 / .08)); --wash: light-dark(rgb(255 255 255 / .1), rgb(108 255 168 / calc(.14 + .26 * var(--gk, 1)))); --rim: light-dark(rgb(255 255 255 / .1), rgb(108 255 168 / .16)); --edge: light-dark(rgb(255 255 255 / .42), rgb(176 255 212 / .5)); }
+.pill-btn { position: relative; display: block; width: var(--pw); height: var(--ph); padding: 0; border: 0; border-radius: var(--r-pill); background: none; cursor: pointer;
+  pointer-events: auto; color: inherit; font: inherit; opacity: 0; transition: opacity var(--fade) var(--ease); filter: drop-shadow(calc(var(--sx) * -.7) calc(var(--sy) * -.7) 3px var(--halo)); }
+.pill-slot[data-side="right"] .pill-btn { margin-right: var(--pill-r, var(--sp-4)); }
+.pill-slot[data-side="left"] .pill-btn { margin-left: var(--pill-l, var(--sp-4)); }
+.pill-btn.ready { opacity: .62; }
+.pill-btn.ready:is(.moved:hover, :focus-visible, .armed):not(.settle) { opacity: .92; }
+.pill-btn::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(calc(100% + 20px), 44px); height: max(calc(100% + 34px), 44px); translate: -50% -50%; } /* 44px to hit at every size */
+.pill-btn:focus-visible:not(.settle) { outline: 2px solid var(--focus, currentColor); outline-offset: 5px; }
+.pill-cast { position: absolute; inset: 15% 4% -30%; border-radius: 50%; background: rgb(0 0 0 / .5); filter: blur(2px); translate: calc(var(--sx) * .6) calc(var(--sy) * .6 + 1px); opacity: .55;
+  transition: translate var(--t-slow) var(--ease), filter var(--t-slow) var(--ease), opacity var(--t-slow) var(--ease), scale var(--t-slow) var(--ease); }
+.pill-body { position: absolute; inset: 0; border-radius: var(--r-pill); transition: transform var(--t-slow) var(--ease);
+  background:
+    linear-gradient(180deg, var(--wash) 0, transparent 55%),
+    radial-gradient(90% 120% at 28% 12%, var(--p-hi) 0, transparent 62%),
+    linear-gradient(180deg, var(--p-top) 0%, var(--p-mid) 46%, var(--p-low) 100%);
+  box-shadow: inset 0 -1px 2px rgb(0 0 0 / .38), inset 0 1px 1px var(--edge), inset 0 0 0 1px rgb(0 0 0 / .24), inset 0 -1px 0 var(--rim); }
+.pill-body::before { content: ""; position: absolute; left: 11%; right: 24%; top: 11%; height: 30%; border-radius: var(--r-pill);
+  background: linear-gradient(180deg, var(--spec), var(--spec-low)); }
+.pill-body::after { content: ""; position: absolute; inset: 0; border-radius: inherit; transition: box-shadow var(--t-slow) var(--ease);
+  box-shadow: inset var(--sx) var(--sy) 1.5px -.5px var(--glint); mix-blend-mode: screen; opacity: .9; }
+/* Lifted: the right side comes up a little, the cast shadow lengthens away from the light, and the glint turns with the body so it keeps its side of the light */
+.pill-btn:is(.moved:hover, :focus-visible, .armed):not(.settle) .pill-body { transform: translateY(calc(-1 * var(--lift-y))) rotate(calc(-1 * var(--lift-r))) scale(var(--lift-s)); }
+.pill-btn:is(.moved:hover, :focus-visible, .armed):not(.settle) .pill-body::after { box-shadow: inset var(--hx) var(--hy) 1.5px -.5px var(--glint); }
+.pill-btn:is(.moved:hover, :focus-visible, .armed):not(.settle) .pill-cast { translate: calc(var(--sx) * 2.2) calc(var(--sy) * 2.2 + 4px); filter: blur(4px); opacity: .32; scale: .96 1; }
+.pill-red { --p-top: #c45e55; --p-mid: #9d3b36; --p-low: #6c2623; --p-hi: rgb(255 196 176 / .5); }
+.pill-blue { --p-top: #5d8bc9; --p-mid: #3a63a1; --p-low: #233f6c; --p-hi: rgb(196 220 255 / .5); }
+/* The switch: the page as it was and the page as it will be cross-fade (a view transition, joined by plus-lighter so every pixel is exactly the
+   weighted mix of the two) while concentric waves run out from the middle of the screen, their wavelength growing as they travel (Safari's engine bends the blend with a filter, js/pill-waves.js; the others ride the landing's blocks on the waves, js/pill-ripple.js). Where a browser has no view transitions the look changes at once */
+:root.pill-vt:root .n1-bar { view-transition-name: none !important; }
+:root.pill-vt:root::view-transition-group(*) { animation-duration: var(--pill-d) !important; }
+:root.pill-vt:root::view-transition-old(*), :root.pill-vt:root::view-transition-new(*) { mix-blend-mode: plus-lighter; animation-duration: var(--pill-d) !important;
+  animation-timing-function: cubic-bezier(.45, 0, .55, 1) !important; animation-fill-mode: both; }
+:root.pill-vt:root::view-transition-old(root), :root.pill-vt:root::view-transition-new(root) { filter: var(--pill-f, none); }
+:root.pill-vt:root::view-transition-old(*) { animation-name: pill-out; }
+:root.pill-vt:root::view-transition-new(*) { animation-name: pill-in; }
+@keyframes pill-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pill-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pill-btn, .pill-cast, .pill-body { transition: none; } }
+:root[data-motion="off"] :is(.pill-btn, .pill-cast, .pill-body) { transition: none; }
+/* In Matrix the landing is the neon sign: the bar's edge picks up a little of its green (Neo's launcher glows with it, css/frame.css) */
+:root[data-effects="matrix"].at-top .n1-bar::after { content: ""; position: absolute; left: 50%; right: 0; bottom: -1px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(108 255 168 / .4)); box-shadow: 0 0 10px rgb(108 255 168 / .25); }

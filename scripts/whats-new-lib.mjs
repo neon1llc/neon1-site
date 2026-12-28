@@ -13,6 +13,8 @@ export const SINCE = "2026-11-05"
 
 // More documents than this on one day fold into a single line, so a corpus-wide edit doesn't bury the releases
 const FOLD_AT = 6
+const OPEN_DAYS = 7
+const MONTH_FOLD_AT = 3
 
 export const WHATS_NEW_URL = `${BASE}company/whats-new/`
 
@@ -46,11 +48,14 @@ export function releaseItems(all, notes = {}) {
   })
 }
 
-// Corpus documents updated since SINCE. A document first written in the window is new, any other is updated
+// Corpus documents updated since SINCE. A document is new for its first week (NEW_DAYS from the day it was written), and
+// updated after that, so a page written weeks ago doesn't read as new each time it's edited
+const NEW_DAYS = 7
+const days = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000
 export function docItems(docs) {
   return docs
     .filter((d) => d.data.updated && d.data.updated >= SINCE)
-    .map((d) => ({ kind: "doc", date: d.data.updated, title: d.title, url: d.url, source: d.source, fresh: (d.data.created || "") >= SINCE }))
+    .map((d) => ({ kind: "doc", date: d.data.updated, title: d.title, url: d.url, source: d.source, fresh: (d.data.created || "") >= SINCE && days(d.data.created, d.data.updated) <= NEW_DAYS }))
 }
 
 // Entries of the hand-kept file: { date, source, title, url }. Anything malformed fails the build rather than showing half a row
@@ -97,13 +102,15 @@ function dayHtml({ date, list }) {
   const docHtml = folded
     ? `\n<details class="n1-fold kc-fold kc-new-docs"><summary>${docs.length} documents updated</summary><ul class="kc-new-list">${docs.map(itemHtml).join("")}</ul></details>`
     : ""
+  const shown = [...rest, ...(folded ? [] : docs)]
   return `<section class="kc-new-day" aria-labelledby="d-${date}">
 <h3 id="d-${date}">${longDate(date)}</h3>
-<ul class="kc-new-list">${[...rest, ...(folded ? [] : docs)].map(itemHtml).join("")}</ul>${docHtml}
+${shown.length ? `<ul class="kc-new-list">${shown.map(itemHtml).join("")}</ul>` : ""}${docHtml}
 </section>`
 }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+// "Month YYYY" for an ISO date
 export const monthLabel = (iso) => `${MONTHS[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`
 
 // The body docMain wraps: one heading per month, days under it. sections feeds docMain's contents list
@@ -115,8 +122,19 @@ export function feedBody(items) {
     if (!months.length || months.at(-1).key !== key) months.push({ key, label: monthLabel(d.date), days: [] })
     months.at(-1).days.push(d)
   }
-  const html = months.map((m) => `<h2 id="m-${m.key}">${m.label}</h2>\n${m.days.map(dayHtml).join("\n")}`).join("\n\n")
+  // The newest OPEN_DAYS days stay open. In a month with more days than that leaves room for, the rest fold under one
+  // line, so a busy month doesn't push every older month a long scroll down. A few leftover days aren't worth a fold
+  let room = OPEN_DAYS
+  const html = months.map((m) => {
+    const open = m.days.slice(0, room), rest = m.days.slice(room)
+    room -= open.length
+    const body = rest.length > MONTH_FOLD_AT
+      ? `${open.map(dayHtml).join("\n")}\n<details class="n1-fold kc-fold kc-new-month"><summary>${rest.length} ${open.length ? "earlier days" : "days"}</summary>\n${rest.map(dayHtml).join("\n")}\n</details>`
+      : m.days.map(dayHtml).join("\n")
+    return `<h2 id="m-${m.key}">${m.label}</h2>\n${body}`
+  }).join("\n\n")
   return { html: bindExtArrows(classifyLinks(html)), sections: months.map((m) => ({ heading: m.label, key: `m-${m.key}` })), latest: days[0]?.date, first: days.at(-1)?.date }
 }
 
+// The What's new page's structured data
 export const whatsNewLd = (updated) => ({ "@type": "CollectionPage", "@id": `${SITE}${WHATS_NEW_URL}#page`, url: `${SITE}${WHATS_NEW_URL}`, name: "What's new at neon1", inLanguage: "en-US", ...(updated ? { dateModified: updated } : {}) })

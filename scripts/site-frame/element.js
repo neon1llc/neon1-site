@@ -1,0 +1,125 @@
+// The site's bar, menu, footer, and landing background around a page of another neon1 product:
+//   <n1-frame product="bright" landing> …the page… </n1-frame>
+// product   names the product: its own look record, and where its bug reports say they came from
+// landing   draws what is behind the landing's first screen in the look in use: the dot water, or Matrix's rain without the rabbit
+// base      goes before every link of the site, for a product on another host ("https://neon1.tech")
+// The bar is ::part(bar), for a page that brings its own. Inside the page, [data-landing-center] is what the dots turn greener toward, and [data-landing-quiet] is text they stay faint under.
+// Prior art: GOV.UK Frontend and GitHub's Primer ship one header and footer to every service; the shadow root keeps the site's rules
+// and a product's rules from reaching each other.
+
+// What the stylesheets read on the root. A shadow root can't see the page's root, so each part's own box carries the same marks
+const MARKS = ["data-pair", "data-pair-mode", "data-effects", "data-rule", "data-motion", "data-keys", "data-ctl-scale", "data-content-scale"];
+const SIZES = ["--ctl-user", "--content-user"];
+const root = document.documentElement;
+const sheet = (text) => { const s = new CSSStyleSheet(); s.replaceSync(text); return s; };
+// The site's own rem (scripts/site-frame.mjs): a real length, so it is worked out once at the top of each part and the same all the way down
+try { CSS.registerProperty({ name: "--site-rem", syntax: "<length>", inherits: true, initialValue: "16px" }); } catch { /* defined already, or an old browser */ }
+const STYLES = sheet(SHEET);
+// Matrix's landing is dark in either mode, so the page behind the frame is too
+const PAGE = sheet("html[data-rain-screen], html[data-rain-screen] body { background: #0D0208; }");
+
+class N1Frame extends HTMLElement {
+  connectedCallback() {
+    if (!this.shadowRoot) this.#build();
+    if (!document.adoptedStyleSheets.includes(PAGE)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, PAGE];
+    // A page that sets no look of its own takes the saved one, or Sentinel light
+    if (!root.dataset.pair) { this.prefs.apply(); watch(this.prefs); }
+    this.#watch = new MutationObserver(() => this.#mirror());
+    this.#watch.observe(root, { attributes: true, attributeFilter: [...MARKS, "style"] });
+    this.#mirror();
+    addEventListener("scroll", this.#rest, { passive: true });
+    this.#rest();
+  }
+  disconnectedCallback() {
+    removeEventListener("scroll", this.#rest);
+    this.#watch?.disconnect();
+    if (root.hasAttribute("data-rain-screen")) this.#mode(this.#picked());
+    root.removeAttribute("data-rain-screen");
+    this.#rain?.then((r) => r && r.stop());
+    this.#rain = null;
+  }
+
+  // At its top the bar over the rain is glass; once the page moves under it, the site's rule makes it solid
+  #rest = () => this.shadowRoot.querySelectorAll(".r").forEach((part) => part.classList.toggle("at-top", scrollY <= 8));
+  #watch = null;
+  #rain = null;
+  #sea = null;
+
+  #build() {
+    const product = this.getAttribute("product") || "site", base = this.getAttribute("base") || "";
+    this.prefs = createPrefs({ product });
+    const s = this.attachShadow({ mode: "open" });
+    s.adoptedStyleSheets = [STYLES];
+    s.innerHTML = `<div class="r" part="bar"><div class="b">${CHROME}</div></div>
+      <div class="r ground" aria-hidden="true"><div class="b"><canvas id="rain"></canvas><canvas id="lens"></canvas><div class="veil"></div><div class="water"></div></div></div>
+      <div class="page"><div class="r" part="bar"><div class="under-bar"></div></div><div class="view"><slot></slot></div><div class="r"><div class="b"><div class="awake">${FOOTER}</div></div></div></div>`;
+    s.querySelectorAll("n1-settings").forEach((el) => el.remove());
+    s.querySelectorAll('a[href^="/"]').forEach((a) => a.setAttribute("href", base + a.getAttribute("href").replace("?from=site", `?from=${product}`)));
+    s.getElementById("yr").textContent = new Date().getFullYear();
+    wireMenu(s, () => [s.querySelector(".page")]);
+    s.querySelector(".theme-sw").addEventListener("click", () => this.prefs.set({ mode: this.prefs.resolved().dark ? "light" : "dark" }));
+    s.querySelector(".skip").addEventListener("click", (e) => {
+      const main = this.querySelector("main, [role=main], h1");
+      if (!main) return;
+      e.preventDefault();
+      if (!main.hasAttribute("tabindex")) main.tabIndex = -1;
+      main.focus();
+    });
+    // The settings dialog is the product's own; a page without one gets the site's
+    s.querySelector("[data-n1-settings-open]").addEventListener("click", async (e) => {
+      const button = e.currentTarget;
+      let dialog = document.querySelector("n1-settings");
+      if (!dialog) {
+        await import("./ui/settings.js");
+        dialog = document.createElement("n1-settings");
+        dialog.setAttribute("product", product); dialog.setAttribute("noun", "preferences"); dialog.setAttribute("lowercase", "");
+        document.body.append(dialog);
+      }
+      dialog.open(button);
+    });
+  }
+
+  // Matrix's landing is dark in either mode, so the product's page wears its dark colors there. The bar's logo and switch keep the mode picked
+  #picked = () => (this.prefs.resolved().dark ? "dark" : "light");
+  #mode(shown) {
+    for (const mark of ["data-pair-mode", "data-theme"]) if (root.hasAttribute(mark) && root.getAttribute(mark) !== shown) root.setAttribute(mark, shown);
+  }
+
+  // The root's marks on each part, the switch's state, and the background that goes with them
+  #mirror() {
+    const s = this.shadowRoot, landing = this.hasAttribute("landing"), matrix = root.dataset.effects === "matrix";
+    const rain = landing && matrix, mode = rain ? this.#picked() : root.dataset.pairMode || "light";
+    if (rain) this.#mode("dark");
+    // Its value is the mode picked, for a part of the page that follows it, as the logo does
+    const mark = (el) => { if (!rain) el.removeAttribute("data-rain-screen"); else if (el.getAttribute("data-rain-screen") !== mode) el.setAttribute("data-rain-screen", mode); };
+    mark(root);
+    for (const part of s.querySelectorAll(".r")) {
+      for (const mark of MARKS) if (root.hasAttribute(mark)) part.setAttribute(mark, root.getAttribute(mark)); else part.removeAttribute(mark);
+      if (rain) part.setAttribute("data-pair-mode", mode);
+      // The site hides its switch until a script has painted the look; here one has
+      if (!root.hasAttribute("data-ctl-scale")) part.setAttribute("data-ctl-scale", "100");
+      for (const size of SIZES) part.style.setProperty(size, root.style.getPropertyValue(size) || "1");
+      mark(part);
+    }
+    mark(s.querySelector(".view"));
+    s.querySelector(".n1-bar").classList.toggle("light", !rain);
+    s.querySelector(".theme-sw").setAttribute("aria-checked", String(mode === "dark"));
+    if (landing) this.#ground(matrix);
+  }
+
+  // Each background loads the first time its look shows, and rests while the other one is up
+  #ground(matrix) {
+    const s = this.shadowRoot, bar = s.querySelector(".n1-bar"), menu = s.getElementById("menu");
+    if (matrix) {
+      this.#rain ||= import("./rain.js").then(({ rain }) => this.isConnected && rain({
+        canvas: s.getElementById("rain"), lens: s.getElementById("lens"), panes: () => [bar],
+        idle: () => root.dataset.effects !== "matrix" || !menu.hidden,
+      })).catch(() => null);
+    } else {
+      this.#sea ||= import("./sea.js").then(({ sea }) => sea({
+        hero: s.querySelector(".water"), center: () => this.querySelector("[data-landing-center]"), quiet: () => this.querySelectorAll("[data-landing-quiet]"),
+      })).catch(() => null);
+    }
+  }
+}
+if (!customElements.get("n1-frame")) customElements.define("n1-frame", N1Frame);

@@ -4,10 +4,11 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { join } from "node:path"
-import { esc, CORPUS_BLOB } from "./knowledge-lib.mjs"
+import { esc, htmlText, CORPUS_BLOB } from "./knowledge-lib.mjs"
 
 const GH = "https://github.com/neon1llc/"
-const plain = (s) => String(s).replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim()
+// Collapsed text of some HTML, and a string escaped for use in a RegExp
+const plain = (s) => htmlText(s).replace(/\s+/g, " ").trim()
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 // The anchor GitHub gives a Markdown heading
@@ -57,6 +58,7 @@ function corpusFiles(dir, rel = "corpus", out = new Map()) {
 export function linkIndex({ docs = [], corpusDir = "", siteDir = "", tags = new Map() } = {}) {
   const bySource = new Map(docs.map((d) => [d.source, d.url]))
   const files = corpusFiles(corpusDir)
+  // A link target's address: site paths as they are, corpus files by their page or GitHub blob, else null
   const urlFor = (target) => {
     if (target.startsWith("/")) return target
     return bySource.get(target) ?? (files.has(target) ? CORPUS_BLOB + target : null)
@@ -110,6 +112,7 @@ export function linkEntry(html, index) {
   if (!index) return html
   const used = new Set()
   const held = []
+  // Sets a finished link aside behind a placeholder, so later rules can't link inside it
   const hold = (url, label) => { used.add(url); return `\u0001${held.push(`<a href="${esc(url)}">${label}</a>`) - 1}\u0001` }
 
   // A page's address in code opens that page
@@ -119,7 +122,7 @@ export function linkEntry(html, index) {
     return url && !used.has(url) ? (used.add(url), `<a href="${esc(url)}"><code>${path}</code></a>`) : whole
   })
 
-  // Longest names first, so "How I work with AI" wins over a shorter name inside it
+  // Longest names first, so "How neon1 uses AI" wins over a shorter name inside it
   const names = [...index.names.keys()].sort((a, b) => b.length - a.length)
   const forms = (name) => [esc(name), name]
 

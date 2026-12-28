@@ -32,6 +32,7 @@ function ramp(p, pts) {
 
 /** Builds the sound graph on ctx; start("scene") readies the beds, which update(p, tv) then brings in */
 export function createSound(ctx) {
+  // Audio clock time, and a compressor every voice goes through
   const now = () => ctx.currentTime;
   const out = ctx.createDynamicsCompressor();
   out.threshold.value = -18; out.ratio.value = 4;
@@ -256,6 +257,7 @@ export function createSound(ctx) {
   function idler(from) {
     const { g, shelf } = weighted(), [a, b] = V8.idle, live = new Set();
     let next = from, drift = 0, timer = 0;
+    // Schedules one idle slice at time t with its own length, speed, and loudness; returns when the next one starts
     function slice(t) {
       const len = 0.7 + Math.random() * 0.6, x = len * 0.42, lope = Math.random() < 0.12;
       drift = drift * 0.85 + (Math.random() - 0.5) * 0.012;
