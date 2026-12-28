@@ -12,6 +12,7 @@ import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
 import { extname, join, normalize } from "node:path"
 import { fileURLToPath } from "node:url"
+import { edges } from "./login-edges.mjs"
 
 const { chromium } = createRequire(join(process.cwd(), "x.js"))("playwright")
 const [root, ...targets] = process.argv.slice(2)
@@ -23,7 +24,7 @@ const SAMPLE = `<section class="n1-login" data-landing-center>
   <h2 class="n1-name">Client portal</h2>
   <p class="n1-lead">Sign in to your account.</p>
   <form>
-    <div class="n1-field"><label for="email">Email address</label><input id="email" type="email"></div>
+    <div class="n1-field"><label for="email">Email address</label><input id="email" type="email"><span class="n1-aside"><label><input type="checkbox" checked>remember me</label></span></div>
     <button class="n1-go" type="submit">Continue</button>
     <p class="n1-hint">Sign in with a code sent to your email, or with a passkey.</p>
   </form>
@@ -55,7 +56,7 @@ function read() {
   if (boxes.length !== 1) return { faults: [`${boxes.length} login boxes on the page, not 1`] }
   const faults = [], from = box.getBoundingClientRect(), parts = {}
   const order = ["n1-logo", "n1-name", "n1-lead", "alert", "form", "n1-more"]
-  const kind = (el) => order.find((c) => el.classList.contains(c)) ?? (el.getAttribute("role") === "alert" ? "alert" : el.localName === "form" ? "form" : "")
+  const kind = (el) => order.find((c) => el.classList.contains(c)) ?? (el.matches("[role=alert], .n1-note") ? "alert" : el.localName === "form" ? "form" : "")
   let last = 0
   for (const el of box.children) {
     if (el.matches("script, template, [hidden], .sr, .visually-hidden") || (el.childElementCount === 0 && !el.textContent.trim())) continue
@@ -72,6 +73,7 @@ function read() {
   const shown = [...box.querySelectorAll("form > *, .n1-lead, [role=alert], .n1-more > *")].filter((el) => el.checkVisibility() && el.getClientRects().length)
   const clear = from.bottom - Math.max(...shown.map((el) => el.getBoundingClientRect().bottom))
   if (clear < 6) faults.push(`its last line is ${Math.round(clear)}px from the box's edge`)
+  faults.push(...edges(box))
   if (document.documentElement.scrollWidth > innerWidth) faults.push("the page scrolls sideways")
   const add = (name, el, what) => {
     if (!el) return
@@ -106,10 +108,25 @@ async function look(url, size, theme) {
   await context.addCookies([{ name: "n1_look", value: `${theme}.100.f`, url: here }])
   if (url !== sample && Object.keys(headers).length) await context.route(`${here}/**`, (route) => route.continue({ headers: { ...route.request().headers(), ...headers } }))
   const page = await context.newPage()
+  await page.addInitScript(`window.edges = ${edges}`)
   await page.goto(url)
   const found = await page.waitForSelector(".n1-login", { timeout: 15000 }).catch(() => null)
+  // An address in the field brings out remember me
+  const mail = page.locator(".n1-login input[type=email]")
+  if (found && await mail.count()) await mail.first().fill("jordan@company.example")
   if (found) { await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(900) }
   const got = found ? await page.evaluate(read) : { faults: ["no login box on the page"] }
+  // The same box at the smallest and largest Controls and Content, and on the narrowest phone
+  if (found) for (const [ctl, content, width] of [[0.5, 0.5], [1.5, 0.5], [0.5, 1.5], [1.5, 1.5], [1.5, 1.5, 320], [1, 1, 320]]) {
+    if (width && size === "desktop") continue
+    if (width) await page.setViewportSize({ width, height: 844 })
+    const over = await page.evaluate(([ctl, content]) => {
+      const box = document.querySelector(".n1-login")
+      box.style.setProperty("--ctl-user", ctl); box.style.setProperty("--content-user", content)
+      return edges(box)
+    }, [ctl, content])
+    got.faults.push(...over.map((fault) => `Controls ${ctl * 100}, Content ${content * 100}${width ? `, ${width}px wide` : ""}: ${fault}`))
+  }
   await context.close()
   return got
 }

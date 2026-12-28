@@ -1,6 +1,6 @@
 /* The login box, one design for every neon1 login: 1NEON, bright, admin, dev, and the read-only login on maintenance pages. The frame adds this sheet to the
    page it stands around, after the page's own, so a product brings its logo and its words and writes no box styles of its own.
-   In order: .n1-logo (the logo, with its own motion), .n1-name (what this opens), .n1-lead (one line on this step), an alert, the form, .n1-hint, and .n1-more (other
+   In order: .n1-logo (the logo, with its own motion), .n1-name (what this opens), .n1-lead (one line on this step), an alert or a note (.n1-note), the form, .n1-hint, and .n1-more (other
    ways in, under a rule). What only one product has goes below the box. `make login-check` measures every login against this. */
 .n1-login {
   position: relative; z-index: 2; box-sizing: border-box; width: min(calc(26 * var(--site-rem)), 100% - 2rem); margin: auto; text-align: center; color: var(--text);
@@ -13,30 +13,35 @@
 :root[data-effects="matrix"] .n1-login { --login-face: var(--mono); }
 [data-rain-screen] .n1-login { background: rgb(13 2 8 / .82); border-color: rgb(0 255 65 / .2); }
 
-/* A step with more to show than a field, such as a QR code */
-.n1-login.n1-wide { width: min(calc(40 * var(--site-rem)), 100% - 2rem); }
+/* A step with more to show than a field, such as a QR code; a product may set --wide and, for a form in columns, --cols */
+.n1-login.n1-wide { width: min(var(--wide, calc(40 * var(--site-rem))), 100% - 2rem); }
 
 /* The logo stands in one height on every login, so the name under it is always at the same place */
 .n1-login > .n1-logo { display: grid; place-items: center; height: calc(6 * var(--site-rem)); padding: calc(1.25 * var(--site-rem)) 0 0; line-height: 0; color: var(--accent); }
 .n1-login > .n1-logo > svg { display: block; width: auto; max-width: calc(100% - 2 * var(--in)); height: calc(4 * var(--site-rem)); overflow: visible; }
 .n1-login > .n1-name { padding: calc(.75 * var(--site-rem)) var(--in) 0; font-size: calc(1.375 * var(--site-rem) * var(--k)); font-weight: 650; line-height: 1.25; color: var(--text); text-wrap: balance; }
 .n1-login > .n1-lead { padding: calc(.25 * var(--site-rem)) var(--in) 0; font-size: calc(1 * var(--site-rem) * var(--k)); line-height: 1.5; color: var(--muted); text-wrap: balance; overflow-wrap: anywhere; }
-.n1-login > [role="alert"]:not(:empty) { margin: calc(1 * var(--site-rem)) var(--in) 0; padding: calc(.625 * var(--site-rem)) calc(.75 * var(--site-rem)); border-radius: var(--r-md, 8px); text-align: left;
+.n1-login > :is([role="alert"], .n1-note):not(:empty) { margin: calc(1 * var(--site-rem)) var(--in) 0; padding: calc(.625 * var(--site-rem)) calc(.75 * var(--site-rem)); border-radius: var(--r-md, 8px); text-align: left;
   font-size: calc(.9375 * var(--site-rem) * var(--k)); line-height: 1.45; color: var(--text); background: color-mix(in srgb, var(--red) 10%, transparent); }
+.n1-login > .n1-note:not(:empty) { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 
 /* One column: a field's label sits over it at its left edge, and everything a person acts on is as wide as the box */
-.n1-login > form { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(1 * var(--site-rem)); padding: calc(1.25 * var(--site-rem)) var(--in) 0; }
-.n1-login .n1-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(.375 * var(--site-rem)); }
-.n1-login .n1-field > label { justify-self: start; margin: 0; text-align: left; font-size: calc(1 * var(--site-rem) * var(--k)); font-weight: 600; line-height: 1.4; color: var(--text); }
-.n1-login .n1-field > input { width: 100%; min-height: max(44px, calc(2.75 * var(--site-rem) * var(--c))); margin: 0; padding: 0 calc(.75 * var(--site-rem)); border: 1px solid var(--line-strong); border-radius: var(--r-md, 8px);
+.n1-login > form { display: grid; grid-template-columns: var(--cols, minmax(0, 1fr)); gap: calc(1 * var(--site-rem)); padding: calc(1.25 * var(--site-rem)) var(--in) 0; }
+/* The words over a field, and the note under it, stand in by its corner, so they start and end over its straight edge: flush with the outer line they read as
+   spilling past the corner */
+.n1-login .n1-field { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; gap: calc(.375 * var(--site-rem)) 0; min-width: 0; --corner: var(--r-md, 8px); }
+.n1-login .n1-field > * { grid-column: 1 / -1; min-width: 0; }
+.n1-login .n1-field > label { justify-self: start; margin: 0; padding: 0 var(--corner); text-align: left; font-size: calc(1 * var(--site-rem) * var(--k)); font-weight: 600; line-height: 1.4; color: var(--text); }
+.n1-login .n1-field > :is(input, select) { width: 100%; min-height: max(44px, calc(2.75 * var(--site-rem) * var(--c))); margin: 0; padding: 0 calc(.75 * var(--site-rem)); border: 1px solid var(--line-strong); border-radius: var(--r-md, 8px);
   font-size: max(16px, calc(1 * var(--site-rem) * var(--k))); font-weight: 400; text-align: left; color: var(--text); background: var(--bg); }
-[data-rain-screen] .n1-login .n1-field > input { background: rgb(255 255 255 / .04); }
+[data-rain-screen] .n1-login .n1-field > :is(input, select) { background: rgb(255 255 255 / .04); }
 .n1-login .n1-field > input.n1-code { font-size: calc(1.375 * var(--site-rem) * var(--k)); font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; letter-spacing: .25em; }
-.n1-login .n1-field > small { font-size: calc(.875 * var(--site-rem) * var(--k)); line-height: 1.45; text-align: left; color: var(--muted); }
-/* Beside the label, at the field's right edge: remember me. It shares the label's line, so nothing is held open under the field and nothing moves as it appears */
-.n1-login .n1-field > :is(label, .n1-aside) { grid-area: 1 / 1; align-self: end; }
-.n1-login .n1-aside { justify-self: end; display: flex; align-items: center; font-size: calc(.875 * var(--site-rem) * var(--k)); line-height: 1.6; color: var(--muted); }
-.n1-login .n1-aside > label { display: inline-flex; align-items: center; gap: calc(.5 * var(--site-rem)); margin: 0; font-size: inherit; font-weight: 400; color: inherit; cursor: pointer; transition: opacity .2s ease, visibility .2s; }
+.n1-login .n1-field > small { padding: 0 var(--corner); font-size: calc(.875 * var(--site-rem) * var(--k)); line-height: 1.45; text-align: left; color: var(--muted); }
+/* Beside the label, over the field's right end: remember me. It shares the label's line, so nothing is held open under the field and nothing moves as it
+   appears; at large text the label takes a second line and the two never meet */
+.n1-login .n1-field:has(> .n1-aside) > label { grid-area: 1 / 1; align-self: end; }
+.n1-login .n1-field > .n1-aside { grid-area: 1 / 2; align-self: end; justify-self: end; display: flex; align-items: center; padding: 0 var(--corner) 0 calc(.5 * var(--site-rem)); font-size: calc(.875 * var(--site-rem) * var(--k)); line-height: 1.6; color: var(--muted); }
+.n1-login .n1-aside > label { display: inline-flex; align-items: center; gap: calc(.5 * var(--site-rem)); margin: 0; font-size: inherit; font-weight: 400; color: inherit; text-align: left; cursor: pointer; transition: opacity .2s ease, visibility .2s; }
 .n1-login .n1-aside > label[aria-hidden="true"] { visibility: hidden; opacity: 0; }
 .n1-login .n1-aside input { appearance: auto; width: calc(1.125 * var(--site-rem)); height: calc(1.125 * var(--site-rem)); min-height: 0; margin: 0; accent-color: var(--accent); }
 .n1-login :is(.n1-go, .n1-or) { display: flex; align-items: center; justify-content: center; gap: calc(.5 * var(--site-rem)); width: 100%; min-height: max(44px, calc(2.75 * var(--site-rem) * var(--c))); margin: 0; padding: 0 calc(1 * var(--site-rem));
