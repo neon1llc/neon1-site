@@ -239,7 +239,7 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 html.case-lock { overflow: hidden; }
 .case-scrim { position: absolute; inset: 0; background: rgb(var(--page-rgb) / .9); }
 .case-panel { will-change: transform; position: absolute; inset: 16px max(16px, calc(50vw - 440px)); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .12);
-  border-radius: var(--r-md); box-shadow: 0 24px 60px rgb(var(--ink-shadow-rgb) / .16); overflow: auto; overscroll-behavior: contain; transform-origin: 0 0; outline: none; }
+  border-radius: var(--r-md); box-shadow: var(--lift-float); overflow: auto; overscroll-behavior: contain; transform-origin: 0 0; outline: none; }
 .case-close { position: sticky; top: 12px; float: right; margin: 12px 12px 0 0; z-index: 1; }
 /* The close button says what it does: the word, then the arrow turning in toward the panel */
 .case-close { display: inline-flex; gap: var(--sp-2); width: auto; padding: 0 var(--sp-2) 0 var(--sp-3); font: 600 var(--t-label) var(--mono); letter-spacing: .02em; border: 1px solid var(--ctl-line); border-radius: var(--r-md); background: var(--surface); }
@@ -598,7 +598,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .sv-track { display: flex; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .sv-track::-webkit-scrollbar { display: none; }
 .sv-slide { --fit: min(100vw - var(--sp-4) * 2, (100dvh - var(--sp-7) * 3) * 5 / 3); flex: 0 0 100%; display: flex; height: 100%; overflow: hidden; scroll-snap-align: center; scroll-snap-stop: always; cursor: zoom-out; }
-.sv-slide img { flex: none; display: block; margin: auto; width: calc(var(--fit) * var(--z, 1)); height: auto; max-width: none; border-radius: var(--r-md); border: 1px solid var(--line); box-shadow: var(--lift-2); -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+.sv-slide img { flex: none; display: block; margin: auto; width: calc(var(--fit) * var(--z, 1)); height: auto; max-width: none; border-radius: var(--r-md); border: 1px solid var(--line); box-shadow: var(--lift-float); -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
 .sv-slide.is-zoomed { overflow: auto; overscroll-behavior: contain; cursor: grab; }
 .sv-slide.is-zoomed img { border-radius: 0; box-shadow: none; }
 .sv-close { position: absolute; top: calc(env(safe-area-inset-top) + var(--sp-2)); right: calc(env(safe-area-inset-right) + var(--sp-2)); }

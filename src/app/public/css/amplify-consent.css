@@ -8,7 +8,7 @@
   background: var(--consent-bg);
   border: 1px solid light-dark(rgb(var(--brand-rgb) / .3), rgb(108 255 168 / .4));
   border-radius: var(--r-md);
-  box-shadow: var(--lift-deep);
+  box-shadow: var(--lift-float);
   font-size: var(--t-note);
   line-height: 1.5;
 }
