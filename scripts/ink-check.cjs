@@ -41,8 +41,9 @@ async function measureInk(page, icon) {
   const iRows = ir.map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0);
   if (!iRows.length) return { error: "no icon ink" };
   const iTop = iRows[0], iBot = iRows[iRows.length - 1] + 1;
-  const offset = ((iTop + iBot) / 2 - (xTop + xBot) / 2) / (text.height / clip.height);
-  return { offset: +offset.toFixed(2), icon: [iTop, iBot], x: [xTop, xBot], scale: text.height / clip.height };
+  // The screen's own scale: a picture's height is rounded to whole pixels, so dividing by it read half a pixel as .51
+  const scale = await page.evaluate(() => devicePixelRatio), offset = ((iTop + iBot) / 2 - (xTop + xBot) / 2) / scale;
+  return { offset: +offset.toFixed(2), icon: [iTop, iBot], x: [xTop, xBot], scale };
 }
 
 const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };

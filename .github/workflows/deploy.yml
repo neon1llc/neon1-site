@@ -255,38 +255,39 @@ jobs:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/promises.cjs src/app/public
 
+      # Each of these runs even when a check before it failed, so one failure never hides the next
       - name: make ink (footer icons on the x-height midline)
-        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/ink-check.cjs') != ''
+        if: ${{ !cancelled() && (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/ink-check.cjs') != '' }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/ink-check.cjs
       - name: scale check (side margins, title order, and what each size setting moves)
-        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/scale-check.mjs') != ''
+        if: ${{ !cancelled() && (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/scale-check.mjs') != '' }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/scale-check.mjs src/app/public
       - name: settings check (scales x themes on each page type)
-        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/settings-check.cjs') != ''
+        if: ${{ !cancelled() && (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/settings-check.cjs') != '' }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/settings-check.cjs
       - name: first-load check (the pill fades in from 0 once styled; no theme flash or shift)
-        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/first-load.cjs') != ''
+        if: ${{ !cancelled() && (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/first-load.cjs') != '' }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/first-load.cjs
       - name: whole-load check (nothing appears, leaves, or moves after first paint)
-        if: matrix.shard == '1' || strategy.job-total == 1
+        if: ${{ !cancelled() && (matrix.shard == '1' || strategy.job-total == 1) }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/whole-load.cjs src/app/public
       - name: nav check (menu button and mode switch match and hold still)
-        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/nav-check.cjs') != ''
+        if: ${{ !cancelled() && (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/nav-check.cjs') != '' }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/nav-check.cjs
       - name: print check (white paper from every look)
-        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/print-check.cjs') != ''
+        if: ${{ !cancelled() && (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/print-check.cjs') != '' }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/print-check.cjs src/app/public
