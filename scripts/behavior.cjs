@@ -2677,7 +2677,7 @@ check("browser", "pill: the wordmark crosses in a straight line and lands on the
         expect(ring.every((q, i) => !i || (size(q) - size(ring[i - 1])) * grows >= -.01), `a letter shrank and grew on the way to ${to}`, ring.map(size));
       }
       const groups = await page.evaluate(() => window.__groups);
-      expect(groups.every((n) => n.includes("(root)")), `a block moves on its own on the way to ${to}`, groups);
+      expect(groups.every((n) => /\((root|pill-bar-\d+)\)/.test(n)), `a block moves on its own on the way to ${to}`, groups);
       const left = await page.evaluate(() => ({ parts: document.querySelectorAll('.pill-mark, .pill-glass, filter[id^="pillWave"]').length, moving: document.documentElement.className, word: document.querySelector(".hero .brand").textContent, shown: getComputedStyle(document.querySelector(".hero .brand")).visibility }));
       expect(!left.parts && !/pill-/.test(left.moving) && left.word === "neon1" && left.shown === "visible", `the switch to ${to} left something behind`, left);
     }

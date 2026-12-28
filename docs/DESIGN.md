@@ -81,9 +81,9 @@ The rain screen is dark in either mode. Everything on it (bar, mode switch, menu
 
 ### The pill's switch
 
-Everything in the switch is one average of the two looks on one clock (2.8 seconds, `js/pill.js`). The page cross-fades, each pixel the weighted mix of old and new. Ripples bend it from the middle of the screen (`js/pill-waves.js`): Safari applies the filter to a view transition's snapshots, and Chrome and Edge, which ignore it there, apply it through a clear pane over them (`backdrop-filter`). Firefox gets the fade alone. The wordmark crosses above the ripples in a straight line (`js/pill-mark.js`), its outline drawn between Figtree's and JetBrains Mono's from paired points (`scripts/pill-glyphs.py`; rerun it when a font file or the wordmark's weights change). No other block gets a move of its own.
+Everything in the switch is one average of the two looks on one clock (2.8 seconds, `js/pill.js`). The page cross-fades, each pixel the weighted mix of old and new. Ripples bend it from the middle of the screen (`js/pill-waves.js`): Safari applies the filter to a view transition's snapshots, and Chrome and Edge, which ignore it there, apply it through a clear pane over them (`backdrop-filter`). Firefox gets the fade alone. The wordmark crosses above the ripples in a straight line (`js/pill-mark.js`), its outline drawn between Figtree's and JetBrains Mono's from paired points (`scripts/pill-glyphs.py`; rerun it when a font file or the wordmark's weights change). In Chrome and Edge the bar's logo and links also move the few pixels between their two places. No other block gets a move of its own.
 
-No page can require a graphics chip. The ripples watch their own first frames and settle early when these come late; the fade and the wordmark go on.
+The clock starts once the new look's first frames are drawn (0.7 seconds at most), so the heavy start is not seen. No page can require a graphics chip: where those frames come late, the switch goes on without the ripples.
 
 ## Settings and themes
 
