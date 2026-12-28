@@ -15,7 +15,7 @@ All 60 Knowledge Center PDFs, and the on-page sheets of the 16 forms and templat
 | Permission-aware document assistant | Case study | Case |  | 2 | 2 |
 | Security awareness sessions | Case study | Case |  | 1 | 1 |
 | Two-site server migration | Case study | Case |  | 1 | 1 |
-| Where else to get help | Comparison | Read |  | 2 | 2 |
+| Ways to get technology work done | Comparison | Read |  | 2 | 2 |
 | Capability statement | Engagement | Read |  | 3 | 3 |
 | How a project runs | Engagement | Read |  | 1 | 1 |
 | How I price my work | Engagement | Read |  | 2 | 2 |

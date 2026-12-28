@@ -12,52 +12,53 @@ neon1 is the independent engineering and technology consulting practice of neon1
 
 ## The practice
 
-- [About neon1](https://neon1.tech/knowledge/company/about/): neon1 is Pradeep's independent engineering and technology consulting practice: the experience behind it, the work so far, and how to start.
-- [How neon1 is built](https://neon1.tech/knowledge/company/architecture/): Diagrams of the website, Knowledge Center, 1NEON, Neo, and the infrastructure: how each runs, what data it keeps, and how a change reaches it.
-- [Saga](https://neon1.tech/knowledge/company/history/): What neon1 has done since the first free projects in 2024, with links to the public records: filings, client work, products, releases, and decisions.
-- [State registration](https://neon1.tech/knowledge/company/registration/): neon1 LLC's public record with the New York Department of State: ID, status, filings, registered agent, assumed name, and how to check it yourself.
+- [About neon1](https://neon1.tech/knowledge/company/about/): Who is behind neon1, the work so far, and how to start.
+- [How neon1 is built](https://neon1.tech/knowledge/company/architecture/): Where neon1's site, portal, and assistant run, and how changes reach them.
+- [Saga](https://neon1.tech/knowledge/company/history/): What neon1 has done since 2024, with a record for each step.
+- [How neon1 monitors and records activity](https://neon1.tech/knowledge/company/monitoring/): What neon1 monitors and records on its website, what it never records, and how to turn it off.
+- [State registration](https://neon1.tech/knowledge/company/registration/): neon1 LLC's public record with the New York Department of State, and how to check it.
 
 ## Engagement
 
-- [Capability statement](https://neon1.tech/knowledge/engagement/capabilities/): neon1 on one page for a buyer, partner, or procurement office: what it does, how it differs, work it has delivered, and the company's details.
+- [Capability statement](https://neon1.tech/knowledge/engagement/capabilities/): neon1 on one page for a buyer, partner, or procurement office.
 - [Contact](https://neon1.tech/knowledge/engagement/contact/): How to reach neon1, when, and what the first call covers.
-- [Services](https://neon1.tech/knowledge/engagement/services/): Seven services, from custom software and automation to networks, security, and tech support, each from a focused assessment to a complete implementation.
-- [How neon1 prices its work](https://neon1.tech/knowledge/engagement/pricing/): How a neon1 project is priced: a first call, a written estimate for each piece of work, changes agreed first, approval before work starts, and payment.
+- [Services](https://neon1.tech/knowledge/engagement/services/): What neon1 does, and how to start.
+- [How neon1 prices its work](https://neon1.tech/knowledge/engagement/pricing/): How a price is set, what it includes, when it can change, and how you pay.
 - [How a project runs](https://neon1.tech/knowledge/engagement/process/): How a neon1 project runs, in four phases: Needs, Execute, Observe, and Normalize.
-- [Service agreement](https://neon1.tech/knowledge/engagement/service-agreement/): neon1's service agreement, signed once in 1NEON: how work is agreed, paid for, reviewed, and accepted, who owns it, and how the agreement ends.
-- [Ways to engage](https://neon1.tech/knowledge/engagement/ways-to-engage/): Six ways to work with neon1, from a quick fix to ongoing care, with when each fits and where to start from wherever you are.
+- [Service agreement](https://neon1.tech/knowledge/engagement/service-agreement/): How work is agreed, paid for, accepted, and ended.
+- [Ways to engage](https://neon1.tech/knowledge/engagement/ways-to-engage/): Six ways to work with neon1, and when each one fits.
 
 ## How neon1 works
 
-- [AI quality and oversight](https://neon1.tech/knowledge/standards/ai-quality/): When neon1 uses AI, how it's tested before anyone relies on it, and where a person stays in charge.
+- [AI quality and oversight](https://neon1.tech/knowledge/standards/ai-quality/): How neon1 decides to use AI, tests it, and keeps a person in charge.
 
 ## Guides
 
-- [Using AI tools at work](https://neon1.tech/knowledge/guides/ai-at-work/): A one-page rule set for a small team using ChatGPT, Claude, Copilot, Gemini, and similar tools: what can go in, what must be checked, and which accounts to use.
-- [Backups you can trust](https://neon1.tech/knowledge/guides/backups-you-can-trust/): How a small office or household checks that its backups would restore what it needs.
-- [Before you buy a new tool](https://neon1.tech/knowledge/guides/before-you-buy/): Ten questions to ask before adding software to your business, so it fits, lasts, and lets you leave.
+- [Using AI tools at work](https://neon1.tech/knowledge/guides/ai-at-work/): Safe habits for a small team using ChatGPT, Claude, Copilot, or Gemini.
+- [Backups you can trust](https://neon1.tech/knowledge/guides/backups-you-can-trust/): How a small office or household checks its backups would restore what it needs.
+- [Before you buy a new tool](https://neon1.tech/knowledge/guides/before-you-buy/): Ten questions to ask before adding software to your business.
 - [Keep cloud bills from surprising you](https://neon1.tech/knowledge/guides/cloud-bills/): Budgets, alerts, and a monthly check that catch runaway cloud and AI spend before the invoice does, on AWS, Azure, or Google Cloud.
-- [Do you need a business associate agreement?](https://neon1.tech/knowledge/guides/do-you-need-a-baa/): A plain guide for health practices on when a vendor needs a BAA, and what to check before signing one.
+- [Do you need a business associate agreement?](https://neon1.tech/knowledge/guides/do-you-need-a-baa/): For health practices: when a vendor needs a BAA, and what to check before you sign one.
 - [Stop others sending email as you](https://neon1.tech/knowledge/guides/email-authentication/): What SPF, DKIM, and DMARC do, why Gmail and Outlook now expect them, and how to turn them on without losing your own mail.
 - [The first hour after something goes wrong](https://neon1.tech/knowledge/guides/first-hour/): What to do, and not do, in the first hour after a hacked account, ransomware, a lost laptop, or money sent to a scammer.
-- [How 1NEON accounts work](https://neon1.tech/knowledge/guides/free-accounts/): Start before we talk: make a 1NEON account, outline up to three projects, then ask for an assessment. The 30-minute call is the other way in.
+- [How 1NEON accounts work](https://neon1.tech/knowledge/guides/free-accounts/): Start a project in 1NEON, neon1's client portal, before any call.
 - [When someone joins or leaves](https://neon1.tech/knowledge/guides/joiners-and-leavers/): Two short checklists that give new people what they need on day one and close every door the day someone leaves.
 - [Own your domain, accounts, and records](https://neon1.tech/knowledge/guides/own-your-accounts/): Make sure the business, not a former employee or vendor, controls its domain, admin accounts, and the list of what it runs.
 - [A password manager for your family](https://neon1.tech/knowledge/guides/password-manager-for-family/): How to move a household onto a password manager, step by step, without locking anyone out.
 - [Stop fake invoices and payment changes](https://neon1.tech/knowledge/guides/payment-fraud/): How business email compromise works, the one rule that stops most of it, and what to do in the first hour if money was sent.
-- [A security baseline for a small office](https://neon1.tech/knowledge/guides/security-baseline/): The ten steps that stop most attacks on a small office, in the order to take them, with a link to the how-to for each.
-- [Cloud, DevOps, and AI](https://neon1.tech/knowledge/guides/use-case-cloud/): Cloud architecture, infrastructure as code, delivery, migrations, and AI applications: when it's worth doing, what you get, and what your team keeps.
-- [Custom software](https://neon1.tech/knowledge/guides/use-case-custom-software/): Web apps, portals, internal tools, APIs, and services for needs off-the-shelf software doesn't meet: when to build, what you get, what you keep.
-- [Modernization](https://neon1.tech/knowledge/guides/use-case-modernization/): Greenfield, migrate, retrofit, upgrade, or repair: from a full redesign to a targeted fix, one approach or several.
-- [Networks, connected devices, and IoT](https://neon1.tech/knowledge/guides/use-case-networks/): Designing and integrating networks, devices, and connected spaces: when it's worth doing, what you get, and how installers and trades fit in.
-- [Security readiness and awareness](https://neon1.tech/knowledge/guides/use-case-security-readiness/): Assessing technical risk, strengthening controls, preparing for a security review or audit, and awareness sessions for teams and families: what you get and how the work runs.
-- [General tech support](https://neon1.tech/knowledge/guides/use-case-tech-support/): Help with the computers, phones, accounts, Wi-Fi, and smart-home devices a person, family, or small office runs on: what's covered and what you keep.
-- [Workflow automation](https://neon1.tech/knowledge/guides/use-case-workflows/): Integrating business systems, automating processes, and building the software in between: when it's worth it, what you get, how the tool is picked.
+- [A security baseline for a small office](https://neon1.tech/knowledge/guides/security-baseline/): Ten steps that stop most attacks on a small office, in the order to take them.
+- [Cloud, DevOps, and AI](https://neon1.tech/knowledge/guides/use-case-cloud/): When outside cloud, DevOps, or AI help is worth it, and what you get.
+- [Custom software](https://neon1.tech/knowledge/guides/use-case-custom-software/): When building your own software is worth it, what you get, and what it takes from you.
+- [Modernization](https://neon1.tech/knowledge/guides/use-case-modernization/): Five ways to renew an aging system, from a full redesign to a targeted repair.
+- [Networks, connected devices, and IoT](https://neon1.tech/knowledge/guides/use-case-networks/): When a network or connected devices need proper design, what you get, and who does which part.
+- [Security readiness and awareness](https://neon1.tech/knowledge/guides/use-case-security-readiness/): Getting ready for a security review or audit, and awareness sessions for teams and families.
+- [General tech support](https://neon1.tech/knowledge/guides/use-case-tech-support/): Help with the devices, accounts, and Wi-Fi a person, family, or small office runs on.
+- [Workflow automation](https://neon1.tech/knowledge/guides/use-case-workflows/): How to tell when automation is worth it, and what neon1 does and hands over.
 
 ## Questions
 
 - [1NEON help](https://neon1.tech/knowledge/faq/1neon-help/): Short answers about using the 1NEON client portal.
-- [Working with neon1](https://neon1.tech/knowledge/faq/working-with-neon1/): Short answers on where, when, how long, cost, and how data is handled.
+- [Working with neon1](https://neon1.tech/knowledge/faq/working-with-neon1/): What people ask before they start.
 
 ## Case studies
 
@@ -72,22 +73,22 @@ neon1 is the independent engineering and technology consulting practice of neon1
 ## Products
 
 - [1NEON](https://neon1.tech/knowledge/products/1neon/): The neon1 client portal that comes with a client engagement, where each project runs from the first call to handover.
-- [AWS CLIP](https://neon1.tech/knowledge/products/aws-clip/): AWS CLI Plus: account guards and approval checks around the AWS CLI, for people who juggle several AWS profiles.
-- [bright](https://neon1.tech/knowledge/products/bright/): neon1's place to learn and be tutored, for any age: free courses, and tutoring with sessions, assignments, messages, and progress in one place.
-- [DeployOps](https://neon1.tech/knowledge/products/deploy-ops/): Deploy pipelines with checks, approvals, and rollback: a local developer preview, not production-supported.
+- [AWS CLIP](https://neon1.tech/knowledge/products/aws-clip/): Account guards and approval checks around the AWS CLI, for people with several AWS profiles.
+- [bright](https://neon1.tech/knowledge/products/bright/): neon1's place to learn and be tutored, for any age.
+- [DeployOps](https://neon1.tech/knowledge/products/deploy-ops/): Deploy pipelines with checks, approvals, and rollback.
 - [Ready, Secure, Go](https://neon1.tech/knowledge/products/ready-secure-go/): Security readiness for every space, in plain language.
 
 ## Alternatives
 
-- [Where else to get help](https://neon1.tech/knowledge/landscape/where-else-to-get-help/): The other ways a business, technical team, or household can get technology work done, who each suits, and when they'd serve you better than neon1.
+- [Ways to get technology work done](https://neon1.tech/knowledge/landscape/where-else-to-get-help/): What each option suits, and what it usually charges.
 
 ## Templates
 
-- [Business associate agreement request](https://neon1.tech/knowledge/templates/baa-request/): The short questionnaire that tells us whether a project involves health information, and if so, what the business associate agreement needs to cover.
+- [Business associate agreement request](https://neon1.tech/knowledge/templates/baa-request/): A short questionnaire that shows whether a project involves health information, and what a BAA must cover.
 - [Business associate agreement](https://neon1.tech/knowledge/templates/business-associate-agreement/): An example HIPAA business associate agreement with neon1 LLC as the business associate, modeled on the HHS sample provisions.
-- [Care plan](https://neon1.tech/knowledge/templates/care-plan/): The monthly agreement for care after a project: what's looked after, what each month includes, how fast neon1 responds, what it costs, and how it ends.
+- [Care plan](https://neon1.tech/knowledge/templates/care-plan/): The monthly agreement for looking after a system once a project ends.
 - [Decision review](https://neon1.tech/knowledge/templates/decision-review/): A two-page written review of one technology decision: the situation, the options with their costs, a recommendation, and the next step.
-- [Proposal](https://neon1.tech/knowledge/templates/proposal/): The proposal neon1 sends after discovery: your problem, the result, options with what's in and out and honest hours, who does what, price, and acceptance.
+- [Proposal](https://neon1.tech/knowledge/templates/proposal/): The proposal neon1 sends after discovery, with options, hours, and a price you can compare.
 
 ## Forms
 
@@ -101,15 +102,17 @@ neon1 is the independent engineering and technology consulting practice of neon1
 
 ## Policies
 
-- [Accessibility statement](https://neon1.tech/knowledge/policies/accessibility/): neon1.tech aims for WCAG 2.2 AA. What's in place, what isn't yet, and how to report a barrier.
-- [How neon1 uses AI](https://neon1.tech/knowledge/policies/ai-use/): How AI supports neon1's research, review, and building, what stays with a person, and how your information is kept out of it.
+- [Accessibility statement](https://neon1.tech/knowledge/policies/accessibility/): neon1.tech aims for WCAG 2.2 AA. What's in place, and how to report a barrier.
+- [How neon1 uses AI](https://neon1.tech/knowledge/policies/ai-use/): Where the line sits between the tools and the person responsible.
 - [Cookie and browser storage notice](https://neon1.tech/knowledge/policies/cookies/): The only cookies and browser storage neon1.tech and 1NEON use, and why.
-- [Privacy and data policy](https://neon1.tech/knowledge/policies/privacy/): What neon1 collects on neon1.tech, in Neo, in the 1NEON portal, and in client work, where it goes, how long it's kept, and what you can do about it.
-- [Security disclosure](https://neon1.tech/knowledge/policies/security/): How to report a security problem in neon1.tech, the 1NEON portal, or a neon1 repository, and what happens after you do.
-- [Terms of use](https://neon1.tech/knowledge/policies/terms/): The terms for using neon1.tech, the 1NEON portal, and bright.
+- [Privacy in 1NEON](https://neon1.tech/knowledge/policies/privacy-1neon/): What the 1NEON portal and free accounts hold, who gets it, and how long it stays.
+- [Privacy in bright](https://neon1.tech/knowledge/policies/privacy-bright/): What bright holds about learners, who sees it, how long it stays, and the choices parents, teens, and adults have.
+- [Privacy and data policy](https://neon1.tech/knowledge/policies/privacy/): What neon1 collects, how long it's kept, and what you can do about it.
+- [Security disclosure](https://neon1.tech/knowledge/policies/security/): How to report a security problem in neon1's site, portal, or code, and what happens next.
+- [Terms of use](https://neon1.tech/knowledge/policies/terms/): The rules for using neon1.tech, 1NEON, and bright.
 
 ## Blog
 
-- [Turning on multi-factor authentication in a small office](https://neon1.tech/blog/mfa-in-a-small-office/): What the FBI's newest numbers on email compromise mean for a small office, which accounts to protect first, and how to roll out MFA without locking anyone out. (2026-12-22)
-- [Why I started neon1](https://neon1.tech/blog/why-neon1/): Why neon1 exists, how I work, and how a 1NEON account lets you start whenever you have the time. (2026-11-15)
+- [Turning on multi-factor authentication in a small office](https://neon1.tech/blog/mfa-in-a-small-office/): Which accounts to protect first, and how to roll out MFA without locking anyone out. (2026-12-22)
+- [Why I started neon1](https://neon1.tech/blog/why-neon1/): Where neon1 came from, and what working with me is like. (2026-11-15)
 - [Tax preparers are financial institutions to the FTC](https://neon1.tech/blog/tax-preparers-are-financial-institutions/): What the FTC Safeguards Rule asks of a small tax or accounting office, and what to get done before tax season. (2026-11-12)
