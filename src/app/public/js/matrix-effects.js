@@ -12,7 +12,6 @@ async function begin() {
   const [{ rain, controls, TEXT }, { whiteRabbit }] = await parts();
   const header = document.querySelector("header");
   const canvas = document.getElementById("rain"), lens = document.getElementById("lens"), ctl = document.querySelector(".rainctl");
-  const menu = document.getElementById("menu");
   const veil = document.querySelector(".veil"), reduce = matchMedia("(prefers-reduced-motion: reduce)");
   let egg = null;
   header.dataset.lensRadius = "0";
@@ -21,8 +20,7 @@ async function begin() {
     lens,
     panes: () => document.querySelectorAll(".hero-pane, header.n1-bar, .rainctl button"),
     lensOff: () => header.classList.contains("light"),
-    // Still while the phone menu is up, from its entrance to the end of its fade out, so drawing doesn't compete with either
-    idle: () => !document.documentElement.dataset.effects || document.body.classList.contains("woke") || menu?.hidden === false,
+    idle: () => !document.documentElement.dataset.effects || document.body.classList.contains("woke"),
     rabbit: {
       every: [7000, 10000],
       ok: () => !!egg && egg.ready(),
@@ -57,7 +55,7 @@ async function begin() {
     header.classList.toggle("light", t >= 1);
     header.toggleAttribute("data-top", t < 1);
     document.body.classList.toggle("woke", t >= 1);
-    if (!r.running) r.refract();
+    if (r.running) r.wake(); else r.refract();
   }
   addEventListener("scroll", onScroll, { passive: true });
   addEventListener("resize", onScroll, { passive: true });

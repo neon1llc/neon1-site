@@ -1138,7 +1138,8 @@ check("browser", "home: the dots behind the hero cover the window, move, rest of
       const c = await read(page); await page.waitForTimeout(400); const d = await read(page);
       expect(c.sum === d.sum, `${width}: the water still runs off screen`);
       await page.evaluate(() => { document.documentElement.dataset.effects = "matrix"; });
-      expect(!(await read(page)).shown, `${width}: the dots show under Matrix`);
+      const under = await page.evaluate(() => { const c = document.querySelector(".hero-sea"); return { shown: getComputedStyle(c).display !== "none", held: c.width * c.height }; });
+      expect(!under.shown && !under.held, `${width}: the dots show, or keep their canvas, under Matrix`, under);
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
   }
