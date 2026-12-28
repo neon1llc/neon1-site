@@ -170,7 +170,7 @@ const DUST_VERT = /* glsl */`
     float depth = -mv.z;
     float glint = pow(0.5 + 0.5 * sin(uTime * (0.6 + s.z * 2.2) + s.x * 40.0), 8.0);
     float close = (1.0 - smoothstep(0.25, 0.9, depth));
-    vA = uLevel * (0.04 + lit * (0.25 + 1.4 * toward)) * (0.35 + 0.65 * glint * (1.0 + 2.0 * close));
+    vA = uLevel * (0.04 + lit * (0.25 + 1.4 * toward)) * (0.35 + 0.65 * glint * (1.5 + 2.0 * close));
     // Looking toward the sun, the whole room's dust lights up, most around the line to it, near motes most of all;
     // the extra motes are only ever seen this way. A few throw a little color
     float ahead = pow(max(dot(view, uSunDir), 0.0), 3.0);
@@ -368,7 +368,7 @@ export function createSky({ scene, win, touch }) {
     beam.material.uniforms.uLevel.value = level * sun * 0.09 * (1 - 0.75 * headOn);   // head on, rays melt into soft light
     beam.material.uniforms.uTime.value = time;
     const m = motes.material.uniforms;
-    m.uLevel.value = level * sun; m.uBlaze.value = blaze; m.uTime.value = time; m.uSize.value = 7 * ratio;
+    m.uLevel.value = level * 0.5 * (sun + blaze); m.uBlaze.value = blaze; m.uTime.value = time; m.uSize.value = 7 * ratio;
     // The gust as it reaches the far side of the room, about a second and a half late
     late.push([time, wind]); while (late.length > 2 && late[1][0] < time - 1.5) late.shift();
     m.uGust.value = wind; m.uGustLate.value = late[0][1] * 0.7; m.uOpen.value = open;
