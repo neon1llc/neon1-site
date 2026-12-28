@@ -65,7 +65,7 @@
 /* A rounded box keeps its corners under that space: a corner as tall as the space and the round together leaves the round */
 .kc-sheet:not(.kc-measure) :is(.callout, .short).kc-push { --round: 8pt; }
 .kc-sheet:not(.kc-measure) :is(.f, ul:has(> li.task)).kc-push { --round: 6pt; }
-.kc-sheet:not(.kc-measure) :is(.callout, .short, .f, ul:has(> li.task)).kc-push { border-radius: var(--round) / calc(var(--push) + var(--round)) calc(var(--push) + var(--round)) var(--round) var(--round); }
+.kc-sheet:not(.kc-measure) :is(.callout, .short, .f, ul:has(> li.task)).kc-push { border-radius: var(--round) / calc(var(--push) + var(--round)) calc(var(--push) + var(--round)) var(--round) var(--round); } /* radius-ok: a page corner that follows the printed sheet, not a UI corner */
 /* A paragraph longer than its page goes on at the top of the next: the space between the two lines */
 .kc-sheet .kc-gap { display: block; height: var(--gap-h); pointer-events: none; user-select: none; }
 .kc-sheet.kc-measure .kc-gap { display: none; }
