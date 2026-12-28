@@ -214,10 +214,10 @@ export function caseFigure(d) {
 
 // A section's HTML as plain text for searching and snippets
 export function htmlToText(html) {
-  // Buttons, forms, and fill-in blanks are controls, not content: a snippet should never read "Print Download ____"
-  const plain = String(html).replace(/<(button|form|script|style|svg)\b[\s\S]*?<\/\1>/gi, " ")
+  // Buttons, forms, and a diagram's link are controls, not content: a snippet should never read "Print Download"
+  const plain = String(html).replace(/<p class="diagram-open">[\s\S]*?<\/p>/g, " ").replace(/<(button|form|script|style|svg)\b[\s\S]*?<\/\1>/gi, " ")
   return htmlText(plain.replace(/<\/(p|li|h[1-6]|tr|aside|div|blockquote)>/g, " "), " ")
-    .replace(/_{2,}/g, " ")
+    .replace(/_{2,}/g, "\u2026")
     .replace(/[*_`]/g, "")
     .replace(/\s+/g, " ")
     .trim()

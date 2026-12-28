@@ -7,7 +7,7 @@ import { join, dirname } from "node:path"
 import { tmpdir } from "node:os"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
-import { TASK_PATHS, singleH1, classifyLinks, classifyPdfLinks, catalogFacts, labelCells, keepFields, fillNote, FILL_NOTE, load } from "./knowledge-lib.mjs"
+import { TASK_PATHS, singleH1, classifyLinks, classifyPdfLinks, catalogFacts, labelCells, keepFields, fillNote, FILL_NOTE, load, htmlToText } from "./knowledge-lib.mjs"
 import { parseWhen, place, sagaStrip } from "./saga-strip.mjs"
 import { prepare, search, stem, SYNONYMS, normalize } from "../src/app/public/js/knowledge-search-core.js"
 
@@ -160,6 +160,11 @@ test("the listed queries return relevant documents from the built index", () => 
   assert.ok(/^how\b/i.test(how[0].title), `the best match for "how" should be a title that starts with it, got ${how[0]?.title}`)
   // Nonsense finds nothing, so the empty state shows
   assert.equal(search(prepare(JSON.parse(read(f, "knowledge/search-index.json"))), "zzqx").results.length, 0)
+})
+
+test("a search snippet keeps a template's blanks and leaves a diagram's link out", () => {
+  assert.equal(htmlToText('<p><strong>Monthly fee:</strong> ____, invoiced on the ____ of each month</p>'), "Monthly fee: \u2026, invoiced on the \u2026 of each month")
+  assert.equal(htmlToText('<figure><p class="diagram-open"><a href="/a.svg">Open full size</a></p></figure><p>Website</p>'), "Website")
 })
 
 test("ranking is BM25: deterministic, a 0 to 1 similarity, titles over repeats, roots over endings", () => {
