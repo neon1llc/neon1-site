@@ -1115,18 +1115,34 @@ check("browser", "knowledge: after every All button, links still take taps (phon
   } finally { await context.close(); }
 });
 
+// For the checks below, in the page before it loads: the dots' canvas keeps each frame, so it can be read at any time, and dotsAlpha() reads how opaque every pixel is. `chip` false leaves
+// the dots without WebGL
+const dotsKept = (chip) => {
+  const get = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind, options) {
+    if (kind === "webgl" && this.className === "hero-sea") return chip ? get.call(this, kind, { ...options, preserveDrawingBuffer: true }) : null;
+    return get.call(this, kind, options);
+  };
+  window.dotsAlpha = () => {
+    const c = document.querySelector(".hero-sea"), o = document.createElement("canvas"); o.width = c.width; o.height = c.height;
+    const g = o.getContext("2d"); g.drawImage(c, 0, 0);
+    return g.getImageData(0, 0, o.width, o.height).data.filter((v, i) => i % 4 === 3);
+  };
+};
+
 // The pool behind the first screen (shared/sea.js): it covers the window from edge to edge without widening the page, is never fully opaque, moves, rests once the hero is off screen,
 // is drawn still with motion off, and is not there under Matrix
 check("browser", "home: the dots behind the hero cover the window, move, rest off screen and with motion off, and are not in Matrix", async () => {
   const read = (page) => page.evaluate(() => {
-    const c = document.querySelector(".hero-sea"), r = c.getBoundingClientRect(), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
-    let sum = 0, max = 0; for (let i = 3; i < d.length; i += 4) { sum = (sum * 31 + d[i]) | 0; if (d[i] > max) max = d[i]; }
+    const c = document.querySelector(".hero-sea"), r = c.getBoundingClientRect(), d = window.dotsAlpha();
+    let sum = 0, max = 0; for (let i = 0; i < d.length; i++) { sum = (sum * 31 + d[i]) | 0; if (d[i] > max) max = d[i]; }
     return { sum, max: max / 255, left: r.left, right: r.right, page: document.documentElement.clientWidth, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, shown: getComputedStyle(c).display !== "none" };
   });
   for (const [width, height, reducedMotion] of [[390, 844, "no-preference"], [1440, 900, "no-preference"], [1440, 900, "reduce"]]) {
     const { page, context, errors } = await open({ viewport: { width, height }, reducedMotion });
     try {
-      await page.waitForLoadState("load");
+      await page.addInitScript(dotsKept, true);
+      await page.reload({ waitUntil: "load" });
       await page.waitForSelector(".hero-sea.on");
       await page.waitForTimeout(900);
       const a = await read(page); await page.waitForTimeout(500); const b = await read(page);
@@ -1145,24 +1161,48 @@ check("browser", "home: the dots behind the hero cover the window, move, rest of
   }
 });
 
+// The dots have two drawings (shared/sea.js, dots()): both must put the same picture on the page
+check("gpu", "home: the graphics chip and the plain canvas draw the same dots, in light and dark", async () => {
+  for (const colorScheme of ["light", "dark"]) {
+    const seen = {};
+    for (const kind of ["chip", "plain"]) {
+      const { page, context, errors } = await open({ viewport: { width: 800, height: 500 }, deviceScaleFactor: 2, reducedMotion: "reduce", colorScheme });
+      try {
+        await page.addInitScript(dotsKept, kind === "chip");
+        await page.reload({ waitUntil: "load" });
+        await page.waitForSelector(".hero-sea.on");
+        await page.waitForTimeout(1000);
+        const got = await page.evaluate(() => { const c = document.querySelector(".hero-sea"); return { chip: !c.getContext("2d"), a: [...window.dotsAlpha()] }; });
+        expect(got.chip === (kind === "chip"), `${kind}: the dots took the other drawing`);
+        expect(!errors.length, "page errors", errors);
+        seen[kind] = got.a;
+      } finally { await context.close(); }
+    }
+    const { chip, plain } = seen, sum = (l) => l.reduce((t, v) => t + v, 0);
+    const far = chip.filter((v, i) => Math.abs(v - plain[i]) > 48).length;
+    expect(sum(plain) > 0 && chip.length === plain.length && Math.abs(sum(chip) / sum(plain) - 1) < .04 && far < chip.length / 1e4, `${colorScheme}: the two drawings differ`, { chip: sum(chip), plain: sum(plain), far });
+  }
+});
+
 // A cursor or a finger on that pool: the file is served with the swell and the words' push at zero, so any change in the dots is the pointer's. A mouse passing over does nothing, a move with its button held leaves a wake, a pointer at rest adds
 // nothing and the water settles, a tap rings, motion off ignores it all, and none of it takes a finger's scroll, a swipe of the words, or a link
 check("browser", "home: a held mouse or a finger leaves a wake in the dots as it moves, a tap a ring, a hover or a still one nothing, and scrolling, swiping and the links are left alone", async () => {
   const ink = (page) => page.evaluate(() => {
-    const c = document.querySelector(".hero-sea"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    const d = window.dotsAlpha();
     let sum = 0, frame = 2166136261;
-    for (let i = 3; i < d.length; i += 4) { sum += d[i]; frame = Math.imul(frame ^ d[i], 16777619); }
+    for (let i = 0; i < d.length; i++) { sum += d[i]; frame = Math.imul(frame ^ d[i], 16777619); }
     return { sum, frame };
   });
   // Matching totals can hide movement in opposite parts of the pool, so calm needs a steady full alpha image.
   for (const [name, options] of [["cursor", { viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" }], ["finger", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" }]]) {
     const { page, context, errors } = await open(options);
     try {
+      await page.addInitScript(dotsKept, true);
       let bare = 0;
-      // By their neighbors in the tuning line (LEVEL before the push, TAP before the swell), since a build shortens the names
+      // By their names in the list of forces, which a build keeps
       await page.route("**/shared/sea.js*", async (r) => {
         const response = await r.fetch(), body = await response.text();
-        const out = body.replace(/(= ?1e-4, ?[\w$]+ ?= ?)0?\.1,/, (m, k) => { bare++; return k + "0,"; }).replace(/(= ?3, ?[\w$]+ ?= ?)0?\.4(?=[,;])/, (m, k) => { bare++; return k + "0"; });
+        const out = body.replace(/\b(push|swell): ?0?\.\d+/g, (m, name) => { bare++; return `${name}:0`; });
         return r.fulfill({ response, body: out });
       });
       await page.reload({ waitUntil: "load" });

@@ -10,28 +10,27 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   const cv = document.createElement("canvas");
   cv.className = "hero-sea"; cv.setAttribute("aria-hidden", "true");
   hero.prepend(cv);
-  const g = cv.getContext("2d", { alpha: true });
   const root = document.documentElement, reduceQ = matchMedia("(prefers-reduced-motion: reduce)"), coarse = matchMedia("(pointer: coarse)").matches;
 
-  const pool = water({ live: () => raf });
+  const pool = water({ live: () => raf }), pen = dots(cv);
 
   let W = 0, H = 0, dpr = 1, gap = 24, padX = 0, cols = 0, rows = 0;
-  let styles = [];
 
   // The stylesheet puts the two tokens on the canvas (its color and its outline color), so a theme's own values and light-dark() are worked out by the browser. They are read back as
   // sRGB numbers off a one-pixel canvas, whatever color syntax they came in
   const probe = document.createElement("canvas"); probe.width = probe.height = 1;
   const pc = probe.getContext("2d", { willReadFrequently: true });
   const rgb = (v) => { pc.clearRect(0, 0, 1, 1); pc.fillStyle = v; pc.fillRect(0, 0, 1, 1); return [...pc.getImageData(0, 0, 1, 1).data].slice(0, 3); };
-  // Eight steps from the page's muted ink to its green, each with sixteen strengths: the dots pick from these, so a frame makes no new color strings
+  // Eight steps from the page's muted ink to its green, each with sixteen strengths: the dots pick from these, so a frame works out no new colors
   const LV = 8, AL = 16, AMAX = .8;
   const paint = () => {
     const cs = getComputedStyle(cv), ink = rgb(cs.outlineColor), green = rgb(cs.color);
-    styles = [];
+    const list = [];
     for (let i = 0; i < LV; i++) {
       const t = i / (LV - 1), c = ink.map((v, k) => Math.round(v + (green[k] - v) * t));
-      for (let j = 0; j < AL; j++) styles.push(`rgba(${c[0]},${c[1]},${c[2]},${(AMAX * (j + 1) / AL).toFixed(3)})`);
+      for (let j = 0; j < AL; j++) list.push([...c, AMAX * (j + 1) / AL]);
     }
+    pen.colors(list);
   };
 
   // The lattice and the pool are as wide as the window (the hero stops at the page's width, so the canvas reaches past it on both sides) and as tall as the hero. Dots sit one --sp-5
@@ -64,10 +63,8 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
 
   // A frame: each dot reads the water under it plus the swell, grows and brightens on a crest (a little more on the side facing the light), and greens toward the middle word
   const draw = (now) => {
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, W, H);
     const R2 = (Math.max(W, H) * .3) ** 2, t = now / 1000, r0 = coarse ? 1.3 : 1.55;
-    const paths = [];
+    pen.start(W, H, dpr, cols * rows);
     const heights = pool.heights(t);
     for (let j = 0; j < rows; j++) {
       const y = (j + .5) * gap;
@@ -77,13 +74,10 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
         let a = (.2 + .34 * near) * (1 + .7 * e) + .1 * Math.max(0, slope);
         for (const b of calm) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) { a *= b[4]; break; }
         const ai = Math.max(0, Math.min(AL - 1, Math.round(a / AMAX * AL) - 1)), li = Math.round(near ** .7 * (LV - 1));
-        const q = li * AL + ai, rad = r0 * (1 + .75 * e) * (1 + .25 * near);
-        const path = paths[q] || (paths[q] = new Path2D());
-        path.moveTo(x + rad, y); path.arc(x, y, rad, 0, 6.2832);
+        pen.dot(x, y, r0 * (1 + .75 * e) * (1 + .25 * near), li * AL + ai);
       }
     }
-    // Dots of one color go down in one fill, a few dozen a frame in place of one for each dot
-    paths.forEach((path, q) => { g.fillStyle = styles[q]; g.fill(path); });
+    pen.end();
   };
 
   // Running: steps at a fixed rate from an accumulator (at most four a frame, so a stalled tab does not race to catch up); a phone draws every other frame,
@@ -151,13 +145,74 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   return { stop() { stop(); clearTimeout(away); clearTimeout(later); gone.abort(); pool.stop(); eyes.forEach((o) => o.disconnect()); free(); cv.remove(); } };
 }
 
+// Draws a frame of dots on a canvas, for anything that draws them: sea() above, and bright's backdrop. Give it colors([[red, green, blue, strength], ...]) once, then for each frame start() with the
+// size and how many dots, dot(x, y, radius, color) for each, and end(). The graphics chip draws them all in one call. As circles on a plain canvas the same frame held an Intel MacBook Pro to
+// 8 frames a second, since the browser cuts every circle into triangles first; that is still how they are drawn where there is no WebGL, or only a slow software one
+export function dots(cv) {
+  const gl = cv.getContext("webgl", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
+  return gl ? onChip(cv, gl) : onCanvas(cv);
+}
+
+function onChip(cv, gl) {
+  // A dot is a square point a pixel wider than itself; its edge fades over that pixel
+  const VERT = `precision highp float; attribute vec3 dot; attribute vec4 ink; uniform vec2 size; uniform float dpr; varying vec4 color; varying float rad;
+    void main() { rad = dot.z * dpr; color = vec4(ink.rgb * ink.a, ink.a); gl_Position = vec4(dot.xy / size * vec2(2., -2.) + vec2(-1., 1.), 0., 1.); gl_PointSize = 2. * rad + 2.; }`;
+  const FRAG = `precision highp float; varying vec4 color; varying float rad;
+    void main() { gl_FragColor = color * clamp(rad + .5 - length(gl_PointCoord - .5) * (2. * rad + 2.), 0., 1.); }`;
+  const BYTES = 16; // three numbers for the place and radius, and four bytes for the color
+  let size = null, scale = null, room = 0, n = 0, at = new Float32Array(0), ink = new Uint32Array(0), palette = new Uint32Array(0), w = 1, h = 1, d = 1;
+  const build = () => {
+    const prog = gl.createProgram();
+    for (const [type, text] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(prog, s); }
+    gl.bindAttribLocation(prog, 0, "dot"); gl.bindAttribLocation(prog, 1, "ink");
+    gl.linkProgram(prog); gl.useProgram(prog);
+    size = gl.getUniformLocation(prog, "size"); scale = gl.getUniformLocation(prog, "dpr");
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); room = 0;
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, BYTES, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, BYTES, 12);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  };
+  build();
+  const end = () => {
+    if (gl.isContextLost()) return;
+    if (room !== at.byteLength) { room = at.byteLength; gl.bufferData(gl.ARRAY_BUFFER, room, gl.DYNAMIC_DRAW); }
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, at);
+    gl.viewport(0, 0, cv.width, cv.height);
+    gl.uniform2f(size, w, h); gl.uniform1f(scale, d);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.POINTS, 0, n);
+  };
+  // The browser takes the oldest drawings back when a person has many open; one that is seen again is made again
+  cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
+  cv.addEventListener("webglcontextrestored", () => { build(); end(); });
+  return {
+    colors(list) { palette = new Uint32Array(Uint8Array.from(list.flatMap(([r, g, b, a]) => [r, g, b, a * 255])).buffer); },
+    start(...to) { let most; [w, h, d, most] = to; n = 0; if (at.length !== most * 4) { at = new Float32Array(most * 4); ink = new Uint32Array(at.buffer); } },
+    dot(x, y, r, color) { const k = 4 * n++; at[k] = x; at[k + 1] = y; at[k + 2] = r; ink[k + 3] = palette[color]; },
+    end,
+  };
+}
+
+function onCanvas(cv) {
+  const g = cv.getContext("2d", { alpha: true });
+  let styles = [], paths = [];
+  return {
+    colors(list) { styles = list.map(([r, g, b, a]) => `rgba(${r},${g},${b},${a.toFixed(3)})`); },
+    start(w, h, d) { g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); paths = []; },
+    dot(x, y, r, color) { const path = paths[color] ||= new Path2D(); path.moveTo(x + r, y); path.arc(x, y, r, 0, 6.2832); },
+    // Dots of one color go down in one fill, a few dozen a frame in place of one for each dot
+    end() { paths.forEach((path, color) => { g.fillStyle = styles[color]; g.fill(path); }); },
+  };
+}
+
 // The water itself, for anything that draws it: sea() above, and bright's backdrop (neon1-bright apps/web/src/ui/backdrop.tsx). Fit it to a lattice, then on each frame stir() it with the
 // steps that are due, step() it that many times, and read heights() and slope(). `live` says whether it is being drawn, so a press while it rests is not saved up for later
 export const WATER_STEP = 1000 / 60;
 export function water({ live = () => true } = {}) {
-  // Tuning: wave speed (grid cells a step, squared, under the 0.5 stability bound), how much of its motion the water keeps a step, how fast its level evens out, the strength of a moving
-  // row's push, of a pressed mouse's or finger's wake, of a tap's ring, and of the swell
-  const C2 = .35, KEEP = .982, LEVEL = 1e-4, PUSH = .1, WAKE = .085, TAP = 3, SWELL = .4;
+  // Tuning: wave speed (grid cells a step, squared, under the 0.5 stability bound), how much of its motion the water keeps a step, and how fast its level evens out
+  const C2 = .35, KEEP = .982, LEVEL = 1e-4;
+  // How strong each thing is that moves it: a moving row's push, a pressed mouse's or finger's wake, a tap's ring, and the swell
+  const FORCE = { push: .1, wake: .085, tap: 3, swell: .4 };
   // The swell: crossing waves of different length, heading and speed, so peaks build and fall where they meet. Lengths in dot spacings, speed in radians a second
   const SEA = [[9, .3, .55, .5], [6.5, 2.2, .8, .35], [14, -1.1, .38, .45], [4.3, 1.4, 1.05, .2]].map(([len, dir, w, a], i) => ({ kx: Math.cos(dir) * 2 * Math.PI / len, ky: Math.sin(dir) * 2 * Math.PI / len, w, a, p: i * 1.7 }));
   let cols = 0, rows = 0, gap = 1, padX = 0, W = 0, H = 0, sw = 0, sh = 0, cur = null, prev = null, nxt = null, quiet = true, sum = new Float32Array(0);
@@ -197,7 +252,7 @@ export function water({ live = () => true } = {}) {
       for (let i = 0; i < cols; i++, n++) {
         let s = 0;
         for (let q = 0; q < row.length; q++) s += col[q][i][0] * row[q][0] + col[q][i][1] * row[q][1];
-        sum[n] = cur[(2 * j + 1) * sw + 2 * i + 1] + SWELL * s;
+        sum[n] = cur[(2 * j + 1) * sw + 2 * i + 1] + FORCE.swell * s;
       }
     }
     return sum;
@@ -222,7 +277,7 @@ export function water({ live = () => true } = {}) {
 
   // The push of a row of words `tall` pixels high around (x, y). It grows with the row's speed (d, in pixels a step), less than in proportion, so a slow turn still shows and a hard fling does
   // not swamp the pool
-  const push = (x, y, tall, d) => wave(x, y, d > 0 ? -1 : 1, 0, PUSH * Math.min(Math.abs(d), 80) ** .7, 2.4, Math.max(2, tall / gap), 2.6);
+  const push = (x, y, tall, d) => wave(x, y, d > 0 ? -1 : 1, 0, FORCE.push * Math.min(Math.abs(d), 80) ** .7, 2.4, Math.max(2, tall / gap), 2.6);
 
   // The pressed mouse or finger: where it is in the window, where the water last felt it, and a tap waiting for the next frame. The listeners only take notes, and are passive, so scrolling, the
   // strip's swipe and the links behave as if they were not there. A finger is followed by its touch events, since its pointer events stop once the browser takes the move as a scroll
@@ -231,14 +286,14 @@ export function water({ live = () => true } = {}) {
   const lift = () => { at = felt = null; };
   // (ox, oy) is where the water starts in the window, and `moving` says that something else already pushes the water while it is held
   const stir = (n, ox, oy, moving = 0) => {
-    if (tap) { const [x, y] = tap; tap = null; if (y > oy && y < oy + H) wave(x - ox, y - oy, 0, 0, TAP, 2, 2, 0); }
+    if (tap) { const [x, y] = tap; tap = null; if (y > oy && y < oy + H) wave(x - ox, y - oy, 0, 0, FORCE.tap, 2, 2, 0); }
     if (!at) return;
     const [x0, y0] = felt, dx = at[0] - x0, dy = at[1] - y0, far = Math.hypot(dx, dy); felt = at;
     // While a hand is moving the words, their own push is the wave
     if (far < 1 || (held && moving)) return;
     // One small wave for each cell and a half or so of the path (at most eight), sharing the strength of the whole move, so a quick stroke leaves a line and not a row of blobs.
     // Water already high there takes less: a hand moving just as fast as the waves would otherwise ride its own crest and pile it up past the words' waves
-    const m = Math.min(8, Math.ceil(far / gap)), amp = WAKE * Math.min(far / n, 60) ** .9 * n / m;
+    const m = Math.min(8, Math.ceil(far / gap)), amp = FORCE.wake * Math.min(far / n, 60) ** .9 * n / m;
     for (let i = 1; i <= m; i++) {
       const x = x0 + dx * i / m - ox, y = y0 + dy * i / m - oy;
       if (y <= 0 || y >= H || x <= 0 || x >= W) continue;

@@ -12,6 +12,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The dots behind the first screen, and behind every sign-in, answer a click or a click and drag, and no longer a mouse passing over.
 - The landing loads without the short freeze its turning words caused while they were measured.
 - Moving backgrounds stop drawing while a dialog, the menu, or a case covers them, while paused, and when scrolled past, and hidden tabs give their memory back.
+- The dots are drawn by the graphics chip in one call, so they stay smooth on computers where they stuttered.
 - Matrix's glass draws a quarter of the pixels, and its buttons and the rabbit's walk do less work, with the same picture.
 - The site's own reduced motion setting stills the Matrix rain too.
 - security.txt names the disclosure policy, and Dependabot watches the Knowledge Center, brand, and three.js build tools.
