@@ -895,7 +895,7 @@ export function createScene({ onLost, onSound = () => {} }) {
   }
 
   // ---- One frame ----
-  const P = new T.Vector3(), L = new T.Vector3(), D = new T.Vector3(), sunAt = new T.Vector3(), stirV = new T.Vector3(), lastCam = new T.Vector3();
+  const P = new T.Vector3(), L = new T.Vector3(), D = new T.Vector3(), sunAt = new T.Vector3();
   let frames = 0, spent = 0, lastFrame = 0, prev = 0, facing = 1, beat = 0, open = 0, flare = 0;
   function render(q, { speed = 0, still = false } = {}) {
     if (disposed || !posAt) return;
@@ -992,9 +992,8 @@ export function createScene({ onLost, onSound = () => {} }) {
     bloom.enabled = bloom.strength > 0.001;
     sky.aim(camera, shafts, ramp(p, [[0.55, 0], [0.75, 1]]) * 0.3);
     sky.open = open;
-    // The camera's own speed stirs the dust it moves through
-    if (dt > 0) sky.stir = stirV.subVectors(camera.position, lastCam).divideScalar(Math.max(dt, 1 / 120)).clampLength(0, 2);
-    lastCam.copy(camera.position);
+    // The camera's own movement stirs the dust it moves through
+    if (!still) sky.walk(camera.position, dt);
     // The sun in the eyes, only for a viewer who is in its path: the sun in view, and a clear line to it past the
     // window frame, the sash rails, and the clouds. It comes and goes over a few frames, never in one step
     sunAt.copy(camera.position).addScaledVector(SUNDIR, 1000);

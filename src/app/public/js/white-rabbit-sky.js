@@ -156,7 +156,9 @@ function beams(win, touch) {
 const DUST_VERT = /* glsl */`
   uniform float uLevel, uTime, uSize, uGust, uGustLate, uOpen, uGlare, uBlaze;
   uniform vec3 uSunDir;
-  uniform vec3 uLight, uStir;
+  uniform vec3 uLight;
+  uniform vec4 uPuffAt[PUFFS];   // where the viewer passed, and how long ago
+  uniform vec3 uPuffBy[PUFFS];   // and how far they moved there
   attribute vec4 aSeed;
   attribute float aExtra;
   varying vec3 vTint;
@@ -170,9 +172,24 @@ const DUST_VERT = /* glsl */`
     float near = (1.0 - smoothstep(0.2, 2.4, distance(home, vec3(-1.95, 1.4, 0.6))));
     float g = mix(uGustLate, uGust, near) * (0.25 + 0.75 * uOpen);
     p += vec3(0.22 * near + 0.08, sin(uTime * 1.1 + s.x * 30.0) * 0.05, sin(uTime * 1.4 + s.z * 30.0) * 0.08 * near) * g;
-    // Moving through the air pushes the motes near the camera along, swirling a little
-    float wake = (1.0 - smoothstep(0.15, 1.0, distance(p, cameraPosition)));
-    p += (uStir * 0.18 + vec3(sin(uTime * 3.0 + s.y * 20.0), sin(uTime * 2.3 + s.x * 20.0), cos(uTime * 2.7 + s.z * 20.0)) * length(uStir) * 0.04) * wake;
+    // Moving through the room drags its air: each stretch of the viewer's path pushes the motes beside it along
+    // and aside, then rolls them round in the wake, and lets them settle. It works the same going back
+    vec3 wake = vec3(0.0);
+    for (int i = 0; i < PUFFS; i++) {
+      float far = length(uPuffBy[i]), age = uPuffAt[i].w;
+      if (far < 1e-4) continue;
+      vec3 d = p - uPuffAt[i].xyz;
+      float f = 1.0 - smoothstep(0.2, 1.5, length(d));
+      if (f <= 0.0) continue;
+      vec3 dir = uPuffBy[i] / far, side = d - dir * dot(d, dir);
+      side = normalize(side + (s - 0.5) * 0.3 + 1e-4);
+      float env = (1.0 - exp(-age / 0.18)) * exp(-age / 1.7) * (1.0 - smoothstep(2.4, 3.2, age));
+      float roll = (1.0 - exp(-age / 0.9)) * (3.5 + 2.0 * s.x);
+      wake += (dir * (0.55 + 0.45 * cos(roll)) + side * sin(roll) * 0.6 + cross(dir, side) * sin(roll * 0.8 + s.y * 6.28) * 0.3) * far * f * env * 1.6;
+    }
+    wake *= min(1.0, 0.3 / max(length(wake), 1e-4));   // never a gale
+    p += wake;
+    float stirred = min(1.0, length(wake) * 7.0);
     vec4 w = modelMatrix * vec4(p, 1.0);
     // In a beam? Trace toward the sun to the window wall and check the opening
     float t = (-1.95 - w.x) / min(uLight.x, -1e-3);
@@ -198,8 +215,9 @@ const DUST_VERT = /* glsl */`
     float turn = uTime * (0.7 + 1.8 * s.z) + s.x * 40.0;
     vFlash = mine * pow(max(0.0, sin(turn * 1.7)), 10.0);
     vA += mine * uLevel * (0.09 + 0.16 * lit + 0.22 * uGlare * uBlaze) * (0.7 + 1.9 * vFlash) * (0.55 + 0.45 * nearness) * smoothstep(0.18, 0.4, depth);
+    vA *= 1.0 + 0.5 * stirred;   // turned over by the stir, they catch the light
     vTint = mix(vec3(1.0, 0.86, 0.58), 0.55 + 0.75 * (0.5 + 0.5 * cos(6.2832 * (s.x * 3.0 + vec3(0.0, 0.33, 0.67)))), step(0.82, s.z) * 0.7);
-    vShape = mine > 0.5 ? 4.0 : aExtra > 0.5 ? step(0.65, aSeed.w) : floor(aSeed.w * 4.0); vTurn = s.y * 6.28 + uTime * (s.x - 0.5) * (0.6 + 2.4 * mine);
+    vShape = mine > 0.5 ? 4.0 : aExtra > 0.5 ? step(0.65, aSeed.w) : floor(aSeed.w * 4.0); vTurn = s.y * 6.28 + uTime * (s.x - 0.5) * (0.6 + 2.4 * mine) + stirred * (s.z - 0.5) * 5.0;
     vFlip = 1.0 + 1.6 * abs(cos(turn));
     vSoft = (1.0 - mine) * max(close, aExtra * (1.0 - smoothstep(0.5, 1.8, depth)));
     float size = uSize * (0.5 + s.y) * (vShape > 1.5 && vShape < 3.5 ? 1.6 : 1.0) * (1.0 + 1.1 * nearness * nearness + mine * 0.6) / depth;
@@ -226,6 +244,8 @@ const DUST_FRAG = /* glsl */`
     gl_FragColor = vec4(vTint * a * vA * 2.0, 1.0);
   }`;
 
+const PUFFS = 14;   // stretches of the path still moving the air, a quarter second each
+
 // Motes: half strung along the beams from the window toward the floor, half anywhere in the room
 function dust(win, count, extra, mine) {
   const pos = [], seed = [], more = [];
@@ -249,8 +269,9 @@ function dust(win, count, extra, mine) {
   geo.setAttribute("aSeed", new T.Float32BufferAttribute(seed, 4));
   geo.setAttribute("aExtra", new T.Float32BufferAttribute(more, 1));
   const mat = new T.ShaderMaterial({
-    uniforms: { uLevel: { value: 0 }, uTime: { value: 0 }, uSize: { value: 4 }, uLight: { value: LIGHT }, uGust: { value: 0 }, uGustLate: { value: 0 }, uOpen: { value: 0 }, uGlare: { value: 0 }, uBlaze: { value: 1 }, uSunDir: { value: SUNWARD }, uStir: { value: new T.Vector3() } },
-    vertexShader: DUST_VERT, fragmentShader: DUST_FRAG, transparent: true, blending: T.AdditiveBlending, depthWrite: false,
+    uniforms: { uLevel: { value: 0 }, uTime: { value: 0 }, uSize: { value: 4 }, uLight: { value: LIGHT }, uGust: { value: 0 }, uGustLate: { value: 0 }, uOpen: { value: 0 }, uGlare: { value: 0 }, uBlaze: { value: 1 }, uSunDir: { value: SUNWARD },
+      uPuffAt: { value: Array.from({ length: PUFFS }, () => new T.Vector4()) }, uPuffBy: { value: Array.from({ length: PUFFS }, () => new T.Vector3()) } },
+    defines: { PUFFS }, vertexShader: DUST_VERT, fragmentShader: DUST_FRAG, transparent: true, blending: T.AdditiveBlending, depthWrite: false,
   });
   const points = new T.Points(geo, mat);
   points.frustumCulled = false;
@@ -409,8 +430,25 @@ export function createSky({ scene, win, touch }) {
   // Something standing in the window's light, as a world box [min, max]: the beams behind it go dark
   function block(min, max) { beam.material.uniforms.uBlockMin.value.copy(min); beam.material.uniforms.uBlockMax.value.copy(max); }
 
+  // The viewer's own movement, one frame of it: kept as the last few stretches of path, which the dust reads
+  const last = new T.Vector3(), moved = new T.Vector3();
+  let puff = 0, since = 1, begun = false;
+  function walk(at, dt) {
+    const u = motes.material.uniforms, step = Math.min(dt, 0.1);
+    moved.subVectors(at, last); last.copy(at);
+    for (const p of u.uPuffAt.value) p.w += step;
+    since += step;
+    // a first frame or a jump is not a walk, and a drift too slow to feel stirs nothing
+    if (!begun || !(dt > 0) || moved.length() > 0.6 || moved.length() < 0.04 * step) { begun = true; return; }
+    if (since > 0.25) {
+      puff = (puff + 1) % PUFFS; since = 0;
+      u.uPuffAt.value[puff].set(at.x, at.y, at.z, 0); u.uPuffBy.value[puff].set(0, 0, 0);
+    }
+    u.uPuffBy.value[puff].add(moved).clampLength(0, 0.3);
+  }
+
   // Frees the layers' images; the meshes go with the scene
   function dispose() { gone = true; textures.forEach((t) => t.dispose()); }
 
-  return { update, aim, block, dispose, ready, get sun() { return sun; }, get blaze() { return blaze; }, set dazzle([glare, on]) { headOn = on; motes.material.uniforms.uGlare.value = glare; }, get wind() { return wind; }, get phase() { return phase; }, set open(v) { open = v; }, set stir(v) { motes.material.uniforms.uStir.value.lerp(v, 0.2); } };
+  return { update, aim, block, dispose, ready, get sun() { return sun; }, get blaze() { return blaze; }, set dazzle([glare, on]) { headOn = on; motes.material.uniforms.uGlare.value = glare; }, get wind() { return wind; }, get phase() { return phase; }, set open(v) { open = v; }, walk };
 }
