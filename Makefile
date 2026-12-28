@@ -99,7 +99,7 @@ logic: ## Check the white rabbit's scene lifetime, and that the links check fail
 
 # The bar and footer markup lives once, in index.html; other pages get copies
 voice: ## Fail when a page outside About names the owner or speaks as "I"
-	@node scripts/voice.mjs $(SITE_DIR)
+	@CORPUS_DIR="$(CORPUS_DIR)" node scripts/voice.mjs $(SITE_DIR)
 
 frame: ## Copy the shared bar and footer blocks from index.html into the other pages
 	@python3 scripts/frame.py sync $(SITE_DIR)
