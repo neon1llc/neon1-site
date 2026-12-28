@@ -92,7 +92,7 @@ function read() {
   const field = [...box.querySelectorAll("form > .n1-field")].pop(), go = field?.nextElementSibling
   if (go?.matches(".n1-go")) parts["space over the button"] = { height: Math.round((go.getBoundingClientRect().top - field.getBoundingClientRect().bottom) * 2) / 2 }
   add("hint", box.querySelector(".n1-hint"), ["left", "width", ...type])
-  add("other ways in", box.querySelector(".n1-more"), ["left", "width", "pad", "edge"])
+  add("other ways in", box.querySelector(".n1-more:has(> *)"), ["left", "width", "pad", "edge"])
   add("a link", box.querySelector(".n1-more :is(a, button)"), ["height", "face", "size", "weight", "color"])
   return { faults, parts }
 }
