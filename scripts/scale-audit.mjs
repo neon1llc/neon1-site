@@ -54,7 +54,7 @@ function order(ignore) {
   const out = new Set(), size = (e) => parseFloat(getComputedStyle(e).fontSize);
   for (const h of document.querySelectorAll("main :is(h1, h2, h3, h4), [data-content] :is(h1, h2, h3, h4)")) {
     const n = h.nextElementSibling;
-    if (!n || (ignore && h.closest(ignore)) || !n.matches("p, small, span") || !h.offsetWidth || !n.offsetWidth) continue;
+    if (!n || (ignore && h.closest(ignore)) || !n.matches("p, small, span") || !n.textContent.trim() || !h.offsetWidth || !n.offsetWidth) continue;
     const titled = Math.max(size(h), ...[...h.querySelectorAll("*")].map(size));
     if (size(n) > titled + .1) out.add(`"${h.textContent.trim().slice(0, 28)}" (${titled.toFixed(1)}px) is smaller than the text under it (${size(n).toFixed(1)}px)`);
   }

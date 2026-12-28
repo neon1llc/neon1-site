@@ -84,6 +84,7 @@
   --sp-0-0: var(--sp-0); --sp-1-0: var(--sp-1); --sp-2-0: var(--sp-2); --sp-3-0: var(--sp-3); --sp-4-0: var(--sp-4); --sp-5-0: var(--sp-5); --sp-6-0: var(--sp-6); --sp-7-0: var(--sp-7);
   --pad-card-0: var(--pad-card);
   --t-group: var(--fs-xl); --t-item: var(--fs-lg); --t-body: var(--fs-md); --t-label: var(--fs-sm);
+  --arr-fs: var(--fs-lg); --arr-fs-sm: var(--fs-md);
 }
 :where(main, [data-content], dialog, [role="dialog"], [popover]) {
   --view-k: 1; --ctl-user: var(--ctl-in, 1); --k: var(--content-user, 1);
@@ -91,6 +92,7 @@
   --sp-0: calc(var(--sp-0-0) * var(--content-user, 1)); --sp-1: calc(var(--sp-1-0) * var(--content-user, 1)); --sp-2: calc(var(--sp-2-0) * var(--content-user, 1)); --sp-3: calc(var(--sp-3-0) * var(--content-user, 1)); --sp-4: calc(var(--sp-4-0) * var(--content-user, 1)); --sp-5: calc(var(--sp-5-0) * var(--content-user, 1)); --sp-6: calc(var(--sp-6-0) * var(--content-user, 1)); --sp-7: calc(var(--sp-7-0) * var(--content-user, 1));
   --pad-card: calc(var(--pad-card-0) * var(--content-user, 1));
   --t-group: var(--fs-xl); --t-item: var(--fs-lg); --t-body: var(--fs-md); --t-label: var(--fs-sm);
+  --arr-fs: var(--fs-lg); --arr-fs-sm: var(--fs-md);
 }
 :where([data-ctl-scope], .n1-bar, footer:not(main *, dialog *), .top, .side, .tabbar, .menu, [role="menu"], [role="menubar"], [role="tablist"], [role="toolbar"], :where(main, [data-content], dialog, [role="dialog"], [popover]) :where(button, input, select, textarea, .btn, .icon-btn, [role="tab"], [role="button"], [role="menuitem"], [data-ctl]):not([data-content])) {
   --k: var(--ctl-k, 1);
@@ -98,13 +100,19 @@
   --sp-0: calc(var(--sp-0-0) * var(--ctl-k, 1)); --sp-1: calc(var(--sp-1-0) * var(--ctl-k, 1)); --sp-2: calc(var(--sp-2-0) * var(--ctl-k, 1)); --sp-3: calc(var(--sp-3-0) * var(--ctl-k, 1)); --sp-4: calc(var(--sp-4-0) * var(--ctl-k, 1)); --sp-5: calc(var(--sp-5-0) * var(--ctl-k, 1)); --sp-6: calc(var(--sp-6-0) * var(--ctl-k, 1)); --sp-7: calc(var(--sp-7-0) * var(--ctl-k, 1));
   --pad-card: calc(var(--pad-card-0) * var(--ctl-k, 1));
   --t-group: var(--fs-xl); --t-item: var(--fs-lg); --t-body: var(--fs-md); --t-label: var(--fs-sm);
+  --arr-fs: var(--fs-lg); --arr-fs-sm: var(--fs-md);
 }
+/* An icon takes the size of the scope it sits in (--k), like the text beside it: 16px, or the size its component asks for */
+:where(svg.lucide) { --ico: 16px; width: calc(var(--ico) * var(--k, 1)); height: calc(var(--ico) * var(--k, 1)); }
+:where(svg.lucide[width="12"]) { --ico: 12px; } :where(svg.lucide[width="14"]) { --ico: 14px; } :where(svg.lucide[width="18"]) { --ico: 18px; } :where(svg.lucide[width="20"]) { --ico: 20px; }
+:where(svg.lucide[width="22"]) { --ico: 22px; } :where(svg.lucide[width="24"]) { --ico: 24px; } :where(svg.lucide[width="28"]) { --ico: 28px; }
 [data-scale-exempt] {
   --ctl-user: 1; --content-user: 1; --ctl-in: 1; --view-k: 1; --k: 1;
   --fs-xs: var(--fs-xs-0); --fs-sm: var(--fs-sm-0); --fs-ui: var(--fs-ui-0); --fs-md: var(--fs-md-0); --fs-base: var(--fs-base-0); --fs-lg: var(--fs-lg-0); --fs-xl: var(--fs-xl-0); --fs-2xl: var(--fs-2xl-0); --fs-3xl: var(--fs-3xl-0);
   --sp-0: var(--sp-0-0); --sp-1: var(--sp-1-0); --sp-2: var(--sp-2-0); --sp-3: var(--sp-3-0); --sp-4: var(--sp-4-0); --sp-5: var(--sp-5-0); --sp-6: var(--sp-6-0); --sp-7: var(--sp-7-0);
   --pad-card: var(--pad-card-0);
   --t-group: var(--fs-xl); --t-item: var(--fs-lg); --t-body: var(--fs-md); --t-label: var(--fs-sm);
+  --arr-fs: var(--fs-lg); --arr-fs-sm: var(--fs-md);
 }
 [data-scale-exempt] :where(button, input, select, textarea, summary, [role="tab"], [role="button"], [role="menuitem"], [data-ctl]) { --fs-xs: var(--fs-xs-0); --fs-sm: var(--fs-sm-0); --fs-ui: var(--fs-ui-0); --fs-md: var(--fs-md-0); --fs-base: var(--fs-base-0); --fs-lg: var(--fs-lg-0); --sp-0: var(--sp-0-0); --sp-1: var(--sp-1-0); --sp-2: var(--sp-2-0); --sp-3: var(--sp-3-0); --sp-4: var(--sp-4-0); --sp-5: var(--sp-5-0); --pad-card: var(--pad-card-0); }
 
@@ -274,8 +282,9 @@
 /* The arrow's stroke, --arr-t, in em, is
    the bold stem (.156em) everywhere, whatever the weight of the text beside it, so every arrow on every surface matches. The
    head's arms are 45 degrees, and each is the same thickness as the shaft. A disclosure arrow (anything that opens or
-   closes) also has one of two sizes: --arr-fs on rows of reading text and larger, --arr-fs-sm in controls and small text. */
-:root { --arr-fs: var(--fs-lg); --arr-fs-sm: var(--fs-md); --arr-t: .156em; --arr-shape: polygon(0 50%, .37em calc(50% - .37em), calc(.37em + .7071 * var(--arr-t)) calc(50% - .37em + .7071 * var(--arr-t)),
+   closes) also has one of two sizes: --arr-fs on rows of reading text and larger, --arr-fs-sm in controls and small text.
+   Both are set with the text sizes in each scope above, so an arrow grows with the words beside it. */
+:root { --arr-t: .156em; --arr-shape: polygon(0 50%, .37em calc(50% - .37em), calc(.37em + .7071 * var(--arr-t)) calc(50% - .37em + .7071 * var(--arr-t)),
   calc(1.914 * var(--arr-t)) calc(50% - .5 * var(--arr-t)), 100% calc(50% - .5 * var(--arr-t)), 100% calc(50% + .5 * var(--arr-t)),
   calc(1.914 * var(--arr-t)) calc(50% + .5 * var(--arr-t)), calc(.37em + .7071 * var(--arr-t)) calc(50% + .37em - .7071 * var(--arr-t)), .37em calc(50% + .37em)); } /* kept for places that read it unchanged (1NEON); the rule below is the one that follows a place's own --arr-t */
 /* The shape is declared on each element that draws it, not once on :root: a var() inside a custom property is filled in where
