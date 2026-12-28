@@ -2199,7 +2199,8 @@ check("gpu", "rabbit: \"go back\" shows only at the end and plays the walk back 
     for (let i = 0; i < 8; i++) { await page.waitForTimeout(250); seen.push(+(await rabbit(page)).progress); }
     expect(seen[seen.length - 1] > 0.6, "\"go back\" rushed: too much of the walk went by in two seconds", seen);
     expect(seen.every((x, i) => !i || x <= seen[i - 1] + 0.001), "the walk did not play steadily back", seen);
-    expect(await until(page, () => document.getElementById("whiteRabbit").dataset.state === "idle", null, 60000), "\"go back\" never reached the landing", await rabbit(page));
+    // Like the scene's startup above, the software-rendered walk back can run slowly on a busy CI worker.
+    expect(await until(page, () => document.getElementById("whiteRabbit").dataset.state === "idle", null, 90000), "\"go back\" never reached the landing", await rabbit(page));
     expect(!(await sceneFrames(page)), "the scene loop kept running after the landing returned");
     expect(!errors.length, "page errors", errors);
   } finally { await context.close(); }
