@@ -407,6 +407,29 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
   }
   wireMenu(document, () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat"));
 }
+function watchCover() {
+  const body = document.body.classList;
+  let menu = false, on = false;
+  const modal = (d) => { try { return d.matches(":modal"); } catch { return true; } };
+  const look = () => {
+    const now = menu || body.contains("case-open") || body.contains("n1chat-open") || [...document.querySelectorAll("dialog[open]")].some(modal);
+    if (now === on) return;
+    on = now;
+    watch();
+    document.dispatchEvent(new Event("n1:cover"));
+  };
+  const seen = new MutationObserver(look);
+  const watch = () => {
+    seen.disconnect();
+    seen.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["open"], childList: on });
+    seen.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  };
+  watch();
+  look();
+  window.n1Covered = () => on;
+  return (open) => { menu = open; look(); };
+}
+const menuCover = watchCover();
 function wireMenu(scope, behind) {
   const menu = scope.getElementById("menu"), menuBtn = scope.getElementById("menuBtn"), header = scope.querySelector(".n1-bar");
   if (!menu || !menuBtn) return;
@@ -430,10 +453,10 @@ function wireMenu(scope, behind) {
       document.body.style.overflow = open ? "hidden" : "";
     };
     if (closing) requestAnimationFrame(() => requestAnimationFrame(frame)); else frame();
-    if (open) chatAway(true);
+    if (open) { chatAway(true); menuCover(true); }
     const settle = () => {
       behind().forEach((el) => (el.inert = open));
-      if (!open) { menu.hidden = true; menu.classList.remove("closing"); chatAway(false); }
+      if (!open) { menu.hidden = true; menu.classList.remove("closing"); chatAway(false); menuCover(false); }
       document.dispatchEvent(new CustomEvent("n1:menu", { detail: { open } }));
     };
     if (open && moving) settling = setTimeout(settle, ms("--menu-open", 800)); // the panes' arrival is over

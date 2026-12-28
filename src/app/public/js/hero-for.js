@@ -130,12 +130,19 @@
   const stopGlide = () => { if (glideId) { cancelAnimationFrame(glideId); glideId = 0; strip.classList.remove("dragging"); } };
   const tick = () => {
     auto = 0;
+    if (resting()) return;
     if (busy()) { auto = setTimeout(tick, 300); return; }
     const i = nearest(), at = i % N;
     if (reduced()) return;
     glide(i + 1, () => { if (!landed && (nearest() % N) === last) { landed = true; open(); } });
     auto = setTimeout(tick, GLIDE + ((i + 1) % N === last ? YOU_DWELL : DWELL));
   };
+  // Nobody sees it turn: scrolled past, not displayed, in a hidden tab, or covered (js/frame.js, shared:cover). It stops at the next word and takes up again when it is seen
+  let inView = true;
+  const resting = () => !inView || document.hidden || !!window.n1Covered?.();
+  const again = () => { if (!auto && !held && !resting()) begin(1200); };
+  if (typeof IntersectionObserver === "function") new IntersectionObserver((es) => { inView = es[es.length - 1].isIntersecting; again(); }).observe(strip);
+  for (const type of ["visibilitychange", "n1:cover"]) document.addEventListener(type, again);
   const begin = (ms) => { stopAuto(); if (!reduced()) auto = setTimeout(tick, ms); };
   const hold = () => { held = true; stopGlide(); stopAuto(); clearTimeout(resume); };
   const release = () => { held = false; clearTimeout(resume); resume = setTimeout(() => begin(0), BACK); };

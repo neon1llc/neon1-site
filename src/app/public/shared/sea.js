@@ -2,7 +2,8 @@
 // keeps the dots rising and falling; when the words of "engineering for" move (on their own, a swipe, a drag, a wheel, a key), the strip pushes the water the way it moves, so a
 // wave runs out left or right, weakens as it goes, and comes back off the pool's edges. A moving cursor or finger leaves a smaller wake, and a tap a ring. Dots grow and brighten on a crest and turn greener toward the middle word, never opaque.
 // The water is a damped 2D wave equation on a grid twice as fine as the dots (the two-buffer height field of Hugo Elias's water and jQuery Ripples), with mirrored edges so waves
-// reflect. Steps run at a fixed 60 per second; drawing pauses off screen, in a hidden tab, and under the Matrix look. Reduced motion and the site's motion setting draw it once, still
+// reflect. Steps run at a fixed 60 per second; the last frame holds off screen, in a hidden tab, and while something covers the page (js/frame.js, shared:cover). Under the Matrix look, or half a
+// minute into a hidden tab, the canvas gives its memory back, and it is drawn again before it shows. Reduced motion and the site's motion setting draw it once, still
 // The landing (js/hero-sea.js) and every sign-in page (shared/site-frame.js) draw it from here. `hero` is the box it covers, `strip` the row of moving words, `center` the element
 // the dots turn greener toward where there is no strip, and `quiet` the elements whose text the dots stay faint under
 export function sea({ hero, strip = null, center = () => null, quiet: words = () => [] }) {
@@ -43,7 +44,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   const size = () => {
     const r = hero.getBoundingClientRect(), w = root.clientWidth, h = Math.round(r.height), d = Math.min(2, devicePixelRatio || 1);
     cv.style.left = -r.left + "px";
-    if (w === W && h === H && d === dpr) return false;
+    if (w === W && h === H && d === dpr && cv.width) return false;
     W = w; H = h; dpr = d;
     cv.style.width = W + "px"; cv.style.height = H + "px";
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
@@ -153,12 +154,14 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
 
   // Running: steps at a fixed rate from an accumulator (at most four a frame, so a stalled tab does not race to catch up); a phone draws every other frame,
   // which halves its work and is plenty for water this slow
-  let lastLeft = strip?.scrollLeft ?? 0, raf = 0, acc = 0, last = 0, seen = true, odd = false, on = false;
+  // The swell keeps its own time, which stops with the drawing, so it goes on from where it held
+  let lastLeft = strip?.scrollLeft ?? 0, raf = 0, acc = 0, last = 0, seen = true, odd = false, on = false, clock = performance.now(), away = 0;
   const still = () => reduceQ.matches || root.dataset.motion === "off";
   const shown = () => getComputedStyle(cv).display !== "none" && W > 0 && H > 0;
   const loop = (now) => {
     raf = requestAnimationFrame(loop);
-    acc += Math.min(100, now - (last || now)); last = now;
+    const since = Math.min(100, now - (last || now)); last = now;
+    acc += since; clock += since;
     const n = Math.min(4, Math.floor(acc / STEP));
     if (n) {
       acc = n === 4 ? 0 : acc - n * STEP;
@@ -170,45 +173,55 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
       for (let i = 0; i < n; i++) { if (v) push(v); if (!quiet) step(); }
     } else return;
     if (coarse && (odd = !odd)) return;
-    draw(now);
+    draw(clock);
   };
+  const free = () => { cv.width = cv.height = 0; };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; last = 0; acc = 0; tap = null; lift(); };
   const run = () => {
-    stop();
+    stop(); clearTimeout(away);
+    if (getComputedStyle(cv).display === "none") { free(); return; }
+    if (document.hidden) away = setTimeout(free, 30000); else if (!cv.width) { size(); place(); draw(still() ? 0 : clock); }
     if (!shown()) return;
     if (still()) { cur.fill(0); prev.fill(0); quiet = true; place(); draw(0); reveal(); return; }
-    if (!seen || document.hidden) return;
+    if (!on && !document.hidden) { place(); draw(clock); reveal(); }
+    if (!seen || document.hidden || window.n1Covered?.()) return;
     lastLeft = strip?.scrollLeft ?? 0;
-    raf = requestAnimationFrame((t) => { place(); draw(t); reveal(); loop(t); });
+    raf = requestAnimationFrame(loop);
   };
   // Shown only once a frame is drawn, by a fade, so the first screen never shows an empty or half-drawn lattice
   const reveal = () => { if (!on) { on = true; requestAnimationFrame(() => cv.classList.add("on")); } };
 
   paint(); size(); run();
-  const resized = () => { if (!size() || !shown()) return; place(); draw(still() ? 0 : performance.now()); if (!raf) run(); };
-  new ResizeObserver(resized).observe(hero);
-  addEventListener("resize", resized);
-  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; run(); }).observe(hero);
-  document.addEventListener("visibilitychange", run);
-  const heed = (type, f) => addEventListener(type, (e) => { if (raf) f(e); }, { passive: true });
+  const resized = () => { if (document.hidden || getComputedStyle(cv).display === "none" || !size() || !shown()) return; place(); draw(still() ? 0 : clock); if (!raf) run(); };
+  // stop() takes every listener, observer, and the canvas away
+  const gone = new AbortController(), signal = gone.signal, eyes = [];
+  const watching = (o, ...on) => { eyes.push(o); o.observe(...on); };
+  watching(new ResizeObserver(resized), hero);
+  addEventListener("resize", resized, { signal });
+  watching(new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; run(); }), hero);
+  document.addEventListener("visibilitychange", run, { signal });
+  document.addEventListener("n1:cover", run, { signal });
+  const heed = (type, f) => addEventListener(type, (e) => { if (raf) f(e); }, { passive: true, signal });
   heed("pointermove", (e) => { if (e.pointerType !== "touch") note(e); });
   heed("pointerdown", (e) => { if (!e.isPrimary) return; held = true; down = [e.clientX, e.clientY, e.timeStamp]; });
   heed("pointerup", (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 10 && e.timeStamp - down[2] < 500) tap = down; });
-  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => { down = null; if (e.pointerType !== "touch") held = false; });
+  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => { down = null; if (e.pointerType !== "touch") held = false; }, { signal });
   heed("touchstart", (e) => { lift(); note(e.touches[0]); });
   heed("touchmove", (e) => note(e.touches[0]));
-  for (const type of ["touchend", "touchcancel"]) addEventListener(type, (e) => { if (!e.touches.length) { held = false; lift(); } }, { passive: true });
-  root.addEventListener("pointerleave", lift);
-  reduceQ.addEventListener("change", run);
+  for (const type of ["touchend", "touchcancel"]) addEventListener(type, (e) => { if (!e.touches.length) { held = false; lift(); } }, { passive: true, signal });
+  root.addEventListener("pointerleave", lift, { signal });
+  reduceQ.addEventListener("change", run, { signal });
   // The look, the light or dark pair, and the motion setting all live on the root: a change repaints the colors (again once a theme's cross-fade has ended) and decides again
   // whether to run, restarting only if that answer changed
   let state = "", later = 0;
   const key = () => [shown(), still()].join();
+  const held = () => { if (!raf && cv.width && shown()) draw(still() ? 0 : clock); }; // a frame that stands takes the new colors too
   const changed = () => {
-    paint(); clearTimeout(later); later = setTimeout(() => { paint(); if (still() && shown()) draw(0); }, 800);
-    const k = key(); if (k !== state) { state = k; run(); } else if (still() && shown()) draw(0);
+    paint(); clearTimeout(later); later = setTimeout(() => { paint(); held(); }, 800);
+    const k = key(); if (k !== state) { state = k; run(); } else held();
   };
   state = key();
-  new MutationObserver(changed).observe(root, { attributes: true, attributeFilter: ["data-effects", "data-pair", "data-pair-mode", "data-motion", "class"] });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", changed);
+  watching(new MutationObserver(changed), root, { attributes: true, attributeFilter: ["data-effects", "data-pair", "data-pair-mode", "data-motion", "class"] });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", changed, { signal });
+  return { stop() { stop(); clearTimeout(away); clearTimeout(later); gone.abort(); eyes.forEach((o) => o.disconnect()); free(); cv.remove(); } };
 }

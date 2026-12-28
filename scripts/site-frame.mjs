@@ -58,6 +58,7 @@ const SHEET = ${JSON.stringify(css)};
 {
 ${lean(part("keys"))}
 }
+${lean(part("cover"))}
 ${lean(part("menu"))}
 ${element}`
 

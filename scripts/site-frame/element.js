@@ -35,8 +35,8 @@ class N1Frame extends HTMLElement {
     this.#watch?.disconnect();
     if (root.hasAttribute("data-rain-screen")) this.#mode(this.#picked());
     root.removeAttribute("data-rain-screen");
-    this.#rain?.then((r) => r && r.stop());
-    this.#rain = null;
+    for (const ground of [this.#rain, this.#sea]) ground?.then((g) => g && g.stop());
+    this.#rain = this.#sea = null;
   }
 
   // At its top the bar over the rain is glass; once the page moves under it, the site's rule makes it solid
@@ -109,12 +109,13 @@ class N1Frame extends HTMLElement {
 
   // Each background loads the first time its look shows, and rests while the other one is up
   #ground(matrix) {
-    const s = this.shadowRoot, bar = s.querySelector(".n1-bar"), menu = s.getElementById("menu");
+    const s = this.shadowRoot, bar = s.querySelector(".n1-bar");
     if (matrix) {
       this.#rain ||= import("./rain.js").then(({ rain }) => this.isConnected && rain({
         canvas: s.getElementById("rain"), lens: s.getElementById("lens"), panes: () => [bar],
-        idle: () => root.dataset.effects !== "matrix" || !menu.hidden,
+        idle: () => root.dataset.effects !== "matrix",
       })).catch(() => null);
+      this.#rain.then((r) => r && r.wake());
     } else {
       this.#sea ||= import("./sea.js").then(({ sea }) => sea({
         hero: s.querySelector(".water"), center: () => this.querySelector("[data-landing-center]"), quiet: () => this.querySelectorAll("[data-landing-quiet]"),

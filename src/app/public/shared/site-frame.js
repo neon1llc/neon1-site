@@ -14,6 +14,29 @@ const SHEET = ".r { font-size: medium; --u: 1; --site-rem: calc(1em * var(--u));
     addEventListener("pointerdown", () => { delete root.dataset.keys; }, true);
   }
 }
+function watchCover() {
+  const body = document.body.classList;
+  let menu = false, on = false;
+  const modal = (d) => { try { return d.matches(":modal"); } catch { return true; } };
+  const look = () => {
+    const now = menu || body.contains("case-open") || body.contains("n1chat-open") || [...document.querySelectorAll("dialog[open]")].some(modal);
+    if (now === on) return;
+    on = now;
+    watch();
+    document.dispatchEvent(new Event("n1:cover"));
+  };
+  const seen = new MutationObserver(look);
+  const watch = () => {
+    seen.disconnect();
+    seen.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["open"], childList: on });
+    seen.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  };
+  watch();
+  look();
+  window.n1Covered = () => on;
+  return (open) => { menu = open; look(); };
+}
+const menuCover = watchCover();
 function wireMenu(scope, behind) {
   const menu = scope.getElementById("menu"), menuBtn = scope.getElementById("menuBtn"), header = scope.querySelector(".n1-bar");
   if (!menu || !menuBtn) return;
@@ -37,10 +60,10 @@ function wireMenu(scope, behind) {
       document.body.style.overflow = open ? "hidden" : "";
     };
     if (closing) requestAnimationFrame(() => requestAnimationFrame(frame)); else frame();
-    if (open) chatAway(true);
+    if (open) { chatAway(true); menuCover(true); }
     const settle = () => {
       behind().forEach((el) => (el.inert = open));
-      if (!open) { menu.hidden = true; menu.classList.remove("closing"); chatAway(false); }
+      if (!open) { menu.hidden = true; menu.classList.remove("closing"); chatAway(false); menuCover(false); }
       document.dispatchEvent(new CustomEvent("n1:menu", { detail: { open } }));
     };
     if (open && moving) settling = setTimeout(settle, ms("--menu-open", 800)); // the panes' arrival is over
@@ -103,8 +126,8 @@ class N1Frame extends HTMLElement {
     this.#watch?.disconnect();
     if (root.hasAttribute("data-rain-screen")) this.#mode(this.#picked());
     root.removeAttribute("data-rain-screen");
-    this.#rain?.then((r) => r && r.stop());
-    this.#rain = null;
+    for (const ground of [this.#rain, this.#sea]) ground?.then((g) => g && g.stop());
+    this.#rain = this.#sea = null;
   }
 
   // At its top the bar over the rain is glass; once the page moves under it, the site's rule makes it solid
@@ -177,12 +200,13 @@ class N1Frame extends HTMLElement {
 
   // Each background loads the first time its look shows, and rests while the other one is up
   #ground(matrix) {
-    const s = this.shadowRoot, bar = s.querySelector(".n1-bar"), menu = s.getElementById("menu");
+    const s = this.shadowRoot, bar = s.querySelector(".n1-bar");
     if (matrix) {
       this.#rain ||= import("./rain.js").then(({ rain }) => this.isConnected && rain({
         canvas: s.getElementById("rain"), lens: s.getElementById("lens"), panes: () => [bar],
-        idle: () => root.dataset.effects !== "matrix" || !menu.hidden,
+        idle: () => root.dataset.effects !== "matrix",
       })).catch(() => null);
+      this.#rain.then((r) => r && r.wake());
     } else {
       this.#sea ||= import("./sea.js").then(({ sea }) => sea({
         hero: s.querySelector(".water"), center: () => this.querySelector("[data-landing-center]"), quiet: () => this.querySelectorAll("[data-landing-quiet]"),

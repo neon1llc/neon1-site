@@ -53,8 +53,9 @@ export function trackSections(heads, draw, { end = heads.at(-1), top = () => 64,
   };
   // At most one measure per frame
   const ask = () => { if (!queued) { queued = true; requestAnimationFrame(measure); } };
-  // Capture hears the body or a panel scrolling too, since their scroll events don't bubble
-  document.addEventListener("scroll", ask, { capture: true, passive: true });
+  // Capture hears the body or a panel scrolling too, since their scroll events don't bubble. A box that holds none of the sections moves none
+  const scrolled = (e) => { if (!(e.target instanceof Element) || heads.some((h) => e.target.contains(h))) ask(); };
+  document.addEventListener("scroll", scrolled, { capture: true, passive: true });
   addEventListener("resize", ask);
   addEventListener("load", ask);
   const watch = window.ResizeObserver && new ResizeObserver(ask);
@@ -62,7 +63,7 @@ export function trackSections(heads, draw, { end = heads.at(-1), top = () => 64,
   measure();
   return () => {
     gone = true;
-    document.removeEventListener("scroll", ask, { capture: true });
+    document.removeEventListener("scroll", scrolled, { capture: true });
     removeEventListener("resize", ask);
     removeEventListener("load", ask);
     watch?.disconnect();

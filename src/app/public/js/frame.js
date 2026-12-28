@@ -94,6 +94,34 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
   }
   wireMenu(document, () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat"));
 }
+// shared:cover
+// Whether something covers the page: a modal dialog, the open menu, a case panel, or Neo filling a phone. Moving backgrounds hold their last frame meanwhile
+// (shared/sea.js, shared/rain.js, js/hero-for.js). window.n1Covered() answers, "n1:cover" on the document says it changed, and menuCover(open) is the menu's own word
+function watchCover() {
+  const body = document.body.classList;
+  let menu = false, on = false;
+  const modal = (d) => { try { return d.matches(":modal"); } catch { return true; } };
+  const look = () => {
+    const now = menu || body.contains("case-open") || body.contains("n1chat-open") || [...document.querySelectorAll("dialog[open]")].some(modal);
+    if (now === on) return;
+    on = now;
+    // A dialog can also be taken out of the page while open, so additions and removals are heard only while the page is covered
+    watch();
+    document.dispatchEvent(new Event("n1:cover"));
+  };
+  const seen = new MutationObserver(look);
+  const watch = () => {
+    seen.disconnect();
+    seen.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["open"], childList: on });
+    seen.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  };
+  watch();
+  look();
+  window.n1Covered = () => on;
+  return (open) => { menu = open; look(); };
+}
+const menuCover = watchCover();
+// /shared:cover
 // shared:menu
 // The bar's menu button and the full-screen menu, in the page or in a shadow root (`scope`). `behind` lists what goes inert under it
 function wireMenu(scope, behind) {
@@ -130,11 +158,11 @@ function wireMenu(scope, behind) {
       document.body.style.overflow = open ? "hidden" : "";
     };
     if (closing) requestAnimationFrame(() => requestAnimationFrame(frame)); else frame();
-    if (open) chatAway(true);
+    if (open) { chatAway(true); menuCover(true); }
     // The home page restores its rain controls' own inert state when the menu closes, so the event follows the page's own restore
     const settle = () => {
       behind().forEach((el) => (el.inert = open));
-      if (!open) { menu.hidden = true; menu.classList.remove("closing"); chatAway(false); }
+      if (!open) { menu.hidden = true; menu.classList.remove("closing"); chatAway(false); menuCover(false); }
       document.dispatchEvent(new CustomEvent("n1:menu", { detail: { open } }));
     };
     if (open && moving) settling = setTimeout(settle, ms("--menu-open", 800)); // the panes' arrival is over
