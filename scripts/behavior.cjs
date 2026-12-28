@@ -51,8 +51,8 @@ const server = http.createServer(async (req, res) => {
   const hook = overrides.get(pathname);
   if (hook) body = await hook(body);
   if (body === null) { res.statusCode = 404; res.end(); return; }
-  // A dev build names the collector, which would put its notice over these checks
-  if (path.extname(file) === ".html" && !consentEnabled) body = String(body).replace('<meta name="neon1-amplify" content="/amplify/v1" />', "");
+  // Only a dev build names the collector, whose notice would lie over these checks. So it is taken out of every page, and put into any page for the checks about it
+  if (path.extname(file) === ".html") body = String(body).replace('<meta name="neon1-amplify" content="/amplify/v1" />', "").replace("<head>", consentEnabled ? '<head><meta name="neon1-amplify" content="/amplify/v1" />' : "<head>");
   res.setHeader("Content-Type", TYPES[path.extname(file)] || "application/octet-stream");
   res.setHeader("Content-Security-Policy", CSP);
   res.setHeader("Cache-Control", "no-store");
