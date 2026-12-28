@@ -129,7 +129,7 @@ It is written once, in `@neon1llc/tokens` (`neon1.css`, "The cut line"):
 
 A drawing's ink sits in the middle of its own box; one that doesn't is fixed in the drawing. No page, panel, or product writes an offset of its own (`top`, `margin-top`, `vertical-align`, `translate`) to line something up with words. Words with a capital are centered on the capitals instead (`.ink-cap`, `--ink-arrow-lift-cap`).
 
-`make ink` runs before every deploy, in Chrome's and Safari's engines: it finds those letters in the real words, draws the line from their painted pixels, and fails when anything beside them is centered more than 0.25px off it.
+`make ink` runs before every deploy, in Chrome's and Safari's engines: it finds those letters in the real words, draws the line from their painted pixels, and fails when anything beside them is centered more than 0.25px off it, plus what the browser rounds when it moves a line of text to a whole screen pixel (up to 0.17px in Chrome and 0.33px in Safari, at the 3x the check uses).
 
 ## Links
 
