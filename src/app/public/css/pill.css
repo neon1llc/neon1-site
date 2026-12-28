@@ -45,9 +45,7 @@
 .pill-red { --p-top: #c45e55; --p-mid: #9d3b36; --p-low: #6c2623; --p-hi: rgb(255 196 176 / .5); }
 .pill-blue { --p-top: #5d8bc9; --p-mid: #3a63a1; --p-low: #233f6c; --p-hi: rgb(196 220 255 / .5); }
 /* The switch: the page as it was and the page as it will be cross-fade (a view transition, joined by plus-lighter so every pixel is exactly the
-   weighted mix of the two) while concentric waves run out from the middle of the screen, their wavelength growing as they travel (js/pill-waves.js: a filter on the
-   snapshots in Safari's engine, --pill-f, and behind a clear pane over them in Chrome's, --pill-g). The wordmark crosses above both on its own canvas, live through the
-   whole change (js/pill-mark.js). Where a browser has no view transitions the look changes at once */
+   weighted mix of the two) while concentric waves run out from the middle of the screen, their wavelength growing as they travel (Safari's engine bends the blend with a filter, js/pill-waves.js; the others ride the landing's blocks on the waves, js/pill-ripple.js). Where a browser has no view transitions the look changes at once */
 :root.pill-vt:root .n1-bar { view-transition-name: none !important; }
 :root.pill-vt:root::view-transition-group(*) { animation-duration: var(--pill-d) !important; }
 :root.pill-vt:root::view-transition-old(*), :root.pill-vt:root::view-transition-new(*) { mix-blend-mode: plus-lighter; animation-duration: var(--pill-d) !important;
@@ -55,15 +53,6 @@
 :root.pill-vt:root::view-transition-old(root), :root.pill-vt:root::view-transition-new(root) { filter: var(--pill-f, none); }
 :root.pill-vt:root::view-transition-old(*) { animation-name: pill-out; }
 :root.pill-vt:root::view-transition-new(*) { animation-name: pill-in; }
-.pill-glass, .pill-mark { position: fixed; z-index: 2147483000; pointer-events: none; }
-.pill-glass { inset: 0; view-transition-name: pill-glass; }
-.pill-mark { z-index: 2147483001; view-transition-name: pill-mark; }
-:root.pill-vt:root::view-transition-group(pill-glass) { animation: none !important; backdrop-filter: var(--pill-g, none); }
-:root.pill-vt:root::view-transition-group(pill-mark) { animation: none !important; }
-:root.pill-vt:root::view-transition-old(pill-mark), :root.pill-vt:root::view-transition-old(pill-glass) { animation: none !important; opacity: 0; }
-:root.pill-vt:root::view-transition-new(pill-mark) { animation: none !important; opacity: 1; mix-blend-mode: normal; }
-:root.pill-moving .hero .brand { visibility: hidden; }
-.reveal.risen { animation: none; opacity: 1; }
 @keyframes pill-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes pill-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pill-btn, .pill-cast, .pill-body { transition: none; } }

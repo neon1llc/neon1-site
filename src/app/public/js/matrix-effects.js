@@ -68,8 +68,8 @@ async function begin() {
   void ctl.offsetWidth;
   ctl.style.transition = "";
 
-  // Decode the landing wordmark only for visitors who allow motion, and not when the pill is carrying it here (js/pill.js)
-  if (!reduce.matches && !document.documentElement.classList.contains("pill-moving")) {
+  // Decode the landing wordmark only for visitors who allow motion
+  if (!reduce.matches) {
     const spans = [...document.querySelectorAll(".brand .dec")];
     const finals = spans.map((el) => el.textContent), total = finals.join("").length;
     let tick = 0;

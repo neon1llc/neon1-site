@@ -91,55 +91,33 @@ if (top && API) {
   document.addEventListener("pointerdown", (e) => { if (!btn.contains(e.target)) disarm(); });
   addEventListener("scroll", disarm, { passive: true });
 
-  // Three things run on one clock, the cross-fade's own: the page's fade (css/pill.css), the waves that bend it (js/pill-waves.js), and the wordmark, which
-  // crosses above them in a straight line, untouched by the waves (js/pill-mark.js)
-  const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent), CHROMIUM = /Chrome\//.test(navigator.userAgent), SWITCH_MS = 2800;
+  // The page bends in two ways, both on the same outgoing waves from the screen's middle: Safari's engine bends the snapshots with an SVG filter (js/pill-waves.js);
+  // the others, which ignore a filter on a transition's snapshots, ride the landing's blocks on the compositor (js/pill-ripple.js)
+  const WAVY = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent), SWITCH_MS = 2800;
+  const part = WAVY ? "/js/pill-waves.js" : "/js/pill-ripple.js";
   let loaded = null;
-  const load = () => (loaded ||= Promise.all([import("/js/pill-mark.js"), WEBKIT || CHROMIUM ? import("/js/pill-waves.js") : null]).catch((e) => { loaded = null; throw e; }));
-  if (!still.matches) (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => load().then(([, w]) => w?.waveMap()).catch(() => {}));
-  // The fade's curve, cubic-bezier(.45, 0, .55, 1): how far along it is at a share t of its time
-  const eased = (t) => {
-    if (t <= 0 || t >= 1) return t <= 0 ? 0 : 1;
-    let lo = 0, hi = 1, s = t;
-    for (let i = 0; i < 24; i++) { const x = 3 * (1 - s) ** 2 * s * .45 + 3 * (1 - s) * s * s * .55 + s ** 3; if (x < t) lo = s; else hi = s; s = (lo + hi) / 2; }
-    return 3 * (1 - s) * s * s + s ** 3;
-  };
+  const load = () => (loaded ||= import(part));
+  if (!still.matches) (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => load().then((m) => m.waveMap?.()).catch(() => {}));
   const go = async (kb) => {
     if (busy) return; busy = true; disarm();
-    const toMatrix = kind === "red", r = btn.getBoundingClientRect(), brand = top.querySelector(".brand");
+    const toMatrix = kind === "red", r = btn.getBoundingClientRect();
     if (!kb) { rest = [r.left + r.width / 2, r.top + r.height / 2]; btn.blur(); btn.classList.add("settle"); }
     // The new pill shows at once (its fade would otherwise run unseen, under the transition, and pop in at the end)
     // Going to Matrix, the rain is built (its first 40 rows, about half a second) before the new page is captured, so that work happens under the still old page, not as the waves start
     // The files come first, with the page still live: a download inside the transition holds the page frozen until it lands (4 s on a slow line)
-    const face = document.fonts?.load(toMatrix ? '700 40px "JetBrains Mono"' : '700 40px "Figtree"', "neon1").catch(() => {});
     const effects = toMatrix ? await import("/js/matrix-effects.js").then(async (m) => { await m.fetched(); return m; }).catch(() => null) : null;
-    await face;
-    let field = null, mark = null;
     const swap = async () => {
-      // The hero's lines are already on their way in with the page, so their own rise is over before it starts
-      top.querySelectorAll(".reveal").forEach((e) => e.classList.add("risen"));
       root.dataset.pill = "1"; API.set(toMatrix ? "matrix" : lastTheme()); delete root.dataset.pill; kind = ""; show();
       await effects?.start().catch(() => {});
       btn.style.transition = "none"; btn.classList.add("ready"); void btn.offsetWidth; btn.style.transition = "";
-      mark?.aim();
     };
     if (still.matches || root.dataset.motion === "off" || typeof document.startViewTransition !== "function") { swap(); busy = false; return; }
-    const parts = await load().catch(() => null);
     root.style.setProperty("--pill-d", SWITCH_MS + "ms"); root.classList.add("pill-vt");
-    let ticking = 0;
-    const finish = () => { cancelAnimationFrame(ticking); mark?.end(); root.classList.remove("pill-vt"); root.style.removeProperty("--pill-d"); field?.end(); busy = false; };
+    const field = await load().then((m) => (WAVY ? m.waves : m.ripple)(root, SWITCH_MS), () => null);
+    const finish = () => { root.classList.remove("pill-vt"); root.style.removeProperty("--pill-d"); field?.end(); busy = false; };
     try {
-      if (parts) { mark = parts[0].mark(brand); field = parts[1]?.waves(root, CHROMIUM) ?? null; }
       const vt = document.startViewTransition(swap);
-      vt.ready.then(() => {
-        const fade = document.getAnimations().find((a) => a.effect?.pseudoElement === "::view-transition-new(root)"), t0 = performance.now();
-        const tick = (now) => {
-          const t = Math.max(0, Math.min(1, (fade?.currentTime ?? now - t0) / SWITCH_MS));
-          field?.draw(t, now); mark?.draw(eased(t));
-          ticking = requestAnimationFrame(tick);
-        };
-        tick(performance.now());
-      }, () => {});
+      vt.ready.then(() => field?.run(), () => {});
       await vt.finished.catch(() => {});
     } catch { swap(); }
     finish();

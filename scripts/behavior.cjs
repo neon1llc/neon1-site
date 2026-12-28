@@ -2646,49 +2646,6 @@ check("browser", "pill: the landing's pill sits on the bar's right edge, lifts o
   }
 });
 
-// The wordmark's way between the looks (js/pill-mark.js): every letter in one straight line, its size only ever nearing the next, from the real wordmark's place to its new one,
-// with no other block given a move of its own (each block's own push and swell once made the lines under it shrink and jump)
-check("browser", "pill: the wordmark crosses in a straight line and lands on the real one, both ways, and the switch leaves nothing behind", async () => {
-  const { page, context, errors } = await open({ viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" }, "/");
-  try {
-    await page.addInitScript(() => {
-      window.__way = []; let ring = null;
-      const move = Path2D.prototype.moveTo, line = Path2D.prototype.lineTo;
-      Path2D.prototype.moveTo = function (x, y) { const c = document.querySelector(".pill-mark"); ring = null; if (c) __way.push(ring = { x: x + parseFloat(c.style.left), y: y + parseFloat(c.style.top), low: y, high: y }); return move.apply(this, arguments); };
-      Path2D.prototype.lineTo = function (x, y) { if (ring) { ring.low = Math.max(ring.low, y); ring.high = Math.min(ring.high, y); } return line.apply(this, arguments); };
-      const start = document.startViewTransition.bind(document);
-      document.startViewTransition = (f) => { const vt = start(f); vt.ready.then(() => { window.__groups = document.getAnimations().map((a) => a.effect?.pseudoElement).filter((n) => /group/.test(n ?? "")); }, () => {}); return vt; };
-    });
-    await page.evaluate(() => { document.cookie = "n1_look=ember.dark.100.f; Path=/"; }); await page.reload(); await page.waitForSelector(".pill-btn.ready", { timeout: 15000 });
-    const RINGS = 7; // the outlines in "neon1": n 1, e 2, o 2, n 1, 1 1
-    for (const to of ["Matrix", "the theme before"]) {
-      await page.waitForTimeout(1200);
-      const box = () => page.evaluate(() => { const r = document.querySelector(".hero .brand").getBoundingClientRect(); return { left: r.left, bottom: r.bottom }; });
-      const before = await box();
-      await page.evaluate(() => { __way.length = 0; document.querySelector(".pill-btn").click(); });
-      await page.waitForFunction(() => document.documentElement.classList.contains("pill-vt"), null, { timeout: 15000 });
-      await page.waitForFunction(() => !document.documentElement.classList.contains("pill-vt"), null, { timeout: 30000 });
-      const after = await box();
-      const way = await page.evaluate((n) => Array.from({ length: n }, (_, k) => __way.filter((_, i) => i % n === k)), RINGS);
-      const [a, z] = [way[0][0], way[0].at(-1)];
-      expect(way[0].length > 4, `the wordmark was not drawn on its way to ${to}`, way[0].length);
-      expect(Math.hypot(z.x - a.x, z.y - a.y) > 100, `the wordmark did not cross to ${to}`, { a, z });
-      expect(Math.abs((z.x - a.x) - (after.left - before.left)) < 8, `the wordmark's way to ${to} does not end on the real one`, { a, z, before, after });
-      for (const ring of way) {
-        const [s, e] = [ring[0], ring.at(-1)], long = Math.hypot(e.x - s.x, e.y - s.y), size = (q) => q.low - q.high, grows = Math.sign(size(e) - size(s));
-        const off = Math.max(...ring.map((q) => Math.abs((q.x - s.x) * (e.y - s.y) - (q.y - s.y) * (e.x - s.x)) / long));
-        expect(off < .5, `a letter left its straight line by ${off.toFixed(2)}px on the way to ${to}`);
-        expect(ring.every((q, i) => !i || (size(q) - size(ring[i - 1])) * grows >= -.01), `a letter shrank and grew on the way to ${to}`, ring.map(size));
-      }
-      const groups = await page.evaluate(() => window.__groups);
-      expect(groups.every((n) => n.includes("(root)")), `a block moves on its own on the way to ${to}`, groups);
-      const left = await page.evaluate(() => ({ parts: document.querySelectorAll('.pill-mark, .pill-glass, filter[id^="pillWave"]').length, moving: document.documentElement.className, word: document.querySelector(".hero .brand").textContent, shown: getComputedStyle(document.querySelector(".hero .brand")).visibility }));
-      expect(!left.parts && !/pill-/.test(left.moving) && left.word === "neon1" && left.shown === "visible", `the switch to ${to} left something behind`, left);
-    }
-    expect(!errors.length, "page errors", errors);
-  } finally { await context.close(); }
-});
-
 // Chaos: the pill's waves with the phone turned over mid-wave, a page restored from the back-forward cache mid-wave, and the settings dialog's module arriving slowly
 check("browser", "chaos: waves survive a rotation and a cache restore mid-wave, and a slow settings module still opens the dialog once", async () => {
   const { page, context, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" }, "/");
