@@ -209,9 +209,10 @@ function onCanvas(cv) {
 // steps that are due, step() it that many times, and read heights() and slope(). `live` says whether it is being drawn, so a press while it rests is not saved up for later
 export const WATER_STEP = 1000 / 60;
 export function water({ live = () => true } = {}) {
-  // Tuning: wave speed (grid cells a step, squared, under the 0.5 stability bound), how much of its motion the water keeps a step, how fast its level evens out, the strength of a moving
-  // row's push, of a pressed mouse's or finger's wake, of a tap's ring, and of the swell
-  const C2 = .35, KEEP = .982, LEVEL = 1e-4, PUSH = .1, WAKE = .085, TAP = 3, SWELL = .4;
+  // Tuning: wave speed (grid cells a step, squared, under the 0.5 stability bound), how much of its motion the water keeps a step, and how fast its level evens out
+  const C2 = .35, KEEP = .982, LEVEL = 1e-4;
+  // How strong each thing is that moves it: a moving row's push, a pressed mouse's or finger's wake, a tap's ring, and the swell
+  const FORCE = { push: .1, wake: .085, tap: 3, swell: .4 };
   // The swell: crossing waves of different length, heading and speed, so peaks build and fall where they meet. Lengths in dot spacings, speed in radians a second
   const SEA = [[9, .3, .55, .5], [6.5, 2.2, .8, .35], [14, -1.1, .38, .45], [4.3, 1.4, 1.05, .2]].map(([len, dir, w, a], i) => ({ kx: Math.cos(dir) * 2 * Math.PI / len, ky: Math.sin(dir) * 2 * Math.PI / len, w, a, p: i * 1.7 }));
   let cols = 0, rows = 0, gap = 1, padX = 0, W = 0, H = 0, sw = 0, sh = 0, cur = null, prev = null, nxt = null, quiet = true, sum = new Float32Array(0);
@@ -251,7 +252,7 @@ export function water({ live = () => true } = {}) {
       for (let i = 0; i < cols; i++, n++) {
         let s = 0;
         for (let q = 0; q < row.length; q++) s += col[q][i][0] * row[q][0] + col[q][i][1] * row[q][1];
-        sum[n] = cur[(2 * j + 1) * sw + 2 * i + 1] + SWELL * s;
+        sum[n] = cur[(2 * j + 1) * sw + 2 * i + 1] + FORCE.swell * s;
       }
     }
     return sum;
@@ -276,7 +277,7 @@ export function water({ live = () => true } = {}) {
 
   // The push of a row of words `tall` pixels high around (x, y). It grows with the row's speed (d, in pixels a step), less than in proportion, so a slow turn still shows and a hard fling does
   // not swamp the pool
-  const push = (x, y, tall, d) => wave(x, y, d > 0 ? -1 : 1, 0, PUSH * Math.min(Math.abs(d), 80) ** .7, 2.4, Math.max(2, tall / gap), 2.6);
+  const push = (x, y, tall, d) => wave(x, y, d > 0 ? -1 : 1, 0, FORCE.push * Math.min(Math.abs(d), 80) ** .7, 2.4, Math.max(2, tall / gap), 2.6);
 
   // The pressed mouse or finger: where it is in the window, where the water last felt it, and a tap waiting for the next frame. The listeners only take notes, and are passive, so scrolling, the
   // strip's swipe and the links behave as if they were not there. A finger is followed by its touch events, since its pointer events stop once the browser takes the move as a scroll
@@ -285,14 +286,14 @@ export function water({ live = () => true } = {}) {
   const lift = () => { at = felt = null; };
   // (ox, oy) is where the water starts in the window, and `moving` says that something else already pushes the water while it is held
   const stir = (n, ox, oy, moving = 0) => {
-    if (tap) { const [x, y] = tap; tap = null; if (y > oy && y < oy + H) wave(x - ox, y - oy, 0, 0, TAP, 2, 2, 0); }
+    if (tap) { const [x, y] = tap; tap = null; if (y > oy && y < oy + H) wave(x - ox, y - oy, 0, 0, FORCE.tap, 2, 2, 0); }
     if (!at) return;
     const [x0, y0] = felt, dx = at[0] - x0, dy = at[1] - y0, far = Math.hypot(dx, dy); felt = at;
     // While a hand is moving the words, their own push is the wave
     if (far < 1 || (held && moving)) return;
     // One small wave for each cell and a half or so of the path (at most eight), sharing the strength of the whole move, so a quick stroke leaves a line and not a row of blobs.
     // Water already high there takes less: a hand moving just as fast as the waves would otherwise ride its own crest and pile it up past the words' waves
-    const m = Math.min(8, Math.ceil(far / gap)), amp = WAKE * Math.min(far / n, 60) ** .9 * n / m;
+    const m = Math.min(8, Math.ceil(far / gap)), amp = FORCE.wake * Math.min(far / n, 60) ** .9 * n / m;
     for (let i = 1; i <= m; i++) {
       const x = x0 + dx * i / m - ox, y = y0 + dy * i / m - oy;
       if (y <= 0 || y >= H || x <= 0 || x >= W) continue;

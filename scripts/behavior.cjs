@@ -1199,10 +1199,10 @@ check("browser", "home: a held mouse or a finger leaves a wake in the dots as it
     try {
       await page.addInitScript(dotsKept, true);
       let bare = 0;
-      // By their neighbors in the tuning line (LEVEL before the push, TAP before the swell), since a build shortens the names
+      // By their names in the list of forces, which a build keeps
       await page.route("**/shared/sea.js*", async (r) => {
         const response = await r.fetch(), body = await response.text();
-        const out = body.replace(/(= ?1e-4, ?[\w$]+ ?= ?)0?\.1,/, (m, k) => { bare++; return k + "0,"; }).replace(/(= ?3, ?[\w$]+ ?= ?)0?\.4(?=[,;])/, (m, k) => { bare++; return k + "0"; });
+        const out = body.replace(/\b(push|swell): ?0?\.\d+/g, (m, name) => { bare++; return `${name}:0`; });
         return r.fulfill({ response, body: out });
       });
       await page.reload({ waitUntil: "load" });
