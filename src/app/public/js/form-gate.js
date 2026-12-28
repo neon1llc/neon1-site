@@ -33,7 +33,9 @@ export function gatedForm(el, form) {
         if (j.error === "check_again") answer = await check.again(j.current.challenge);
         else if (j.error === "check_email") answer = (await check.verify()) ? await check.answer() : null;
         else break;
-        if (!answer) return null;
+        if (answer === null) return null;
+        // No new challenge to be had: the refusal stands, and the form says it wasn't sent
+        if (!answer) break;
         extra = { check: answer };
         r = await sent();
       }

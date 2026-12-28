@@ -283,10 +283,13 @@ const checks = {
     await copy();
     expect(sent.some((item) => item.path === "visit"), "the earlier choice stopped visits");
     expect(copies() === 0, "finer detail was sent before a new Allow");
+    const visits = () => sent.filter((item) => item.path === "visit").map((item) => item.body);
+    expect(visits().every((body) => body.details === false && !body.device?.language && !body.device?.timeZone && !body.device?.referrer && !body.device?.screenWidth), "device details were sent before a new Allow");
     await page.locator(".amplify-banner [data-allow]").click();
     await page.waitForTimeout(500);
     await copy();
     expect(copies() > 0, "Allow did not bring the finer detail");
+    expect(visits().some((body) => body.details !== false && body.device?.language), "Allow did not bring the device details");
     await context.close();
   },
   "not-found-notice-is-styled-and-manageable": async (browser) => {
@@ -382,6 +385,19 @@ const checks = {
     expect(await result.page.locator('[data-part="return"]').isChecked(), "migration reversed the later choice");
     expect(result.errors.length === 0, `script error: ${result.errors.join("; ")}`);
     await result.context.close();
+  },
+  "neo-is-left-out": async (browser) => {
+    const { page, sent, requests, context } = await visit(browser, { askFirst: false, askRecord: false }, {}, "/", { waitMs: 800 });
+    await page.locator(".n1chat-launch").click();
+    await page.waitForTimeout(500);
+    const clicks = () => sent.filter((item) => item.path === "visit").flatMap((item) => item.body.events).filter((event) => event.type === "click").length;
+    await flush(page);
+    const before = clicks();
+    await page.locator(".n1chat textarea").click();
+    await flush(page);
+    expect(clicks() === before, "a press inside Neo's panel was recorded");
+    expect(!requests.some((at) => /\/amplify\/v1\/(events|consent)$/.test(at)), "Neo reported an action");
+    await context.close();
   },
   "opt-in-places-send-nothing": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: true, askRecord: false });

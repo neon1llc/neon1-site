@@ -13,7 +13,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
-import { scaleCss } from "./desktop-scale.mjs";
+import { scaleCss, scaleQuery } from "./desktop-scale.mjs";
 
 
 const args = process.argv.slice(2), inPlace = args.includes("--in-place"), site = args.find((a) => !a.startsWith("--"));
@@ -196,13 +196,16 @@ function minify() {
   }
 }
 
-// The desktop interface is 1.25 times the written sizes (scripts/desktop-scale.mjs, a copy of the one in @neon1llc/tokens)
+// The desktop interface is 1.25 times the written sizes (scripts/desktop-scale.mjs, a copy of the one in @neon1llc/tokens).
+// A script's matchMedia width moves with the stylesheets', or the two disagree about which layout is showing
+const MEDIA = /matchMedia\((["'])([^"'\n]*(?:min|max)-width:[^"'\n]*)\1\)/g;
 function scaleSheets(dir, top = true) {
   for (const name of readdirSync(dir)) {
     if (name === "vendor" || (top && SKIP.has(name))) continue;
     const p = join(dir, name);
     if (statSync(p).isDirectory()) scaleSheets(p, false);
     else if (name.endsWith(".css")) writeFileSync(p, scaleCss(readFileSync(p, "utf8"), { root: name === "neon1.css" }));
+    else if (/\.m?js$/.test(name) && !/\.min\./.test(name)) writeFileSync(p, readFileSync(p, "utf8").replace(MEDIA, (_, q, list) => `matchMedia(${q}${scaleQuery(list)}${q})`));
   }
 }
 scaleSheets(site);

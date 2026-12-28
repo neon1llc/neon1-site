@@ -6,6 +6,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## v0.92.0
 
+- Where monitoring is asked first, device details wait for Allow, even with monitoring allowed under an earlier notice.
+- Scripts change the menu and editing toolbar at the same widths as the stylesheets on a desktop.
+- A report or feedback form says so when its check can't be loaded again.
 - The white rabbit's room and backyard are lit by the sun, with glare, dust, and a view you can drag to look around.
 
 - On a desktop (mouse, 1024px and wider) everything is 25% larger, and the Controls and Content sliders scale from that new 100%. Phones and print are unchanged.

@@ -124,7 +124,6 @@ ${keepBrandCase(main)}
   <script type="module" src="/js/neo.js"></script>
   <script type="module" src="/js/scroll-memory.js"></script>
   <script type="module" src="/js/amplify-consent.js"></script>
-  <script type="module" src="/js/amplify-events.js"></script>
 ${scripts.map((s) => `  <script type="module" src="${s}"></script>`).join("\n")}
 </body>
 </html>

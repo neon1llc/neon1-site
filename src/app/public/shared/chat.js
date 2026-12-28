@@ -29,11 +29,6 @@ const CHAT = "/1NEON/?signup=1";
 const EMAIL = "mailto:hello@neon1.tech";
 const PHONE = "tel:+14243263661";
 
-// These labels carry no conversation text and match the public event registry.
-function monitor(action) {
-  document.dispatchEvent(new CustomEvent("neon1:monitor", { detail: { action } }));
-}
-
 const SVG = "http://www.w3.org/2000/svg";
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 // Read at each use, so a change to the setting applies without a reload
@@ -534,7 +529,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     folding = true;
     animate("n1chat-fold", FOLD_MS, done);
   }
-  launcher.addEventListener("click", () => { monitor("opened"); open(true); });
+  launcher.addEventListener("click", () => open(true));
   close.addEventListener("click", () => open(false));
   // Tabs hear when the window opens or closes (it is hidden at the start of each fold's end and shown at each open)
   new MutationObserver(() => { tell(); settleTuck(); }).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
@@ -548,9 +543,6 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     const first = stops[0], last = stops[stops.length - 1], at = document.activeElement;
     if (e.shiftKey && (at === first || at === panel)) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
-  });
-  panel.addEventListener("click", (e) => {
-    if (e.target instanceof Element && e.target.closest("a.n1chat-link")) monitor("answer_link_followed");
   });
   // aria-modal follows the same width rule, so assistive technology hears what the keyboard gets
   const narrow = matchMedia("(max-width: 600px)");
@@ -776,7 +768,6 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     input.value = "";
     chips.hidden = true;
     say(q, "you");
-    monitor("message_sent");
     const messages = fit(history, q);
 
     // This request owns the controls until it settles, "new" cancels it, or its deadline passes

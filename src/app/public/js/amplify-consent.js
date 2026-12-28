@@ -330,7 +330,7 @@ function initialize() {
   function show() {
     void showDevice();
     const on = wanted();
-    for (const box of boxes) box.checked = on && has(box.dataset.part) && (!["recording", "details"].includes(box.dataset.part) || mayRecord());
+    for (const box of boxes) box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord()) && (box.dataset.part !== "details" || mayDetail());
     for (const box of keepBoxes) box.checked = keeping(box.dataset.code);
   }
   // The server re-sets the choice as its own cookie, which Safari keeps past a week, and with sessions off ends what it
@@ -488,7 +488,7 @@ function initialize() {
   }
 
   // ---- Sending ----
-  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("pages") && { statistics: false }), ...(!(has("recording") && mayRecord()) && { recordings: false }), ...(!(has("details") && mayRecord()) && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }), ...(read(localStorage, okKey) === "1" && { recording: "granted" }) });
+  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("pages") && { statistics: false }), ...(!(has("recording") && mayRecord()) && { recordings: false }), ...(!(has("details") && mayDetail()) && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }), ...(read(localStorage, okKey) === "1" && { recording: "granted" }) });
   const send = (path, body, leaving = false) => fetch("/amplify/v1/" + path, {
     method: "POST", credentials: "same-origin", cache: "no-store", keepalive: leaving,
     headers: { "content-type": "application/json" }, body: JSON.stringify(body),
@@ -514,7 +514,7 @@ function initialize() {
   const about = () => {
     const visitor = has("return") ? id(localStorage, visitorKey) : undefined;
     if (visitor) write(localStorage, visitedKey, String(Date.now()));
-    return has("details") && mayRecord() ? { ...device(), visitor } : visitor && { visitor };
+    return has("details") && mayDetail() ? { ...device(), visitor } : visitor && { visitor };
   };
 
   let sentDevice = false;

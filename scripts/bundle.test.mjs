@@ -8,6 +8,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { scaleQuery } from "./desktop-scale.mjs";
 
 const bundler = fileURLToPath(new URL("./bundle.mjs", import.meta.url));
 
@@ -39,4 +40,16 @@ test("a side-effect import and the imports after it all get absolute paths", (t)
     'import * as d from "/js/d.js";',
     'import { y, z } from "/js/e.js";',
   ]);
+});
+
+test("a script's width query follows the stylesheets' desktop size", (t) => {
+  const site = mkdtempSync(join(tmpdir(), "bundle-test-"));
+  t.after(() => rmSync(site, { recursive: true, force: true }));
+  mkdirSync(join(site, "bin"));
+  writeFileSync(join(site, "bin/npx"), "#!/bin/sh\nexit 0\n");
+  chmodSync(join(site, "bin/npx"), 0o755);
+  writeFileSync(join(site, "a.js"), 'matchMedia("(min-width: 1041px)"); matchMedia("(prefers-reduced-motion: reduce)");\n');
+  const run = spawnSync(process.execPath, [bundler, site], { encoding: "utf8", env: { ...process.env, PATH: join(site, "bin") + delimiter + process.env.PATH } });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(readFileSync(join(site, "a.js"), "utf8"), `matchMedia("${scaleQuery("(min-width: 1041px)")}"); matchMedia("(prefers-reduced-motion: reduce)");\n`);
 });

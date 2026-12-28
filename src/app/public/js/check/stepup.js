@@ -3,7 +3,10 @@
 // entered, then the code. Opens over the page, so what was typed stays. `calls` are the site's own
 // routes: precheck(email), start(email), confirm(email, code, ticket). A device already known closes at once.
 
-export const NOTE = "After you verify, this browser is remembered for 90 days, for security only.";
+import { keeps } from "/shared/ui/prefs.js";
+
+// With "sessions" off, 1NEON keeps a passed check only long enough to send the form
+export const note = () => `After you verify, this browser is remembered ${keeps("sessions") ? "for 90 days" : "only long enough to send this"}, for security only.`;
 
 /** Resolves with { confirmed: true }, { known: true }, or undefined if closed. With `sent` ({ email, ticket }),
  * a code is already on its way and the step starts at the code */
@@ -13,7 +16,7 @@ export function askEmail(calls, sent) {
   dialog.setAttribute("aria-label", "Verify your email");
   dialog.innerHTML = `<header><span>Verify your email</span><button type="button" class="n1close">Close</button></header>
 <form novalidate><label for="n1s-in">Email</label><input id="n1s-in" type="email" autocomplete="email" inputmode="email" required>
-<button class="n1go">Send code</button><p class="n1said" role="alert"></p></form><p class="n1note">${NOTE}</p><a class="n1mail" href="mailto:hello@neon1.tech">Email us instead</a>`;
+<button class="n1go">Send code</button><p class="n1said" role="alert"></p></form><p class="n1note">${note()}</p><a class="n1mail" href="mailto:hello@neon1.tech">Email us instead</a>`;
   document.body.append(dialog);
   dialog.showModal();
   const $ = (s) => dialog.querySelector(s);
