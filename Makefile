@@ -55,12 +55,12 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: scale settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
+.PHONY: scale sizes settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
 
 
 ##@ Checks
 
-check: html js theme-lint radius links logic frame-check corpus-check knowledge-check blog-check report-bug-check feedback-check static release manifest models budget secrets ## Run every static check
+check: html js theme-lint radius sizes links logic frame-check corpus-check knowledge-check blog-check report-bug-check feedback-check static release manifest models budget secrets ## Run every static check
 
 theme-lint: ## Fail when a stylesheet or script names a theme more often than its baseline (a theme is only a palette)
 	@node scripts/theme-lint.mjs check
@@ -348,7 +348,7 @@ bundle: ## Join each built page's stylesheets and deferred scripts (SITE_DIR=a b
 
 # The checks that take seconds; the browser contracts and PDF printing stay on the way to main
 dev-check: ## Quick checks on the dev build: scripts, links, bar and footer, built text
-	@$(MAKE) --no-print-directory js theme-lint links frame-check static SITE_DIR=$(DEV_DIR)
+	@$(MAKE) --no-print-directory js theme-lint sizes links frame-check static SITE_DIR=$(DEV_DIR)
 
 # ROLLBACK=1 puts an older commit on the dev release on purpose
 dev-push: dev-build ## Build and put this branch on dev.neon1.tech (dev: the dev release; others: a preview)
@@ -406,6 +406,11 @@ whole-load: ## Fail if anything appears, leaves, or moves after a page's first p
 
 nav: ## Check the menu button and mode switch match (height, pill, border) and neither moves through a menu open and close
 	node scripts/nav-check.cjs
+
+# The shared stylesheets are the scale itself, and the not-found one is generated
+SIZES_SKIP := src/app/public/shared/neon1.css,src/app/public/shared/pairs.css,src/app/public/shared/doc.css,src/app/public/shared/not-found.css
+sizes: ## Check no stylesheet writes a text size, a page width, or a second scaling by hand
+	node scripts/size-check.mjs --skip=$(SIZES_SKIP) src/app/public
 
 radius: ## Check every corner radius is drawn from the shared scale (--r-xs, --r-md, --r-lg, --r-pill)
 	node scripts/radius-check.mjs src/app/public

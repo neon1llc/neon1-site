@@ -14,7 +14,7 @@
 .n1-inner { max-width: var(--wrap); height: var(--chrome-h, 64px); margin: 0 auto; display: flex; align-items: center; gap: 1rem; padding: 0 max(1.5rem, env(safe-area-inset-right)) 0 max(1.5rem, env(safe-area-inset-left)); }
 :where(.n1-inner > :not(.n1-logo)) { display: none; }
 .n1-logo { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .75rem; margin-left: -.75rem; border-radius: var(--r-md); text-decoration: none; font: 700 .8125rem "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; }
-.n1-logo svg { width: round(calc(26px * var(--view-k, 1) * var(--ctl-user, 1)), 2px); height: round(calc(26px * var(--view-k, 1) * var(--ctl-user, 1)), 2px); }
+.n1-logo svg { width: round(calc(26px * var(--ctl-k, 1)), 2px); height: round(calc(26px * var(--ctl-k, 1)), 2px); }
 
 /* The bar's color and its line below come from the pair's role tokens (css/frame.css, css/sentinel.css, shared/pairs.css), all render-blocking in the head. The landing's own bar over the rain: */
 /* The landing's bar over the rain is the glass one in Matrix, and the light one in Sentinel */

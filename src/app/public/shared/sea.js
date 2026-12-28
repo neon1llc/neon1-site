@@ -33,7 +33,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     pen.colors(list);
   };
 
-  // The lattice and the pool are as wide as the window (the hero stops at the page's width, so the canvas reaches past it on both sides) and as tall as the hero. Dots sit one --sp-5
+  // The lattice and the pool are as wide as the window (the hero stops at the page's width, so the canvas reaches past it on both sides) and as tall as the hero. Dots sit one --dot-gap
   // apart, three quarters of it on a phone; the water has half that spacing and a cell of margin all round for the mirrored edge. A new size keeps the water already there, so
   // the box opening under the line or a phone's toolbar does not blank it
   const size = () => {
@@ -43,7 +43,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     W = w; H = h; dpr = d;
     cv.style.width = W + "px"; cv.style.height = H + "px";
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
-    cv.style.columnGap = "var(--sp-5-0)"; // read back in pixels, whatever unit the token is in
+    cv.style.columnGap = "var(--dot-gap, var(--sp-5-0))"; // read back in pixels, whatever unit the token is in
     gap = (parseFloat(getComputedStyle(cv).columnGap) || 24) * (W < 720 ? .75 : 1);
     cols = Math.floor(W / gap) + 1; rows = Math.floor(H / gap) + 1; padX = (W - (cols - 1) * gap) / 2;
     pool.fit({ cols, rows, gap, padX, W, H });

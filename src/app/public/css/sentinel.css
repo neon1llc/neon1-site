@@ -137,7 +137,7 @@
   /* The room between the parts of the pitch: what lies between the wordmark and "engineering for", by ink (measured: 24px and .17 of the line's size, 27 to 34px), and the same between the strip and what follows (the box to say what you need, or the links) and between that box and the links */
   --gap: calc(var(--sp-5) + .17 * var(--f)); }
 :root:not([data-effects="matrix"]) .pitch-for { display: block; margin: 0 0 var(--gap); font: 600 var(--f)/1.12 var(--sans); letter-spacing: -.028em; color: var(--ink); text-transform: lowercase; }
-@container (min-width: 600px) { :root:not([data-effects="matrix"]) .pitch { --f: min(clamp(26px, calc(100cqw / 20.6), 56px) * var(--content-user, 1), calc((100cqw - 56px) / 10.1)); } }
+@container (min-width: 600px) { :root:not([data-effects="matrix"]) .pitch { --f: min(clamp(26px, calc(100cqw / 20.6), 56px) * var(--k, 1), calc((100cqw - 56px) / 10.1)); } }
 :root:not([data-effects="matrix"]) .pitch-for.inline { display: flex; align-items: flex-start; column-gap: .3em; }
 /* The strip's words sit on the line's baseline: a box that is taller by the larger size starts higher by .91em (the baseline's place in a line) of the difference */
 :root:not([data-effects="matrix"]) .pf-strip { display: block; box-sizing: border-box; width: var(--strip-w, 100%); max-width: 100%; padding-block: var(--clip); margin-top: calc(var(--f) * .1 - var(--clip)); margin-bottom: calc(-1 * var(--clip)); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; font-size: var(--L); line-height: 1.12; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; outline: none; }

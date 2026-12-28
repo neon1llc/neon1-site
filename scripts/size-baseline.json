@@ -1,0 +1,8 @@
+{
+ "src/app/public/css/fill.css|font-size: 16px": 4,
+ "src/app/public/css/fill.css|font: 12px/1.5 \"JetBrains Mono\", ui-monospace, monospace": 1,
+ "src/app/public/css/fill.css|font: 7pt/1.5 \"JetBrains Mono\", ui-monospace, monospace": 1,
+ "src/app/public/css/fill.css|font: italic 500 13pt/var(--step) var(--body)": 1,
+ "src/app/public/css/fill.css|font: italic 600 8.5pt/1.5 \"Figtree\", system-ui, sans-serif": 1,
+ "src/app/public/css/first.css|font: 700 .8125rem \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace": 1
+}
