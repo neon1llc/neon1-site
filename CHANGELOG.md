@@ -4,6 +4,10 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+## v0.92.1
+
+- Where monitoring is asked first, session recording waits for Allow, even with monitoring allowed under an earlier notice.
+
 ## v0.92.0
 
 - Where monitoring is asked first, device details wait for Allow, even with monitoring allowed under an earlier notice.

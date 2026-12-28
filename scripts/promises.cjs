@@ -282,6 +282,7 @@ const checks = {
     const copy = async () => { await page.evaluate(() => document.dispatchEvent(new Event("copy"))); await flush(page); };
     await copy();
     expect(sent.some((item) => item.path === "visit"), "the earlier choice stopped visits");
+    expect(!sent.some((item) => item.path === "recording") && sent.filter((item) => item.path === "visit").every((item) => item.body.recordings === false), "the session was recorded before a new Allow");
     expect(copies() === 0, "finer detail was sent before a new Allow");
     const visits = () => sent.filter((item) => item.path === "visit").map((item) => item.body);
     expect(visits().every((body) => body.details === false && !body.device?.language && !body.device?.timeZone && !body.device?.referrer && !body.device?.screenWidth), "device details were sent before a new Allow");
