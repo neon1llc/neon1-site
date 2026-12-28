@@ -28,5 +28,5 @@ test("text is sized by a step, or by a fluid clamp() for the page's own headline
       if (/[\d.]+(px|rem)\b/.test(v) && !/clamp\(/.test(m[1])) loose.push(`${f}: ${m[0].trim()}`);
     }
   }
-  assert.deepStrictEqual(loose, [], "write a size as a step (var(--fs-md)), not a number");
+  assert.deepStrictEqual(loose, [], "write a size as a role (var(--t-body)), not a number");
 });

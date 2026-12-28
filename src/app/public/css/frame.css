@@ -138,10 +138,10 @@
 * { box-sizing: border-box; }
 /* A link to a part of the page lands it under the bar, which a phone's browser can push down by its own (the safe area) */
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--chrome-h, 64px) + 8px + env(safe-area-inset-top, 0px)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; background: var(--void); color: var(--text); font: var(--fs-base)/1.65 var(--sans); }
+body { margin: 0; background: var(--void); color: var(--text); font: var(--t-body)/1.65 var(--sans); }
 body.woke { background-color: var(--page); }
 /* body is declared at the root, so its size is the base; the page's text re-declares it where Content applies (see the scale note in shared/neon1.css) */
-main, [data-content] { font-size: var(--fs-base); }
+main, [data-content] { font-size: var(--t-body); }
 /* Arriving at a section: blank paper until the page has landed on it (js/viewport.js sets this, js/views.js clears it) */
 html.arriving { background: var(--page); }
 html.arriving body { opacity: 0; }
@@ -161,21 +161,21 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 
 /* Skip link: hidden above the bar until it gets keyboard focus */
 .skip { position: fixed; left: 12px; top: 12px; transform: translateY(-300%); z-index: 30; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-xs);
-  font: 500 var(--fs-ui) var(--mono); color: var(--void); background: var(--neon); text-decoration: none; }
+  font: 500 var(--t-note) var(--mono); color: var(--void); background: var(--neon); text-decoration: none; }
 .skip:focus { transform: none; }
 
 /* ---- Buttons: one system, 44px tall with small corners (primary, ghost, and the round chip) ---- */
 .btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: max(var(--ctl-floor, 0px), calc(44px * var(--k, 1))); padding: 0 var(--sp-5); border: 1px solid var(--glow); border-radius: var(--r-xs);
-  font: 500 var(--fs-ui) var(--mono); letter-spacing: .02em; text-decoration: none; cursor: pointer; transition: box-shadow .25s, background .25s, color .25s; }
+  font: 500 var(--t-ctl) var(--mono); letter-spacing: .02em; text-decoration: none; cursor: pointer; transition: box-shadow .25s, background .25s, color .25s; }
 .btn-primary { background: var(--deep); border-color: var(--deep); color: #00FF41; }
 .btn-primary:hover { box-shadow: 0 0 30px rgb(var(--glow-rgb) / .5); }
 .btn-ghost { background: transparent; color: var(--neon); border-color: var(--neon); }
 .btn-ghost:hover { background: rgb(var(--glow-rgb) / .08); }
-.chip { font: var(--fs-xs) var(--mono); color: var(--muted); background: var(--panel); border: 1px solid var(--line);
+.chip { font: var(--t-label) var(--mono); color: var(--muted); background: var(--panel); border: 1px solid var(--line);
   border-radius: var(--r-pill); padding: 6px 12px; cursor: pointer; }
 .chip:hover, .chip[aria-pressed="true"] { color: var(--glow); border-color: rgb(var(--glow-rgb) / .45); }
 /* A square arrow chip: the previous and next of the case cards and the 1NEON screens, and the tour's back-to-top */
-.chip.arrow { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: var(--sp-2) 0; font-size: var(--fs-md); text-decoration: none; }
+.chip.arrow { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: var(--sp-2) 0; font-size: var(--t-ctl); text-decoration: none; }
 
 /* ---- Top bar: clear over the rain, frosted light once the page is light ---- */
 /* Position, height, and the logo's place come from .n1-bar, .n1-inner, and .n1-logo in /shared/neon1.css */
@@ -188,11 +188,11 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .links { list-style: none; display: flex; align-items: center; gap: 4px; margin: 0 0 0 auto; padding: 0; }
 .links li { display: flex; align-items: center; } /* each link centers on the bar by its own box, not on the line box a fractional line height leaves */
 .links a { white-space: nowrap; justify-content: center; text-align: center; }
-.links a:not(.btn), .links .note { padding: var(--sp-2) var(--sp-3); color: var(--muted); font: var(--fs-sm) var(--mono); text-decoration: none; }
+.links a:not(.btn), .links .note { padding: var(--sp-2) var(--sp-3); color: var(--muted); font: var(--t-ctl) var(--mono); text-decoration: none; }
 .links a:not(.btn):hover { color: var(--neon); }
 .links a:not(.btn) { transition: color var(--menu-t-row, .18s) var(--ease); }
 @media (prefers-reduced-motion: reduce) { .links a:not(.btn), .menu a { transition: none; } }
-.links .btn { min-height: var(--ctl-h); padding: var(--sp-2) var(--sp-4); margin-left: var(--sp-2); font-size: var(--fs-sm); border-radius: var(--r-md); }
+.links .btn { min-height: var(--ctl-h); padding: var(--sp-2) var(--sp-4); margin-left: var(--sp-2); font-size: var(--t-ctl); border-radius: var(--r-md); }
 /* 1NEON: quieter than book a call, with the portal's rings */
 .links .portal { color: var(--neon); border-color: var(--line); background: transparent; }
 .links .portal:hover { border-color: var(--neon); background: rgb(var(--glow-rgb) / .08); }
@@ -248,7 +248,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* ---- Phone menu: below the width the links need, they fold into a full-screen menu ---- */
 /* The menu button stands as tall as the mode switch beside it (a phone still gets 44px to hit, below), and as wide as its
    longer word, so nothing in the bar moves when it reads "close" */
-.menu-btn { margin-left: auto; display: none; border-radius: var(--r-pill); box-sizing: border-box; height: var(--sw-h); min-height: 0; padding-block: 0; text-align: center; font-size: round(var(--fs-sm), 1px); }
+.menu-btn { margin-left: auto; display: none; border-radius: var(--r-pill); box-sizing: border-box; height: var(--sw-h); min-height: 0; padding-block: 0; text-align: center; font-size: round(var(--t-ctl), 1px); }
 .menu-btn::before { content: "menu\A close"; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
 /* On the light bar the menu button, the theme switch, and 1NEON share one surface and one thin theme-green border */
 .n1-bar.light .menu-btn { color: var(--brand); background: var(--surface); border-color: var(--ctl-line); }
@@ -265,7 +265,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* desktop-width: 1180px */
 @media (max-width: 1040px) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } }
 /* A bar whose controls are set larger can run out of room in a window of any width, so it folds by its own size too: em here is the bar's text size */
-.n1-inner { container-type: inline-size; font-size: var(--fs-base); }
+.n1-inner { container-type: inline-size; font-size: var(--t-body); }
 @container (max-width: 44em) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } }
 @container (max-width: 16em) { .menu-btn { margin-left: calc(-1 * var(--sp-1)); padding-inline: 8px; } } /* the largest controls on a phone: the gap closes before the button would leave the screen */
 /* Desktop: the switch closes the bar's row, after 1NEON, inside the same side margins as everything else */
@@ -312,12 +312,12 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
  * would otherwise restart them at their first frame */
 :root .menu.shown:not(.closing), :root .menu.shown:not(.closing)::before, :root .menu.shown:not(.closing) ul, :root .menu.shown:not(.closing) li { animation: none; }
 /* Menu links in the logo's neon, glowing brighter under a finger or focus */
-.menu a { font: 500 var(--fs-lg) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); text-decoration: none; transition: color var(--menu-t-row, .18s) var(--ease), text-shadow var(--menu-t-row, .18s) var(--ease); }
+.menu a { font: 500 var(--t-item) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); text-decoration: none; transition: color var(--menu-t-row, .18s) var(--ease), text-shadow var(--menu-t-row, .18s) var(--ease); }
 /* The menu's items say where they go: a section of the home page takes the > its heading has (the heading's own accent, so it
    follows the theme), a page elsewhere on neon1 the shared right arrow in the text's color, another site the outbound arrow */
 .menu a { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-1); box-sizing: border-box; min-block-size: max(var(--ctl-floor, 0px), round(calc(3.5rem * var(--ctl-k, 1)), 2px)); padding: var(--sp-2) var(--sp-4); border-radius: inherit; text-align: left; overflow-wrap: anywhere; text-wrap: balance; }
 /* Menu rows are controls: type and height follow the controls setting; at large sizes the panel scrolls inside itself (overflow above) and a long label wraps left-aligned and balanced */
-.menu a { font-size: round(var(--fs-lg), 1px); }
+.menu a { font-size: round(var(--t-item), 1px); }
 .menu .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.4;
   stroke-linecap: round; stroke-linejoin: round; color: var(--mark); opacity: .9; }
 .menu .arr { margin-left: auto; font-size: .74em; --arr-xc: .3692em; }
@@ -363,15 +363,16 @@ html:root:root:root :is(.awake, .case-layer, .pi-rail) { --glow: var(--brand); }
 /* ---- Footer: the mark and slogan, contact, elsewhere, and the legal line ---- */
 footer { position: relative; z-index: 2; border-top: 1px solid var(--line); background: rgb(var(--void-rgb) / .92); }
 .awake footer { background: var(--surface-2); }
-.foot { max-width: var(--wrap); margin: 0 auto; display: grid; gap: var(--sp-5); grid-template-columns: 2fr 1fr 1fr; font-size: var(--fs-sm); /* the bar's links' size, under the page's text */ color: var(--muted);
+.foot { max-width: var(--wrap); margin: 0 auto; display: grid; gap: var(--sp-5) var(--col-gap); grid-template-columns: repeat(4, minmax(0, 1fr)); /* the page's two columns, each in two: contact starts where the page's right column does */ font-size: var(--t-ctl); /* the bar's links' size */ color: var(--muted);
   padding: var(--sp-6) max(var(--gut), env(safe-area-inset-right)) var(--sp-5) max(var(--gut), env(safe-area-inset-left)); }
 /* Footer headings are h2: the page's own h1 and sections come before, so an h3 here skipped a level (the page-wide h2 rules lose to the extra element in this selector) */
-footer .foot h2 { font: 600 var(--fs-sm) var(--mono); letter-spacing: .01em; color: var(--text); margin: 0 0 var(--sp-2); }
+.foot > div:first-child { grid-column: span 2; }
+footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; color: var(--text); margin: 0 0 var(--sp-2); }
 .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .foot a { color: var(--muted); text-decoration: none; } .foot a:hover { color: var(--glow); }
 .foot .slogan { margin: 0; }
-.mark-light { font: 700 var(--fs-lg) var(--mono); letter-spacing: .06em; color: var(--brand); margin: 0 0 var(--sp-2); }
-@media (max-width: 700px) { .foot { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); } .foot > div:first-child { grid-column: 1 / -1; } } /* two columns until the text size leaves no room for them, then one */
+.mark-light { font: 700 var(--t-item) var(--mono); letter-spacing: .06em; color: var(--brand); margin: 0 0 var(--sp-2); }
+@media (max-width: 700px) { .foot { column-gap: var(--sp-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); } .foot > div:first-child { grid-column: 1 / -1; } } /* two columns until the text size leaves no room for them, then one */
 .foot > div { min-width: 0; overflow-wrap: anywhere; }
 /* Running-text links (about, contact, case studies, the legal line), after the footer's plain links so they win: brand green, bold, and a small
    arrow instead of an underline; the arrow nudges out on hover and focus */
@@ -404,7 +405,7 @@ a:not(.ext) { text-decoration-color: color-mix(in srgb, currentColor 55%, transp
 a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 
 /* Text fields at 16px on touch screens: iPhone browsers zoom the page in when a field under 16px takes focus */
-@media (pointer: coarse) { :root:root :is(input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color]), textarea, select) { font-size: var(--fs-base); } }
+@media (pointer: coarse) { :root:root :is(input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color]), textarea, select) { font-size: var(--t-input); } }
 
 /* ---- Touch: 44px hit areas without changing how anything looks ----
    On a phone or tablet (a coarse pointer), the small controls get an invisible area around them that takes the tap, so the bar's
@@ -435,12 +436,12 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 
 /* The figure (scripts/knowledge-lib.mjs caseFigure): the landing's work cards and the head of a case's Knowledge Center page draw it, so its styles live here. The result, before then after, on tracks that start at one x in every card. An amount is a bar drawn to scale (its width is
    the svg's own attribute); a word is a block. Sizes are the figure's own: the track, the bar, and the block */
-.case-fig { container-type: inline-size; font-size: var(--fs-base); /* the container's em, below */ --fig-bar: calc(10px * var(--k, 1)); --fig-block: calc(28px * var(--k, 1)); --fig-v: calc(var(--fs-2xl) * 5.2); margin: var(--sp-4) 0 0; }
-.fig-label { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); }
+.case-fig { container-type: inline-size; font-size: var(--t-body); /* the container's em, below */ --fig-bar: calc(10px * var(--k, 1)); --fig-block: calc(28px * var(--k, 1)); --fig-v: calc(var(--fs-2xl) * 5.2); margin: var(--sp-4) 0 0; }
+.fig-label { margin: 0 0 var(--sp-2); font-size: var(--t-label); line-height: 1.4; color: var(--muted); }
 .fig-row { display: grid; grid-template-columns: var(--fig-v) minmax(0, 1fr); gap: var(--sp-3); align-items: center; min-height: var(--sp-6); }
 .fig-row + .fig-row { margin-top: var(--sp-1); }
-.fig-v { font-size: var(--fs-ui); line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fig-row.is-after .fig-v { font-size: var(--fs-2xl); font-weight: 600; letter-spacing: -.01em; color: var(--brand); }
+.fig-v { font-size: var(--t-note); line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fig-row.is-after .fig-v { font-size: var(--t-h2); font-weight: 600; letter-spacing: -.01em; color: var(--brand); }
 .fig-track { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; min-height: var(--fig-block); }
 /* Three word blocks need about 19em of track and the value beside them 9 more, which a narrow card, or a large text size, cannot give, so the value sits
    over its track there (every track then starts at the card's own edge) */
@@ -452,7 +453,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .fig-bar { display: block; flex: none; height: var(--fig-bar); min-width: 3px; border-radius: var(--r-xs); background: rgb(var(--ink-rgb) / .22); }
 .fig-row.is-after .fig-bar { background: var(--brand); }
 .fig-block { flex: 1 1 0; min-width: 0; display: grid; place-items: center; box-sizing: border-box; height: var(--fig-block); padding: 0 var(--sp-1); border: 1px solid rgb(var(--ink-rgb) / .45); border-radius: var(--r-xs);
-  font-size: var(--fs-xs); line-height: 1; color: var(--muted); text-align: center; white-space: nowrap; }
+  font-size: var(--t-label); line-height: 1; color: var(--muted); text-align: center; white-space: nowrap; }
 .fig-row.is-after .fig-block { border-color: var(--brand); background: rgb(var(--brand-rgb) / .1); color: var(--ink); }
 /* The first time a figure is seen, the before bar fills and then the after bar. js/case-fig.js marks a figure data-fig when it takes charge and "in" when
    it is seen; without it, or with motion off (--t-open is 0s), every bar is already full */
@@ -466,7 +467,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .fig-ring { position: relative; flex: 1 1 0; min-width: 0; display: flex; gap: var(--sp-1); box-sizing: border-box; height: var(--fig-block); padding: 4px; }
 .fig-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--brand); stroke-width: 1.5; pointer-events: none; }
 .fig-row.is-after .fig-ring .fig-block { height: 100%; border-color: transparent; border-radius: var(--r-pill); background: rgb(var(--brand-rgb) / .14); }
-.fig-link { flex: none; display: flex; align-items: center; height: var(--fig-block); margin-left: calc(-1 * var(--sp-1)); font-size: var(--fs-xs); line-height: 1; color: var(--ink); white-space: nowrap; }
+.fig-link { flex: none; display: flex; align-items: center; height: var(--fig-block); margin-left: calc(-1 * var(--sp-1)); font-size: var(--t-label); line-height: 1; color: var(--ink); white-space: nowrap; }
 .fig-link::before { content: ""; width: var(--sp-5); margin-right: var(--sp-1); border-top: 1.5px dashed var(--brand); }
 /* Until its turn, the after row of a figure that merges or gathers waits empty; js/case-fig.js plays it and leaves it as it stands. With less motion nothing waits */
 .case-fig[data-merge] .is-after .fig-block > span { display: inline-block; }
@@ -478,7 +479,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 }
 /* The merge's stage lies over the after track: the blocks from above, then one box with their names */
 .case-fig[data-merge] .is-after .fig-track { position: relative; }
-.fig-stage { position: absolute; inset: 0 0 auto; height: var(--fig-block); visibility: hidden; font-size: var(--fs-xs); line-height: 1; color: var(--ink); white-space: nowrap; }
+.fig-stage { position: absolute; inset: 0 0 auto; height: var(--fig-block); visibility: hidden; font-size: var(--t-label); line-height: 1; color: var(--ink); white-space: nowrap; }
 .fig-stage.on { visibility: visible; }
 .fig-cell, .fig-shell { position: absolute; top: 0; box-sizing: border-box; height: 100%; border: 1px solid var(--brand); border-radius: var(--r-xs); background: rgb(var(--brand-rgb) / .1); }
 .fig-shell { inset-inline: 0; }
@@ -490,7 +491,8 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .legal a.report-bug svg { --ink-nudge: .05em; }
 /* The footer's rows stay inside the gutters at any width: the absolute report links wrap rather than push their start past the left edge, and nothing in the footer can scroll the page sideways */
 .legal :is(.foot-meta, .owner, .policies) { max-width: 100%; min-width: 0; }
-.legal .report-links { max-width: calc(100% - var(--foot-neo, 48px) - 3 * var(--sp-5)); flex-wrap: wrap; justify-content: flex-end; }
+.legal .report-links { max-width: 100%; flex-wrap: wrap; }
+@media (max-width: 700px) { .legal .report-links { max-width: calc(100% - var(--foot-neo, 48px) - 3 * var(--sp-5)); justify-content: flex-end; } }
 footer { overflow-x: clip; }
 /* The arrow takes the midline of the letter it follows: x-height after a lowercase letter (the default), cap height after a capital or a figure. A phone number ends on a figure, so its arrow takes the cap-height midline */
 a.ext[href^="tel:"] .ext-end::after { vertical-align: var(--ink-arrow-lift-cap, .02em); }

@@ -109,8 +109,8 @@
 :root:not([data-effects="matrix"]) .hero-sea.on { opacity: 1; }
 :root:not([data-effects="matrix"]) .hero > .hero-pane { position: relative; z-index: 1; }
 :root:not([data-effects="matrix"]) .hero-pane { width: 100%; max-width: calc(var(--wrap) - 3rem); padding: 0; display: flex; flex-direction: column; align-items: flex-start; }
-:root:not([data-effects="matrix"]) .hero-pane .brand { margin: 0 0 var(--sp-4); font-size: var(--fs-3xl); }
-:root:not([data-effects="matrix"]) .hero-pane .tagline { margin: var(--sp-5) 0 0; max-width: none; font-size: var(--fs-ui); text-align: left; }
+:root:not([data-effects="matrix"]) .hero-pane .brand { margin: 0 0 var(--sp-4); font-size: var(--t-h1); }
+:root:not([data-effects="matrix"]) .hero-pane .tagline { margin: var(--sp-5) 0 0; max-width: none; font-size: var(--t-note); text-align: left; }
 /* The slogan stays on the Matrix landing and in the footer; Sentinel's first screen stays the offer and the way in */
 :root:not([data-effects="matrix"]) .hero-pane .tagline { display: none; }
 /* ---- Hero concept "engineering for": one lowercase line under the wordmark, then a strip of words (js/hero-for.js). The strip is a looping row you can swipe, drag, or move with the
@@ -195,11 +195,11 @@
 :root:not([data-effects="matrix"]) .pitch-ask-in { min-height: 0; overflow: hidden; opacity: 0; padding-inline: 3px; margin-inline: -3px; transition: opacity var(--t-slow) var(--ease-open); }
 :root:not([data-effects="matrix"]) .pitch-ask-wrap.is-open .pitch-ask-in { opacity: 1; }
 :root:not([data-effects="matrix"]) .pitch-ask { display: block; padding: 0 0 var(--gap); }
-:root:not([data-effects="matrix"]) .pitch-ask input { box-sizing: border-box; width: 100%; height: calc(52px * var(--k, 1)); padding: 0 var(--sp-4); font: 400 var(--fs-base)/1 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--ctl-line); border-radius: var(--r-md); }
+:root:not([data-effects="matrix"]) .pitch-ask input { box-sizing: border-box; width: 100%; height: calc(52px * var(--k, 1)); padding: 0 var(--sp-4); font: 400 var(--t-input)/1 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--ctl-line); border-radius: var(--r-md); }
 :root:not([data-effects="matrix"]) .pitch-ask input::placeholder { color: var(--muted-ink); opacity: 1; }
 :root:not([data-effects="matrix"]) .pitch-ask input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 /* email, schedule, and portal: one set of words, backslashes between them in the muted color; each word's tap area reaches 44px */
-:root:not([data-effects="matrix"]) .pitch-links { display: flex; align-items: baseline; gap: var(--sp-3); font-size: var(--fs-ui); line-height: 1.5; color: var(--muted-ink); }
+:root:not([data-effects="matrix"]) .pitch-links { display: flex; align-items: baseline; gap: var(--sp-3); font-size: var(--t-note); line-height: 1.5; color: var(--muted-ink); }
 :root:not([data-effects="matrix"]) .pitch-links a { position: relative; color: var(--brand); font-weight: var(--weight-link); text-decoration: none; }
 :root:not([data-effects="matrix"]) .pitch-links a.ext { font-weight: var(--weight-link-strong); } /* the two that leave the page (email, schedule) are bolder than portal */
 :root:not([data-effects="matrix"]) .pitch-links a:hover { text-decoration: underline; text-underline-offset: .2em; }

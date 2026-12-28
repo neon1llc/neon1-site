@@ -63,8 +63,11 @@ function order(ignore) {
 
 const setSizes = (page, controls, content) => page.evaluate(([a, b]) => { const s = document.documentElement.style; s.setProperty("--ctl-user", a); s.setProperty("--content-user", b); }, [controls, content]);
 
+/** The smallest text of the frame, in px: --fs-floor in neon1.css */
+const FLOOR = 12;
+
 /** What a control on the page follows: --ctl-in in neon1.css */
-const onPage = (controls, content) => Math.min(controls * Math.max(1, content), Math.max(controls, content, 1));
+const onPage = (controls, content) => Math.min(Math.max(controls, content), 1.25 * content);
 
 /** Every broken rule on an open page. `ignore` is a selector for drawings and print sheets that keep their own size; `margins: false` for a page with no column */
 export async function auditPage(page, { ignore = "", margins = true, settle = 200 } = {}) {
@@ -84,7 +87,8 @@ export async function auditPage(page, { ignore = "", margins = true, settle = 20
     const now = await read(controls, content), want = { frame: controls, page: content, control: onPage(controls, content) }, wrong = new Map();
     base.forEach((b, i) => {
       const n = now[i]; if (!b || !n || n.name !== b.name) return;
-      const got = n.size / b.size; if (Math.abs(got - want[b.kind]) <= .1 * want[b.kind] + .03) return;
+      const got = n.size / b.size; if (b.kind === "frame" && !b.svg && Math.abs(n.size - FLOOR) < .1 && want.frame * b.size < FLOOR) return;
+      if (Math.abs(got - want[b.kind]) <= .1 * want[b.kind] + .03) return;
       const key = `${b.name} (${b.kind}${b.svg ? " icon" : ""}) is ${got.toFixed(2)} times its size, not ${want[b.kind]}`; wrong.set(key, wrong.get(key) || b.text);
     });
     for (const [k, t] of wrong) found.push(`scale ${controls * 100}/${content * 100}: ${k}${t ? ` "${t}"` : ""}`);
