@@ -1145,6 +1145,37 @@ check("browser", "home: the dots behind the hero cover the window, move, rest of
   }
 });
 
+// The other checks see the plain canvas, since this browser has only a slow software WebGL, which the dots refuse. Here it is let in, to hold the two drawings to the same picture
+check("gpu", "home: the graphics chip and the plain canvas draw the same dots, in light and dark", async () => {
+  for (const colorScheme of ["light", "dark"]) {
+    const seen = {};
+    for (const kind of ["chip", "plain"]) {
+      const { page, context, errors } = await open({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, reducedMotion: "reduce", colorScheme });
+      try {
+        let found = 0;
+        await page.route("**/shared/sea.js*", async (r) => {
+          const response = await r.fetch(), body = (await response.text()).replace(/failIfMajorPerformanceCaveat: ?(true|!0)/, () => { found++; return kind === "chip" ? "preserveDrawingBuffer:true" : "failIfMajorPerformanceCaveat:true"; });
+          return r.fulfill({ response, body });
+        });
+        await page.reload({ waitUntil: "load" });
+        await page.waitForSelector(".hero-sea.on");
+        await page.waitForTimeout(1000);
+        const got = await page.evaluate(() => {
+          const c = document.querySelector(".hero-sea"), o = document.createElement("canvas"); o.width = c.width; o.height = c.height;
+          const g = o.getContext("2d"); g.drawImage(c, 0, 0);
+          return { chip: !c.getContext("2d"), a: [...g.getImageData(0, 0, o.width, o.height).data.filter((v, i) => i % 4 === 3)] };
+        });
+        expect(found === 1 && got.chip === (kind === "chip"), `${kind}: the dots took the other drawing`, { found, chip: got.chip });
+        expect(!errors.length, "page errors", errors);
+        seen[kind] = got.a;
+      } finally { await context.close(); }
+    }
+    const { chip, plain } = seen, sum = (l) => l.reduce((t, v) => t + v, 0);
+    const far = chip.filter((v, i) => Math.abs(v - plain[i]) > 48).length;
+    expect(chip.length === plain.length && Math.abs(sum(chip) / sum(plain) - 1) < .04 && far < chip.length / 1e4, `${colorScheme}: the two drawings differ`, { chip: sum(chip), plain: sum(plain), far });
+  }
+});
+
 // A cursor or a finger on that pool: the file is served with the swell and the words' push at zero, so any change in the dots is the pointer's. A mouse passing over does nothing, a move with its button held leaves a wake, a pointer at rest adds
 // nothing and the water settles, a tap rings, motion off ignores it all, and none of it takes a finger's scroll, a swipe of the words, or a link
 check("browser", "home: a held mouse or a finger leaves a wake in the dots as it moves, a tap a ring, a hover or a still one nothing, and scrolling, swiping and the links are left alone", async () => {
