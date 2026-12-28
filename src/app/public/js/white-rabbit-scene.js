@@ -42,16 +42,15 @@ const BEATS = [
   // until both chairs and the set are in view (path() keeps this always moving back, never forward again)
   [0.13, [0.03, 0.53, -1.32], [0, 0.53, -1.9], 48], [0.25, [0.47, 0.55, 0.14], [0.01, 0.55, -1.9], 51],
   [0.37, [0.91, 0.56, 1.6], [0.02, 0.56, -1.9], 54],
-  // one smooth turn left to the window, the gaze rising slowly: a third of the rise by halfway, the other two thirds
-  // after, ending on the window in the sun and the dust (yaw eases in and out; the rise follows t^1.585), and a moment
-  // there before getting up, so the rise has settled when the view dips
+  // one smooth turn left to the window, the gaze rising until it meets the sun itself, then easing down to the
+  // window in the sun and the dust, and a moment there before getting up, so the view has settled when it dips
   [0.388, [0.92, 0.56, 1.6], [-0.12, 0.60, -1.64], 54],
-  [0.406, [0.92, 0.56, 1.6], [-0.62, 0.69, -1.43], 54],
-  [0.424, [0.92, 0.56, 1.6], [-1.27, 0.80, -0.99], 54],
-  [0.430, [0.92, 0.56, 1.6], [-1.47, 0.85, -0.80], 54],
-  [0.442, [0.92, 0.56, 1.6], [-1.83, 0.94, -0.37], 54],
-  [0.460, [0.92, 0.56, 1.6], [-2.16, 1.11, 0.27], 54],
-  [0.478, [0.92, 0.56, 1.6], [-2.27, 1.29, 0.69], 54],
+  [0.406, [0.92, 0.56, 1.6], [-0.62, 0.72, -1.43], 54],
+  [0.424, [0.92, 0.56, 1.6], [-1.27, 0.90, -0.99], 54],
+  [0.430, [0.92, 0.56, 1.6], [-1.47, 0.99, -0.80], 54],
+  [0.442, [0.92, 0.56, 1.6], [-1.83, 1.27, -0.37], 54],
+  [0.460, [0.92, 0.56, 1.6], [-2.13, 1.70, 0.35], 54],          // straight into the sun, on the way past
+  [0.478, [0.92, 0.56, 1.6], [-2.25, 1.53, 0.66], 54],
   [0.490, [0.92, 0.56, 1.6], [-2.27, 1.41, 0.78], 54],
   [0.510, [0.92, 0.56, 1.6], [-2.27, 1.41, 0.78], 54],           // watching the light and the dust
   [0.55, [0.85, 1.05, 1.55], [-1.9, 0.95, 0.9], 54],             // getting up: the view dips
@@ -97,7 +96,7 @@ const LEGACY = [[0, 0], [0.035, 0.28], [0.17, 0.4], [0.33, 0.6], [0.64, 0.82], [
 // plus its turning in degrees (the look, the roll of getting up, and the zoom), plus METER for each meter moved. The
 // pauses cost their DWELL on top, as they change nothing: [from, to, cost]. path() adds it up into PACE
 const BASE = 100, METER = 12;
-const DWELL = [[0, 0.035, 8], [0.49, 0.51, 12], [0.85, 0.88, 24], [0.955, 0.985, 40], [0.985, 1, 14]];
+const DWELL = [[0, 0.035, 8], [0.457, 0.463, 14], [0.49, 0.51, 12], [0.85, 0.88, 24], [0.955, 0.985, 40], [0.985, 1, 14]];
 const PACE_STEPS = 1000;
 let PACE = null;  // PACE[i]: the share of the scroll spent by progress i / PACE_STEPS
 function progress(q) {
@@ -250,14 +249,14 @@ const GRADE = {
   uniforms: {
     tDiffuse: { value: null }, uGrain: { value: 0 }, uVignette: { value: 0 }, uExposure: { value: 1 },
     uTone: { value: 0 }, uPop: { value: 0 }, uWhite: { value: 0 }, uTime: { value: 0 }, uPaper: { value: new T.Color(PAPER) },
-    uTint: { value: new T.Vector3(1, 1, 1) }, uFlare: { value: new T.Vector3(0.5, 0.5, 0) }, uAspect: { value: 1 },
+    uTint: { value: new T.Vector3(1, 1, 1) }, uFlare: { value: new T.Vector3(0.5, 0.5, 0) }, uAspect: { value: 1 }, uPeak: { value: 0 },
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
-    uniform float uGrain, uVignette, uExposure, uPop, uTone, uWhite, uTime, uAspect;
+    uniform float uGrain, uVignette, uExposure, uPop, uTone, uWhite, uTime, uAspect, uPeak;
     uniform vec3 uPaper, uTint, uFlare;
     varying vec2 vUv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -272,20 +271,31 @@ const GRADE = {
       c = pow(max(g, 0.0), vec3(2.2));
       c += (hash(vUv * 1000.0 + fract(uTime) * 100.0) - 0.5) * uGrain;
       c *= 1.0 - uVignette * smoothstep(0.35, 0.95, distance(vUv, vec2(0.5)));
-      // The sun in your eyes: a hot core and a wide glow around it, a faint horizontal streak, a few
-      // ghosts of the lens along the line through the middle, and a veil of light over everything
+      // The sun in your eyes. uFlare.z is how much of it reaches the eye; uPeak is how squarely the eye is on it.
+      // A hot core and a glow that softens outward, thin uneven rays, faint tinted circles of the lens trailing
+      // down and across, and a veil of light over everything, all much stronger when looking straight in
       if (uFlare.z > 0.001) {
         vec2 a = vec2(uAspect, 1.0), d = (vUv - uFlare.xy) * a;
-        float r = length(d);
-        vec3 warm = vec3(1.0, 0.9, 0.74);
-        vec3 f = warm * (exp(-r * 30.0) * 2.2 + exp(-r * 7.0) * 0.55 + exp(-r * 3.5) * 0.14);
-        f += warm * exp(-abs(d.y) * 160.0) * exp(-abs(d.x) * 4.0) * 0.28;
-        for (int i = 1; i <= 3; i++) {
-          vec2 gp = mix(uFlare.xy, vec2(0.5), 1.0 + float(i) * 0.45);
-          float gr = length((vUv - gp) * a);
-          f += vec3(0.55, 0.75, 1.0) * (1.0 - smoothstep(0.0, 0.05 + 0.03 * float(i), gr)) * 0.06 / float(i);
+        float r = length(d), ang = atan(d.y, d.x), k = uFlare.z, pk = uPeak;
+        vec3 warm = vec3(1.0, 0.9, 0.72);
+        vec3 f = warm * (exp(-r * mix(30.0, 17.0, pk)) * 2.6 + exp(-r * 7.0) * (0.45 + 0.25 * pk) + exp(-r * 3.0) * (0.09 + 0.03 * pk));
+        float rays = pow(abs(sin(ang * 4.0 + 0.4)), 40.0) * 0.7 + pow(abs(sin(ang * 7.0 + 2.1)), 60.0) * 0.45 + pow(abs(sin(ang * 13.0 + 1.3)), 30.0) * 0.18;
+        f += warm * rays * exp(-r * mix(9.0, 4.5, pk)) * (0.12 + 0.3 * pk);
+        // Each circle: a soft disc, a little brighter at its rim, its own color, breathing very slightly
+        vec2 axis = (vec2(0.5) - uFlare.xy) + vec2(-0.20, -0.30);
+        for (int i = 0; i < 6; i++) {
+          float n = float(i);
+          float at = 0.30 + 0.27 * n + 0.07 * sin(n * 4.1);
+          float rad = 0.028 + 0.062 * fract(n * 0.618 + 0.2);
+          float x = length((vUv - uFlare.xy - axis * at) * a) / rad;
+          float disc = (1.0 - smoothstep(0.86, 1.0, x)) * (0.45 + 0.55 * smoothstep(0.35, 0.92, x));
+          vec3 tint = 0.5 + 0.5 * cos(6.2832 * (n * 0.37 + 0.55 + vec3(0.0, 0.33, 0.67)) + 0.35 * x);
+          // added where the picture is darker, so the circles show on the pale wall without burning out
+          f += tint * disc * (0.075 + 0.085 * pk) * (0.92 + 0.08 * sin(uTime * 1.7 + n * 2.3)) * (1.0 - 0.5 * clamp(dot(c, vec3(0.33)), 0.0, 1.0));
+          c = mix(c, c * (0.6 + 0.8 * tint), disc * 0.34 * k);
         }
-        c = c * (1.0 - 0.12 * uFlare.z) + f * uFlare.z + warm * 0.03 * uFlare.z;
+        // looking straight in, the eye closes down and the room falls away around the glare
+        c = c * (1.0 - k * (0.12 + 0.4 * pk)) + f * k + warm * k * (0.02 + 0.012 * pk);
       }
       gl_FragColor = vec4(mix(c, uPaper, uWhite), t.a);
     }`,
@@ -991,8 +1001,10 @@ export function createScene({ onLost, onSound = () => {} }) {
     const clear = inView && (camera.position.x < -1.97 ? 1 : sunThrough(camera.position, open));
     camera.getWorldDirection(D);
     const facingSun = Math.max(0, D.dot(SUNDIR)) ** 6;
+    const straight = 1 - T.MathUtils.smoothstep(D.angleTo(SUNDIR), 0.03, 0.34);  // radians off the sun
     const glare = inView * clear * s * facingSun * 0.9 * ramp(p, [[0.5, 0], [0.62, 1]]);
     flare = still ? glare : flare + (glare - flare) * (1 - Math.exp(-dt / 0.18));
+    grade.uniforms.uPeak.value = straight * straight;
     grade.uniforms.uFlare.value.set((sp.x + 1) / 2, (sp.y + 1) / 2, flare);
     grade.uniforms.uAspect.value = aspect;
     composer.render();
