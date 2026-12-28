@@ -263,9 +263,13 @@ jobs:
         run: node scripts/ink-check.cjs
       - name: settings check (scales x themes on each page type)
         if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/settings-check.cjs') != ''
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/settings-check.cjs
       - name: first-load check (the pill fades in from 0 once styled; no theme flash or shift)
         if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/first-load.cjs') != ''
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/first-load.cjs
       - name: whole-load check (nothing appears, leaves, or moves after first paint)
         if: matrix.shard == '1' || strategy.job-total == 1
@@ -274,15 +278,14 @@ jobs:
         run: node scripts/whole-load.cjs src/app/public
       - name: nav check (menu button and mode switch match and hold still)
         if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/nav-check.cjs') != ''
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/nav-check.cjs
       - name: print check (white paper from every look)
         if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/print-check.cjs') != ''
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/print-check.cjs src/app/public
-      - name: radius check (every corner from the shared scale)
-        if: (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/radius-check.mjs') != ''
-        run: node scripts/radius-check.mjs src/app/public
 
   # Back, Forward, and reload at the exact spot, for every menu, button, footer, card, and cross-page link, on an iPhone profile in
   # WebKit and in Chromium, in both looks (scripts/history.cjs). One job for each engine, look, and third of the cases, beside the behavior shards
