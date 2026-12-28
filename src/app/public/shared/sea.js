@@ -1,6 +1,6 @@
 // src/app/public/shared/sea.js - Sentinel's landing sits on a dot lattice that behaves like a shallow rectangular pool seen from above. A slow swell of a few crossing waves
 // keeps the dots rising and falling; when the words of "engineering for" move (on their own, a swipe, a drag, a wheel, a key), the strip pushes the water the way it moves, so a
-// wave runs out left or right, weakens as it goes, and comes back off the pool's edges. A moving cursor or finger leaves a smaller wake, and a tap a ring. Dots grow and brighten on a crest and turn greener toward the middle word, never opaque.
+// wave runs out left or right, weakens as it goes, and comes back off the pool's edges. A finger, or a mouse with its button held, leaves a smaller wake as it moves, and a click or tap a ring; a pointer only passing over does nothing. Dots grow and brighten on a crest and turn greener toward the middle word, never opaque.
 // The water is a damped 2D wave equation on a grid twice as fine as the dots (the two-buffer height field of Hugo Elias's water and jQuery Ripples), with mirrored edges so waves
 // reflect. Steps run at a fixed 60 per second; drawing pauses off screen, in a hidden tab, and under the Matrix look. Reduced motion and the site's motion setting draw it once, still
 // The landing (js/hero-sea.js) and every sign-in page (shared/site-frame.js) draw it from here. `hero` is the box it covers, `strip` the row of moving words, `center` the element
@@ -102,7 +102,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   // The strip's push grows with its speed (d, in pixels a step), less than in proportion, so a slow turn still shows and a hard fling does not swamp the pool
   const push = (d) => wave(wx, wy, d > 0 ? -1 : 1, 0, PUSH * Math.min(Math.abs(d), 80) ** .7, 2.4, Math.max(2, wh / gap), 2.6);
 
-  // The cursor or finger: where it is in the window, where the water last felt it, and a tap waiting for the next frame. The listeners only take notes, and are passive, so scrolling, the
+  // The pressed mouse or finger: where it is in the window, where the water last felt it, and a tap waiting for the next frame. The listeners only take notes, and are passive, so scrolling, the
   // strip's swipe and the links behave as if they were not there. A finger is followed by its touch events, since its pointer events stop once the browser takes the move as a scroll
   let at = null, felt = null, held = false, tap = null, down = null;
   const note = (e) => { at = [e.clientX, e.clientY]; if (!felt) felt = at; };
@@ -191,10 +191,10 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; run(); }).observe(hero);
   document.addEventListener("visibilitychange", run);
   const heed = (type, f) => addEventListener(type, (e) => { if (raf) f(e); }, { passive: true });
-  heed("pointermove", (e) => { if (e.pointerType !== "touch") note(e); });
-  heed("pointerdown", (e) => { if (!e.isPrimary) return; held = true; down = [e.clientX, e.clientY, e.timeStamp]; });
+  heed("pointermove", (e) => { if (e.pointerType !== "touch" && down && e.buttons & 1) note(e); });
+  heed("pointerdown", (e) => { if (!e.isPrimary) return; held = true; down = [e.clientX, e.clientY, e.timeStamp]; if (e.pointerType !== "touch") { lift(); if (!e.button) note(e); } });
   heed("pointerup", (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 10 && e.timeStamp - down[2] < 500) tap = down; });
-  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => { down = null; if (e.pointerType !== "touch") held = false; });
+  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => { down = null; if (e.pointerType !== "touch") { held = false; lift(); } });
   heed("touchstart", (e) => { lift(); note(e.touches[0]); });
   heed("touchmove", (e) => note(e.touches[0]));
   for (const type of ["touchend", "touchcancel"]) addEventListener(type, (e) => { if (!e.touches.length) { held = false; lift(); } }, { passive: true });

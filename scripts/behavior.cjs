@@ -1144,9 +1144,9 @@ check("browser", "home: the dots behind the hero cover the window, move, rest of
   }
 });
 
-// A cursor or a finger on that pool: the file is served with the swell and the words' push at zero, so any change in the dots is the pointer's. A move leaves a wake, a pointer at rest adds
+// A cursor or a finger on that pool: the file is served with the swell and the words' push at zero, so any change in the dots is the pointer's. A mouse passing over does nothing, a move with its button held leaves a wake, a pointer at rest adds
 // nothing and the water settles, a tap rings, motion off ignores it all, and none of it takes a finger's scroll, a swipe of the words, or a link
-check("browser", "home: a moving cursor or finger leaves a wake in the dots, a tap a ring, a still one nothing, and scrolling, swiping and the links are left alone", async () => {
+check("browser", "home: a held mouse or a finger leaves a wake in the dots as it moves, a tap a ring, a hover or a still one nothing, and scrolling, swiping and the links are left alone", async () => {
   const ink = (page) => page.evaluate(() => {
     const c = document.querySelector(".hero-sea"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
     let sum = 0, frame = 2166136261;
@@ -1187,12 +1187,17 @@ check("browser", "home: a moving cursor or finger leaves a wake in the dots, a t
       };
       await page.waitForTimeout(400);
       const rest = await calm();
+      if (!finger) {
+        await stroke(); await page.waitForTimeout(120);
+        expect((await ink(page)).frame === rest.frame, "the dots answer a mouse that only passes over");
+        await page.mouse.move(width * .15, y); await page.mouse.down();
+      }
       await stroke(); await page.waitForTimeout(120);
       const wake = await ink(page);
       expect(Math.abs(wake.sum / rest.sum - 1) > .01, `${name}: a move leaves no wake`, { rest, wake });
       const after = await calm(); // the cursor or finger is still there, at rest
       expect(Math.abs(after.sum / rest.sum - 1) < .01, `${name}: the water does not settle under a still ${name}`, { rest, after });
-      if (finger) { await touch("touchEnd"); await page.touchscreen.tap(width / 2, y); } else await page.mouse.click(width / 2, y);
+      if (finger) { await touch("touchEnd"); await page.touchscreen.tap(width / 2, y); } else { await page.mouse.up(); await page.mouse.click(width / 2, y); }
       await page.waitForTimeout(300);
       const ring = await ink(page);
       expect(Math.abs(ring.sum / after.sum - 1) > .01, `${name}: a tap leaves no ring`, { after, ring });
