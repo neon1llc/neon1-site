@@ -48,7 +48,7 @@ const LAYER_VERT = /* glsl */`
     vec4 w = modelMatrix * vec4(position, 1.0);
     vQ = w.zy;
     gl_Position = projectionMatrix * viewMatrix * w;
-    gl_Position.z = min(gl_Position.z, gl_Position.w * 0.99999);   // the high sky lies past the camera's reach, and still shows
+    gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999999);   // the high sky lies past the camera's reach, and still shows
   }`;
 // The sky, and the sun disc and halo over it, far brighter than the image so the shafts and bloom catch it
 const SKY_FRAG = /* glsl */`
@@ -344,7 +344,7 @@ export function createSky({ scene, win, touch }) {
     for (let i = 0; i < shape.attributes.uv.count; i++) shape.attributes.uv.setY(i, (shape.attributes.position.getY(i) + (yb - ya + over) / 2) / (yb - ya));
     const mesh = new T.Mesh(shape, new T.ShaderMaterial({
       uniforms: u, vertexShader: LAYER_VERT, fragmentShader: name === "sky" ? SKY_FRAG : CLOUD_FRAG,
-      transparent: name === "clouds", depthWrite: name !== "clouds",
+      transparent: name === "clouds", depthWrite: false,   // drawn first, in order: depth this far out is too coarse to sort them
     }));
     mesh.rotation.y = Math.PI / 2;
     mesh.position.set(x, (ya + yb + over) / 2, (za + zb) / 2);
