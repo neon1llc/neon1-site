@@ -176,7 +176,8 @@ export function rain({ canvas, lens = null, panes = () => [], lensOff = () => fa
     }
   }
 
-  function fitLens() { lens.width = W * dpr; lens.height = H * dpr; lctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  // The glass is a touch soft. On a sharp screen that comes from drawing it at half the detail, a quarter of the pixels, and letting the browser enlarge it; on a plain one it is blurred
+  function fitLens() { const d = dpr > 1 ? dpr / 2 : dpr; lens.width = W * d; lens.height = H * d; lctx.setTransform(d, 0, 0, d, 0, 0); lctx.imageSmoothingQuality = "medium"; }
 
   // Fits both canvases to the window and pixel ratio, then restarts every column
   function resize() {
@@ -306,7 +307,7 @@ export function rain({ canvas, lens = null, panes = () => [], lensOff = () => fa
       if (!r.width || r.bottom < 0 || r.top > H) continue;
       lctx.save();
       lctx.fillStyle = VOID;
-      lctx.filter = "blur(0.6px)";
+      if (dpr <= 1) lctx.filter = "blur(0.6px)";
       // A pane's corner radius, 8 px unless its element says otherwise with data-lens-radius (0 for a bar edge to edge)
       const radius = el.dataset.lensRadius === undefined ? 8 : +el.dataset.lensRadius;
       lensRect(r, 0, 0.9, radius);

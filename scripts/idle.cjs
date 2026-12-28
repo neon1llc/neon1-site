@@ -77,9 +77,9 @@ const STATES = [
 // Accumulated GPU nanoseconds of the processes under pid, as the system counts them (Apple silicon)
 const kids = (pid) => { const rows = execFileSync("ps", ["-axo", "pid=,ppid="], { encoding: "utf8" }).trim().split("\n").map((l) => l.trim().split(/\s+/).map(Number)); const out = [pid]; for (const p of out) for (const [c, up] of rows) if (up === p) out.push(c); return out; };
 const gpuNs = (pids) => {
-  const text = execFileSync("ioreg", ["-r", "-l", "-w", "0", "-c", "AGXDeviceUserClient"], { encoding: "utf8", maxBuffer: 1 << 28 });
+  const text = ["AGXDeviceUserClient", "IGAccelCommandQueue", "AMDRadeonX6000_AMDAccelCommandQueue"].map((c) => execFileSync("ioreg", ["-r", "-l", "-w", "0", "-c", c], { encoding: "utf8", maxBuffer: 1 << 28 })).join("\n");
   let sum = 0;
-  for (const part of text.split(/\+-o /)) { const who = /"IOUserClientCreator" = "pid (\d+),/.exec(part); if (who && pids.includes(+who[1])) for (const m of part.matchAll(/"accumulatedGPUTime"=(\d+)/g)) sum += +m[1]; }
+  for (const part of text.split(/\+-o /)) { const who = /"IOUserClientCreator" = "pid (\d+),/.exec(part); if (who && pids.includes(+who[1])) for (const m of part.matchAll(/"accumulatedGPUTime"\s*=\s*(\d+)/g)) sum += +m[1]; }
   return sum;
 };
 const cpuSec = (pids) => execFileSync("ps", ["-o", "time=", "-p", pids.join(",")], { encoding: "utf8" }).trim().split("\n").reduce((a, l) => a + l.trim().split(":").reduce((s, v) => s * 60 + +v, 0), 0);

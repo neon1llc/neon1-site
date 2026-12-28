@@ -506,7 +506,8 @@ export function createScene({ onLost, onSound = () => {} }) {
   const canvas = document.createElement("canvas");
   canvas.className = "white-rabbit-gl";
   canvas.setAttribute("aria-hidden", "true");
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  // The passes below smooth the edges themselves (samples), and only their finished picture reaches the page's canvas
+  const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   root.prepend(canvas);
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (!disposed) onLost(); });
   renderer.setPixelRatio(ratio);
