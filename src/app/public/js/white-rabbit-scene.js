@@ -279,7 +279,8 @@ const GRADE = {
         float r = length(d), ang = atan(d.y, d.x), k = uFlare.z, pk = uPeak;
         vec3 warm = vec3(1.0, 0.9, 0.72);
         vec3 f = warm * (exp(-r * mix(30.0, 19.0, pk)) * 2.1 + exp(-r * 7.0) * (0.45 + 0.25 * pk) + exp(-r * 3.0) * (0.09 + 0.03 * pk));
-        float rays = pow(abs(sin(ang * 4.0 + 0.4)), 40.0) * 0.7 + pow(abs(sin(ang * 7.0 + 2.1)), 60.0) * 0.45 + pow(abs(sin(ang * 13.0 + 1.3)), 30.0) * 0.18;
+        // broad soft wedges of light, not lines
+        float rays = pow(abs(sin(ang * 2.0 + 0.4)), 6.0) * 0.5 + pow(abs(sin(ang * 3.5 + 2.1)), 8.0) * 0.35;
         // seen from the side the rays run long; head on they shorten into one soft light over everything
         f += warm * rays * exp(-r * mix(2.8, 6.0, pk)) * mix(0.3, 0.16, pk);
         // Each circle: a soft disc, a little brighter at its rim, its own color, breathing very slightly

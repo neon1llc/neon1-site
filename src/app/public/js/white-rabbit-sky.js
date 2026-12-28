@@ -81,56 +81,71 @@ function onWindow(win, u, v) { return new T.Vector3(-1.95, win.y - win.h / 2 + v
 // How far a point travels along the light before it reaches the floor
 const toFloor = (p) => p.y / LIGHT.y;
 
-// Beams: thin sheets of light from the panes down to the floor, fading in away from the glass and along their length,
-// with a gap at the mullion and slow streaks that drift through them
+// The light in the air: one solid body of it, the shape of whatever of the window lets the sun through. Each
+// pixel walks its line of sight through the room and, at every step, looks back toward the sun: through the glass
+// it is lit, behind a sash rail or the sill's car it is not. So the rails and the car cut their own shapes out of
+// it, and its edges soften with the distance it has travelled
 const BEAM_VERT = /* glsl */`
-  attribute vec3 aBeam;
-  varying vec3 vB, vW;
-  void main() { vB = aBeam; vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const BEAM_FRAG = /* glsl */`
-  uniform float uLevel, uTime;
-  uniform vec3 uLight, uBlockMin, uBlockMax;
-  varying vec3 vB, vW;
-  // True when the way back toward the sun from here crosses the box: the beam is in its shadow
+  varying vec3 vW;
+  void main() { vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const BEAM_FRAG = (n) => /* glsl */`
+  uniform float uLevel, uTime, uOpen;
+  uniform vec3 uLight, uBlockMin, uBlockMax, uLow, uHigh;
+  uniform vec4 uWin;   // the opening: z from, z to, y from, y to
+  varying vec3 vW;
+  // True when the way back toward the sun from here crosses the box: this point is in its shadow
   float blocked(vec3 p) {
     vec3 t0 = (uBlockMin - p) / uLight, t1 = (uBlockMax - p) / uLight;
     vec3 lo = min(t0, t1), hi = max(t0, t1);
     float a = max(max(lo.x, lo.y), lo.z), b = min(min(hi.x, hi.y), hi.z);
     return step(max(a, 0.0), b);
   }
+  float band(float x, float a, float b, float soft) { return smoothstep(a - soft, a + soft, x) * (1.0 - smoothstep(b - soft, b + soft, x)); }
+  float lit(vec3 p) {
+    float t = (-1.95 - p.x) / uLight.x;
+    if (t <= 0.0) return 0.0;
+    vec2 centre = vec2(uWin.x + uWin.y, uWin.z + uWin.w) * 0.5;
+    // back to the window, allowing for the slight spread of the light as it comes in
+    vec2 q = centre + (p.zy + uLight.zy * t - centre) / (1.0 + 0.16 * t);
+    float soft = 0.008 + 0.022 * t;
+    float open = band(q.x, uWin.x, uWin.y, soft) * band(q.y, uWin.z, uWin.w, soft);
+    if (open <= 0.0) return 0.0;
+    // the sashes' rails, as sunThrough() in the scene has them; the lower sash rides up by uOpen
+    float meet = (uWin.z + uWin.w) * 0.5 + 0.018, up = uOpen * (meet - (uWin.z + 0.028) - 0.07);
+    float rails = max(max(band(q.y, meet - 0.03, meet, soft), band(q.y, meet - 0.05 + up, meet + up, soft)), band(q.y, uWin.z + 0.028 + up, uWin.z + 0.103 + up, soft));
+    return open * (1.0 - 0.85 * rails) * (1.0 - 0.9 * blocked(p)) * (1.0 - 0.85 * smoothstep(0.3, 2.6, t));
+  }
   void main() {
-    float edge = smoothstep(0.0, 0.12, vB.x) * (1.0 - smoothstep(0.88, 1.0, vB.x));
-    float gap = vB.z < 0.0 ? 1.0 : smoothstep(0.02, 0.07, abs(vB.x - vB.z));
-    float streak = 0.6 + 0.4 * sin(vB.x * 37.0 + uTime * 0.4) * sin(vB.x * 13.0 - uTime * 0.25 + vB.y * 3.0);
-    float a = uLevel * edge * gap * streak * (1.0 - vB.y) * smoothstep(0.0, 0.3, vB.y) * (1.0 - 0.92 * blocked(vW)) * smoothstep(0.05, 0.4, vW.x + 1.95);
-    gl_FragColor = vec4(vec3(1.0, 0.8, 0.5) * a, 1.0);
+    vec3 ray = normalize(vW - cameraPosition);
+    vec3 t0 = (uLow - cameraPosition) / ray, t1 = (uHigh - cameraPosition) / ray;
+    vec3 lo = min(t0, t1), hi = max(t0, t1);
+    float from = max(max(max(lo.x, lo.y), lo.z), 0.0), to = min(min(hi.x, hi.y), hi.z);
+    if (to <= from) discard;
+    float ds = (to - from) / ${n}.0, jitter = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    float sum = 0.0;
+    for (int i = 0; i < ${n}; i++) {
+      vec3 p = cameraPosition + ray * (from + ds * (float(i) + jitter));
+      // thicker near the glass, thinning as it nears the floor; the air in it is never quite even
+      float air = 0.9 + 0.1 * sin(p.x * 4.0 + uTime * 0.21) * sin(p.z * 5.0 - uTime * 0.17 + p.y * 3.0);
+      sum += lit(p) * air * smoothstep(0.02, 0.3, p.x + 1.95) * (0.25 + 0.75 * smoothstep(0.0, 1.7, p.y));
+    }
+    // thin air barely shows, so the body of the light keeps its shape; seen head on it softens
+    float a = pow(1.0 - exp(-sum * ds * 1.4), 1.8) * mix(1.0, 0.55, smoothstep(0.6, 0.97, dot(ray, uLight)));
+    gl_FragColor = vec4(vec3(1.0, 0.8, 0.52) * a * uLevel, 1.0);
   }`;
 
-// Sheets across the window at a few heights, and up it at a few widths, all in one draw
-function beams(win) {
-  const pos = [], uv = [], index = [];
-  // Each point of the window sends its light down a little apart from its neighbours, so the sheets fan out
-  const centre = new T.Vector3(-1.95, win.y, win.z), dir = new T.Vector3();
-  const fall = (p) => { dir.copy(p).sub(centre).multiplyScalar(0.55).add(LIGHT).normalize(); return p.clone().addScaledVector(dir, -p.y / dir.y); };
-  // One sheet of light from edge a-b at the window down to the floor
-  const sheet = (a, b, bar = -1) => {
-    const k = pos.length / 3, a2 = fall(a), b2 = fall(b);
-    for (const [p, x, y] of [[a, 0, 0], [b, 1, 0], [b2, 1, 1], [a2, 0, 1]]) { pos.push(p.x, Math.max(p.y, 0.005), p.z); uv.push(x, y, bar); }
-    index.push(k, k + 1, k + 2, k, k + 2, k + 3);
-  };
-  // Across the sashes at a few heights, and up them at a few widths, broken where the meeting rails cross
-  for (const v of [0.2, 0.36, 0.72, 0.86]) sheet(onWindow(win, 0.05, v), onWindow(win, 0.95, v));
-  for (const u of [0.22, 0.4, 0.6, 0.78]) sheet(onWindow(win, u, 0.05), onWindow(win, u, 0.95), 0.6);
-  const geo = new T.BufferGeometry();
-  geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-  geo.setAttribute("aBeam", new T.Float32BufferAttribute(uv, 3));
-  geo.setIndex(index);
-  return new T.Mesh(geo, new T.ShaderMaterial({
-    uniforms: { uLevel: { value: 0 }, uTime: { value: 0 }, uLight: { value: LIGHT.clone() },
+function beams(win, touch) {
+  const low = new T.Vector3(-1.93, 0.005, -0.3), high = new T.Vector3(0.7, win.y + win.h / 2 + 0.05, 2.7);
+  const size = high.clone().sub(low), geo = new T.BoxGeometry(size.x, size.y, size.z);
+  geo.translate((low.x + high.x) / 2, (low.y + high.y) / 2, (low.z + high.z) / 2);
+  const mesh = new T.Mesh(geo, new T.ShaderMaterial({
+    uniforms: { uLevel: { value: 0 }, uTime: { value: 0 }, uOpen: { value: 0 }, uLight: { value: LIGHT.clone() }, uLow: { value: low }, uHigh: { value: high },
+      uWin: { value: new T.Vector4(win.z - win.w / 2 + 0.03, win.z + win.w / 2 - 0.03, win.y - win.h / 2, win.y + win.h / 2) },
       uBlockMin: { value: new T.Vector3(99, 99, 99) }, uBlockMax: { value: new T.Vector3(99, 99, 99) } },
-    vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG,
-    transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide,
+    vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG(touch ? 12 : 24),
+    transparent: true, blending: T.AdditiveBlending, depthWrite: false, depthTest: false, side: T.BackSide,
   }));
+  return mesh;
 }
 
 // Dust: motes through the room, seen mostly where they cross the sunbeams. Each point is lit only if the
@@ -321,7 +336,7 @@ export function createSky({ scene, win, touch }) {
   const ready = Promise.all(loads);
   // Past the layers' edges, at the steepest views up through the glass, the sky stays blue
   scene.background = new T.Color(0.2, 0.36, 0.72);
-  const beam = beams(win), motes = dust(win, touch ? 700 : 1600, touch ? 1800 : 3500, touch ? 70 : 120);
+  const beam = beams(win, touch), motes = dust(win, touch ? 700 : 1600, touch ? 1800 : 3500, touch ? 70 : 120);
   scene.add(beam, motes);
 
   // How much cloud covers a point on the reference plane, from the cloud layer's alpha as it has drifted
@@ -347,7 +362,7 @@ export function createSky({ scene, win, touch }) {
 
   // Drifts the clouds and sways the leaves on their own clock, measures the sun through the clouds,
   // and lights the floor to match
-  let time = 0, sun = 1, blaze = 1;
+  let time = 0, sun = 1, blaze = 1, open = 0;
   function update(dt, level = 0, ratio = 1) {
     const step = Math.min(dt, 0.1);
     time += step;
@@ -365,8 +380,8 @@ export function createSky({ scene, win, touch }) {
       bare += 1 - T.MathUtils.smoothstep(cloudAt(SUN.z + Math.cos(a) * r, SUN.y + Math.sin(a) * r), 0.75, 0.97);
     }
     blaze = 1 - Math.exp(-9 * bare / 17);
-    beam.material.uniforms.uLevel.value = level * sun * 0.09 * (1 - 0.75 * headOn);   // head on, rays melt into soft light
-    beam.material.uniforms.uTime.value = time;
+    beam.material.uniforms.uLevel.value = level * sun * 0.5 * (1 - 0.75 * headOn);   // head on, rays melt into soft light
+    beam.material.uniforms.uTime.value = time; beam.material.uniforms.uOpen.value = Math.min(1, Math.max(0, open));
     const m = motes.material.uniforms;
     m.uLevel.value = level * 0.5 * (sun + blaze); m.uBlaze.value = blaze; m.uTime.value = time; m.uSize.value = 7 * ratio;
     // The gust as it reaches the far side of the room, about a second and a half late
@@ -374,7 +389,6 @@ export function createSky({ scene, win, touch }) {
     m.uGust.value = wind; m.uGustLate.value = late[0][1] * 0.7; m.uOpen.value = open;
   }
   const late = [];
-  let open = 0;
   update(0);
 
   // Points the shafts at the sun on screen; none while it is behind the camera
