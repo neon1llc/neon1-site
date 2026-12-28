@@ -49,6 +49,31 @@
   // The strip's width: a phone's line is the full width, on the line after "engineering for"; where the line has room it is the same line, in a box as wide as the longest word and a
   // neighbor's worth either side. The room is the hero pane's content box (the line is as wide as its text, so it cannot say)
   const room = () => { const pane = line.closest(".hero-pane"), cs = getComputedStyle(pane); return pane.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); };
+  // Read once for each face: the same fonts finish loading in several steps, and every resize asks again
+  let bears = null, bearsFor = "";
+  const readBears = (cs0, SZ, track) => {
+    const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true }), pad = 40, near = pad + SZ * 0.3, words = items.slice(0, N).map((w) => w.textContent.trim());
+    const setFace = () => { cx.font = `${cs0.fontWeight} ${SZ}px ${cs0.fontFamily}`; if ("letterSpacing" in cx) cx.letterSpacing = track + "px"; cx.fillStyle = "#000"; cx.textBaseline = "alphabetic"; };
+    setFace();
+    const advs = words.map((t) => cx.measureText(t).width);
+    cv.width = Math.ceil(Math.max(...advs)) + 2 * pad; cv.height = 2 * SZ;
+    setFace();
+    // The first inked column of a strip of the canvas, from its left or its right; only the ends of a word are read back, not all of it
+    const edge = (from, to, back) => {
+      const w = to - from, d = cx.getImageData(from, 0, w, cv.height).data;
+      for (let k = 0; k < w; k++) { const x = back ? w - 1 - k : k; for (let y = 0; y < cv.height; y++) if (d[(y * w + x) * 4 + 3] > 96) return from + x; }
+      return -1;
+    };
+    return words.map((text, i) => {
+      const end = Math.ceil(advs[i]) + 2 * pad;
+      cx.clearRect(0, 0, cv.width, cv.height);
+      cx.fillText(text, pad, SZ * 1.3);
+      let lo = edge(0, Math.min(end, near), false), hi = edge(Math.max(0, end - near), end, true);
+      if (lo < 0) lo = edge(0, end, false);
+      if (hi < 0) hi = edge(0, end, true);
+      return lo < 0 ? { l: 0, r: 0 } : { l: Math.max(0, lo - pad) / SZ, r: Math.max(0, pad + advs[i] - hi - 1) / SZ };
+    });
+  };
   const fit = () => {
     const at = nearest() % N, was = strip.scrollLeft;
     line.classList.remove("inline");
@@ -58,21 +83,12 @@
     // The gap between two words' letters is the same for every pair, not the gap between their boxes: each word's letters start and end a little inside its box (the side bearings of its first and
     // last letter), so each word's left margin makes up the difference. The bearings are read off the drawn letters (a canvas does not say where a glyph's ink is, in every engine), at a size
     // between the middle word's and a neighbor's
-    const cs0 = getComputedStyle(items[0]), SZ = 200, cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+    const cs0 = getComputedStyle(items[0]), SZ = 200;
     // The line's letter-spacing (negative, in em) moves every letter and the end of the box, so the scan has it too, at the scan's size
     const track = (parseFloat(cs0.letterSpacing) || 0) / (parseFloat(cs0.fontSize) || 1) * SZ;
-    const setFace = () => { cx.font = `${cs0.fontWeight} ${SZ}px ${cs0.fontFamily}`; if ("letterSpacing" in cx) cx.letterSpacing = track + "px"; };
-    setFace();
-    const bear = items.slice(0, N).map((w) => {
-      const text = w.textContent.trim(), adv = cx.measureText(text).width, pad = 40;
-      cv.width = Math.ceil(adv) + 2 * pad; cv.height = 2 * SZ;
-      setFace(); cx.fillStyle = "#000"; cx.textBaseline = "alphabetic";
-      cx.fillText(text, pad, SZ * 1.3);
-      const d = cx.getImageData(0, 0, cv.width, cv.height).data;
-      let lo = -1, hi = -1;
-      for (let x = 0; x < cv.width; x++) { let hit = false; for (let y = 0; y < cv.height && !hit; y++) hit = d[(y * cv.width + x) * 4 + 3] > 96; if (hit) { if (lo < 0) lo = x; hi = x + 1; } }
-      return lo < 0 ? { l: 0, r: 0 } : { l: Math.max(0, lo - pad) / SZ, r: Math.max(0, pad + adv - hi) / SZ };
-    });
+    const face = `${cs0.fontWeight} ${SZ}px ${cs0.fontFamily}`, key = [face, track, document.fonts?.check?.(face, "engineering")].join();
+    if (key !== bearsFor) { bears = readBears(cs0, SZ, track); bearsFor = key; }
+    const bear = bears;
     strip.dataset.bear = bear.map((b, k) => `${items[k].textContent.trim()} ${b.l.toFixed(4)} ${b.r.toFixed(4)}`).join("; "); // read by the checks
     const mean = (1 + small) / 2, inkAvg = bear.reduce((a, b) => a + b.l + b.r, 0) / N * mean;
     items.forEach((w, i) => { const a = bear[(i + N - 1) % N], b = bear[i % N]; w.style.marginLeft = ((inkAvg - (a.r + b.l) * mean) * L).toFixed(2) + "px"; });

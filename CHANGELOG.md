@@ -4,6 +4,10 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- The dots behind the first screen, and behind every sign-in, answer a click or a click and drag, and no longer a mouse passing over.
+- The landing loads without the short freeze its turning words caused while they were measured.
+- Moving backgrounds stop drawing while a dialog, the menu, or a case covers them, while paused, and when scrolled past, and hidden tabs give their memory back.
+- The site's own reduced motion setting stills the Matrix rain too.
 - security.txt names the disclosure policy, and Dependabot watches the Knowledge Center, brand, and three.js build tools.
 - Choices printed inside a sentence, as in the service agreement's section 9, show their boxes on the web page as they do in the PDF.
 - Knowledge Center search results read a template's blanks as "…" and no longer repeat a diagram's "Open full size" link.
