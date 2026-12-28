@@ -7,7 +7,7 @@
 
 /** Runs in the page: every text and icon, with its size and what it should follow */
 function collect(ignore) {
-  const FRAME = ".n1-bar, .top, .side, .tabbar, .menu, footer, [data-ctl-scope], .n1chat-launch, .pill-slot, .rainctl";
+  const FRAME = ".n1-bar, .top, .side, .tabbar, .menu, footer:not(main *, dialog *), [data-ctl-scope], .n1chat-launch, .pill-slot, .rainctl";
   const PAGE = "main, [data-content], dialog, [role=dialog], [popover]";
   const CONTROL = "button:not([data-content]), input, select, textarea, .btn, .icon-btn, [role=tab], [role=button], [role=menuitem], [data-ctl]";
   const seen = [];
@@ -18,7 +18,7 @@ function collect(ignore) {
     if (!svg && !field && ![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
     const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
     const near = e.closest(`${FRAME}, ${PAGE}`);
-    const shown = r.width > 1 && r.height > 1 && cs.visibility !== "hidden" && !(cs.clipPath || "").startsWith("inset(50%");
+    const shown = r.width > 1 && r.height > 1 && e.checkVisibility({ visibilityProperty: true }) && !(cs.clipPath || "").startsWith("inset(50%") && !(cs.clip || "").startsWith("rect(0");
     const cls = typeof e.className === "string" && e.className.trim() ? "." + e.className.trim().split(/\s+/)[0] : "";
     const up = e.parentElement, upCls = typeof up.className === "string" && up.className.trim() ? "." + up.className.trim().split(/\s+/)[0] : up.localName;
     seen.push(!shown || !near ? null : {
@@ -38,12 +38,13 @@ function outside(ignore) {
     if (e.closest(`script, style, noscript, canvas, dialog, [popover], [aria-hidden=true]${ignore ? ", " + ignore : ""}`) || (e.localName !== "svg" && e.closest("svg"))) continue;
     const own = e.matches("svg, img, input, select, textarea, button, .btn") ? e.getBoundingClientRect() : null;
     const words = [...e.childNodes].filter((n) => n.nodeType === 3 && n.data.trim());
-    if (!own && !words.length) continue;
-    const cs = getComputedStyle(e); if (cs.visibility === "hidden" || (cs.clipPath || "").startsWith("inset(50%")) continue;
+    if ((!own && !words.length) || e.getBoundingClientRect().width < 1) continue; // a folded label has no width
+    const cs = getComputedStyle(e); if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || (cs.clipPath || "").startsWith("inset(50%") || (cs.clip || "").startsWith("rect(0")) continue;
     let fixed = false; for (let p = e; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.position === "fixed" && p.getBoundingClientRect().width < vw * .5) { fixed = true; break; } if (p !== e && c.overflowX !== "visible" && c.overflowX !== "clip" && p.scrollWidth > p.clientWidth + 1) { fixed = true; break; } }
     if (fixed) continue;
     const boxes = own ? [own] : words.flatMap((n) => { range.selectNodeContents(n); return [...range.getClientRects()]; });
-    for (const b of boxes) if (b.width > 1 && b.height > 1 && b.right > 0 && (b.left < side - 2 || b.right > vw - side + 2)) out.add(`${e.localName}${typeof e.className === "string" && e.className ? "." + e.className.trim().split(/\s+/)[0] : ""} "${(e.textContent || "").trim().slice(0, 24)}" reaches ${Math.round(Math.min(b.left, vw - b.right))}px from the edge; the margin is ${Math.round(side)}px`);
+    // a skip link waits above the page until it is focused
+    for (const b of boxes) if (b.width > 1 && b.height > 1 && b.right > 0 && b.bottom + scrollY > 0 && (b.left < side - 2 || b.right > vw - side + 2)) out.add(`${e.localName}${typeof e.className === "string" && e.className ? "." + e.className.trim().split(/\s+/)[0] : ""} "${(e.textContent || "").trim().slice(0, 24)}" reaches ${Math.round(Math.min(b.left, vw - b.right))}px from the edge; the margin is ${Math.round(side)}px`);
   }
   return [...out];
 }
@@ -66,8 +67,18 @@ const setSizes = (page, controls, content) => page.evaluate(([a, b]) => { const 
 const onPage = (controls, content) => Math.min(controls * Math.max(1, content), Math.max(controls, content, 1));
 
 /** Every broken rule on an open page. `ignore` is a selector for drawings and print sheets that keep their own size; `margins: false` for a page with no column */
-export async function auditPage(page, { ignore = "", margins = true, settle = 350 } = {}) {
-  const found = [], read = async (controls, content) => { await setSizes(page, controls, content); await page.waitForTimeout(settle); return page.evaluate(collect, ignore); };
+export async function auditPage(page, { ignore = "", margins = true, settle = 200 } = {}) {
+  const found = [];
+  // Under reduced motion every element's transition is one frame long, and an inherited size passes down one level a frame, so this reads until two readings agree
+  const read = async (controls, content) => {
+    await setSizes(page, controls, content);
+    for (let was = "", i = 0; ; i++) {
+      await page.waitForTimeout(settle);
+      const now = await page.evaluate(collect, ignore), key = JSON.stringify(now);
+      if (key === was || i > 8) return now;
+      was = key;
+    }
+  };
   const base = await read(1, 1);
   for (const [controls, content] of [[1.5, 1], [1, 1.5], [.5, 1.5], [1.5, .5]]) {
     const now = await read(controls, content), want = { frame: controls, page: content, control: onPage(controls, content) }, wrong = new Map();
