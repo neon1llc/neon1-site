@@ -1168,6 +1168,30 @@ check("browser", "home: the dots behind the hero cover the window, move, rest of
   }
 });
 
+// The dots keep clear of the letters over them by their shape (shared/sea.js, shape()): none within 4px of a letter, logo, or icon, and no box cleared around them either
+check("browser", "home: no dot touches a letter over the pool, and the room around the words follows their shape", async () => {
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    const { page, context, errors } = await open({ viewport: { width, height }, reducedMotion: "reduce" });
+    try {
+      await page.addInitScript(dotsKept, true);
+      await page.reload({ waitUntil: "load" });
+      await page.waitForSelector(".hero-sea.on");
+      await page.waitForTimeout(900);
+      const got = await page.evaluate(async () => {
+        const { shape } = await import("/shared/sea.js"), cv = document.querySelector(".hero-sea"), r = cv.getBoundingClientRect(), dots = window.dotsAlpha();
+        const words = [...document.querySelectorAll(".hero-ink .pf-lead, .hero-ink .pitch-links > *, .hero .pf-lead, .hero .pitch-links > *")];
+        const near = (room, join) => { const s = shape({ room, join }); s.look(words); const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height; const g = c.getContext("2d"); g.drawImage(s.lay(r.left + scrollX, r.top + scrollY, r.width, r.height), 0, 0, c.width, c.height); return g.getImageData(0, 0, c.width, c.height).data.filter((v, i) => i % 4 === 3); };
+        const close = near(4, 1), around = near(40, 1); let touching = 0, beside = 0, letters = 0;
+        for (let i = 0; i < dots.length; i++) { if (close[i] > 250) { letters++; if (dots[i] > 8) touching++; } else if (around[i] > 250 && dots[i] > 8) beside++; }
+        return { words: words.length, letters, touching, beside };
+      });
+      expect(got.words && got.letters > 1000 && !got.touching, `${width}: dots touch the words over them`, got);
+      expect(got.beside > 200, `${width}: a wide patch around the words is bare`, got);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
 // The dots have two drawings (shared/sea.js, dots()): both must put the same picture on the page
 check("gpu", "home: the graphics chip and the plain canvas draw the same dots, in light and dark", async () => {
   for (const colorScheme of ["light", "dark"]) {

@@ -95,7 +95,7 @@ function wireMenu(scope, behind) {
 // product   names the product: its own look record, and where its bug reports say they came from
 // landing   draws what is behind the landing's first screen in the look in use: the dot water, or Matrix's rain without the rabbit
 // base      goes before every link of the site, for a product on another host ("https://neon1.tech")
-// The bar is ::part(bar), for a page that brings its own. Inside the page, [data-landing-center] is what the dots turn greener toward, and [data-landing-quiet] is text they stay faint under.
+// The bar is ::part(bar), for a page that brings its own. Inside the page, [data-landing-center] is what the dots turn greener toward, and [data-landing-quiet] is what they and the rain keep clear of, by the shape of its words, logos, and icons.
 // Prior art: GOV.UK Frontend and GitHub's Primer ship one header and footer to every service; the shadow root keeps the site's rules
 // and a product's rules from reaching each other.
 
@@ -127,8 +127,8 @@ class N1Frame extends HTMLElement {
     this.#watch?.disconnect();
     if (root.hasAttribute("data-rain-screen")) this.#mode(this.#picked());
     root.removeAttribute("data-rain-screen");
-    for (const ground of [this.#rain, this.#sea]) ground?.then((g) => g && g.stop());
-    this.#rain = this.#sea = null;
+    for (const ground of [this.#rain, this.#sea, this.#clear]) ground?.then((g) => g && g.stop());
+    this.#rain = this.#sea = this.#clear = null;
   }
 
   // At its top the bar over the rain is glass; once the page moves under it, the site's rule makes it solid
@@ -136,6 +136,7 @@ class N1Frame extends HTMLElement {
   #watch = null;
   #rain = null;
   #sea = null;
+  #clear = null;
 
   #build() {
     const product = this.getAttribute("product") || "site", base = this.getAttribute("base") || "";
@@ -208,6 +209,10 @@ class N1Frame extends HTMLElement {
         idle: () => root.dataset.effects !== "matrix",
       })).catch(() => null);
       this.#rain.then((r) => r && r.wake());
+      // The rain keeps clear of the page's words by their shape, as the dots do
+      this.#clear ||= import("./sea.js").then(({ clearing }) => this.isConnected && clearing({
+        hero: s.querySelector(".page"), quiet: () => this.querySelectorAll("[data-landing-quiet]"), color: "#0D0208", shown: () => root.dataset.effects === "matrix",
+      })).catch(() => null);
     } else {
       this.#sea ||= import("./sea.js").then(({ sea }) => sea({
         hero: s.querySelector(".water"), center: () => this.querySelector("[data-landing-center]"), quiet: () => this.querySelectorAll("[data-landing-quiet]"),
