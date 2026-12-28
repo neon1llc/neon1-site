@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+
+# scripts/test_release_plan.py - What a run publishes, and that a rollback holds. Usage: python3 scripts/test_release_plan.py (part of make logic)
+
+import contextlib
+import io
+import json
+import os
+import re
+import sys
+import unittest
+from unittest import mock
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import deploy  # noqa: E402
+from plan import plan  # noqa: E402
+
+REPOS = ["neon1-corpus", "refmark"]
+LIVE = "neon1-corpus@v1.0.0,refmark@v0.1.0"
+
+
+class Store:
+    """The key value store as the AWS CLI shows it: enough for deploy.py's reads and its one write."""
+
+    def __init__(self, **keys):
+        self.keys, self.etag = keys, 1
+
+    def __call__(self, *args, capture=True):
+        flag = lambda name: args[args.index(name) + 1]  # noqa: E731
+        if args[1] == "describe-key-value-store":
+            return {"KeyValueStore": {"ARN": "arn"}} if args[0] == "cloudfront" else {"ETag": str(self.etag)}
+        if args[1] == "list-keys":
+            return {"Items": [{"Key": k, "Value": v} for k, v in self.keys.items()]}
+        if args[1] == "list-objects-v2":
+            return ["releases/new/", "releases/old/"]
+        if args[1] == "update-keys":
+            assert flag("--if-match") == str(self.etag)
+            self.etag += 1
+            for d in json.loads(flag("--deletes")) if "--deletes" in args else []:
+                del self.keys[d["Key"]]
+            for p in json.loads(flag("--puts")) if "--puts" in args else []:
+                self.keys[p["Key"]] = p["Value"]
+        return None
+
+
+class Plan(unittest.TestCase):
+    def go(self, event, newest, corpus="v1.0.0", pin=LIVE, standby=False):
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            return (*plan(event, REPOS, newest, corpus, pin, standby), err.getvalue())
+
+    def test_watch_waits_until_something_is_newer(self):
+        same = {"neon1-corpus": "v1.0.0", "refmark": "v0.1.0"}
+        self.assertFalse(self.go("schedule", same)[2])
+        self.assertTrue(self.go("schedule", {**same, "refmark": "v0.2.0"})[2])
+        self.assertTrue(self.go("push", same)[2])
+        self.assertFalse(self.go("schedule", same, "", "", standby=True)[2])
+
+    def test_unreadable_repository_keeps_the_live_tag(self):
+        corpus, pin, go, err = self.go("push", {"neon1-corpus": "v1.1.0", "refmark": ""})
+        self.assertEqual((corpus, pin, go), ("v1.1.0", "neon1-corpus@v1.1.0,refmark@v0.1.0", True))
+        self.assertIn("refmark", err)
+        # and alone it is nothing to publish
+        self.assertFalse(self.go("schedule", {"neon1-corpus": "v1.0.0", "refmark": ""})[2])
+
+    def test_repository_never_shown_is_left_out(self):
+        self.assertEqual(self.go("push", {"neon1-corpus": "v1.0.0"}, pin="neon1-corpus@v1.0.0")[1], "neon1-corpus@v1.0.0")
+
+    def test_no_corpus_anywhere_stops(self):
+        with self.assertRaises(SystemExit):
+            self.go("push", {}, "", "")
+
+    def test_repository_lists_agree(self):
+        with open(os.path.join(HERE, "releases-lib.mjs"), encoding="utf-8") as f:
+            shown = re.findall(r'^  \["([\w-]+)", "', f.read(), re.M)
+        with open(os.path.join(HERE, "release-repos.txt"), encoding="utf-8") as f:
+            self.assertEqual(shown, ["neon1-site", *f.read().split()])
+
+
+class Hold(unittest.TestCase):
+    def setUp(self):
+        self.store = Store(release="new", history="new,old")
+        for p in (mock.patch.object(deploy, "aws", self.store), mock.patch.object(deploy, "release_id", lambda root: "new"),
+                  mock.patch.object(deploy, "put_typed", lambda *a: None), mock.patch.object(deploy.time, "time", lambda: 1000),
+                  contextlib.redirect_stdout(io.StringIO())):
+            p.__enter__()
+            self.addCleanup(p.__exit__, None, None, None)
+
+    def deploy(self, event, started):
+        with mock.patch.dict(os.environ, {"EVENT": event, "RUN_STARTED": started}):
+            deploy.deploy("site", "bucket", "store")
+
+    def test_rollback_holds_against_the_watch_and_earlier_runs(self):
+        deploy.rollback("bucket", "store", hold=True)
+        self.assertEqual((self.store.keys["release"], self.store.keys["hold"]), ("old", "old 1000"))
+        for event, started in (("schedule", "2000"), ("push", "900")):
+            with self.assertRaises(SystemExit):
+                self.deploy(event, started)
+        self.assertEqual(self.store.keys["release"], "old")
+
+    def test_a_later_deploy_goes_live_and_clears_it(self):
+        deploy.rollback("bucket", "store", hold=True)
+        self.deploy("push", "1100")
+        self.assertEqual(self.store.keys, {"release": "new", "history": "new,old"})
+
+    def test_deploying_the_held_release_itself_clears_it(self):
+        self.store.keys["hold"] = "new 1000"
+        self.deploy("workflow_dispatch", "1100")
+        self.assertNotIn("hold", self.store.keys)
+
+    def test_resume_clears_and_keeps_the_release(self):
+        deploy.rollback("bucket", "store", hold=True)
+        deploy.resume("store")
+        self.assertEqual(self.store.keys, {"release": "old", "history": "new,old"})
+
+    def test_dev_rollback_holds_nothing(self):
+        deploy.rollback("bucket", "store")
+        self.assertNotIn("hold", self.store.keys)
+
+
+if __name__ == "__main__":
+    unittest.main(argv=[sys.argv[0], "-q"])
