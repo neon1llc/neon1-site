@@ -6,7 +6,7 @@
 // Serves src/app/public itself, with the privacy panel switched on. INK_BASE=<url> checks a live site, INK_ENGINE=chromium|webkit one engine, INK_OUT=<dir> saves each row with its line drawn.
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium, webkit, devices } = require("playwright");
-const LIMIT = 0.25; // and in Safari's engine one screen pixel more, since it moves a line of text, but not a drawing, to a whole screen pixel
+const LIMIT = 0.25; // plus what the engine rounds: a line of text, unlike a drawing, is moved to whole screen pixels, by up to half of one in Chrome and one in Safari
 const { INK_BASE, INK_ENGINE, INK_OUT } = process.env;
 // What is drawn, and the row it shares with its words
 const DRAWN = ".ink-x, .ink-before, .legal .n1-settings-btn svg, .legal .report-links svg, .menu .arr-next";
@@ -63,18 +63,21 @@ const read = async ({ png, letters, things, clip, scale }) => {
   const ink = (x, y) => { const i = px(x, y), p = px(1, y); return Math.abs(data[i] - data[p]) + Math.abs(data[i + 1] - data[p + 1]) + Math.abs(data[i + 2] - data[p + 2]); };
   const cols = (t) => [Math.max(0, Math.round((t.l - clip.x) * scale)), Math.min(W, Math.round((t.r - clip.x) * scale))];
   // The painted run of rows through a thing's middle; an edge row counts for as much of it as is inked
-  const middle = (t) => {
+  const run = (t) => {
     const [a, z] = cols(t), rows = Array.from({ length: H }, (_, y) => { let k = 0; for (let x = a; x < z; x++) k = Math.max(k, ink(x, y)); return k; });
     const from = Math.min(H - 1, Math.max(0, Math.round((t.y - clip.y) * scale))), near = rows.slice(Math.max(0, from - 8 * scale), from + 8 * scale), full = Math.max(...near);
-    if (full < 24) return NaN;
+    if (full < 24) return null;
     const on = (y) => y >= 0 && y < H && rows[y] / full > .12;
     let top = from; for (let d = 0; d < 8 * scale; d++) { if (on(from + d)) { top = from + d; break; } if (on(from - d)) { top = from - d; break; } }
     let end = top; while (on(top - 1)) top--; while (on(end + 1)) end++;
-    return (top + 1 - Math.min(1, rows[top] / full) + end + Math.min(1, rows[end] / full)) / 2;
+    return [top + 1 - Math.min(1, rows[top] / full), end + Math.min(1, rows[end] / full)];
   };
+  const middle = (t) => { const r = run(t); return r ? (r[0] + r[1]) / 2 : NaN; };
   // A switch's thin outline is lighter than its knob, so its own weight finds its middle
   const weight = (t) => { const [a, z] = cols(t); let sum = 0, at = 0; for (let y = 0; y < H; y++) for (let x = a; x < z; x++) { const k = ink(x, y); if (k > 3) { sum += k; at += k * (y + .5); } } return at / sum; };
-  const cuts = letters.map(middle).filter((v) => !isNaN(v)).sort((a, b) => a - b), cut = cuts[cuts.length >> 1];
+  // A neighbor's neck or tail can reach into a letter's columns, so only the letters of the least height draw the line
+  const runs = letters.map(run).filter(Boolean), least = Math.min(...runs.map(([a, z]) => z - a)) + .5 * scale;
+  const cuts = runs.filter(([a, z]) => z - a <= least).map(([a, z]) => (a + z) / 2).sort((a, b) => a - b), cut = cuts[cuts.length >> 1];
   const off = things.map((t) => ({ kind: t.kind, off: ((t.kind === "switch" ? weight(t) : middle(t)) - cut) / scale }));
   const zoom = Math.max(1, Math.round(12 / scale)), big = document.createElement("canvas"); big.width = W * zoom; big.height = H * zoom;
   const g = big.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, big.width, big.height); g.fillStyle = "#e00"; g.fillRect(0, cut * zoom - 1, big.width, 2);
@@ -90,11 +93,11 @@ const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript
     await new Promise((ok) => server.listen(0, "127.0.0.1", ok)); base = "http://127.0.0.1:" + server.address().port + "/";
   }
   if (INK_OUT) fs.mkdirSync(INK_OUT, { recursive: true });
-  const phone = { viewport: { width: 390, height: 664 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, desk = (width, deviceScaleFactor = 2) => ({ viewport: { width, height: 900 }, deviceScaleFactor });
-  const cases = [["chromium 1280", chromium, desk(1280)], ["chromium 1920", chromium, desk(1920)], ["chromium phone", chromium, { ...phone, viewport: { width: 360, height: 740 } }], ["webkit 1440", webkit, desk(1440, 3)], ["webkit iphone", webkit, { ...devices["iPhone 14"], ...phone }]];
+  const phone = { viewport: { width: 390, height: 664 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, desk = (width) => ({ viewport: { width, height: 900 }, deviceScaleFactor: 3 });
+  const cases = [["chromium 1280", chromium, desk(1280)], ["chromium 1920", chromium, desk(1920)], ["chromium phone", chromium, { ...phone, viewport: { width: 360, height: 740 } }], ["webkit 1440", webkit, desk(1440)], ["webkit iphone", webkit, { ...devices["iPhone 14"], ...phone }]];
   let bad = 0;
   const run = async ([name, engine, dev]) => {
-    const limit = LIMIT + (engine === webkit ? 1 / dev.deviceScaleFactor : 0);
+    const limit = LIMIT + (engine === webkit ? 1 : .5) / dev.deviceScaleFactor;
     // Chromium's emulated scale snaps text to whole CSS pixels, a real dense screen to its own, so its cases get a real one
     const real = engine === chromium, b = await engine.launch(real ? { args: ["--force-device-scale-factor=" + dev.deviceScaleFactor] } : {});
     const c = await b.newContext(real ? { viewport: null } : dev), p = await c.newPage();
