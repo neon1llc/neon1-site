@@ -13,10 +13,9 @@ export function reconcileKeeps(cookie, local) {
   if (sources.length === 1) return sources[0];
   const [first, second] = sources;
   if (first.at !== null && second.at !== null && first.at !== second.at) return first.at > second.at ? first : second;
-  if (first.at !== null && second.at === null) return first;
-  if (second.at !== null && first.at === null) return second;
+  // The same moment, or a copy an older page wrote without a time: which came last can't be told, so an off counts
   const value = ["s", "p"].filter((code) => first.value.includes(code) || second.value.includes(code)).join("") || "on";
-  return { value, at: first.at };
+  return { value, at: first.at ?? second.at };
 }
 
 export function encodeKeeps(record) {

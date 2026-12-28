@@ -30,9 +30,7 @@
       else {
         const [first, second] = sources;
         if (first.at !== null && second.at !== null && first.at !== second.at) record = first.at > second.at ? first : second;
-        else if (first.at !== null && second.at === null) record = first;
-        else if (second.at !== null && first.at === null) record = second;
-        else record = { value: ["s", "p"].filter((code) => first.value.includes(code) || second.value.includes(code)).join("") || "on", at: first.at };
+        else record = { value: ["s", "p"].filter((code) => first.value.includes(code) || second.value.includes(code)).join("") || "on", at: first.at ?? second.at };
       }
       if (cookie !== null || local !== null) {
         const saved = record.at === null ? record.value : `${record.value}.${record.at}`;

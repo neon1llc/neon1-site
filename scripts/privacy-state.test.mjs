@@ -13,6 +13,12 @@ test("legacy disagreements turn every disputed essential switch off", () => {
   }
 });
 
+test("an off written without a time by an older page is never undone by a dated on", () => {
+  assert.deepEqual(reconcileKeeps("sp", "on.200"), { value: "sp", at: 200 });
+  assert.deepEqual(reconcileKeeps("on.200", "p"), { value: "p", at: 200 });
+  assert.deepEqual(reconcileKeeps("on", "s.200"), { value: "s", at: 200 });
+});
+
 test("the newest timestamped choice wins across hosts", () => {
   assert.deepEqual(reconcileKeeps("on.200", "sp.100"), { value: "on", at: 200 });
   assert.deepEqual(reconcileKeeps("sp.100", "on.200"), { value: "on", at: 200 });
