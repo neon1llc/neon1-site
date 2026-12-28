@@ -10,8 +10,10 @@ name: deploy
 # releases watch: it deploys main only when the newest corpus release, or any public repository's newest release
 # (the Knowledge Center's releases page), isn't the one live, and otherwise stops after two requests
 on:
+  # A push to dev runs the same checks and deploys nothing (the deploy and dev jobs are for main), so a release
+  # failure shows while the work is still on dev
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
     branches: [main]
   schedule:

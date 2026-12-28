@@ -27,6 +27,7 @@ const FILM = () => {
     const pb = document.querySelector(".pill-btn"), nl = document.querySelector(".n1chat-launch");
     if (pb) { const cs = getComputedStyle(pb); o.p = [+cs.opacity, cs.position, cs.display]; }
     if (nl) { const cs = getComputedStyle(nl); o.n = [+cs.opacity, cs.boxShadow !== "none", cs.filter !== "none" || (nl.querySelector("svg") && getComputedStyle(nl.querySelector("svg")).filter !== "none")]; }
+    o.font = document.fonts.status; const h = document.querySelector("h1"); if (h) o.h = [getComputedStyle(h).opacity, getComputedStyle(h).visibility, h.textContent.trim().slice(0, 20)];
     o.spin = [...document.querySelectorAll('[class*="spinner"],[class*="skeleton"],[aria-busy="true"]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden" && +getComputedStyle(e).opacity > 0.05; }).length;
     window.__f.push(o); requestAnimationFrame(rec);
   }; requestAnimationFrame(rec);
@@ -42,7 +43,11 @@ const FILM = () => {
     if (cls > 0.001) bad.push(`${tag}: layout shift ${cls.toFixed(4)}`);
     const painted = f.filter((x) => x.bbg); const flips = painted.filter((x, i) => i && (x.bg !== painted[i - 1].bg || x.bbg !== painted[i - 1].bbg || x.col !== painted[i - 1].col)).length;
     if (flips > 0) bad.push(`${tag}: page colors changed ${flips}x after first paint (theme flash)`);
-    for (const k of ["h1", "p"]) { const w = painted.map((x) => x.w[k]).filter((v) => v > 0); const sw = w.filter((v, i) => i && Math.abs(v - w[i - 1]) > 0.5).length; if (sw) bad.push(`${tag}: the first ${k}'s width changed ${sw}x after first paint (web-font swap or reflow)`); }
+    for (const k of ["h1", "p"]) {
+      const w = painted.filter((x) => x.w[k] > 0); const sw = w.map((x, i) => [w[i - 1], x]).filter(([a, b]) => a && Math.abs(b.w[k] - a.w[k]) > 0.5);
+      // The detail says what a swap looked like, since this one has only happened on the Linux runners
+      if (sw.length) bad.push(`${tag}: the first ${k}'s width changed ${sw.length}x after first paint (web-font swap or reflow): ` + sw.map(([a, b]) => `${a.w[k].toFixed(1)} to ${b.w[k].toFixed(1)} at ${Math.round(b.t)}ms, fonts ${a.font} to ${b.font}, h1 ${JSON.stringify(b.h)}`).join("; "));
+    }
     // a spinner or skeleton visible for fewer than ~150ms flashes: runs of consecutive frames with one showing
     let run = null; for (const x of f) { if (x.spin) { run = run || x.t; } else if (run !== null) { if (x.t - run < 150) bad.push(`${tag}: a spinner or skeleton flashed for ${Math.round(x.t - run)}ms`); run = null; } }
     if (url === "/") {
