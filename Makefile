@@ -239,9 +239,6 @@ idle: ## Count what the moving backgrounds do on an untouched page, and fail whe
 	@command -v node >/dev/null 2>&1 || { echo "idle: install Node.js"; exit 1; }
 	node scripts/idle.cjs $(SITE_DIR)
 
-pill-film: ## Time the pill's switch frame by frame in a real browser (ENGINE, SIZE, OUT; SITE_DIR)
-	node scripts/pill-film.cjs $(SITE_DIR)
-
 secrets: ## Scan the git history for secrets with gitleaks
 	@if command -v gitleaks >/dev/null 2>&1; then \
 		gitleaks git --redact --no-banner .; \
