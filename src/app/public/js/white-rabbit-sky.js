@@ -48,6 +48,7 @@ const LAYER_VERT = /* glsl */`
     vec4 w = modelMatrix * vec4(position, 1.0);
     vQ = w.zy;
     gl_Position = projectionMatrix * viewMatrix * w;
+    gl_Position.z = min(gl_Position.z, gl_Position.w * 0.99999);   // the high sky lies past the camera's reach, and still shows
   }`;
 // The sky, and the sun disc and halo over it, far brighter than the image so the shafts and bloom catch it
 const SKY_FRAG = /* glsl */`
@@ -338,12 +339,15 @@ export function createSky({ scene, win, touch }) {
     const u = { uMap: { value: null }, uSun: { value: new T.Vector3() }, uDrift: { value: 0 }, uTime: { value: 0 }, uGust: { value: 0 }, uPhase: { value: 0 } };
     uniforms[name] = u;
     if (name === "sky") { const [sz, sy] = along(x, SUN.z, SUN.y), [rz] = along(x, SUN.z + SUN.r, SUN.y); u.uSun.value.set(sz, sy, rz - sz); }
-    const mesh = new T.Mesh(new T.PlaneGeometry(zb - za, yb - ya), new T.ShaderMaterial({
+    // The sky runs on far above its image (whose top row is stretched there), so looking up never finds its edge
+    const over = name === "sky" ? 3 * (yb - ya) : 0, shape = new T.PlaneGeometry(zb - za, yb - ya + over);
+    for (let i = 0; i < shape.attributes.uv.count; i++) shape.attributes.uv.setY(i, (shape.attributes.position.getY(i) + (yb - ya + over) / 2) / (yb - ya));
+    const mesh = new T.Mesh(shape, new T.ShaderMaterial({
       uniforms: u, vertexShader: LAYER_VERT, fragmentShader: name === "sky" ? SKY_FRAG : CLOUD_FRAG,
       transparent: name === "clouds", depthWrite: name !== "clouds",
     }));
     mesh.rotation.y = Math.PI / 2;
-    mesh.position.set(x, (ya + yb) / 2, (za + zb) / 2);
+    mesh.position.set(x, (ya + yb + over) / 2, (za + zb) / 2);
     mesh.renderOrder = order - 10;
     scene.add(mesh);
     return new Promise((done) => loader.load(url, (tex) => {

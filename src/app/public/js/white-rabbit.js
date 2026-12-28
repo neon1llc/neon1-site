@@ -389,6 +389,22 @@ export function whiteRabbit({ rain, root }) {
     else wheelPx(e.deltaY);
   }, { capture: true, passive: false });
 
+  // A drag looks around the scene: any way with a mouse, and with a finger once it has set off sideways
+  const lookBy = (dx, dy) => { if (scene && handed && mode === "scene" && state !== "exiting" && state !== "caught") scene.lookBy(dx, dy); };
+  let held = null, dragged = false;
+  addEventListener("pointerdown", (e) => {
+    dragged = false;
+    held = active() && e.pointerType === "mouse" && e.button === 0 && !e.target.closest("a, button, summary") ? [e.clientX, e.clientY] : null;
+    if (held) e.preventDefault();   // a drag here selects no text
+  }, { capture: true });
+  addEventListener("pointermove", (e) => {
+    if (!held || !(e.buttons & 1)) { held = null; return; }
+    const dx = e.clientX - held[0], dy = e.clientY - held[1];
+    if (!dragged && Math.hypot(dx, dy) < 5) return;
+    dragged = true; held = [e.clientX, e.clientY]; lookBy(dx, dy);
+  }, { capture: true, passive: true });
+  addEventListener("pointerup", () => { held = null; }, { capture: true });
+
   // Touch: the first 6px pick the axis, and a flick keeps going for FLICK ms of its speed
   let tY = 0, tX = 0, axis = null, vel = 0, tLast = 0;
   addEventListener("touchstart", (e) => {
@@ -404,7 +420,7 @@ export function whiteRabbit({ rain, root }) {
       if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
       axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
     }
-    if (axis === "x") return;
+    if (axis === "x") { lookBy(cx - tX, -dy); tY = cy; tX = cx; return; }
     const now = performance.now();
     vel = dy / Math.max(1, now - tLast); tLast = now; tY = cy; tX = cx;
     touchPx(dy);
@@ -469,6 +485,7 @@ export function whiteRabbit({ rain, root }) {
   // Clicks: on the rabbit (or the keyboard way in), a catch; on the car in the scene, its engine;
   // while caught, the pause button leaves and other controls leave and carry on
   addEventListener("click", (e) => {
+    if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); return; }   // the end of a look, not a click
     if (inBtn && inBtn.contains(e.target)) { e.preventDefault(); e.stopPropagation(); enter(); return; }
     if (backBtn && backBtn.contains(e.target)) { e.preventDefault(); e.stopPropagation(); goBack(); return; }
     if (state === "idle") {

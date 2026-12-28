@@ -70,6 +70,9 @@ const KEYS = BEATS.map((b) => b[0]), FOV = BEATS.map((b) => b[3]), LOOK = BEATS.
 // The sash starts a little up and goes the rest of the way as the camera steps closer
 const OPEN = [[0.79, 0.3], [0.85, 1]];
 // Getting up tilts the view (counterclockwise, in radians), and the walk bobs with each step
+// How far a drag may turn the view at each point of the walk, in degrees: [progress, to either side, up, down].
+// Nothing before the room is there to look round, and never past where it or the yard is built
+const TURN = [[0.14, 0, 0, 0], [0.3, 110, 45, 45], [0.985, 110, 45, 45], [0.999, 0, 0, 0]];
 const ROLL = [[0.51, 0], [0.55, 0.07], [0.58, -0.015], [0.6, 0]];
 const WALK = [0.59, 0.72], STEPS = 7;
 // How much of the sun an eye behind the window sees: the share of nine lines, spread over a few centimeters,
@@ -894,6 +897,28 @@ export function createScene({ onLost, onSound = () => {} }) {
     PACE = cost.map((c) => c / total);
   }
 
+  // ---- Looking around ----
+  // A drag turns the head from wherever the walk has it looking; walking on eases it back
+  const UP = new T.Vector3(0, 1, 0), lookTo = new T.Vector2(), looking = new T.Vector2();
+  let lookAtPr = 0, most = [0, 0, 0];
+  const rad = T.MathUtils.degToRad;
+  function hold(v) { v.x = T.MathUtils.clamp(v.x, -most[0], most[0]); v.y = T.MathUtils.clamp(v.y, -most[2], most[1]); }
+  function lookBy(dx, dy) {
+    const k = rad(camera.fov) / innerHeight;   // the picture follows the finger
+    lookTo.x += dx * k; lookTo.y += dy * k; hold(lookTo);
+  }
+  function turn(pr, dt) {
+    most = [1, 2, 3].map((i) => rad(ramp(pr, TURN.map((b) => [b[0], b[i]]))));
+    // out through the window there is nothing built behind the house's wall: no edge of the view turns past it
+    const halfAcross = Math.atan(Math.tan(rad(camera.fov) / 2) * camera.aspect);
+    most[0] = T.MathUtils.lerp(most[0], Math.min(most[0], Math.max(0, rad(86) - halfAcross)), 1 - T.MathUtils.smoothstep(camera.position.x, -2.0, -1.4));
+    most[2] = T.MathUtils.lerp(most[2], Math.min(most[2], rad(28)), 1 - T.MathUtils.smoothstep(camera.position.x, -2.0, -1.4));   // nor down past the deck to the house's foot
+    lookTo.multiplyScalar(Math.exp(-Math.abs(pr - lookAtPr) * 22)); lookAtPr = pr;
+    hold(lookTo);
+    looking.lerp(lookTo, dt > 0 ? 1 - Math.exp(-dt / 0.07) : 1); hold(looking);
+    camera.rotateOnWorldAxis(UP, looking.x); camera.rotateX(looking.y);
+  }
+
   // ---- One frame ----
   const P = new T.Vector3(), L = new T.Vector3(), D = new T.Vector3(), sunAt = new T.Vector3();
   let frames = 0, spent = 0, lastFrame = 0, prev = 0, facing = 1, beat = 0, open = 0, flare = 0;
@@ -936,6 +961,7 @@ export function createScene({ onLost, onSound = () => {} }) {
     camera.position.copy(P); camera.lookAt(L);
     camera.rotateZ(ramp(pr, ROLL));
     camera.fov = fov; camera.aspect = aspect; camera.updateProjectionMatrix();
+    turn(pr, dt);
     // How squarely and closely the camera faces the set, for the sound of its hum
     camera.getWorldDirection(D);
     const toSet = L.copy(SC).sub(camera.position), far = toSet.length();
@@ -1066,5 +1092,5 @@ export function createScene({ onLost, onSound = () => {} }) {
     canvas.remove();
   }
 
-  return { compose, render, resize, dispose, pick, over: (x, y) => pick(x, y, true), get facing() { return facing; }, get wind() { return sky.wind; }, get carRunning() { return car.running; }, get beat() { return beat; }, get open() { return open; } };
+  return { compose, render, resize, dispose, pick, lookBy, over: (x, y) => pick(x, y, true), get facing() { return facing; }, get wind() { return sky.wind; }, get carRunning() { return car.running; }, get beat() { return beat; }, get open() { return open; } };
 }
