@@ -44,6 +44,11 @@ const SETTLE = 400;        // ms after "go back" during which leftover scroll mo
 const FADE = 500;          // ms the card fades out for "go back" (reduced motion: a fade, no movement)
 const DOWN = ["ArrowDown", "PageDown", "End"], UP = ["ArrowUp", "PageUp", "Home"];
 const SCENE = "/js/white-rabbit-scene.js", SOUND = "/js/white-rabbit-sound.js";
+// The files the scene loads (the car comes in two cuts), fetched ahead so they are here when it is built
+const FILES = ["room-3.glb", "sky-photo.webp", "clouds.webp", "leaf-sprigs-2.webp", "shore.webp", ...["garden.glb", "garden.json", "sunflower.webp", "tomato.webp", "squash.webp", "leaf.webp"].map((n) => `garden/${n}`),
+  ...["carpet-normal", "floor-color", "floor-normal", "lawn-color", "lawn-normal", "leather-detail", "leather-normal", "plaster-normal", "walnut-color", "walnut-normal"].map((n) => `tex/${n}.webp`),
+  ...[5, 6, 11, 15, 17, 18, 19, 20, 22, 23].map((n) => `lm/room-${n}.webp`), ...[24, 25, 26].map((n) => `lm/room-${n}.ao`),
+  ...[0, 1, 2, 8].flatMap((n) => [`lm3/room-${n}-sky.webp`, `lm3/room-${n}-sun.webp`])];
 
 // An earlier version saved a sound choice; there is no choice now, so the old key goes
 try { localStorage.removeItem("neon1.rabbit.sound"); } catch { /* storage blocked: nothing to clear */ }
@@ -202,6 +207,24 @@ export function whiteRabbit({ rain, root }) {
 
   // A catch stops the rain and starts loading the scene, usually done before the first scroll.
   // It opens a new entry: completions still pending from an earlier one are ignored from here on
+  // Into the browser's cache, at low priority; a failure only means the scene fetches that file itself
+  let fetched = null;
+  function fetchAhead() {
+    if (fetched || reduce.matches) return fetched;
+    const v = `?v=${document.querySelector('meta[name="version"]')?.content || "0"}`;
+    const get = (url) => Promise.resolve().then(() => fetch(url, { priority: "low" })).then((r) => r.arrayBuffer()).catch(() => {});
+    const car = matchMedia("(pointer: coarse)").matches ? "car-lite.glb" : "car.glb";
+    return (fetched = Promise.all([...[...FILES, car].map((f) => get("/media/white-rabbit/" + f + v)), get("/media/white-rabbit/lm3/scales.json")]));
+  }
+  // With a mouse, the files (about 6 MB) come in once the page is loaded and idle. A phone can't say whether it
+  // is on cellular data, so there they wait for the catch
+  const idle = () => {
+    if (matchMedia("(pointer: coarse)").matches || navigator.connection?.saveData) return;
+    const go = () => { import(SCENE).then(fetchAhead).catch(() => {}); };  // the code first, so the files never hold it up
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 8000 }); else setTimeout(go, 3000);
+  };
+  if (document.readyState === "complete") idle(); else addEventListener("load", idle, { once: true });
+
   function catchIt() {
     clearTimeout(disposeTimer);
     const g = ++gen;
@@ -213,8 +236,11 @@ export function whiteRabbit({ rain, root }) {
     if (mode === "card") why("reduced motion is on (prefers-reduced-motion: reduce), from the browser or the system's animation setting");
     root.dataset.mode = mode;
     openAudio();
-    rain.halt((kind, ms) => sound && sound.glitch(kind, ms)).then(() => { if (g !== gen) return; halted = true; prepare(); });
-    if (mode === "scene") load(); else drop(); // a scene kept from the last entry isn't needed by the card
+    // Everything is fetched now; the scene is built once the glitch has played (building never stutters it)
+    // and its files are in (none is asked for twice)
+    const files = mode === "scene" ? fetchAhead() : null;
+    rain.halt((kind, ms) => sound && sound.glitch(kind, ms)).then(() => files).then(() => { if (g !== gen) return; halted = true; if (mode === "scene") load(); });
+    if (mode === "scene") (loading = loading || import(SCENE)).catch(() => {}); else drop(); // a scene kept from the last entry isn't needed by the card
   }
 
   // The keyboard way in: back to the landing if the page has moved, catch, and focus the way out
@@ -363,6 +389,22 @@ export function whiteRabbit({ rain, root }) {
     else wheelPx(e.deltaY);
   }, { capture: true, passive: false });
 
+  // A drag looks around the scene: any way with a mouse, and with a finger once it has set off sideways
+  const lookBy = (dx, dy) => { if (scene && handed && mode === "scene" && state !== "exiting" && state !== "caught") scene.lookBy(dx, dy); };
+  let held = null, dragged = false;
+  addEventListener("pointerdown", (e) => {
+    dragged = false;
+    held = active() && e.pointerType === "mouse" && e.button === 0 && !e.target.closest("a, button, summary") ? [e.clientX, e.clientY] : null;
+    if (held) e.preventDefault();   // a drag here selects no text
+  }, { capture: true });
+  addEventListener("pointermove", (e) => {
+    if (!held || !(e.buttons & 1)) { held = null; return; }
+    const dx = e.clientX - held[0], dy = e.clientY - held[1];
+    if (!dragged && Math.hypot(dx, dy) < 5) return;
+    dragged = true; held = [e.clientX, e.clientY]; lookBy(dx, dy);
+  }, { capture: true, passive: true });
+  addEventListener("pointerup", () => { held = null; }, { capture: true });
+
   // Touch: the first 6px pick the axis, and a flick keeps going for FLICK ms of its speed
   let tY = 0, tX = 0, axis = null, vel = 0, tLast = 0;
   addEventListener("touchstart", (e) => {
@@ -378,7 +420,7 @@ export function whiteRabbit({ rain, root }) {
       if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
       axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
     }
-    if (axis === "x") return;
+    if (axis === "x") { lookBy(cx - tX, -dy); tY = cy; tX = cx; return; }
     const now = performance.now();
     vel = dy / Math.max(1, now - tLast); tLast = now; tY = cy; tX = cx;
     touchPx(dy);
@@ -443,6 +485,7 @@ export function whiteRabbit({ rain, root }) {
   // Clicks: on the rabbit (or the keyboard way in), a catch; on the car in the scene, its engine;
   // while caught, the pause button leaves and other controls leave and carry on
   addEventListener("click", (e) => {
+    if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); return; }   // the end of a look, not a click
     if (inBtn && inBtn.contains(e.target)) { e.preventDefault(); e.stopPropagation(); enter(); return; }
     if (backBtn && backBtn.contains(e.target)) { e.preventDefault(); e.stopPropagation(); goBack(); return; }
     if (state === "idle") {

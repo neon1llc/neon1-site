@@ -126,7 +126,8 @@ async function measure(browser, origin, profile) {
   });
   page.on("pageerror", (e) => errors.push(String(e)));
   let bytes = 0, counting = false;
-  page.on("response", async (r) => { if (counting) { const n = +(r.headers()["content-length"] || 0); bytes += n; } });
+  const seen = new Set();   // the test server forbids caching, so a file read twice is counted once
+  page.on("response", async (r) => { if (counting && !seen.has(r.url())) { seen.add(r.url()); const n = +(r.headers()["content-length"] || 0); bytes += n; } });
   if (profile.cpu > 1) { const cdp = await context.newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate: profile.cpu }); }
 
   await page.goto(origin + "/?rabbit=now", { waitUntil: "load" });
@@ -235,7 +236,7 @@ function report(results, budget, over, version, browserVersion) {
     lines.push("", `Hidden tab: audio ${r.hidden.before} before, ${r.hidden.during} while hidden, ${r.hidden.after} after.${r.errors.length ? ` Page errors: ${r.errors.join("; ")}` : ""}`, "");
   }
   lines.push("## Budget", "",
-    "`scripts/perf-budget.json` holds the most each profile may reach at any checkpoint. It was set from v0.31.0's counts with about 10% headroom, rounded up. The desktop's frame calls, textures, and programs also leave room for bloom. A feature that goes past the budget fails `make perf` and needs a deliberate budget change. Frame times are not budgeted, since this runner can't measure them.",
+    "`scripts/perf-budget.json` holds the most each profile may reach at any checkpoint. It was set from v0.31.0's counts with about 10% headroom, rounded up, and raised the same way for the fuller yard and the baked room light. The desktop's frame calls, textures, and programs also leave room for bloom. A feature that goes past the budget fails `make perf` and needs a deliberate budget change. Frame times are not budgeted, since this runner can't measure them.",
     "",
     "| Profile | Scene calls | Scene triangles | Frame calls | Geometries | Textures | Programs |",
     "| --- | ---: | ---: | ---: | ---: | ---: | ---: |");
