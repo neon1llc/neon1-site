@@ -177,8 +177,8 @@
 /* A third step for a card that stands off a scrim or a busy ground, such as the menu's: a close contact shadow and a long deep one, in --deep-shadow-rgb
    (ink-green on the light looks, pure black on the dark ones and wherever a surface sets it). */
 :root { --deep-shadow-rgb: var(--ink-shadow-rgb); --lift-deep: 0 2px 4px rgb(var(--deep-shadow-rgb) / .15), 0 12px 20px -8px rgb(var(--deep-shadow-rgb) / .35); }
-/* What floats over the page: a product picture, a sign-in card, a dialog, a pop-up. Light is the cards' gray shade; a dark side casts its own accent,
-   fading into the ground (shared/pairs.css). Not for a card or a button that rests on the page */
+/* What floats over the page: a product picture, a sign-in card, a dialog, a pop-up. Light is the cards' gray shade; a dark side glows in its
+   own accent, fading to nothing 120px out (shared/pairs.css). Not for a card or a button that rests on the page */
 :root { --lift-float: var(--lift-1); }
 /* --deep-shadow-rgb and the dark and effects variants of --lift-deep come per side from shared/pairs.css (the base above is the light side's, until it loads) */
 
