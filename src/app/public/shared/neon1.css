@@ -146,15 +146,21 @@
   --chrome-h: round(calc(var(--chrome-h-base) * var(--view-k) * var(--ctl-user)), 2px);
   --chrome-mark: round(calc(28px * var(--view-k) * var(--ctl-user)), 2px);
 }
-/* Icons and arrows beside text sit on the text's own midline, not the line box's: for lowercase that is the x-height midline (baseline + ½ex),
-   for capitals the cap-height midline (baseline + ½cap, .ink-cap). The line box centers on ascender-to-descender, which sits higher than
-   the little letters, so a box-centered icon reads high. --ink-h is the icon's drawn height (default 1em), --ink-nudge corrects an icon whose
-   ink is not centered in its own box (em, + is lower). Put .ink-row on a flex row (it aligns the row's items by baseline), .ink-x on the icon;
-   a CSS arrow in a ::after sets --ink-h and uses vertical-align: calc(.5ex - var(--ink-h) / 2 - var(--ink-nudge)) instead (.5cap for capitals). Measured on rendered ink in each repo's ink check. */
-:root { --ink-h: 1em; --ink-nudge: 0em; --ink-arrow-lift: calc(.5ex - .35em); --ink-arrow-lift-cap: calc(.5cap - .30em); } /* the lift for a .7em arrow (the site-wide NE arrow) as vertical-align */
+/* The cut line: the one rule for centering anything beside lowercase words, everywhere.
+   Take the lowercase letters with no neck (b d f h i k l t) and no tail (g j p q y), which are a c e m n o r s u v w x z, and cut them
+   in half. That line is the center for all lowercase text, and for every icon, bullet, switch, and arrow beside it. It is half an x-height (.5ex) over the baseline.
+   - .ink-row holds the words and what stands beside them, on one baseline
+   - .ink-tap is a 44px target in that row, one line tall in the words' own font, so it shares their baseline
+   - .ink-x is the drawn thing itself, --ink-h tall (and --ink-w wide, if not square). .ink-before draws it as the row's ::before
+   - --ink-arrow-lift is the same line as a vertical-align, for the .7em arrow that runs inside a sentence
+   A drawing's ink sits in the middle of its own box; one that doesn't is fixed in the drawing. No product writes an offset of its own.
+   Words that start with a capital take the capitals' middle instead: .ink-cap and --ink-arrow-lift-cap. The website's scripts/ink-check.cjs draws the line from painted letters and fails on a miss */
+:root { --ink-h: 1em; --ink-arrow-lift: calc(.5ex - .35em); --ink-arrow-lift-cap: calc(.5cap - .35em); }
 .ink-row { display: inline-flex; align-items: baseline; }
-.ink-x, .ink-cap, .legal .n1-settings-btn svg, .legal :is(a.report-bug, a.report-feedback) svg { display: inline-block; flex: none; align-self: baseline; vertical-align: baseline; --ink-lift: calc(.5ex - var(--ink-h) / 2 - var(--ink-nudge)); width: var(--ink-w, var(--ink-h)); height: var(--ink-h); translate: 0 calc(-1 * var(--ink-lift)); }
-.ink-cap { --ink-lift: calc(.5cap - var(--ink-h) / 2 - var(--ink-nudge)); }
+.ink-tap { display: block; flex: none; min-width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; font: inherit; line-height: 44px; text-align: center; white-space: nowrap; }
+.ink-x, .ink-cap, .ink-before::before, .legal .n1-settings-btn svg, .legal :is(a.report-bug, a.report-feedback) svg { display: inline-block; flex: none; box-sizing: border-box; align-self: baseline; vertical-align: baseline; width: var(--ink-w, var(--ink-h)); height: var(--ink-h); translate: 0 calc(var(--ink-h) / 2 - .5ex); }
+.ink-before::before { content: ""; }
+.ink-cap { translate: 0 calc(var(--ink-h) / 2 - .5cap); }
 .legal .n1-settings-btn svg { --ink-h: 1.2em; }
 .legal :is(a.report-bug, a.report-feedback) svg { --ink-h: calc(14px * var(--k, 1)); }
 /* Helper text: one style for every hint, caption, and status line under a control or inside a card. It is never larger than a
@@ -436,7 +442,6 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
 .legal a.report-bug, .legal a.report-bug.ext, .legal a.report-feedback, .legal a.report-feedback.ext { display: inline-flex; align-items: baseline; gap: .18em;
   font: 600 var(--t-label) var(--mono); color: var(--glow); text-decoration: none; }
 /* The bug's legs weigh it down at the desktop's size, so it sits a hair lower than its box says */
-@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { :root .legal a.report-bug svg { --ink-nudge: .04em; } }
 .legal :is(a.report-bug, a.report-feedback) svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .legal .report-links { right: max(env(safe-area-inset-right), calc((100% - var(--wrap)) / 2 + var(--gut))); }
 /* Staying-in-place links stay underlined, dimmed until hover */
