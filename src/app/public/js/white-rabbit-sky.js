@@ -104,16 +104,15 @@ const BEAM_FRAG = (n) => /* glsl */`
   float lit(vec3 p) {
     float t = (-1.95 - p.x) / uLight.x;
     if (t <= 0.0) return 0.0;
-    vec2 centre = vec2(uWin.x + uWin.y, uWin.z + uWin.w) * 0.5;
-    // back to the window, allowing for the slight spread of the light as it comes in
-    vec2 q = centre + (p.zy + uLight.zy * t - centre) / (1.0 + 0.16 * t);
+    // straight back to the window: the same bounds as the sun's patch on the floor
+    vec2 q = p.zy + uLight.zy * t;
     float soft = 0.008 + 0.022 * t;
     float open = band(q.x, uWin.x, uWin.y, soft) * band(q.y, uWin.z, uWin.w, soft);
     if (open <= 0.0) return 0.0;
     // the sashes' rails, as sunThrough() in the scene has them; the lower sash rides up by uOpen
     float meet = (uWin.z + uWin.w) * 0.5 + 0.018, up = uOpen * (meet - (uWin.z + 0.028) - 0.07);
     float rails = max(max(band(q.y, meet - 0.03, meet, soft), band(q.y, meet - 0.05 + up, meet + up, soft)), band(q.y, uWin.z + 0.028 + up, uWin.z + 0.103 + up, soft));
-    return open * (1.0 - 0.85 * rails) * (1.0 - 0.9 * blocked(p)) * (1.0 - 0.85 * smoothstep(0.3, 2.6, t));
+    return open * (1.0 - 0.85 * rails) * (1.0 - 0.9 * blocked(p)) * (1.0 - 0.5 * smoothstep(0.3, 3.2, t));
   }
   void main() {
     vec3 ray = normalize(vW - cameraPosition);
@@ -185,7 +184,7 @@ const DUST_VERT = /* glsl */`
     float depth = -mv.z;
     float glint = pow(0.5 + 0.5 * sin(uTime * (0.6 + s.z * 2.2) + s.x * 40.0), 8.0);
     float close = (1.0 - smoothstep(0.25, 0.9, depth));
-    vA = uLevel * (0.04 + lit * (0.25 + 1.4 * toward)) * (0.35 + 0.65 * glint * (1.5 + 2.0 * close));
+    vA = uLevel * (0.04 + lit * (0.45 + 1.7 * toward)) * (0.35 + 0.65 * glint * (1.5 + 2.0 * close));
     // Looking toward the sun, the whole room's dust lights up, most around the line to it, near motes most of all;
     // the extra motes are only ever seen this way. A few throw a little color
     float ahead = pow(max(dot(view, uSunDir), 0.0), 3.0);
@@ -380,7 +379,7 @@ export function createSky({ scene, win, touch }) {
       bare += 1 - T.MathUtils.smoothstep(cloudAt(SUN.z + Math.cos(a) * r, SUN.y + Math.sin(a) * r), 0.75, 0.97);
     }
     blaze = 1 - Math.exp(-9 * bare / 17);
-    beam.material.uniforms.uLevel.value = level * sun * 0.5 * (1 - 0.75 * headOn);   // head on, rays melt into soft light
+    beam.material.uniforms.uLevel.value = level * sun * 0.3 * (1 - 0.75 * headOn);   // faint by itself: the dust is what shows it   // head on, rays melt into soft light
     beam.material.uniforms.uTime.value = time; beam.material.uniforms.uOpen.value = Math.min(1, Math.max(0, open));
     const m = motes.material.uniforms;
     m.uLevel.value = level * 0.5 * (sun + blaze); m.uBlaze.value = blaze; m.uTime.value = time; m.uSize.value = 7 * ratio;
