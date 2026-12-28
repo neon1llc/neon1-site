@@ -10,7 +10,8 @@ const rows = (buf, w, h, pick) => { const out = new Array(h).fill(0); for (let y
 const ROW = `(svg) => svg.closest(".ink-row, legend") || svg.parentElement`;
 async function measureInk(page, icon) {
   await page.evaluate((row) => { window.inkRow = (0, eval)(row); }, ROW);
-  await icon.scrollIntoViewIfNeeded(); await page.waitForTimeout(await icon.evaluate((svg) => svg.closest("dialog") ? 150 : 700));
+  // Centered, so neither the page's bar nor the shade at a panel's foot lies over it
+  await icon.evaluate((svg) => svg.scrollIntoView({ block: "center", behavior: "instant" })); await page.waitForTimeout(await icon.evaluate((svg) => svg.closest("dialog") ? 150 : 700));
   const geo = await icon.evaluate((svg) => {
     const label = inkRow(svg); const r = label.getBoundingClientRect(); const s = svg.getBoundingClientRect();
     return { x: r.left, y: r.top, w: r.width, h: r.height, sx: s.left - r.left, sw: s.width };
@@ -80,7 +81,8 @@ const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript
       await p.evaluate(() => document.querySelectorAll("dialog[open] .n1-i").forEach((b) => { const t = b.previousSibling; if (t) t.textContent = "xzvxzuxz"; }));
       if (!icons.length) { bad++; out.push(`${opener}: no (i) FAIL`); }
       await measure(icons);
-      await p.keyboard.press("Escape"); await p.waitForTimeout(500);
+      // A closed panel steps history back, and that late step would shut the next panel as it opens
+      await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.n1s && !history.state?.amp); await p.waitForTimeout(300);
     }
     console.log(name.padEnd(18), out.join(" | ")); await b.close();
   }
