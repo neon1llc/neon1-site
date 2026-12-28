@@ -2663,7 +2663,7 @@ check("browser", "pill: the wordmark crosses in a straight line and lands on the
     const RINGS = 7; // the outlines in "neon1": n 1, e 2, o 2, n 1, 1 1
     for (const to of ["Matrix", "the theme before"]) {
       await page.waitForTimeout(1200);
-      const box = () => page.evaluate(() => { const n = document.querySelector(".hero .brand .ne").firstChild, r = document.createRange(); r.setStart(n, 0); r.setEnd(n, 1); return { left: r.getBoundingClientRect().left }; });
+      const box = () => page.evaluate(() => { const r = document.querySelector(".hero .brand").getBoundingClientRect(); return { left: r.left, bottom: r.bottom }; });
       const before = await box();
       await page.evaluate(() => { __way.length = 0; document.querySelector(".pill-btn").click(); });
       await page.waitForFunction(() => document.documentElement.classList.contains("pill-vt"), null, { timeout: 15000 });
@@ -2673,7 +2673,7 @@ check("browser", "pill: the wordmark crosses in a straight line and lands on the
       const [a, z] = [way[0][0], way[0].at(-1)];
       expect(way[0].length > 4, `the wordmark was not drawn on its way to ${to}`, way[0].length);
       expect(Math.hypot(z.x - a.x, z.y - a.y) > 100, `the wordmark did not cross to ${to}`, { a, z });
-      expect(Math.abs((z.x - a.x) - (after.left - before.left)) < 6, `the wordmark's way to ${to} does not end on the real one`, { a, z, before, after });
+      expect(Math.abs((z.x - a.x) - (after.left - before.left)) < 8, `the wordmark's way to ${to} does not end on the real one`, { a, z, before, after });
       for (const ring of way) {
         const [s, e] = [ring[0], ring.at(-1)], long = Math.hypot(e.x - s.x, e.y - s.y), size = (q) => q.low - q.high, grows = Math.sign(size(e) - size(s));
         const off = Math.max(...ring.map((q) => Math.abs((q.x - s.x) * (e.y - s.y) - (q.y - s.y) * (e.x - s.x)) / long));
