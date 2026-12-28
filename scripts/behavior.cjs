@@ -1166,7 +1166,7 @@ check("gpu", "home: the graphics chip and the plain canvas draw the same dots, i
   for (const colorScheme of ["light", "dark"]) {
     const seen = {};
     for (const kind of ["chip", "plain"]) {
-      const { page, context, errors } = await open({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce", colorScheme });
+      const { page, context, errors } = await open({ viewport: { width: 800, height: 500 }, deviceScaleFactor: 2, reducedMotion: "reduce", colorScheme });
       try {
         await page.addInitScript(dotsKept, kind === "chip");
         await page.reload({ waitUntil: "load" });
