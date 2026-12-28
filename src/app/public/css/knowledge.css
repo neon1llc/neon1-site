@@ -11,7 +11,7 @@
 
 body.kc { background: var(--page); }
 .kc-page { background: var(--paper); min-height: 100vh; }
-.kc main { padding-top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); }
+.kc main { padding-top: calc(var(--chrome-h, 68px) + env(safe-area-inset-top)); }
 .kc :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: var(--r-xs); }
 /* The dark parts of a knowledge page (the phone menu, the band, and the dark bar) take the neon ring */
 .kc .menu :focus-visible, .kc .n1-bar:not(.light) :focus-visible { outline-color: var(--neon); }
@@ -52,7 +52,7 @@ body.kc { background: var(--page); }
  * names it and closes it). Its strip is page-colored so cards scrolling under the gaps around it don't show through */
 /* Rest: an inset rounded box. Stuck under the site's bar (js/knowledge-groups.js adds .is-stuck): it eases out to the screen's edges as a square bar,
  * as the document pages' index does, and its contents move to the content column's own edges (--bar-pad) */
-.kc-shelves { --kc-pad: var(--gut); --bar-pad: var(--sp-4); position: sticky; top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); z-index: 3; height: 46px; margin-top: var(--sp-7); background: var(--page); }
+.kc-shelves { --kc-pad: var(--gut); --bar-pad: var(--sp-4); position: sticky; top: calc(var(--chrome-h, 68px) + env(safe-area-inset-top)); z-index: 3; height: 46px; margin-top: var(--sp-7); background: var(--page); }
 .kc-shelves-in { position: relative; max-width: var(--wrap); height: 100%; margin: 0 auto; padding: 0 var(--gut); box-sizing: border-box; }
 .kc-shelves-fold { --fold-arrow: var(--brand); position: absolute; top: 0; left: var(--kc-pad); right: var(--kc-pad); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
   transition: left .34s cubic-bezier(.28,.11,.32,1), right .34s cubic-bezier(.28,.11,.32,1), top .34s cubic-bezier(.28,.11,.32,1), border-radius .34s cubic-bezier(.28,.11,.32,1), box-shadow .34s cubic-bezier(.28,.11,.32,1), background-color .34s, border-color .34s; }
@@ -202,7 +202,7 @@ body.kc { background: var(--page); }
 
 /* Docked: once the folded index reaches the top bar it is held there, easing out from its own width to the screen's,
    and rejoins the page the moment the reader scrolls back to its resting place. A spacer keeps its room meanwhile */
-.kc-toc-fold.docked { position: fixed; z-index: 7; top: var(--dock-top, var(--chrome-h, 64px)); left: var(--from-left, 0); right: var(--from-right, 0); margin: 0;
+.kc-toc-fold.docked { position: fixed; z-index: 7; top: var(--dock-top, var(--chrome-h, 68px)); left: var(--from-left, 0); right: var(--from-right, 0); margin: 0;
   transition: left .34s cubic-bezier(.28,.11,.32,1), right .34s cubic-bezier(.28,.11,.32,1), border-radius .34s cubic-bezier(.28,.11,.32,1),
     box-shadow .34s cubic-bezier(.28,.11,.32,1), background-color .34s; }
 .kc-toc-fold.docked.wide { left: 0; right: 0; border-radius: 0; border-color: transparent transparent var(--line); background: rgb(var(--surface-rgb) / .94);
@@ -230,7 +230,7 @@ body.kc { background: var(--page); }
   .kc-doc-wrap:not(.has-toc) .kc-doc { margin: 0; max-width: 47.5rem; }
   .kc-doc-wrap.has-toc { display: grid; grid-template-columns: minmax(0, 47.5rem) calc(15rem * var(--k, 1) + var(--gut)); gap: var(--sp-6); justify-content: space-between; max-width: var(--wrap); margin: 0 auto; }
   .kc-doc-wrap.has-toc .kc-doc { margin: 0; width: 100%; }
-  .kc-toc-side { display: block; position: sticky; top: calc(var(--chrome-h, 64px) + var(--sp-5) + env(safe-area-inset-top)); align-self: start; max-height: calc(100vh - var(--chrome-h, 64px) - 2 * var(--sp-5)); overflow-y: auto;
+  .kc-toc-side { display: block; position: sticky; top: calc(var(--chrome-h, 68px) + var(--sp-5) + env(safe-area-inset-top)); align-self: start; max-height: calc(100vh - var(--chrome-h, 68px) - 2 * var(--sp-5)); overflow-y: auto;
     margin-top: var(--sp-6); padding: var(--sp-1) var(--gut) var(--sp-1) 0; }
   .kc-toc-fold { display: none; }
 }
@@ -447,7 +447,7 @@ body.kc { background: var(--page); }
 /* desktop-width: 2500px */
 @media (min-width: 1800px) {
   .kc-shelves { display: none; }
-  .kc-index-side { display: block; z-index: 1; background: rgb(var(--page-rgb)); position: sticky; top: calc(var(--chrome-h, 64px) + var(--sp-5) + env(safe-area-inset-top)); float: left; width: 14.5rem; margin: var(--sp-6) calc(-50% - var(--wrap) / 2 - 14.5rem) 0 calc(50% + var(--wrap) / 2); max-height: calc(100vh - var(--chrome-h, 64px) - 2 * var(--sp-5)); overflow-y: auto;
+  .kc-index-side { display: block; z-index: 1; background: rgb(var(--page-rgb)); position: sticky; top: calc(var(--chrome-h, 68px) + var(--sp-5) + env(safe-area-inset-top)); float: left; width: 14.5rem; margin: var(--sp-6) calc(-50% - var(--wrap) / 2 - 14.5rem) 0 calc(50% + var(--wrap) / 2); max-height: calc(100vh - var(--chrome-h, 68px) - 2 * var(--sp-5)); overflow-y: auto;
     padding: var(--sp-1) 0; }
   .kc-index-side ul { list-style: none; margin: 0; padding: 0; }
   .kc-index-side a { display: flex; align-items: baseline; gap: .4em; padding: var(--sp-1) 0; color: var(--muted); text-decoration: none; font: var(--t-note)/1.4 var(--sans); }
@@ -514,7 +514,7 @@ body.kc { background: var(--page); }
 /* The day the company was formed is the one bold entry: a larger dot marks it on the line */
 .kc-text .kc-timeline li:has(.kc-tl-what strong)::after { left: calc(var(--tl-x) - 7px); top: 4px; width: 13px; height: 13px; }
 /* An entry a mark of the strip points at is the one lit; it clears the bar when it is jumped to */
-.kc-text .kc-timeline li { scroll-margin-top: calc(var(--chrome-h, 64px) + var(--sp-4)); }
+.kc-text .kc-timeline li { scroll-margin-top: calc(var(--chrome-h, 68px) + var(--sp-4)); }
 .kc-text .kc-timeline li:target .kc-tl-what { margin-inline: calc(var(--sp-2) * -1); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-xs); background: rgb(var(--brand-rgb) / .12); }
 
 /* ---- Saga's strip of months (scripts/saga-strip.mjs) ----

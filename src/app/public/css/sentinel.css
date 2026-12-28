@@ -98,8 +98,8 @@
 /* Without JavaScript the page carries no look (js/theme.js sets it), so the pitch is laid out plainly */
 :root:not([data-ctl-scale]) .rainctl { display: none; }
 /* The block is centered in the first screen: the room from the bar to the block and from the block to the bottom of the small viewport (js/viewport.js holds it at the small
- * viewport's height on a phone, so its toolbars never move the block; 100svh until it runs) are equal, because the same --hero-gap sits at both ends of the space the bar leaves. 64px is the bar's height */
-:root:not([data-effects="matrix"]) .hero { --hero-gap: clamp(28px, 5vh, 56px); box-sizing: border-box; min-height: var(--vh, 100svh); display: flex; align-items: center; justify-content: center; text-align: left; padding: calc(var(--chrome-h, 64px) + env(safe-area-inset-top, 0px) + var(--hero-gap)) max(24px, env(safe-area-inset-left)) calc(var(--hero-gap) + env(safe-area-inset-bottom, 0px)); }
+ * viewport's height on a phone, so its toolbars never move the block; 100svh until it runs) are equal, because the same --hero-gap sits at both ends of the space the bar leaves. 68px is the bar's height */
+:root:not([data-effects="matrix"]) .hero { --hero-gap: clamp(28px, 5vh, 56px); box-sizing: border-box; min-height: var(--vh, 100svh); display: flex; align-items: center; justify-content: center; text-align: left; padding: calc(var(--chrome-h, 68px) + env(safe-area-inset-top, 0px) + var(--hero-gap)) max(24px, env(safe-area-inset-left)) calc(var(--hero-gap) + env(safe-area-inset-bottom, 0px)); }
 /* The same gap clears a phone's toolbar and Neo's launcher at the bottom, so the top keeps it too */
 @media (pointer: coarse) { :root:not([data-effects="matrix"]) .hero { --hero-gap: 64px; } }
 /* The pool under the hero (js/hero-sea.js): a canvas over the whole first screen, behind the pane, that takes no room and no taps; it fades in once its first frame is drawn.

@@ -87,6 +87,7 @@
   };
 
   // Marks the card and moves focus to its open button
+  const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
   function mark(card, focus) {
     document.querySelectorAll(".case.is-target").forEach((c) => c.classList.remove("is-target"));
     card.classList.add("is-target");
@@ -101,11 +102,11 @@
     }
     mark(card, focus);
   }
-  // Wider, all four cards are on the page, so the card only needs to come into sight below the bar (64px, and some air)
+  // Wider, all four cards are on the page, so the card only needs to come into sight below the bar, with some air
   const reveal = (card) => {
     if (sideways()) { toView(card.closest(".view")); slide(card); return; }
-    const top = card.getBoundingClientRect().top;
-    if (top < 80 || card.getBoundingClientRect().bottom > innerHeight) toY(Math.max(0, scrollY + top - 80));
+    const top = card.getBoundingClientRect().top, clear = barH() + 16;
+    if (top < clear || card.getBoundingClientRect().bottom > innerHeight) toY(Math.max(0, scrollY + top - clear));
     mark(card, true);
   };
   // True while the page's own steered move is running (set by the steering below); a native smooth scroll is told by its position
@@ -156,7 +157,6 @@
   const { animate, stagger } = M;
 
   // Gesture feel and easing curves
-  const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
   let HEADER = barH();
   addEventListener("resize", () => { HEADER = barH(); });
   const IDLE = 160;        // ms of quiet before the page may settle on a view edge

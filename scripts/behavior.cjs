@@ -1576,6 +1576,7 @@ check("browser", "matrix: the first screen's wordmark and slogan are centered by
 
 // Matrix's first paint is near-black before the rest of the styles (and any script but the look's) arrive: the ground comes from css/first.css,
 // not css/frame.css or the rain, so a slow connection never shows the browser's light canvas through the veil
+const BAR_H = Number(/--chrome-h-base:\s*(\d+)px/.exec(fs.readFileSync(path.join(SITE, "shared/neon1.css"), "utf8"))[1]);
 check("browser", "matrix: the first paint is near-black with the full stylesheet or all scripts but the look's missing, in light and dark", async () => {
   for (const [what, blocked] of [["css/frame.css", (u) => /\/css\/frame\.css/.test(u)], ["every stylesheet but first.css", (u) => /\.css(\?|$)/.test(u) && !/first\.css/.test(u)], ["every script but theme.js", (u) => /\.js(\?|$)/.test(u) && !/\/js\/theme\.js/.test(u)]]) {
     for (const mode of ["light", "dark"]) {
@@ -1589,8 +1590,8 @@ check("browser", "matrix: the first paint is near-black with the full stylesheet
         const got = await page.evaluate(() => { const c = getComputedStyle(document.documentElement); const bar = getComputedStyle(document.querySelector(".n1-bar")), skip = document.querySelector(".skip").getBoundingClientRect();
           return { bg: c.backgroundColor, scheme: c.colorScheme, style: document.documentElement.dataset.effects === "matrix" ? "matrix" : "sentinel", barBg: bar.backgroundColor, barH: Math.round(document.querySelector(".n1-bar").getBoundingClientRect().height), skipBottom: Math.round(skip.bottom) }; });
         expect(got.style === "matrix" && got.bg === "rgb(13, 2, 8)" && /dark/.test(got.scheme), `Matrix is not near-black on the first paint with ${what} missing (${mode})`, got);
-        // The bar is its glass self at 64px (a phone) and the skip link is off screen, before css/frame.css arrives
-        expect(got.barBg === "rgba(13, 2, 8, 0.4)" && got.barH === 64 && got.skipBottom <= 0, `the bar is not right on the first paint with ${what} missing (${mode})`, got);
+        // The bar is its glass self at its full height (a phone's, from shared/neon1.css) and the skip link is off screen, before css/frame.css arrives
+        expect(got.barBg === "rgba(13, 2, 8, 0.4)" && got.barH === BAR_H && got.skipBottom <= 0, `the bar is not right on the first paint with ${what} missing (${mode})`, got);
       } finally { await context.close(); }
     }
   }

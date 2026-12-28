@@ -270,7 +270,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 
 
 /* ---- The toolbar: over the document, staying in reach while it scrolls. Its dock carries the open menu with it ---- */
-.kc-dock { position: sticky; top: var(--chrome-h, 64px); z-index: 5; margin: 0 0 var(--sp-4); }
+.kc-dock { position: sticky; top: var(--chrome-h, 68px); z-index: 5; margin: 0 0 var(--sp-4); }
 .kc-tools {
   display: flex;
   flex-wrap: wrap;

@@ -71,7 +71,7 @@ if (sections.length && "IntersectionObserver" in window) {
   const started = performance.now();
   let hands = false, timer = 0;
   for (const ev of ["pointerdown", "wheel", "touchstart", "keydown"]) addEventListener(ev, () => { hands = true; }, { capture: true, passive: true, once: true });
-  // The hero and every view, then the last one whose top the page has scrolled past (64px for the bar)
+  // The hero and every view, then the last one whose top the page has scrolled past (under the bar)
   const views = () => [document.querySelector(".hero"), ...document.querySelectorAll(".view")].filter(Boolean);
   const inView = () => {
     const list = views(), max = document.documentElement.scrollHeight - innerHeight;
