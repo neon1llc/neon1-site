@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Preferences: "use these preferences only on site" stays in view in a bar that matches the title's, cookies come first, every setting has an (i), and text sizes match across the panel. The privacy panel keeps its policy links in the same bar.
 - The landing's pill: neon1 now crosses between the two looks in a straight line, with its size, letter shapes, color, and glow blended evenly all the way, and nothing under it shrinks or jumps.
 - The pill's ripples now run in Chrome and Edge, as they do in Safari. On a computer that can't keep up the change goes on without them.
 - Shorter services, case studies, and contact facts on the home page, and shorter Knowledge Center pages. Articles open with a security baseline for a small office.
@@ -19,6 +20,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Moving backgrounds stop drawing while a dialog, the menu, or a case covers them, while paused, and when scrolled past, and hidden tabs give their memory back.
 - The dots are drawn by the graphics chip in one call, so they stay smooth on computers where they stuttered.
 - Matrix's glass draws a quarter of the pixels, and its buttons and the rabbit's walk do less work, with the same picture.
+- The (i) beside a setting opens its note from the icon alone with a mouse, no longer from the empty space beside it, and it and the row's bullet sit level with the small letters.
 - In dark mode, the product screens, case studies, and dialogs glow softly in the theme's color instead of casting a black shadow.
 - The site's own reduced motion setting stills the Matrix rain too.
 - security.txt names the disclosure policy, and Dependabot watches the Knowledge Center, brand, and three.js build tools.

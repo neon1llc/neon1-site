@@ -51,8 +51,8 @@ const server = http.createServer(async (req, res) => {
   const hook = overrides.get(pathname);
   if (hook) body = await hook(body);
   if (body === null) { res.statusCode = 404; res.end(); return; }
-  // A dev build names the collector, which would put its notice over these checks
-  if (path.extname(file) === ".html" && !consentEnabled) body = String(body).replace('<meta name="neon1-amplify" content="/amplify/v1" />', "");
+  // Only a dev build names the collector, whose notice would lie over these checks. So it is taken out of every page, and put into any page for the checks about it
+  if (path.extname(file) === ".html") body = String(body).replace('<meta name="neon1-amplify" content="/amplify/v1" />', "").replace("<head>", consentEnabled ? '<head><meta name="neon1-amplify" content="/amplify/v1" />' : "<head>");
   res.setHeader("Content-Type", TYPES[path.extname(file)] || "application/octet-stream");
   res.setHeader("Content-Security-Policy", CSP);
   res.setHeader("Cache-Control", "no-store");
@@ -847,12 +847,14 @@ check("browser", "1NEON screens: the row and its controls fit between the bar an
       await page.waitForTimeout(500);
       const m = await page.evaluate(() => {
         const R = (s) => document.querySelector(s).getBoundingClientRect();
-        return { u: +getComputedStyle(document.documentElement).getPropertyValue("--u") || 1, block: R(".shots-nav").bottom - R(".shots .shots-dots").top, room: innerHeight - R(".n1-bar").bottom, dots: R(".shots .shots-dots").bottom, row: R(".shots-track").top, arrows: R(".shots-nav").top, shot: R(".shot.is-current").bottom,
+        return { u: +getComputedStyle(document.documentElement).getPropertyValue("--u") || 1, block: R(".shots-nav").bottom - R(".shots .shots-dots").top, room: innerHeight - R(".n1-bar").bottom, dots: R(".shots .shots-dots").bottom, row: R(".shot.is-current img:not([hidden])").top, // the screen itself: the row's own box starts higher, for the glow's room
+          clear: getComputedStyle(document.querySelector(".shots-track")).pointerEvents === "none", arrows: R(".shots-nav").top, shot: R(".shot.is-current").bottom,
           gaps: [...document.querySelectorAll(".shots-nav > button")].map((b) => b.getBoundingClientRect()).map((b, i, all) => (i ? b.left - all[i - 1].right : null)).slice(1),
           off: (R(".shots-nav > :first-child").left + R(".shots-nav > :last-child").right) / 2 - (R(".shots .shots-dots").left + R(".shots .shots-dots").right) / 2 };
       });
       expect(m.gaps.length === 2 && m.gaps.every((g) => Math.abs(g - 8 * m.u) <= 0.5) && Math.abs(m.off) <= 0.5, `the arrows are not centered under the dots with 8px between them at ${width}x${height}`, m);
       expect(m.block <= m.room, `the row is taller than the room under the bar at ${width}x${height}`, m);
+      expect(m.clear, `the glow's room over the row takes presses meant for the links above it at ${width}x${height}`, m);
       expect(m.dots <= m.row + 1 && m.arrows >= m.shot - 1, `the dots are not above the row with the arrows below it at ${width}x${height}`, m);
     } finally { await context.close(); }
   }
@@ -1577,6 +1579,8 @@ check("browser", "matrix: the first screen's wordmark and slogan are centered by
 // Matrix's first paint is near-black before the rest of the styles (and any script but the look's) arrive: the ground comes from css/first.css,
 // not css/frame.css or the rain, so a slow connection never shows the browser's light canvas through the veil
 check("browser", "matrix: the first paint is near-black with the full stylesheet or all scripts but the look's missing, in light and dark", async () => {
+  // A phone's bar height, from the stylesheet; the build writes it in rem
+  const [, size, unit] = /--chrome-h-base:\s*([\d.]+)(px|rem)/.exec(fs.readFileSync(path.join(SITE, "shared/neon1.css"), "utf8")) ?? [], barHeight = unit === "rem" ? size * 16 : Number(size);
   for (const [what, blocked] of [["css/frame.css", (u) => /\/css\/frame\.css/.test(u)], ["every stylesheet but first.css", (u) => /\.css(\?|$)/.test(u) && !/first\.css/.test(u)], ["every script but theme.js", (u) => /\.js(\?|$)/.test(u) && !/\/js\/theme\.js/.test(u)]]) {
     for (const mode of ["light", "dark"]) {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: mode, hasTouch: true, isMobile: true });
@@ -1589,8 +1593,8 @@ check("browser", "matrix: the first paint is near-black with the full stylesheet
         const got = await page.evaluate(() => { const c = getComputedStyle(document.documentElement); const bar = getComputedStyle(document.querySelector(".n1-bar")), skip = document.querySelector(".skip").getBoundingClientRect();
           return { bg: c.backgroundColor, scheme: c.colorScheme, style: document.documentElement.dataset.effects === "matrix" ? "matrix" : "sentinel", barBg: bar.backgroundColor, barH: Math.round(document.querySelector(".n1-bar").getBoundingClientRect().height), skipBottom: Math.round(skip.bottom) }; });
         expect(got.style === "matrix" && got.bg === "rgb(13, 2, 8)" && /dark/.test(got.scheme), `Matrix is not near-black on the first paint with ${what} missing (${mode})`, got);
-        // The bar is its glass self at 64px (a phone) and the skip link is off screen, before css/frame.css arrives
-        expect(got.barBg === "rgba(13, 2, 8, 0.4)" && got.barH === 64 && got.skipBottom <= 0, `the bar is not right on the first paint with ${what} missing (${mode})`, got);
+        // The bar is its glass self at its full height (a phone's, from shared/neon1.css) and the skip link is off screen, before css/frame.css arrives
+        expect(got.barBg === "rgba(13, 2, 8, 0.4)" && got.barH === barHeight && got.skipBottom <= 0, `the bar is not right on the first paint with ${what} missing (${mode})`, got);
       } finally { await context.close(); }
     }
   }

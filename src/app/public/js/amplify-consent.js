@@ -215,14 +215,14 @@ function initialize() {
   const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.5" rx="2" fill="currentColor"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   // Why a locked switch can't be changed: its own note, apart from what the (i) says the thing does
   const WHY = { logs: "Always on. The site isn't safe without it.", privacy: "Always on. Without it, your choices would be lost.", signin: "Always on for now.", saved: "Always on for now." };
-  // The (i) is the shared one; shared.wireInfo() makes it work when the panel first opens
+  // The (i) is the shared one, in an .ink-row with its name so it sits on the small letters' middle; shared.wireInfo() makes it work when the panel first opens
   const info = (id, name) => '<button type="button" class="n1-i" aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '"></button>';
   const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id][0] + '<span class="n1-life">' + ABOUT[id][1] + '</span></p>';
   // Looks like the other switches, on, with a lock in its knob. It never moves; hovering, focusing, or pressing it says why
-  const locked = (id, name) => '<li class="ap-item"><div class="ap-line"><span class="ap-name">' + name + '</span>' + info(id, name) + note(id) + '<button type="button" class="ap-locked" role="switch" aria-checked="true" aria-disabled="true" aria-label="' + name + '" aria-controls="ap-why-' + id + '" aria-describedby="ap-why-' + id + '" data-n1-note><span class="ap-track" aria-hidden="true">' + LOCK + '</span></button><p class="n1-about" id="ap-why-' + id + '" hidden>' + WHY[id] + '</p></div></li>';
-  const essential = ([code, part, id, name]) => '<li class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(id, name) + note(id) +
+  const locked = (id, name) => '<li class="ap-item"><div class="ap-line"><span class="ink-row"><span class="ap-name">' + name + '</span>' + info(id, name) + '</span>' + note(id) + '<button type="button" class="ap-locked" role="switch" aria-checked="true" aria-disabled="true" aria-label="' + name + '" aria-controls="ap-why-' + id + '" aria-describedby="ap-why-' + id + '" data-n1-note><span class="ap-track" aria-hidden="true">' + LOCK + '</span></button><p class="n1-about" id="ap-why-' + id + '" hidden>' + WHY[id] + '</p></div></li>';
+  const essential = ([code, part, id, name]) => '<li class="ap-item ap-choice"><div class="ap-line"><span class="ink-row"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(id, name) + '</span>' + note(id) +
     '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-keep="' + part + '" data-code="' + code + '"><span class="n1-tr" aria-hidden="true"></span></label></div></li>';
-  const choice = ([part, name]) => '<div class="ap-item ap-choice"><div class="ap-line"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) + note(part) +
+  const choice = ([part, name]) => '<div class="ap-item ap-choice"><div class="ap-line"><span class="ink-row"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) + '</span>' + note(part) +
     '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"><span class="n1-tr" aria-hidden="true"></span></label></div></div>';
   // The title line comes from the shared module when the panel first opens
   dialog.innerHTML =
@@ -230,9 +230,9 @@ function initialize() {
     '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + (EARLY ? locked("signin", "sessions") + locked("saved", "preferences") : [["s", "sessions", "signin", "sessions"], ["p", "preferences", "saved", "preferences"]].map(essential).join("")) + '</ul></fieldset>' +
     '<fieldset><legend>optional</legend><div class="ap-options">' + parts.map(choice).join("") + '</div></fieldset>' +
     '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
-    '<div class="ap-line ap-head"><span class="ap-title" id="ap-device">connect this browser</span>' + info("device", "connect this browser") + note("device") + '<span class="ap-step"></span></div>' +
+    '<div class="ap-line ap-head"><span class="ink-row"><span class="ap-title" id="ap-device">connect this browser</span>' + info("device", "connect this browser") + '</span>' + note("device") + '<span class="ap-step"></span></div>' +
     '<div class="ap-steps"></div><p class="helper warn amplify-note" role="status"></p></div>' +
-    '<p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
+    '</div><div class="n1-settings-foot"><p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
     '</div>';
   let closeInfo;
   document.body.append(dialog);
