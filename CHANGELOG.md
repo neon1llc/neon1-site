@@ -8,6 +8,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - security.txt names the disclosure policy, and Dependabot watches the Knowledge Center, brand, and three.js build tools.
 - Choices printed inside a sentence, as in the service agreement's section 9, show their boxes on the web page as they do in the PDF.
 - Knowledge Center search results read a template's blanks as "…" and no longer repeat a diagram's "Open full size" link.
+- Switching sessions or preferences off holds on every neon1 page: the newest choice wins everywhere, and turning preferences back on restores your look.
 
 ## v0.92.1
 
