@@ -232,7 +232,7 @@ function initialize() {
     '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
     '<div class="ap-line ap-head"><span class="ink-row"><span class="ap-title" id="ap-device">connect this browser</span>' + info("device", "connect this browser") + '</span>' + note("device") + '<span class="ap-step"></span></div>' +
     '<div class="ap-steps"></div><p class="helper warn amplify-note" role="status"></p></div>' +
-    '<p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
+    '</div><div class="n1-settings-foot"><p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
     '</div>';
   let closeInfo;
   document.body.append(dialog);

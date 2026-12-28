@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Preferences: "use these preferences only on site" stays in view in a bar that matches the title's, cookies come first, every setting has an (i), and text sizes match across the panel. The privacy panel keeps its policy links in the same bar.
 - The landing's pill: neon1 now crosses between the two looks in a straight line, with its size, letter shapes, color, and glow blended evenly all the way, and nothing under it shrinks or jumps.
 - The pill's ripples now run in Chrome and Edge, as they do in Safari. On a computer that can't keep up they settle early and the change carries on without them.
 - Shorter services, case studies, and contact facts on the home page, and shorter Knowledge Center pages. Articles open with a security baseline for a small office.
