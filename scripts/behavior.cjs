@@ -1097,7 +1097,13 @@ check("browser", "home: the dots behind the hero cover the window, move, rest of
 // A cursor or a finger on that pool: the file is served with the swell and the words' push at zero, so any change in the dots is the pointer's. A move leaves a wake, a pointer at rest adds
 // nothing and the water settles, a tap rings, motion off ignores it all, and none of it takes a finger's scroll, a swipe of the words, or a link
 check("browser", "home: a moving cursor or finger leaves a wake in the dots, a tap a ring, a still one nothing, and scrolling, swiping and the links are left alone", async () => {
-  const ink = (page) => page.evaluate(() => { const c = document.querySelector(".hero-sea"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i]; return n; });
+  const ink = (page) => page.evaluate(() => {
+    const c = document.querySelector(".hero-sea"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let sum = 0, frame = 2166136261;
+    for (let i = 3; i < d.length; i += 4) { sum += d[i]; frame = Math.imul(frame ^ d[i], 16777619); }
+    return { sum, frame };
+  });
+  // Matching totals can hide movement in opposite parts of the pool, so calm needs a steady full alpha image.
   for (const [name, options] of [["cursor", { viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" }], ["finger", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" }]]) {
     const { page, context, errors } = await open(options);
     try {
@@ -1118,23 +1124,33 @@ check("browser", "home: a moving cursor or finger leaves a wake in the dots, a t
         if (finger) await touch("touchStart", width * .15, y); else await page.mouse.move(width * .15, y);
         for (let i = 1; i <= 16; i++) { const x = width * (.15 + .7 * i / 16); if (finger) await touch("touchMove", x, y); else await page.mouse.move(x, y); await page.waitForTimeout(16); }
       };
-      const calm = async () => { let a = await ink(page); for (let i = 0; i < 40; i++) { await page.waitForTimeout(400); const b = await ink(page); if (a === b) return b; a = b; } return NaN; };
+      const calm = async () => {
+        let previous, stable = 0;
+        for (let i = 0; i < 40; i++) {
+          await page.waitForTimeout(400);
+          const current = await ink(page);
+          stable = current.frame === previous?.frame ? stable + 1 : 0;
+          if (stable === 2) return current;
+          previous = current;
+        }
+        return { sum: NaN, frame: null };
+      };
       await page.waitForTimeout(400);
       const rest = await calm();
       await stroke(); await page.waitForTimeout(120);
       const wake = await ink(page);
-      expect(Math.abs(wake / rest - 1) > .01, `${name}: a move leaves no wake`, { rest, wake });
+      expect(Math.abs(wake.sum / rest.sum - 1) > .01, `${name}: a move leaves no wake`, { rest, wake });
       const after = await calm(); // the cursor or finger is still there, at rest
-      expect(Math.abs(after / rest - 1) < .01, `${name}: the water does not settle under a still ${name}`, { rest, after });
+      expect(Math.abs(after.sum / rest.sum - 1) < .01, `${name}: the water does not settle under a still ${name}`, { rest, after });
       if (finger) { await touch("touchEnd"); await page.touchscreen.tap(width / 2, y); } else await page.mouse.click(width / 2, y);
       await page.waitForTimeout(300);
       const ring = await ink(page);
-      expect(Math.abs(ring / after - 1) > .01, `${name}: a tap leaves no ring`, { after, ring });
+      expect(Math.abs(ring.sum / after.sum - 1) > .01, `${name}: a tap leaves no ring`, { after, ring });
       const free = await page.evaluate(() => [...document.querySelectorAll(".pitch-links a")].every((a) => { const r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("a") === a; }));
       expect(free, `${name}: something covers a link`);
       await page.evaluate(() => { document.documentElement.dataset.motion = "off"; }); await page.waitForTimeout(1000);
       const off = await ink(page); await stroke(); await page.waitForTimeout(200);
-      expect(await ink(page) === off, `${name}: the dots answer with motion off`);
+      expect((await ink(page)).frame === off.frame, `${name}: the dots answer with motion off`);
       if (finger) {
         await touch("touchEnd");
         await page.evaluate(() => { document.documentElement.dataset.motion = "on"; });
@@ -1385,7 +1401,25 @@ check("browser", "home: switching looks with the page open: the strip is measure
         // The look is the effects layer and the mode. The ground is what the browser paints behind the page: the root's color, or the body's when the root has none
         const snap = () => page.evaluate(() => { const s = document.getElementById("pfStrip"), r = s.getBoundingClientRect(), c = r.left + r.width / 2, ws = [...s.querySelectorAll(".pf-w")]; let near = null; for (const w of ws) { const q = w.getBoundingClientRect(), m = Math.abs(q.left + q.width / 2 - c); if (!near || m < near.m) near = { m, t: w.textContent.trim(), i: ws.indexOf(w) }; } const left = ws.some((w) => { const q = w.getBoundingClientRect(); return q.right <= c - 20 && q.width > 0 && q.right > r.left; }), right = ws.some((w) => { const q = w.getBoundingClientRect(); return q.left >= c + 20 && q.left < r.right; }); const bg = (e) => getComputedStyle(e).backgroundColor, ground = bg(document.documentElement) === "rgba(0, 0, 0, 0)" ? bg(document.body) : bg(document.documentElement); return { look: (([matrix, dark]) => matrix ? (dark ? "plugged" : "awake") : (dark ? "desert-of-the-real" : "providence"))([document.documentElement.dataset.effects === "matrix", document.documentElement.dataset.pairMode === "dark"]), w: Math.round(r.width), open: document.getElementById("pitchAskWrap").classList.contains("is-open"), left, right, scroll: s.scrollLeft, word: near && near.t, html: ground, scheme: getComputedStyle(document.documentElement).colorScheme, meta: document.querySelector('meta[name="theme-color"]').content, metas: document.querySelectorAll('meta[name="theme-color"]').length }; });
         const want = { providence: ["rgb(242, 244, 242)", "light", "#F5F8F4"], "desert-of-the-real": ["rgb(15, 10, 13)", "dark", "#121A14"] };
-        const to = async (what) => { await chooseInSettings(page, "theme", what); await page.waitForTimeout(500); };
+        const waitForLook = (look) => polled(page, (want) => {
+          const matrix = document.documentElement.dataset.effects === "matrix";
+          const dark = document.documentElement.dataset.pairMode === "dark";
+          const shown = matrix ? (dark ? "plugged" : "awake") : (dark ? "desert-of-the-real" : "providence");
+          return shown === want;
+        }, look);
+        const waitForStrip = () => polled(page, () => {
+          const s = document.getElementById("pfStrip"), r = s.getBoundingClientRect(), c = r.left + r.width / 2;
+          const ws = [...s.querySelectorAll(".pf-w")];
+          const left = ws.some((w) => { const q = w.getBoundingClientRect(); return q.right <= c - 20 && q.width > 0 && q.right > r.left; });
+          const right = ws.some((w) => { const q = w.getBoundingClientRect(); return q.left >= c + 20 && q.left < r.right; });
+          return r.width > 200 && left && right && !document.getElementById("pitchAskWrap").classList.contains("is-open");
+        });
+        const to = async (what) => {
+          await chooseInSettings(page, "theme", what);
+          const look = what === "matrix" ? (mode === "dark" ? "plugged" : "awake") : sentinel;
+          await waitForLook(look);
+          if (what === "sentinel") await waitForStrip();
+        };
         let a = await snap();
         expect(a.look === (mode === "dark" ? "plugged" : "awake"), `${width} ${mode}: not on Matrix at the start`, a);
         const sentinel = mode === "dark" ? "desert-of-the-real" : "providence";
@@ -1406,6 +1440,7 @@ check("browser", "home: switching looks with the page open: the strip is measure
         // light and dark with the strip mid-turn: the width and the words stay, only the colors change
         const before = await snap();
         await page.evaluate(() => document.querySelector(".theme-sw").click());
+        await waitForLook(mode === "dark" ? "providence" : "desert-of-the-real");
         await page.waitForTimeout(400);
         // the strip may be between two words for a moment as it re-measures; give it a second to show words on both sides
         let flip = await snap();
@@ -2136,7 +2171,8 @@ check("gpu", "rabbit: \"go back\" shows only at the end and plays the walk back 
     for (let i = 0; i < 8; i++) { await page.waitForTimeout(250); seen.push(+(await rabbit(page)).progress); }
     expect(seen[seen.length - 1] > 0.6, "\"go back\" rushed: too much of the walk went by in two seconds", seen);
     expect(seen.every((x, i) => !i || x <= seen[i - 1] + 0.001), "the walk did not play steadily back", seen);
-    expect(await until(page, () => document.getElementById("whiteRabbit").dataset.state === "idle", null, 60000), "\"go back\" never reached the landing", await rabbit(page));
+    // Like the scene's startup above, the software-rendered walk back can run slowly on a busy CI worker.
+    expect(await until(page, () => document.getElementById("whiteRabbit").dataset.state === "idle", null, 90000), "\"go back\" never reached the landing", await rabbit(page));
     expect(!(await sceneFrames(page)), "the scene loop kept running after the landing returned");
     expect(!errors.length, "page errors", errors);
   } finally { await context.close(); }
