@@ -629,6 +629,7 @@ export function createWorld({ scene, touch }) {
   // white-trimmed windows (a few lit warm, a couple with blinds half down), a back door and step, and a
   // downspout, weathered a little where the rain runs
   const HOUSE = { x0: -18.5, x1: -7.5, z0: 14, z1: 24, h: 6.2, ridge: 9.0 };
+  const HOUSE_EAVE = HOUSE.h - 0.25;
   const siding = shaderMat({
     uniforms: { ...common }, vertexShader: SOLID_VERT,
     fragmentShader: `${COMMON}\n${hash}\nvarying vec3 vW, vN, vTint;
@@ -638,6 +639,7 @@ export function createWorld({ scene, touch }) {
         c *= 0.86 + 0.14 * smoothstep(0.0, 0.03, fract(y / 0.2));                 // clapboard shadow lines
         c *= 0.92 + 0.08 * noise(vW.xz * 0.7 + y * 0.3);
         c = mix(c * 0.8, c, smoothstep(0.0, 0.6, y));                               // splash grime at the foot
+        c *= 1.0 - 0.38 * smoothstep(${(HOUSE_EAVE - 0.9).toFixed(2)}, ${HOUSE_EAVE.toFixed(2)}, y);     // the eave's shadow down the wall
         vec2 f = abs(n.z) > 0.5 ? vec2(vW.x, y) : vec2(vW.z, y);
         // Windows: two rows, set unevenly along the wall, each a white frame round dark glass
         for (int r = 0; r < 2; r++) {
@@ -648,10 +650,17 @@ export function createWorld({ scene, touch }) {
             float frame = step(max(d.x, d.y), 0.08), glass = step(max(d.x, d.y), 0.0);
             float blind = step(wy + 0.75 + 0.72 - (hash(vec2(float(k), float(r))) > 0.6 ? 0.6 : 0.0), y);
             vec3 g = mix(vec3(0.08, 0.1, 0.12), vec3(0.85, 0.7, 0.45), step(0.85, hash(vec2(float(k) + 3.0, float(r)))) * 0.6);
+            // the panes mirror the sky, brighter toward the top, with a slanting streak of it
+            float up = clamp((f.y - wy) / 1.5, 0.0, 1.0);
+            g = mix(g, mix(vec3(0.22, 0.3, 0.4), vec3(0.45, 0.62, 0.86), up), 0.35 + 0.3 * smoothstep(0.06, 0.0, abs(fract((f.x + f.y) * 0.55) - 0.5) - 0.08));
             g = mix(g, vec3(0.8, 0.78, 0.7), blind * glass);
+            c *= 1.0 - 0.25 * step(max(d.x, d.y + 0.09), 0.08) * (1.0 - frame);       // each frame's own shadow
             c = mix(c, vec3(0.93), frame); c = mix(c, g, glass);
           }
         }
+        // low autumn sun: the walls that face it are warm and bright, the others cool
+        float face = dot(n, vec3(${SUNDIR.x.toFixed(3)}, ${SUNDIR.y.toFixed(3)}, ${SUNDIR.z.toFixed(3)}));
+        c *= mix(vec3(0.9, 0.95, 1.06), vec3(1.12, 1.04, 0.9), smoothstep(-0.1, 0.4, face));
         gl_FragColor = vec4(outdoor(c, n, vW), 1.0);
       }`,
   });
@@ -1155,6 +1164,13 @@ export function createWorld({ scene, touch }) {
   }
 
   // All the leaves in one mesh, their wood in another, and the ground's shade under them
+  // The big tree from the photos, just past the left fence: tall and close, gold below and turning russet and
+  // red toward the top. Added last, so nothing else in the yard moves for it
+  {
+    const at = [-20.5, YARD.left + 0.8], h = 11.8, free = shade.findIndex((t) => t.z <= 0);
+    leaves.tree(at[0], GROUND, at[1], h, 8.6, 1, ["#9c3418", "#8a2418", "#b4581a"]);
+    if (free >= 0) shade[free].set(at[0], at[1], h);
+  }
   groundShade.value = leaves.shade(SUNDIR); textures.push(groundShade.value);
   keep(leaves.mesh(leafMap, groundShade.value));
   keep(leaves.sticks(shaderMat({ uniforms: { ...common },

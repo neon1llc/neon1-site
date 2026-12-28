@@ -57,6 +57,8 @@ const SKY_FRAG = /* glsl */`
   void main() {
     vec3 col = texture2D(uMap, vUv).rgb;
     col *= vec3(0.72, 0.82, 0.98);   // the grade lifts it again
+    // A clear autumn sky deepens toward the top of the window, as in the photos from it
+    col = mix(col, vec3(0.17, 0.38, 0.74), 0.75 * smoothstep(0.015, 0.22, (vQ.y - 1.3) / 4000.0));
     // Down to the horizon (the plane is 4 km out), the sky pales into the same haze the lakefront fades to
     col = mix(vec3(0.68, 0.78, 0.92), col, smoothstep(-0.01, 0.035, (vQ.y - 1.3) / 4000.0));
     float ds = length(vQ - uSun.xy);
@@ -73,7 +75,12 @@ const CLOUD_FRAG = /* glsl */`
     // The layer is drawn 3.25 times its rendered width (it tiles), and fades out at its edges
     vec4 c = texture2D(uMap, vec2(vUv.x * 3.25 + uDrift, vUv.y));
     float edge = smoothstep(0.0, 0.08, vUv.x) * (1.0 - smoothstep(0.92, 1.0, vUv.x)) * smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.88, 1.0, vUv.y));
-    gl_FragColor = vec4(mix(c.rgb, vec3(1.0, 0.99, 0.97), 0.25) * 1.18, c.a * edge);  // fair-weather white, not storm grey
+    // Sunlit tops, cool shaded bellies (more cloud just above means less sun gets here), and a finer grain
+    // in the texture so no cloud is one flat patch
+    vec2 at = vec2(vUv.x * 3.25 + uDrift, vUv.y);
+    float above = texture2D(uMap, at + vec2(0.006, 0.07)).a, grain = texture2D(uMap, at * vec2(3.7, 2.9) + 0.37).a;
+    vec3 tone = mix(vec3(1.2, 1.17, 1.12), vec3(0.86, 0.91, 1.02), above * c.a) * (0.92 + 0.14 * grain);
+    gl_FragColor = vec4(mix(c.rgb, vec3(1.0, 0.99, 0.97), 0.25) * tone, c.a * edge);
   }`;
 // A point on the window opening, by its across (u, from the left as seen inside) and up (v) fractions
 function onWindow(win, u, v) { return new T.Vector3(-1.95, win.y - win.h / 2 + v * win.h, win.z + win.w / 2 - u * win.w); }

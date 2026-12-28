@@ -148,7 +148,7 @@ export function createFoliage({ rnd, uniforms, shaderMat, shadow, far, touch }) 
 
   // A tree: a leaning trunk that forks into limbs, each limb dividing into boughs, and a clump of leaves on
   // every bough, so the crown is as ragged and uneven as the limbs under it, with branches showing through
-  function tree(x, y, z, h, w, kind) {
+  function tree(x, y, z, h, w, kind, top) {   // top: other colors for the upper crown
     const distant = far(x, z), j = (k) => (rnd() - 0.5) * k;
     const hue = CROWNS[kind % CROWNS.length], fork = y + h * (0.22 + rnd() * 0.1), tx = x + j(h * 0.06), tz = z + j(h * 0.06);
     const look = { cell: rnd() < 0.5 ? SERRATED : OVAL, leaf: hue, autumn: true }, thin = touch ? 0.75 : 1;
@@ -167,6 +167,7 @@ export function createFoliage({ rnd, uniforms, shaderMat, shadow, far, touch }) 
         const bx = mx + (ex - mx) * t + (b ? j(w * 0.3) : 0), by = my + (ey - my) * t + (b ? j(h * 0.16) : 0), bz = mz + (ez - mz) * t + (b ? j(w * 0.3) : 0);
         if (b && !distant) limb(mx, my, mz, bx, by, bz, h * 0.004, h * 0.0012);
         const rx = w * (0.16 + rnd() * 0.11);
+        if (top) look.leaf = by > y + h * (0.62 + j(0.1)) ? top : hue;
         if (distant) mass(bx, by, bz, rx * 1.2, rx, 7, Math.round(7 * thin), w * 0.1 / Math.sqrt(thin), look, 0.8);
         else {
           mass(bx, by, bz, rx, rx * (0.65 + rnd() * 0.3), 16, Math.round(9 * thin), w * 0.061 / Math.sqrt(thin), look, 1.0);
@@ -174,6 +175,7 @@ export function createFoliage({ rnd, uniforms, shaderMat, shadow, far, touch }) 
         }
       }
     }
+    look.leaf = hue;
     // Loose sprays between the boughs, so the crown closes up with sky still showing through it
     mass(tx, y + h * 0.62, tz, w * 0.42, h * 0.27, Math.round((distant ? 46 : 80) * thin), Math.round((distant ? 5 : 4) * thin), w * (distant ? 0.092 : 0.055) / Math.sqrt(thin), { ...look, loose: 0.8 }, distant ? 0.8 : 1.1);
     // The heart of the crown: a few broad cards, so it is a mass with a lit edge and not scraps with sky between
