@@ -302,6 +302,10 @@ body.kc { background: var(--page); }
 .kc-text td .blank { min-width: 5em; }
 .kc-text .blank-line { display: block; width: 100%; min-width: 0; height: 1.6em; }
 .kc-text p:has(.blank ~ .blank) .blank:not(.blank-line), .kc-text li:has(.blank ~ .blank) .blank:not(.blank-line) { min-width: 7em; }
+/* A choice printed inside a sentence, as an empty or ticked box */
+.kc-text .check:not(.kc-sheet .check) { display: inline-block; position: relative; box-sizing: border-box; width: 16px; height: 16px; margin-right: var(--sp-1); border: 1.5px solid var(--brand); border-radius: 3px; vertical-align: -.15em; }
+.kc-text .check ~ .check:not(.kc-sheet .check) { margin-left: var(--sp-2); }
+.kc-text .check.on:not(.kc-sheet .check)::after { content: ""; position: absolute; left: 4px; top: 0; width: 4px; height: 9px; border: solid var(--brand); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .kc-text li.task { list-style: none; margin-left: calc(-1 * var(--sp-5)); }
 .kc-text li.task label { cursor: pointer; }
 .kc-text li.task input { width: 16px; height: 16px; margin: 0; accent-color: var(--brand); }
