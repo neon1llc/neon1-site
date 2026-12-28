@@ -90,6 +90,7 @@ function initialize() {
   let queue = [];
   let timers = [];
   let stops = [];
+  let recordingEnds = [];
 
   // ---- What's remembered ----
   // The same answers live in a cookie the server sets, which Safari doesn't delete after a week away as it does
@@ -204,7 +205,7 @@ function initialize() {
     recording: ["Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can see what's confusing, improve it, and spot abuse. What you type isn't recorded.", "Kept 30 days"],
     details: ["Where you're visiting from: the site that sent you, your device and browser, and your IP address, which gives a rough area.", "Kept 90 days"],
     return: ["A random ID in your browser, so we know a second visit isn't someone new.", "Kept 90 days after your last visit"],
-    device: ["For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.", "Kept 400 days, or until you turn it off"],
+    device: ["Connects this browser to you, so neon1 knows these visits are yours. A code confirms your email.", "Kept 400 days, or until you turn it off"],
   };
 
   // Production's 1NEON doesn't act on the sessions and preferences choices yet, nor keep the longer sign-in records, so
@@ -229,7 +230,7 @@ function initialize() {
     '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + (EARLY ? locked("signin", "sessions") + locked("saved", "preferences") : [["s", "sessions", "signin", "sessions"], ["p", "preferences", "saved", "preferences"]].map(essential).join("")) + '</ul></fieldset>' +
     '<fieldset><legend>optional</legend><div class="ap-options">' + parts.map(choice).join("") + '</div></fieldset>' +
     '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
-    '<div class="ap-line ap-head"><span class="ap-title" id="ap-device">verify device</span>' + info("device", "verify device") + note("device") + '<span class="ap-step"></span></div>' +
+    '<div class="ap-line ap-head"><span class="ap-title" id="ap-device">connect this browser</span>' + info("device", "connect this browser") + note("device") + '<span class="ap-step"></span></div>' +
     '<div class="ap-steps"></div><p class="helper warn amplify-note" role="status"></p></div>' +
     '<p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
     '</div>';
@@ -295,15 +296,39 @@ function initialize() {
   };
   const links = (...buttons) => deviceBox.insertAdjacentHTML("beforeend", '<p class="n1-links">' + buttons.map(([key, text]) => '<button type="button" data-' + key + '>' + text + '</button>').join('<span class="sep" aria-hidden="true">\\</span>') + '</p>');
   const on = (key, run) => deviceBox.querySelector("[data-" + key + "]").addEventListener("click", run);
-  const askEmail = () => step('<p class="ap-why">keeps your visits out of neon1\'s totals</p><div class="n1-line">' + field("email", "email", 'type="email" autocomplete="email"') + action("send code") + '</div>',
+  const askEmail = () => step('<p class="ap-why">Connects this browser to you, so neon1 knows these visits are yours.</p><div class="n1-line">' + field("email", "email", 'type="email" autocomplete="email"') + action("send code") + '</div>',
     ({ email }) => sendCode(email.trim()), "Check that email address.", "step 1 of 2");
   // Only the code is asked for. The device names itself and can be renamed once it's verified
   function askCode(email, again) {
     step('<p class="amplify-sent"></p><div class="n1-line">' + field("code", "code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"') + action("verify") + '</div>',
     async ({ code }) => {
-      const verified = await call("device", "POST", { request, code, name: likely() });
-      write(localStorage, deviceKey, "1");
-      showVerified(verified.name);
+      // Finish the unlinked visit before the response can set a device cookie. A new visit and return ID
+      // begin only after the email code succeeds, so verification never joins earlier activity.
+      const wasActive = active;
+      const previous = {
+        visit: read(sessionStorage, sessionKey), sequence: read(sessionStorage, seqKey),
+        visitor: read(localStorage, visitorKey), visited: read(localStorage, visitedKey),
+      };
+      await flush(true);
+      await drainRecordings();
+      stop();
+      write(sessionStorage, sessionKey, null);
+      write(sessionStorage, seqKey, null);
+      write(localStorage, visitorKey, null);
+      write(localStorage, visitedKey, null);
+      try {
+        await call("device", "POST", { request, code, name: likely() });
+        write(localStorage, deviceKey, crypto.randomUUID());
+        if (wanted()) start();
+        showVerified();
+      } catch (error) {
+        write(sessionStorage, sessionKey, previous.visit);
+        write(sessionStorage, seqKey, previous.sequence);
+        write(localStorage, visitorKey, previous.visitor);
+        write(localStorage, visitedKey, previous.visited);
+        if (wasActive && wanted()) start();
+        throw error;
+      }
     }, "That didn't match.", "step 2 of 2");
     // Only some addresses can be verified for now, and the answer mustn't say which
     panel.querySelector(".amplify-sent").textContent = "if this address can be verified, a " + (again ? "new " : "") + "code is on its way to " + email;
@@ -313,24 +338,35 @@ function initialize() {
     on("resend", () => void attempt(() => sendCode(email, true), "Try again later."));
     on("change", () => { askEmail(); panel.querySelector("input").focus(); });
   }
-  function showVerified(name) {
+  function showVerified() {
     step('<div class="n1-row"><span></span>' + action("turn off") + '</div>', async () => {
       await call("device", "DELETE");
       write(localStorage, deviceKey, null);
+      write(sessionStorage, sessionKey, null);
+      write(sessionStorage, seqKey, null);
+      write(localStorage, visitorKey, null);
+      write(localStorage, visitedKey, null);
       askEmail();
     }, "Try again later.");
-    panel.querySelector("span").textContent = "verified as " + name;
+    panel.querySelector("span").textContent = "connected";
   }
-  // Offered by its own link or on a verified device until it's open to everyone. The server decides who may verify
+  // The verification box is available in settings to every visitor. The server decides which addresses can receive dev mail.
   async function showDevice() {
-    deviceBox.hidden = !canVerify || !(location.hash === "#verify-device" || read(localStorage, deviceKey));
+    deviceBox.hidden = !canVerify;
     if (deviceBox.hidden || panel.firstChild) return;
     if (!read(localStorage, deviceKey)) return askEmail();
     // Without a connection nothing is known either way, so the mark stays and the next opening asks again
     if (!navigator.onLine) { status.textContent = OFFLINE; return; }
-    const found = await call("device", "GET").catch(() => ({}));
+    let found;
+    try { found = await call("device", "GET"); }
+    catch {
+      status.textContent = "Couldn't check this connection. Try again.";
+      links(["retry", "try again"]);
+      on("retry", () => { panel.replaceChildren(); void showDevice(); });
+      return;
+    }
     status.textContent = "";
-    if (found.name) showVerified(found.name); else { write(localStorage, deviceKey, null); askEmail(); }
+    if (found.name) showVerified(); else { write(localStorage, deviceKey, null); askEmail(); }
   }
 
   function show() {
@@ -534,11 +570,13 @@ function initialize() {
 
   let sentDevice = false;
   function flush(leaving = false) {
+    const sends = [];
     while (queue.length) {
       const events = queue.splice(0, 40);
-      void send("visit", { ...base(), events, ...(!sentDevice && { device: about() }) }, leaving);
+      sends.push(send("visit", { ...base(), events, ...(!sentDevice && { device: about() }) }, leaving));
       sentDevice = true;
     }
+    return Promise.allSettled(sends);
   }
   function emit(type, details = {}) {
     if (!active || (detail.has(type) && !mayRecord())) return;
@@ -713,13 +751,14 @@ function initialize() {
       size = 0;
       const seq = Number(read(sessionStorage, seqKey) || 0);
       write(sessionStorage, seqKey, String(seq + 1));
+      const context = base();
       chain = chain.then(async () => {
         const stream = new Response(JSON.stringify(batch)).body.pipeThrough(new CompressionStream("gzip"));
         const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
         let text = "";
         for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         const data = btoa(text);
-        if (data.length < 250_000) await send("replay", { ...base(), seq, data }, data.length < 50_000 && document.visibilityState === "hidden");
+        if (data.length < 250_000) await send("replay", { ...context, seq, data }, data.length < 50_000 && document.visibilityState === "hidden");
       }).catch(() => { /* a lost chunk is only a gap in the recording */ });
     };
     const stopRecording = rrweb({
@@ -731,7 +770,7 @@ function initialize() {
         if (size > 200_000) ship();
       },
       maskAllInputs: true,
-      blockSelector: hidden + ', canvas, video, [contenteditable]:not([contenteditable="false"])',
+      blockSelector: hidden + ', [data-amplify-ui], canvas, video, [contenteditable]:not([contenteditable="false"])',
       slimDOMOptions: "all",
       inlineStylesheet: false,
       sampling: { mousemove: 100, scroll: 200, input: "last" },
@@ -741,10 +780,10 @@ function initialize() {
     document.addEventListener("visibilitychange", away);
     addEventListener("pagehide", ship);
     setTimeout(ship, 1500);
-    const end = () => { halt = null; stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", away); removeEventListener("pagehide", ship); };
+    const end = () => { ship(); halt = null; stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", away); removeEventListener("pagehide", ship); return chain; };
     // What was recorded before the typing is kept
     halt = () => { ship(); end(); };
-    stops.push(end);
+    recordingEnds.push(end);
   }
 
   // ---- On and off ----
@@ -763,10 +802,26 @@ function initialize() {
     timers = [];
     stops.forEach((end) => end());
     stops = [];
+    void drainRecordings();
+  }
+
+  async function drainRecordings() {
+    const ending = recordingEnds.splice(0);
+    await Promise.allSettled(ending.map((end) => end()));
   }
 
   // A choice made in another tab applies here too
-  addEventListener("storage", (event) => { if (event.key === choiceKey || event.key === skipKey || event.key === okKey) { stop(); if (wanted()) start(); } });
+  addEventListener("storage", (event) => {
+    if (event.key === choiceKey || event.key === skipKey || event.key === okKey) { stop(); if (wanted()) start(); }
+    if (event.key === deviceKey) {
+      stop();
+      write(sessionStorage, sessionKey, null);
+      write(sessionStorage, seqKey, null);
+      write(localStorage, visitorKey, null);
+      write(localStorage, visitedKey, null);
+      if (wanted()) start();
+    }
+  });
 
   async function boot() {
     try {
