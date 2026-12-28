@@ -55,8 +55,8 @@ JS_TYPES = {"", "text/javascript", "application/javascript", "module"}
 REF_ATTRS = {"href", "src", "poster", "data"}
 CSS_URL = re.compile(r"url\(\s*['\"]?(/[^'\")]+)")
 
-# A link written straight against the text before it shows as "free1NEON account"
-GLUED_LINK = re.compile(r"[A-Za-z0-9,.;:!?]<a[\s>]")
+# A link written straight against the text before it shows as "free1NEON account"; an opening quote (&quot;) is fine
+GLUED_LINK = re.compile(r"(?<!&quot)[A-Za-z0-9,.;:!?]<a[\s>]")
 
 
 # ---- The asset graph below the page ----

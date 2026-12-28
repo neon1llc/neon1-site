@@ -386,7 +386,7 @@ let base;
     await api.reply(await api.next(1), { reply: "Synthetic one." });
     await page.waitForTimeout(50);
     await ask(page, "Two");
-    await api.reply(await api.next(2), { error: "busy", code: "busy" }, 503);
+    await api.reply(await api.next(2), { error: "down", code: "unavailable" }, 500);
     await page.waitForTimeout(50);
     await page.fill(sel.input, "Three");
     await page.click(sel.send);
@@ -479,12 +479,12 @@ let base;
       window.tab = window.widget.addTab({ id: "pradeep", label: "neon1", hint: "Replies by email", launcher: { label: "ask Neo", aria: "Ask Neo" }, onselect: (on) => window.heard.push(on) });
       window.tab.el.append(Object.assign(document.createElement("p"), { id: "mine", textContent: "the other conversation" }));
     });
-    assert.deepEqual(await page.$$eval(".n1chat-tab", (b) => b.map((x) => x.firstChild.textContent === "" ? x.textContent : x.textContent)), ["Neo", "neon1"]);
+    assert.deepEqual(await page.$$eval(".n1chat-tab", (b) => b.map((x) => x.querySelector(".n1chat-tab-name").textContent)), ["Neo", "neon1"]);
     assert.equal(await page.$eval(".n1chat-launch .n1chat-label", (n) => n.textContent), "");
     assert.equal(await page.getAttribute(sel.launch, "aria-label"), "Ask Neo");
     await page.evaluate(() => window.tab.badge(3));
     assert.equal(await page.$eval(".n1chat-launch .n1chat-badge", (n) => n.textContent), "3");
-    assert.match(await page.getAttribute(sel.launch, "aria-label"), /message neon1, 3 new/);
+    assert.match(await page.getAttribute(sel.launch, "aria-label"), /Ask Neo, 3 new/);
     await open(page);
     // Neo shows first; then the neon1 tab hides Neo's log, box and notes and shows its own part
     assert.ok(await page.isVisible(sel.log));
@@ -647,11 +647,11 @@ let base;
       assert.deepEqual(m.bad, [], `${view}: a corner of a 44px area is another element: ${m.bad.join('; ')}`);
       assert.deepEqual(m.overlaps, [], `${view}: two 44px areas overlap: ${m.overlaps.join('; ')}`);
     }
-    // Corners: the window is on the page's pane step (--glass-r, 8px on the site), the field, send and tools on the 10px control step, the chips are pills
+    // Corners: the window is on the page's pane step (--glass-r, 8px on the site), the field, send and tools on the 8px control step, the chips are pills
     await page.evaluate(() => window.widget.show("neo"));
     const radii = await page.evaluate(() => Object.fromEntries([".n1chat", ".n1chat-input", ".n1chat-send", ".n1chat-tool", ".n1chat-chip"].map((q) => [q, getComputedStyle(document.querySelector(q)).borderTopLeftRadius])));
     const pane = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--glass-r").trim());
-    assert.deepEqual(radii, { ".n1chat": pane, ".n1chat-input": "10px", ".n1chat-send": "10px", ".n1chat-tool": "10px", ".n1chat-chip": "99px" });
+    assert.deepEqual(radii, { ".n1chat": pane, ".n1chat-input": "8px", ".n1chat-send": "8px", ".n1chat-tool": "8px", ".n1chat-chip": "99px" });
     await ctx.close();
   });
 

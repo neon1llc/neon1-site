@@ -399,6 +399,8 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
 .legal .report-links .report-lead { color: var(--muted); margin-right: .7em; }
 .legal a.report-bug, .legal a.report-bug.ext, .legal a.report-feedback, .legal a.report-feedback.ext { display: inline-flex; align-items: baseline; gap: .18em;
   font: 600 var(--fs-xs) var(--mono); color: var(--glow); text-decoration: none; }
+/* At the desktop scale the two report icons sit a fraction low, so lift them back onto the x-height midline */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { :root .legal a.report-bug svg { --ink-nudge: .025em; } :root .legal a.report-feedback svg { --ink-nudge: -.025em; } }
 .legal :is(a.report-bug, a.report-feedback) svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 @media (min-width: 1200px) { .legal .report-links { right: max(24px, calc((100% - var(--wrap, 1200px)) / 2 + var(--sp-5))); } }
 /* Staying-in-place links stay underlined, dimmed until hover */
