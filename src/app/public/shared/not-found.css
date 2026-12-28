@@ -81,7 +81,7 @@
   box-shadow: 0 0 3px rgba(140, 255, 190, .9), 0 0 11px rgb(var(--neon-rgb) / .85), 0 0 26px rgb(var(--neon-rgb) / .55), inset 0 0 9px rgb(var(--neon-rgb) / .4); }
 :root[data-effects="matrix"] .n1chat-launch:not(.n1chat-light) svg { filter: drop-shadow(0 0 2px #8CFFBE) drop-shadow(0 0 7px rgb(var(--neon-rgb) / .95)) drop-shadow(0 0 14px rgb(var(--neon-rgb) / .6)); }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: calc(72px + env(safe-area-inset-top, 0px)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--chrome-h, 64px) + 8px + env(safe-area-inset-top, 0px)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--void); color: var(--text); font: var(--fs-base)/1.65 var(--sans); }
 body.woke { background-color: var(--page); }
 main, [data-content] { font-size: var(--fs-base); }

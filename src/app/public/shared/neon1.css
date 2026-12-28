@@ -124,10 +124,13 @@
   --ctl-k: calc(var(--view-k) * var(--ctl-user));
   --ctl-h: max(var(--ctl-floor), round(calc(var(--ctl-h-base) * var(--view-k) * var(--ctl-user)), 2px));
   --ctl-h-sm: max(var(--ctl-floor), round(calc(var(--ctl-h-sm-base) * var(--view-k) * var(--ctl-user)), 2px));
-  --chrome-h: round(calc(var(--chrome-h-base) * var(--view-k) * var(--ctl-user)), 2px);
-  --chrome-mark: round(calc(28px * var(--view-k) * var(--ctl-user)), 2px);
   --menu-row: max(var(--ctl-floor), round(calc(40px * var(--view-k) * var(--ctl-user)), 2px));
   --page-max: round(calc(var(--page-max-base) * var(--view-k) * var(--content-user, 1)), 20px); /* the page's width is content: it takes --content-user, never --ctl-user */
+}
+/* The bar is one height whoever asks: the page's own padding and scroll stops read it from inside the content scope, so only the root sets it */
+:root {
+  --chrome-h: round(calc(var(--chrome-h-base) * var(--view-k) * var(--ctl-user)), 2px);
+  --chrome-mark: round(calc(28px * var(--view-k) * var(--ctl-user)), 2px);
 }
 /* Icons and arrows beside text sit on the text's own midline, not the line box's: for lowercase that is the x-height midline (baseline + ½ex),
    for capitals the cap-height midline (baseline + ½cap, .ink-cap). The line box centers on ascender-to-descender, which sits higher than
