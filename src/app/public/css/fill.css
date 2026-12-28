@@ -294,7 +294,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
   cursor: pointer;
   transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
-.kc-tool svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.kc-tool svg { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: hover) { .kc-tool:hover { background: rgb(var(--ink-rgb) / .06); } }
 .kc-tool[aria-pressed="true"] { background: rgb(var(--brand-rgb) / .12); color: var(--brand); }
 .kc-tool:disabled { color: rgb(var(--ink-rgb) / .3); cursor: default; background: transparent; }
@@ -320,7 +320,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 .kc-menu.is-grouped .kc-menu-group { display: grid; grid-template-columns: 1fr 1fr; }
 .kc-menu-title { grid-column: 1 / -1; margin: 0; padding: var(--sp-1) var(--sp-2) 0; font: 600 var(--fs-xs)/1.5 var(--sans); color: var(--muted); }
 .kc-menu-item { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: 36px; padding: 0 var(--sp-2); border: 0; border-radius: var(--r-md); background: transparent; color: var(--ink); font: 500 var(--fs-ui)/1.3 var(--sans); text-align: left; cursor: pointer; transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
-.kc-menu-item svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.kc-menu-item svg { flex: none; width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .kc-menu-item[aria-checked="true"] { background: rgb(var(--brand-rgb) / .12); color: var(--brand); }
 .kc-menu-item:disabled { color: rgb(var(--ink-rgb) / .3); cursor: default; }
 .kc-menu-item:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
@@ -442,12 +442,12 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 .kc-flow .kc-sheet textarea.blank { --reach: 8px; min-width: 6em; max-width: 100%; }
 /* Checklists: the box and its row a fingertip tall */
 .kc-flow .kc-sheet li.task { margin: 0; padding: var(--sp-2) 0 var(--sp-2) var(--sp-6); }
-.kc-flow .kc-sheet li.task::before { top: 11px; width: 18px; height: 18px; }
+.kc-flow .kc-sheet li.task::before { top: 11px; width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); }
 .kc-flow .kc-sheet li.task:has(input[checked])::after, .kc-flow .kc-sheet li.task[data-checked="true"]::after { left: 6px; top: 13px; width: 6px; height: 11px; }
 .kc-flow .kc-sheet .kc-editing li.task > label { left: -11px; top: 0; width: 40px; height: 40px; }
 .kc-flow .kc-sheet p.line, .kc-flow .kc-sheet li.task p.line { min-height: 28px; font-size: 16px; }
 .kc-flow .kc-sheet .check { vertical-align: -4px; }
-.kc-flow .kc-sheet span.check { width: 18px; height: 18px; margin-right: var(--sp-2); }
+.kc-flow .kc-sheet span.check { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); margin-right: var(--sp-2); }
 .kc-flow .kc-sheet .check ~ span.check { margin-left: var(--sp-5); }
 .kc-flow .kc-sheet .check.on::after { width: 6px; height: 11px; }
 .kc-flow .kc-sheet span.check.on::after { left: 5px; top: 1px; }

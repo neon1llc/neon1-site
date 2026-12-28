@@ -4,6 +4,11 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- On a desktop the bar, every page, and the footer keep 1.5 to 2.5 inches clear at each side, at every window width and every size setting.
+- The text between the bar and the footer is a quarter smaller by default on a desktop, and one kind of row has one size in every section.
+- The Controls and Content sliders move text, icons, and spacing together. The footer follows Controls, as the bar does.
+- The bar folds into the menu when larger controls no longer fit beside each other.
+- The Knowledge Center's side list starts under the page's title instead of over it.
 - The dots behind the first screen, and behind every sign-in, answer a click or a click and drag, and no longer a mouse passing over.
 - security.txt names the disclosure policy, and Dependabot watches the Knowledge Center, brand, and three.js build tools.
 - Choices printed inside a sentence, as in the service agreement's section 9, show their boxes on the web page as they do in the PDF.

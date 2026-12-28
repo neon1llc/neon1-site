@@ -4,7 +4,7 @@
 // Pages: landing, Knowledge Center, blog; desktop 1440 (Chromium) and iPhone (WebKit). At each setting:
 //  - no horizontal scroll;  - controls keep a 44px touch hit (phone);  - a heading's helper text is never larger than the heading;
 //  - text contrast stays AA on a solid ground (the landing's rain is skipped);  - nothing is clipped: a control's label fits it;
-//  - each slider owns its parts: controls (buttons, inputs, the bar's switch and menu) follow Controls and not Content; body copy follows Content and not Controls.
+//  - each slider owns its parts: controls (buttons, inputs, the bar's switch and menu) follow Controls, and one on the page grows with larger Content but never past the larger of the two; body copy follows Content and not Controls.
 // Usage: node scripts/settings-check.cjs [--theme-only]  (make settings; needs Playwright)
 const http = require("http"), fs = require("fs"), path = require("path");
 let pw; try { pw = require("playwright"); } catch { console.error("settings: Playwright is not installed"); process.exit(1); }
@@ -41,7 +41,7 @@ const PROBE = () => {
   // what each slider owns, measured: a button's height, a body paragraph's size, the bar's height
   const first = (s) => document.querySelector(s);
   const hOf = (s) => { const e = first(s); return e && vis(e) ? e.getBoundingClientRect().height : null; };
-  out.m = { btn: hOf(".btn, main button, .kc-search input"), bar: hOf(".n1-bar"), p: (() => { const e = first("main p, article p, .kc p"); return e && vis(e) ? parseFloat(getComputedStyle(e).fontSize) : null; })(), sw: hOf(".theme-sw, .menu-btn") };
+  out.m = { btn: hOf("main .btn, main button, .kc-search input"), bar: hOf(".n1-bar"), p: (() => { const e = first("main p, article p, .kc p"); return e && vis(e) ? parseFloat(getComputedStyle(e).fontSize) : null; })(), sw: hOf(".theme-sw, .menu-btn") };
   return out;
 };
 (async () => {
@@ -70,7 +70,8 @@ const PROBE = () => {
       const g = (k, f) => mm[k] && mm[k][f];
       const grew = (lo, hi) => lo != null && hi != null && hi > lo * 1.1, held = (a, b) => a != null && b != null && Math.abs(a - b) <= 0.6;
       if (g("50/100", "btn") != null && !grew(g("50/100", "btn"), g("150/100", "btn"))) add(`${name} ${url}: a button ignores Controls (${g("50/100", "btn")?.toFixed(1)} -> ${g("150/100", "btn")?.toFixed(1)}px)`, "50 vs 150");
-      if (g("100/50", "btn") != null && !held(g("100/50", "btn"), g("100/150", "btn"))) add(`${name} ${url}: a button follows Content (${g("100/50", "btn")?.toFixed(1)} -> ${g("100/150", "btn")?.toFixed(1)}px)`, "50 vs 150");
+      if (g("100/50", "btn") != null && !held(g("100/50", "btn"), g("100/100", "btn"))) add(`${name} ${url}: a button shrinks with Content (${g("100/100", "btn")?.toFixed(1)} -> ${g("100/50", "btn")?.toFixed(1)}px)`, "50 vs 100");
+      if (g("100/150", "btn") != null && g("100/150", "btn") > g("100/100", "btn") * 1.5 + 2) add(`${name} ${url}: a button outgrows both sizes (${g("100/100", "btn")?.toFixed(1)} -> ${g("100/150", "btn")?.toFixed(1)}px)`, "100 vs 150");
       if (g("100/50", "p") != null && !grew(g("100/50", "p"), g("100/150", "p"))) add(`${name} ${url}: body copy ignores Content (${g("100/50", "p")}px -> ${g("100/150", "p")}px)`, "50 vs 150");
       if (g("50/100", "p") != null && !held(g("50/100", "p"), g("150/100", "p"))) add(`${name} ${url}: body copy follows Controls (${g("50/100", "p")}px -> ${g("150/100", "p")}px)`, "50 vs 150");
       if (g("100/50", "bar") != null && !held(g("100/50", "bar"), g("100/150", "bar"))) add(`${name} ${url}: the bar follows Content (${g("100/50", "bar")?.toFixed(1)} -> ${g("100/150", "bar")?.toFixed(1)}px)`, "50 vs 150");

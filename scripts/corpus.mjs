@@ -43,7 +43,7 @@ const forPage = (html) =>
     .replace(/<\/?(thead|tbody)>/g, "")
     .replace(/<(h[1-6]) id="[^"]*">/g, "<$1>"))
 
-const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>'
+const ARROW = '<svg data-content viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>'
 // A case study's four sections, by their keys in the corpus, with the front-matter summary each one shortens to
 // and the word the card's glance shows beside it. old names the field before neon1-corpus renamed it, so a build
 // from an older corpus release still fills the card

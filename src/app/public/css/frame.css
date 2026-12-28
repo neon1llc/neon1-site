@@ -3,17 +3,6 @@
  * Fonts, brand tokens, the bar's position, and the logo come from /shared/neon1.css; each page adds
  * its own layout on top (css/site.css for the home page; tour.html only redirects, so it has none). */
 
-/* ---- Desktop scale: from 1440px wide the root size grows with the window, 16px to 19px at 1920 (20px at most), so every
-   rem token (--fs-*, --sp-*) and the content column grow together; --wrap is that column, 75rem (1200px below 1440px) and 80rem
-   from there (1520px at 1920). Phones, tablets, and laptops keep 16px and 1200px. The 1NEON screens on the home page are
-   sized in px, so they keep their size. Measured against surgehq.ai (20px text, 1680px bar), linear.app and stripe.com
-   (18px, about 1200px), and kevinleary.net (23px) at 1920 on 2026-12-18 ---- */
-:root { --wrap: 75rem; }
-/* desktop-width: 1440px */
-@media (min-width: 1440px) { html { font-size: calc(clamp(100%, calc(.4375rem + .625vw), 125%) * var(--u, 1)); } }
-/* desktop-width: 1600px */
-@media (min-width: 1600px) { :root { --wrap: 80rem; } }
-
 /* ---- Page tokens: the dark layer; .awake below swaps them for the light surface ---- */
 :root {
   --text: #d6f5dc;
@@ -176,7 +165,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .skip:focus { transform: none; }
 
 /* ---- Buttons: one system, 44px tall with small corners (primary, ghost, and the round chip) ---- */
-.btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-5); border: 1px solid var(--glow); border-radius: var(--r-xs);
+.btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: max(var(--ctl-floor, 0px), calc(44px * var(--k, 1))); padding: 0 var(--sp-5); border: 1px solid var(--glow); border-radius: var(--r-xs);
   font: 500 var(--fs-ui) var(--mono); letter-spacing: .02em; text-decoration: none; cursor: pointer; transition: box-shadow .25s, background .25s, color .25s; }
 .btn-primary { background: var(--deep); border-color: var(--deep); color: #00FF41; }
 .btn-primary:hover { box-shadow: 0 0 30px rgb(var(--glow-rgb) / .5); }
@@ -203,11 +192,11 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .links a:not(.btn):hover { color: var(--neon); }
 .links a:not(.btn) { transition: color var(--menu-t-row, .18s) var(--ease); }
 @media (prefers-reduced-motion: reduce) { .links a:not(.btn), .menu a { transition: none; } }
-.links .btn { min-height: 36px; padding: var(--sp-2) var(--sp-4); margin-left: var(--sp-2); font-size: var(--fs-sm); border-radius: var(--r-md); }
+.links .btn { min-height: var(--ctl-h); padding: var(--sp-2) var(--sp-4); margin-left: var(--sp-2); font-size: var(--fs-sm); border-radius: var(--r-md); }
 /* 1NEON: quieter than book a call, with the portal's rings */
 .links .portal { color: var(--neon); border-color: var(--line); background: transparent; }
 .links .portal:hover { border-color: var(--neon); background: rgb(var(--glow-rgb) / .08); }
-.links .portal svg { width: 14px; height: 14px; margin-left: -1px; } /* the rings' side bearing, so both insets match */
+.links .portal svg { width: calc(14px * var(--k, 1)); height: calc(14px * var(--k, 1)); margin-left: -1px; } /* the rings' side bearing, so both insets match */
 /* Over the rain: clear glass, so the rain's lens shows through every item in the bar */
 .n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a { border-radius: var(--r-md); background: transparent; box-shadow: none; }
 .n1-bar:not(.light) .links .portal:hover { background: rgb(var(--glow-rgb) / .08); }
@@ -259,7 +248,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* ---- Phone menu: below the width the links need, they fold into a full-screen menu ---- */
 /* The menu button stands as tall as the mode switch beside it (a phone still gets 44px to hit, below), and as wide as its
    longer word, so nothing in the bar moves when it reads "close" */
-.menu-btn { margin-left: auto; display: none; border-radius: var(--r-pill); box-sizing: border-box; height: var(--sw-h); min-height: 0; padding-block: 0; text-align: center; font-size: round(calc(var(--fs-sm) * var(--ctl-user, 1)), 1px); }
+.menu-btn { margin-left: auto; display: none; border-radius: var(--r-pill); box-sizing: border-box; height: var(--sw-h); min-height: 0; padding-block: 0; text-align: center; font-size: round(var(--fs-sm), 1px); }
 .menu-btn::before { content: "menu\A close"; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
 /* On the light bar the menu button, the theme switch, and 1NEON share one surface and one thin theme-green border */
 .n1-bar.light .menu-btn { color: var(--brand); background: var(--surface); border-color: var(--ctl-line); }
@@ -275,15 +264,11 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .theme-sw:active, .n1-bar.light .menu-btn:active, .n1-bar.light .links .portal:active { background: rgb(var(--brand-rgb) / .1); }
 /* desktop-width: 1180px */
 @media (max-width: 1040px) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } }
-/* Desktop: the switch leaves the bar's row, so the logo, links, contact, and 1NEON sit exactly where they would without
-   it, over the rain and on the light bar alike. It is centered in the empty page margin to the right of 1NEON: the bar
-   is the positioning box (fixed, full width), the row is at most --wrap wide and centered, so that margin is
-   (100% - --wrap) / 2 wide plus the row's 24px inner padding, and its middle is half of that from the right edge. Wide
-   enough for the 52px switch, with room each side, from 1320px; narrower desktop windows keep it in the row, after 1NEON */
-@media (min-width: 1320px) {
-  .theme-sw { position: absolute; margin: 0; top: calc(env(safe-area-inset-top) + var(--chrome-h, 64px) / 2);
-    right: calc((100% - var(--wrap)) / 4 + 12px); transform: translate(50%, -50%); }
-}
+/* A bar whose controls are set larger can run out of room in a window of any width, so it folds by its own size too: em here is the bar's text size */
+.n1-inner { container-type: inline-size; font-size: var(--fs-base); }
+@container (max-width: 44em) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } }
+@container (max-width: 16em) { .menu-btn { margin-left: calc(-1 * var(--sp-1)); } } /* the largest controls on a phone: the gap closes before the button would leave the screen */
+/* Desktop: the switch closes the bar's row, after 1NEON, inside the same side margins as everything else */
 /* The overlay always scrolls below the bar and its close button. The list's auto margins center it when
  * it fits and let it start at the top when it doesn't, so no height breakpoint decides (1024x600, zoom).
  * The top padding is set so the links read centered between the logo row and the screen's bottom edge:
@@ -332,7 +317,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
    follows the theme), a page elsewhere on neon1 the shared right arrow in the text's color, another site the outbound arrow */
 .menu a { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-1); box-sizing: border-box; min-block-size: max(var(--ctl-floor, 0px), round(calc(3.5rem * var(--ctl-user, 1)), 2px)); padding: var(--sp-2) var(--sp-4); border-radius: inherit; text-align: left; overflow-wrap: anywhere; text-wrap: balance; }
 /* Menu rows are controls: type and height follow the controls setting; at large sizes the panel scrolls inside itself (overflow above) and a long label wraps left-aligned and balanced */
-.menu a { font-size: round(calc(var(--fs-lg) * var(--ctl-user, 1)), 1px); }
+.menu a { font-size: round(var(--fs-lg), 1px); }
 .menu .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.4;
   stroke-linecap: round; stroke-linejoin: round; color: var(--mark); opacity: .9; }
 .menu .arr { margin-left: auto; font-size: .74em; --arr-xc: .3692em; }
@@ -378,8 +363,8 @@ html:root:root:root :is(.awake, .case-layer, .pi-rail) { --glow: var(--brand); }
 /* ---- Footer: the mark and slogan, contact, elsewhere, and the legal line ---- */
 footer { position: relative; z-index: 2; border-top: 1px solid var(--line); background: rgb(var(--void-rgb) / .92); }
 .awake footer { background: var(--surface-2); }
-.foot { max-width: var(--wrap); margin: 0 auto; display: grid; gap: var(--sp-5); grid-template-columns: 2fr 1fr 1fr; font-size: var(--fs-ui); color: var(--muted);
-  padding: var(--sp-6) max(24px, env(safe-area-inset-right)) var(--sp-5) max(24px, env(safe-area-inset-left)); }
+.foot { max-width: var(--wrap); margin: 0 auto; display: grid; gap: var(--sp-5); grid-template-columns: 2fr 1fr 1fr; font-size: var(--fs-sm); /* the bar's links' size, under the page's text */ color: var(--muted);
+  padding: var(--sp-6) max(var(--gut), env(safe-area-inset-right)) var(--sp-5) max(var(--gut), env(safe-area-inset-left)); }
 /* Footer headings are h2: the page's own h1 and sections come before, so an h3 here skipped a level (the page-wide h2 rules lose to the extra element in this selector) */
 footer .foot h2 { font: 600 var(--fs-sm) var(--mono); letter-spacing: .01em; color: var(--text); margin: 0 0 var(--sp-2); }
 .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
@@ -450,16 +435,16 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 
 /* The figure (scripts/knowledge-lib.mjs caseFigure): the landing's work cards and the head of a case's Knowledge Center page draw it, so its styles live here. The result, before then after, on tracks that start at one x in every card. An amount is a bar drawn to scale (its width is
    the svg's own attribute); a word is a block. Sizes are the figure's own: the track, the bar, and the block */
-.case-fig { --fig-bar: 10px; --fig-block: 28px; --fig-v: calc(var(--fs-2xl) * 5.2); margin: var(--sp-4) 0 0; }
+.case-fig { container-type: inline-size; font-size: var(--fs-base); /* the container's em, below */ --fig-bar: calc(10px * var(--k, 1)); --fig-block: calc(28px * var(--k, 1)); --fig-v: calc(var(--fs-2xl) * 5.2); margin: var(--sp-4) 0 0; }
 .fig-label { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); }
 .fig-row { display: grid; grid-template-columns: var(--fig-v) minmax(0, 1fr); gap: var(--sp-3); align-items: center; min-height: var(--sp-6); }
 .fig-row + .fig-row { margin-top: var(--sp-1); }
 .fig-v { font-size: var(--fs-ui); line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fig-row.is-after .fig-v { font-size: var(--fs-2xl); font-weight: 600; letter-spacing: -.01em; color: var(--brand); }
 .fig-track { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; min-height: var(--fig-block); }
-/* Three word blocks need about 170px of track and the value beside them 137px more, which a card narrower than about 820px of page cannot give, so the value sits
+/* Three word blocks need about 19em of track and the value beside them 9 more, which a narrow card, or a large text size, cannot give, so the value sits
    over its track there (every track then starts at the card's own edge) */
-@media (max-width: 820px) {
+@container (max-width: 26em) {
   .fig-row { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); min-height: 0; }
   .fig-row + .fig-row { margin-top: var(--sp-2); }
   .fig-track { align-items: flex-start; }

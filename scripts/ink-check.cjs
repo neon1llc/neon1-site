@@ -48,10 +48,13 @@ const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript
     server = http.createServer((q, r) => { let p = path.join(root, decodeURIComponent(q.url.split("?")[0])); if (p.endsWith("/")) p += "index.html"; fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { "content-type": MIME[path.extname(p)] || "application/octet-stream" }); r.end(d); } }); });
     await new Promise((ok) => server.listen(0, "127.0.0.1", ok)); base = "http://127.0.0.1:" + server.address().port + "/";
   }
-  const cases = [["chromium desktop", chromium, { viewport: { width: 1440, height: 900 } }], ["webkit desktop", webkit, { viewport: { width: 1440, height: 900 } }], ["webkit iphone", webkit, devices["iPhone 14"]], ["chromium phone", chromium, { ...devices["Pixel 7"], viewport: { width: 360, height: 740 } }]];
+  const cases = [...[1280, 1440, 1728, 1920].map((width) => [`chromium ${width}`, chromium, { viewport: { width, height: 900 } }]), ["webkit desktop", webkit, { viewport: { width: 1440, height: 900 } }], ["webkit iphone", webkit, devices["iPhone 14"]], ["chromium phone", chromium, { ...devices["Pixel 7"], viewport: { width: 360, height: 740 } }]];
   let bad = 0;
   for (const [name, eng, dev] of cases) {
-    const b = await eng.launch(); const c = await b.newContext({ ...dev, deviceScaleFactor: 4 }); const p = await c.newPage();
+    // Chromium's emulated scale snaps text to whole CSS pixels, a real dense screen to its own, so the desktop case gets a real one
+    const real = eng === chromium && !dev.isMobile, b = await eng.launch(real ? { args: ["--force-device-scale-factor=2"] } : {});
+    const c = await b.newContext(real ? { viewport: null } : { ...dev, deviceScaleFactor: 4 }), p = await c.newPage();
+    if (real) await (await c.newCDPSession(p)).send("Emulation.setDeviceMetricsOverride", { ...dev.viewport, deviceScaleFactor: 0, mobile: false });
     await p.goto(base, { waitUntil: "load" }); await p.waitForTimeout(1500);
     const out = [];
     for (const ic of await p.$$("footer .legal svg")) {

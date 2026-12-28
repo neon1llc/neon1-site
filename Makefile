@@ -55,7 +55,7 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
+.PHONY: scale settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
 
 
 ##@ Checks
@@ -388,6 +388,9 @@ help: ## Show targets
 		/^[a-z-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 # The footer's icons sit on their label's x-height midline, measured on rendered pixels in Chromium and WebKit, desktop and phone (needs Playwright; CI's check job runs it with behavior)
+scale: ## Check side margins, title order, and what each size setting moves, on each kind of page at six desktop widths (SITE_DIR=a build)
+	node scripts/scale-check.mjs $(SITE_DIR)
+
 settings: ## Check every page type under Controls x Content scales and every theme (overflow, 44px hits, contrast, slider ownership)
 	node scripts/settings-check.cjs
 

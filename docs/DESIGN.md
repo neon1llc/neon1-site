@@ -42,7 +42,13 @@ Two rules. Helper, caption, and meta text never exceed 13. A card or section tit
 
 ## Desktop scale and the content column
 
-On the site only (`css/frame.css`), the root size grows with the window from 1440px: 16px there, 19px at 1920, 20px at most. Every step above is rem, so text and spacing grow together and keep their ratios. `--wrap` is the content column every row shares (the bar, sections, footer, legal line): 75rem, then 80rem from 1600px (1520px at 1920). `shared/neon1.css` reads it as `var(--wrap, 1200px)`, so 1NEON keeps 1200px. Sizes in px, such as the landing's 1NEON screens, keep their size. Measured on 2026-12-18 at 1920 against surgehq.ai (20px text), linear.app and stripe.com (18px, about 1200px), and kevinleary.net (23px).
+The rules for size, margins, and text roles are the shared design's: the comments beside the tokens in `shared/neon1.css`, and app-core `docs/DESIGN.md`. What the site adds:
+
+- One root size, set by the build (`scripts/desktop-scale.mjs`): 15px up to a 1440px window, then growing to 18.75px at 2560. Nothing else may grow with the window, because two growths multiply.
+- `--side` is the empty space at the left and right of a desktop window, 1.5 to 2.5 inches. The bar, every section, and the footer share one column inside it (`--wrap`), and no size setting changes it. Only backgrounds, the dots, and what is fixed to a corner (Neo, the section rail) may stand in it.
+- The bar folds into the menu when it no longer fits its column, by its own text size, so larger controls fold it sooner.
+- Rows of the same kind share a role: every card, product, article, and contact row is `--t-item` with `--t-body` or `--t-label` under it, in every section.
+- `make scale` checks all of this on each kind of page at six widths and each extreme of the two sliders, and a title that ends up smaller than its own subtitle fails.
 
 ## Sizes off the scale on purpose
 

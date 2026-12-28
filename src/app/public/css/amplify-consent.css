@@ -28,7 +28,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  padding: var(--sp-2) max(var(--sp-5), env(safe-area-inset-right), calc((100% - var(--wrap, 1200px)) / 2 + var(--sp-5))) calc(var(--sp-2) + env(safe-area-inset-bottom)) max(var(--sp-5), env(safe-area-inset-left), calc((100% - var(--wrap, 1200px)) / 2 + var(--sp-5)));
+  padding: var(--sp-2) max(var(--gut), env(safe-area-inset-right), calc((100% - var(--wrap)) / 2 + var(--gut))) calc(var(--sp-2) + env(safe-area-inset-bottom)) max(var(--gut), env(safe-area-inset-left), calc((100% - var(--wrap)) / 2 + var(--gut)));
   border-width: 1px 0 0;
   border-radius: 0;
 }

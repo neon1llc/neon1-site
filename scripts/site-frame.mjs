@@ -6,7 +6,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { DESKTOP, SCALE, scaleCss } from "./desktop-scale.mjs"
+import { DESKTOP, ROOT_SIZE, SCALE, scaleCss } from "./desktop-scale.mjs"
 import { chromeAndFooter, lean, prune, selectors, usedIn } from "./frame-parts.mjs"
 
 const [mode, root] = process.argv.slice(2)
@@ -37,9 +37,10 @@ const dark = site("css/site.css").match(/\[data-rain-screen\] :is\(\.n1-bar, \.t
 if (!dark) throw new Error("css/site.css no longer holds the rain screen's colors")
 // A product sets its own base text size on html, and rem follows it. So the parts carry the site's as --site-rem, measured from the browser's own
 // text size (font-size: medium), and every rem in them reads that instead: the bar and footer are one size on every product
-const siteRem = `.r { font-size: medium; --u: 1; --site-rem: calc(1em * var(--u)); }\n@media screen and ${DESKTOP} { .r { --u: ${SCALE}; } }`
+const inEm = (size) => size.replace(/([\d.]+)%/g, (all, n) => `${n / 100}em`).replace(/rem\b/g, "em")
+const siteRem = `.r { font-size: medium; --u: 1; --site-rem: calc(1em * var(--u)); }\n@media screen and ${DESKTOP} { .r { --u: ${SCALE}; --site-rem: ${inEm(ROOT_SIZE)}; } }`
 // The site's own steps for its root size, inside whatever width they apply at
-const rootSize = (css) => css.replace(/\.r \{\s*font-size:\s*([^;}]*);?\s*\}/g, (_, size) => `.r { --site-rem: ${size.replace(/([\d.]+)%/g, (all, n) => `${n / 100}em`).replace(/rem\b/g, "em")}; }`)
+const rootSize = (css) => css.replace(/\.r \{\s*font-size:\s*([^;}]*);?\s*\}/g, (_, size) => `.r { --site-rem: ${inEm(size)}; }`)
 const ownRem = (css) => css.replace(/@[^{};]*\{|(-?(?:\d*\.)?\d+)rem\b/g, (all, n) => (n === undefined ? all : `calc(${n} * var(--site-rem))`))
 // The home page's order, at the desktop size its build gives it
 const css = ownRem([

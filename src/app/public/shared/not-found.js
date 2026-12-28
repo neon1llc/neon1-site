@@ -450,12 +450,13 @@ function wireMenu(scope, behind) {
       setMenu(false, !a);
     });
     addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) setMenu(false); });
-    matchMedia("(min-width: 1041px)").addEventListener("change", (e) => {
-      if (!e.matches || menu.hidden) return;
+    const links = header.querySelector(".links");
+    if (links) new ResizeObserver(() => {
+      if (!links.offsetWidth || menu.hidden) return;
       const href = menu.contains(scope.activeElement) && scope.activeElement.getAttribute("href");
       setMenu(false, false);
       const same = href && [...scope.querySelectorAll(".links a")].find((l) => l.getAttribute("href") === href);
       (same || header.querySelector(".n1-logo"))?.focus({ preventScroll: true });
-    });
+    }).observe(links);
   }
 }

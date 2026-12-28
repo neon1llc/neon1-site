@@ -196,7 +196,7 @@ function minify() {
   }
 }
 
-// The desktop interface is 1.25 times the written sizes (scripts/desktop-scale.mjs, a copy of the one in @neon1llc/tokens).
+// The desktop size (scripts/desktop-scale.mjs, a copy of the one in @neon1llc/tokens).
 // A script's matchMedia width moves with the stylesheets', or the two disagree about which layout is showing
 const MEDIA = /matchMedia\((["'])([^"'\n]*(?:min|max)-width:[^"'\n]*)\1\)/g;
 function scaleSheets(dir, top = true) {

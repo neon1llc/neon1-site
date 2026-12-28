@@ -1,18 +1,22 @@
-// desktop-scale.mjs - Makes the desktop interface 1.25 times its written size; phones and print keep the written sizes.
-// Run at build time over a product's CSS. px becomes rem, the root font size grows on a desktop (a wide screen with a mouse),
-// and width queries move by the same factor, so a page reflows as it does under browser zoom. A person's own size
-// settings (--ctl-user, --content-user) multiply on top, so 100% means this size.
+// desktop-scale.mjs - Sets the desktop size of everything a page holds; phones and print keep the written sizes.
+// Run at build time over a product's CSS. px becomes rem, and one root font size, set here and nowhere else, sizes the page on a desktop
+// (a wide screen with a mouse): .94 of the written size to 1440px, growing with the window to 1.17 at 2560. The frame (bars, rails, menus, the footer)
+// is a step larger, by --view-k in neon1.css. Width queries move the other way, up by STEP, because the side margins (--side) take that much
+// of the window from the column. A person's own size settings (--ctl-user, --content-user) multiply on top, so 100% means this size.
 // Prior art: postcss-pxtorem (px to rem), and browser zoom for how breakpoints should follow.
 
-export const SCALE = 1.25;
+export const SCALE = .9375;
+export const STEP = 1.25;
+// The desktop root, from the browser's own text size, which a person may have changed
+export const ROOT_SIZE = "clamp(93.75%, .41rem + .586vw, 117.2%)";
 export const DESKTOP = "(min-width: 1024px) and (hover: hover) and (pointer: fine)";
 // :where() so a product's own root size (times var(--u)) can stand in front of this one
-const ROOT = `\n@media screen and ${DESKTOP} { :where(:root) { --u: ${SCALE}; font-size: ${SCALE * 100}%; } }\n`;
+const ROOT = `\n@media screen and ${DESKTOP} { :where(:root) { --u: ${SCALE}; font-size: ${ROOT_SIZE}; } }\n`;
 
 const num = (n) => +n.toFixed(4);
 // Where a width step falls on a desktop. It follows the size, but never past 1280px for a step written at or below 1280px,
 // so a laptop keeps its columns, rails, and full menu
-const step = (n) => (n > 1280 ? n * SCALE : Math.min(n * SCALE, 1280));
+const step = (n) => (n > 1280 ? n * STEP : Math.min(n * STEP, 1280));
 
 /** A media query list with widths that follow the desktop size. Also for matchMedia in scripts */
 export function scaleQuery(list) {
@@ -36,10 +40,10 @@ export function scaleCss(css, { root = false } = {}) {
   const out = named.replace(TOKEN, (all, keep, query, px, offset) => {
     if (keep) return keep;
     if (query !== undefined) {
-      // the tokens' own wide-screen step (--view-k) is part of today's size, so its widths stay
+      // the side margins (--side) start where the desktop size does, so that width stays
       if (query.includes("/*scaled*/")) return all;
       const body = named.slice(offset + all.length);
-      return /^\s*:root\s*\{\s*--view-k:[^{}]*\}\s*\}/.test(body) ? all : `@media ${scaleQuery(query.trim())} {`;
+      return /^\s*:root\s*\{\s*--side:[^{}]*\}\s*\}/.test(body) ? all : `@media ${scaleQuery(query.trim())} {`;
     }
     return Math.abs(px) < 3 ? all : `${num(px / 16)}rem`;
   });
