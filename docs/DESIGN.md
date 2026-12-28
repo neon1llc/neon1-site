@@ -249,3 +249,12 @@ A sign-in or public page of 1NEON, bright, admin, or the dev gate stands in `<n1
 - What belongs to one product, such as 1NEON's FAQs link, goes in its page, not in the footer.
 - The products need this file, so the site ships first.
 
+### The login box
+
+Every neon1 login is one box, `.n1-login`, styled only by `scripts/site-frame/login.css`. The frame adds that sheet to the page around it, so a product writes the markup and no box styles. The markup to copy is `SAMPLE` in `scripts/login-check.mjs`.
+
+- In order: `h1.n1-logo` (the product's logo, with its own motion), `h2.n1-name` (what it opens: Client portal, Courses and tutoring, Admin login, DEV login, Read-only login), `.n1-lead` (one line on this step), a `role="alert"` if something is wrong, the `form`, and `.n1-more` (other ways in, under a rule).
+- In the form, a `.n1-field` holds a label, its input, and an optional `.n1-aside` (remember me, on the label's line). One filled button, `.n1-go`; a second choice is `.n1-or`; `.n1-hint` explains.
+- A product may differ in its logo, words, extra fields, and links, and in what it puts below the box. It may not differ in order, sizes, spacing, alignment, or color.
+- `make login-check LOGINS="…"` opens real logins and fails on any difference from the sample, in light and Matrix, on a phone and a desktop.
+
