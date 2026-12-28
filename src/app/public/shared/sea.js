@@ -134,7 +134,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   // whether to run, restarting only if that answer changed
   let state = "", later = 0;
   const key = () => [shown(), still()].join();
-  const repaint = () => { if (!raf && cv.width && shown()) draw(still() ? 0 : clock); }; // a frame that stands takes the new colors too
+  const repaint = () => { if (!raf && cv.width && shown() && (seen || still())) draw(still() ? 0 : clock); }; // a frame that stands takes the new colors too; one scrolled past gets them as it comes back
   const changed = () => {
     paint(); clearTimeout(later); later = setTimeout(() => { paint(); repaint(); }, 800);
     const k = key(); if (k !== state) { state = k; run(); } else repaint();
