@@ -15,11 +15,42 @@
   const PAIRS = ["harbor", "ember", "dusk", "ink"];   // the themes whose ground tints the browser bar (Sentinel and Matrix keep their own bar colors)
   const GROUND = { harbor: ["#F4F6F9", "#0E141C"], ember: ["#FAF6F1", "#17110D"], dusk: ["#F7F5FB", "#120F1C"], ink: ["#FFFFFF", "#000000"] };
   const memory = new Map();
+  const parseKeep = (text) => {
+    const m = /^(on|s|p|sp)(?:\.(\d+))?$/.exec(text || "");
+    return m ? { value: m[1], at: m[2] ? Number(m[2]) : null } : null;
+  };
+  const keepState = () => {
+    try {
+      const cookie = /(?:^|;\s*)n1_keep=([^;]*)/.exec(document.cookie || "")?.[1] ?? null;
+      const local = localStorage.getItem("neon1.privacy.keep");
+      const sources = [cookie, local].map(parseKeep).filter(Boolean);
+      if (!sources.length) return { value: "on", at: null };
+      let record;
+      if (sources.length === 1) record = sources[0];
+      else {
+        const [first, second] = sources;
+        if (first.at !== null && second.at !== null && first.at !== second.at) record = first.at > second.at ? first : second;
+        else record = { value: ["s", "p"].filter((code) => first.value.includes(code) || second.value.includes(code)).join("") || "on", at: first.at ?? second.at };
+      }
+      if (cookie !== null || local !== null) {
+        const saved = record.at === null ? record.value : `${record.value}.${record.at}`;
+        const host = location.hostname || "", domain = host === "neon1.tech" || host.endsWith(".neon1.tech") ? "; Domain=neon1.tech; Secure" : "";
+        if (cookie !== saved) document.cookie = `n1_keep=${saved}; Path=/; Max-Age=34560000; SameSite=Lax${domain}`;
+        if (local !== saved) localStorage.setItem("neon1.privacy.keep", saved);
+      }
+      return record;
+    } catch { return { value: "on", at: null }; }
+  };
   // With preferences switched off in the privacy panel, display settings last only as long as the tab (shared/ui/prefs.js)
   const keepsLook = () => {
-    try { const m = /(?:^|;\s*)n1_keep=([a-z]*)/.exec(document.cookie || ""); return !(m ? m[1] : localStorage.getItem("neon1.privacy.keep") || "on").includes("p"); } catch { return true; }
+    return !keepState().value.includes("p");
   };
+  window.neon1Keeps = keepState;
   const store = () => (keepsLook() ? localStorage : sessionStorage);
+  if (!keepsLook()) {
+    const display = /^(neon1\.(prefs(\..+)?|theme(\..+)?|style|mode|rain|fill\.view|pill\.last)$|1neon\.(motion$|projects\.view|homeBoxes\.)|work-layout:|lens:)/;
+    try { for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (display.test(key)) localStorage.removeItem(key); } } catch { /* storage blocked */ }
+  }
   window.neon1Display = store;   // the rain, the pill, and the sheets keep how things look there too
   const read = (key) => { if (memory.has(key)) return memory.get(key); try { return store().getItem(key); } catch { return null; } };
   const write = (key, value) => { try { store().setItem(key, value); memory.delete(key); return true; } catch { memory.set(key, value); return false; } };

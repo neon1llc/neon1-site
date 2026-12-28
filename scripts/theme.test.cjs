@@ -29,7 +29,7 @@ function page(values = {}, options = {}) {
   (bus['n1:theme'] ||= []).push((e) => Object.assign(last, e.detail));
   const attrs = new Map();
   const root = { dataset: { ...options.dataset }, classList: { add() {}, remove() {} }, setAttribute: (k, v) => attrs.set(k, String(v)), removeAttribute: (k) => attrs.delete(k), getAttribute: (k) => attrs.get(k) ?? null, hasAttribute: (k) => attrs.has(k) };
-  const document = { documentElement: root, readyState: 'complete', querySelector: () => null,
+  const document = { cookie: options.cookie || '', documentElement: root, readyState: 'complete', querySelector: () => null,
     querySelectorAll: (s) => s === '.theme-sw' || s.includes(':not') ? [mode] : s === '[data-look]' ? looks : [],
     getElementById: () => null, dispatchEvent(e) { (bus[e.type] || []).forEach((fn) => fn(e)); }, createElement: () => ({}), visibilityState: 'visible',
     addEventListener: (k, fn) => { listeners['doc:' + k] = fn; (bus[k] ||= []).push(fn); },
@@ -39,8 +39,11 @@ function page(values = {}, options = {}) {
   document.referrer = options.referrer || '';
   if (options.transition) document.startViewTransition = (fn) => { pending.push(fn); return { finished: Promise.resolve() }; };
   vm.runInNewContext(source, { document, localStorage: {
+    get length() { return storage.size; },
+    key(i) { return [...storage.keys()][i] ?? null; },
     getItem(k) { if (options.blocked) throw Error('blocked'); return storage.get(k) ?? null; },
     setItem(k, v) { if (options.blocked || options.readOnly) throw Error('blocked'); storage.set(k, v); },
+    removeItem(k) { storage.delete(k); },
   }, matchMedia: (q) => ({ matches: q.includes('reduced') ? !options.transition : !!options.deviceDark }),
     addEventListener: (k, fn) => { listeners[k] = fn; }, window: {}, URL, location: { origin: 'https://neon1.test' },
     CSSStyleSheet: options.adopt ? function () { this.replaceSync = (css) => { this.css = css; }; } : undefined,
@@ -257,4 +260,12 @@ test('printing shows the light side without effects, then the chosen look again'
   p.listeners.afterprint();
   assert.deepEqual(look(), before);
   assert.equal(JSON.stringify([...p.storage]), saved);
+});
+
+test('preferences off removes stale display values on every neon1 host load', () => {
+  const p = page({ 'neon1.prefs': JSON.stringify({ theme: 'ember', mode: 'dark' }), 'work-layout:main': 'wide', '1neon.projects.view': 'cards', 'neon1.visitor': 'kept' }, { fresh: true, cookie: 'n1_keep=p' });
+  assert.equal(p.storage.has('neon1.prefs'), false);
+  assert.equal(p.storage.has('work-layout:main'), false);
+  assert.equal(p.storage.has('1neon.projects.view'), false);
+  assert.equal(p.storage.get('neon1.visitor'), 'kept');
 });

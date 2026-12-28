@@ -4,6 +4,8 @@
 // Typed text is never read: recordings mask every input and stop for the rest of the visit at the first keystroke, since
 // pages show typed words back (a search's "no match" line, its address), and events carry no field values.
 
+import { encodeKeeps, reconcileKeeps } from "/shared/ui/privacy-state.js";
+
 const meta = document.querySelector('meta[name="neon1-amplify"]');
 if (meta?.content === "/amplify/v1") initialize();
 
@@ -41,7 +43,16 @@ function initialize() {
   const skipped = () => new Set((read(localStorage, skipKey) || "").split(",").filter(Boolean));
   // The two essential switches (shared/ui/prefs.js writes them; this file only reads before it has loaded). "s" and "p"
   // are what is switched off
-  const keptOff = () => document.cookie.match(/(?:^|; )n1_keep=([a-z]*)/)?.[1] ?? read(localStorage, "neon1.privacy.keep") ?? "on";
+  const keepCookie = () => document.cookie.match(/(?:^|; )n1_keep=([^;]*)/)?.[1] ?? null;
+  const keptOff = () => {
+    const cookie = keepCookie(), local = read(localStorage, "neon1.privacy.keep");
+    const value = encodeKeeps(reconcileKeeps(cookie, local));
+    if (cookie !== null || local !== null) {
+      if (cookie !== value) document.cookie = `n1_keep=${value}; Path=/; Max-Age=34560000; SameSite=Lax; Domain=neon1.tech; Secure`;
+      if (local !== value) write(localStorage, "neon1.privacy.keep", value);
+    }
+    return reconcileKeeps(cookie, local).value;
+  };
   const keeping = (code) => keptOff() === "on" || !keptOff().includes(code);
   const has = (part) => !skipped().has(part);
 
@@ -89,12 +100,8 @@ function initialize() {
   if (kept.get("k")) write(localStorage, skipKey, [...new Set([...skipped(), ...kept.get("k").split(".")])].join(","));
   if (kept.get("s") && !read(localStorage, seenKey)) write(localStorage, seenKey, kept.get("s"));
   if (kept.get("o") && kept.get("c") !== "off") write(localStorage, okKey, "1");
-  // The sessions and preferences choice as saved: "on" or the letters of what is off, with or without when
-  // ("sp.1700000000000"). The newer of two dated copies counts; otherwise an off from either one does
-  const saved = [/(?:^|;\s*)n1_keep=([^;]*)/.exec(document.cookie || "")?.[1], read(localStorage, "neon1.privacy.keep")] // gitleaks:allow
-    .map((value) => /^(on|s|p|sp)(?:\.(\d+))?$/.exec(value || "")).filter(Boolean);
-  const dated = saved.length === 2 && saved.every((copy) => copy[2]) && saved[0][2] !== saved[1][2];
-  const savedOff = (dated ? [saved.sort((a, b) => b[2] - a[2])[0]] : saved).map((copy) => copy[1]).join("");
+  // The letters of the essential switches that are off, from whichever saved copy counts (shared/ui/privacy-state.js)
+  const savedOff = keptOff() === "on" ? "" : keptOff();
   const returnMigrationKey = "neon1.privacy.return-migrated.v1"; // gitleaks:allow
   let migratedReturns = false;
   if (read(localStorage, returnMigrationKey) !== "1") {
@@ -370,12 +377,21 @@ function initialize() {
   }
   // The server re-sets the choice as its own cookie, which Safari keeps past a week, and with sessions off ends what it
   // keeps about a sign-in. Said again on each later visit while something is off, so a failed call is made up
-  const tellServer = () => void fetch("/1NEON/api/auth/keep", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "x-1neon": "1" } }).catch(() => { /* said again next visit */ });
+  const tellServer = () => {
+    keptOff(); // Persist the effective off choice before the server reads the cookie
+    return void fetch("/1NEON/api/auth/keep", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "x-1neon": "1" } }).catch(() => { /* said again next visit */ });
+  };
   if (keptOff() !== "on") tellServer();
   async function switchKept(box) {
-    const part = box.dataset.keep;
-    const { setKeeps } = await import("/shared/ui/prefs.js");
-    setKeeps(part, box.checked);
+    const part = box.dataset.keep, requested = box.checked;
+    try {
+      const { setKeeps } = await import("/shared/ui/prefs.js");
+      setKeeps(part, requested);
+    } catch {
+      box.checked = !requested;
+      box.removeAttribute("aria-invalid");
+      return;
+    }
     if (part === "sessions" && !box.checked) {
       // Nothing about signing in outlasts the browser now: the address kept to fill in goes, and the server ends the rest with it
       write(localStorage, "1neon.email", null);
