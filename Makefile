@@ -55,7 +55,7 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
+.PHONY: settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
 
 
 ##@ Checks
@@ -233,6 +233,10 @@ size-stress: ## Extreme Controls and Content sizes: no sideways scroll, nothing 
 perf: ## Measure the white rabbit's draw calls, triangles, and resources, and fail past scripts/perf-budget.json
 	@command -v node >/dev/null 2>&1 || { echo "perf: install Node.js"; exit 1; }
 	node scripts/perf.cjs $(SITE_DIR)
+
+idle: ## Count what the moving backgrounds do on an untouched page, and fail when a covered, paused, or hidden one still works
+	@command -v node >/dev/null 2>&1 || { echo "idle: install Node.js"; exit 1; }
+	node scripts/idle.cjs $(SITE_DIR)
 
 secrets: ## Scan the git history for secrets with gitleaks
 	@if command -v gitleaks >/dev/null 2>&1; then \
