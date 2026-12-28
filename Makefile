@@ -55,12 +55,12 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: scale sizes settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
+.PHONY: scale sizes settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check voice check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
 
 
 ##@ Checks
 
-check: html js theme-lint radius sizes links logic frame-check corpus-check knowledge-check blog-check report-bug-check feedback-check static release manifest models budget secrets ## Run every static check
+check: html js theme-lint radius sizes links logic frame-check corpus-check knowledge-check blog-check report-bug-check feedback-check voice static release manifest models budget secrets ## Run every static check
 
 theme-lint: ## Fail when a stylesheet or script names a theme more often than its baseline (a theme is only a palette)
 	@node scripts/theme-lint.mjs check
@@ -95,9 +95,12 @@ logic: ## Check the white rabbit's scene lifetime, and that the links check fail
 	@python3 scripts/test_check_page.py
 	@python3 scripts/test_change_map.py
 	@python3 scripts/test_release_plan.py
-	@node --test scripts/facts.mjs scripts/knowledge.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/prefs.test.mjs scripts/privacy-state.test.mjs scripts/scale.test.cjs scripts/pause-banner.test.mjs scripts/bundle.test.mjs scripts/sent-line.test.mjs scripts/device-privacy.test.mjs
+	@node --test scripts/facts.mjs scripts/knowledge.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/prefs.test.mjs scripts/privacy-state.test.mjs scripts/scale.test.cjs scripts/pause-banner.test.mjs scripts/bundle.test.mjs scripts/sent-line.test.mjs scripts/device-privacy.test.mjs scripts/voice.test.mjs
 
 # The bar and footer markup lives once, in index.html; other pages get copies
+voice: ## Fail when a page outside About names the owner or speaks as "I"
+	@node scripts/voice.mjs $(SITE_DIR)
+
 frame: ## Copy the shared bar and footer blocks from index.html into the other pages
 	@python3 scripts/frame.py sync $(SITE_DIR)
 	@node scripts/not-found.mjs sync $(SITE_DIR)

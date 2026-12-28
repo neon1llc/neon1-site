@@ -133,10 +133,9 @@ ${scripts.map((s) => `  <script type="module" src="${s}"></script>`).join("\n")}
 
 // ---- Structured data every generated page points at ----
 
-// The @id values name the organization, website, and author the home page describes, so every page joins one graph
+// The @id values name the organization and website the home page describes, so every page joins one graph
 export const ORG = { "@id": `${SITE}/#organization` }
 export const WEBSITE = { "@id": `${SITE}/#website` }
-export const AUTHOR = { "@type": "Person", "@id": `${SITE}/#pradeep`, name: "Pradeep Tathineni", url: "https://www.linkedin.com/in/pradeep-tathineni/", worksFor: ORG }
 export const LICENSE = "https://creativecommons.org/licenses/by-nd/4.0/"
 export const OG_IMAGE = `${SITE}/media/og-card-3.jpg`
 // A breadcrumb trail from the home page down; the last step, the page itself, has no link

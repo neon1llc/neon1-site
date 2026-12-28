@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Every page says neon1, with first person only on About. The footer no longer lists LinkedIn, and a check keeps both that way.
 - Icons, switches, bullets, the panels' X, and the phone menu's arrows are centered on the middle of the lowercase letters beside them, by one shared rule.
 - Preferences: "use these preferences only on site" stays in view in a bar that matches the title's, cookies come first, every setting has an (i), and text sizes match across the panel. The privacy panel keeps its policy links in the same bar.
 - The landing's pill: neon1 now crosses between the two looks in a straight line, with its size, letter shapes, color, and glow blended evenly all the way, and nothing under it shrinks or jumps.
@@ -191,7 +192,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## v0.87.1
 
 ### Changed
-- The landing's about says how neon1 began, with free work for people I already knew, and drops the line about who you talk to. The process note says what you do in 1NEON, and the call request in 1NEON is "Ask me to email you". The networks service is Networks, devices, and connected systems, and names IoT, sensors, and hardware. Smaller trims: "weighing" for "with attention to" in two service lines, and the contact line for writing first. The copy guide's voice line matches the corpus.
+- The landing's about says how neon1 began, with free work for people nearby, and drops the line about who you talk to. The process note says what you do in 1NEON, and the call request in 1NEON is "Ask me to email you". The networks service is Networks, devices, and connected systems, and names IoT, sensors, and hardware. Smaller trims: "weighing" for "with attention to" in two service lines, and the contact line for writing first. The copy guide's voice line matches the corpus.
 
 ## v0.87.0
 
@@ -199,7 +200,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - What's new (`/knowledge/company/whats-new/`, linked from the footer's left side): releases and updated documents across neon1 since the relaunch on November 5, 2026, newest day first, each release linked to GitHub. `scripts/whats-new-external.json` lists updates that have no feed, such as profiles elsewhere.
 
 ### Changed
-- Neo's greeting links "automated assistant" to How I work with AI. AI quality and oversight is a Knowledge Center page again. The diagram source dropdown styles are gone, since the diagrams show as images.
+- Neo's greeting links "automated assistant" to How neon1 uses AI. AI quality and oversight is a Knowledge Center page again. The diagram source dropdown styles are gone, since the diagrams show as images.
 - The checks run faster: the browser jobs run in Playwright's image, the history checks split in thirds, and `make bump VERSION=X.Y.Z` writes every version place.
 
 ### Fixed
@@ -209,7 +210,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Changed
 - The landing line reads "I design, build, and modernize software, cloud, AI, and network systems, and the security around them."
-- The four service panels say what I choose, who does what, and what surrounds a review, in place of what I refuse. Their cue reads "details".
+- The four service panels say what neon1 chooses, who does what, and what surrounds a review, in place of what neon1 refuses. Their cue reads "details".
 
 ### Fixed
 - An outbound link keeps the space before its last word on phones.
@@ -230,7 +231,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Added
 - Neo's window takes tabs from the page that mounts it: Neo stays the first, and 1NEON adds a tab named neon1 beside it for a signed-in person (a person icon and "Replies by email", where Neo has its mark and "Instant answers"), with a count on the tab and the launcher, and the launcher reading "ask Neo or neon1".
-- Neo's "Reach a person" line starts with chat, which opens sign-up in 1NEON (a free account can chat with me), before book, email, and call.
+- Neo's "Reach a person" line starts with chat, which opens sign-up in 1NEON (a free account can chat with neon1), before book, email, and call.
 
 ### Removed
 - The "how to read the evidence" fold under client work on the home page.
@@ -249,7 +250,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Changed
 - About no longer ends the work-history paragraph with "My LinkedIn profile lists the roles."; the name already links to LinkedIn.
 - The line under the process steps now reads "Through needs, execution, observation, and next steps, clients directly manage and oversee the process in 1NEON.", with 1NEON linking to the portal home and, while sign-up is open, "signing up for free" as an outbound link to the sign-up page.
-- The About section opens "I'm Pradeep Tathineni — neon1 is my independent consulting practice, formed in July 2025.", with the name linking out and neon1 linking to the About page.
+- The About section opens with who runs neon1 and when it was formed, with the name linking out and neon1 linking to the About page.
 - The link-preview card says "Independent engineering and technology consulting." under the name, the landing's own first line, in place of "cloud · AI · IT · New York". It is drawn by `scripts/og-card.cjs` as `media/og-card-2.png`; the earlier card stays for previews already shared.
 - 63 more color literals in the stylesheets (the neon, void, glow, and ink-shadow colors with an alpha) take channel tokens from shared/neon1.css (`--neon-rgb`, `--void-rgb`, `--glow-rgb`, `--ink-shadow-rgb`), written `rgb(var(--neon-rgb) / .4)`. A gradient shifts by at most one level in a channel.
 - The Knowledge Center's flag, warning, example, and diagram colors are named once as tokens, and the Matrix override block is gone. No visual change.
@@ -351,7 +352,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Changed
 - The free first call is 30 minutes, and the home page says it is about your needs, with options afterward in writing.
-- The About line and the structured data give my role at neon1 as Lead Engineer, and the About line no longer names a city.
+- The About line and the structured data give the role Lead Engineer, and the About line no longer names a city.
 - The Sentinel landing no longer downloads the rain, the white rabbit's entry module, or the Matrix monospace font; they are preloaded only when the Matrix look is chosen. Sentinel's first load is about 58 KB smaller on the wire and its largest contentful paint is faster, and Matrix is unchanged.
 - The Sentinel landing says what neon1 is: independent engineering and technology consulting, who it serves, the four services, selected work, and the next step (Discuss a project, email, or a free 15-minute call (now 30 minutes), with no account needed). The slogan stays. Matrix, when chosen, keeps the wordmark and slogan on the rain and shows none of this; the rain, the white rabbit, the theme switches and their saved choices are unchanged.
 - Services are four equal blocks, each with its buying situations and a fold for deliverables, what else fits better, limits, related work, and a next step: workflow automation, cloud and AI engineering, networks and connected systems, and security readiness. No service is defined by a single small example, and SOC 2 appears as one context within security readiness.
@@ -497,7 +498,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The group headings sit on a panel that reads in light and dark. The title block and the blog's match in spacing.
 - Shelf links in the bar land the shelf title with equal space above and below. The current shelf is highlighted, and each shelf and group shows its article count.
 - "Send me your use case" opens with equal space above and below its label.
-- Client work ends with three next steps: book a call, tell me what's going on, or define your use case in the 1NEON portal.
+- Client work ends with three next steps: book a call, tell neon1 what's going on, or define your use case in the 1NEON portal.
 
 ## v0.75.0
 
@@ -543,7 +544,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## v0.72.1
 
 - Public code shows neon1-corpus v0.44.0, neon1-aws-infrastructure v0.8.1, neon1-chat v0.2.2, deploy-ops v0.14.2, refmark v0.1.4, aws-clip v0.1.3, ready-secure-go v0.1.3, and the five education repos at their newest tags.
-- While 1NEON's sign-up is open, the home page's start line and the contact view invite visitors to start a free 1NEON account, write down what their project needs, and hear back from me. A small script asks 1NEON whether sign-up is open; while it's closed, or without the script, the invitation stays hidden.
+- While 1NEON's sign-up is open, the home page's start line and the contact view invite visitors to start a free 1NEON account, write down what their project needs, and hear back from neon1. A small script asks 1NEON whether sign-up is open; while it's closed, or without the script, the invitation stays hidden.
 
 ## v0.72.0
 
@@ -557,8 +558,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Footer: "state registration" loses its right arrow. Links within neon1 carry no arrow; only links that leave neon1 carry the northeast one.
 - Links follow one rule everywhere: a link within neon1 has no arrow, and a link that leaves neon1 has the northeast arrow that nudges out on hover. The footer's "state registration" loses its right arrow, and "book a call", "linkedin", "github", and "pradeep on linkedin" in the footer, plus "book a call" in the phone menu, gain the outbound arrow while keeping those places' own colors. Links in running text already followed the rule, and a long Sources list keeps its arrows, since each one says where it goes.
 - Knowledge Center: the line under the title no longer states how many documents there are or how many have a PDF.
-- Knowledge Center search: a search made only of common words, like "how" or "what is", now finds documents instead of nothing, with titles that begin with the word first ("How a project runs", "How I price my work"). Common words are still ignored next to other words, so "how backups" searches for backups. Titles already counted for the most; they just never got the chance when every word was dropped.
-- Knowledge Center search ranks with BM25 in place of hand-set points. A word counts for more the rarer it is across the documents, repeats stop adding after a few, a long page no longer beats a short one just by being long, and a word in a title counts as much as twenty in the body. Words are cut back to a root, so "pricing" finds "price" and "How I price my work". Each result shows a match from 0 to 100% beside where it was found. It is the same arithmetic every time, in the browser, with no model and nothing sent anywhere.
+- Knowledge Center search: a search made only of common words, like "how" or "what is", now finds documents instead of nothing, with titles that begin with the word first ("How a project runs", "How neon1 prices its work"). Common words are still ignored next to other words, so "how backups" searches for backups. Titles already counted for the most; they just never got the chance when every word was dropped.
+- Knowledge Center search ranks with BM25 in place of hand-set points. A word counts for more the rarer it is across the documents, repeats stop adding after a few, a long page no longer beats a short one just by being long, and a word in a title counts as much as twenty in the body. Words are cut back to a root, so "pricing" finds "price" and "How neon1 prices its work". Each result shows a match from 0 to 100% beside where it was found. It is the same arithmetic every time, in the browser, with no model and nothing sent anywhere.
 - Knowledge Center search knows more words that mean the same thing, chosen from how the documents are worded: cost, price, and "how much"; proposal, quote, and estimate; backup, restore, and recovery; HIPAA and BAA; consultation and "first call"; privacy, cookies, accessibility, incidents and outages, handover, contracts, networks, cloud, the portal, training, and a few more. A test keeps the list tidy, with each word in one group and written the way the search reads text.
 - Knowledge Center: the shelf bar under the title has a box at each end, as tall as the bar, with the site's own chevron and the same thin line the bar draws between its groups. Shelf buttons passing under a box end at its line. Each box shows only on a side that has more to scroll to, so no one needs to know that Shift and the wheel scroll the bar sideways, or that a label cut off at a phone's edge means there is more. One click or tap moves the bar by nearly a full view and keeps the last two shelf buttons in view so the reader keeps their place. The boxes are a little narrower on a touch screen, where the bar still swipes. Reduced motion jumps instead of gliding. A keyboard uses the shelf links themselves, which scroll into view when focused.
 - Dev: two runs that finish together, like a push to dev and its branch preview, no longer make one fail after uploading. Each retries its one key write against the store's fresh state, and a run that cleans up old releases keeps any folder changed in the last 15 minutes. Dev's fonts and media revalidate every time, as its pages do.
@@ -571,7 +572,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## v0.71.0
 
 - Case study cards and Knowledge Center case pages lead with the kind of work, so one can't be mistaken for another: a neon1 engagement, a partner engagement, founder experience, or an independent demonstration, as in "Partner engagement: As neon1, subcontracted by the partner, 2026" or "neon1 engagement, 2025". A role or year the corpus hasn't confirmed reads "not yet confirmed" instead of disappearing. The Knowledge Center's case studies shelf lists neon1 engagements first, then partner work, founder experience, and the fictional bakery proposal as an independent demonstration, each card labeled.
-- Client work: the line above the cards says each one is labeled as a neon1 or a partner engagement, with who did what and what changed, in place of "what was measured before and after". The rail gains a small business, my first client, from the corpus.
+- Client work: the line above the cards says each one is labeled as a neon1 or a partner engagement, with who did what and what changed, in place of "what was measured before and after". The rail gains a small business, neon1's first client, from the corpus.
 - Public code shows neon1-corpus v0.42.0, neon1-1NEON v0.11.0, and neon1-chat v0.2.1.
 - Services: each line names who it's for ("you run a small business", "you lead a technical team", "your office or home", "your team or group"), opens with the situation that fits, and links where to start: how a workflow project goes, how a cloud project goes, what a first project costs, and how a security session goes.
 
@@ -585,7 +586,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Public code shows the retagged education releases: Ready, Secure, Go v0.1.2, SOC 2 readiness v0.1.3, Incident response for small teams v0.1.1, Compliance basics v0.1.2, Phishing awareness session kit v0.1.3, and Household tech handbook v0.1.3.
 - Process: Build says each change is checked against the agreed measures.
 - "Open source" becomes "Public code and resources" in the section heading and "public code" in the bar and menu. Every row shows its license next to its version (MIT, Apache-2.0, CC BY-SA 4.0 with MIT, or FSL-1.1 with CC BY-ND 4.0), under a line on what each license allows. The behavior check fails if a row names no license or a TBD one.
-- Case study cards and Knowledge Center case pages show my role and the years once the corpus confirms them (`role` and `when`); until then the card shows no line and the build lists the cases still waiting. The card's at-a-glance list reads the corpus's renamed fields, and still reads the old ones from earlier corpus releases.
+- Case study cards and Knowledge Center case pages show neon1's role and the years once the corpus confirms them (`role` and `when`); until then the card shows no line and the build lists the cases still waiting. The card's at-a-glance list reads the corpus's renamed fields, and still reads the old ones from earlier corpus releases.
 - The blog and llms.txt say lessons come from neon1's public repositories, not open ones.
 
 ## v0.69.0
@@ -613,7 +614,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## v0.67.0
 
 ### Changed
-- Pradeep's photo on the home page is half its old size, and the client quote moved off the home page (it stays in the case study).
+- The photo on the home page is half its old size, and the client quote moved off the home page (it stays in the case study).
 - Tighter wording across the home page: services, process, client work, p.r.o.s.e, about, questions, and contact say the same in about a fifth fewer words. The case studies and questions come trimmed from neon1-corpus.
 - The p.r.o.s.e rows show neon1-corpus v0.38.1 (tighter wording, and Ready, Secure, Go, AWS CLIP, and DeployOps at their real versions) and this site at v0.67.0.
 
@@ -631,7 +632,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Added
 - The first screen says what neon1 does in one plain line under the slogan, "Cloud, AI, and IT help for small businesses, offices, and homes," with a button to book the free 15-minute call (now 30 minutes).
-- About shows Pradeep's photo beside the story, and closes with a client's words: Boris M. of Boris M Tax on the knowledge base project, linked to its case study.
+- About shows the owner's photo beside the story, and closes with a client's words: Boris M. of Boris M Tax on the knowledge base project, linked to its case study.
 
 ### Changed
 - The page description, link preview, and structured data call neon1 a technology practice, without "one-person".
@@ -823,7 +824,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## v0.52.0
 
 ### Added
-- Knowledge Center: Where I learn from, the standards bodies and guides behind neon1's practice, and Sources on every standard (neon1-corpus v0.27.0).
+- Knowledge Center: Where neon1 learns from, the standards bodies and guides behind neon1's practice, and Sources on every standard (neon1-corpus v0.27.0).
 - Long documents have an "On this page" index: a column beside the text on wide screens, and a fold under the document's actions on narrower ones.
 
 ### Changed
@@ -849,7 +850,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## v0.50.1
 
 ### Changed
-- The footer's contact LinkedIn link goes to neon1's company page, which anyone can read without signing in. Pradeep's own profile moves to "elsewhere", and About still links it.
+- The footer's contact LinkedIn link goes to neon1's company page, which anyone can read without signing in. The owner's profile moves to "elsewhere", and About still links it.
 
 ## v0.50.0
 
@@ -937,7 +938,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## v0.47.0
 
 ### Changed
-- "tools I'm building" is now "neon1 prose": predictable (or purposeful; I decide), repeatable, open-source engineering. It holds two folds, business (the neon1 repositories) and tools (AWS CLIP, DeployOps, and Ready, Secure, Go). Each row has a short description, whether it's public or private, and its release. Public rows open on GitHub in a new tab.
+- "tools I'm building" is now "neon1 prose": predictable (or purposeful), repeatable, open-source engineering. It holds two folds, business (the neon1 repositories) and tools (AWS CLIP, DeployOps, and Ready, Secure, Go). Each row has a short description, whether it's public or private, and its release. Public rows open on GitHub in a new tab.
 - "send me your use case" has no underline or gray tap flash on phones, and its arrow sits right beside the words.
 - A rule now sits above the contact view's "where" row.
 
@@ -957,13 +958,13 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## v0.45.0
 
 ### Added
-- The first screen says what I do and who it's for, with one button to talk through a project and a note that the first 15 minutes are free.
+- The first screen says what neon1 does and who it's for, with one button to talk through a project and a note that the first 15 minutes are free.
 - Knowledge Center search reads every document, not just card keywords. It understands common variants such as MFA, 2FA, and two-factor, or Wi-Fi and WiFi, shows a snippet, and links to the matching section. Nothing you type leaves your browser.
 - A "Start here" block above the library, with a few documents for each common reason to visit.
 - Square icons for browser tabs, bookmarks, and search results, and a square logo for search engines.
 
 ### Changed
-- The sections are now called client work and tools I'm building. Each tool says whether it's available now or still in development, who it helps, its limits, and what to do next.
+- The sections are now called client work and tools neon1 is building. Each tool says whether it's available now or still in development, who it helps, its limits, and what to do next.
 - AWS CLIP is described by what it actually does: account guards and approval checks around the AWS CLI. Its previews leave out argument values, and AWS output is shown unchanged.
 - The privacy policy, terms, cookie notice, 1NEON help, password manager guide, and several standards are corrected, from neon1-corpus v0.23.0.
 - Templates and forms may now be filled in, adapted, and shared as completed copies.
@@ -996,7 +997,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## v0.43.1
 
 ### Fixed
-- The names page now says who the 1 is: Pradeep, neon1's sole owner. From neon1-corpus v0.22.3.
+- The names page now says what the 1 is. From neon1-corpus v0.22.3.
 
 ## v0.43.0
 
@@ -1034,7 +1035,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 - A calmer knowledge center. The Start here row, which repeated six documents shown again below, is gone. Those documents now lead their own shelves instead.
 - Cards drop the label that repeated their shelf's name and show only whether there's a PDF.
-- The six developer standards (Development, Version control, Versioning, Code style, Testing and review, and Documentation) sit in a For developers fold at the end of How I work. A search still finds them and opens the fold. From neon1-corpus v0.21.0.
+- The six developer standards (Development, Version control, Versioning, Code style, Testing and review, and Documentation) sit in a For developers fold at the end of How neon1 works. A search still finds them and opens the fold. From neon1-corpus v0.21.0.
 
 ## v0.39.1
 
@@ -1049,12 +1050,12 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## v0.38.0
 
-- The How I work shelf now leads with the two main standards, Writing and Development, followed by new standards for version control, versioning and releases, code style, testing and review, and documentation. From neon1-corpus v0.19.0.
+- The How neon1 works shelf now leads with the two main standards, Writing and Development, followed by new standards for version control, versioning and releases, code style, testing and review, and documentation. From neon1-corpus v0.19.0.
 - Each release of the site is now tagged automatically once it's live, so every version in this changelog from here on has a matching tag.
 
 ## v0.37.0
 
-- New policy in the knowledge center: How I use AI. It covers where AI tools help in neon1's own work (research, understanding needs, and reviewing writing and code), what stays my responsibility, and how client information is kept out of them. From neon1-corpus v0.18.0.
+- New policy in the knowledge center: How neon1 uses AI. It covers where AI tools help in neon1's own work (research, understanding needs, and reviewing writing and code), what stays neon1's responsibility, and how client information is kept out of them. From neon1-corpus v0.18.0.
 
 ## v0.36.3
 
@@ -1071,12 +1072,12 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## v0.36.0
 
-- The knowledge center now opens with a Start here row of the most useful documents, then two halves: For you (guides, alternatives, templates, forms, and filled-out examples, useful whether or not you hire neon1) and About neon1 (company, services, how I work, questions, case studies, products, and policies). The shelf bar is grouped the same way, and search hides empty halves.
+- The knowledge center now opens with a Start here row of the most useful documents, then two halves: For you (guides, alternatives, templates, forms, and filled-out examples, useful whether or not you hire neon1) and About neon1 (company, services, how neon1 works, questions, case studies, products, and policies). The shelf bar is grouped the same way, and search hides empty halves.
 - From neon1-corpus v0.14.0.
 
 ## v0.35.0
 
-- The Alternatives shelf adds an open-source shortlist: the projects I'd look at first for automation, business apps, documents, reporting, monitoring, backup, security checks, infrastructure, AI, and planning, with what each is for and what to check first.
+- The Alternatives shelf adds an open-source shortlist: the projects neon1 would look at first for automation, business apps, documents, reporting, monitoring, backup, security checks, infrastructure, AI, and planning, with what each is for and what to check first.
 - Where else to get help now quotes only terms read on each provider's own page. From neon1-corpus v0.13.0.
 
 ## v0.34.2
@@ -1089,13 +1090,13 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## v0.34.0
 
-- The knowledge center grows to 60 documents: five more How I work standards (development, design and accessibility, customers, partners, outreach and selling), an accessibility statement, a security disclosure policy, and a new Guides shelf (getting ready for a first call, a family password manager, backups you can trust, before you buy a new tool, and whether you need a business associate agreement).
+- The knowledge center grows to 60 documents: five more How neon1 works standards (development, design and accessibility, customers, partners, outreach and selling), an accessibility statement, a security disclosure policy, and a new Guides shelf (getting ready for a first call, a family password manager, backups you can trust, before you buy a new tool, and whether you need a business associate agreement).
 - Search also matches each document's section headings, so "restore" or "two-step" finds the right guide.
 - From neon1-corpus v0.12.0.
 
 ## v0.33.0
 
-- New: the knowledge center at [neon1.tech/knowledge](https://neon1.tech/knowledge/). Every public neon1 document in one place, on shelves: the charter, how I work, services, questions, case studies, products, alternatives, templates, forms, filled-out examples, and policies. Search filters them as you type, and `/` jumps to the box.
+- New: the knowledge center at [neon1.tech/knowledge](https://neon1.tech/knowledge/). Every public neon1 document in one place, on shelves: the charter, how neon1 works, services, questions, case studies, products, alternatives, templates, forms, filled-out examples, and policies. Search filters them as you type, and `/` jumps to the box.
 - Each document has its own page with its edition, when it was first written and last updated, and a branded PDF to download. Forms and templates print with lines to write on and boxes to tick.
 - The pages are written from neon1-corpus v0.11.0, the same source Neo and the home page read, and `make check` fails if they drift from it. PDFs are printed in the deploy job, never committed.
 - The bar, the menu, and the footer link to the knowledge center.
@@ -1488,7 +1489,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A credited 2019 coupe (CC BY 4.0) waits outside in pearl black, with black rims, red calipers, and smoked side markers that glow white at ignition.
 - Sound starts once the view leaves the TV: a tube hum, static with the snow, and wind, leaves, birds, and a creek through the glass. There is no toggle.
 - Without motion or WebGL, a silent card opens a window out of the dark as you scroll.
-- The copy no longer says New York outside the footer, and About introduces Pradeep by name.
+- The copy no longer says New York outside the footer, and About gives an introduction.
 
 ## v0.13.6
 

@@ -2,7 +2,7 @@
 
 > Independent engineering and consulting: software, automation, cloud and AI, modernization, networks, security, and tech support. Remote or on site.
 
-neon1 is the independent engineering and technology consulting practice of neon1 LLC, run by Pradeep Tathineni. Work is remote, on site by arrangement, or over a secure temporary connection. Contact: hello@neon1.tech, +1 424-326-3661, or the form at https://neon1.tech/#contact.
+neon1 is the independent engineering and technology consulting practice of neon1 LLC. Work is remote, on site by arrangement, or over a secure temporary connection. Contact: hello@neon1.tech, +1 424-326-3661, or the form at https://neon1.tech/#contact.
 
 - [Home page](https://neon1.tech/): services, client work (craft), products, articles, and contact
 - [About neon1](https://neon1.tech/knowledge/company/about/): who runs neon1, with links to its history, capabilities, and registration
@@ -114,5 +114,5 @@ neon1 is the independent engineering and technology consulting practice of neon1
 ## Blog
 
 - [Turning on multi-factor authentication in a small office](https://neon1.tech/blog/mfa-in-a-small-office/): Which accounts to protect first, and how to roll out MFA without locking anyone out. (2026-12-22)
-- [Why I started neon1](https://neon1.tech/blog/why-neon1/): Where neon1 came from, and what working with me is like. (2026-11-15)
+- [Why neon1 exists](https://neon1.tech/blog/why-neon1/): What neon1 is for, and what working with it is like. (2026-11-15)
 - [Tax preparers are financial institutions to the FTC](https://neon1.tech/blog/tax-preparers-are-financial-institutions/): What the FTC Safeguards Rule asks of a small tax or accounting office, and what to get done before tax season. (2026-11-12)
