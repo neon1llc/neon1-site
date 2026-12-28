@@ -700,8 +700,8 @@ function initialize() {
       if (quiet >= 30 && document.visibilityState === "visible") emit("idle", { seconds: quiet });
     };
     for (const name of ["pointermove", "pointerdown", "keydown", "scroll"]) listen(window, name, moved, { passive: true, capture: true });
-    listen(document, "submit", (event) => emit("submit", { form: short(event.target.getAttribute("name") || event.target.id || event.target.getAttribute("aria-label"), 80) }), true);
-    listen(document, "copy", () => emit("copy", { length: String(getSelection() ?? "").length }));
+    listen(document, "submit", (event) => !unwatched(event.target) && emit("submit", { form: short(event.target.getAttribute("name") || event.target.id || event.target.getAttribute("aria-label"), 80) }), true);
+    listen(document, "copy", (event) => !unwatched(event.target) && emit("copy", { length: String(getSelection() ?? "").length }));
     listen(window, "error", (event) => emit("error", { ...(!hasTyped() && { message: short(event.message, 200) }) }));
     listen(window, "load", performanceEvent, { once: true });
     if (document.readyState === "complete") performanceEvent();
