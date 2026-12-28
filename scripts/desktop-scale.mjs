@@ -11,7 +11,10 @@ export const STEP = 1.25;
 export const ROOT_SIZE = "clamp(93.75%, .41rem + .586vw, 117.2%)";
 export const DESKTOP = "(min-width: 1024px) and (hover: hover) and (pointer: fine)";
 // :where() so a product's own root size (times var(--u)) can stand in front of this one
-const ROOT = `\n@media screen and ${DESKTOP} { :where(:root) { --u: ${SCALE}; font-size: ${ROOT_SIZE}; } }\n`;
+const rootRule = (base) => {
+  const k = base / 16;
+  return `${k === 1 ? "" : `\n:where(:root) { font-size: ${num(k * 100)}%; }`}\n@media screen and ${DESKTOP} { :where(:root) { --u: ${SCALE}; font-size: ${k === 1 ? ROOT_SIZE : `calc(${ROOT_SIZE} * ${k})`}; } }\n`;
+};
 
 const num = (n) => +n.toFixed(4);
 // Where a width step falls on a desktop. It follows the size, but never past 1280px for a step written at or below 1280px,
@@ -32,8 +35,9 @@ export function scaleQuery(list) {
 // comments, strings, url() pass through untouched; an @media prelude is rewritten; every other px length becomes rem
 const TOKEN = /(\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\([^)]*\))|@media\s*([^{;]+)\{|(?<![\w.#-])(-?(?:\d*\.)?\d+)px\b/g;
 
-/** One stylesheet, scaled. Lengths under 3px (hairlines, rounding steps) stay as written */
-export function scaleCss(css, { root = false } = {}) {
+/** One stylesheet, scaled. Lengths under 3px (hairlines, rounding steps) stay as written. `base` is the px one rem stands for: 16, or 18 in a product
+ *  made for reading (bright), whose text is then that much larger on every screen; the product writes no root size of its own */
+export function scaleCss(css, { root = false, base = 16 } = {}) {
   // "/* desktop-width: 1180px */" before a query names its desktop width where the scaled one would be wrong
   const named = css.replace(/\/\*\s*desktop-width:\s*([\d.]+)px\s*\*\/\s*@media\s*\((min|max)-width:\s*([\d.]+)px\)\s*\{/g,
     (_, wide, side, n) => `@media (${side}-width: ${wide}px) and ${DESKTOP}, (${side}-width: ${n}px) and (not (${DESKTOP})) /*scaled*/{`);
@@ -45,21 +49,21 @@ export function scaleCss(css, { root = false } = {}) {
       const body = named.slice(offset + all.length);
       return /^\s*:root\s*\{\s*--side:[^{}]*\}\s*\}/.test(body) ? all : `@media ${scaleQuery(query.trim())} {`;
     }
-    return Math.abs(px) < 3 ? all : `${num(px / 16)}rem`;
+    return Math.abs(px) < 3 ? all : `${num(px / base)}rem`;
   });
   // text sized from the window's width grows too
   const fluid = out.replace(/((?:font(?:-size)?|--fs-[\w-]+)\s*:[^;{}]*clamp\([^;{}]*)/g, (d) => d.includes("var(--u") ? d : d.replace(/(?<![\w.-])((?:\d*\.)?\d+)vw\b/g, "calc($1vw * var(--u, 1))"));
-  return root ? fluid + ROOT : fluid;
+  return root ? fluid + rootRule(base) : fluid;
 }
 
 /** Vite: scales every stylesheet in the build; the root rule joins each once, which repeats harmlessly */
-export function desktopScale() {
+export function desktopScale({ base = 16 } = {}) {
   return {
     name: "neon1-desktop-scale",
     apply: "build",
     enforce: "post",
     generateBundle(_, bundle) {
-      for (const file of Object.values(bundle)) if (file.type === "asset" && file.fileName.endsWith(".css")) file.source = scaleCss(String(file.source), { root: true });
+      for (const file of Object.values(bundle)) if (file.type === "asset" && file.fileName.endsWith(".css")) file.source = scaleCss(String(file.source), { root: true, base });
     },
   };
 }

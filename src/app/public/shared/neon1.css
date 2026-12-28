@@ -92,7 +92,7 @@
   --pad-card: calc(var(--pad-card-0) * var(--content-user, 1));
   --t-group: var(--fs-xl); --t-item: var(--fs-lg); --t-body: var(--fs-md); --t-label: var(--fs-sm);
 }
-:where([data-ctl-scope], .n1-bar, footer, .top, .side, .tabbar, .menu, [role="menu"], [role="menubar"], [role="tablist"], [role="toolbar"], :where(main, [data-content], dialog, [role="dialog"], [popover]) :where(button, input, select, textarea, .btn, .icon-btn, [role="tab"], [role="button"], [role="menuitem"], [data-ctl]):not([data-content])) {
+:where([data-ctl-scope], .n1-bar, footer:not(main *, dialog *), .top, .side, .tabbar, .menu, [role="menu"], [role="menubar"], [role="tablist"], [role="toolbar"], :where(main, [data-content], dialog, [role="dialog"], [popover]) :where(button, input, select, textarea, .btn, .icon-btn, [role="tab"], [role="button"], [role="menuitem"], [data-ctl]):not([data-content])) {
   --k: var(--ctl-k, 1);
   --fs-xs: calc(var(--fs-xs-0) * var(--ctl-k, 1)); --fs-sm: calc(var(--fs-sm-0) * var(--ctl-k, 1)); --fs-ui: calc(var(--fs-ui-0) * var(--ctl-k, 1)); --fs-md: calc(var(--fs-md-0) * var(--ctl-k, 1)); --fs-base: calc(var(--fs-base-0) * var(--ctl-k, 1)); --fs-lg: calc(var(--fs-lg-0) * var(--ctl-k, 1)); --fs-xl: calc(var(--fs-xl-0) * var(--ctl-k, 1)); --fs-2xl: calc(var(--fs-2xl-0) * var(--ctl-k, 1)); --fs-3xl: calc(var(--fs-3xl-0) * var(--ctl-k, 1));
   --sp-0: calc(var(--sp-0-0) * var(--ctl-k, 1)); --sp-1: calc(var(--sp-1-0) * var(--ctl-k, 1)); --sp-2: calc(var(--sp-2-0) * var(--ctl-k, 1)); --sp-3: calc(var(--sp-3-0) * var(--ctl-k, 1)); --sp-4: calc(var(--sp-4-0) * var(--ctl-k, 1)); --sp-5: calc(var(--sp-5-0) * var(--ctl-k, 1)); --sp-6: calc(var(--sp-6-0) * var(--ctl-k, 1)); --sp-7: calc(var(--sp-7-0) * var(--ctl-k, 1));
@@ -115,7 +115,8 @@
 :root { --hit: 44px; --ctl-user: 1;
   --ctl-in: min(var(--ctl-user) * max(1, var(--content-user, 1)), max(var(--ctl-user), var(--content-user, 1), 1)); /* a control on the page: see above */
   --view-k: 1; --ctl-h-base: 36px; --ctl-h-sm-base: 32px; --chrome-h-base: 64px; --page-max-base: 1280px; --ctl-floor: 0px; --side: 1.5rem; --gut: 1.5rem; --dot-gap: 1.5rem;
-  --wrap: min(80rem, 100vw - 2 * var(--side) + 2 * var(--gut)); }
+  --wrap: min(80rem, 100vw - 2 * var(--side) + 2 * var(--gut));
+  --col-in: calc((100vw - var(--wrap)) / 2 + var(--gut)); }
 /* --wrap is the column every row shares (the bar, the page, the footer), its inner --gut at each side included. --gut is the column's own inner padding, the same at every size setting, so a page's left edge stays on the bar's. --side is the empty space kept at the left and right of the window, for the bar, the page, and the footer alike. On a desktop it is a real distance, at least 1.5
    inches, and neither size setting can use it up. The text grows inside the column, never into the margins.
    --dot-gap is the space between two dots of the landing's background: a picture's own measure, so it does not shrink with the text */

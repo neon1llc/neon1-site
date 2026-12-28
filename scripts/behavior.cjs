@@ -104,7 +104,8 @@ check("browser", "the shipped privacy module imports, migrates, and reconciles e
       document.cookie = "n1_keep=on.200; Path=/; SameSite=Lax";
     } });
     try {
-      await legacy.page.waitForTimeout(100);
+      // The module loads after the page does; on a busy machine that is later than any short fixed wait
+      await polled(legacy.page, () => localStorage.getItem("neon1.privacy.return-migrated.v1") === "1").catch(() => {});
       const got = await legacy.page.evaluate(() => ({
         keep: localStorage.getItem("neon1.privacy.keep"),
         migration: localStorage.getItem("neon1.privacy.return-migrated.v1"),
