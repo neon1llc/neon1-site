@@ -4,6 +4,8 @@
 // Typed text is never read: recordings mask every input and stop for the rest of the visit at the first keystroke, since
 // pages show typed words back (a search's "no match" line, its address), and events carry no field values.
 
+import { encodeKeeps, reconcileKeeps } from "/shared/ui/privacy-state.js";
+
 const meta = document.querySelector('meta[name="neon1-amplify"]');
 if (meta?.content === "/amplify/v1") initialize();
 
@@ -41,7 +43,16 @@ function initialize() {
   const skipped = () => new Set((read(localStorage, skipKey) || "").split(",").filter(Boolean));
   // The two essential switches (shared/ui/prefs.js writes them; this file only reads before it has loaded). "s" and "p"
   // are what is switched off
-  const keptOff = () => document.cookie.match(/(?:^|; )n1_keep=([a-z]*)/)?.[1] ?? read(localStorage, "neon1.privacy.keep") ?? "on";
+  const keepCookie = () => document.cookie.match(/(?:^|; )n1_keep=([^;]*)/)?.[1] ?? null;
+  const keptOff = () => {
+    const cookie = keepCookie(), local = read(localStorage, "neon1.privacy.keep");
+    const value = encodeKeeps(reconcileKeeps(cookie, local));
+    if (cookie !== null || local !== null) {
+      if (cookie !== value) document.cookie = `n1_keep=${value}; Path=/; Max-Age=34560000; SameSite=Lax; Domain=neon1.tech; Secure`;
+      if (local !== value) write(localStorage, "neon1.privacy.keep", value);
+    }
+    return reconcileKeeps(cookie, local).value;
+  };
   const keeping = (code) => keptOff() === "on" || !keptOff().includes(code);
   const has = (part) => !skipped().has(part);
 
@@ -334,12 +345,21 @@ function initialize() {
   }
   // The server re-sets the choice as its own cookie, which Safari keeps past a week, and with sessions off ends what it
   // keeps about a sign-in. Said again on each later visit while something is off, so a failed call is made up
-  const tellServer = () => void fetch("/1NEON/api/auth/keep", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "x-1neon": "1" } }).catch(() => { /* said again next visit */ });
+  const tellServer = () => {
+    keptOff(); // Persist the effective off choice before the server reads the cookie
+    return void fetch("/1NEON/api/auth/keep", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "x-1neon": "1" } }).catch(() => { /* said again next visit */ });
+  };
   if (keptOff() !== "on") tellServer();
   async function switchKept(box) {
-    const part = box.dataset.keep;
-    const { setKeeps } = await import("/shared/ui/prefs.js");
-    setKeeps(part, box.checked);
+    const part = box.dataset.keep, requested = box.checked;
+    try {
+      const { setKeeps } = await import("/shared/ui/prefs.js");
+      setKeeps(part, requested);
+    } catch {
+      box.checked = !requested;
+      box.removeAttribute("aria-invalid");
+      return;
+    }
     if (part === "sessions" && !box.checked) {
       // Nothing about signing in outlasts the browser now: the address kept to fill in goes, and the server ends the rest with it
       write(localStorage, "1neon.email", null);

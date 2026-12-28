@@ -37,6 +37,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   ".png": "image/png", ".glb": "model/gltf-binary", ".m4a": "audio/mp4", ".txt": "text/plain", ".xml": "application/xml" };
 const requests = [];       // every URL the server saw, to search for synthetic text
 const overrides = new Map(); // path -> async (body) => body | null (null answers 404), set per test
+let consentEnabled = false;
 
 const server = http.createServer(async (req, res) => {
   requests.push(req.url);
@@ -49,7 +50,7 @@ const server = http.createServer(async (req, res) => {
   if (hook) body = await hook(body);
   if (body === null) { res.statusCode = 404; res.end(); return; }
   // A dev build names the collector, which would put its notice over these checks
-  if (path.extname(file) === ".html") body = String(body).replace('<meta name="neon1-amplify" content="/amplify/v1" />', "");
+  if (path.extname(file) === ".html" && !consentEnabled) body = String(body).replace('<meta name="neon1-amplify" content="/amplify/v1" />', "");
   res.setHeader("Content-Type", TYPES[path.extname(file)] || "application/octet-stream");
   res.setHeader("Content-Security-Policy", CSP);
   res.setHeader("Cache-Control", "no-store");
@@ -88,6 +89,53 @@ async function open(options = {}, url = "/") {
   await page.goto(origin + url, { waitUntil: "domcontentloaded" });
   return { page, context, errors };
 }
+
+check("browser", "the shipped privacy module imports, migrates, and reconciles essential choices", async () => {
+  consentEnabled = true;
+  try {
+    const legacy = await open({ init: () => {
+      localStorage.setItem("neon1.privacy", "off");
+      localStorage.setItem("neon1.privacy.keep", "sp.100");
+      localStorage.setItem("neon1.privacy.skip", "return");
+      localStorage.setItem("neon1.visitor", "legacy-return-id");
+      localStorage.setItem("neon1.visitor.at", String(Date.now()));
+      document.cookie = "n1_keep=on.200; Path=/; SameSite=Lax";
+    } });
+    try {
+      await legacy.page.waitForTimeout(100);
+      const got = await legacy.page.evaluate(() => ({
+        keep: localStorage.getItem("neon1.privacy.keep"),
+        migration: localStorage.getItem("neon1.privacy.return-migrated.v1"),
+        visitor: localStorage.getItem("neon1.visitor"),
+        skip: localStorage.getItem("neon1.privacy.skip"),
+        cookie: document.cookie,
+      }));
+      expect(!legacy.errors.length, "the shipped consent module raised a page error", legacy.errors);
+      expect(got.keep === "on.200", "the newer cross-host essential choice did not win", got);
+      expect(got.migration === "1" && got.visitor === null && got.skip.includes("return"), "the old return choice was not migrated", got);
+      expect(!got.cookie.includes("neon1_privacy_return_migrated"), "the origin-scoped migration marker was written as a cookie", got.cookie);
+    } finally { await legacy.context.close(); }
+
+    const independent = await open({ init: () => {
+      localStorage.setItem("neon1.privacy", "on");
+      localStorage.setItem("neon1.privacy.keep", "sp.300");
+      localStorage.setItem("neon1.privacy.skip", "");
+      localStorage.setItem("neon1.privacy.return-migrated.v1", "1");
+      localStorage.setItem("neon1.visitor", "current-return-id");
+      document.cookie = "n1_keep=sp.300; Path=/; SameSite=Lax";
+    } });
+    try {
+      await independent.page.evaluate(() => document.dispatchEvent(new CustomEvent("n1:settings-cookies")));
+      await independent.page.locator("dialog[open] #ap-return").waitFor();
+      const returns = independent.page.locator("#ap-return");
+      expect(await returns.isEnabled(), "the returns switch was locked by essential choices");
+      await returns.uncheck();
+      const got = await independent.page.evaluate(() => ({ skip: localStorage.getItem("neon1.privacy.skip"), visitor: localStorage.getItem("neon1.visitor") }));
+      expect(got.skip.includes("return") && got.visitor === null, "turning off returns did not save the independent choice", got);
+      expect(!independent.errors.length, "the shipped consent module raised a page error", independent.errors);
+    } finally { await independent.context.close(); }
+  } finally { consentEnabled = false; }
+});
 
 // Rabbit's animation-frame callbacks by name, so a check can see whether the scene loop still runs
 // The white rabbit lives in Matrix, which a visitor picks on purpose (Sentinel is the default and has no rain), so its checks choose it first
