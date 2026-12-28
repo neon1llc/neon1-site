@@ -267,7 +267,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* A bar whose controls are set larger can run out of room in a window of any width, so it folds by its own size too: em here is the bar's text size */
 .n1-inner { container-type: inline-size; font-size: var(--fs-base); }
 @container (max-width: 44em) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } }
-@container (max-width: 16em) { .menu-btn { margin-left: calc(-1 * var(--sp-1)); } } /* the largest controls on a phone: the gap closes before the button would leave the screen */
+@container (max-width: 16em) { .menu-btn { margin-left: calc(-1 * var(--sp-1)); padding-inline: 8px; } } /* the largest controls on a phone: the gap closes before the button would leave the screen */
 /* Desktop: the switch closes the bar's row, after 1NEON, inside the same side margins as everything else */
 /* The overlay always scrolls below the bar and its close button. The list's auto margins center it when
  * it fits and let it start at the top when it doesn't, so no height breakpoint decides (1024x600, zoom).

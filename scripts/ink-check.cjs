@@ -51,10 +51,10 @@ const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript
   const cases = [...[1280, 1440, 1728, 1920].map((width) => [`chromium ${width}`, chromium, { viewport: { width, height: 900 } }]), ["webkit desktop", webkit, { viewport: { width: 1440, height: 900 } }], ["webkit iphone", webkit, devices["iPhone 14"]], ["chromium phone", chromium, { ...devices["Pixel 7"], viewport: { width: 360, height: 740 } }]];
   let bad = 0;
   for (const [name, eng, dev] of cases) {
-    // Chromium's emulated scale snaps text to whole CSS pixels, a real dense screen to its own, so the desktop case gets a real one
-    const real = eng === chromium && !dev.isMobile, b = await eng.launch(real ? { args: ["--force-device-scale-factor=2"] } : {});
+    // Chromium's emulated scale snaps text to whole CSS pixels, a real dense screen to its own, so its cases get a real one
+    const real = eng === chromium, b = await eng.launch(real ? { args: ["--force-device-scale-factor=2"] } : {});
     const c = await b.newContext(real ? { viewport: null } : { ...dev, deviceScaleFactor: 4 }), p = await c.newPage();
-    if (real) await (await c.newCDPSession(p)).send("Emulation.setDeviceMetricsOverride", { ...dev.viewport, deviceScaleFactor: 0, mobile: false });
+    if (real) await (await c.newCDPSession(p)).send("Emulation.setDeviceMetricsOverride", { ...dev.viewport, deviceScaleFactor: 0, mobile: !!dev.isMobile });
     await p.goto(base, { waitUntil: "load" }); await p.waitForTimeout(1500);
     const out = [];
     for (const ic of await p.$$("footer .legal svg")) {
