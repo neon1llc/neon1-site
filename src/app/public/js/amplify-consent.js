@@ -99,12 +99,8 @@ function initialize() {
   if (kept.get("k")) write(localStorage, skipKey, [...new Set([...skipped(), ...kept.get("k").split(".")])].join(","));
   if (kept.get("s") && !read(localStorage, seenKey)) write(localStorage, seenKey, kept.get("s"));
   if (kept.get("o") && kept.get("c") !== "off") write(localStorage, okKey, "1");
-  // The sessions and preferences choice as saved: "on" or the letters of what is off, with or without when
-  // ("sp.1700000000000"). The newer of two dated copies counts; otherwise an off from either one does
-  const saved = [/(?:^|;\s*)n1_keep=([^;]*)/.exec(document.cookie || "")?.[1], read(localStorage, "neon1.privacy.keep")] // gitleaks:allow
-    .map((value) => /^(on|s|p|sp)(?:\.(\d+))?$/.exec(value || "")).filter(Boolean);
-  const dated = saved.length === 2 && saved.every((copy) => copy[2]) && saved[0][2] !== saved[1][2];
-  const savedOff = (dated ? [saved.sort((a, b) => b[2] - a[2])[0]] : saved).map((copy) => copy[1]).join("");
+  // The letters of the essential switches that are off, from whichever saved copy counts (shared/ui/privacy-state.js)
+  const savedOff = keptOff() === "on" ? "" : keptOff();
   const returnMigrationKey = "neon1.privacy.return-migrated.v1"; // gitleaks:allow
   let migratedReturns = false;
   if (read(localStorage, returnMigrationKey) !== "1") {

@@ -42,6 +42,8 @@ let consentEnabled = false;
 const server = http.createServer(async (req, res) => {
   requests.push(req.url);
   const pathname = decodeURIComponent(new URL(req.url, "http://local").pathname);
+  // The privacy panel's switches wait for the policy, here one where nothing is asked first
+  if (consentEnabled && pathname === "/amplify/v1/visit") { res.setHeader("Content-Type", "application/json"); res.end("{}"); return; }
   // A folder URL answers with its index.html, as the CDN does
   const file = path.join(SITE, pathname === "/" ? "index.html" : pathname.endsWith("/") ? pathname + "index.html" : pathname);
   if (!file.startsWith(SITE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; res.end(); return; }
