@@ -146,7 +146,7 @@ const DUST_VERT = /* glsl */`
   attribute vec4 aSeed;
   attribute float aExtra;
   varying vec3 vTint;
-  varying float vA, vShape, vTurn, vSoft;
+  varying float vA, vShape, vTurn, vSoft, vFlip, vFlash;
   void main() {
     vec3 home = position, s = aSeed.xyz;
     // The room's slow eddies, shared by neighbours, and each mote's own wander
@@ -175,21 +175,36 @@ const DUST_VERT = /* glsl */`
     // the extra motes are only ever seen this way. A few throw a little color
     float ahead = pow(max(dot(view, uSunDir), 0.0), 3.0);
     float blaze = uGlare * uBlaze * (0.25 + 0.75 * ahead) * (0.4 + 0.6 * glint + 0.35 * close) * smoothstep(0.12, 0.45, depth);
-    vA = vA * (1.0 - aExtra) + uLevel * blaze * (0.16 + 0.55 * s.z * s.z) * (1.0 - 0.45 * close);
+    vA = vA * (1.0 - min(aExtra, 1.0)) + uLevel * blaze * (0.16 + 0.55 * s.z * s.z) * (1.0 - step(1.5, aExtra));
+    // Depth reads in the light as well as in the size: far motes a touch fainter but still there, near ones clearer
+    float nearness = 1.0 - smoothstep(0.35, 3.2, depth);
+    vA *= mix(0.75, 1.3, nearness);
+    // The few right by the viewer: seen one by one, turning over and catching the light as they do
+    float mine = step(1.5, aExtra);
+    float turn = uTime * (0.7 + 1.8 * s.z) + s.x * 40.0;
+    vFlash = mine * pow(max(0.0, sin(turn * 1.7)), 10.0);
+    vA += mine * uLevel * (0.09 + 0.16 * lit + 0.22 * uGlare * uBlaze) * (0.7 + 1.9 * vFlash) * (0.55 + 0.45 * nearness) * smoothstep(0.18, 0.4, depth);
     vTint = mix(vec3(1.0, 0.86, 0.58), 0.55 + 0.75 * (0.5 + 0.5 * cos(6.2832 * (s.x * 3.0 + vec3(0.0, 0.33, 0.67)))), step(0.82, s.z) * 0.7);
-    vShape = aExtra > 0.5 ? step(0.65, aSeed.w) : floor(aSeed.w * 4.0); vTurn = s.y * 6.28 + uTime * (s.x - 0.5) * 0.6; vSoft = max(close, aExtra * (1.0 - smoothstep(0.5, 1.8, depth)));
-    gl_PointSize = uSize * (0.5 + s.y) * (vShape > 1.5 ? 1.6 : 1.0) * (1.0 + close * 1.5 + aExtra * vSoft) / depth;
-    gl_PointSize = min(gl_PointSize * (1.0 + 0.35 * uGlare * aExtra), uSize * 4.0);
+    vShape = mine > 0.5 ? 4.0 : aExtra > 0.5 ? step(0.65, aSeed.w) : floor(aSeed.w * 4.0); vTurn = s.y * 6.28 + uTime * (s.x - 0.5) * (0.6 + 2.4 * mine);
+    vFlip = 1.0 + 1.6 * abs(cos(turn));
+    vSoft = (1.0 - mine) * max(close, aExtra * (1.0 - smoothstep(0.5, 1.8, depth)));
+    float size = uSize * (0.5 + s.y) * (vShape > 1.5 && vShape < 3.5 ? 1.6 : 1.0) * (1.0 + 1.1 * nearness * nearness + mine * 0.6) / depth;
+    gl_PointSize = min(size * (1.0 + 0.3 * uGlare * min(aExtra, 1.0)), uSize * (3.0 + 2.5 * mine));
     gl_Position = projectionMatrix * mv;
   }`;
 const DUST_FRAG = /* glsl */`
-  varying float vA, vShape, vTurn, vSoft;
+  varying float vA, vShape, vTurn, vSoft, vFlip, vFlash;
   varying vec3 vTint;
   void main() {
     vec2 c = gl_PointCoord - 0.5;
     c = mat2(cos(vTurn), -sin(vTurn), sin(vTurn), cos(vTurn)) * c;
     float a;
-    if (vShape < 0.5) a = exp(-dot(c, c) * 40.0);                                                   // a speck
+    if (vShape > 3.5) {                                        // a near flake, rolling over, with a fine sparkle as it catches
+      float body = 1.0 - smoothstep(0.1, 0.42, length(c * vec2(1.0, vFlip)));
+      float star = exp(-abs(c.x) * 38.0 - abs(c.y) * 7.0) + exp(-abs(c.y) * 38.0 - abs(c.x) * 7.0);
+      a = body * 0.85 + star * vFlash * 0.7 + exp(-dot(c, c) * 14.0) * 0.18;
+    }
+    else if (vShape < 0.5) a = exp(-dot(c, c) * 40.0);                                                   // a speck
     else if (vShape < 1.5) a = (1.0 - smoothstep(0.1, 0.5, length(c * vec2(1.0, 1.3)))) * 0.8;              // a soft flake
     else if (vShape < 2.5) a = (1.0 - smoothstep(0.0, 0.06, abs(c.y))) * (1.0 - smoothstep(0.3, 0.42, abs(c.x)));    // a straight fibre
     else { float bend = c.y - 0.6 * c.x * c.x; a = (1.0 - smoothstep(0.0, 0.05, abs(bend))) * (1.0 - smoothstep(0.28, 0.4, abs(c.x))); } // a bent one
@@ -198,12 +213,18 @@ const DUST_FRAG = /* glsl */`
   }`;
 
 // Motes: half strung along the beams from the window toward the floor, half anywhere in the room
-function dust(win, count, extra) {
+function dust(win, count, extra, mine) {
   const pos = [], seed = [], more = [];
-  for (let i = 0; i < count + extra; i++) {
-    more.push(i < count ? 0 : 1);
+  // The air between where the viewer sits and the window, close by
+  const eye = new T.Vector3(0.92, 0.56, 1.6), toward = new T.Vector3(-3.1, 0.95, -0.95).normalize();
+  for (let i = 0; i < count + extra + mine; i++) {
+    more.push(i < count ? 0 : i < count + extra ? 1 : 2);
     let a;
-    if (i % 2) {
+    if (i >= count + extra) {
+      const d = 0.4 + Math.random() * 1.3;
+      a = eye.clone().addScaledVector(toward, d);
+      a.x += (Math.random() - 0.5) * 0.6 * d; a.y = Math.max(0.08, a.y + (Math.random() - 0.5) * 1.2 * d); a.z += (Math.random() - 0.5) * 1.1 * d;
+    } else if (i % 2) {
       a = onWindow(win, 0.05 + Math.random() * 0.9, 0.05 + Math.random() * 0.9);
       a.addScaledVector(LIGHT, -toFloor(a) * (0.05 + Math.random() * 0.85));
     } else a = new T.Vector3(-1.9 + Math.random() * 3.8, 0.15 + Math.random() * 2.3, -2.3 + Math.random() * 4.6);
@@ -300,7 +321,7 @@ export function createSky({ scene, win, touch }) {
   const ready = Promise.all(loads);
   // Past the layers' edges, at the steepest views up through the glass, the sky stays blue
   scene.background = new T.Color(0.2, 0.36, 0.72);
-  const beam = beams(win), motes = dust(win, touch ? 700 : 1600, touch ? 1800 : 3500);
+  const beam = beams(win), motes = dust(win, touch ? 700 : 1600, touch ? 1800 : 3500, touch ? 70 : 120);
   scene.add(beam, motes);
 
   // How much cloud covers a point on the reference plane, from the cloud layer's alpha as it has drifted
