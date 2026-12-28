@@ -2,4 +2,5 @@
 Contact: mailto:security@neon1.tech
 Expires: 2027-11-07T00:00:00.000Z
 Preferred-Languages: en
+Policy: https://neon1.tech/knowledge/policies/security/
 Canonical: https://neon1.tech/.well-known/security.txt

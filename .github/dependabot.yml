@@ -15,6 +15,18 @@ updates:
       - dependency-name: "*"
         update-types: [version-update:semver-major]
 
+  # The build tools for the Knowledge Center, the brand assets, and the vendored three.js bundle
+  - package-ecosystem: npm
+    directories: ["/knowledge", "/brand", "/scripts/three"]
+    target-branch: dev
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 2
+    groups:
+      minor-and-patch: { patterns: ["*"], update-types: [minor, patch] }
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+
   # Workflow actions stay pinned to commit SHAs; Dependabot moves the SHA and the version comment together
   - package-ecosystem: github-actions
     directory: /

@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- security.txt names the disclosure policy, and Dependabot watches the Knowledge Center, brand, and three.js build tools.
 ## v0.92.1
 
 - Where monitoring is asked first, session recording waits for Allow, even with monitoring allowed under an earlier notice.
