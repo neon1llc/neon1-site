@@ -278,9 +278,10 @@ const GRADE = {
         vec2 a = vec2(uAspect, 1.0), d = (vUv - uFlare.xy) * a;
         float r = length(d), ang = atan(d.y, d.x), k = uFlare.z, pk = uPeak;
         vec3 warm = vec3(1.0, 0.9, 0.72);
-        vec3 f = warm * (exp(-r * mix(30.0, 17.0, pk)) * 2.6 + exp(-r * 7.0) * (0.45 + 0.25 * pk) + exp(-r * 3.0) * (0.09 + 0.03 * pk));
+        vec3 f = warm * (exp(-r * mix(30.0, 19.0, pk)) * 2.1 + exp(-r * 7.0) * (0.45 + 0.25 * pk) + exp(-r * 3.0) * (0.09 + 0.03 * pk));
         float rays = pow(abs(sin(ang * 4.0 + 0.4)), 40.0) * 0.7 + pow(abs(sin(ang * 7.0 + 2.1)), 60.0) * 0.45 + pow(abs(sin(ang * 13.0 + 1.3)), 30.0) * 0.18;
-        f += warm * rays * exp(-r * mix(9.0, 4.5, pk)) * (0.12 + 0.3 * pk);
+        // seen from the side the rays run long; head on they shorten into one soft light over everything
+        f += warm * rays * exp(-r * mix(2.8, 6.0, pk)) * mix(0.3, 0.16, pk);
         // Each circle: a soft disc, a little brighter at its rim, its own color, breathing very slightly
         vec2 axis = (vec2(0.5) - uFlare.xy) + vec2(-0.20, -0.30);
         for (int i = 0; i < 6; i++) {
@@ -295,7 +296,7 @@ const GRADE = {
           c = mix(c, c * (0.6 + 0.8 * tint), disc * 0.34 * k);
         }
         // looking straight in, the eye closes down and the room falls away around the glare
-        c = c * (1.0 - k * (0.12 + 0.4 * pk)) + f * k + warm * k * (0.02 + 0.012 * pk);
+        c = c * (1.0 - k * (0.1 + 0.22 * pk)) + f * k + warm * k * (0.02 + 0.03 * pk);
       }
       gl_FragColor = vec4(mix(c, uPaper, uWhite), t.a);
     }`,
@@ -1000,11 +1001,13 @@ export function createScene({ onLost, onSound = () => {} }) {
     const inView = sp.z < 1 ? 1 - T.MathUtils.smoothstep(Math.max(Math.abs(sp.x), Math.abs(sp.y)), 0.45, 1.1) : 0;
     const clear = inView && (camera.position.x < -1.97 ? 1 : sunThrough(camera.position, open));
     camera.getWorldDirection(D);
-    const facingSun = Math.max(0, D.dot(SUNDIR)) ** 6;
+    const facingSun = Math.max(0, D.dot(SUNDIR)) ** 3;
     const straight = 1 - T.MathUtils.smoothstep(D.angleTo(SUNDIR), 0.03, 0.34);  // radians off the sun
-    const glare = inView * clear * s * facingSun * 0.9 * ramp(p, [[0.5, 0], [0.62, 1]]);
-    flare = still ? glare : flare + (glare - flare) * (1 - Math.exp(-dt / 0.18));
+    // any sliver past a rail or a cloud dazzles nearly as much as the whole disc
+    const glare = inView * (1 - (1 - clear) ** 3) * sky.blaze * facingSun * 0.68 * ramp(p, [[0.5, 0], [0.62, 1]]);
+    flare = still ? glare : flare + (glare - flare) * (1 - Math.exp(-dt / 0.12));
     grade.uniforms.uPeak.value = straight * straight;
+    sky.dazzle = [Math.min(1, flare / 0.6), straight * straight];
     grade.uniforms.uFlare.value.set((sp.x + 1) / 2, (sp.y + 1) / 2, flare);
     grade.uniforms.uAspect.value = aspect;
     composer.render();

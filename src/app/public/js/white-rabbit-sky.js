@@ -22,6 +22,7 @@ import * as T from "/js/vendor/three-0.187.0.rabbit.min.js";
 const VIEW = new T.Vector3(0.2, 1.1, 1.0), REF = -30;
 const SUN = { z: -11.4, y: 12.4, r: 1.3 };
 const FAR = REF;
+const SUNWARD = new T.Vector3(REF - VIEW.x, SUN.y - VIEW.y, SUN.z - VIEW.z).normalize();   // toward the painted sun
 
 // Each layer: its image, rect on the reference plane (z0, z1, y0, y1), and the depth of its plane, far
 // past the lakefront (white-rabbit-world.js), which stands in front of them
@@ -108,9 +109,12 @@ const BEAM_FRAG = /* glsl */`
 // Sheets across the window at a few heights, and up it at a few widths, all in one draw
 function beams(win) {
   const pos = [], uv = [], index = [];
-  // One sheet of light from edge a-b at the window down along the light to the floor
+  // Each point of the window sends its light down a little apart from its neighbours, so the sheets fan out
+  const centre = new T.Vector3(-1.95, win.y, win.z), dir = new T.Vector3();
+  const fall = (p) => { dir.copy(p).sub(centre).multiplyScalar(0.55).add(LIGHT).normalize(); return p.clone().addScaledVector(dir, -p.y / dir.y); };
+  // One sheet of light from edge a-b at the window down to the floor
   const sheet = (a, b, bar = -1) => {
-    const k = pos.length / 3, a2 = a.clone().addScaledVector(LIGHT, -toFloor(a)), b2 = b.clone().addScaledVector(LIGHT, -toFloor(b));
+    const k = pos.length / 3, a2 = fall(a), b2 = fall(b);
     for (const [p, x, y] of [[a, 0, 0], [b, 1, 0], [b2, 1, 1], [a2, 0, 1]]) { pos.push(p.x, Math.max(p.y, 0.005), p.z); uv.push(x, y, bar); }
     index.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
@@ -136,9 +140,12 @@ function beams(win) {
 // window and later and softer across the room. Close ones are bigger, softer, and sparkle more; a share
 // are tiny fibres, straight or bent, that turn as they float
 const DUST_VERT = /* glsl */`
-  uniform float uLevel, uTime, uSize, uGust, uGustLate, uOpen;
+  uniform float uLevel, uTime, uSize, uGust, uGustLate, uOpen, uGlare, uBlaze;
+  uniform vec3 uSunDir;
   uniform vec3 uLight, uStir;
   attribute vec4 aSeed;
+  attribute float aExtra;
+  varying vec3 vTint;
   varying float vA, vShape, vTurn, vSoft;
   void main() {
     vec3 home = position, s = aSeed.xyz;
@@ -164,12 +171,20 @@ const DUST_VERT = /* glsl */`
     float glint = pow(0.5 + 0.5 * sin(uTime * (0.6 + s.z * 2.2) + s.x * 40.0), 8.0);
     float close = (1.0 - smoothstep(0.25, 0.9, depth));
     vA = uLevel * (0.04 + lit * (0.25 + 1.4 * toward)) * (0.35 + 0.65 * glint * (1.0 + 2.0 * close));
-    vShape = floor(aSeed.w * 4.0); vTurn = s.y * 6.28 + uTime * (s.x - 0.5) * 0.6; vSoft = close;
-    gl_PointSize = uSize * (0.5 + s.y) * (vShape > 1.5 ? 1.6 : 1.0) * (1.0 + close * 1.5) / depth;
+    // Looking toward the sun, the whole room's dust lights up, most around the line to it, near motes most of all;
+    // the extra motes are only ever seen this way. A few throw a little color
+    float ahead = pow(max(dot(view, uSunDir), 0.0), 3.0);
+    float blaze = uGlare * uBlaze * (0.25 + 0.75 * ahead) * (0.4 + 0.6 * glint + 0.35 * close) * smoothstep(0.12, 0.45, depth);
+    vA = vA * (1.0 - aExtra) + uLevel * blaze * (0.16 + 0.55 * s.z * s.z) * (1.0 - 0.45 * close);
+    vTint = mix(vec3(1.0, 0.86, 0.58), 0.55 + 0.75 * (0.5 + 0.5 * cos(6.2832 * (s.x * 3.0 + vec3(0.0, 0.33, 0.67)))), step(0.82, s.z) * 0.7);
+    vShape = aExtra > 0.5 ? step(0.65, aSeed.w) : floor(aSeed.w * 4.0); vTurn = s.y * 6.28 + uTime * (s.x - 0.5) * 0.6; vSoft = max(close, aExtra * (1.0 - smoothstep(0.5, 1.8, depth)));
+    gl_PointSize = uSize * (0.5 + s.y) * (vShape > 1.5 ? 1.6 : 1.0) * (1.0 + close * 1.5 + aExtra * vSoft) / depth;
+    gl_PointSize = min(gl_PointSize * (1.0 + 0.35 * uGlare * aExtra), uSize * 4.0);
     gl_Position = projectionMatrix * mv;
   }`;
 const DUST_FRAG = /* glsl */`
   varying float vA, vShape, vTurn, vSoft;
+  varying vec3 vTint;
   void main() {
     vec2 c = gl_PointCoord - 0.5;
     c = mat2(cos(vTurn), -sin(vTurn), sin(vTurn), cos(vTurn)) * c;
@@ -179,13 +194,14 @@ const DUST_FRAG = /* glsl */`
     else if (vShape < 2.5) a = (1.0 - smoothstep(0.0, 0.06, abs(c.y))) * (1.0 - smoothstep(0.3, 0.42, abs(c.x)));    // a straight fibre
     else { float bend = c.y - 0.6 * c.x * c.x; a = (1.0 - smoothstep(0.0, 0.05, abs(bend))) * (1.0 - smoothstep(0.28, 0.4, abs(c.x))); } // a bent one
     a = mix(a, (1.0 - smoothstep(0.0, 0.5, length(c))) * 0.5, vSoft * 0.6);                                 // close ones blur
-    gl_FragColor = vec4(vec3(1.0, 0.93, 0.78) * a * vA * 2.0, 1.0);
+    gl_FragColor = vec4(vTint * a * vA * 2.0, 1.0);
   }`;
 
 // Motes: half strung along the beams from the window toward the floor, half anywhere in the room
-function dust(win, count) {
-  const pos = [], seed = [];
-  for (let i = 0; i < count; i++) {
+function dust(win, count, extra) {
+  const pos = [], seed = [], more = [];
+  for (let i = 0; i < count + extra; i++) {
+    more.push(i < count ? 0 : 1);
     let a;
     if (i % 2) {
       a = onWindow(win, 0.05 + Math.random() * 0.9, 0.05 + Math.random() * 0.9);
@@ -196,8 +212,9 @@ function dust(win, count) {
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
   geo.setAttribute("aSeed", new T.Float32BufferAttribute(seed, 4));
+  geo.setAttribute("aExtra", new T.Float32BufferAttribute(more, 1));
   const mat = new T.ShaderMaterial({
-    uniforms: { uLevel: { value: 0 }, uTime: { value: 0 }, uSize: { value: 4 }, uLight: { value: LIGHT }, uGust: { value: 0 }, uGustLate: { value: 0 }, uOpen: { value: 0 }, uStir: { value: new T.Vector3() } },
+    uniforms: { uLevel: { value: 0 }, uTime: { value: 0 }, uSize: { value: 4 }, uLight: { value: LIGHT }, uGust: { value: 0 }, uGustLate: { value: 0 }, uOpen: { value: 0 }, uGlare: { value: 0 }, uBlaze: { value: 1 }, uSunDir: { value: SUNWARD }, uStir: { value: new T.Vector3() } },
     vertexShader: DUST_VERT, fragmentShader: DUST_FRAG, transparent: true, blending: T.AdditiveBlending, depthWrite: false,
   });
   const points = new T.Points(geo, mat);
@@ -249,6 +266,7 @@ export function createShafts({ touch }) {
 export function createSky({ scene, win, touch }) {
   const loader = new T.TextureLoader(), textures = [], uniforms = {};
   let cover = null; // the cloud layer's alpha, small, for measuring the sun
+  let headOn = 0; // how squarely the eye is on the sun
   let gone = false; // set by dispose; an image that lands later is freed, not kept
 
   // One plane per layer, sized to its rect carried out to its depth; drawn back to front
@@ -282,7 +300,7 @@ export function createSky({ scene, win, touch }) {
   const ready = Promise.all(loads);
   // Past the layers' edges, at the steepest views up through the glass, the sky stays blue
   scene.background = new T.Color(0.2, 0.36, 0.72);
-  const beam = beams(win), motes = dust(win, touch ? 700 : 1600);
+  const beam = beams(win), motes = dust(win, touch ? 700 : 1600, touch ? 1800 : 3500);
   scene.add(beam, motes);
 
   // How much cloud covers a point on the reference plane, from the cloud layer's alpha as it has drifted
@@ -308,7 +326,7 @@ export function createSky({ scene, win, touch }) {
 
   // Drifts the clouds and sways the leaves on their own clock, measures the sun through the clouds,
   // and lights the floor to match
-  let time = 0, sun = 1;
+  let time = 0, sun = 1, blaze = 1;
   function update(dt, level = 0, ratio = 1) {
     const step = Math.min(dt, 0.1);
     time += step;
@@ -318,10 +336,18 @@ export function createSky({ scene, win, touch }) {
     let seen = 0;
     for (const [oz, oy] of [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) seen += 1 - 0.9 * cloudAt(SUN.z + oz * SUN.r, SUN.y + oy * SUN.r);
     sun = seen / 5;
-    beam.material.uniforms.uLevel.value = level * sun * 0.09;
+    // What the eye gets: the disc is far brighter than the cloud in front of it, so any sliver that shows, even
+    // through thin cloud, already dazzles. 1 centre point and two rings out to the disc's edge
+    let bare = 1 - T.MathUtils.smoothstep(cloudAt(SUN.z, SUN.y), 0.75, 0.97);
+    for (let i = 0; i < 16; i++) {
+      const a = (i % 8) * Math.PI / 4, r = SUN.r * (i < 8 ? 0.5 : 0.95);
+      bare += 1 - T.MathUtils.smoothstep(cloudAt(SUN.z + Math.cos(a) * r, SUN.y + Math.sin(a) * r), 0.75, 0.97);
+    }
+    blaze = 1 - Math.exp(-9 * bare / 17);
+    beam.material.uniforms.uLevel.value = level * sun * 0.09 * (1 - 0.75 * headOn);   // head on, rays melt into soft light
     beam.material.uniforms.uTime.value = time;
     const m = motes.material.uniforms;
-    m.uLevel.value = level * sun; m.uTime.value = time; m.uSize.value = 7 * ratio;
+    m.uLevel.value = level * sun; m.uBlaze.value = blaze; m.uTime.value = time; m.uSize.value = 7 * ratio;
     // The gust as it reaches the far side of the room, about a second and a half late
     late.push([time, wind]); while (late.length > 2 && late[1][0] < time - 1.5) late.shift();
     m.uGust.value = wind; m.uGustLate.value = late[0][1] * 0.7; m.uOpen.value = open;
@@ -345,5 +371,5 @@ export function createSky({ scene, win, touch }) {
   // Frees the layers' images; the meshes go with the scene
   function dispose() { gone = true; textures.forEach((t) => t.dispose()); }
 
-  return { update, aim, block, dispose, ready, get sun() { return sun; }, get wind() { return wind; }, get phase() { return phase; }, set open(v) { open = v; }, set stir(v) { motes.material.uniforms.uStir.value.lerp(v, 0.2); } };
+  return { update, aim, block, dispose, ready, get sun() { return sun; }, get blaze() { return blaze; }, set dazzle([glare, on]) { headOn = on; motes.material.uniforms.uGlare.value = glare; }, get wind() { return wind; }, get phase() { return phase; }, set open(v) { open = v; }, set stir(v) { motes.material.uniforms.uStir.value.lerp(v, 0.2); } };
 }
