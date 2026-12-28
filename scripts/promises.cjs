@@ -400,6 +400,25 @@ const checks = {
     expect(!requests.some((at) => /\/amplify\/v1\/(events|consent)$/.test(at)), "Neo reported an action");
     await context.close();
   },
+  "copying-or-sending-in-neo-is-left-out": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
+    const count = () => sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events).filter((e) => e.type === "copy" || e.type === "submit").length;
+    const act = (inside) => page.evaluate((inside) => {
+      const box = document.createElement("div");
+      if (inside) box.className = "n1chat";
+      box.innerHTML = "<form name='probe'><p>words</p></form>";
+      document.body.append(box);
+      box.querySelector("p").dispatchEvent(new ClipboardEvent("copy", { bubbles: true }));
+      box.querySelector("form").dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
+      box.remove();
+    }, inside);
+    await act(true);
+    await flush(page);
+    expect(count() === 0, "copying or sending in Neo's panel was recorded");
+    await act(false);
+    await flush(page);
+    expect(count() === 2, `the same elsewhere counted ${count()} of 2`);
+  },
   "opt-in-places-send-nothing": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: true, askRecord: false });
     await page.mouse.wheel(0, 600);
