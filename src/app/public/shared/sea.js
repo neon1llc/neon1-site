@@ -146,62 +146,83 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
 }
 
 // Draws a frame of dots on a canvas, for anything that draws them: sea() above, and bright's backdrop. Give it colors([[red, green, blue, strength], ...]) once, then for each frame start() with the
-// size and how many dots, dot(x, y, radius, color) for each, and end(). The graphics chip draws them all in one call. As circles on a plain canvas the same frame held an Intel MacBook Pro to
+// size and how many dots, dot(x, y, radius, color) for each, and end(). mask(canvas) rubs them out under what is on it. The graphics chip draws them all in one call. As circles on a plain canvas the same frame held an Intel MacBook Pro to
 // 8 frames a second, since the browser cuts every circle into triangles first; that is still how they are drawn where there is no WebGL, or only a slow software one
 export function dots(cv) {
-  const gl = cv.getContext("webgl", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
-  return gl ? onChip(cv, gl) : onCanvas(cv);
+  // A dot is a square point a pixel wider than itself; its edge fades over that pixel
+  const page = chip(cv, `attribute vec3 dot; attribute vec4 ink; uniform vec2 size; uniform float dpr; varying vec4 color; varying float rad;
+    void main() { rad = dot.z * dpr; color = vec4(ink.rgb * ink.a, ink.a); gl_Position = vec4(dot.xy / size * vec2(2., -2.) + vec2(-1., 1.), 0., 1.); gl_PointSize = 2. * rad + 2.; }`,
+  `varying vec4 color; varying float rad;
+    void main() { gl_FragColor = color * clamp(rad + .5 - length(gl_PointCoord - .5) * (2. * rad + 2.), 0., 1.) * clear(); }`, ["dot", "ink"]);
+  return page ? onChip(page) : onCanvas(cv);
 }
 
-function onChip(cv, gl) {
-  // A dot is a square point a pixel wider than itself; its edge fades over that pixel
-  const VERT = `precision highp float; attribute vec3 dot; attribute vec4 ink; uniform vec2 size; uniform float dpr; varying vec4 color; varying float rad;
-    void main() { rad = dot.z * dpr; color = vec4(ink.rgb * ink.a, ink.a); gl_Position = vec4(dot.xy / size * vec2(2., -2.) + vec2(-1., 1.), 0., 1.); gl_PointSize = 2. * rad + 2.; }`;
-  const FRAG = `precision highp float; varying vec4 color; varying float rad;
-    void main() { gl_FragColor = color * clamp(rad + .5 - length(gl_PointCoord - .5) * (2. * rad + 2.), 0., 1.); }`;
-  const BYTES = 16; // three numbers for the place and radius, and four bytes for the color
-  let size = null, scale = null, room = 0, n = 0, at = new Float32Array(0), ink = new Uint32Array(0), palette = new Uint32Array(0), w = 1, h = 1, d = 1;
+// The graphics chip, ready to draw one kind of thing on a canvas: dots() above, and bright's contours. Null where there is no WebGL, or only a slow software one. draw(put) clears the canvas and
+// calls put(gl, uniform) to draw on it; after the browser takes a drawing back and returns it, the last one is drawn again. mask(canvas) rubs the drawing out under whatever is on that canvas,
+// stretched to fit (bright's words): a fragment shader multiplies by clear()
+export function chip(cv, vert, frag, attributes = []) {
+  const gl = cv.getContext("webgl", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
+  if (!gl) return null;
+  const HEAD = "precision highp float; uniform sampler2D words; uniform vec2 screen; float clear() { return 1. - texture2D(words, gl_FragCoord.xy / screen).a; }";
+  let places = {}, last = null, words = null, fresh = true;
+  const uniform = (name) => (places[name] ??= gl.getUniformLocation(gl.getParameter(gl.CURRENT_PROGRAM), name));
   const build = () => {
     const prog = gl.createProgram();
-    for (const [type, text] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(prog, s); }
-    gl.bindAttribLocation(prog, 0, "dot"); gl.bindAttribLocation(prog, 1, "ink");
-    gl.linkProgram(prog); gl.useProgram(prog);
-    size = gl.getUniformLocation(prog, "size"); scale = gl.getUniformLocation(prog, "dpr");
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); room = 0;
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, BYTES, 0);
-    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, BYTES, 12);
+    for (const [type, text] of [[gl.VERTEX_SHADER, "precision highp float; " + vert], [gl.FRAGMENT_SHADER, HEAD + frag]]) { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(prog, s); }
+    attributes.forEach((name, i) => gl.bindAttribLocation(prog, i, name));
+    gl.linkProgram(prog); gl.useProgram(prog); places = {}; fresh = true;
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    for (const [key, value] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, key, value);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   };
   build();
-  const end = () => {
+  const draw = (put) => {
+    last = put;
     if (gl.isContextLost()) return;
-    if (room !== at.byteLength) { room = at.byteLength; gl.bufferData(gl.ARRAY_BUFFER, room, gl.DYNAMIC_DRAW); }
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, at);
-    gl.viewport(0, 0, cv.width, cv.height);
-    gl.uniform2f(size, w, h); gl.uniform1f(scale, d);
+    if (fresh) { fresh = false; if (words) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, words); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
+    gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(uniform("screen"), cv.width, cv.height);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.POINTS, 0, n);
+    put(gl, uniform);
   };
   // The browser takes the oldest drawings back when a person has many open; one that is seen again is made again
   cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
-  cv.addEventListener("webglcontextrestored", () => { build(); end(); });
+  cv.addEventListener("webglcontextrestored", () => { build(); if (last) draw(last); });
+  return { draw, mask(canvas) { words = canvas; fresh = true; } };
+}
+
+function onChip(page) {
+  const BYTES = 16; // three numbers for the place and radius, and four bytes for the color
+  let n = 0, at = new Float32Array(0), ink = new Uint32Array(0), palette = new Uint32Array(0), w = 1, h = 1, d = 1;
+  const put = (gl, uniform) => {
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, BYTES, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, BYTES, 12);
+    gl.bufferData(gl.ARRAY_BUFFER, at, gl.DYNAMIC_DRAW);
+    gl.uniform2f(uniform("size"), w, h); gl.uniform1f(uniform("dpr"), d);
+    gl.drawArrays(gl.POINTS, 0, n);
+  };
   return {
     colors(list) { palette = new Uint32Array(Uint8Array.from(list.flatMap(([r, g, b, a]) => [r, g, b, a * 255])).buffer); },
     start(...to) { let most; [w, h, d, most] = to; n = 0; if (at.length !== most * 4) { at = new Float32Array(most * 4); ink = new Uint32Array(at.buffer); } },
     dot(x, y, r, color) { const k = 4 * n++; at[k] = x; at[k + 1] = y; at[k + 2] = r; ink[k + 3] = palette[color]; },
-    end,
+    end() { page.draw(put); },
+    mask: page.mask,
   };
 }
 
 function onCanvas(cv) {
   const g = cv.getContext("2d", { alpha: true });
-  let styles = [], paths = [];
+  let styles = [], paths = [], words = null;
   return {
+    mask(canvas) { words = canvas; },
     colors(list) { styles = list.map(([r, g, b, a]) => `rgba(${r},${g},${b},${a.toFixed(3)})`); },
     start(w, h, d) { g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); paths = []; },
     dot(x, y, r, color) { const path = paths[color] ||= new Path2D(); path.moveTo(x + r, y); path.arc(x, y, r, 0, 6.2832); },
     // Dots of one color go down in one fill, a few dozen a frame in place of one for each dot
-    end() { paths.forEach((path, color) => { g.fillStyle = styles[color]; g.fill(path); }); },
+    end() { paths.forEach((path, color) => { g.fillStyle = styles[color]; g.fill(path); });
+      if (words) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "destination-out"; g.drawImage(words, 0, 0, cv.width, cv.height); g.globalCompositeOperation = "source-over"; }
+    },
   };
 }
 
