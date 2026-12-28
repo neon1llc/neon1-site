@@ -116,6 +116,21 @@ Bright's logo is Echo: "bright" drawn as three nested tracks per letter with a s
 
 The name is lowercase "bright" wherever it brands or labels: the logo, tab titles (`<title>bright</title>`, `Lesson · bright`), the app bar, menus, nav items, and short labels. It is "Bright" only in formal running text: sentences in legal terms, the Knowledge Center, emails, and help prose ("Bright keeps your work private."). Never "BRIGHT", and never "Bright Learning" as a name.
 
+## The cut line
+
+Take the lowercase letters with no neck (b, d, f, h, i, k, l, and t have one) and no tail (g, j, p, q, and y have one). That leaves a, c, e, m, n, o, r, s, u, v, w, x, and z. Cut them directly in half. That horizontal cut is the line vertical centering happens on, for the text, its icons, and anything else beside it, for every fully lowercase word.
+
+It is written once, in `@neon1llc/tokens` (`neon1.css`, "The cut line"):
+
+- `.ink-row` holds the words and what stands beside them, on one baseline.
+- `.ink-x` is the drawn thing (an icon, a switch, an X, an arrow), `--ink-h` tall. `.ink-before` draws it as the row's `::before`, as a bullet.
+- `.ink-tap` is the 44px target around a drawn thing in that row.
+- `--ink-arrow-lift` is the same line for the small arrow that runs inside a sentence.
+
+A drawing's ink sits in the middle of its own box; one that doesn't is fixed in the drawing. No page, panel, or product writes an offset of its own (`top`, `margin-top`, `vertical-align`, `translate`) to line something up with words. Words with a capital are centered on the capitals instead (`.ink-cap`, `--ink-arrow-lift-cap`).
+
+`make ink` runs before every deploy, in Chrome's and Safari's engines: it finds those letters in the real words, draws the line from their painted pixels, and fails when anything beside them is centered more than 0.25px off it.
+
 ## Links
 
 A link that stays in the product is underlined thinly at 55% of its color and takes the full color on hover and focus. A link that leaves (`a.ext`, `a.out`) is bold, never underlined, and ends in the northeast arrow. Same in every look and mode.

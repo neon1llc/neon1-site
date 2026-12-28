@@ -425,5 +425,5 @@ radius: ## Check every corner radius is drawn from the shared scale (--r-xs, --r
 print: ## Print one page of each kind from six looks: white paper, readable text, no bar or footer, and the screen's look back after
 	node scripts/print-check.cjs $(SITE_DIR)
 
-ink: ## Check the footer icons are within 0.5px of the x-height midline
+ink: ## Check that everything drawn beside lowercase words sits on the cut line (docs/DESIGN.md), within 0.25px
 	node scripts/ink-check.cjs

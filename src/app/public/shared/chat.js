@@ -135,7 +135,7 @@ function el(tag, cls, text, attrs = {}) {
 // The bug's line drawing, the one the footer's and 1NEON's "report a bug" use (16px grid, outline, current text color)
 function bugMark() {
   const svg = document.createElementNS(SVG, "svg");
-  for (const [k, v] of Object.entries({ viewBox: "0 0 16 16", "aria-hidden": "true", class: "n1chat-bugmark" })) svg.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ viewBox: "0 -.55 16 16", "aria-hidden": "true", class: "n1chat-bugmark ink-x" })) svg.setAttribute(k, v);
   const path = document.createElementNS(SVG, "path");
   path.setAttribute("d", "M5.5 5.2V4a2.5 2.5 0 0 1 5 0v1.2M4.4 6.2h7.2v3.6a3.6 3.6 0 0 1-7.2 0zM8 6.4v7M1.8 7.6l2.6.9M14.2 7.6l-2.6.9M2.2 12.2l2.5-1.2M13.8 12.2 11.3 11");
   svg.append(path);
@@ -145,7 +145,7 @@ function bugMark() {
 // The speech bubble the footer's "feedback" uses, in the same 16px outline style
 function feedbackMark() {
   const svg = document.createElementNS(SVG, "svg");
-  for (const [k, v] of Object.entries({ viewBox: "0 0 16 16", "aria-hidden": "true", class: "n1chat-bugmark" })) svg.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ viewBox: "0 0 16 16", "aria-hidden": "true", class: "n1chat-bugmark ink-x" })) svg.setAttribute(k, v);
   const path = document.createElementNS(SVG, "path");
   path.setAttribute("d", "M2.5 3h11v7.2H8.4L5.2 13v-2.8H2.5zM5.4 5.8h5.2M5.4 7.6h3.2");
   svg.append(path);
