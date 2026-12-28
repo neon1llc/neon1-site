@@ -165,6 +165,12 @@ html { scroll-behavior: auto; }
 }
 .menu-btn { margin-left: auto; display: none; border-radius: var(--r-pill); box-sizing: border-box; height: var(--sw-h); min-height: 0; padding-block: 0; text-align: center; font-size: round(var(--t-ctl), 1px); }
 .menu-btn::before { content: "menu\A close"; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
+@media (max-width: 380px) {
+:root:is([data-ctl-scale="140"], [data-ctl-scale="150"]) .n1-logo > span { display: none; }
+}
+@media (max-width: 340px) {
+:root[data-ctl-scale="130"] .n1-logo > span { display: none; }
+}
 .n1-bar.light .menu-btn { color: var(--brand); background: var(--surface); border-color: var(--ctl-line); }
 @media (hover: hover) {
 .theme-sw:hover, .n1-bar.light .menu-btn:hover, .n1-bar.light .links .portal:hover { border-color: var(--brand); }
