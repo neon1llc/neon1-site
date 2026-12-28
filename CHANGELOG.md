@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Dependabot's branches are checked and never deployed to dev.
 - On a desktop the bar, every page, and the footer keep 1.5 to 2.5 inches clear at each side, at every window width and every size setting.
 - The text between the bar and the footer is a quarter smaller by default on a desktop, and one kind of row has one size in every section.
 - The Controls and Content sliders move text, icons, and spacing together. The footer follows Controls, as the bar does.

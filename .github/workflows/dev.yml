@@ -279,7 +279,9 @@ jobs:
   # dev ends on the latest push without stopping an upload halfway
   deploy:
     needs: dev
-    if: vars.AWS_DEV_DEPLOY_ROLE_ARN != ''
+    # An update Dependabot wrote is checked but never deployed: its new action versions would run with the deploy role
+    # before anyone read them. The role refuses those branches too (neon1-aws-core github/dev.tf)
+    if: vars.AWS_DEV_DEPLOY_ROLE_ARN != '' && !startsWith(github.ref_name, 'dependabot/')
     concurrency:
       group: dev-deploy-${{ inputs.ref || github.ref_name }}-${{ inputs.corpus_ref }}
       cancel-in-progress: false
