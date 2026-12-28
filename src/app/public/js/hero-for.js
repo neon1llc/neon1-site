@@ -32,16 +32,18 @@
   let small = 0.77, ref = 0, reach = 1;
   const look = () => {
     const half = strip.clientWidth / 2, c = strip.scrollLeft + half;
-    for (const w of items) {
-      const off = Math.abs(w.offsetLeft + w.offsetWidth / 2 - c);
+    // Every word is measured before any is changed, so the browser lays the row out once and not once a word
+    const at = items.map((w) => [w.offsetLeft, w.offsetWidth]);
+    items.forEach((w, i) => {
+      const [left, wide] = at[i], mid_ = left + wide / 2, off = Math.abs(mid_ - c);
       // Both follow a smoothstep of the distance (no slope at the middle or at the far end), so a word eases into the middle's size and black. The ramp ends at the nearest a neighbor
       // ever rests (reach), so every neighbor of the middle word is at today's size, and the gap between the middle word's letters and a neighbor's is the same on both sides for every
       // word. A scaled word shrinks about its own middle, which would leave its near edge away from the middle word by the part it lost: it is moved in by that part, so the near edges stay where the boxes put them
       const ease = (x) => x * x * (3 - 2 * x);
-      const t = ease(Math.min(1, off / reach)), sc = 1 - (1 - small) * t, mid_ = w.offsetLeft + w.offsetWidth / 2;
-      w.firstChild.style.transform = `translateX(${((mid_ < c ? 1 : -1) * (1 - sc) * w.offsetWidth / 2).toFixed(2)}px) scale(${sc.toFixed(4)})`;
+      const t = ease(Math.min(1, off / reach)), sc = 1 - (1 - small) * t;
+      w.firstChild.style.transform = `translateX(${((mid_ < c ? 1 : -1) * (1 - sc) * wide / 2).toFixed(2)}px) scale(${sc.toFixed(4)})`;
       w.firstChild.style.opacity = String(+(1 - 0.8 * ease(Math.min(1, off / half))).toFixed(3));
-    }
+    });
   };
   let raf = 0;
   strip.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; look(); }); }, { passive: true });
