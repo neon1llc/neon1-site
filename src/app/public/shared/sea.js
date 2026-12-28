@@ -10,7 +10,6 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   const cv = document.createElement("canvas");
   cv.className = "hero-sea"; cv.setAttribute("aria-hidden", "true");
   hero.prepend(cv);
-  const g = cv.getContext("2d", { alpha: true });
   const root = document.documentElement, reduceQ = matchMedia("(prefers-reduced-motion: reduce)"), coarse = matchMedia("(pointer: coarse)").matches;
 
   // Tuning: wave speed (grid cells a step, squared, under the 0.5 stability bound), how much of its motion the water keeps a step, how fast its level evens out, the strength of the words' push,
@@ -20,23 +19,14 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   const SEA = [[9, .3, .55, .5], [6.5, 2.2, .8, .35], [14, -1.1, .38, .45], [4.3, 1.4, 1.05, .2]].map(([len, dir, w, a], i) => ({ kx: Math.cos(dir) * 2 * Math.PI / len, ky: Math.sin(dir) * 2 * Math.PI / len, w, a, p: i * 1.7 }));
 
   let W = 0, H = 0, dpr = 1, gap = 24, padX = 0, cols = 0, rows = 0, sw = 0, sh = 0, cur = null, prev = null, nxt = null;
-  let styles = [];
+  let ink = [0, 0, 0], green = [0, 0, 0];
 
   // The stylesheet puts the two tokens on the canvas (its color and its outline color), so a theme's own values and light-dark() are worked out by the browser. They are read back as
   // sRGB numbers off a one-pixel canvas, whatever color syntax they came in
   const probe = document.createElement("canvas"); probe.width = probe.height = 1;
   const pc = probe.getContext("2d", { willReadFrequently: true });
   const rgb = (v) => { pc.clearRect(0, 0, 1, 1); pc.fillStyle = v; pc.fillRect(0, 0, 1, 1); return [...pc.getImageData(0, 0, 1, 1).data].slice(0, 3); };
-  // Eight steps from the page's muted ink to its green, each with sixteen strengths: the dots pick from these, so a frame makes no new color strings
-  const LV = 8, AL = 16, AMAX = .8;
-  const paint = () => {
-    const cs = getComputedStyle(cv), ink = rgb(cs.outlineColor), green = rgb(cs.color);
-    styles = [];
-    for (let i = 0; i < LV; i++) {
-      const t = i / (LV - 1), c = ink.map((v, k) => Math.round(v + (green[k] - v) * t));
-      for (let j = 0; j < AL; j++) styles.push(`rgba(${c[0]},${c[1]},${c[2]},${(AMAX * (j + 1) / AL).toFixed(3)})`);
-    }
-  };
+  const paint = () => { const cs = getComputedStyle(cv); ink = rgb(cs.outlineColor); green = rgb(cs.color); };
 
   // The lattice and the pool are as wide as the window (the hero stops at the page's width, so the canvas reaches past it on both sides) and as tall as the hero. Dots sit one --sp-5
   // apart, three quarters of it on a phone; the water has half that spacing and a cell of margin all round for the mirrored edge. A new size keeps the water already there, so
@@ -124,33 +114,9 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     }
   };
 
-  // A frame: each dot reads the water under it plus the swell, grows and brightens on a crest (a little more on the side facing the light), and greens toward the middle word
-  const draw = (now) => {
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, W, H);
-    const R2 = (Math.max(W, H) * .3) ** 2, t = now / 1000, r0 = coarse ? 1.3 : 1.55;
-    const paths = [];
-    // Each swell wave splits into a part by column and a part by row (the sine of a sum), so a dot costs two products a wave, not a sine
-    const col = SEA.map((w) => Array.from({ length: cols }, (_, i) => [w.a * Math.sin(w.kx * i - w.w * t + w.p), w.a * Math.cos(w.kx * i - w.w * t + w.p)]));
-    for (let j = 0; j < rows; j++) {
-      const y = (j + .5) * gap, row = SEA.map((w) => [Math.cos(w.ky * j), Math.sin(w.ky * j)]);
-      for (let i = 0; i < cols; i++) {
-        const x = i * gap + padX, k = (2 * j + 1) * sw + 2 * i + 1;
-        let s = 0;
-        for (let q = 0; q < row.length; q++) s += col[q][i][0] * row[q][0] + col[q][i][1] * row[q][1];
-        const e = Math.tanh(cur[k] + SWELL * s), slope = Math.tanh(2 * (cur[k + 1] - cur[k - 1]));
-        const dx = x - wx, dy = (y - wy) * 1.25, near = R2 / (R2 + dx * dx + dy * dy);
-        let a = (.2 + .34 * near) * (1 + .7 * e) + .1 * Math.max(0, slope);
-        for (const b of calm) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) { a *= b[4]; break; }
-        const ai = Math.max(0, Math.min(AL - 1, Math.round(a / AMAX * AL) - 1)), li = Math.round(near ** .7 * (LV - 1));
-        const q = li * AL + ai, rad = r0 * (1 + .75 * e) * (1 + .25 * near);
-        const path = paths[q] || (paths[q] = new Path2D());
-        path.moveTo(x + rad, y); path.arc(x, y, rad, 0, 6.2832);
-      }
-    }
-    // Dots of one color go down in one fill, a few dozen a frame in place of one for each dot
-    paths.forEach((path, q) => { g.fillStyle = styles[q]; g.fill(path); });
-  };
+  // A frame. The graphics chip draws the dots (below) where the browser gives it to the page, in one call; a plain canvas draws the same picture where it doesn't
+  const chip = onChip(cv, SEA, SWELL), plain = chip ? null : onCanvas(cv, SEA, SWELL);
+  const draw = (now) => (chip || plain)({ W, H, dpr, gap, padX, cols, rows, sw, cur, quiet, wx, wy, calm, ink, green, t: now / 1000, r0: coarse ? 1.3 : 1.55 });
 
   // Running: steps at a fixed rate from an accumulator (at most four a frame, so a stalled tab does not race to catch up); a phone draws every other frame,
   // which halves its work and is plenty for water this slow
@@ -224,4 +190,118 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   watching(new MutationObserver(changed), root, { attributes: true, attributeFilter: ["data-effects", "data-pair", "data-pair-mode", "data-motion", "class"] });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", changed, { signal });
   return { stop() { stop(); clearTimeout(away); clearTimeout(later); gone.abort(); eyes.forEach((o) => o.disconnect()); free(); cv.remove(); } };
+}
+
+// How a dot looks, in both drawings below: it reads the water under it plus the swell, grows and brightens on a crest (a little more on the side facing the light), and greens toward the
+// middle word. Its color is one of LV steps from the page's muted ink to its green, at one of AL strengths, never more than AMAX opaque
+const LV = 8, AL = 16, AMAX = .8, BOXES = 16;
+
+// The dots as points: the lattice is sent once, the water only while it moves, and each point works out its own size and color, so the page's own thread has next to nothing to do.
+// Null where there is no WebGL, or only a slow software one
+function onChip(cv, sea, swell) {
+  const gl = cv.getContext("webgl", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
+  if (!gl) return null;
+  const VERT = `precision highp float;
+    attribute vec2 cell, water;                       // column and row; the water's height and slope there
+    uniform vec2 size, word, pad; uniform float dpr, gap, r0, t, calms; uniform vec3 ink, green; uniform vec4 waves[4], box[${BOXES}]; uniform vec2 phase[4]; uniform float faint[${BOXES}];
+    varying vec4 color; varying float rad;
+    float tanh1(float x) { float e = exp(clamp(2. * x, -20., 20.)); return (e - 1.) / (e + 1.); }
+    void main() {
+      vec2 at = vec2(cell.x * gap + pad.x, (cell.y + .5) * gap);
+      float s = 0.;
+      for (int i = 0; i < 4; i++) s += waves[i].w * sin(waves[i].x * cell.x + waves[i].y * cell.y - waves[i].z * t + phase[i].x);
+      float e = tanh1(water.x + ${swell.toFixed(3)} * s), slope = tanh1(2. * water.y), far = max(size.x, size.y) * .3;
+      vec2 d = (at - word) * vec2(1., 1.25);
+      float near = far * far / (far * far + dot(d, d)), a = (.2 + .34 * near) * (1. + .7 * e) + .1 * max(0., slope);
+      for (int i = 0; i < ${BOXES}; i++) { if (float(i) >= calms) break; if (at.x > box[i].x && at.x < box[i].z && at.y > box[i].y && at.y < box[i].w) { a *= faint[i]; break; } }
+      a = (clamp(floor(a / ${AMAX} * ${AL}. + .5) - 1., 0., ${AL - 1}.) + 1.) / ${AL}. * ${AMAX};
+      color = vec4(mix(ink, green, floor(pow(near, .7) * ${LV - 1}. + .5) / ${LV - 1}.), 1.) * a;
+      rad = r0 * (1. + .75 * e) * (1. + .25 * near) * dpr;
+      gl_Position = vec4(at / size * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
+      gl_PointSize = 2. * rad + 2.;
+    }`;
+  const FRAG = `precision highp float; varying vec4 color; varying float rad;
+    void main() { gl_FragColor = color * clamp(rad + .5 - length(gl_PointCoord - .5) * (2. * rad + 2.), 0., 1.); }`;
+  let at = null, cells = null, water = null, data = null, had = "", flat = false;
+  const build = () => {
+    const prog = gl.createProgram();
+    for (const [type, text] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(prog, s); }
+    gl.bindAttribLocation(prog, 0, "cell"); gl.bindAttribLocation(prog, 1, "water");
+    gl.linkProgram(prog); gl.useProgram(prog);
+    at = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (o[k] = gl.getUniformLocation(prog, k))) });
+    cells = gl.createBuffer(); water = gl.createBuffer(); had = "";
+    gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform4fv(at.waves, sea.flatMap((w) => [w.kx, w.ky, w.w, w.a])); gl.uniform2fv(at.phase, sea.flatMap((w) => [w.p, 0]));
+  };
+  build();
+  // The browser takes the oldest drawings back when a person has many open; one that is seen again is made again
+  cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
+  let last = null;
+  cv.addEventListener("webglcontextrestored", () => { build(); if (last) draw(last); });
+  const draw = (f) => {
+    last = f;
+    if (gl.isContextLost()) return;
+    const n = f.cols * f.rows, key = `${f.cols} ${f.rows}`;
+    if (key !== had) {
+      had = key; flat = false; data = new Float32Array(2 * n);
+      const list = new Float32Array(2 * n);
+      for (let j = 0, k = 0; j < f.rows; j++) for (let i = 0; i < f.cols; i++) { list[k++] = i; list[k++] = j; }
+      gl.bindBuffer(gl.ARRAY_BUFFER, cells); gl.bufferData(gl.ARRAY_BUFFER, list, gl.STATIC_DRAW); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, water); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+    }
+    // Still water is sent once
+    if (!f.quiet || !flat) {
+      for (let j = 0, q = 0; j < f.rows; j++) for (let i = 0, k = (2 * j + 1) * f.sw + 1; i < f.cols; i++, k += 2) { data[q++] = f.cur[k]; data[q++] = f.cur[k + 1] - f.cur[k - 1]; }
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
+      flat = f.quiet;
+    }
+    const calm = f.calm.slice(0, BOXES);
+    gl.viewport(0, 0, cv.width, cv.height);
+    gl.uniform2f(at.size, f.W, f.H); gl.uniform2f(at.word, f.wx, f.wy); gl.uniform2f(at.pad, f.padX, 0);
+    gl.uniform1f(at.dpr, f.dpr); gl.uniform1f(at.gap, f.gap); gl.uniform1f(at.r0, f.r0); gl.uniform1f(at.t, f.t); gl.uniform1f(at.calms, calm.length);
+    gl.uniform3fv(at.ink, f.ink.map((v) => v / 255)); gl.uniform3fv(at.green, f.green.map((v) => v / 255));
+    if (calm.length) { gl.uniform4fv(at.box, calm.flatMap((b) => b.slice(0, 4))); gl.uniform1fv(at.faint, calm.map((b) => b[4])); }
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.POINTS, 0, n);
+  };
+  return draw;
+}
+
+// The same dots on a plain canvas
+function onCanvas(cv, sea, swell) {
+  const g = cv.getContext("2d", { alpha: true });
+  let styles = [], from = "";
+  return ({ W, H, dpr, gap, padX, cols, rows, sw, cur, wx, wy, calm, ink, green, t, r0 }) => {
+    if (from !== `${ink} ${green}`) {
+      from = `${ink} ${green}`; styles = [];
+      for (let i = 0; i < LV; i++) {
+        const c = ink.map((v, k) => Math.round(v + (green[k] - v) * i / (LV - 1)));
+        for (let j = 0; j < AL; j++) styles.push(`rgba(${c[0]},${c[1]},${c[2]},${(AMAX * (j + 1) / AL).toFixed(3)})`);
+      }
+    }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const R2 = (Math.max(W, H) * .3) ** 2, paths = [];
+    // Each swell wave splits into a part by column and a part by row (the sine of a sum), so a dot costs two products a wave, not a sine
+    const col = sea.map((w) => Array.from({ length: cols }, (_, i) => [w.a * Math.sin(w.kx * i - w.w * t + w.p), w.a * Math.cos(w.kx * i - w.w * t + w.p)]));
+    for (let j = 0; j < rows; j++) {
+      const y = (j + .5) * gap, row = sea.map((w) => [Math.cos(w.ky * j), Math.sin(w.ky * j)]);
+      for (let i = 0; i < cols; i++) {
+        const x = i * gap + padX, k = (2 * j + 1) * sw + 2 * i + 1;
+        let s = 0;
+        for (let q = 0; q < row.length; q++) s += col[q][i][0] * row[q][0] + col[q][i][1] * row[q][1];
+        const e = Math.tanh(cur[k] + swell * s), slope = Math.tanh(2 * (cur[k + 1] - cur[k - 1]));
+        const dx = x - wx, dy = (y - wy) * 1.25, near = R2 / (R2 + dx * dx + dy * dy);
+        let a = (.2 + .34 * near) * (1 + .7 * e) + .1 * Math.max(0, slope);
+        for (const b of calm) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) { a *= b[4]; break; }
+        const ai = Math.max(0, Math.min(AL - 1, Math.round(a / AMAX * AL) - 1)), li = Math.round(near ** .7 * (LV - 1));
+        const q = li * AL + ai, rad = r0 * (1 + .75 * e) * (1 + .25 * near);
+        const path = paths[q] || (paths[q] = new Path2D());
+        path.moveTo(x + rad, y); path.arc(x, y, rad, 0, 6.2832);
+      }
+    }
+    // Dots of one color go down in one fill, a few dozen a frame in place of one for each dot
+    paths.forEach((path, q) => { g.fillStyle = styles[q]; g.fill(path); });
+  };
 }
