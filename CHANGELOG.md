@@ -4,6 +4,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- The dots behind the first screen and every sign-in are drawn by the graphics chip in one call, so they stay smooth on computers where they stuttered, and rest when scrolled past.
+- The dots answer a click or a click and drag, and no longer a mouse passing over. bright draws its own backdrop from the same file.
+
 ## v0.92.1
 
 - Where monitoring is asked first, session recording waits for Allow, even with monitoring allowed under an earlier notice.

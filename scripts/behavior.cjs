@@ -1065,47 +1065,96 @@ check("browser", "knowledge: after every All button, links still take taps (phon
   } finally { await context.close(); }
 });
 
+// For the checks below, in the page before it loads: the dots' canvas keeps each frame, so it can be read at any time, and dotsAlpha() reads how opaque every pixel is. `chip` false leaves
+// the dots without WebGL
+const dotsKept = (chip) => {
+  const get = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind, options) {
+    if (kind === "webgl" && this.className === "hero-sea") return chip ? get.call(this, kind, { ...options, preserveDrawingBuffer: true }) : null;
+    return get.call(this, kind, options);
+  };
+  window.dotsAlpha = () => {
+    const c = document.querySelector(".hero-sea"), o = document.createElement("canvas"); o.width = c.width; o.height = c.height;
+    const g = o.getContext("2d"); g.drawImage(c, 0, 0);
+    return g.getImageData(0, 0, o.width, o.height).data.filter((v, i) => i % 4 === 3);
+  };
+};
+
 // The pool behind the first screen (shared/sea.js): it covers the window from edge to edge without widening the page, is never fully opaque, moves, rests once the hero is off screen,
 // is drawn still with motion off, and is not there under Matrix
 check("browser", "home: the dots behind the hero cover the window, move, rest off screen and with motion off, and are not in Matrix", async () => {
   const read = (page) => page.evaluate(() => {
-    const c = document.querySelector(".hero-sea"), r = c.getBoundingClientRect(), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
-    let sum = 0, max = 0; for (let i = 3; i < d.length; i += 4) { sum = (sum * 31 + d[i]) | 0; if (d[i] > max) max = d[i]; }
+    const c = document.querySelector(".hero-sea"), r = c.getBoundingClientRect(), d = window.dotsAlpha();
+    let sum = 0, max = 0; for (let i = 0; i < d.length; i++) { sum = (sum * 31 + d[i]) | 0; if (d[i] > max) max = d[i]; }
     return { sum, max: max / 255, left: r.left, right: r.right, page: document.documentElement.clientWidth, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, shown: getComputedStyle(c).display !== "none" };
   });
   for (const [width, height, reducedMotion] of [[390, 844, "no-preference"], [1440, 900, "no-preference"], [1440, 900, "reduce"]]) {
     const { page, context, errors } = await open({ viewport: { width, height }, reducedMotion });
     try {
-      await page.waitForLoadState("load");
+      await page.addInitScript(dotsKept, true);
+      await page.reload({ waitUntil: "load" });
       await page.waitForSelector(".hero-sea.on");
       await page.waitForTimeout(900);
       const a = await read(page); await page.waitForTimeout(500); const b = await read(page);
       expect(a.shown && a.max > 0.2 && a.max < 0.9, `${width}: the dots are missing or opaque`, a);
       expect(Math.abs(a.left) < 1 && Math.abs(a.right - a.page) < 1 && a.over <= 0, `${width}: the dots do not cover the window exactly`, a);
       expect((a.sum !== b.sum) === (reducedMotion === "no-preference"), `${width} ${reducedMotion}: the water ${a.sum === b.sum ? "does not move" : "moves with reduced motion"}`);
+      await page.keyboard.press("Shift"); // a reloaded page holds its place until a person acts (js/scroll-memory.js)
       await page.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, innerHeight * 3); });
       await page.waitForTimeout(600);
       const c = await read(page); await page.waitForTimeout(400); const d = await read(page);
       expect(c.sum === d.sum, `${width}: the water still runs off screen`);
+      expect(await frosted(), `${width}: the bar is not frosted over the page's words`);
       await page.evaluate(() => { document.documentElement.dataset.effects = "matrix"; });
-      expect(!(await read(page)).shown, `${width}: the dots show under Matrix`);
+      const under = await page.evaluate(() => { const c = document.querySelector(".hero-sea"); return { shown: getComputedStyle(c).display !== "none", held: c.width * c.height }; });
+      expect(!under.shown && !under.held, `${width}: the dots show, or keep their canvas, under Matrix`, under);
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
   }
 });
 
-// A cursor or a finger on that pool: the file is served with the swell and the words' push at zero, so any change in the dots is the pointer's. A move leaves a wake, a pointer at rest adds
+// The dots have two drawings (shared/sea.js, dots()): both must put the same picture on the page
+check("gpu", "home: the graphics chip and the plain canvas draw the same dots, in light and dark", async () => {
+  for (const colorScheme of ["light", "dark"]) {
+    const seen = {};
+    for (const kind of ["chip", "plain"]) {
+      const { page, context, errors } = await open({ viewport: { width: 800, height: 500 }, deviceScaleFactor: 2, reducedMotion: "reduce", colorScheme });
+      try {
+        await page.addInitScript(dotsKept, kind === "chip");
+        await page.reload({ waitUntil: "load" });
+        await page.waitForSelector(".hero-sea.on");
+        await page.waitForTimeout(1000);
+        const got = await page.evaluate(() => { const c = document.querySelector(".hero-sea"); return { chip: !c.getContext("2d"), a: [...window.dotsAlpha()] }; });
+        expect(got.chip === (kind === "chip"), `${kind}: the dots took the other drawing`);
+        expect(!errors.length, "page errors", errors);
+        seen[kind] = got.a;
+      } finally { await context.close(); }
+    }
+    const { chip, plain } = seen, sum = (l) => l.reduce((t, v) => t + v, 0);
+    const far = chip.filter((v, i) => Math.abs(v - plain[i]) > 48).length;
+    expect(sum(plain) > 0 && chip.length === plain.length && Math.abs(sum(chip) / sum(plain) - 1) < .04 && far < chip.length / 1e4, `${colorScheme}: the two drawings differ`, { chip: sum(chip), plain: sum(plain), far });
+  }
+});
+
+// A cursor or a finger on that pool: the file is served with the swell and the words' push at zero, so any change in the dots is the pointer's. A mouse passing over does nothing, a move with its button held leaves a wake, a pointer at rest adds
 // nothing and the water settles, a tap rings, motion off ignores it all, and none of it takes a finger's scroll, a swipe of the words, or a link
-check("browser", "home: a moving cursor or finger leaves a wake in the dots, a tap a ring, a still one nothing, and scrolling, swiping and the links are left alone", async () => {
-  const ink = (page) => page.evaluate(() => { const c = document.querySelector(".hero-sea"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i]; return n; });
+check("browser", "home: a held mouse or a finger leaves a wake in the dots as it moves, a tap a ring, a hover or a still one nothing, and scrolling, swiping and the links are left alone", async () => {
+  const ink = (page) => page.evaluate(() => {
+    const d = window.dotsAlpha();
+    let sum = 0, frame = 2166136261;
+    for (let i = 0; i < d.length; i++) { sum += d[i]; frame = Math.imul(frame ^ d[i], 16777619); }
+    return { sum, frame };
+  });
+  // Matching totals can hide movement in opposite parts of the pool, so calm needs a steady full alpha image.
   for (const [name, options] of [["cursor", { viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" }], ["finger", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" }]]) {
     const { page, context, errors } = await open(options);
     try {
+      await page.addInitScript(dotsKept, true);
       let bare = 0;
-      // By their neighbors in the tuning line (LEVEL before the push, TAP before the swell), since a build shortens the names
+      // By their names in the list of forces, which a build keeps
       await page.route("**/shared/sea.js*", async (r) => {
         const response = await r.fetch(), body = await response.text();
-        const out = body.replace(/(= ?1e-4, ?[\w$]+ ?= ?)0?\.1,/, (m, k) => { bare++; return k + "0,"; }).replace(/(= ?3, ?[\w$]+ ?= ?)0?\.4,/, (m, k) => { bare++; return k + "0,"; });
+        const out = body.replace(/\b(push|swell): ?0?\.\d+/g, (m, name) => { bare++; return `${name}:0`; });
         return r.fulfill({ response, body: out });
       });
       await page.reload({ waitUntil: "load" });
@@ -1118,23 +1167,38 @@ check("browser", "home: a moving cursor or finger leaves a wake in the dots, a t
         if (finger) await touch("touchStart", width * .15, y); else await page.mouse.move(width * .15, y);
         for (let i = 1; i <= 16; i++) { const x = width * (.15 + .7 * i / 16); if (finger) await touch("touchMove", x, y); else await page.mouse.move(x, y); await page.waitForTimeout(16); }
       };
-      const calm = async () => { let a = await ink(page); for (let i = 0; i < 40; i++) { await page.waitForTimeout(400); const b = await ink(page); if (a === b) return b; a = b; } return NaN; };
+      const calm = async () => {
+        let previous, stable = 0;
+        for (let i = 0; i < 40; i++) {
+          await page.waitForTimeout(400);
+          const current = await ink(page);
+          stable = current.frame === previous?.frame ? stable + 1 : 0;
+          if (stable === 2) return current;
+          previous = current;
+        }
+        return { sum: NaN, frame: null };
+      };
       await page.waitForTimeout(400);
       const rest = await calm();
+      if (!finger) {
+        await stroke(); await page.waitForTimeout(120);
+        expect((await ink(page)).frame === rest.frame, "the dots answer a mouse that only passes over");
+        await page.mouse.move(width * .15, y); await page.mouse.down();
+      }
       await stroke(); await page.waitForTimeout(120);
       const wake = await ink(page);
-      expect(Math.abs(wake / rest - 1) > .01, `${name}: a move leaves no wake`, { rest, wake });
+      expect(Math.abs(wake.sum / rest.sum - 1) > .01, `${name}: a move leaves no wake`, { rest, wake });
       const after = await calm(); // the cursor or finger is still there, at rest
-      expect(Math.abs(after / rest - 1) < .01, `${name}: the water does not settle under a still ${name}`, { rest, after });
-      if (finger) { await touch("touchEnd"); await page.touchscreen.tap(width / 2, y); } else await page.mouse.click(width / 2, y);
+      expect(Math.abs(after.sum / rest.sum - 1) < .01, `${name}: the water does not settle under a still ${name}`, { rest, after });
+      if (finger) { await touch("touchEnd"); await page.touchscreen.tap(width / 2, y); } else { await page.mouse.up(); await page.mouse.click(width / 2, y); }
       await page.waitForTimeout(300);
       const ring = await ink(page);
-      expect(Math.abs(ring / after - 1) > .01, `${name}: a tap leaves no ring`, { after, ring });
+      expect(Math.abs(ring.sum / after.sum - 1) > .01, `${name}: a tap leaves no ring`, { after, ring });
       const free = await page.evaluate(() => [...document.querySelectorAll(".pitch-links a")].every((a) => { const r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("a") === a; }));
       expect(free, `${name}: something covers a link`);
       await page.evaluate(() => { document.documentElement.dataset.motion = "off"; }); await page.waitForTimeout(1000);
       const off = await ink(page); await stroke(); await page.waitForTimeout(200);
-      expect(await ink(page) === off, `${name}: the dots answer with motion off`);
+      expect((await ink(page)).frame === off.frame, `${name}: the dots answer with motion off`);
       if (finger) {
         await touch("touchEnd");
         await page.evaluate(() => { document.documentElement.dataset.motion = "on"; });
