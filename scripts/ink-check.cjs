@@ -6,7 +6,7 @@
 // Serves src/app/public itself, with the privacy panel switched on. INK_BASE=<url> checks a live site, INK_ENGINE=chromium|webkit one engine, INK_OUT=<dir> saves each row with its line drawn.
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium, webkit, devices } = require("playwright");
-const LIMIT = 0.25;
+const LIMIT = 0.25; // and in Safari's engine one screen pixel more, since it moves a line of text, but not a drawing, to a whole screen pixel
 const { INK_BASE, INK_ENGINE, INK_OUT } = process.env;
 // What is drawn, and the row it shares with its words
 const DRAWN = ".ink-x, .ink-before, .legal .n1-settings-btn svg, .legal .report-links svg, .menu .arr-next";
@@ -94,6 +94,7 @@ const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript
   const cases = [["chromium 1280", chromium, desk(1280)], ["chromium 1920", chromium, desk(1920)], ["chromium phone", chromium, { ...phone, viewport: { width: 360, height: 740 } }], ["webkit 1440", webkit, desk(1440, 3)], ["webkit iphone", webkit, { ...devices["iPhone 14"], ...phone }]];
   let bad = 0;
   const run = async ([name, engine, dev]) => {
+    const limit = LIMIT + (engine === webkit ? 1 / dev.deviceScaleFactor : 0);
     // Chromium's emulated scale snaps text to whole CSS pixels, a real dense screen to its own, so its cases get a real one
     const real = engine === chromium, b = await engine.launch(real ? { args: ["--force-device-scale-factor=" + dev.deviceScaleFactor] } : {});
     const c = await b.newContext(real ? { viewport: null } : dev), p = await c.newPage();
@@ -109,7 +110,7 @@ const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript
         const clip = { x: at.clip.x, y: at.clip.y, width: Math.min(at.clip.right, dev.viewport.width) - at.clip.x, height: at.clip.height };
         const { off, drawn } = await p.evaluate(read, { ...at, clip, scale: dev.deviceScaleFactor, png: (await p.screenshot({ clip })).toString("base64") });
         if (INK_OUT) fs.writeFileSync(path.join(INK_OUT, `${name}-${part}-${i}.png`.replace(/ /g, "-")), Buffer.from(drawn.split(",")[1], "base64"));
-        out.push(`${at.words}: ` + off.map(({ kind, off }) => { found.add(kind); const ok = Math.abs(off) <= LIMIT; if (!ok) bad++; return `${kind} ${off.toFixed(2)}${ok ? "" : " FAIL"}`; }).join(", "));
+        out.push(`${at.words}: ` + off.map(({ kind, off }) => { found.add(kind); const ok = Math.abs(off) <= limit; if (!ok) bad++; return `${kind} ${off.toFixed(2)}${ok ? "" : " FAIL"}`; }).join(", "));
       }
       for (const kind of wants) if (!found.has(kind)) { bad++; out.push(`no ${kind} found FAIL`); }
       console.log(`${name}, ${part}\n  ${out.join("\n  ")}`);
@@ -131,6 +132,6 @@ const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript
   // The two engines side by side, each one's cases in turn
   await Promise.all([chromium, webkit].filter((e) => !INK_ENGINE || e.name() === INK_ENGINE).map(async (e) => { for (const one of cases.filter((c) => c[1] === e)) await run(one); }));
   if (server) server.close();
-  if (bad) { console.error(`ink-check: ${bad} drawn thing(s) more than ${LIMIT}px off the cut line`); process.exit(1); }
+  if (bad) { console.error(`ink-check: ${bad} drawn thing(s) too far off the cut line`); process.exit(1); }
   console.log("ink-check: ok");
 })();
