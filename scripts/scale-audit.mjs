@@ -22,7 +22,7 @@ function collect(ignore) {
     const cls = typeof e.className === "string" && e.className.trim() ? "." + e.className.trim().split(/\s+/)[0] : "";
     const up = e.parentElement, upCls = typeof up.className === "string" && up.className.trim() ? "." + up.className.trim().split(/\s+/)[0] : up.localName;
     seen.push(!shown || !near ? null : {
-      svg, size: svg ? r.width : parseFloat(cs.fontSize), name: `${upCls} > ${e.localName}${cls}`, text: (e.textContent || e.placeholder || "").trim().replace(/\s+/g, " ").slice(0, 28),
+      svg, up: parseFloat(getComputedStyle(up).fontSize), size: svg ? r.width : parseFloat(cs.fontSize), name: `${upCls} > ${e.localName}${cls}`, text: (e.textContent || e.placeholder || "").trim().replace(/\s+/g, " ").slice(0, 28),
       kind: near.matches(PAGE) ? (e.closest(CONTROL) && near.contains(e.closest(CONTROL)) ? "control" : "page") : "frame",
     });
   }
@@ -77,6 +77,7 @@ export async function auditPage(page, { ignore = "", margins = true, settle = 20
     await setSizes(page, controls, content);
     for (let was = "", i = 0; ; i++) {
       await page.waitForTimeout(settle);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))); // a busy machine can draw no frame in that time
       const now = await page.evaluate(collect, ignore), key = JSON.stringify(now);
       if (key === was || i > 8) return now;
       was = key;
@@ -87,7 +88,7 @@ export async function auditPage(page, { ignore = "", margins = true, settle = 20
     const now = await read(controls, content), want = { frame: controls, page: content, control: onPage(controls, content) }, wrong = new Map();
     base.forEach((b, i) => {
       const n = now[i]; if (!b || !n || n.name !== b.name) return;
-      const got = n.size / b.size; if (b.kind === "frame" && !b.svg && Math.abs(n.size - FLOOR) < .1 && want.frame * b.size < FLOOR) return;
+      const got = n.size / b.size; if (b.kind === "frame" && !b.svg && Math.min(Math.abs(n.size - FLOOR), Math.abs(n.up - FLOOR)) < .1 && got > want.frame) return; // or a part of a word that is on it
       if (Math.abs(got - want[b.kind]) <= .1 * want[b.kind] + .03) return;
       const key = `${b.name} (${b.kind}${b.svg ? " icon" : ""}) is ${got.toFixed(2)} times its size, not ${want[b.kind]}`; wrong.set(key, wrong.get(key) || b.text);
     });
