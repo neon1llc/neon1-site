@@ -51,8 +51,18 @@ jobs:
     outputs:
       corpus_tag: ${{ steps.pick.outputs.corpus_tag }}
       releases_pin: ${{ steps.pick.outputs.releases_pin }}
-      go: ${{ steps.pick.outputs.go }}
+      go: ${{ steps.hold.outputs.go || steps.pick.outputs.go }}
+      started: ${{ steps.pick.outputs.started }}
+    # The watch reads the release store, for a rollback's hold, with the deploy role
+    permissions:
+      contents: read
+      id-token: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+
       # Reads of the other neon1llc repositories (release tags, the pinned corpus branch, the corpus itself) go out with this
       # workflow's token, not anonymously: anonymous reads from a shared runner address are rate limited and answer 403
       - name: Read GitHub with the workflow token
@@ -66,35 +76,22 @@ jobs:
       - id: pick
         env:
           EVENT: ${{ github.event_name }}
+        # bash by name stops at a failure left of the pipe too
+        shell: bash
+        run: python3 scripts/plan.py | tee -a "$GITHUB_OUTPUT"
+
+      # A rollback holds until a new deploy or make resume clears it (scripts/deploy.py). Only the watch asks, and only
+      # when it has something to publish; if the store can't be read, the run fails and publishes nothing
+      - if: github.event_name == 'schedule' && steps.pick.outputs.go == 'true'
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - id: hold
+        if: github.event_name == 'schedule' && steps.pick.outputs.go == 'true'
         run: |
-          tag=$(git ls-remote --tags --refs --sort=-v:refname https://github.com/neon1llc/neon1-corpus 'v*' \
-            | sed -n 's|.*refs/tags/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' | head -1)
-          test -n "$tag" || { echo "::error::no neon1-corpus release found"; exit 1; }
-          # Each public repository's newest release, in scripts/releases.sh's order and form, for the releases page
-          pin=()
-          for repo in neon1-1NEON neon1-chat neon1-corpus neon1-aws-core refmark deploy-ops aws-clip ready-secure-go soc-2-readiness compliance-basics incident-response-for-small-teams phishing-awareness-kit household-tech-handbook; do
-            t=$(git ls-remote --tags --refs --sort=-v:refname "https://github.com/neon1llc/$repo" 'v*' \
-              | sed -n 's|.*refs/tags/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' | head -1)
-            test -n "$t" || { echo "::error::no $repo release found"; exit 1; }
-            pin+=("$repo@$t")
-          done
-          releases=$(IFS=,; echo "${pin[*]}")
-          go=true
-          # Standby (neon1-aws-core, scripts/standby.sh) sends every address to the standby screen: the watch
-          # can't read what is live then, and has nothing to publish to
-          standby=$(curl -sS -o /dev/null --max-time 15 -w '%{redirect_url}' https://neon1.tech/knowledge/corpus.json || true)
-          case "$standby" in https://standby.neon1.tech/*) standby=on;; *) standby=off;; esac
-          if [ "$EVENT" = "schedule" ] && [ "$standby" = "on" ]; then
-            go=false; echo "neon1.tech is on standby; the watch waits"
-          elif [ "$EVENT" = "schedule" ]; then
-            live=$(curl -fsS --max-time 15 https://neon1.tech/knowledge/corpus.json | sed -n 's/.*"tag":"\([^"]*\)".*/\1/p' || true)
-            live_pin=$(curl -fsS --max-time 15 https://neon1.tech/knowledge/releases.json | sed -n 's/.*"pin":"\([^"]*\)".*/\1/p' || true)
-            if [ "$live" = "$tag" ] && [ "$live_pin" = "$releases" ]; then go=false; echo "neon1.tech already shows neon1-corpus $tag and every newest release"
-            else echo "neon1.tech shows ${live:-no corpus release} and ${live_pin:-no releases}; publishing $tag and $releases"; fi
-          fi
-          echo "corpus_tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "releases_pin=$releases" >> "$GITHUB_OUTPUT"
-          echo "go=$go" >> "$GITHUB_OUTPUT"
+          held=$(python3 scripts/deploy.py held neon1-site-release)
+          if [ -n "$held" ]; then echo "::warning::a rollback is holding release $held; the watch publishes nothing until a new deploy or make resume"; echo "go=false" >> "$GITHUB_OUTPUT"; fi
 
   # Which checks this push needs, from the files it changed (scripts/change_map.py). It is sure or it runs everything:
   # a shared file (css, scripts, templates, version), no list of files (a schedule or manual run, the corpus), or any
@@ -448,6 +445,9 @@ jobs:
         run: python3 scripts/dev_build.py measurement src/app/public
 
       - run: make deploy
+        env:
+          EVENT: ${{ github.event_name }}
+          RUN_STARTED: ${{ needs.plan.outputs.started }}
 
       # Releases switch whole and get new cache keys; a purge only on request
       - if: inputs.force_invalidation

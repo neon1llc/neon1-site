@@ -94,6 +94,7 @@ logic: ## Check the white rabbit's scene lifetime, and that the links check fail
 	@node scripts/rabbit_lifecycle.cjs $(SITE_DIR)
 	@python3 scripts/test_check_page.py
 	@python3 scripts/test_change_map.py
+	@python3 scripts/test_release_plan.py
 	@node --test scripts/facts.mjs scripts/knowledge.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/prefs.test.mjs scripts/privacy-state.test.mjs scripts/scale.test.cjs scripts/pause-banner.test.mjs scripts/bundle.test.mjs scripts/sent-line.test.mjs scripts/device-privacy.test.mjs
 
 # The bar and footer markup lives once, in index.html; other pages get copies
@@ -277,8 +278,11 @@ deploy: ## Upload the site as one release, switch to it, and keep the last 5
 indexnow: ## Tell IndexNow search engines which pages changed (DRY_RUN=1 to print only)
 	python3 scripts/indexnow.py $(SITE_DIR) $(if $(DRY_RUN),--dry-run)
 
-rollback: ## Switch back to the release before the live one (RELEASE=<id> for a specific one)
-	python3 scripts/deploy.py rollback $(BUCKET) $(RELEASE_STORE) $(RELEASE)
+rollback: ## Switch back to the release before the live one and hold it (RELEASE=<id> for a specific one)
+	python3 scripts/deploy.py rollback $(BUCKET) $(RELEASE_STORE) $(RELEASE) --hold
+
+resume: ## Clear a rollback's hold, so the 15-minute watch publishes again (a new deploy clears it too)
+	python3 scripts/deploy.py resume $(RELEASE_STORE)
 
 # Releases never need it; kept for a file changed in place at the bucket's top (fonts, media, .well-known)
 invalidate: ## Invalidate the whole CloudFront cache

@@ -3,7 +3,9 @@
 # scripts/deploy.py - Ship the site as one release and switch every visitor to it at once.
 # Usage: python3 scripts/deploy.py id SITE_DIR
 #        python3 scripts/deploy.py deploy SITE_DIR BUCKET STORE
-#        python3 scripts/deploy.py rollback BUCKET STORE [RELEASE]
+#        python3 scripts/deploy.py rollback BUCKET STORE [RELEASE] [--hold]
+#        python3 scripts/deploy.py held STORE       (prints the release a rollback is holding, or nothing)
+#        python3 scripts/deploy.py resume STORE     (clears the hold)
 #        python3 scripts/deploy.py dev SITE_DIR BUCKET STORE KEY      (dev.neon1.tech; KEY is "release" or "branch:<name>")
 #
 # Pages, scripts, and styles are uploaded whole to releases/<id>/, where <id> is a hash of their
@@ -12,6 +14,10 @@
 # nobody ever gets a new page with an old script. New folders mean new cache keys, so nothing
 # needs invalidating. Fonts and media never change at a path (make manifest) and .well-known is
 # read by mail servers and scanners, so those stay shared at the bucket's top.
+#
+# A production rollback also writes a "hold" key, "<release> <unix time>". While it is there the 15-minute watch
+# publishes nothing, and a run that began before the rollback can't undo it. A deploy started afterwards by a push or
+# by hand is a decision to move on, so it goes live and clears the hold; "resume" clears it without a deploy.
 
 import datetime
 import hashlib
@@ -73,20 +79,39 @@ def aws(*args, capture=True):
     return json.loads(out.stdout) if capture and out.stdout.strip() else None
 
 
+def store_arn(store):
+    """The store's ARN, from its name."""
+    return aws("cloudfront", "describe-key-value-store", "--name", store, "--output", "json")["KeyValueStore"]["ARN"]
+
+
 def store_state(store):
-    """The store's ARN, its ETag (each write must name it), the live release, and recent releases."""
-    arn = aws("cloudfront", "describe-key-value-store", "--name", store, "--output", "json")["KeyValueStore"]["ARN"]
-    etag = aws("cloudfront-keyvaluestore", "describe-key-value-store", "--kvs-arn", arn, "--output", "json")["ETag"]
-    items = aws("cloudfront-keyvaluestore", "list-keys", "--kvs-arn", arn, "--page-size", "50", "--output", "json").get("Items", [])
-    keys = {i["Key"]: i["Value"] for i in items}
+    """The store's ARN, its ETag (each write must name it), the live release, recent releases, and any hold."""
+    arn = store_arn(store)
+    etag, keys = store_keys(arn)
     history = [h for h in keys.get("history", "").split(",") if h]
-    return arn, etag, keys.get("release", ""), history
+    return arn, etag, keys.get("release", ""), history, keys.get("hold", "")
 
 
-def switch(arn, etag, release, history):
-    """Point the site at a release, in one write with the history that rollback reads."""
-    puts = json.dumps([{"Key": "release", "Value": release}, {"Key": "history", "Value": ",".join(history)}])
-    aws("cloudfront-keyvaluestore", "update-keys", "--kvs-arn", arn, "--if-match", etag, "--puts", puts, "--output", "json")
+def switch(arn, etag, release, history, hold="", held=""):
+    """Point the site at a release, in one write with the history that rollback reads and the hold: set when hold
+    is given, cleared when one was there (held) and none is given."""
+    puts = [{"Key": "release", "Value": release}, {"Key": "history", "Value": ",".join(history)}]
+    puts += [{"Key": "hold", "Value": hold}] if hold else []
+    drop = ["--deletes", json.dumps([{"Key": "hold"}])] if held and not hold else []
+    aws("cloudfront-keyvaluestore", "update-keys", "--kvs-arn", arn, "--if-match", etag, "--puts", json.dumps(puts),
+        *drop, "--output", "json")
+
+
+def refuse_if_held(held):
+    """Stop a watch run, or one that began before the rollback (RUN_STARTED, unix time), from undoing it."""
+    if not held:
+        return
+    release, _, when = held.partition(" ")
+    started = int(os.environ.get("RUN_STARTED") or time.time())
+    if os.environ.get("EVENT") == "schedule" or started <= int(when or 0):
+        sys.exit(f"deploy: a rollback is holding release {release}. Push a change or start a new deploy run to move on,"
+                 " or run make resume to clear the hold")
+    print(f"clearing the hold on release {release}")
 
 
 def folders(bucket):
@@ -122,7 +147,8 @@ def put_typed(root, bucket, rid):
 def deploy(root, bucket, store):
     """Upload the release, switch the store's release key to it, and prune folders outside the kept history."""
     rid = release_id(root)
-    arn, etag, live, history = store_state(store)
+    arn, etag, live, history, held = store_state(store)
+    refuse_if_held(held)
     print(f"release {rid} (live: {live or 'none'})")
 
     # Shared files first, so a release never points at a font or model that isn't there yet; never
@@ -132,6 +158,8 @@ def deploy(root, bucket, store):
     aws("s3", "sync", root, f"s3://{bucket}", "--no-progress", "--exclude", "*", "--include", ".well-known/*",
         "--cache-control", SHORT_CACHE, capture=False)
     if live == rid:
+        if held:
+            switch(arn, etag, rid, history, held=held)
         print(f"release {rid} is already live")
         return
 
@@ -144,7 +172,7 @@ def deploy(root, bucket, store):
     # One write moves every visitor to it
     history = [rid] + [h for h in history if h != rid]
     history = history[:KEEP]
-    switch(arn, etag, rid, history)
+    switch(arn, etag, rid, history, held=held)
     print(f"release {rid} is live")
 
     # Folders that fell out of the history go; the live one and the history are never touched
@@ -199,7 +227,7 @@ def dev(root, bucket, store, key):
     if key != "release" and not re.fullmatch(r"branch:[a-z0-9][a-z0-9-]{0,39}", key):
         sys.exit(f"dev: bad key {key!r}")
     rid = release_id(root)
-    arn = aws("cloudfront", "describe-key-value-store", "--name", store, "--output", "json")["KeyValueStore"]["ARN"]
+    arn = store_arn(store)
     etag, keys = store_keys(arn)
     if len(keys.get("session", "")) < 32:
         print("dev: no session key yet, so dev.neon1.tech stays closed to everyone (make dev-signout sets one)")
@@ -235,15 +263,15 @@ def dev_drop(bucket, store, key):
     """Forget a branch preview (its folder goes on the next dev deploy)."""
     if not key.startswith("branch:"):
         sys.exit("dev-drop: only branch previews can be dropped")
-    arn = aws("cloudfront", "describe-key-value-store", "--name", store, "--output", "json")["KeyValueStore"]["ARN"]
+    arn = store_arn(store)
     etag = aws("cloudfront-keyvaluestore", "describe-key-value-store", "--kvs-arn", arn, "--output", "json")["ETag"]
     aws("cloudfront-keyvaluestore", "delete-key", "--kvs-arn", arn, "--if-match", etag, "--key", key, "--output", "json")
     print(f"dropped {key}")
 
 
-def rollback(bucket, store, target=None):
-    """Point the release key back at target, or at the release before the live one."""
-    arn, etag, live, history = store_state(store)
+def rollback(bucket, store, target=None, hold=False):
+    """Point the release key back at target, or at the release before the live one, and hold it there on request."""
+    arn, etag, live, history, _ = store_state(store)
     if target is None:
         # The release before the live one in the history
         older = history[history.index(live) + 1:] if live in history else history[1:]
@@ -252,8 +280,21 @@ def rollback(bucket, store, target=None):
         target = older[0]
     if target not in folders(bucket):
         sys.exit(f"rollback: releases/{target}/ is not in the bucket")
-    switch(arn, etag, target, history)
+    switch(arn, etag, target, history, hold=f"{target} {int(time.time())}" if hold else "")
     print(f"release {target} is live (was {live or 'none'})")
+    if hold:
+        print("held: the watch publishes nothing until a new deploy or make resume")
+
+
+def resume(store):
+    """Clear a rollback's hold, so the watch publishes again."""
+    arn, etag, _, _, held = store_state(store)
+    if not held:
+        print("nothing is held")
+        return
+    aws("cloudfront-keyvaluestore", "update-keys", "--kvs-arn", arn, "--if-match", etag,
+        "--deletes", json.dumps([{"Key": "hold"}]), "--output", "json")
+    print(f"cleared the hold on release {held.split()[0]}; the watch publishes again within 15 minutes")
 
 
 def main():
@@ -263,14 +304,19 @@ def main():
         print(release_id(args[1]))
     elif args[:1] == ["deploy"] and len(args) == 4:
         deploy(*args[1:])
-    elif args[:1] == ["rollback"] and len(args) in (3, 4):
-        rollback(*args[1:])
+    elif args[:1] == ["rollback"] and len([a for a in args if a != "--hold"]) in (3, 4):
+        rollback(*[a for a in args[1:] if a != "--hold"], hold="--hold" in args)
+    elif args[:1] == ["held"] and len(args) == 2:
+        print(store_state(args[1])[4].split(" ")[0])
+    elif args[:1] == ["resume"] and len(args) == 2:
+        resume(args[1])
     elif args[:1] == ["dev"] and len(args) == 5:
         dev(*args[1:])
     elif args[:1] == ["dev-drop"] and len(args) == 4:
         dev_drop(*args[1:])
     else:
-        sys.exit("usage: deploy.py id SITE_DIR | deploy SITE_DIR BUCKET STORE | rollback BUCKET STORE [RELEASE]"
+        sys.exit("usage: deploy.py id SITE_DIR | deploy SITE_DIR BUCKET STORE | rollback BUCKET STORE [RELEASE] [--hold]"
+                 " | held STORE | resume STORE"
                  " | dev SITE_DIR BUCKET STORE KEY | dev-drop BUCKET STORE KEY")
 
 
