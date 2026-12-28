@@ -967,7 +967,7 @@ export function createScene({ onLost, onSound = () => {} }) {
     sun.intensity = light * (0.15 + 1.2 * s);
     fill.intensity = light * (0.55 + 0.35 * s);
     uSky.value.copy(hemi.color).multiplyScalar(light * ramp(p, [[0.55, 3.5], [0.86, 1.3]]) * GAIN.sky);
-    uSun.value.copy(WARM).multiplyScalar(light * s * GAIN.sun);
+    uSun.value.copy(WARM).multiplyScalar(light * s * GAIN.sun * (1 + 1.4 * T.MathUtils.smoothstep(s, 0.5, 1)));   // a little richer in full sun
     // In sun the warm bounce off the floor turns the white walls yellow, so the baked light leans cool;
     // under cloud it is already neutral
     uCool.value.set(1 - 0.04 * s, 1, 1 + 0.2 * s);

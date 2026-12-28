@@ -344,7 +344,11 @@ export function createSky({ scene, win, touch }) {
     const [za, zb, ya, yb] = cover.rect, [cz, cy] = along(LAYERS.clouds[2], z, y);
     const u = (((zb - cz) / (zb - za)) * 3.25 + uniforms.clouds.uDrift.value) % 1, v = (cy - ya) / (yb - ya);
     if (v < 0 || v > 1) return 0;
-    return cover.d[(Math.floor((1 - v) * 127) * 256 + Math.floor(((u + 1) % 1) * 255)) * 4 + 3] / 255;
+    // blended between the four nearest texels, so a drifting cloud changes the light smoothly, never in steps
+    const x = (((u + 1) % 1) * 256) % 256, y2 = Math.min(127, Math.max(0, (1 - v) * 127));
+    const x0 = Math.floor(x), y0 = Math.floor(y2), fx = x - x0, fy = y2 - y0;
+    const at = (i, j) => cover.d[(Math.min(127, j) * 256 + (i % 256)) * 4 + 3] / 255;
+    return (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
   }
 
   // The wind: a gust every so often, rising, holding, and dying away; its level drives the trees and swings outside
@@ -369,6 +373,7 @@ export function createSky({ scene, win, touch }) {
     phase += step * (1 + 1.3 * wind);
     uniforms.clouds.uDrift.value = (time * DRIFT) % 1;
     let seen = 0;
+    const was = [sun, blaze];
     for (const [oz, oy] of [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) seen += 1 - 0.9 * cloudAt(SUN.z + oz * SUN.r, SUN.y + oy * SUN.r);
     sun = seen / 5;
     // What the eye gets: the disc is far brighter than the cloud in front of it, so any sliver that shows, even
@@ -379,6 +384,8 @@ export function createSky({ scene, win, touch }) {
       bare += 1 - T.MathUtils.smoothstep(cloudAt(SUN.z + Math.cos(a) * r, SUN.y + Math.sin(a) * r), 0.75, 0.97);
     }
     blaze = 1 - Math.exp(-9 * bare / 17);
+    // eased, so neither the room's light nor the glare ever jumps (the first reading is taken as it is)
+    if (dt > 0) { const k = 1 - Math.exp(-step / 0.5); sun = was[0] + (sun - was[0]) * k; blaze = was[1] + (blaze - was[1]) * k; }
     beam.material.uniforms.uLevel.value = level * sun * 0.3 * (1 - 0.75 * headOn);   // faint by itself: the dust is what shows it   // head on, rays melt into soft light
     beam.material.uniforms.uTime.value = time; beam.material.uniforms.uOpen.value = Math.min(1, Math.max(0, open));
     const m = motes.material.uniforms;
