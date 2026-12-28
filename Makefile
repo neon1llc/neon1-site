@@ -55,7 +55,7 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: scale settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
+.PHONY: scale settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
 
 
 ##@ Checks
@@ -94,7 +94,7 @@ logic: ## Check the white rabbit's scene lifetime, and that the links check fail
 	@node scripts/rabbit_lifecycle.cjs $(SITE_DIR)
 	@python3 scripts/test_check_page.py
 	@python3 scripts/test_change_map.py
-	@node --test scripts/facts.mjs scripts/knowledge.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/scale.test.cjs scripts/pause-banner.test.mjs scripts/bundle.test.mjs scripts/sent-line.test.mjs
+	@node --test scripts/facts.mjs scripts/knowledge.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/prefs.test.mjs scripts/privacy-state.test.mjs scripts/scale.test.cjs scripts/pause-banner.test.mjs scripts/bundle.test.mjs scripts/sent-line.test.mjs scripts/device-privacy.test.mjs
 
 # The bar and footer markup lives once, in index.html; other pages get copies
 frame: ## Copy the shared bar and footer blocks from index.html into the other pages
@@ -233,6 +233,10 @@ size-stress: ## Extreme Controls and Content sizes: no sideways scroll, nothing 
 perf: ## Measure the white rabbit's draw calls, triangles, and resources, and fail past scripts/perf-budget.json
 	@command -v node >/dev/null 2>&1 || { echo "perf: install Node.js"; exit 1; }
 	node scripts/perf.cjs $(SITE_DIR)
+
+idle: ## Count what the moving backgrounds do on an untouched page, and fail when a covered, paused, or hidden one still works
+	@command -v node >/dev/null 2>&1 || { echo "idle: install Node.js"; exit 1; }
+	node scripts/idle.cjs $(SITE_DIR)
 
 secrets: ## Scan the git history for secrets with gitleaks
 	@if command -v gitleaks >/dev/null 2>&1; then \

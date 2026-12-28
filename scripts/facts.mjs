@@ -15,7 +15,7 @@ const EXPECTED = {
   recording: ["Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can see what's confusing, improve it, and spot abuse. What you type isn't recorded.", "Kept 30 days"],
   details: ["Where you're visiting from: the site that sent you, your device and browser, and your IP address, which gives a rough area.", "Kept 90 days"],
   return: ["A random ID in your browser, so we know a second visit isn't someone new.", "Kept 90 days after your last visit"],
-  device: ["For neon1's own devices: a code goes only to neon1's owner. A verified browser is left out of the site's totals.", "Kept 400 days, or until you turn it off"],
+  device: ["Connects this browser to you, so neon1 knows these visits are yours. A code confirms your email.", "Kept 400 days, or until you turn it off"],
 };
 
 test("privacy panel facts match the checked descriptions and retention periods", async () => {

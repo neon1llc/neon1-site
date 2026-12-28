@@ -1,3 +1,5 @@
+// scripts/not-found/page.js - Builds the not-found page shell and display store.
+
 import { rain } from "/shared/rain.js";
 
 // The edge sends a sentence and links; this adds the site's bar, menu, and footer around them. The bar holds the ways

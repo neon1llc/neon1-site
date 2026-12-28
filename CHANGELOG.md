@@ -10,9 +10,13 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The bar folds into the menu when larger controls no longer fit beside each other.
 - The Knowledge Center's side list starts under the page's title instead of over it.
 - The dots behind the first screen, and behind every sign-in, answer a click or a click and drag, and no longer a mouse passing over.
+- The landing loads without the short freeze its turning words caused while they were measured.
+- Moving backgrounds stop drawing while a dialog, the menu, or a case covers them, while paused, and when scrolled past, and hidden tabs give their memory back.
+- The site's own reduced motion setting stills the Matrix rain too.
 - security.txt names the disclosure policy, and Dependabot watches the Knowledge Center, brand, and three.js build tools.
 - Choices printed inside a sentence, as in the service agreement's section 9, show their boxes on the web page as they do in the PDF.
 - Knowledge Center search results read a template's blanks as "…" and no longer repeat a diagram's "Open full size" link.
+- Switching sessions or preferences off holds on every neon1 page: the newest choice wins everywhere, and turning preferences back on restores your look.
 
 ## v0.92.1
 
@@ -31,6 +35,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The not-found page shows only once it is whole, and its buttons are gone: the bar and footer hold the ways on.
 - A blog post's share button is in the page from the start.
 - A check holds scripts back and fails a release on anything that appears or moves after first paint.
+- Anyone can connect their browser from the privacy panel with a code sent to their email, so neon1 knows its visits are theirs, and turn it off there.
+- Device connection steps no longer expose a verified address in recordings, preserve visit identifiers after failed verification, and reset sessions across tabs when a connection changes.
+- A failed connection-status request remains visible and can be retried.
 
 - Privacy panel: what is always on shows the same switch as the rest, with a lock in its knob; hovering, focusing, or pressing it says why, apart from the (i).
 

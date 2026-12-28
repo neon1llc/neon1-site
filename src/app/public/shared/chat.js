@@ -654,7 +654,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // Focus changes settle a frame later, when :focus-visible has its answer
   function settleTuck() { tuckApply(); requestAnimationFrame(tuckApply); }
   // Fields pass under the button as the page scrolls, so each scroll re-checks them (a frame at most)
-  document.addEventListener("scroll", queueFields, { capture: true, passive: true });
+  // A box that holds no field, such as a row of words that turns by itself, moves none
+  document.addEventListener("scroll", (e) => { if (!(e.target instanceof Element) || e.target.querySelector(`${FIELDS}, a[href], button`)) queueFields(); }, { capture: true, passive: true });
   launcher.addEventListener("focusin", settleTuck);
   launcher.addEventListener("focusout", settleTuck);
 
