@@ -10,6 +10,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The bar folds into the menu when larger controls no longer fit beside each other.
 - The Knowledge Center's side list starts under the page's title instead of over it.
 - The dots behind the first screen, and behind every sign-in, answer a click or a click and drag, and no longer a mouse passing over.
+- The bar no longer blurs the moving dots behind it at the top of the page, where the blur could not be seen. It is over half of the landing's graphics work.
 - The landing loads without the short freeze its turning words caused while they were measured.
 - Moving backgrounds stop drawing while a dialog, the menu, or a case covers them, while paused, and when scrolled past, and hidden tabs give their memory back.
 - The dots are drawn by the graphics chip in one call, so they stay smooth on computers where they stuttered.

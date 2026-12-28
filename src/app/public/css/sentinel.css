@@ -38,6 +38,9 @@
 /* ---- The bar, the menu, buttons, links ---- */
 :root:not([data-effects="matrix"]) .n1-bar.light .n1-logo { color: var(--accent); }
 :root:not([data-effects="matrix"]) .n1-bar.light { background: rgb(var(--page-rgb) / .94); box-shadow: 0 1px 0 rgb(var(--ink-rgb) / .12); }
+/* At the top only the moving dots are behind the bar, and through .94 they can't be seen, yet a blur over them is worked out again for every one of their frames
+   (over half of the landing's graphics work). So the bar is solid there, and frosted once words scroll under it */
+:root:not([data-effects="matrix"]):where(.at-top) .n1-bar.light { background: rgb(var(--page-rgb)); -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root:not([data-effects="matrix"]) .menu a { color: var(--ink); font-weight: 600; }
 :root:not([data-effects="matrix"]) .menu a:is(:hover, :focus-visible) { color: var(--brand); text-decoration: underline; text-underline-offset: .25em; }
 :root:not([data-effects="matrix"]) :focus-visible, :root:not([data-effects="matrix"]) .menu :focus-visible { outline-color: var(--accent); }

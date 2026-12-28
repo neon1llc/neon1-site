@@ -1147,12 +1147,16 @@ check("browser", "home: the dots behind the hero cover the window, move, rest of
       await page.waitForTimeout(900);
       const a = await read(page); await page.waitForTimeout(500); const b = await read(page);
       expect(a.shown && a.max > 0.2 && a.max < 0.9, `${width}: the dots are missing or opaque`, a);
+      const frosted = () => page.evaluate(() => getComputedStyle(document.querySelector(".n1-bar")).backdropFilter.includes("blur"));
+      expect(!(await frosted()), `${width}: the bar blurs the moving dots at the top, over half of the landing's graphics work`);
       expect(Math.abs(a.left) < 1 && Math.abs(a.right - a.page) < 1 && a.over <= 0, `${width}: the dots do not cover the window exactly`, a);
       expect((a.sum !== b.sum) === (reducedMotion === "no-preference"), `${width} ${reducedMotion}: the water ${a.sum === b.sum ? "does not move" : "moves with reduced motion"}`);
+      await page.keyboard.press("Shift"); // a reloaded page holds its place until a person acts (js/scroll-memory.js)
       await page.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, innerHeight * 3); });
       await page.waitForTimeout(600);
       const c = await read(page); await page.waitForTimeout(400); const d = await read(page);
       expect(c.sum === d.sum, `${width}: the water still runs off screen`);
+      expect(await frosted(), `${width}: the bar is not frosted over the page's words`);
       await page.evaluate(() => { document.documentElement.dataset.effects = "matrix"; });
       const under = await page.evaluate(() => { const c = document.querySelector(".hero-sea"); return { shown: getComputedStyle(c).display !== "none", held: c.width * c.height }; });
       expect(!under.shown && !under.held, `${width}: the dots show, or keep their canvas, under Matrix`, under);
