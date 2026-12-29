@@ -169,7 +169,7 @@ function repoRows(group) {
   return rows.sort((a, b) => a.order - b.order).map((r) => {
     const version = versionOf(r.repo)
     if (!version) { console.error(`corpus: index.html has no version for ${r.repo}; add its row by hand once, with the version`); process.exit(1) }
-    return `          <div class="row repo"><h3>${extLink(esc(r.name), `https://github.com/neon1llc/${r.repo}`)}</h3><p class="state">${version} · <span class="lic">${esc(r.license)}</span></p><p>${esc(r.line)}</p></div>`
+    return `          <div class="row repo" id="repo-${r.repo}"><h3>${extLink(esc(r.name), `https://github.com/neon1llc/${r.repo}`)}</h3><p class="state">${version} · <span class="lic">${esc(r.license)}</span></p><p>${esc(r.line)}</p></div>`
   }).join("\n")
 }
 
@@ -228,7 +228,7 @@ const BLOCKS = {
   // The three steps from the first call to the work, from the Contact page: a title, then its line with any links
   steps: () => {
     const d = docs.find((x) => x.data.landing_steps)
-    return d ? d.data.landing_steps.map((t) => { const at = t.indexOf(": "); return `          <li class="step"><h3>${esc(t.slice(0, at))}</h3><p>${prose(t.slice(at + 2))}</p></li>` }).join("\n") : null
+    return d ? d.data.landing_steps.map((t, n) => { const at = t.indexOf(": "); return `          <li class="step" id="step-${n + 1}"><h3>${esc(t.slice(0, at))}</h3><p>${prose(t.slice(at + 2))}</p></li>` }).join("\n") : null
   },
   // One fact per line, no separator characters. Neighbouring facts that are only a link each share a line (the "then" row's three), so they sit together where they fit
   fit: () => {

@@ -226,10 +226,11 @@ export function htmlToText(html) {
 // One small JSON file the browser fetches on first use: for each document its title, summary, shelf, and sections
 // as plain text with the anchor each heading has on the page. Matching, weights, and synonyms live in the
 // browser module, so the file holds only text.
-export function searchIndex(corpus) {
+export function searchIndex(corpus, home = "") {
+  const cards = homeCards(home).map((c) => ({ u: `/#${c.id}`, t: c.title, s: c.text.slice(0, 160), sh: "Home page", ty: "Page", k: [["", "", c.text]] }))
   return {
     v: 1,
-    docs: corpus.docs.map((d) => ({
+    docs: [...cards, ...corpus.docs.map((d) => ({
       u: d.url,
       t: d.title,
       s: d.summary,
@@ -240,8 +241,26 @@ export function searchIndex(corpus) {
       k: d.sections
         .filter((x) => x.heading !== "Sources")
         .flatMap((x) => [...subsections(x)]).filter((x) => x[2] || x[1]),
-    })),
+    }))],
   }
+}
+
+// The home page's cards, so a search finds them and lands on them (js/land.js). Ids are fixed in index.html or
+// written by scripts/corpus.mjs, never taken from a card's words. Each card is its own search document
+const HOME_CARD = /<(article|details|div)\b[^>]*\sid="((?:service|product|products|repo)-(?![\w-]*-h")[\w.-]+|other-work)"[^>]*>/g
+export function homeCards(html) {
+  return [...html.matchAll(HOME_CARD)].map((m) => {
+    // The element's own end: count this tag's openings and closings from its start
+    const tags = new RegExp(`<(/?)${m[1]}\\b[^>]*>`, "g")
+    tags.lastIndex = m.index
+    let depth = 0, t
+    while ((t = tags.exec(html))) if ((depth += t[1] ? -1 : 1) === 0) break
+    const inner = html.slice(m.index, t ? tags.lastIndex : html.length).replace(/<svg\b.*?<\/svg>|<!--.*?-->/gs, "")
+    const words = (part) => htmlText(part, " ").replace(/\s+/g, " ").trim()
+    const title = words(inner.match(m[1] === "details" ? /<summary>(.*?)<\/summary>/s : /<h3[^>]*>(.*?)<\/h3>|class="prod-name"[^>]*>(.*?)<\/a>/s)?.slice(1).find(Boolean) ?? "")
+    const text = words(inner)
+    return { id: m[2], title: m[2].startsWith("products-") ? `Open source: ${title}` : title, text }
+  }).filter((c) => c.title)
 }
 
 // A section as search entries: its own text, then each H3 (a question in an FAQ) as an entry with the H3's own anchor,
