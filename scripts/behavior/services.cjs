@@ -208,8 +208,8 @@ check("browser", "services: on a phone the cards are a wheel with the first serv
 });
 
 // The code section lists neon1's repositories and the tools in folds; every row says whether it is
-// public or private and names its license, public rows open GitHub in a new tab, and private rows link nowhere ----
-check("browser", "products: 1NEON starts open, bright and the three groups start closed, all open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, private rows link nowhere, any other row opens the Knowledge Center", async () => {
+// public or private and names its license, public rows open GitHub in a new tab, and a private product opens on this site ----
+check("browser", "products: 1NEON starts open, bright and the three groups start closed, all open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, a private product opens on this site, any other row opens the Knowledge Center", async () => {
   const { page, context, errors } = await open();
   try {
     await page.locator("#products").scrollIntoViewIfNeeded();
@@ -225,7 +225,12 @@ check("browser", "products: 1NEON starts open, bright and the three groups start
     expect(rows.length >= 8, "rows are missing", rows);
     for (const r of rows) {
       // A license placeholder (TBD) or a missing one fails here, so no row ships without its real license
-      expect(/ · (MIT|Apache-2\.0|CC BY-SA 4\.0|CC BY-ND 4\.0|FSL-1\.1)/.test(r.state) && !/TBD/.test(r.state), "a row doesn't name its license", r);
+      // A repository with no release yet shows its license alone, and a product whose code is private says so and opens on this site
+      if (r.state === "Private code") {
+        expect(r.links.length === 1 && new URL(r.links[0][0]).origin === new URL(page.url()).origin && !r.links[0][1], "a private product doesn't open on this site", r);
+        continue;
+      }
+      expect(/(^| · )(MIT|Apache-2\.0|CC BY-SA 4\.0|CC BY-ND 4\.0|FSL-1\.1)/.test(r.state) && !/TBD/.test(r.state), "a row doesn't name its license", r);
       // The section says all of it is public, so a row opens its repository on GitHub in a new tab (a row that links elsewhere is a teaching row and opens the Knowledge Center in place)
       if (r.links.length === 1 && /^https:\/\/github\.com\/neon1llc\//.test(r.links[0][0])) expect(r.links[0][1] === "_blank" && /noopener/.test(r.links[0][2]), "a row doesn't open GitHub in a new tab", r);
       else expect(r.links.length === 1 && new URL(r.links[0][0]).pathname.startsWith("/knowledge/") && !r.links[0][1], "a teaching row doesn't open the Knowledge Center in place", r);
