@@ -2,6 +2,9 @@
 
 import { rain } from "/shared/rain.js";
 
+// Dark Reader's own off switch, as every page here has (index.html says why). The edge writes this page's head, so it is added here
+document.head.insertAdjacentHTML("beforeend", '<meta name="darkreader-lock">');
+
 // The edge sends a sentence and links; this adds the site's bar, menu, and footer around them. The bar holds the ways
 // on, so the links are dropped, and the page stays unshown until all of it is here (page.css)
 const main = document.querySelector("main");

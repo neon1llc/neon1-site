@@ -30,6 +30,7 @@ MIN_TEXT = 200
 EXT_LINK = re.compile(r'<a\b[^>]*\bclass="[^"]*\bext\b[^"]*"[^>]*>')
 LEAVES = re.compile(r'href="(?:https?:|/1NEON)')
 JSON_LD = re.compile(r'<script\s+type=["\']application/ld\+json["\'][^>]*>(.*?)</script\s*>', re.I | re.S)
+DARK_READER_LOCK = re.compile(r'<head>.*<meta name="darkreader-lock"\s*/?>.*</head>', re.S)
 MOVED = '<title>Moved · neon1</title>'
 
 # What can hold a brace without opening or closing a block, in a stylesheet
@@ -119,6 +120,9 @@ def main():
     json_ld_pages = 0
     for page in metadata_pages:
         html = page.read_text()
+        # A browser that forces Dark Reader on every site half repaints a page without this (index.html says how)
+        if 'http-equiv="refresh"' not in html and not DARK_READER_LOCK.search(html):
+            problems.append(f'{page.relative_to(root)} lacks <meta name="darkreader-lock">')
         json_ld_pages += check_json_ld(page.relative_to(root), html, problems)
         for m in EXT_LINK.finditer(html):
             if LEAVES.search(m.group(0)) and 'target="_blank"' not in m.group(0):

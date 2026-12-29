@@ -9,6 +9,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Website monitoring measures load speed by the largest paint, as well as the load time it already sent.
 - Back, Forward, and reload on the Knowledge Center, the blog, and the forms now use the same scroll memory as neon1's other products, and a page shown again from the browser's cache no longer loses spots saved on pages seen since.
 - The Knowledge Center's documents are grouped by what you came to do, in nine groups instead of eleven, and no group holds a single document. Every page keeps its address, and links to the old groups open the new ones.
+- On an iPhone in DuckDuckGo with its forced dark mode on, every page keeps its own colors. That browser had repainted half of each page.
 
 ## v0.93.1
 
