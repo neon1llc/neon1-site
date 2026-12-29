@@ -9,8 +9,8 @@ import { keeps } from "/shared/ui/prefs.js";
 export const note = () => `After you verify, this browser is remembered ${keeps("sessions") ? "for 90 days" : "only long enough to send this"}, for security only.`;
 
 /** Resolves with { confirmed: true }, { known: true }, or undefined if closed. With `sent` ({ email, ticket }),
- * a code is already on its way and the step starts at the code */
-export function askEmail(calls, sent) {
+ * a code is already on its way and the step starts at the code. `address` fills in one the form already has */
+export function askEmail(calls, sent, address) {
   const dialog = document.createElement("dialog");
   dialog.className = "n1s";
   dialog.setAttribute("aria-label", "Verify your email");
@@ -31,6 +31,7 @@ export function askEmail(calls, sent) {
       input.focus();
     }
     if (sent) { ({ email, ticket } = sent); wantCode(); }
+    else if (address) input.value = address;
     dialog.addEventListener("close", () => { dialog.remove(); resolve(result); });
     $(".n1close").onclick = () => dialog.close();
     // Checked when the address is entered, before any code is asked for
