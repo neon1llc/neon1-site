@@ -7,12 +7,11 @@
    The page stands in the small viewport height, so Safari's address bar, open or closed, never moves it. The footer waits below the large one: an iPhone's toolbar
    is see-through, and a footer right under the small height would show behind it. On a desktop the two are one. A product with a bar of its own over the frame gives
    that bar's height in --frame-top */
-.first { flex: 1 0 auto; display: flex; flex-direction: column; }
-.first { --bar: calc(var(--chrome-h, 64px) + env(safe-area-inset-top, 0px)); }
+.first, .fold { flex: 1 0 auto; display: flex; flex-direction: column; }
 :host([landing]) .first { min-height: 100vh; min-height: calc(100lvh - var(--frame-top, 0px)); }
-.under-bar { height: var(--bar); }
+:host([landing]) .fold { flex: none; min-height: 100vh; min-height: calc(100svh - var(--frame-top, 0px)); }
+.under-bar { height: calc(var(--chrome-h, 64px) + env(safe-area-inset-top, 0px)); }
 .view { flex: 1; display: flex; flex-direction: column; }
-:host([landing]) .view { flex: none; min-height: calc(100vh - var(--bar)); min-height: calc(100svh - var(--frame-top, 0px) - var(--bar)); }
 .view[data-rain-screen] { color: var(--ink); }
 /* The landing's first screen, held behind the page */
 .ground { position: fixed; inset: 0; z-index: 0; pointer-events: none; }

@@ -98,7 +98,7 @@ class N1Frame extends HTMLElement {
     s.adoptedStyleSheets = [STYLES];
     s.innerHTML = `<div class="r" part="bar"><div class="b">${CHROME}</div></div>
       <div class="r ground" aria-hidden="true"><div class="b"><canvas id="rain"></canvas><canvas id="lens"></canvas><div class="veil"></div><div class="water"></div></div></div>
-      <div class="page"><div class="first"><div class="r" part="bar"><div class="under-bar"></div></div><div class="view"><slot></slot></div></div><div class="r"><div class="b"><div class="awake">${FOOTER}</div></div></div></div>`;
+      <div class="page"><div class="first"><div class="fold"><div class="r" part="bar"><div class="under-bar"></div></div><div class="view"><slot></slot></div></div></div><div class="r"><div class="b"><div class="awake">${FOOTER}</div></div></div></div>`;
     s.querySelectorAll("n1-settings").forEach((el) => el.remove());
     s.querySelectorAll('a[href^="/"]').forEach((a) => a.setAttribute("href", base + a.getAttribute("href").replace("?from=site", `?from=${product}`)));
     s.getElementById("yr").textContent = new Date().getFullYear();
