@@ -3625,7 +3625,10 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
         await page.evaluate((f) => { const r = document.querySelector(".kc-sheet-wrap").getBoundingClientRect(); scrollTo({ top: scrollY + r.top - 150 + f * (r.height - 300), behavior: "instant" }); }, part);
         const look = () => page.evaluate(() => {
           const fold = document.querySelector(".kc-toc-fold"), docked = fold.classList.contains("docked"), side = document.querySelector(".kc-toc-side");
-          const list = fold.offsetHeight ? fold : side, edge = document.querySelector(".n1-bar").getBoundingClientRect().bottom + (docked ? fold.offsetHeight : 0);
+          const list = fold.offsetHeight ? fold : side, bar = document.querySelector(".n1-bar").getBoundingClientRect().bottom;
+          // A form's toolbar, where it is held under the bar, is what a heading passes under
+          const tools = document.querySelector(".kc-dock"), t = tools && getComputedStyle(tools).position === "sticky" ? tools.getBoundingClientRect() : null;
+          const edge = t && t.top <= bar + 1 && t.bottom > bar ? t.bottom : bar + (docked ? fold.offsetHeight : 0);
           const heads = [...document.querySelectorAll(".kc-editing h2")], names = heads.map((h) => h.textContent.trim());
           let at = heads.filter((h) => h.getBoundingClientRect().top <= edge + 56).length - 1;
           if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) at = heads.length - 1;
