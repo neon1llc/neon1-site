@@ -537,6 +537,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .built-text { max-width: 47.5rem; margin: 0 0 var(--sp-4); }
 .built-text h3 { margin: 0 0 var(--sp-2); font-size: var(--t-group); }
 .built-text p { margin: 0; color: var(--muted); font-size: var(--t-body); line-height: 1.55; }
+.built-text p + p { margin-top: var(--sp-2); }
 .portal-shot { margin: 0; }
 .portal-shot img { display: block; width: 100%; height: auto; border-radius: var(--r-lg); border: 1px solid var(--line); }
 /* js/theme.js hides the screenshot that is not for the mode in use */

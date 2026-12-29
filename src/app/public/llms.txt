@@ -58,6 +58,7 @@ neon1 is the independent engineering and technology consulting practice of neon1
 ## Questions
 
 - [1NEON help](https://neon1.tech/knowledge/faq/1neon-help/): Short answers about using the 1NEON client portal.
+- [bright help](https://neon1.tech/knowledge/faq/bright-help/): Short answers about courses, accounts, families, and tutoring in bright.
 - [Working with neon1](https://neon1.tech/knowledge/faq/working-with-neon1/): What people ask before they start.
 
 ## Case studies
