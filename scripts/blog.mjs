@@ -99,13 +99,15 @@ const posting = (p) => ({
 // ---- Pages ----
 
 const feedLink = `\n  <link rel="alternate" type="application/rss+xml" title="neon1 blog" href="${FEED}" />`
+// Only a post with a cycles figure loads its script and styles
+const cycles = (opts) => opts.main.includes('<div class="cy">')
 // A blog page in the shared frame, with the feed linked
 const page = (opts) => page_(frame, {
   ...opts,
   current: "blog",
   generator: "scripts/blog.mjs from neon1-corpus. Edit the corpus, then run make blog",
-  styles: ["/css/knowledge.css", "/shared/doc.css"],
-  scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/blog-share.js"],
+  styles: ["/css/knowledge.css", "/shared/doc.css", ...(cycles(opts) ? ["/css/cycles.css"] : [])],
+  scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/blog-share.js", ...(cycles(opts) ? ["/js/cycles.js"] : [])],
   head: feedLink,
 })
 
