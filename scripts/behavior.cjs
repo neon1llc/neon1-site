@@ -1658,11 +1658,13 @@ check("browser", "home: a scroll to the top the page did not start itself sticks
     await page.waitForFunction(() => performance.now() > 2900 && performance.now() - performance.getEntriesByType("navigation")[0].loadEventEnd > 1700);
     const there = await page.evaluate(() => Math.round(scrollY)); // opened at #craft: the page rests there
     await page.waitForTimeout(250);
-    const early = await page.evaluate(() => { scrollTo(0, 0); return performance.now() - performance.getEntriesByType("navigation")[0].loadEventEnd < 3500; });
+    // in one pass the page is in the middle of putting itself in place (its height just changed) when the tap lands, so the tap's own
+    // scroll event is taken for the page's
+    const early = await page.evaluate(async (busy) => { if (busy) { document.body.style.minHeight = `${document.body.offsetHeight + 1}px`; await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 20))); } scrollTo(0, 0); return performance.now() - performance.getEntriesByType("navigation")[0].loadEventEnd < 3500; }, gap > 0);
     await page.waitForTimeout(gap);
     for (const h of [778, 844, 778, 844]) { await page.setViewportSize({ width: 390, height: h }); await page.waitForTimeout(60); }
     // and the page growing afterwards (a picture or font arriving late on a slow phone) must not pull it back down either
-    await page.evaluate(() => { const d = document.createElement("div"); d.style.height = "40px"; document.body.append(d); });
+    await page.evaluate(() => { document.body.style.minHeight = `${document.body.offsetHeight + 40}px`; });
     await page.waitForTimeout(500);
     const y = await page.evaluate(() => Math.round(scrollY));
     expect(there > 100, `opened at #craft the page rests below the top`, { there });

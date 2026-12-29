@@ -417,7 +417,7 @@ const sheet = (d) => {
 const want = new Map([["knowledge/index.html", indexPage()]])
 for (const d of corpus.docs) want.set(`${d.url.slice(1)}index.html`, toExamplePdfs(docPage(d)))
 // The search index sits beside the shelves and is fetched only when someone searches
-want.set("knowledge/search-index.json", JSON.stringify(searchIndex(corpus)) + "\n")
+want.set("knowledge/search-index.json", JSON.stringify(searchIndex(corpus, home)) + "\n")
 // The releases page: current versions, then the newest releases across every product, from each repository's
 // changelog. releases.json names the tags it read, so the deploy watch republishes when any product releases
 const releases = releasesDir ? gather(releasesDir) : null

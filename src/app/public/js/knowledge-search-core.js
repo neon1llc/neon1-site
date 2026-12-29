@@ -112,6 +112,9 @@ const BLANK_PRIOR = 0.85
 // "What is 1NEON" asks what a thing is. A policy about it names it too, but doesn't say what it is
 const DEFINES = /^whats? /
 const POLICY_PRIOR = 0.85
+// A card on the home page is short, so its title weighs heavily. A guide that answers the question should still
+// come first; the card keeps its full weight only when the search is its name
+const CARD_PRIOR = 0.6
 
 // Normalizes each field once so a search is only string scans, and measures the catalog for BM25: how many
 // documents there are and the average length of each field
@@ -190,7 +193,8 @@ export function search(prepared, query) {
   })
   const ceiling = idf.reduce((a, b) => a + b, 0) || 1
   const defines = DEFINES.test(normalize(query))
-  const prior = (shelf) => (BLANKS.has(shelf) ? BLANK_PRIOR : defines && shelf === "Policies" ? POLICY_PRIOR : 1)
+  const asked = normalize(query).trim()
+  const prior = (shelf, title) => (shelf === "Home page" && normalize(title).trim() !== asked ? CARD_PRIOR : BLANKS.has(shelf) ? BLANK_PRIOR : defines && shelf === "Policies" ? POLICY_PRIOR : 1)
   const scored = entries.map((entry, e) => {
     const per = counts[e].map((tf, i) => (tf > 0 ? (idf[i] * tf) / (K1 + tf) : 0))
     const total = per.reduce((a, b) => a + b, 0)
@@ -198,7 +202,7 @@ export function search(prepared, query) {
     // heading carry at least half the query's weight (rarity), so a common word such as "does" can't decide it
     const named = clauses.reduce((sum, c, i) => sum + (c.phrases.some((p) => has(entry.fields.title, p) || has(entry.fields.heading, p) || has(entry.fields.label, p)) ? idf[i] : 0), 0)
     const about = named / ceiling >= 0.5
-    return { entry, per, all: per.every((p) => p > 0), any: per.some((p) => p > 0), about, total: total * prior(entry.doc.sh), similarity: total / ceiling }
+    return { entry, per, all: per.every((p) => p > 0), any: per.some((p) => p > 0), about, total: total * prior(entry.doc.sh, entry.doc.t), similarity: total / ceiling }
   })
   let hits = scored.filter((s) => s.all)
   let relaxed = false
