@@ -426,7 +426,7 @@ function initialize() {
     show();
   });
   // Closing eases out as the settings panel does, and Back closes it on a phone by the one history entry it takes
-  let closer = 0, entry = false, from = null;
+  let closer = 0, entry = false, from = null, own = false, at = "";
   function close() {
     if (!dialog.open || closer) return;
     dialog.classList.remove("n1-shown");
@@ -434,7 +434,7 @@ function initialize() {
     if (!ms) return dialog.close();
     closer = setTimeout(() => dialog.close(), ms);
   }
-  const push = () => { try { history.pushState({ ...(history.state || {}), amp: 1 }, ""); entry = true; } catch { /* no entry: Back leaves the page as before */ } };
+  const push = () => { try { at = location.href; history.pushState({ ...(history.state || {}), amp: 1 }, ""); entry = true; } catch { /* no entry: Back leaves the page as before */ } };
   dialog.addEventListener("close", () => {
     clearTimeout(closer);
     closer = 0;
@@ -444,9 +444,17 @@ function initialize() {
     const back = entry && history.state?.amp;
     entry = false;
     if (from?.isConnected) from.focus({ preventScroll: true });
-    if (back) requestAnimationFrame(() => setTimeout(() => history.back(), 0));
+    if (back) requestAnimationFrame(() => setTimeout(() => { own = true; history.back(); }, 0));
   });
-  addEventListener("popstate", () => { if (dialog.open && entry && !history.state?.amp) { entry = false; dialog.close(); } });
+  // Back while the panel is open, or the step it takes back after closing: the panel's own, so the page under it never hears
+  // it and stays where it was (@neon1llc/ui settings.js, quietStep, which this panel can't import before it opens)
+  addEventListener("popstate", (event) => {
+    const open = dialog.open && entry && !history.state?.amp;
+    if ((!open && !own) || location.href !== at) return;
+    own = false;
+    if (open) { entry = false; dialog.close(); }
+    event.stopImmediatePropagation();
+  }, true);
   dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
   dialog.addEventListener("keydown", (event) => { if (event.key === "Escape") event.stopPropagation(); });
   dialog.addEventListener("click", (event) => { if (event.target === dialog || event.target.closest(".n1-settings-x")) close(); });
@@ -508,7 +516,7 @@ function initialize() {
     if (dialog.open) return;
     from = over ? document.querySelector("[data-n1-settings-open]") : document.activeElement;
     // Its Back step runs after it has closed, so this panel's entry goes in once that has happened
-    if (over) { addEventListener("popstate", () => { if (dialog.open) push(); }, { once: true }); settings.close(); }
+    if (over) { document.addEventListener("n1:panel-step", () => { if (dialog.open) push(); }, { once: true }); settings.close(); }
     show();
     dialog.showModal();
     if (!over) push();

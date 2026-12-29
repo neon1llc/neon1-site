@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Closing preferences or the privacy panel keeps the page where you were. It could jump up the page, to the very top on some screens.
 - The footer has three lists: discover, products (1NEON and bright), and contact, with preferences and the reports at the right of the legal lines. Preferences shows sliders. Release only once neon1.tech/bright is open.
 - Products shows bright beside 1NEON, with screens of its public pages and links to courses, tutoring, and its FAQs.
 - On phones the menu's rows line up with the bar, the bar fits at the largest controls, and On this page shows the whole name of more sections and each document's own numbers once.
