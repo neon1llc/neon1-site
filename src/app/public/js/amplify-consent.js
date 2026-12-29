@@ -208,12 +208,8 @@ function initialize() {
     device: ["Connects this browser to you, so neon1 knows these visits are yours. A code confirms your email.", "Kept 400 days, or until you turn it off"],
   };
 
-  // Production's 1NEON doesn't act on the sessions and preferences choices yet, nor keep the longer sign-in records, so
-  // neon1.tech offers neither until its next release (drop this and both branches then)
-  const EARLY = /^(www\.)?neon1\.tech$/.test(location.hostname);
-  if (EARLY) ABOUT.logs = ["The usual logs that keep the site safe.", ABOUT.logs[1]];
   // Why a locked switch can't be changed: its own note, apart from what the (i) says the thing does
-  const WHY = { logs: "Always on. The site isn't safe without it.", privacy: "Always on. Without it, your choices would be lost.", signin: "Always on for now.", saved: "Always on for now." };
+  const WHY = { logs: "Always on. The site isn't safe without it.", privacy: "Always on. Without it, your choices would be lost." };
   // The (i) is the shared one, in an .ink-row with its name (the cut line, shared/neon1.css); shared.wireInfo() makes it work when the panel first opens
   const info = (id, name) => '<button type="button" class="n1-i" aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '"></button>';
   const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id][0] + '<span class="n1-life">' + ABOUT[id][1] + '</span></p>';
@@ -226,7 +222,7 @@ function initialize() {
   // The title line comes from the shared module when the panel first opens
   dialog.innerHTML =
     '<div class="n1-settings-body">' +
-    '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + (EARLY ? locked("signin", "sessions") + locked("saved", "preferences") : [["s", "sessions", "signin", "sessions"], ["p", "preferences", "saved", "preferences"]].map(essential).join("")) + '</ul></fieldset>' +
+    '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + [["s", "sessions", "signin", "sessions"], ["p", "preferences", "saved", "preferences"]].map(essential).join("") + '</ul></fieldset>' +
     '<fieldset><legend>optional</legend><div class="ap-options">' + parts.map(choice).join("") + '</div></fieldset>' +
     '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
     '<div class="ap-line ap-head"><span class="ink-row"><span class="ap-title" id="ap-device">connect this browser</span>' + info("device", "connect this browser") + '</span>' + note("device") + '<span class="ap-step"></span></div>' +
