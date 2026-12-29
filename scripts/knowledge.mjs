@@ -459,7 +459,7 @@ if (releases) {
   want.set(`${WHATS_NEW_URL.slice(1)}index.html`, page({
     title: "What's new · neon1 knowledge center",
     description: "Releases and updated documents across neon1.tech, 1NEON, Neo, the Knowledge Center, and neon1's public tools.",
-    path: WHATS_NEW_URL, main: feedMain, kind: "doc",
+    path: WHATS_NEW_URL, main: feedMain, kind: "doc", extraScripts: ["/js/close-all.js"],
     ld: [whatsNewLd(feed.latest), crumbs([["Knowledge center", `${SITE}${BASE}`], ["What's new"]])],
   }))
 }

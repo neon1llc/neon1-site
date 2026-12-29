@@ -133,7 +133,7 @@ export function feedBody(items) {
       : m.days.map(dayHtml).join("\n")
     return `<h2 id="m-${m.key}">${m.label}</h2>\n${body}`
   }).join("\n\n")
-  return { html: bindExtArrows(classifyLinks(html)), sections: months.map((m) => ({ heading: m.label, key: `m-${m.key}` })), latest: days[0]?.date, first: days.at(-1)?.date }
+  return { html: `<div data-close-all>\n${bindExtArrows(classifyLinks(html))}\n</div>`, sections: months.map((m) => ({ heading: m.label, key: `m-${m.key}` })), latest: days[0]?.date, first: days.at(-1)?.date }
 }
 
 // The What's new page's structured data

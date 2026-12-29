@@ -19,7 +19,7 @@ function wheel(grid, cards) {
   // The shutter: a box at the foot of the wheel, made here so a page without the script has no dead button
   const row = document.createElement("div");
   row.className = "svc-turn-row";
-  row.innerHTML = '<button class="svc-turn" type="button" aria-controls="' + grid.id + '"><span class="arr" aria-hidden="true"></span></button>';
+  row.innerHTML = '<button class="n1-slab svc-turn" type="button" aria-controls="' + grid.id + '"><span class="arr" aria-hidden="true"></span></button>';
   const turn = row.firstChild;
   const label = (open = mode === "list") => { turn.setAttribute("aria-expanded", String(open)); turn.setAttribute("aria-label", open ? "Roll the services back up" : "Show all services as a list"); };
   // The shutter's width follows the belt: wide as a card while the cards hang in the list, narrow as the turned-in card above it while they are a wheel;
