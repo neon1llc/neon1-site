@@ -44,6 +44,8 @@ CORPUS_DIR   ?= .corpus/$(CORPUS_TAG)
 CORPUS_MOVES  = $(if $(filter file,$(origin CORPUS_DIR)),$(if $(filter v%,$(CORPUS_TAG)),,yes))
 # The tag travels to the generators, which record it in /knowledge/corpus.json
 export CORPUS_TAG
+# The commit that tag named when a deploy was planned (scripts/plan.py); every job then builds the same bytes
+export CORPUS_COMMIT
 
 # The AWS CLI reads the region from the environment
 export AWS_REGION
@@ -123,7 +125,8 @@ corpus-tag: ## Print the neon1-corpus tag this build reads
 corpus-export:
 	@command -v node >/dev/null 2>&1 || { echo "corpus: install Node.js"; exit 1; }
 	@test -n "$(CORPUS_TAG)" || { echo "corpus: couldn't find a neon1-corpus release; set CORPUS_TAG=vX.Y.Z"; exit 1; }
-	@test -d $(CORPUS_DIR)/tools -a -z "$(CORPUS_MOVES)" || { git init -q $(CORPUS_DIR) && git -C $(CORPUS_DIR) fetch -q --depth 1 $(CORPUS_REPO) $(CORPUS_TAG) && git -C $(CORPUS_DIR) checkout -q FETCH_HEAD; }
+	@test -d $(CORPUS_DIR)/tools -a -z "$(CORPUS_MOVES)" || { git init -q $(CORPUS_DIR) && git -C $(CORPUS_DIR) fetch -q --depth 1 $(CORPUS_REPO) $(or $(CORPUS_COMMIT),$(CORPUS_TAG)) && git -C $(CORPUS_DIR) checkout -q FETCH_HEAD; }
+	@test -z "$(CORPUS_COMMIT)" || test "$$(git -C $(CORPUS_DIR) rev-parse HEAD)" = "$(CORPUS_COMMIT)" || { echo "corpus: $(CORPUS_DIR) is not at $(CORPUS_COMMIT)"; exit 1; }
 	@node $(CORPUS_DIR)/tools/export.mjs --target site --out "$(abspath .corpus/export)" >/dev/null
 
 corpus: corpus-export blog-export knowledge-export ## Rewrite the blocks index.html takes from CORPUS_TAG (cases, services, products, articles, steps, contact facts)
