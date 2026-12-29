@@ -59,6 +59,8 @@ export function page(frame, { title, description, path, main, kind, ld, current,
   <!-- Ahead of everything that loads, or the first requests send the whole address -->
   <meta name="referrer" content="${esc(referrer)}">` : ""}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <!-- Keeps Dark Reader, which some browsers force on every site, off pages that have their own dark mode (index.html) -->
+  <meta name="darkreader-lock" />
   <meta name="version" content="${frame.version}" />
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}" />
