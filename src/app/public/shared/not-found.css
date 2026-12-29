@@ -165,12 +165,6 @@ html { scroll-behavior: auto; }
 }
 .menu-btn { margin-left: auto; display: none; border-radius: var(--r-pill); box-sizing: border-box; height: var(--sw-h); min-height: 0; padding-block: 0; text-align: center; font-size: round(var(--t-ctl), 1px); }
 .menu-btn::before { content: "menu\A close"; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
-@media (max-width: 380px) {
-:root:is([data-ctl-scale="140"], [data-ctl-scale="150"]) .n1-logo > span { display: none; }
-}
-@media (max-width: 340px) {
-:root[data-ctl-scale="130"] .n1-logo > span { display: none; }
-}
 .n1-bar.light .menu-btn { color: var(--brand); background: var(--surface); border-color: var(--ctl-line); }
 @media (hover: hover) {
 .theme-sw:hover, .n1-bar.light .menu-btn:hover, .n1-bar.light .links .portal:hover { border-color: var(--brand); }
@@ -189,10 +183,13 @@ html { scroll-behavior: auto; }
 .theme-sw { margin-left: auto; }
 }
 @container (max-width: 16em) {
-.menu-btn { margin-left: calc(-1 * var(--sp-1)); padding-inline: 8px; }
+.n1-logo { font-size: 0; gap: 0; }
+}
+@container (max-width: 13em) {
+.menu-btn { margin-left: 0; padding-inline: 8px; }
 }
 .menu { position: fixed; inset: 0 auto auto 0; z-index: 7; display: grid; box-sizing: border-box; block-size: 100dvh; inline-size: 100%; overflow: hidden auto; overscroll-behavior: contain;
-  padding: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) var(--sp-4) calc(clamp(16px, 5dvh, 48px) + env(safe-area-inset-bottom)); background: transparent; }
+  padding: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) max(1.5rem, calc((100% - var(--wrap)) / 2 + 1.5rem)) calc(clamp(16px, 5dvh, 48px) + env(safe-area-inset-bottom)); background: transparent; }
 .menu[hidden] { display: none; }
 :root { --menu-ease: var(--ease-open); --menu-t: .4s; --menu-t-out: .25s; --menu-step: 45ms; --menu-step-out: 20ms; --menu-open: 800ms; --menu-close: 440ms; --menu-rm: 120ms; --menu-scrim: .25s; --menu-scrim-out: .25s; --menu-scrim-delay: 0s; }
 .menu::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgb(var(--page-rgb) / 1); }
@@ -255,20 +252,32 @@ html:root:root:root :is(.awake, .case-layer, .pi-rail) { --glow: var(--brand); }
 .awake .btn-ghost { color: var(--brand); border-color: var(--brand); }
 footer { position: relative; z-index: 2; border-top: 1px solid var(--line); background: rgb(var(--void-rgb) / .92); }
 .awake footer { background: var(--surface-2); }
-.foot { max-width: var(--wrap); margin: 0 auto; display: grid; gap: var(--sp-5) var(--col-gap); grid-template-columns: repeat(4, minmax(0, 1fr));  font-size: var(--t-ctl);  color: var(--muted);
+.foot { max-width: var(--wrap); margin: 0 auto; display: grid; gap: var(--sp-5) var(--col-gap); grid-template-columns: repeat(2, minmax(0, 1fr));  font-size: var(--t-ctl);  color: var(--muted);
   padding: var(--sp-6) max(var(--gut), env(safe-area-inset-right)) var(--sp-5) max(var(--gut), env(safe-area-inset-left)); }
-.foot > div:first-child { grid-column: span 2; }
 footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; color: var(--text); margin: 0 0 var(--sp-2); }
 .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .foot a { color: var(--muted); text-decoration: none; }
 .foot a:hover { color: var(--glow); }
 .foot .slogan { margin: 0; }
 .mark-light { font: 700 var(--t-item) var(--mono); letter-spacing: .06em; color: var(--brand); margin: 0 0 var(--sp-2); }
-@media (max-width: 700px) {
-.foot { column-gap: var(--sp-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
-.foot > div:first-child { grid-column: 1 / -1; }
-}
 .foot > div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+.foot { grid-template-columns: minmax(0, 1fr); }
+}
+.foot-nav { container-type: inline-size; }
+.foot-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr); grid-template-areas: "discover products" "discover contact"; grid-template-rows: auto 1fr; gap: var(--sp-5); align-items: start; }
+.foot-discover { grid-area: discover; }
+.foot-products { grid-area: products; }
+.foot-contact { grid-area: contact; }
+.foot-cols > div { min-width: 0; }
+@container (max-width: 15em) {
+.foot-cols { grid-template-columns: minmax(0, 1fr); grid-template-areas: "discover" "products" "contact"; grid-template-rows: auto; }
+}
+@media (min-width: 701px) {
+@container (min-width: 25em) {
+.foot-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) max-content; grid-template-areas: "discover products contact"; grid-template-rows: auto; column-gap: 0; }
+}
+}
 a.ext { color: var(--brand); font-weight: 600; text-decoration: none; }
 a.ext .ext-end { white-space: nowrap; }
 a.ext .ext-end::after, a.ext:not(:has(.ext-end))::after { content: ""; display: inline-block; width: .7em; height: .7em; margin-left: .18em; vertical-align: var(--ink-arrow-lift, .02em); background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .15s ease; }
@@ -303,6 +312,19 @@ button.open::after { content: ""; position: absolute; inset: -4px; }
 .legal .report-links { max-width: calc(100% - var(--foot-neo, 48px) - 3 * var(--sp-5)); justify-content: flex-end; }
 }
 footer { overflow-x: clip; }
+@media (min-width: 701px) {
+footer .legal { grid-template-columns: minmax(0, 1fr) auto; }
+footer .legal .whats-new { grid-area: 1 / 1; }
+footer .legal .n1-settings-btn { grid-area: 1 / 2; justify-self: end; }
+footer .legal .owner { grid-area: 2 / 1; }
+footer .legal .policies { grid-area: 3 / 1; }
+footer .legal .report-links { grid-area: 3 / 2; justify-self: end; }
+}
+footer { --foot-neo: calc(48px * max(1, var(--ctl-user, 1))); }
+@media (max-width: 700px) {
+footer .legal .report-links { max-width: calc(100% - var(--foot-neo) - 2 * var(--gut) - var(--sp-2)); }
+}
+footer .legal .n1-settings-btn svg { --ink-h: calc(var(--ctl-h) * 4 / 7); }
 a.ext[href^="tel:"] .ext-end::after { vertical-align: var(--ink-arrow-lift-cap, .02em); }
 html, body { overflow-x: clip; }
 @media print {

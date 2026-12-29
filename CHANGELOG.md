@@ -4,7 +4,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
-- On small phones at the largest Controls sizes, the menu button and the light and dark switch stay inside the bar.
+- The footer has three lists: discover, products (1NEON and bright), and contact, with preferences and the reports at the right of the legal lines. Preferences shows sliders. Release only once neon1.tech/bright is open.
+- On phones the menu's rows line up with the bar, the bar fits at the largest controls, and On this page shows the whole name of more sections and each document's own numbers once.
+- Knowledge Center boxes, rules, and buttons end on one edge.
 - Every page says neon1, with first person only on About. The footer no longer lists LinkedIn, and a check keeps both that way.
 - Icons, switches, bullets, the panels' X, and the phone menu's arrows are centered on the middle of the lowercase letters beside them, by one shared rule.
 - Copying from Neo's panel, or sending a question there, leaves no mark in a visit's records.
