@@ -290,6 +290,8 @@ export class N1Settings extends HTMLElement {
     // The dialog holds still while a slider moves: it takes neither size (tokens: [data-scale-exempt])
     this.dialog.setAttribute("data-scale-exempt", "");
     this.dialog.className = "n1-settings";
+    // Where its words start with a capital, what stands beside them is centered on the capitals (tokens: "The cut line")
+    if (!this.lc) this.dialog.style.setProperty("--cut", ".5cap");
     this.dialog.setAttribute("aria-labelledby", `${this.id0}-t`);
     this.dialog.tabIndex = -1;
     this.append(this.dialog);

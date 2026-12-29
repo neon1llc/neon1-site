@@ -324,7 +324,7 @@ footer { --foot-neo: calc(48px * max(1, var(--ctl-user, 1))); }
 @media (max-width: 700px) {
 footer .legal .report-links { max-width: calc(100% - var(--foot-neo) - 2 * var(--gut) - var(--sp-2)); }
 }
-footer .legal .n1-settings-btn svg { --ink-h: calc(var(--ctl-h-base) * var(--view-k) * var(--ctl-user) * 4 / 7); }
+footer .legal .n1-settings-btn svg { --ink-h: calc(var(--ctl-h-base) * var(--k) * 4 / 7); }
 a.ext[href^="tel:"] .ext-end::after { vertical-align: var(--ink-arrow-lift-cap, .02em); }
 html, body { overflow-x: clip; }
 @media print {
