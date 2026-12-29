@@ -767,6 +767,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (q.length > LIMITS.chars) return void say(trouble({}, { code: "question_too_long" }), "bot");
 
     input.value = "";
+    fitInput(); // an inline height from typing would otherwise stay on the empty box
     chips.hidden = true;
     say(q, "you");
     const messages = fit(history, q);
@@ -830,7 +831,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
       // A cooldown or the daily rest: hold the send button for as long as the API asked
       if (res?.status === 429) rest(Number(res.headers.get("retry-after")));
       const back = !input.value;
-      if (back) input.value = q;
+      if (back) { input.value = q; fitInput(); }
       say(`${trouble(res, data, late)}${back ? " Your question is back in the box." : ""}`, "bot");
     }
     // Back to the box only if the visitor is still in the window (or nowhere): a reply that arrives

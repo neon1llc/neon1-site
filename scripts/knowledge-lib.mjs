@@ -286,7 +286,7 @@ export const PDF_SECTIONS = [{
   id: "templates-services-agreement", slug: "services-agreement", section: "templates", type: "template",
   title: "Services agreement",
   summary: "The short agreement a client and neon1 sign once, before any paid work: how work is agreed, paid for, accepted, owned, and ended.",
-  edition: "2.2", created: "2025-09-16", updated: "2026-11-27", label: "Download the blank agreement (PDF)",
+  edition: "2.2", created: "2025-09-16", updated: "2026-11-27", label: "Blank agreement (PDF)",
 }]
 
 // The documents PDF_SECTIONS describe, each shaped like a corpus document so the printer treats it like one

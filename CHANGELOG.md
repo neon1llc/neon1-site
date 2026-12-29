@@ -4,13 +4,18 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- At the largest sizes the case figures keep their words inside their blocks, and a post's share links are as tall as its Share button.
+- On phones, the contact form's topics and a few links that stand alone are easier to press.
+- Neo's question box returns to one line after a long question is sent.
+- Fixing the last marked field on the contact form also clears the list of problems under the button.
+- The service agreement's second download is named "Blank agreement (PDF)", and the labels in Ember's light details box are easier to read.
 - Every login shares one box: the logo and its motion, which login it is, then the form, with the public links under it. It stands in the exact middle of the first screen, and the footer starts just below the window.
 - Connecting a browser: a new code can be sent after a minute, with the count shown, and tapping a field on a phone brings the whole step into view.
 - In the details box under a post's title, For sits beside Topic on phones and wraps in its own column, and the rows have a little more space.
 - Closing preferences or the privacy panel keeps the page where you were. It could jump up the page, to the very top on some screens.
 - The footer has three lists: discover, products (1NEON and bright), and contact, with preferences and the reports at the right of the legal lines. Preferences shows sliders. Release only once neon1.tech/bright is open.
 - The product screens can be swiped by touch and trackpad again.
-- Products shows bright beside 1NEON, with screens of its public pages and links to courses, tutoring, and its FAQs. The products are rows that open like the groups under them, each name a link, with its mark beside it.
+- Products shows bright beside 1NEON, with screens of its public pages and links to courses, tutoring, and its FAQs. The products are rows that open like the groups under them, each name a link, with its mark beside it, in its own shades; bright's is the full b of its wordmark.
 - On phones the menu's rows line up with the bar, the bar fits at the largest controls, and On this page shows the whole name of more sections and each document's own numbers once.
 - Knowledge Center boxes, rules, and buttons end on one edge.
 - The dots and Matrix's rain behind words on the first screen and every sign-in now keep clear of the letters' own shape, with an even margin and no faded patch.

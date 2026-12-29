@@ -435,7 +435,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
   main .fold > summary, .prod-name { padding-block: 12px; }
   .foot li a { position: relative; }
   .foot li a::after { content: ""; position: absolute; inset: -11px -4px; }
-  .kc-crumbs a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -14px; }
+  .kc-crumbs a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; margin-block: -14px; }
   /* Not a flex box: flex would make the text and the arrow's word separate items and drop the space between them. The padding
      brings one line to the 44px target; a wrapped title is taller than that already */
   .repo h3 > a { display: inline-block; padding-block: max(0px, calc((44px - 1lh) / 2)); }
@@ -444,6 +444,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
   .kc-path li > a::after { content: ""; position: absolute; inset: -6px -4px; }
   .kc-path li + li { margin-top: var(--sp-2); }
   .kc-shelf-desc a { display: inline-block; padding-block: 12px; margin-block: -12px; }
+  .kc-ask a, .diagram-open a { display: inline-block; padding-block: max(0px, calc((44px - 1lh) / 2)); margin-block: min(0px, calc((1lh - 44px) / 2)); }
 }
 
 /* The figure (scripts/knowledge-lib.mjs caseFigure): the landing's work cards and the head of a case's Knowledge Center page draw it, so its styles live here. The result, before then after, on tracks that start at one x in every card. An amount is a bar drawn to scale (its width is
@@ -464,8 +465,11 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 }
 .fig-bar { display: block; flex: none; height: var(--fig-bar); min-width: 3px; border-radius: var(--r-xs); background: rgb(var(--ink-rgb) / .22); }
 .fig-row.is-after .fig-bar { background: var(--brand); }
-.fig-block { flex: 1 1 0; min-width: 0; display: grid; place-items: center; box-sizing: border-box; height: var(--fig-block); padding: 0 var(--sp-1); border: 1px solid rgb(var(--ink-rgb) / .45); border-radius: var(--r-xs);
-  font-size: var(--t-label); line-height: 1; color: var(--muted); text-align: center; white-space: nowrap; }
+/* A block is never narrower than its longest word, and grows by a line when its words need two (large text on a small screen) */
+.fig-block { flex: 1 1 0; min-width: min-content; display: grid; place-items: center; box-sizing: border-box; min-height: var(--fig-block); padding: 0 var(--sp-1); border: 1px solid rgb(var(--ink-rgb) / .45); border-radius: var(--r-xs);
+  font-size: var(--t-label); line-height: 1.15; color: var(--muted); text-align: center; text-wrap: balance; overflow-wrap: normal; }
+/* Blocks that still cannot share a line take the next one, so no word is broken or cut */
+.fig-track.is-words { flex-wrap: wrap; }
 .fig-row.is-after .fig-block { border-color: var(--brand); background: rgb(var(--brand-rgb) / .1); color: var(--ink); }
 /* The first time a figure is seen, the before bar fills and then the after bar. js/case-fig.js marks a figure data-fig when it takes charge and "in" when
    it is seen; without it, or with motion off (--t-open is 0s), every bar is already full */
@@ -476,9 +480,9 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 @media (prefers-reduced-motion: reduce) { .case-fig[data-fig] .fig-bar { transform: none; } }
 .case-fig[data-fig="in"] .is-after .fig-bar { transition-delay: var(--t-open); }
 /* A ring around the after blocks says they are one place now (the corpus's figure_link), and a dashed line leads from it to a word. The ring is as tall as a block, so its blocks are shorter */
-.fig-ring { position: relative; flex: 1 1 0; min-width: 0; display: flex; gap: var(--sp-1); box-sizing: border-box; height: var(--fig-block); padding: 4px; }
+.fig-ring { position: relative; flex: 1 1 0; min-width: min-content; display: flex; gap: var(--sp-1); box-sizing: border-box; min-height: var(--fig-block); padding: 4px; }
 .fig-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--brand); stroke-width: 1.5; pointer-events: none; }
-.fig-row.is-after .fig-ring .fig-block { flex-basis: auto; height: 100%; border-color: transparent; border-radius: var(--r-pill); background: rgb(var(--brand-rgb) / .14); }
+.fig-row.is-after .fig-ring .fig-block { flex-basis: auto; min-height: 0; border-color: transparent; border-radius: var(--r-pill); background: rgb(var(--brand-rgb) / .14); }
 .fig-link { flex: none; display: flex; align-items: center; height: var(--fig-block); margin-left: calc(-1 * var(--sp-1)); font-size: var(--t-label); line-height: 1; color: var(--ink); white-space: nowrap; }
 .fig-link::before { content: ""; width: var(--sp-5); margin-right: var(--sp-1); border-top: 1.5px dashed var(--brand); }
 /* Until its turn, the after row of a figure that merges or gathers waits empty; js/case-fig.js plays it and leaves it as it stands. With less motion nothing waits */

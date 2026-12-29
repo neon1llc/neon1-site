@@ -92,7 +92,12 @@ if (fold && form) {
   form.elements.found.addEventListener("change", () => reveal(foundOther, form.elements.found.value === "other"));
   form.addEventListener("reset", () => { foundOther.hidden = true; });
 
-  form.addEventListener("input", (e) => { if (e.target.getAttribute?.("aria-invalid") === "true") fieldError(e.target, ""); });
+  // Fixing the last marked field also takes away the list of them under the button
+  form.addEventListener("input", (e) => {
+    if (e.target.getAttribute?.("aria-invalid") !== "true") return;
+    fieldError(e.target, "");
+    if (!form.querySelector("[aria-invalid]")) status.textContent = "";
+  });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
