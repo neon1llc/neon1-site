@@ -175,6 +175,10 @@ if (fold && form) {
         }
         throw new Error(r.status === 400 ? "Something in the form needs another look. Check the email address and try again." : j.message || "");
       }
+      // "queued": the message is saved, and its email to neon1 is late
+      const queued = (await r.json().catch(() => ({}))).queued === true;
+      document.getElementById("cdoneHead").textContent = queued ? "Saved." : "Sent.";
+      document.getElementById("cdoneLate").hidden = !queued;
       document.getElementById("cdoneTo").textContent = data.email;
       form.reset();
       status.textContent = "";
