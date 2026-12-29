@@ -73,8 +73,10 @@ export const shortOf = (d, corpus, absolute = true) => (d.shortHtml?.length ? `<
 export function pdfBody(d, corpus, absolute = true) {
   const body = bindExtArrows(links(relink(formFields(singleH1(d.html, d.title)), d, corpus, { absolute }), absolute))
   const note = fillNote(d)
+  // A picture's full-size link works from paper too
+  const linked = absolute ? body.replaceAll('href="/knowledge/images/', `href="${SITE}/knowledge/images/`) : body
   const colophon = `© neon1 LLC (neon1.tech). Shared under CC BY-ND 4.0: copy and share it word for word with credit.${note ? ` ${esc(note)}` : ""} The latest version is at <a href="${SITE}${d.url}">${esc(`neon1.tech${d.url}`)}</a>.`
-  return `${keepFields(body)}<p class="colophon">${colophon}</p>`
+  return `${keepFields(linked)}<p class="colophon">${colophon}</p>`
 }
 
 // The letterhead, summary, facts, Summary box, and body: everything on the pages but the running footer. On the

@@ -56,7 +56,7 @@ function pageHtml(d) {
   <link rel="stylesheet" href="print.css">
 </head>
 <body class="${FILLABLE.includes(d.type) ? "fillable" : ""}">
-  ${sheetBody(d, corpus, logo)}
+  ${sheetBody(d, corpus, logo).replaceAll('src="/knowledge/images/', `src="${pathToFileURL(resolve(exportDir, "images")).href}/`)}
 </body>
 </html>`
 }

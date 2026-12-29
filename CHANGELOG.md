@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- The Knowledge Center has a case study with neon1 as its own client, with captioned screens in the page and its PDF.
+
 - The emailed code pastes with or without spaces, and the countdown holds still while the code field is pressed.
 - The top bar on wide screens has bright beside 1NEON. Release only once neon1.tech/bright is open.
 - Connecting a browser: the button says it is sending or verifying, with a spinner, until there's an answer, and the panel moves once and smoothly to the field being used.

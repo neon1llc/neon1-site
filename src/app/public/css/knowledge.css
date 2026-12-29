@@ -442,6 +442,11 @@ body.kc { background: var(--page); }
   /* The frame takes only as much of that margin as the drawing needs: one that fits the column stays in it, not hung to the left */
   .has-toc .diagram > .diagram-scroll { box-sizing: border-box; width: fit-content; min-width: calc(100% - var(--bleed)); max-width: 100%; margin-left: auto; }
 }
+/* Captioned pictures (neon1-corpus): side by side where there is room, one column on a phone */
+.kc-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--sp-4); align-items: start; margin: var(--sp-5) 0; }
+.kc-shots .shot { margin: 0 auto; width: 100%; max-width: 430px; }
+.kc-shots img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
+.kc-shots figcaption { margin-top: var(--sp-2); font: var(--t-label) var(--mono); }
 .diagram-open { margin: var(--sp-2) 0 0; font: var(--t-label) var(--mono); }
 .diagram-open a { color: var(--brand); }
 
