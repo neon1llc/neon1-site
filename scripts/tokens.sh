@@ -52,4 +52,6 @@ for entry in "${MAP[@]}"; do
     echo "$to differs from @neon1llc/$pkg $from; run scripts/tokens.sh sync" >&2; status=1
   fi
 done
+# The not-found page and the frame other products load are made from these styles, so they move with them
+[ "$mode" = check ] || make -C "$root" --no-print-directory frame
 exit $status
