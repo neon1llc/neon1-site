@@ -136,6 +136,11 @@ async function look(url, size, theme) {
   await context.close()
   return got
 }
+// One shadow is the other when only its lengths differ, by no more than a tenth: a product's root size moves them that much
+const sameShadow = (a = "", b = "") => {
+  const px = /-?[\d.]+px/g, [x, y] = [a, b].map((v) => (v.match(px) ?? []).map(parseFloat))
+  return a.replace(px, "") === b.replace(px, "") && x.every((n, i) => Math.abs(n - y[i]) <= Math.abs(y[i]) / 10)
+}
 const jobs = Object.keys(SIZES).flatMap((size) => ["sentinel.light", "matrix.dark"].map((theme) => ({ size, theme })))
 await Promise.all(jobs.map(async ({ size, theme }) => {
   const right = await look(sample, size, theme)
@@ -144,7 +149,7 @@ await Promise.all(jobs.map(async ({ size, theme }) => {
     const got = await look(url, size, theme), at = `${url}, ${theme} ${size}`
     for (const fault of got.faults) wrong.push(`${at}: ${fault}`)
     for (const [part, has] of Object.entries(got.parts ?? {})) for (const [key, value] of Object.entries(has)) {
-      const want = right.parts[part]?.[key], near = typeof value === "number" && Math.abs(value - want) <= 0.5
+      const want = right.parts[part]?.[key], near = typeof value === "number" ? Math.abs(value - want) <= 0.5 : key === "shadow" && sameShadow(value, want)
       if (value !== want && !near) wrong.push(`${at}: the ${part}'s ${key} is ${value}, not ${want}`)
     }
   }
