@@ -1646,7 +1646,11 @@ check("browser", "home: no letter of the strip touches its top or bottom edge, f
 });
 
 check("browser", "home: a scroll to the top the page did not start itself sticks in the first seconds, even as the browser's toolbar changes the window's height (a tap on the top bar of a phone's browser)", async () => {
-  const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" }, "/#craft");
+  // both orders: the toolbar's resize before the move to the top has sent its scroll event, and after it
+  for (const gap of [0, 200]) {
+  const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference",
+    // who moved the page, for the failure message: a slow runner shows paths a fast one never takes
+    init: () => { const to = window.scrollTo; window.__moves = []; window.scrollTo = function (...a) { window.__moves.push(`${Math.round(performance.now())} ${Math.round(a[1] ?? a[0]?.top ?? -1)} ${(new Error().stack.split("\n")[2] || "").trim().replace(/^.*\//, "")}`); return to.apply(this, a); }; } }, "/#craft");
   try {
     await page.waitForLoadState("load");
     // the first four seconds are when the page puts itself back on the remembered spot after a browser's own reset; the timeline is the one that showed it on a phone's WebKit
@@ -1655,12 +1659,16 @@ check("browser", "home: a scroll to the top the page did not start itself sticks
     const there = await page.evaluate(() => Math.round(scrollY)); // opened at #craft: the page rests there
     await page.waitForTimeout(250);
     const early = await page.evaluate(() => { scrollTo(0, 0); return performance.now() - performance.getEntriesByType("navigation")[0].loadEventEnd < 3500; });
+    await page.waitForTimeout(gap);
     for (const h of [778, 844, 778, 844]) { await page.setViewportSize({ width: 390, height: h }); await page.waitForTimeout(60); }
+    // and the page growing afterwards (a picture or font arriving late on a slow phone) must not pull it back down either
+    await page.evaluate(() => { const d = document.createElement("div"); d.style.height = "40px"; document.body.append(d); });
     await page.waitForTimeout(500);
     const y = await page.evaluate(() => Math.round(scrollY));
     expect(there > 100, `opened at #craft the page rests below the top`, { there });
-    expect(!early || y <= 2, `scrolled to the top, the page was put back at ${y}px by the return-to-remembered-spot routine`, { y, early });
+    expect(!early || y <= 2, `scrolled to the top, the page was put back at ${y}px by the return-to-remembered-spot routine`, { y, early, gap, moves: await page.evaluate(() => window.__moves.slice(-6)) });
   } finally { await context.close(); }
+  }
 });
 
 check("browser", "home: switching looks with the page open: the strip is measured and starts over, the bar's tint and ground follow, through Matrix, Sentinel, light and dark, and a restored page", async () => {
@@ -3625,7 +3633,10 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
         await page.evaluate((f) => { const r = document.querySelector(".kc-sheet-wrap").getBoundingClientRect(); scrollTo({ top: scrollY + r.top - 150 + f * (r.height - 300), behavior: "instant" }); }, part);
         const look = () => page.evaluate(() => {
           const fold = document.querySelector(".kc-toc-fold"), docked = fold.classList.contains("docked"), side = document.querySelector(".kc-toc-side");
-          const list = fold.offsetHeight ? fold : side, edge = document.querySelector(".n1-bar").getBoundingClientRect().bottom + (docked ? fold.offsetHeight : 0);
+          const list = fold.offsetHeight ? fold : side, bar = document.querySelector(".n1-bar").getBoundingClientRect().bottom;
+          // A form's toolbar, where it is held under the bar, is what a heading passes under
+          const tools = document.querySelector(".kc-dock"), t = tools && getComputedStyle(tools).position === "sticky" ? tools.getBoundingClientRect() : null;
+          const edge = t && t.top <= bar + 1 && t.bottom > bar ? t.bottom : bar + (docked ? fold.offsetHeight : 0);
           const heads = [...document.querySelectorAll(".kc-editing h2")], names = heads.map((h) => h.textContent.trim());
           let at = heads.filter((h) => h.getBoundingClientRect().top <= edge + 56).length - 1;
           if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) at = heads.length - 1;

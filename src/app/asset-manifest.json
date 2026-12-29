@@ -493,12 +493,12 @@
       "sha256": "59911f5c588cacfefe7e40ab6e084ed5de67347d17bd5b109bd62204844bdd09",
       "asset": "portal-screens"
     },
-    "media/bright-circuit-dark-1.webp": {
-      "sha256": "88d1a708cf2df061ae169d73ecf261d6f6aa7bfdffa5b687272f18ae1b588430",
+    "media/bright-circuit-dark-2.webp": {
+      "sha256": "f0a708fbae21c3b07b1c47ba528da45154f46b968b62190722dfcfdf39789a10",
       "asset": "bright-screens"
     },
-    "media/bright-circuit-light-1.webp": {
-      "sha256": "547fbf2d9fb5f14a8400806c504af1b58147fcd9c846caef28891114237ff7cc",
+    "media/bright-circuit-light-2.webp": {
+      "sha256": "cd7627de8679e915657ac9efb5bffd2a1012b0ecb74fe595ffa54f7aa3fccd79",
       "asset": "bright-screens"
     },
     "media/bright-course-dark-2.webp": {

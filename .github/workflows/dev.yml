@@ -45,14 +45,14 @@ permissions:
   contents: read
 
 jobs:
-  # One build and one set of browser checks per branch (or corpus branch); a newer push replaces a queued or
-  # running one. A called run reads github.ref_name as the caller's branch (main), so it names its own branch
-  # and lands in the same group as a push to dev. Only these jobs are cancelled: the deploy job below has its
-  # own group, so a newer push never stops an upload or switch halfway
+  # One build per branch (or corpus branch) at a time. A running one finishes and only the newest waits behind it:
+  # cancelling it meant pushes a few minutes apart left dev never updated. Builds go in push order, so deploys do too.
+  # A called run reads github.ref_name as the caller's branch (main), so it names its own branch and lands in the
+  # same group as a push to dev. Browser checks below are still replaced by newer ones
   dev:
     concurrency:
       group: dev-build-${{ inputs.ref || github.ref_name }}-${{ inputs.corpus_ref }}
-      cancel-in-progress: true
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: read
