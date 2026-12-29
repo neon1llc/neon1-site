@@ -13,6 +13,14 @@
     "is closed by recording the exact origin in its source or asset, then removing the item. make manifest fails if an unrecorded asset is untracked."
   ],
   "sources": {
+    "web-vitals": {
+      "title": "web-vitals 6.2.3",
+      "author": "Google LLC",
+      "source_url": "https://github.com/GoogleChrome/web-vitals",
+      "exactness": "dist/web-vitals.js of web-vitals 6.2.3 from npm, with one comment line added at the top",
+      "license": "Apache-2.0",
+      "license_file": "js/vendor/web-vitals-LICENSE.md"
+    },
     "camaro": {
       "title": "2019 Chevrolet Camaro",
       "author": "IsaacOldton",
@@ -127,6 +135,17 @@
     }
   },
   "assets": {
+    "web-vitals": {
+      "title": "web-vitals page measures",
+      "origin": "third-party",
+      "sources": [
+        "web-vitals"
+      ],
+      "made": "dist/web-vitals.js of web-vitals 6.2.3 from npm.",
+      "consumers": [
+        "js/amplify-consent.js"
+      ]
+    },
     "portal-screens": {
       "title": "Five 1NEON screens, light and dark",
       "origin": "first-party",
@@ -452,6 +471,14 @@
     "js/vendor/tiptap-LICENSE.md": {
       "sha256": "a26bffbb2c1f8de7b75e4381abbb34257b54ec3c27d72bb03c2d145d91a6ecae",
       "asset": "tiptap-bundle"
+    },
+    "js/vendor/web-vitals-6.2.3.js": {
+      "asset": "web-vitals",
+      "sha256": "0d8d771ef23dcecc43107437f57de4a743abc8b5f219a69d2b67ab6757af6b7d"
+    },
+    "js/vendor/web-vitals-LICENSE.md": {
+      "asset": "web-vitals",
+      "sha256": "bfdeded4040e05da31ca9b6239dc83bd23fa26ac8db87342a7ca4363f68916ff"
     },
     "media/1neon-files-dark-6.webp": {
       "sha256": "0a9e07acf53dc3c123603fd5560213675de615699403a48ed129352de606774c",
