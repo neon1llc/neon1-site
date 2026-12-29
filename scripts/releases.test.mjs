@@ -5,7 +5,7 @@ import assert from "node:assert/strict"
 import { mkdtempSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
-import { parseChangelog, compareVersions, entryHtml, gather, releasesBody } from "./releases-lib.mjs"
+import { parseChangelog, compareVersions, entryHtml, gather, releasesBody, olderBody, NOTES_BYTES } from "./releases-lib.mjs"
 
 // Unreleased work and the intro never show; pre-releases under "Before v0.1.0" do, without their commit notes
 test("only released entries are read", () => {
@@ -49,4 +49,16 @@ test("gather dates and orders releases across products", () => {
   // Version links are outbound links like the rest; an untagged version points at the changelog instead of a release
   assert.match(body, /class="ext kc-ver" href="https:\/\/github.com\/neon1llc\/neon1-site\/releases\/tag\/v0.2.0"/)
   assert.match(body, /neon1-site\/blob\/main\/CHANGELOG.md/)
+})
+
+test("long notes move the next releases to the older page, newest first, and neither page outgrows its share", () => {
+  const all = Array.from({ length: 12 }, (_, i) => ({ repo: "neon1-site", name: "neon1.tech", version: `v0.${20 - i}.0`, date: "2026-12-01", heading: "", tagged: true, md: `- ${"word ".repeat(4000)}` }))
+  const data = { all, current: [all[0]] }
+  const main = releasesBody(data), older = olderBody(data)
+  const shown = (html) => [...html.matchAll(/<h3 id="neon1-site-(v[\d.]+)"/g)].map((m) => m[1])
+  assert.ok(shown(main).length && shown(older).length)
+  assert.deepEqual([...shown(main), ...shown(older)], all.slice(0, shown(main).length + shown(older).length).map((r) => r.version))
+  for (const html of [main, older]) assert.ok(Buffer.byteLength(html) < NOTES_BYTES * 1.2)
+  assert.match(main, /releases\/older\/">Older releases/)
+  assert.equal(olderBody({ all: all.slice(0, 1), current: [] }), "")
 })
