@@ -264,7 +264,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
    control takes a light wash of the theme's green while pressed, the same on all three */
 .n1-bar a, .n1-bar button { -webkit-tap-highlight-color: transparent; }
 .theme-sw:active, .n1-bar.light .menu-btn:active, .n1-bar.light .links .portal:active { background: rgb(var(--brand-rgb) / .1); }
-/* desktop-width: 1180px */
+/* desktop-width: 1143px */
 @media (max-width: 1040px) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } }
 /* A bar whose controls are set larger can run out of room in a window of any width, so it folds by its own size too: em here is the bar's text size, and everything in it needs up to 50 closed up (measured, 1024 to 2560px, controls 50% to 150%) */
 .n1-inner { container-type: inline-size; font-size: var(--t-body); }
