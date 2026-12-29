@@ -51,7 +51,7 @@ function start() {
   tabs.setAttribute("aria-labelledby", heading.id);
   const next = make("div", { className: "doors-next" });
   const copy = make("button", { type: "button", className: "btn btn-outline" });
-  const clear = make("button", { type: "button", className: "btn btn-ghost", textContent: "Start over" });
+  const clear = make("button", { type: "button", className: "btn btn-outline", textContent: "Start over" });
 
   // The headings' addresses move to the tabs, so a link to one attack opens it
   for (const el of source) el.removeAttribute("id");

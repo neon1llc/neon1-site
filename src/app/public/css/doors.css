@@ -40,6 +40,7 @@
 .doors-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-4); }
 .doors-actions:not(:has(> :not([hidden]))) { display: none; }
 .doors-actions .btn-outline { background: var(--surface); color: var(--brand); border-color: rgb(var(--brand-rgb) / .35); }
+.doors-actions .btn-outline:hover { border-color: var(--brand); }
 
 @container (min-width: 36rem) {
   .doors-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr)); font-size: var(--t-note); }
