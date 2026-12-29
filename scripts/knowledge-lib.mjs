@@ -43,7 +43,7 @@ export function slugOf(id, section) {
 // The whole export: the manifest, every document with its address, and lookups by id and by corpus path
 export function load(exportDir) {
   const manifest = JSON.parse(readFileSync(join(exportDir, "manifest.json"), "utf8"))
-  // The corpus lists each shelf's documents by id, in card order. A release before v0.58.1 has no lists, and there a
+  // The corpus lists each shelf's documents by id, in card order. An older corpus release has no lists, and there a
   // document's folder is its shelf
   const shelfOf = new Map(Object.entries(manifest.shelves).flatMap(([key, s]) => (s.docs ?? []).map((id) => [id, key])))
   const docs = manifest.files.map((entry) => {
