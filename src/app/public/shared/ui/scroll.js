@@ -13,13 +13,24 @@ const KEEP = 100;
 const GONE_MS = 5000;
 
 // On iPhone browsers with a floating toolbar the body scrolls in place of the window (html.body-scrolls)
-const bodyScrolls = () => document.documentElement.classList.contains("body-scrolls");
+const bodyScrolls = () => document.documentElement?.classList.contains("body-scrolls") === true;
 
 export const pageScroller = {
   top: () => (bodyScrolls() ? document.body.scrollTop : window.scrollY),
   to: (top) => (bodyScrolls() ? document.body : window).scrollTo({ top, left: 0, behavior: "instant" }),
   height: () => Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight ?? 0),
 };
+
+// Where the body does the scrolling, restoring a spot doesn't stop WebKit jumping back to the address's #element, again
+// and again for a couple of seconds after a reload. So the #element leaves the address. A window that scrolls itself
+// ends those jumps on its own, and keeps its address
+function dropSpotHash() {
+  if (!bodyScrolls()) return;
+  const id = location.hash.slice(1);
+  let name = id;
+  try { name = decodeURIComponent(id); } catch { /* a stray % */ }
+  if (name && document.getElementById(name)) history.replaceState(history.state, "", location.pathname + location.search);
+}
 
 /** The id of the entry on screen, giving it one if it has none (`fresh`: a link or the app just made it) */
 export function entryId(field = "key") {
@@ -106,6 +117,7 @@ export function createScrollMemory({ storageKey, keep = KEEP, scroller = pageScr
         if (!restoring) return;
         const tall = scroller.height();
         if (tall !== height) { height = tall; since = now; }
+        dropSpotHash();
         const to = aim(spot);
         scroller.to(to);
         if (Math.abs(scroller.top() - to) < 2 && now - since > stillMs) { settle(); record(); return; }

@@ -4,7 +4,7 @@
 // data-n1-settings-row inside the tag.
 //
 // Use:  <n1-settings product="site" noun="preferences" lowercase cookies></n1-settings>
-//       <button class="n1-settings-btn" data-n1-settings-open aria-label="settings">…gear…</button>      (gearSvg())
+//       <button class="n1-settings-btn" data-n1-settings-open aria-label="settings">…sliders…</button>      (gearSvg())
 // Any element with data-n1-settings-open opens it. The cookie row's button fires "n1:settings-cookies" on the document;
 // the product listens and opens its own consent choices.
 //
@@ -283,7 +283,7 @@ export class N1Settings extends HTMLElement {
     this.product = this.getAttribute("product") || "site";
     this.label = this.getAttribute("label") || LABELS[this.product] || this.product;
     this.prefs ||= createPrefs({ product: this.product });
-    if (!this.prefs.__watched) { watch(this.prefs); this.prefs.__watched = true; }
+    if (!this.prefs.__watched) watch(this.prefs);
     this.extras = [...this.querySelectorAll("[data-n1-settings-row]")];
     this.id0 = `n1s${++uid}`;
     this.dialog = document.createElement("dialog");
