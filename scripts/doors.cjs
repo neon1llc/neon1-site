@@ -104,6 +104,11 @@ async function run(browser, origin) {
   assert.equal(await linked.page.locator(".doors [role=tab][aria-selected=true]").getAttribute("id"), "ransomware");
   await linked.context.close();
 
+  // On a phone, where tables become cards, the ones the doors replaced stay away
+  const phone = await open({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  assert.equal(await phone.page.locator("table.doors-source:visible, .doors-source table:visible").count(), 0, "a phone sees no replaced table");
+  await phone.context.close();
+
   // The smallest phone at the largest sizes: nothing past the edge, every control a full target
   const small = await open({ viewport: { width: 320, height: 640 }, hasTouch: true,
     storageState: { cookies: [{ name: "n1_look", value: "sentinel.light.150.f.c200", domain: "127.0.0.1", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" }], origins: [] } });
