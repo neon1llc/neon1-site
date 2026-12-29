@@ -1046,7 +1046,7 @@ check("browser", "footer: every row starts on the gutter and ends inside the scr
     try {
       const probe = () => page.evaluate(() => {
         const f = document.querySelector("footer .legal"), r = (e) => e.getBoundingClientRect(), vv = window.visualViewport;
-        const rows = [...f.querySelectorAll(".foot-meta, .owner, .policies, .report-links")].map((e) => ({ c: e.className.split(" ")[0], l: Math.round(r(e).left), r: Math.round(r(e).right) }));
+        const rows = [...f.querySelectorAll(".whats-new, .n1-settings-btn, .owner, .policies, .report-links")].map((e) => ({ c: e.className.split(" ")[0], l: Math.round(r(e).left), r: Math.round(r(e).right) }));
         const out = [...document.querySelectorAll("footer *")].filter((e) => { const b = r(e); return b.width && (b.left < -0.5 || b.right > innerWidth + 0.5); }).map((e) => String(e.className.baseVal ?? e.className));
         return { sw: document.scrollingElement.scrollWidth, iw: innerWidth, sx: scrollX, off: vv.offsetLeft, rows, out };
       });
