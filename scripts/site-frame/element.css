@@ -9,6 +9,8 @@
    that bar's height in --frame-top */
 .first, .fold { flex: 1 0 auto; display: flex; flex-direction: column; }
 :host([landing]) .first { min-height: 100vh; min-height: calc(100lvh - var(--frame-top, 0px)); }
+/* iOS 26 also draws the page in the 57px under the large height, down to the screen's edge. Where no toolbar comes and goes the two heights are equal, and this adds nothing */
+@supports (-webkit-touch-callout: none) { :host([landing]) .first { min-height: calc(100lvh - var(--frame-top, 0px) + 60 * clamp(0px, 100lvh - 100svh, 1px)); } }
 :host([landing]) .fold { flex: none; min-height: 100vh; min-height: calc(100svh - var(--frame-top, 0px)); }
 .under-bar { height: calc(var(--chrome-h, 64px) + env(safe-area-inset-top, 0px)); }
 .view { flex: 1; display: flex; flex-direction: column; }
