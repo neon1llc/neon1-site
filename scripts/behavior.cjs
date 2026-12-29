@@ -1650,10 +1650,11 @@ check("browser", "home: a scroll to the top the page did not start itself sticks
   try {
     await page.waitForLoadState("load");
     // the first four seconds are when the page puts itself back on the remembered spot after a browser's own reset; the timeline is the one that showed it on a phone's WebKit
-    await page.waitForFunction(() => performance.now() > 2900);
+    // counted from when the page was shown as well: it puts the browser's own moves back for 1.5 s after that, and a slow runner shows it late
+    await page.waitForFunction(() => performance.now() > 2900 && performance.now() - performance.getEntriesByType("navigation")[0].loadEventEnd > 1700);
     const there = await page.evaluate(() => Math.round(scrollY)); // opened at #craft: the page rests there
     await page.waitForTimeout(250);
-    const early = await page.evaluate(() => { scrollTo(0, 0); return performance.now() < 3500; });
+    const early = await page.evaluate(() => { scrollTo(0, 0); return performance.now() - performance.getEntriesByType("navigation")[0].loadEventEnd < 3500; });
     for (const h of [778, 844, 778, 844]) { await page.setViewportSize({ width: 390, height: h }); await page.waitForTimeout(60); }
     await page.waitForTimeout(500);
     const y = await page.evaluate(() => Math.round(scrollY));
