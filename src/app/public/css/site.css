@@ -544,9 +544,9 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .row-ic { position: absolute; left: 0; top: 50%; translate: 0 -50%; width: calc(1.35rem * var(--k, 1)); height: calc(1.35rem * var(--k, 1)); }
 /* The groups' mark is neon1's bullet at its usual size, centred under the two products' marks */
 /* Each mark in its own logo's shades, following the theme: 1NEON's rings in its four layers, and bright's b, its wordmark's
-   first letter, in the wordmark's three. The b's bowl sits where the rings do, and its neck rises above */
+   first letter, in the wordmark's three. Every mark is centred in the row by its own bounds */
 .row-ic .l1 { stroke: var(--l1); } .row-ic .l2 { stroke: var(--l2); } .row-ic .l3 { stroke: var(--l3); } .row-ic .l4 { stroke: var(--l4); }
-.row-b { height: calc(1.35rem * var(--k, 1) * 40.4 / 30.4); translate: 0 -62.4%; }
+.row-b { height: calc(1.35rem * var(--k, 1) * 40.4 / 30.4); }
 .row-b .b0 { stroke: var(--accent); } .row-b .b1 { stroke: color-mix(in srgb, var(--accent) 72%, var(--bg)); } .row-b .b2 { stroke: color-mix(in srgb, var(--accent) 48%, var(--bg)); }
 .row-bullet { left: calc((1.35rem - 9px) / 2 * var(--k, 1)); width: calc(9px * var(--k, 1)); height: calc(11px * var(--k, 1)); }
 .prod-row { position: relative; }
