@@ -169,14 +169,15 @@ body.kc { background: var(--page); }
   .kc-facts:has(.kc-topic) .kc-for { order: 3; }
 }
 /* The narrowest phones take two even columns, so no fact is left alone on a row; a long one takes the whole row */
-@media (max-width: 359px) { .kc-facts:not(:has(.kc-topic)) { display: grid; grid-template-columns: 1fr 1fr; } .kc-facts:not(:has(.kc-topic)) div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (max-width: 359px) { .kc-facts:not(:has(.kc-topic)) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(40%, 7em)), 1fr)); } .kc-facts:not(:has(.kc-topic)) div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 /* The Summary box: a light panel with a thin green outline, like 1NEON's Next step, so "read this first" looks
    the same on the site and in the portal. The label matches the facts' labels */
 .kc-short { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4) var(--sp-4); border: 1px solid var(--brand); border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .03); }
 .kc-short h2 { margin: 0 0 var(--sp-2); font: 600 var(--t-label) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mark); }
 .kc-short ul { margin: 0; padding-left: var(--sp-4); font-size: var(--t-body); line-height: 1.55; color: var(--ink); }
 .kc-short li + li { margin-top: var(--sp-1); }
-.kc-short a { color: var(--brand); }
+.kc-short a { color: var(--brand); overflow-wrap: anywhere; }
+.kc-short a.ext .ext-end { white-space: normal; }
 .kc-short h2::before { content: none; }
 .kc-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-bottom: var(--sp-5); border-bottom: 1px solid var(--line); }
 .kc-actions:not(:has(> :not([hidden]))) { padding: 0; border: 0; } /* a page with nothing to download has no row, and no rule under an empty one */
@@ -204,6 +205,8 @@ body.kc { background: var(--page); }
 .kc-toc-fold > summary span { flex: 1; min-width: 0; margin-left: var(--sp-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right;
   font: var(--t-label) var(--mono); color: var(--muted); }
 .kc-toc-fold { --fold-arrow: var(--brand); }
+/* On the narrowest phone at the largest sizes the count takes two lines instead of losing its word */
+@media (max-width: 359px) { .kc-toc-fold > summary span { white-space: normal; line-height: 1.2; } }
 .kc-toc-fold > summary::after { margin-left: var(--sp-2); }
 .kc-toc-fold ol { padding: 0 var(--sp-4) var(--sp-2); }
 .kc-toc-fold[open] ol::before { content: ""; display: block; height: 1.5px; margin-bottom: var(--sp-1); background: var(--brand); }
