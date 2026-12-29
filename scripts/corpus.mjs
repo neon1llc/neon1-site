@@ -44,16 +44,18 @@ const forPage = (html) =>
     .replace(/<(h[1-6]) id="[^"]*">/g, "<$1>"))
 
 const ARROW = '<svg data-content viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>'
-// A case study's four sections, by their keys in the corpus, with the front-matter summary each one shortens to
-// and the word the card's glance shows beside it. old names the field before neon1-corpus renamed it, so a build
-// from an older corpus release still fills the card
+// A case study's four sections, one per NEON phase: the key in the corpus, the key and the front-matter summary it
+// had before neon1-corpus renamed them (so a build from an older corpus release still fills the card), and the word
+// that names the phase on the card and in the opened study
 const STAGES = [
-  { key: "the-problem", short: "short_problem", old: "short_needs", word: "needs" },
-  { key: "the-work", short: "short_work", old: "short_execute", word: "execute" },
-  { key: "the-results", short: "short_results", old: "short_observe", word: "observe" },
-  { key: "after-handover", short: "short_after", old: "short_normalize", word: "normalize" },
+  { word: "needs", was: "the-problem", short: "short_problem", old: "short_needs" },
+  { word: "execute", was: "the-work", short: "short_work", old: "short_execute" },
+  { word: "observe", was: "the-results", short: "short_results", old: "short_observe" },
+  { word: "normalize", was: "after-handover", short: "short_after", old: "short_normalize" },
 ]
-const STAGE_KEYS = STAGES.map((s) => s.key)
+// The opened study is headed by the same word as the card, whatever the corpus release calls the section
+const stageOf = (key) => STAGES.find((s) => s.word === key || s.was === key)
+const capital = (word) => word[0].toUpperCase() + word.slice(1)
 
 
 
@@ -83,8 +85,8 @@ function caseCard(c) {
   const glance = STAGES.slice(0, 2).map((s) => `<dt>${s.word}</dt><dd>${esc(d[s.short] ?? d[s.old])}</dd>`).join("")
   const fig = caseFigure(d)
   const deep = c.sections
-    .filter((s) => STAGE_KEYS.includes(s.key))
-    .map((s) => `<h4>${s.headingHtml}</h4>${withoutQuotes(forPage(s.html).replace(/\n/g, ""))}`)
+    .filter((s) => stageOf(s.key))
+    .map((s) => `<h4>${capital(stageOf(s.key).word)}</h4>${withoutQuotes(forPage(s.html).replace(/\n/g, ""))}`)
     .join("")
   return [
     `        <article class="case reveal-on${fig ? " has-fig" : ""}" id="case-${d.key}">`,

@@ -7,11 +7,11 @@
   <url><loc>https://neon1.tech/bright/tutor/</loc></url>
   <!-- /1NEON/example is left out until it is pre-rendered with its own content; the canonical 1NEON help is /knowledge/faq/1neon-help/, listed below -->
   <!-- knowledge -->
-  <url><loc>https://neon1.tech/knowledge/</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/company/releases/</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/company/whats-new/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/company/releases/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/company/whats-new/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/company/about/</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/company/architecture/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/company/architecture/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/company/history/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/company/monitoring/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/company/registration/</loc><lastmod>2026-12-28</lastmod></url>
@@ -30,7 +30,7 @@
   <url><loc>https://neon1.tech/knowledge/guides/do-you-need-a-baa/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/guides/email-authentication/</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/guides/first-hour/</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/guides/free-accounts/</loc><lastmod>2026-12-26</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/guides/free-accounts/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/guides/joiners-and-leavers/</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/guides/own-your-accounts/</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/guides/password-manager-for-family/</loc><lastmod>2026-12-09</lastmod></url>
@@ -43,7 +43,7 @@
   <url><loc>https://neon1.tech/knowledge/guides/use-case-security-readiness/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/guides/use-case-tech-support/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/guides/use-case-workflows/</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/faq/1neon-help/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/faq/1neon-help/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/faq/bright-help/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/faq/working-with-neon1/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/case-studies/answers-in-seconds/</loc><lastmod>2026-12-28</lastmod></url>
@@ -53,6 +53,8 @@
   <url><loc>https://neon1.tech/knowledge/case-studies/security-for-non-security-people/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/case-studies/cameras-to-grandmas-email/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/case-studies/free-work-before-neon1/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/case-studies/neon1-runs-itself/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/case-studies/neon1-client-portal/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/products/1neon/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/products/aws-clip/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/products/bright/</loc><lastmod>2026-12-28</lastmod></url>
@@ -72,8 +74,8 @@
   <url><loc>https://neon1.tech/knowledge/forms/release-and-handover/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/forms/service-and-recovery-profile/</loc><lastmod>2026-11-15</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/policies/accessibility/</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/policies/ai-use/</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/policies/cookies/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/policies/ai-use/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/policies/cookies/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/policies/privacy-1neon/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/policies/privacy-bright/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/policies/privacy/</loc><lastmod>2026-12-28</lastmod></url>

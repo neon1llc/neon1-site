@@ -853,6 +853,26 @@ check("browser", "connect this browser: a new code waits a minute, the count run
       await again.click();
       await page.waitForFunction(() => document.querySelector("[data-resend]")?.disabled);
       expect(sent === 2, "one press sends one code", sent);
+      // Pressed for the Paste bubble, the field has a still page; a paste with spaces keeps all six digits
+      const code = panel.locator("[name=code]"), timer = panel.locator("[data-resend]");
+      await code.dispatchEvent("pointerdown");
+      const still = await timer.textContent();
+      await page.waitForTimeout(2200);
+      expect(await timer.textContent() === still, "the countdown moved under a press on the field", still);
+      await code.fill(" 123 456 ");
+      expect(await code.inputValue() === "123456", "a pasted code lost digits", await code.inputValue());
+      // While the answer is out the button says so and can't be pressed; a wrong code gives it back
+      let answer;
+      await page.route("**/amplify/v1/device", async (r) => { if (r.request().method() !== "POST") return r.fallback(); await new Promise((ok) => { answer = ok; }); return r.fulfill({ status: 400, json: {} }); });
+      await panel.locator("[name=code]").fill("123456");
+      const verify = panel.locator(".n1-line .n1-btn");
+      await verify.click();
+      await page.waitForFunction(() => document.querySelector(".amplify-spin"));
+      expect(await verify.isDisabled() && await verify.textContent() === "verifying", "the button does not show it is working", await verify.textContent());
+      while (!answer) await new Promise((ok) => setTimeout(ok, 50));
+      answer();
+      await page.waitForFunction(() => !document.querySelector(".amplify-spin"));
+      expect(await verify.isEnabled() && await verify.textContent() === "verify" && (await panel.locator(".amplify-note").textContent()) === "That didn't match.", "a wrong code did not give the button back", await verify.textContent());
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
   } finally { consentEnabled = false; }
@@ -1630,10 +1650,11 @@ check("browser", "home: a scroll to the top the page did not start itself sticks
   try {
     await page.waitForLoadState("load");
     // the first four seconds are when the page puts itself back on the remembered spot after a browser's own reset; the timeline is the one that showed it on a phone's WebKit
-    await page.waitForFunction(() => performance.now() > 2900);
+    // counted from when the page was shown as well: it puts the browser's own moves back for 1.5 s after that, and a slow runner shows it late
+    await page.waitForFunction(() => performance.now() > 2900 && performance.now() - performance.getEntriesByType("navigation")[0].loadEventEnd > 1700);
     const there = await page.evaluate(() => Math.round(scrollY)); // opened at #craft: the page rests there
     await page.waitForTimeout(250);
-    const early = await page.evaluate(() => { scrollTo(0, 0); return performance.now() < 3500; });
+    const early = await page.evaluate(() => { scrollTo(0, 0); return performance.now() - performance.getEntriesByType("navigation")[0].loadEventEnd < 3500; });
     for (const h of [778, 844, 778, 844]) { await page.setViewportSize({ width: 390, height: h }); await page.waitForTimeout(60); }
     await page.waitForTimeout(500);
     const y = await page.evaluate(() => Math.round(scrollY));

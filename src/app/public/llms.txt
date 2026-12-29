@@ -13,7 +13,7 @@ neon1 is the independent engineering and technology consulting practice of neon1
 ## The practice
 
 - [About neon1](https://neon1.tech/knowledge/company/about/): Who is behind neon1, the work so far, and how to start.
-- [How neon1 is built](https://neon1.tech/knowledge/company/architecture/): Where neon1's site, portal, and assistant run, and how changes reach them.
+- [How neon1 is built](https://neon1.tech/knowledge/company/architecture/): Where neon1's site, portals, and assistant run, and how changes reach them.
 - [Saga](https://neon1.tech/knowledge/company/history/): What neon1 has done since 2024, with a record for each step.
 - [How neon1 monitors and records activity](https://neon1.tech/knowledge/company/monitoring/): What neon1 monitors and records on its website, what it never records, and how to turn it off.
 - [State registration](https://neon1.tech/knowledge/company/registration/): neon1 LLC's public record with the New York Department of State, and how to check it.
@@ -70,6 +70,8 @@ neon1 is the independent engineering and technology consulting practice of neon1
 - [Security awareness sessions](https://neon1.tech/knowledge/case-studies/security-for-non-security-people/): People knew they were exposed online, but not where to start.
 - [Home technology and account security](https://neon1.tech/knowledge/case-studies/cameras-to-grandmas-email/): A personal project: home technology and account security for the founder's family.
 - [Free work for neighbors, schools, and small businesses](https://neon1.tech/knowledge/case-studies/free-work-before-neon1/): Free technology work for neighbors, schools, nonprofits, clinics, and small businesses, before neon1 was formed.
+- [How neon1 runs itself](https://neon1.tech/knowledge/case-studies/neon1-runs-itself/): neon1 is its own client: the website, portal, assistant, and operations it runs on.
+- [neon1's client portal](https://neon1.tech/knowledge/case-studies/neon1-client-portal/): One place for a client project, from the first call to handover.
 
 ## Products
 

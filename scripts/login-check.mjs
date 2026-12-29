@@ -135,8 +135,8 @@ function middle() {
     if (boxed) drawn.push(el.getBoundingClientRect())
     else { const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (words.nextNode()) { range.selectNodeContents(words.currentNode); drawn.push(...range.getClientRects()) } }
   }
-  const bar = shadow.querySelector(".under-bar").getBoundingClientRect(), foot = shadow.querySelector("footer").getBoundingClientRect()
-  const above = Math.min(...drawn.map((r) => r.top)) - bar.bottom, below = foot.top - Math.max(...drawn.map((r) => r.bottom)), out = []
+  const view = shadow.querySelector(".view").getBoundingClientRect(), foot = shadow.querySelector("footer").getBoundingClientRect()
+  const above = Math.min(...drawn.map((r) => r.top)) - view.top, below = foot.top - Math.max(...drawn.map((r) => r.bottom)), out = []
   const left = Math.min(...drawn.map((r) => r.left)), right = document.documentElement.clientWidth - Math.max(...drawn.map((r) => r.right))
   if (Math.abs(above - below) > 2) out.push(`${above.toFixed(1)}px above the login and ${below.toFixed(1)}px below it`)
   if (Math.abs(left - right) > 1) out.push(`${left.toFixed(1)}px left of the login and ${right.toFixed(1)}px right of it`)

@@ -296,7 +296,7 @@ export function syncFolder({ name, mode, siteDir, folder, want, extras = [], ski
     for (const [path, text] of want) {
       const file = join(siteDir, path)
       if (!existsSync(file)) problems.push(`missing ${path}`)
-      else if (readFileSync(file, "utf8") !== text) problems.push(`differs ${path}`)
+      else if (!readFileSync(file).equals(Buffer.from(text))) problems.push(`differs ${path}`)
     }
     for (const path of have) if (!want.has(path)) problems.push(`not from the corpus ${path}`)
     for (const x of extras) if (x.now !== x.want) problems.push(`differs ${x.label}`)
@@ -311,7 +311,7 @@ export function syncFolder({ name, mode, siteDir, folder, want, extras = [], ski
   for (const [path, text] of want) {
     const file = join(siteDir, path)
     mkdirSync(dirname(file), { recursive: true })
-    if (!existsSync(file) || readFileSync(file, "utf8") !== text) writeFileSync(file, text)
+    if (!existsSync(file) || !readFileSync(file).equals(Buffer.from(text))) writeFileSync(file, text)
   }
   for (const x of extras) if (x.now !== x.want) writeFileSync(x.file, x.want)
   // Removes folders left empty, keeping the root

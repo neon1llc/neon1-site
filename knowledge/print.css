@@ -720,3 +720,10 @@ td .blank-line { min-width: 0.9in; height: 1.4em; border-bottom: 0; }
 .check.on::after { content: ""; position: absolute; left: 2pt; top: 0; width: 3pt; height: 6pt; border: solid var(--brand); border-width: 0 1.5pt 1.5pt 0; transform: rotate(45deg); }
 .sign .f { flex: none; padding: 0; background: none; }
 .fields > .f-short:only-child { flex: 0 1 2.4in; }
+
+/* Captioned pictures: three across on paper */
+.kc-shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.15in; align-items: start; margin: 0.15in 0; }
+.kc-shots .shot { margin: 0; break-inside: avoid; }
+.kc-shots img { display: block; width: auto; max-width: 100%; max-height: 2.9in; height: auto; margin: 0 auto; border: 0.5pt solid #d5dad6; }
+.kc-shots figcaption { text-align: center; }
+.kc-shots figcaption { margin-top: 3pt; font-size: 7.5pt; }

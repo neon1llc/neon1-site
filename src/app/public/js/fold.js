@@ -41,6 +41,12 @@ document.addEventListener("click", (e) => {
   ease(d, !d.open || d.classList.contains("closing"));
 });
 
+// The same eased move for a script (js/close-all.js). The home page's js/views.js has its own
+window.n1Fold ??= (d, open) => {
+  if (reduce.matches || document.documentElement.dataset.motion === "off" || !d.animate) d.open = open;
+  else ease(d, open);
+};
+
 // A link to something inside a closed fold (a day on What's new, from a release note or the address bar) opens the folds
 // around it and brings it into view. Browsers that already do this find the folds open
 function reveal() {

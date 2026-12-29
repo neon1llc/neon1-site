@@ -53,7 +53,7 @@ def changed(before, after):
 
 def decide(files):
     """The checks these files need. Anything unnamed, or no list at all, needs everything."""
-    full = {"full": True, "behavior": True, "only": "", "shards": [0, 1, 2], "chat": True, "pdf": True}
+    full = {"full": True, "behavior": True, "only": "", "shards": [0, 1, 2, 3, 4], "chat": True, "pdf": True}
     if not files:
         return {**full, "reason": "no list of changed files; everything runs"}
     groups, chat, pdf = set(), False, False

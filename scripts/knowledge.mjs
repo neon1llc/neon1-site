@@ -72,11 +72,11 @@ const page = ({ extraScripts = [], extraStyles = [], ...opts }) => page_(frame, 
 // search-index.json, not the cards. A client case also shows its headline result (stat_key) before the PDF mark
 const card = (d) => cardOf({ url: d.url, kicker: d.data.kind_label ? esc(d.data.kind_label) : "", title: d.title, summary: d.summary, tags: [...(CLIENT_KINDS.has(d.data.kind) && d.data.stat_key ? [d.data.stat_key] : []), ...(d.pdf ? ["PDF"] : [])] })
 
-// Case studies by kind: client work (neon1's own engagements, then partner work) leads the shelf, and the other
+// Case studies by kind: client work (neon1's own engagements, then partner work, then neon1 as its own client) leads the shelf, and the other
 // work (founder experience, community education, and independent demonstrations, which live on other shelves
 // such as the fictional bakery proposal) follows in its own fold, so the two are never mistaken for each other
-const KIND_ORDER = ["neon1", "partner", "founder", "community", "demonstration"]
-const CLIENT_KINDS = new Set(["neon1", "partner"])
+const KIND_ORDER = ["neon1", "partner", "own", "founder", "community", "demonstration"]
+const CLIENT_KINDS = new Set(["neon1", "partner", "own"])
 const byKind = (a, b) => KIND_ORDER.indexOf(a.data.kind) - KIND_ORDER.indexOf(b.data.kind) || (a.data.order ?? 0) - (b.data.order ?? 0)
 
 
@@ -459,7 +459,7 @@ if (releases) {
   want.set(`${WHATS_NEW_URL.slice(1)}index.html`, page({
     title: "What's new · neon1 knowledge center",
     description: "Releases and updated documents across neon1.tech, 1NEON, Neo, the Knowledge Center, and neon1's public tools.",
-    path: WHATS_NEW_URL, main: feedMain, kind: "doc",
+    path: WHATS_NEW_URL, main: feedMain, kind: "doc", extraScripts: ["/js/close-all.js"],
     ld: [whatsNewLd(feed.latest), crumbs([["Knowledge center", `${SITE}${BASE}`], ["What's new"]])],
   }))
 }
@@ -534,6 +534,10 @@ want.set("knowledge/sheet.css", sheetCss(readFileSync(new URL("../knowledge/prin
 // Diagrams the documents draw (neon1-corpus tools/diagrams.mjs), served beside them as image files
 const diagramsDir = join(exportDir, "diagrams")
 if (existsSync(diagramsDir)) for (const f of readdirSync(diagramsDir)) if (f.endsWith(".svg")) want.set(`knowledge/diagrams/${f}`, readFileSync(join(diagramsDir, f), "utf8"))
+
+// Pictures the documents show (neon1-corpus images/), served the same way
+const imagesDir = join(exportDir, "images")
+if (existsSync(imagesDir)) for (const f of readdirSync(imagesDir)) if (f.endsWith(".png")) want.set(`knowledge/images/${f}`, readFileSync(join(imagesDir, f)))
 
 // The sitemap lists every knowledge center page between its <!-- knowledge --> markers, with each document's updated date
 const sitemapFile = join(siteDir, "sitemap.xml")

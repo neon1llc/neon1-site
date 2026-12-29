@@ -351,6 +351,17 @@
 @media (prefers-reduced-motion: reduce) { .n1-fold > summary::after { transition: none; } }
 :root[data-motion="off"] .n1-fold > summary::after { transition: none; }
 
+/* The wide arrow button: a box with a card's surface, border, corners and shadow. The phone's service wheel has one
+   (css/svc-motion.css), and so does every group of dropdowns (js/close-all.js) */
+.n1-slab { display: grid; place-items: center; box-sizing: border-box; width: 100%; min-block-size: var(--sp-7); margin: 0; padding: 0; font-size: var(--t-body); color: var(--brand);
+  background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: var(--r-md); box-shadow: var(--lift-1); cursor: pointer; transition: border-color .2s; }
+.n1-slab:hover { border-color: rgb(var(--brand-rgb) / .35); }
+/* Under a group: the arrow points up and never turns. With nothing open the box has no height, border or gap, and can't be reached */
+.n1-closeall { block-size: 0; min-block-size: 0; border-width: 0; overflow: hidden; opacity: 0; visibility: hidden; }
+.n1-closeall[data-on] { block-size: var(--sp-7); border-width: 1px; margin-block-start: var(--sp-4); opacity: 1; visibility: visible; }
+.n1-closeall > .arr { rotate: 90deg; top: 0; }
+@media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .n1-closeall { --d: var(--closeall-t, var(--t-open)); transition: block-size var(--d) var(--ease-open), margin var(--d) var(--ease-open), border-width var(--d) var(--ease-open), opacity var(--d) var(--ease-open), visibility var(--d), border-color .2s; } }
+
 /* Typing on a touch screen: the bar and Neo's button fade out and stay out (js/viewport.js sets the class; the button's own fade is in shared/chat.css) rather than blinking in and out as the phone pans between fields */
 @media (pointer: coarse) {
   .n1-bar { transition: opacity var(--t-base) var(--ease); }

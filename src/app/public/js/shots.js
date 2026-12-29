@@ -227,6 +227,13 @@ function wire(root) {
   to(slides[0], "instant");
   mark(0); settled = 0;
   for (const kind of ["pointerdown", "touchstart", "wheel", "keydown"]) root.addEventListener(kind, () => { touched = true; }, { passive: true });
+  // iOS Safari can show a row it laid out off screen one screen off, with the first dot still lit. Until someone moves the row,
+  // set it again each time it comes into sight; the two locked frames make Safari paint the order it was given
+  const sight = new IntersectionObserver(([e]) => {
+    if (touched) return sight.disconnect();
+    if (e.isIntersecting && !pending) { park(settled, slides[settled], true); to(slides[settled], "instant"); }
+  }, { threshold: [0, .5] });
+  sight.observe(track);
   // The row is laid out again (a turned phone, a resized window): keep the settled screen in the middle
   new ResizeObserver(() => { if (!pending && Math.abs(mid(slides[settled]) - mid(track)) > 1) to(slides[settled], "instant"); }).observe(track);
 }

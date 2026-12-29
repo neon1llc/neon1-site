@@ -208,12 +208,8 @@ function initialize() {
     device: ["Connects this browser to you, so neon1 knows these visits are yours. A code confirms your email.", "Kept 400 days, or until you turn it off"],
   };
 
-  // Production's 1NEON doesn't act on the sessions and preferences choices yet, nor keep the longer sign-in records, so
-  // neon1.tech offers neither until its next release (drop this and both branches then)
-  const EARLY = /^(www\.)?neon1\.tech$/.test(location.hostname);
-  if (EARLY) ABOUT.logs = ["The usual logs that keep the site safe.", ABOUT.logs[1]];
   // Why a locked switch can't be changed: its own note, apart from what the (i) says the thing does
-  const WHY = { logs: "Always on. The site isn't safe without it.", privacy: "Always on. Without it, your choices would be lost.", signin: "Always on for now.", saved: "Always on for now." };
+  const WHY = { logs: "Always on. The site isn't safe without it.", privacy: "Always on. Without it, your choices would be lost." };
   // The (i) is the shared one, in an .ink-row with its name (the cut line, shared/neon1.css); shared.wireInfo() makes it work when the panel first opens
   const info = (id, name) => '<button type="button" class="n1-i" aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '"></button>';
   const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id][0] + '<span class="n1-life">' + ABOUT[id][1] + '</span></p>';
@@ -226,7 +222,7 @@ function initialize() {
   // The title line comes from the shared module when the panel first opens
   dialog.innerHTML =
     '<div class="n1-settings-body">' +
-    '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + (EARLY ? locked("signin", "sessions") + locked("saved", "preferences") : [["s", "sessions", "signin", "sessions"], ["p", "preferences", "saved", "preferences"]].map(essential).join("")) + '</ul></fieldset>' +
+    '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + [["s", "sessions", "signin", "sessions"], ["p", "preferences", "saved", "preferences"]].map(essential).join("") + '</ul></fieldset>' +
     '<fieldset><legend>optional</legend><div class="ap-options">' + parts.map(choice).join("") + '</div></fieldset>' +
     '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
     '<div class="ap-line ap-head"><span class="ink-row"><span class="ap-title" id="ap-device">connect this browser</span>' + info("device", "connect this browser") + '</span>' + note("device") + '<span class="ap-step"></span></div>' +
@@ -284,9 +280,37 @@ function initialize() {
       const bad = [...event.target.elements].find((el) => el.willValidate && !el.validity.valid);
       if (bad) { bad.setAttribute("aria-invalid", "true"); bad.focus(); status.textContent = bad.type === "email" ? (bad.value ? "Check that email address." : "Enter your email.") : bad.name === "code" ? "Enter the 6 digits." : "Name this device."; return; }
       const values = Object.fromEntries(new FormData(event.target));
-      void attempt(() => submit(values), wrong);
+      if (busy) return;
+      // The button says what it is doing and can't be pressed again until there's an answer
+      const button = event.target.querySelector(".n1-btn"), label = button.textContent;
+      const doing = { verify: "verifying", "send code": "sending", "turn off": "turning off" }[label];
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      button.innerHTML = doing + '<span class="amplify-spin" aria-hidden="true"></span>';
+      void attempt(() => submit(values), wrong).finally(() => {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+        button.textContent = label;
+        // The line that says why makes the step taller: the links under it stay in sight
+        if (panel.contains(button)) reveal();
+      });
     });
   }
+  // A finger on the code field may be after the phone's Paste bubble, which a change on the page can put away: the
+  // countdown holds still for a few seconds, and so does the panel if the field was already in use
+  let held = 0, still = 0;
+  deviceBox.addEventListener("pointerdown", (event) => {
+    if (!event.target.matches("input[name=code]")) return;
+    held = Date.now() + 8000;
+    still = document.activeElement === event.target ? held : 0;
+  });
+  // A pasted code often brings spaces along: only its digits are kept, then six of them
+  deviceBox.addEventListener("input", (event) => {
+    if (event.target.name !== "code") return;
+    held = still = 0;
+    const digits = event.target.value.replace(/\D/g, "").slice(0, 6);
+    if (event.target.value !== digits) event.target.value = digits;
+  });
   // When another code may be sent to an address. The server holds the same minute; this only shows it
   const WAIT = 60_000, waits = new Map();
   const sendCode = async (email, again) => {
@@ -302,7 +326,7 @@ function initialize() {
     ({ email }) => sendCode(email.trim()), "Check that email address.", "step 1 of 2");
   // Only the code is asked for. The device names itself and can be renamed once it's verified
   function askCode(email, again) {
-    step('<p class="amplify-sent"></p><div class="n1-line">' + field("code", "code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"') + action("verify") + '</div>',
+    step('<p class="amplify-sent"></p><div class="n1-line">' + field("code", "code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"') + action("verify") + '</div>',
     async ({ code }) => {
       // Finish the unlinked visit before the response can set a device cookie. A new visit and return ID
       // begin only after the email code succeeds, so verification never joins earlier activity.
@@ -340,15 +364,17 @@ function initialize() {
     panel.querySelector(".n1-line").after(status);
     links(["resend", "send a new code"], ["change", "change email"]);
     on("resend", () => void attempt(() => sendCode(email, true), "Try again later."));
-    on("change", () => { askEmail(); panel.querySelector("input").focus(); });
+    on("change", () => { askEmail(); panel.querySelector("input").focus({ preventScroll: true }); reveal(); });
     // Counted from the clock, so it's right however long the panel was closed
     const resend = deviceBox.querySelector("[data-resend]");
     (function count() {
       if (!resend.isConnected) return;
       const left = waits.get(email) - Date.now();
-      resend.disabled = left > 0;
-      resend.textContent = left > 0 ? "send a new code in " + Math.ceil(left / 1000) + "s" : "send a new code";
-      if (left > 0) setTimeout(count, left % 1000 || 1000);
+      if (Date.now() >= held) {
+        resend.disabled = left > 0;
+        resend.textContent = left > 0 ? "send a new code in " + Math.ceil(left / 1000) + "s" : "send a new code";
+      }
+      if (left > 0 || Date.now() < held) setTimeout(count, left > 0 ? left % 1000 || 1000 : 1000);
     })();
   }
   function showVerified() {
@@ -478,9 +504,12 @@ function initialize() {
     const body = dialog.querySelector(".n1-settings-body");
     const field = panel.querySelector("[name=code], [name=email]");
     if (!field) return;
-    body.scrollTop = body.scrollHeight;
-    const cut = body.getBoundingClientRect().top + 8 - field.getBoundingClientRect().top;
-    if (cut > 0) body.scrollTop -= cut;
+    // One move to one place: to the bottom, short of losing the field off the top. Nothing moves if it's already there,
+    // so a phone's paste bubble isn't dismissed by a scroll that changes nothing
+    const bottom = body.scrollHeight - body.clientHeight;
+    const keep = body.scrollTop + field.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+    const top = Math.max(0, Math.min(bottom, keep));
+    if (Math.abs(body.scrollTop - top) > 1) body.scrollTo({ top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off" ? "instant" : "smooth" });
   }
   // A tap on a field, before and whether or not a keyboard comes up; the frame's wait lets Safari's own scroll land first
   deviceBox.addEventListener("focusin", (event) => { if (event.target.matches("input") && matchMedia("(pointer: coarse)").matches) requestAnimationFrame(reveal); });
@@ -495,7 +524,7 @@ function initialize() {
     const working = deviceBox.contains(document.activeElement);
     dialog.style.setProperty("--amplify-kb", covered + "px");
     dialog.style.setProperty("--amplify-view", Math.round(view.height) + "px");
-    if (working) reveal();
+    if (working) { if (Date.now() >= still) reveal(); }
     else if (dialog.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: "nearest" });
   };
   window.visualViewport?.addEventListener("resize", fit);

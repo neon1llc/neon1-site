@@ -76,10 +76,10 @@ The scene's models and images are in `media/white-rabbit/`, with credits in `med
 
 ## Dev: dev.neon1.tech
 
-dev.neon1.tech is a private copy of the site for looking at changes before they ship. Its hosting and sign-in are described under `site-dev/` in neon1-aws-core.
+dev.neon1.tech is a private copy of the site for looking at changes before they ship. Its hosting and sign-in are described under `edge-dev/` in neon1-aws-core.
 
 - **Any branch but main** deploys on push, in about 30 seconds, as a preview at `dev.neon1.tech/__preview?b=<branch>`. `/__preview` alone goes back to the dev release. Dependabot's branches are checked and never deployed.
-- **The `dev` branch** is the dev release. `dev-sync` runs inside every production deploy, including a corpus release picked up by the 15-minute watch: it merges main into `dev` and rebuilds it beside the deploy job, so a dev failure shows red on the deploy run. A `.dev-corpus-ref` pin that lacks the corpus release production uses gets that release merged in on the runner (never pushed); if that conflicts, the build fails and the pinned corpus branch needs the release merged by hand. Merge work branches into `dev` to see them together, but each one goes to main on its own.
+- **The `dev` branch** is the dev release. `dev-sync` runs inside every production deploy, including a corpus release picked up by the 15-minute watch: it merges main into `dev` and rebuilds it beside the deploy job, so a dev failure shows red on the deploy run. A `.dev-corpus-ref` pin that lacks the corpus release production uses gets that release merged in on the runner (never pushed); if that conflicts, the build fails and the pinned corpus branch needs the release merged by hand. Finished work gathers on `dev` and ships to main together; an urgent fix goes on its own branch.
 - **Corpus drafts:** run the dev workflow by hand with `corpus_ref` set to a neon1-corpus branch, and that branch's documents, drafts included, are built into dev.
 - **Never a release.** Dev runs only the quick checks (`make dev-check`) and is never tagged. Changelog entries wait under `## Unreleased` until the batch goes to main.
 
@@ -94,11 +94,11 @@ make dev-allow EMAIL=<who>    # let a neon1 person sign in (dev-deny removes the
 
 To sign in to dev, save the private link once (`make dev-link`; `SITE=admin` for admin-dev), then use a passkey or email code. It stays the same until someone runs `make dev-relink`, for a leak only. Signed out, every dev address shows the not-found page.
 
-To release, merge the finished branches to main with the version set. The deploy below tags it.
+To release, merge `dev` to main with the version set. The deploy below tags it.
 
 ## Deploy
 
-Pushing to `main` runs the checks, then deploys from GitHub Actions. The site is built once and packed (`build`), and the deploy uploads those same bytes. `make check` runs in `check`. The browser checks (`scripts/behavior.cjs`) run in three shards at once, and the chat checks (`scripts/chat_check.cjs`) in their own job, in headless Chromium with every API stubbed. The Knowledge Center PDFs print beside them. The deploy job starts only after everything that ran has passed. The workflow assumes an AWS role through OIDC, so the repo holds no AWS keys. The role ARN is the repository variable `AWS_DEPLOY_ROLE_ARN`.
+Pushing to `main` runs the checks, then deploys from GitHub Actions. The site is built once and packed (`build`), and the deploy uploads those same bytes. `make check` runs in `check`. The browser checks (`scripts/behavior.cjs`) run in five shards at once, the whole-page checks (settings, first load, print, and the like) in two jobs of their own, and the chat checks (`scripts/chat_check.cjs`) in their own job, in headless Chromium with every API stubbed. The Knowledge Center PDFs print beside them. The deploy job starts only after everything that ran has passed. The workflow assumes an AWS role through OIDC, so the repo holds no AWS keys. The role ARN is the repository variable `AWS_DEPLOY_ROLE_ARN`.
 
 `scripts/change_map.py` reads the files a push changed and runs only the browser checks, chat checks, and PDF printing they need: a rabbit file runs the rabbit checks, a Knowledge Center file prints the PDFs, and docs run neither. A shared file (css, templates, version, scripts, the workflow), a schedule or manual run, or any doubt runs everything, and a deploy that prints no PDFs reuses the live ones. `make check` always runs. A manual run with `force_full` runs everything, and `compare_to` shows what a change would run.
 

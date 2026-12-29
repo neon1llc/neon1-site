@@ -363,8 +363,9 @@ export function water({ live = () => true } = {}) {
 // Both need how far each spot is from the edge, worked out by Felzenszwalb and Huttenlocher's distance transform, as in Mapbox's tiny-sdf. (A wide canvas stroke would be shorter, but Chrome leaves holes in small round letters.)
 // The page is done in bands, each kept until its words change, and the next ones are made while the browser is idle, so a scroll finds them ready
 const SHAPE = { room: 9, join: 8, soft: 1.5, scale: .5, band: 256, hole: 28 }; // in pixels of the page: clear around a letter, the widest notch closed (as a radius), how soft the edge is, and the widest hole filled
-export function shape({ room = SHAPE.room, join = SHAPE.join } = {}) {
-  const { soft, scale: s, band } = SHAPE, reach = room + join, pad = Math.ceil((reach + join + soft + 2 + SHAPE.hole) * s) / s;
+export function shape({ room = SHAPE.room, join = SHAPE.join, soft = SHAPE.soft } = {}) {
+  const { scale: s, band } = SHAPE, reach = room + join, pad = Math.ceil((reach + join + soft + 2 + SHAPE.hole) * s) / s;
+  // Kept in plain memory: on the graphics chip, drawing text here would hold tens of MB there for good
   const sheet = () => { const c = document.createElement("canvas"); return [c, c.getContext("2d", { willReadFrequently: true })]; };
   const [out, og] = sheet(), [pen, pg] = sheet();
   const seen = (el) => !el.checkVisibility || el.checkVisibility({ visibilityProperty: true }) || getComputedStyle(el).display === "contents"; // which has no box, though what is in it has
@@ -388,6 +389,8 @@ export function shape({ room = SHAPE.room, join = SHAPE.join } = {}) {
           const cs = getComputedStyle(n), bare = (c) => /^(rgba\(.*, 0\)|transparent)$/.test(c) || / \/ 0\)$/.test(c);
           if (picture || !bare(cs.backgroundColor) || cs.backgroundImage !== "none" || (parseFloat(cs.borderTopWidth) && parseFloat(cs.borderLeftWidth) && !bare(cs.borderTopColor))) add(b, "box", n, Math.min(parseFloat(cs.borderTopLeftRadius) || 0, b.height / 2));
         }
+        // Nor has a mark written before an item's words (a breadcrumb's "‹" or "/"): it starts where the item does
+        if (n.localName === "li" && n.firstElementChild) { const cs = getComputedStyle(n, "::before"), size = parseFloat(cs.fontSize), mark = /^"(.+)"$/.exec(cs.content), at = n.firstElementChild.getBoundingClientRect(), from = b.left + parseFloat(getComputedStyle(n).paddingLeft); if (mark?.[1].trim() && at.left - from > size * .3) add(new DOMRect(from, at.top + (at.height - size * .7) / 2, Math.min(at.left - from, size * .6 * mark[1].length), size * .7), "box", n, 0); }
         // An arrow drawn after a link's words has no box of its own to ask for: it is what is left of the link past them
         if (n.localName === "a" && n.lastChild?.nodeType === 3) { const cs = getComputedStyle(n, "::after"), size = parseFloat(cs.width); if (cs.content === '""' && size > 2) { range.selectNodeContents(n.lastChild); const w = [...range.getClientRects()].at(-1), b = [...n.getClientRects()].at(-1); if (w && b && b.right - w.right > size * .6) add(new DOMRect(b.right - size, w.top + (w.height - size) / 2, size, size), "box", n, 0); } }
       }
@@ -443,8 +446,8 @@ export function shape({ room = SHAPE.room, join = SHAPE.join } = {}) {
     distance(d, w, h);
     for (let i = 0; i < d.length; i++) px[4 * i + 3] = 255 * Math.max(0, Math.min(1, .5 + (Math.sqrt(d[i]) / s - join) / (2 * soft)));
     fill(px, w, h, 2 * (SHAPE.hole * s) ** 2);
-    const c = document.createElement("canvas"), cut = Math.round(pad * s); c.width = w; c.height = Math.round(band * s);
-    c.getContext("2d").putImageData(img, 0, -cut, 0, cut, w, c.height);
+    const [c, cg] = sheet(), cut = Math.round(pad * s); c.width = w; c.height = Math.round(band * s);
+    cg.putImageData(img, 0, -cut, 0, cut, w, c.height);
     return { c, left };
   };
   const get = (n) => { if (!bands.has(n)) bands.set(n, make(n)); return bands.get(n); };
@@ -470,7 +473,8 @@ export function shape({ room = SHAPE.room, join = SHAPE.join } = {}) {
 // The same room cut out of a background that isn't drawn here, such as Matrix's rain: a still sheet of the background's own flat color in `hero`, over the background and under the words, by their shape. `quiet` lists the
 // elements that hold them, and `shown` says whether that background is up. The page scrolls it along with the words, so it is drawn only when they change
 export function clearing({ hero, quiet, color, shown = () => true }) {
-  const cv = document.createElement("canvas"), g = cv.getContext("2d"), written = shape(), eyes = [], watched = new Set();
+  // Rain is letters itself, so it fades out over a few pixels: a hard edge would slice them
+  const cv = document.createElement("canvas"), g = cv.getContext("2d", { willReadFrequently: true }), written = shape({ room: 12, soft: 6 }), eyes = [], watched = new Set();
   cv.className = "word-clearing"; cv.setAttribute("aria-hidden", "true"); cv.style.cssText = "position:absolute;z-index:-1;top:0;pointer-events:none"; hero.prepend(cv);
   let soon = 0;
   const draw = () => {

@@ -4,13 +4,27 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- craft says the four phases that spell NEON, and each opened case study is headed by the same words as its card: Needs, Execute, Observe, and Normalize.
+- The Knowledge Center has a case study with neon1 as its own client, with captioned screens in the page and its PDF.
+
+- The emailed code pastes with or without spaces, and the countdown holds still while the code field is pressed.
+- The top bar on wide screens has bright beside 1NEON. Release only once neon1.tech/bright is open.
+- Connecting a browser: the button says it is sending or verifying, with a spinner, until there's an answer, and the panel moves once and smoothly to the field being used.
+- At the largest sizes the case figures keep their words inside their blocks, and a post's share links are as tall as its Share button.
+- On phones, the contact form's topics and a few links that stand alone are easier to press.
+- Neo's question box returns to one line after a long question is sent.
+- Fixing the last marked field on the contact form also clears the list of problems under the button.
+- The service agreement's second download is named "Blank agreement (PDF)", and the labels in Ember's light details box are easier to read.
+- A wide arrow under a group of dropdowns, such as the products rows or What's new, closes them all and goes back to the top of the section. It shows only while one of them is open.
+
+- The menu ends with 1NEON portal and bright portal, in one group. Booking a call stays under contact. Release only once neon1.tech/bright is open.
 - Every login shares one box: the logo and its motion, which login it is, then the form, with the public links under it. It stands in the exact middle of the first screen, and the footer starts just below the window.
 - Connecting a browser: a new code can be sent after a minute, with the count shown, and tapping a field on a phone brings the whole step into view.
 - In the details box under a post's title, For sits beside Topic on phones and wraps in its own column, and the rows have a little more space.
 - Closing preferences or the privacy panel keeps the page where you were. It could jump up the page, to the very top on some screens.
 - The footer has three lists: discover, products (1NEON and bright), and contact, with preferences and the reports at the right of the legal lines. Preferences shows sliders. Release only once neon1.tech/bright is open.
 - The product screens can be swiped by touch and trackpad again.
-- Products shows bright beside 1NEON, with screens of its public pages and links to courses, tutoring, and its FAQs. The products are rows that open like the groups under them, each name a link, with its mark beside it.
+- Products shows bright beside 1NEON, with screens of its public pages and links to courses, tutoring, and its FAQs. The products are rows that open like the groups under them, each name a link, with its mark beside it, in its own shades; bright's is the full b of its wordmark.
 - On phones the menu's rows line up with the bar, the bar fits at the largest controls, and On this page shows the whole name of more sections and each document's own numbers once.
 - Knowledge Center boxes, rules, and buttons end on one edge.
 - The dots and Matrix's rain behind words on the first screen and every sign-in now keep clear of the letters' own shape, with an even margin and no faded patch.
@@ -39,6 +53,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - security.txt names the disclosure policy, and Dependabot watches the Knowledge Center, brand, and three.js build tools.
 - Choices printed inside a sentence, as in the service agreement's section 9, show their boxes on the web page as they do in the PDF.
 - Knowledge Center search results read a template's blanks as "…" and no longer repeat a diagram's "Open full size" link.
+- Sessions and preferences can be switched off on neon1.tech, as they could on the dev site.
 - Switching sessions or preferences off holds on every neon1 page: the newest choice wins everywhere, and turning preferences back on restores your look.
 - A rollback holds: the 15-minute watch no longer republishes over it. A new deploy or `make resume` clears the hold.
 - A public repository whose release tag can't be read keeps the version the site already shows, instead of stopping the deploy.
