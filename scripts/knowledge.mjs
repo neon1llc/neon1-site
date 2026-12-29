@@ -579,7 +579,7 @@ ${llmsShelves}${llmsBlog}`
 // Write or check the folder, PDFs left alone since the deploy job writes those. The search index is the one file
 // that holds every document's text, so it has its own cap. CloudFront compresses it to about a third on the
 // wire, and it's fetched once, on the first search
-// What's new lists every release and dated document, so it grows with them: 200 KB is about 20 KB on the wire
+// What's new and Releases list every release, so they grow with them: 200 KB is about 20 KB on the wire
 syncFolder({
   name: "knowledge", mode, siteDir, folder: "knowledge", want,
   extras: [
@@ -587,6 +587,6 @@ syncFolder({
     { file: llmsFile, now: llmsNow, want: llmsWant, label: "llms.txt" },
   ],
   skip: (f) => f.endsWith(".pdf"),
-  limit: (path) => (path.endsWith(".json") ? 384 : path.endsWith("whats-new/index.html") ? 200 : 120) * 1024,
+  limit: (path) => (path.endsWith(".json") ? 384 : /(whats-new|company\/releases)\/index\.html$/.test(path) ? 200 : 120) * 1024,
   hint: "run make knowledge to rewrite the knowledge center from the corpus",
 })
