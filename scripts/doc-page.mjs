@@ -4,7 +4,7 @@
 // knowledge/sheet.css, made from print.css) and the browser prints those pages as the filled PDF. Change the document
 // here or in print.css, never in one of its outputs.
 
-import { relink, singleH1, classifyPdfLinks, bindExtArrows, keepFields, fillNote, esc, longDate, TYPE_LABELS, SITE } from "./knowledge-lib.mjs"
+import { relink, singleH1, classifyPdfLinks, bindExtArrows, keepFields, fillNote, esc, TYPE_LABELS, SITE } from "./knowledge-lib.mjs"
 import { formFields } from "./forms-lib.mjs"
 import { SUMMARY_LABEL } from "./page-shell.mjs"
 

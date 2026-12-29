@@ -10,9 +10,9 @@ import * as T from "/js/vendor/three-0.187.0.rabbit.min.js";
 import { paintSign, signOutline } from "/js/white-rabbit-sign.js";
 
 
-// Palette: pale walls with the brand greens as trim, walnut and bakelite for the set, oxblood leather
-const WALL = "#F7F8F5", CEILING = "#F5F6F3", WINDOW_TRIM = "#E8ECE8", BRAND = "#035704", MARK = "#327641";
-const WALNUT = "#8A5A34", DARK_WOOD = "#6A4426", LEG_WOOD = "#4A2D1A", BAKELITE = "#3E2B1E", IVORY = "#D9CCAA";
+// Palette: pale walls, walnut and bakelite for the set, oxblood leather
+const WALL = "#F7F8F5", CEILING = "#F5F6F3", WINDOW_TRIM = "#E8ECE8";
+const WALNUT = "#8A5A34", DARK_WOOD = "#6A4426", BAKELITE = "#3E2B1E", IVORY = "#D9CCAA";
 const BRASS = "#A8834E", LEATHER = "#62291D";
 
 // The room's inside faces, the height of the wainscot, and where the chairs sit (x, z, turn)
@@ -533,7 +533,7 @@ export function furnish(scene, { win, sc, sw, sh, env, touch = false }) {
   const mid = y0 + win.h / 2, sw2 = 0.045, deep = 0.034, sashes = [], panes = [], moving = { frame: [], pane: [], brass: [] };
   const outerX = -2.03, innerX = -1.99, meet = mid + 0.018;
   const sash = (x, bottom, top, topRail, bottomRail, into) => {
-    const h = top - bottom, cy = (bottom + top) / 2, frame = into ? into.frame : sashes, glass = into ? into.pane : panes;
+    const h = top - bottom, frame = into ? into.frame : sashes, glass = into ? into.pane : panes;
     // Each sash sits clear of the jamb liners and beads (a few millimeters), so no faces share a plane
     frame.push(soft(deep, topRail, win.w - 0.028, [x, top - topRail / 2, win.z]), soft(deep, bottomRail, win.w - 0.028, [x, bottom + bottomRail / 2, win.z]),
       soft(deep, h - topRail - bottomRail, sw2, [x, (bottom + bottomRail + top - topRail) / 2, z0 + 0.014 + sw2 / 2]), soft(deep, h - topRail - bottomRail, sw2, [x, (bottom + bottomRail + top - topRail) / 2, z1 - 0.014 - sw2 / 2]));

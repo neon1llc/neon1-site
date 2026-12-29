@@ -131,10 +131,8 @@ export function createSound(ctx) {
   // Outside, each frame: the wind (g, 0 calm to 1 at a gust's peak, the same wind that moves the trees)
   // swells the breeze (no ticking grains: they read as clicks), birds sing now and then, and the
   // window's openness sets how much of it reaches the room
-  let last = 0;
   function outdoors(level, openness, g) {
-    const t = now(), dt = last ? Math.min(0.1, t - last) : 0;
-    last = t;
+    const t = now();
     glide(outside.gain, level, 0.4);
     glide(through.frequency, 700 + 8000 * openness * openness, 0.3);
     if (level < 0.01) return;

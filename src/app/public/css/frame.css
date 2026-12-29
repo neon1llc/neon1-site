@@ -503,7 +503,7 @@ html, body { overflow-x: clip; }
   /* Colors change at once: the sheet is drawn right after the repaint, and a fade would leave it halfway to light */
   /* A PDF viewer can draw a shadow as a gray block */
   *, *::before, *::after { transition: none !important; animation: none !important; box-shadow: none !important; }
-  .n1-bar, .menu, footer, .skip, .veil, canvas, dialog, [data-amplify-ui], .n1chat, .n1chat-launch, .foot-neo { display: none !important; }
+  .n1-bar, .menu, footer, .skip, .veil, canvas, dialog, [data-amplify-ui], .n1chat, .n1chat-launch { display: none !important; }
 }
 
 /* A row of links: lowercase, a .sep backslash between each, spaced as the footer's policy line (docs/DESIGN.md, Link rows) */
