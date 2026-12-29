@@ -76,7 +76,7 @@ async function pickTool(page, menu, name) {
   await page.locator(".kc-menu-item", { hasText: new RegExp(`^${name}$`) }).click();
 }
 async function open(options = {}, url = "/") {
-  const { init, initArg, ...contextOptions } = options;
+  const { init, initArg, until = "domcontentloaded", ...contextOptions } = options;
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce", ...contextOptions });
   await context.route("**/*", (r) => {
     if (r.request().url().startsWith(origin)) return r.continue();
@@ -88,7 +88,7 @@ async function open(options = {}, url = "/") {
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => { if (/Content.Security.Policy|Refused to/i.test(m.text())) violations.push(m.text()); });
   if (init) await page.addInitScript(init, initArg);
-  await page.goto(origin + url, { waitUntil: "domcontentloaded" });
+  await page.goto(origin + url, { waitUntil: until });
   return { page, context, errors };
 }
 
@@ -222,38 +222,71 @@ check("browser", "bundle: first.css and one joined stylesheet a page, body scrip
   }
 });
 
-// Nothing on the bug report and feedback forms, or on a form page, changes after the first paint: the "Sent with it" line is already exact
-// when the page is parsed, and a form's sheet is out of sight until it is cut into pages, then shown with its page numbers in one step
-check("browser", "first paint: the sent-with line is exact at once, and a form's sheet shows only once it has its pages", async () => {
+// Nothing on the bug report and feedback forms changes after the first paint: the "Sent with it" line is already exact when the page is parsed
+check("browser", "first paint: the sent-with line is exact at once", async () => {
   // What the parser has made by the time it reaches the next element: what a first paint at that moment would show
   const watch = () => {
-    window.__early = {};
     new MutationObserver(() => {
-      const sent = document.getElementById("rb-sent"), wrap = document.querySelector(".kc-sheet-wrap");
-      if (sent && document.querySelector(".rb-actions") && !window.__early.sent) window.__early.sent = sent.textContent;
-      if (wrap && document.querySelector("footer") && !("sheet" in window.__early)) {
-        const s = wrap.querySelector(".kc-sheet");
-        window.__early.sheet = { pending: s.classList.contains("kc-pending"), pages: s.querySelectorAll(".sheet-pages *").length };
-      }
+      const sent = document.getElementById("rb-sent");
+      if (sent && document.querySelector(".rb-actions") && !window.__sent) window.__sent = sent.textContent;
     }).observe(document, { childList: true, subtree: true });
   };
   for (const url of ["/report-bug/", "/feedback/"]) {
     const { page, context } = await open({ init: watch }, url);
     try {
-      const line = await page.evaluate(() => window.__early.sent);
+      const line = await page.evaluate(() => window.__sent);
       expect(/mode, .+, and a \d+ by \d+ window\.$/.test(line || ""), `${url}'s sent-with line is general at first`, line);
     } finally { await context.close(); }
   }
-  const { page, context } = await open({ init: watch }, "/knowledge/forms/intake/");
-  try {
-    const at = await page.evaluate(() => window.__early.sheet);
-    expect(at && (at.pending || at.pages), "the uncut sheet is in sight before its pages are cut", at);
-    await page.waitForFunction(() => "ready" in document.querySelector(".kc-sheet").dataset);
-    await page.waitForTimeout(200);
-    const after = await page.evaluate(() => ({ pending: document.querySelector(".kc-sheet").classList.contains("kc-pending"), text: document.querySelector(".kc-sheet-wrap").innerText }));
-    expect(!after.pending && /1 \/ \d/.test(after.text), "the sheet is not shown with its page numbers once ready", after.pending);
-  } finally { await context.close(); }
 });
+
+// A form's document is in sight from the first paint to the last, whatever becomes of its editor: one that is still on its way, one that
+// breaks off halfway, and one opened under an extension that marks every element drawn, as Dark Reader does in DuckDuckGo on an iPhone
+// (that one froze the page with nothing on it, js/fill.js)
+if (fs.existsSync(path.join(SITE, "knowledge/templates/proposal/index.html"))) {
+  const DOC = "/knowledge/templates/proposal/", EDITOR = "/js/vendor/tiptap-3.35.2.min.js";
+  // Every frame: whether the document has its words and can be seen
+  const watch = (marks) => {
+    window.__blank = 0;
+    const tick = () => {
+      const doc = document.querySelector(".kc-sheet > .doc");
+      if (doc && document.querySelector("footer") && (doc.textContent.length < 3000 || getComputedStyle(doc).visibility !== "visible" || doc.getBoundingClientRect().height < 100)) window.__blank++;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    if (!marks) return;
+    const mark = (el) => el.setAttribute("data-darkreader-inline-color", "");
+    new MutationObserver((list) => { for (const { addedNodes } of list) for (const n of addedNodes) if (n.nodeType === 1) for (const el of [n, ...n.querySelectorAll("*")]) if (el.closest(".kc-sheet")) mark(el); }).observe(document, { childList: true, subtree: true });
+  };
+  // (a frozen page answers nothing, so every look at it has a limit)
+  const soon = (work, what) => Promise.race([work, new Promise((_, no) => { setTimeout(() => no(new Error(what)), 10000); })]);
+  const cases = {
+    "as it opens": { ends: "ready" },
+    "with an extension marking what it draws": { marks: true, ends: "ready" },
+    "with an editor that never arrives": { editor: () => new Promise(() => {}), ends: "waiting" },
+    "with an editor that breaks off": { breaks: true, ends: "printed" },
+  };
+  for (const [name, { marks = false, editor, breaks, ends }] of Object.entries(cases)) check("browser", `a form's document stays in sight ${name}`, async () => {
+    if (editor) overrides.set(EDITOR, editor);
+    // Breaks the editor's start after it has emptied the document: its toolbar's menu fails to build
+    if (breaks) overrides.set("/js/tool-menu.js", () => "export function toolMenu() { throw new Error('broken for the test'); }");
+    const { page, context } = await open({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true, init: watch, initArg: marks, until: "commit" }, DOC);
+    try {
+      if (ends === "ready") {
+        await soon(page.waitForSelector(".kc-sheet[data-ready] .sheet-page"), "the page froze before its editor was ready");
+        await soon(page.locator(".kc-sheet .f-answer").first().tap(), "the page froze");
+        await page.keyboard.type("Dana Kim");
+        expect(/Dana Kim/.test(await soon(page.locator(".kc-sheet .f-answer").first().innerText(), "the page froze under writing")), "the document takes no writing");
+      } else {
+        await page.waitForSelector(".kc-viewing", { timeout: 15000 });
+        const says = await page.locator(".kc-viewing").innerText();
+        expect(ends === "waiting" ? /Getting this page ready/.test(says) : /didn.t finish loading/.test(says) && !await page.locator(".kc-dock").count(), "the page does not say what became of its editor", says);
+      }
+      const blank = await soon(page.evaluate(() => window.__blank), "the page froze");
+      expect(blank === 0, "the document was out of sight", { frames: blank });
+    } finally { overrides.delete(EDITOR); overrides.delete("/js/tool-menu.js"); await context.close(); }
+  });
+}
 
 // The contact section: ways and facts start on one line, side by side from 1001px and one after the other below it; the label column is 96px, every
 // fact is its own line, and each outbound way's arrow ends on the column's right edge, where the fold's arrow ends
@@ -302,6 +335,29 @@ check("browser", "contact: the fold opens with its arrow turned down, and a send
     expect(!page.url().includes(MARK), "the message reached the URL");
     const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
     expect(!stored.includes(MARK), "the message reached browser storage");
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
+check("browser", "contact: a saved message whose email is late says so, and the next one that goes says Sent", async () => {
+  const { page, context, errors } = await open();
+  try {
+    let queued = true;
+    await page.route("**/1NEON/api/contact", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(queued ? { ok: true, queued } : { ok: true }) }));
+    await page.locator("#contact").scrollIntoViewIfNeeded();
+    await fillForm(page);
+    await page.locator('#cform [type="submit"]').click();
+    await page.waitForSelector("#cdone:not([hidden])");
+    expect((await page.locator("#cdoneHead").textContent()) === "Saved." && (await page.locator("#cdoneLate").isVisible()), "a late email reads as sent", await page.locator("#cdone").innerText());
+    queued = false;
+    await page.locator("#cagain").click();
+    await page.waitForSelector("#cform:not([hidden])");
+    await page.locator("#cform [name=today]").fill("A second synthetic message.");
+    await page.locator("#cform [name=name]").fill("Dana Synthetic");
+    await page.locator("#cform [name=email]").fill("dana@example.com");
+    await page.locator('#cform [type="submit"]').click();
+    await page.waitForSelector("#cdone:not([hidden])");
+    expect((await page.locator("#cdoneHead").textContent()) === "Sent." && !(await page.locator("#cdoneLate").isVisible()), "the late line stayed", await page.locator("#cdone").innerText());
     expect(!errors.length, "page errors", errors);
   } finally { await context.close(); }
 });
@@ -782,6 +838,161 @@ check("browser", "work: on a phone the cases are one sideways row from the 24px 
   } finally { await context.close(); }
 });
 
+// ---- Closing preferences leaves the visitor where they were, however soon after scrolling it was opened ----
+check("browser", "preferences: closing by the X, a press outside, Escape, or Back keeps the page where it was, even opened right after a scroll", async () => {
+  for (const way of ["x", "outside", "escape", "back"]) {
+    const { page, context, errors } = await open({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" });
+    try {
+      await page.waitForLoadState("load");
+      // A spot kept near the top, then straight to the foot and into preferences before the new spot is kept
+      await page.touchscreen.tap(5, 400);
+      await page.evaluate(() => scrollTo({ top: 40, behavior: "instant" }));
+      await page.waitForTimeout(900);
+      await page.evaluate(() => new Promise((ok) => { scrollTo({ top: document.body.scrollHeight, behavior: "instant" }); setTimeout(() => { document.querySelector("footer [data-n1-settings-open]").click(); ok(); }, 60); }));
+      await page.waitForSelector("dialog.n1-settings.n1-shown[open]");
+      const was = await page.evaluate(() => scrollY);
+      expect(was > 1000, "the page is not at its foot", was);
+      if (way === "x") await page.locator("dialog.n1-settings .n1-settings-x").click();
+      else if (way === "outside") await page.mouse.click(4, 4);
+      else if (way === "escape") await page.keyboard.press("Escape");
+      else await page.evaluate(() => history.back());
+      await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.n1s);
+      await page.waitForTimeout(1500);
+      const now = await page.evaluate(() => scrollY);
+      expect(Math.abs(now - was) <= 2, `closing by ${way} moved the page`, { was, now });
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
+// ---- The privacy banner takes its room without moving the page ----
+for (const [label, viewport] of [["phone", { width: 393, height: 740 }], ["small phone", { width: 320, height: 568 }], ["sideways", { width: 844, height: 390 }]]) {
+  check("browser", `privacy banner: a menu link stops at its section's top with the banner up, and closing it moves nothing (${label})`, async () => {
+    consentEnabled = true;
+    try {
+      const { page, context, errors } = await open({ viewport, hasTouch: true, isMobile: true, reducedMotion: "no-preference" });
+      try {
+        const banner = page.locator(".amplify-banner");
+        await banner.waitFor({ state: "visible" }); await page.waitForTimeout(600);
+        const off = (id) => page.evaluate((id) => document.getElementById(id).getBoundingClientRect().top - document.querySelector(".n1-bar").getBoundingClientRect().bottom, id);
+        for (const id of ["craft", "products"]) {
+          await page.click("#menuBtn"); await page.waitForTimeout(900);
+          await page.click(`#menu a[href="#${id}"]`); await page.waitForTimeout(2000);
+          expect(await banner.isVisible(), "the banner did not come back after the menu");
+          expect(Math.abs(await off(id)) <= 2, `${id} did not stop under the bar`, await off(id));
+        }
+        const was = await off("products");
+        await page.click(".amplify-banner [data-x]"); await page.waitForTimeout(700);
+        expect(Math.abs(await off("products") - was) <= 2, "closing the banner moved the page", { was, now: await off("products") });
+        expect(!errors.length, "page errors", errors);
+      } finally { await context.close(); }
+    } finally { consentEnabled = false; }
+  });
+}
+check("browser", "privacy: opened from preferences it has an arrow back to them, as Back does, and the page stays put; opened by itself it has none", async () => {
+  consentEnabled = true;
+  try {
+    const { page, context, errors } = await open({ viewport: { width: 393, height: 740 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" });
+    try {
+      await page.locator(".amplify-banner [data-x]").click();
+      await page.evaluate(() => scrollTo({ top: 1e6, behavior: "instant" })); await page.waitForTimeout(500);
+      const was = await page.evaluate(() => scrollY);
+      const state = () => page.evaluate(() => ({ preferences: document.querySelector("n1-settings").dialog.open, privacy: document.querySelector(".amplify-settings").open, y: scrollY }));
+      await page.locator("[data-n1-settings-open]").last().click(); await page.waitForTimeout(700);
+      for (const way of ["the arrow", "Back", "the arrow at once", "the arrow twice", "the arrow, history refused"]) {
+        if (way === "the arrow, history refused") await page.evaluate(() => { history.pushState = () => { throw new Error("refused"); }; });
+        await page.click("[data-n1-cookies]");
+        if (way !== "the arrow at once") await page.waitForTimeout(900);
+        const mid = await page.evaluate(() => { const c = (el) => { const r = el.getBoundingClientRect(); return (r.left + r.right) / 2; }; const links = [...document.querySelectorAll(".amplify-foot a")].map((a) => a.getBoundingClientRect()); return Math.abs((links[0].left + links.at(-1).right) / 2 - c(document.querySelector(".amplify-settings"))); });
+        expect(mid <= 1, "the links are not in the middle", mid);
+        if (way === "Back") await page.goBack();
+        else if (way === "the arrow twice") await page.evaluate(() => { const back = document.querySelector(".amplify-back"); back.click(); back.click(); });
+        else await page.locator(".amplify-back").click();
+        if (way === "the arrow, history refused") await page.evaluate(() => { delete history.pushState; });
+        await page.waitForTimeout(1600);
+        const now = await state();
+        expect(now.preferences && !now.privacy && now.y === was, `${way} did not return to preferences`, now);
+      }
+      await page.click("[data-n1-cookies]"); await page.waitForTimeout(900);
+      await page.keyboard.press("Escape"); await page.waitForTimeout(900);
+      const shut = await state();
+      expect(!shut.preferences && !shut.privacy && shut.y === was, "Escape did not close it all where the page was", shut);
+      await page.evaluate(() => document.dispatchEvent(new CustomEvent("n1:settings-cookies"))); await page.waitForTimeout(700);
+      expect(await page.locator(".amplify-settings").isVisible() && !(await page.locator(".amplify-back").isVisible()), "opened by itself, privacy offers a way back to preferences");
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  } finally { consentEnabled = false; }
+});
+
+// ---- Connecting a browser: a minute between codes, and on a phone the field's step at the panel's bottom ----
+check("browser", "connect this browser: a new code waits a minute, the count runs on while the panel is closed, and a tapped field brings the panel to its bottom", async () => {
+  consentEnabled = true;
+  try {
+    const { page, context, errors } = await open({ viewport: { width: 390, height: 560 }, hasTouch: true, isMobile: true });
+    try {
+      let sent = 0;
+      await page.route("**/amplify/v1/visit", (r) => r.fulfill({ json: { verify: true } }));
+      await page.route("**/amplify/v1/device/code", (r) => { sent += 1; return r.fulfill({ status: 202, json: { request: "a".repeat(24) } }); });
+      await page.clock.install();
+      await page.reload({ waitUntil: "load" });
+      await page.evaluate(() => document.dispatchEvent(new CustomEvent("n1:settings-cookies")));
+      const panel = page.locator("dialog.n1-settings[open]");
+      const atBottom = () => panel.locator(".n1-settings-body").evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+      const tapped = async (name) => {
+        await panel.locator(".n1-settings-body").evaluate((el) => { document.activeElement.blur(); el.scrollTop = el.scrollHeight - el.clientHeight - 60; });
+        await panel.locator(`[name=${name}]`).tap();
+        await page.clock.runFor(100);
+        expect(await atBottom() <= 1, `tapping the ${name} field left the panel short of its bottom`, await atBottom());
+      };
+      await tapped("email");
+      await panel.locator("[name=email]").fill("someone@example.com");
+      await panel.getByRole("button", { name: "send code" }).click();
+      const again = panel.locator("[data-resend]");
+      await again.waitFor();
+      // The address stays inside the block the recorder never reads, and nowhere else on the page
+      const shown = await page.evaluate(() => {
+        const hidden = document.querySelector("[data-amplify-ui]");
+        const out = document.body.cloneNode(true);
+        out.querySelectorAll("[data-amplify-ui]").forEach((el) => el.remove());
+        return { inside: hidden.contains(document.querySelector(".amplify-sent")) && hidden.textContent.includes("someone@example.com"), outside: out.innerHTML.includes("someone@example.com") };
+      });
+      expect(shown.inside && !shown.outside, "the typed address is outside what recordings block", shown);
+      expect(await again.isDisabled() && /in (60|59)s$/.test(await again.textContent()), "the new code link is not waiting", await again.textContent());
+      await tapped("code");
+      await panel.locator(".n1-settings-x").click();
+      await page.clock.runFor(30_000);
+      await page.evaluate(() => document.dispatchEvent(new CustomEvent("n1:settings-cookies")));
+      expect(await again.isDisabled() && /in (30|29|28)s$/.test(await again.textContent()), "closing lost the count", await again.textContent());
+      await page.clock.runFor(31_000);
+      expect(await again.isEnabled() && await again.textContent() === "send a new code" && sent === 1, "the link did not come back after a minute", { sent, text: await again.textContent() });
+      await again.click();
+      await page.waitForFunction(() => document.querySelector("[data-resend]")?.disabled);
+      expect(sent === 2, "one press sends one code", sent);
+      // Pressed for the Paste bubble, the field has a still page; a paste with spaces keeps all six digits
+      const code = panel.locator("[name=code]"), timer = panel.locator("[data-resend]");
+      await code.dispatchEvent("pointerdown");
+      const still = await timer.textContent();
+      await page.waitForTimeout(2200);
+      expect(await timer.textContent() === still, "the countdown moved under a press on the field", still);
+      await code.fill(" 123 456 ");
+      expect(await code.inputValue() === "123456", "a pasted code lost digits", await code.inputValue());
+      // While the answer is out the button says so and can't be pressed; a wrong code gives it back
+      let answer;
+      await page.route("**/amplify/v1/device", async (r) => { if (r.request().method() !== "POST") return r.fallback(); await new Promise((ok) => { answer = ok; }); return r.fulfill({ status: 400, json: {} }); });
+      await panel.locator("[name=code]").fill("123456");
+      const verify = panel.locator(".n1-line .n1-btn");
+      await verify.click();
+      await page.waitForFunction(() => document.querySelector(".amplify-spin"));
+      expect(await verify.isDisabled() && await verify.textContent() === "verifying", "the button does not show it is working", await verify.textContent());
+      while (!answer) await new Promise((ok) => setTimeout(ok, 50));
+      answer();
+      await page.waitForFunction(() => !document.querySelector(".amplify-spin"));
+      expect(await verify.isEnabled() && await verify.textContent() === "verify" && (await panel.locator(".amplify-note").textContent()) === "That didn't match.", "a wrong code did not give the button back", await verify.textContent());
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  } finally { consentEnabled = false; }
+});
+
 // ---- The footer never leaves the screen: not at rest, not after the consent card is answered, not after a sideways drag ----
 check("browser", "footer: every row starts on the gutter and ends inside the screen at 393, 360, and 320 wide and at 100 to 200 percent text size, before and after the consent card is answered and a sideways drag; no page scrolls sideways", async () => {
   for (const [width, zoom] of [[393, 100], [360, 100], [320, 100], [393, 115], [393, 130], [393, 150], [393, 175], [393, 200]]) {
@@ -811,6 +1022,7 @@ check("browser", "footer: every row starts on the gutter and ends inside the scr
 check("browser", "1NEON screens: five in a row, one at full strength, Next and Previous wrap past both ends, a dot goes straight to its screen, and each move is announced", async () => {
   const { page, context, errors } = await open();
   try {
+    await page.evaluate(() => document.querySelectorAll(".built-feature")[1]?.remove());  // these checks drive 1NEON's row, the first
     await page.evaluate(() => document.querySelector(".shots").scrollIntoView({ block: "center", behavior: "instant" }));
     await page.waitForTimeout(900);
     const state = () => page.evaluate(() => {
@@ -838,23 +1050,67 @@ check("browser", "1NEON screens: five in a row, one at full strength, Next and P
   } finally { await context.close(); }
 });
 
+// The screens move under a real finger and a trackpad, in both products' rows, and a swipe up or down still moves the page. The row takes
+// the pointer itself, the gap between two screens included: iOS won't swipe a scroller that doesn't, which Chromium alone doesn't show
+check("browser", "product screens: a sideways swipe or trackpad scroll moves the row, an upward swipe moves the page, and the row itself takes the pointer", async () => {
+  for (const touch of [true, false]) {
+    const { page, context, errors } = await open(touch ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : {});
+    try {
+      await page.evaluate(() => { document.querySelector("#product-bright details").open = true; });
+      for (const id of ["product-1neon", "product-bright"]) {
+        const track = page.locator(`#${id} .shots-track`);
+        await track.evaluate((t) => t.scrollIntoView({ block: "center", behavior: "instant" }));
+        await page.waitForTimeout(900);
+        expect(await track.evaluate((t) => getComputedStyle(t).pointerEvents !== "none"), `${id}: the row doesn't take the pointer`);
+        const box = await page.locator(`#${id} .shot.is-current`).boundingBox(), x = box.x + box.width * 0.7, y = box.y + box.height / 2;
+        const current = () => track.evaluate((t) => t.querySelector(".is-current").dataset.name);
+        const first = await current(), top = await page.evaluate(() => scrollY);
+        if (touch) {
+          const cdp = await context.newCDPSession(page);
+          const drag = async (dx, dy) => {
+            await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+            for (let i = 1; i <= 12; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (dx * i) / 12, y: y + (dy * i) / 12 }] }); await page.waitForTimeout(16); }
+            await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+            await page.waitForTimeout(1500);
+          };
+          await drag(-200, 0);
+          expect(await current() !== first && Math.abs(await page.evaluate(() => scrollY) - top) < 3, `${id}: a sideways swipe didn't move the row alone`);
+          await drag(0, -200);
+          expect(await page.evaluate(() => scrollY) > top + 50, `${id}: an upward swipe on the screens didn't move the page`);
+        } else {
+          await page.mouse.move(x, y); await page.mouse.wheel(500, 0); await page.waitForTimeout(1500);
+          expect(await current() !== first, `${id}: a sideways scroll didn't move the row`);
+        }
+      }
+      // The row's glow room reaches over the words and rows around it: they stay on top
+      const covered = await page.evaluate(() => [...document.querySelectorAll("#products .built-text a, #products .prod-name, #products .fold > summary")].filter((el) => {
+        el.scrollIntoView({ block: "center", behavior: "instant" });
+        const r = el.getClientRects()[0], hit = r && document.elementFromPoint(r.left + Math.min(r.width / 2, 40), r.top + r.height / 2);
+        return !hit || !(el.contains(hit) || (el.tagName === "SUMMARY" && el.closest(".prod-row")?.contains(hit)));
+      }).map((el) => el.textContent.trim()));
+      expect(!covered.length, "the screens' row takes presses meant for what's around it", covered);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
 // A whole screen with its dots and arrows fits under the bar at every size, a phone on its side included
 check("browser", "1NEON screens: the row and its controls fit between the bar and the bottom of the screen at 844x390, 390x844, 915x412, 1024x768, and 1366x900, dots above and arrows below, centered with 8px between them", async () => {
   for (const [width, height] of [[844, 390], [390, 844], [915, 412], [1024, 768], [1366, 900]]) {
     const { page, context } = await open({ viewport: { width, height }, hasTouch: width < 1000, isMobile: width < 1000 });
     try {
+      await page.evaluate(() => document.querySelectorAll(".built-feature")[1]?.remove());  // these checks drive 1NEON's row, the first
       await page.evaluate(() => document.querySelector(".shots .shots-dots").scrollIntoView({ block: "start", behavior: "instant" }));
       await page.waitForTimeout(500);
       const m = await page.evaluate(() => {
         const R = (s) => document.querySelector(s).getBoundingClientRect();
         return { u: +getComputedStyle(document.documentElement).getPropertyValue("--u") || 1, block: R(".shots-nav").bottom - R(".shots .shots-dots").top, room: innerHeight - R(".n1-bar").bottom, dots: R(".shots .shots-dots").bottom, row: R(".shot.is-current img:not([hidden])").top, // the screen itself: the row's own box starts higher, for the glow's room
-          clear: getComputedStyle(document.querySelector(".shots-track")).pointerEvents === "none", arrows: R(".shots-nav").top, shot: R(".shot.is-current").bottom,
+          arrows: R(".shots-nav").top, shot: R(".shot.is-current").bottom,
           gaps: [...document.querySelectorAll(".shots-nav > button")].map((b) => b.getBoundingClientRect()).map((b, i, all) => (i ? b.left - all[i - 1].right : null)).slice(1),
           off: (R(".shots-nav > :first-child").left + R(".shots-nav > :last-child").right) / 2 - (R(".shots .shots-dots").left + R(".shots .shots-dots").right) / 2 };
       });
       expect(m.gaps.length === 2 && m.gaps.every((g) => Math.abs(g - 8 * m.u) <= 0.5) && Math.abs(m.off) <= 0.5, `the arrows are not centered under the dots with 8px between them at ${width}x${height}`, m);
       expect(m.block <= m.room, `the row is taller than the room under the bar at ${width}x${height}`, m);
-      expect(m.clear, `the glow's room over the row takes presses meant for the links above it at ${width}x${height}`, m);
       expect(m.dots <= m.row + 1 && m.arrows >= m.shot - 1, `the dots are not above the row with the arrows below it at ${width}x${height}`, m);
     } finally { await context.close(); }
   }
@@ -864,6 +1120,7 @@ check("browser", "1NEON screens: the row and its controls fit between the bar an
 check("browser", "1NEON screens: a press on the current screen opens it across the page, arrows switch, a double press zooms and returns, and Esc, Back, the close button, and a single press all close it with focus returned", async () => {
   const { page, context, errors } = await open({ viewport: { width: 1366, height: 900 } });
   try {
+    await page.evaluate(() => document.querySelectorAll(".built-feature")[1]?.remove());  // these checks drive 1NEON's row, the first
     await page.evaluate(() => document.querySelector(".shots").scrollIntoView({ block: "center", behavior: "instant" }));
     await page.waitForTimeout(900);
     const state = () => page.evaluate(() => {
@@ -923,6 +1180,7 @@ check("browser", "1NEON screens: a press on the current screen opens it across t
 check("browser", "phone: the toolbar hiding or showing (a height-only resize) does not move the page", async () => {
   const { page, context, errors } = await open({ reducedMotion: "no-preference", viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
   try {
+    await page.evaluate(() => document.querySelectorAll(".built-feature")[1]?.remove());  // these checks drive 1NEON's row, the first
     await page.waitForLoadState("load");
     await page.waitForTimeout(4200); // past the landing's own first-seconds settling
     await page.evaluate(() => scrollTo(0, document.querySelector("#services-h").getBoundingClientRect().top + scrollY - 200));
@@ -1017,15 +1275,15 @@ check("browser", "services: on a phone the cards are a wheel with the first serv
 
 // ---- CP-16: the code section lists neon1's repositories and the tools in folds; every row says whether it is
 // public or private and names its license, public rows open GitHub in a new tab, and private rows link nowhere ----
-check("browser", "products: three folds start closed and open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, private rows link nowhere, any other row opens the Knowledge Center", async () => {
+check("browser", "products: 1NEON starts open, bright and the three groups start closed, all open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, private rows link nowhere, any other row opens the Knowledge Center", async () => {
   const { page, context, errors } = await open();
   try {
     await page.locator("#products").scrollIntoViewIfNeeded();
     const folds = page.locator("#products details.fold");
-    expect((await folds.count()) === 3, "there aren't three groups");
-    expect(!(await folds.evaluateAll((all) => all.some((d) => d.open))), "a group starts open");
-    for (let i = 0; i < 3; i++) {
-      if (!(await folds.nth(i).evaluate((d) => d.open))) await folds.nth(i).locator("summary").click();
+    expect((await folds.count()) === 5, "there aren't five folds");
+    expect((await folds.evaluateAll((all) => all.map((d) => +d.open).join(""))) === "10000", "1NEON alone should start open");
+    for (let i = 0; i < 5; i++) {
+      if (!(await folds.nth(i).evaluate((d) => d.open))) await folds.nth(i).locator(":scope > summary").click();
       await page.waitForTimeout(400);
       expect(await folds.nth(i).evaluate((d) => d.open && getComputedStyle(d.querySelector(":scope > summary"), "::after").transform !== "none"), "a group did not open with its arrow turned");
     }
@@ -1083,19 +1341,40 @@ check("browser", "case: Shift+Tab from the panel, full Tab cycle, Escape, and fo
   } finally { await context.close(); }
 });
 
-// A phone's "All" button opens a shelf and nothing may end up lying over the page: every link on screen still takes its own tap
-check("browser", "knowledge: after every All button, links still take taps (phone)", async () => {
+// Chrome jumps to an address's mark by itself, after the page's script has run, so the jump alone must land an old group's address
+// where its new group's own address lands: the title clear of the bars
+check("browser", "knowledge: an old group's address lands where its new group's does, without scripts", async () => {
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    const { page, context } = await open({ viewport: { width, height }, javaScriptEnabled: false }, "/knowledge/");
+    try {
+      const base = page.url().split("#")[0];
+      const pairs = await page.locator(".kc-old").evaluateAll((els) => els.map((e) => [e.id, e.parentElement.id]));
+      const top = async (hash, shelf) => {
+        await page.goto("about:blank");
+        await page.goto(`${base}#${hash}`);
+        return page.locator(`#${shelf}-h`).evaluate((h) => Math.round(h.getBoundingClientRect().top));
+      };
+      for (const [old, now] of pairs) {
+        const [a, b] = [await top(old, now), await top(now, now)];
+        expect(Math.abs(a - b) <= 1, `${width}: #${old} and #${now} land apart`, { old: a, now: b });
+      }
+    } finally { await context.close(); }
+  }
+});
+
+// A phone's "more" button opens a shelf and nothing may end up lying over the page: every link on screen still takes its own tap
+check("browser", "knowledge: after every more button, links still take taps (phone)", async () => {
   const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, "/knowledge/");
   try {
     await page.waitForTimeout(600);
     const buttons = await page.locator(".kc-all").count();
-    expect(buttons > 0, "no All buttons on the phone Knowledge Center", buttons);
+    expect(buttons > 0, "no more buttons on the phone Knowledge Center", buttons);
     // Opened one at a time and left open, as a reader would
     for (let i = 0; i < buttons; i++) {
       const button = page.locator(".kc-all").nth(i);
       await button.evaluate((b) => b.scrollIntoView({ block: "center", behavior: "instant" }));
       await button.click();
-      expect((await button.getAttribute("aria-expanded")) === "true", "an All button did not open its shelf", i);
+      expect((await button.getAttribute("aria-expanded")) === "true", "a more button did not open its shelf", i);
       const covered = await page.evaluate(async () => {
         const bad = [];
         for (const a of document.querySelectorAll("main a[href], main button")) {
@@ -1108,7 +1387,7 @@ check("browser", "knowledge: after every All button, links still take taps (phon
         }
         return bad.slice(0, 5);
       });
-      expect(!covered.length, `something covers the page after All button ${i + 1}`, covered);
+      expect(!covered.length, `something covers the page after more button ${i + 1}`, covered);
     }
     const last = page.locator(".kc-shelf.unfolded a.kc-card, .kc-shelf.unfolded .kc-cards a").last();
     await last.evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -1163,6 +1442,30 @@ check("browser", "home: the dots behind the hero cover the window, move, rest of
       await page.evaluate(() => { document.documentElement.dataset.effects = "matrix"; });
       const under = await page.evaluate(() => { const c = document.querySelector(".hero-sea"); return { shown: getComputedStyle(c).display !== "none", held: c.width * c.height }; });
       expect(!under.shown && !under.held, `${width}: the dots show, or keep their canvas, under Matrix`, under);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
+// The dots keep clear of the letters over them by their shape (shared/sea.js, shape()): none within 4px of a letter, logo, or icon, and no box cleared around them either
+check("browser", "home: no dot touches a letter over the pool, and the room around the words follows their shape", async () => {
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    const { page, context, errors } = await open({ viewport: { width, height }, reducedMotion: "reduce" });
+    try {
+      await page.addInitScript(dotsKept, true);
+      await page.reload({ waitUntil: "load" });
+      await page.waitForSelector(".hero-sea.on");
+      await page.waitForTimeout(900);
+      const got = await page.evaluate(async () => {
+        const { shape } = await import("/shared/sea.js"), cv = document.querySelector(".hero-sea"), r = cv.getBoundingClientRect(), dots = window.dotsAlpha();
+        const words = [...document.querySelectorAll(".hero-ink .pf-lead, .hero-ink .pitch-links > *, .hero .pf-lead, .hero .pitch-links > *")];
+        const near = (room, join) => { const s = shape({ room, join }); s.look(words); const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height; const g = c.getContext("2d"); g.drawImage(s.lay(r.left + scrollX, r.top + scrollY, r.width, r.height), 0, 0, c.width, c.height); return g.getImageData(0, 0, c.width, c.height).data.filter((v, i) => i % 4 === 3); };
+        const close = near(4, 1), around = near(40, 1); let touching = 0, beside = 0, letters = 0;
+        for (let i = 0; i < dots.length; i++) { if (close[i] > 250) { letters++; if (dots[i] > 8) touching++; } else if (around[i] > 250 && dots[i] > 8) beside++; }
+        return { words: words.length, letters, touching, beside };
+      });
+      expect(got.words && got.letters > 1000 && !got.touching, `${width}: dots touch the words over them`, got);
+      expect(got.beside > 200, `${width}: a wide patch around the words is bare`, got);
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
   }
@@ -1479,20 +1782,31 @@ check("browser", "home: no letter of the strip touches its top or bottom edge, f
 });
 
 check("browser", "home: a scroll to the top the page did not start itself sticks in the first seconds, even as the browser's toolbar changes the window's height (a tap on the top bar of a phone's browser)", async () => {
-  const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" }, "/#craft");
+  // both orders: the toolbar's resize before the move to the top has sent its scroll event, and after it
+  for (const gap of [0, 200]) {
+  const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference",
+    // who moved the page, for the failure message: a slow runner shows paths a fast one never takes
+    init: () => { const to = window.scrollTo; window.__moves = []; window.scrollTo = function (...a) { window.__moves.push(`${Math.round(performance.now())} ${Math.round(a[1] ?? a[0]?.top ?? -1)} ${(new Error().stack.split("\n")[2] || "").trim().replace(/^.*\//, "")}`); return to.apply(this, a); }; } }, "/#craft");
   try {
     await page.waitForLoadState("load");
     // the first four seconds are when the page puts itself back on the remembered spot after a browser's own reset; the timeline is the one that showed it on a phone's WebKit
-    await page.waitForFunction(() => performance.now() > 2900);
+    // counted from when the page was shown as well: it puts the browser's own moves back for 1.5 s after that, and a slow runner shows it late
+    await page.waitForFunction(() => performance.now() > 2900 && performance.now() - performance.getEntriesByType("navigation")[0].loadEventEnd > 1700);
     const there = await page.evaluate(() => Math.round(scrollY)); // opened at #craft: the page rests there
     await page.waitForTimeout(250);
-    const early = await page.evaluate(() => { scrollTo(0, 0); return performance.now() < 3500; });
+    // in one pass the page is in the middle of putting itself in place (its height just changed) when the tap lands, so the tap's own
+    // scroll event is taken for the page's
+    const early = await page.evaluate(async (busy) => { if (busy) { document.body.style.minHeight = `${document.body.offsetHeight + 1}px`; await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 20))); } scrollTo(0, 0); return performance.now() - performance.getEntriesByType("navigation")[0].loadEventEnd < 3500; }, gap > 0);
+    await page.waitForTimeout(gap);
     for (const h of [778, 844, 778, 844]) { await page.setViewportSize({ width: 390, height: h }); await page.waitForTimeout(60); }
+    // and the page growing afterwards (a picture or font arriving late on a slow phone) must not pull it back down either
+    await page.evaluate(() => { document.body.style.minHeight = `${document.body.offsetHeight + 40}px`; });
     await page.waitForTimeout(500);
     const y = await page.evaluate(() => Math.round(scrollY));
     expect(there > 100, `opened at #craft the page rests below the top`, { there });
-    expect(!early || y <= 2, `scrolled to the top, the page was put back at ${y}px by the return-to-remembered-spot routine`, { y, early });
+    expect(!early || y <= 2, `scrolled to the top, the page was put back at ${y}px by the return-to-remembered-spot routine`, { y, early, gap, moves: await page.evaluate(() => window.__moves.slice(-6)) });
   } finally { await context.close(); }
+  }
 });
 
 check("browser", "home: switching looks with the page open: the strip is measured and starts over, the bar's tint and ground follow, through Matrix, Sentinel, light and dark, and a restored page", async () => {
@@ -2192,6 +2506,29 @@ check("browser", "rabbit: the keyboard way in shows only with keyboard focus, ne
   } finally { await context.close(); }
 });
 
+// The rabbit runs behind the page, so a press on something in front of it is that thing's: a choice in Settings must take even with the rabbit under it
+check("browser", "rabbit: a press on Settings with the rabbit behind it makes the choice and catches nothing", async () => {
+  const { page, context, errors } = await open({ reducedMotion: "no-preference", init: MATRIX_STYLE }, "/?rabbit=now");
+  try {
+    await polled(page, () => !!document.getElementById("whiteRabbit").dataset.spot, null, 30000);
+    await page.evaluate(() => document.querySelector("[data-n1-settings-open]").click());
+    await page.locator("n1-settings dialog[open]").waitFor();
+    // Pressed the moment the rabbit's place is written, at that place, before it falls any further
+    await page.evaluate(() => new Promise((done) => {
+      const root = document.getElementById("whiteRabbit"), label = document.querySelector('n1-settings input[name$="-theme"][value="sentinel"]').parentElement;
+      new MutationObserver((_, watch) => {
+        watch.disconnect();
+        const [clientX, clientY] = root.dataset.spot.split(" ").map(Number);
+        label.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX, clientY }));
+        done();
+      }).observe(root, { attributes: true, attributeFilter: ["data-spot"] });
+    }));
+    expect((await rabbit(page)).state === "idle", "a press on Settings caught the rabbit behind it", await rabbit(page));
+    expect(await page.evaluate(() => !document.documentElement.dataset.effects), "the press on Sentinel did not take");
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
 check("browser", "rabbit: a touch screen leaves the card by swiping back up", async () => {
   const { page, context } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, init: MATRIX_STYLE }, "/?rabbit=p0.5");
   try {
@@ -2276,8 +2613,15 @@ check("gpu", "rabbit: \"go back\" shows only at the end and plays the walk back 
     for (let i = 0; i < 8; i++) { await page.waitForTimeout(250); seen.push(+(await rabbit(page)).progress); }
     expect(seen[seen.length - 1] > 0.6, "\"go back\" rushed: too much of the walk went by in two seconds", seen);
     expect(seen.every((x, i) => !i || x <= seen[i - 1] + 0.001), "the walk did not play steadily back", seen);
-    // Like the scene's startup above, the software-rendered walk back can run slowly on a busy CI worker.
-    expect(await until(page, () => document.getElementById("whiteRabbit").dataset.state === "idle", null, 90000), "\"go back\" never reached the landing", await rabbit(page));
+    // The scene moves at most a twentieth of a second per frame, and software rendering on a shared runner can take seconds a frame,
+    // so the walk back takes minutes there. It is judged by whether it keeps moving, not by the clock
+    let least = seen[seen.length - 1], moved = Date.now();
+    for (r = await rabbit(page); r.state !== "idle" && Date.now() - moved < 60000; r = await rabbit(page)) {
+      expect(+r.progress <= least + 0.001, "the walk turned around on its way back", { least, r });
+      if (+r.progress < least) { least = +r.progress; moved = Date.now(); }
+      await page.waitForTimeout(500);
+    }
+    expect(r.state === "idle", "\"go back\" never reached the landing", r);
     expect(!(await sceneFrames(page)), "the scene loop kept running after the landing returned");
     expect(!errors.length, "page errors", errors);
   } finally { await context.close(); }
@@ -3142,7 +3486,18 @@ for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matr
       }));
       expect(rule.length === 2, "the menu does not have two group rules", rule);
       expect(rule.every((x) => x.content !== "none" && x.pos === "absolute" && x.h === 2 && x.w === x.cardW && x.leftEdge === 0 && x.centerOffset === 0), "a group rule is not 2px, card-wide and centered in its gap", rule);
-      if (style === "matrix") expect(m.ratioLight < 0.05, "a Matrix card is not off-black (the light surface leaked in)", { top: m.top, bottom: m.bottom });
+      if (style === "matrix") expect(m.ratioLight < 0.05, "a Matrix card over the rain is not off-black", { top: m.top, bottom: m.bottom });
+      // Below the rain the menu follows the mode, as every theme's does
+      if (style === "matrix") {
+        await page.keyboard.press("Escape"); await page.waitForTimeout(700);
+        await page.evaluate(() => document.getElementById("craft").scrollIntoView({ behavior: "instant" })); await page.waitForTimeout(300);
+        await page.evaluate(() => document.getElementById("menuBtn").click()); await page.waitForTimeout(1300);
+        const below = await page.evaluate(() => ({ rain: document.documentElement.hasAttribute("data-rain-screen"), surface: getComputedStyle(document.querySelector("#menu li")).getPropertyValue("--card-top").trim(), page: getComputedStyle(document.documentElement).getPropertyValue("--card-top").trim() }));
+        expect(!below.rain && below.surface === below.page, "Matrix's menu away from the rain does not take the page's own side", below);
+      }
+      // Leaving the page takes the arrow at the end, in every theme; a part of this page takes nothing
+      const arrows = await page.evaluate(() => [...document.querySelectorAll("#menu a")].map((a) => ({ to: a.getAttribute("href"), arrow: !!a.querySelector(".arr-next")?.getClientRects().length, drawn: a.querySelectorAll("svg, .arr").length })));
+      expect(arrows.every((x) => (x.to[0] === "#" ? x.drawn === 0 : x.arrow)), "a menu link's arrow does not say where it goes", arrows);
       expect(m.rows.every((r) => r.text >= 4.5), "a label is under 4.5:1 at rest", m.rows.map((r) => r.text));
       expect(m.rows.every((r) => [r.pr, r.arr, r.mp].every((v) => v === null || v >= 3)), "an icon is under 3:1 at rest", m.rows);
       // Hover and keyboard focus each take a colour and a border; the colour holds AA over both ends of the gradient
@@ -3457,7 +3812,10 @@ if (fs.existsSync(path.join(SITE, "knowledge/forms/intake/index.html"))) {
         await page.evaluate((f) => { const r = document.querySelector(".kc-sheet-wrap").getBoundingClientRect(); scrollTo({ top: scrollY + r.top - 150 + f * (r.height - 300), behavior: "instant" }); }, part);
         const look = () => page.evaluate(() => {
           const fold = document.querySelector(".kc-toc-fold"), docked = fold.classList.contains("docked"), side = document.querySelector(".kc-toc-side");
-          const list = fold.offsetHeight ? fold : side, edge = document.querySelector(".n1-bar").getBoundingClientRect().bottom + (docked ? fold.offsetHeight : 0);
+          const list = fold.offsetHeight ? fold : side, bar = document.querySelector(".n1-bar").getBoundingClientRect().bottom;
+          // A form's toolbar, where it is held under the bar, is what a heading passes under
+          const tools = document.querySelector(".kc-dock"), t = tools && getComputedStyle(tools).position === "sticky" ? tools.getBoundingClientRect() : null;
+          const edge = t && t.top <= bar + 1 && t.bottom > bar ? t.bottom : bar + (docked ? fold.offsetHeight : 0);
           const heads = [...document.querySelectorAll(".kc-editing h2")], names = heads.map((h) => h.textContent.trim());
           let at = heads.filter((h) => h.getBoundingClientRect().top <= edge + 56).length - 1;
           if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) at = heads.length - 1;

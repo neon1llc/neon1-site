@@ -59,6 +59,8 @@ export function page(frame, { title, description, path, main, kind, ld, current,
   <!-- Ahead of everything that loads, or the first requests send the whole address -->
   <meta name="referrer" content="${esc(referrer)}">` : ""}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <!-- Keeps Dark Reader, which some browsers force on every site, off pages that have their own dark mode (index.html) -->
+  <meta name="darkreader-lock" />
   <meta name="version" content="${frame.version}" />
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}" />
@@ -226,7 +228,7 @@ ${items.map((h) => `            <li>${h}</li>`).join("\n")}
 // A page's details as fine print under its Summary box: every fact in sight, grouped, with dates shortened
 const shortDate = (v) => String(v).replace(/^([A-Z][a-z]{2})[a-z]+ (\d{1,2}, \d{4})$/, "$1 $2")
 const factsPanel = (facts) => `        <dl class="kc-facts">
-${facts.map(([k, v, html]) => `          <div><dt>${esc(k)}</dt><dd>${html ? v : esc(shortDate(v))}</dd></div>`).join("\n")}
+${facts.map(([k, v, html]) => `          <div${k === "For" || k === "Topic" ? ` class="kc-${k.toLowerCase()}"` : ""}><dt>${esc(k)}</dt><dd>${html ? v : esc(shortDate(v))}</dd></div>`).join("\n")}
         </dl>`
 
 // A document or post: breadcrumbs, title, summary, the Summary box, details, optional actions, the text, then
@@ -296,7 +298,7 @@ export function syncFolder({ name, mode, siteDir, folder, want, extras = [], ski
     for (const [path, text] of want) {
       const file = join(siteDir, path)
       if (!existsSync(file)) problems.push(`missing ${path}`)
-      else if (readFileSync(file, "utf8") !== text) problems.push(`differs ${path}`)
+      else if (!readFileSync(file).equals(Buffer.from(text))) problems.push(`differs ${path}`)
     }
     for (const path of have) if (!want.has(path)) problems.push(`not from the corpus ${path}`)
     for (const x of extras) if (x.now !== x.want) problems.push(`differs ${x.label}`)
@@ -311,7 +313,7 @@ export function syncFolder({ name, mode, siteDir, folder, want, extras = [], ski
   for (const [path, text] of want) {
     const file = join(siteDir, path)
     mkdirSync(dirname(file), { recursive: true })
-    if (!existsSync(file) || readFileSync(file, "utf8") !== text) writeFileSync(file, text)
+    if (!existsSync(file) || !readFileSync(file).equals(Buffer.from(text))) writeFileSync(file, text)
   }
   for (const x of extras) if (x.now !== x.want) writeFileSync(x.file, x.want)
   // Removes folders left empty, keeping the root

@@ -28,6 +28,10 @@ on:
         description: A commit to compare with, to see which checks a change would run (dry runs from a branch; empty runs everything)
         type: string
         default: ""
+      corpus_ref:
+        description: "A neon1-corpus branch to test with before it's released, such as release/v0.58.0 (ignored on main)"
+        type: string
+        default: ""
       force_invalidation:
         description: Also invalidate CloudFront (releases don't need it; for a font, media, or .well-known file changed in place)
         type: boolean
@@ -48,6 +52,7 @@ jobs:
   # watch goes ahead only when the live site names another release in /knowledge/corpus.json
   plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       corpus_tag: ${{ steps.pick.outputs.corpus_tag }}
       releases_pin: ${{ steps.pick.outputs.releases_pin }}
@@ -76,6 +81,7 @@ jobs:
       - id: pick
         env:
           EVENT: ${{ github.event_name }}
+          CORPUS_REF: ${{ github.ref != 'refs/heads/main' && inputs.corpus_ref || '' }}
         # bash by name stops at a failure left of the pipe too
         shell: bash
         run: python3 scripts/plan.py | tee -a "$GITHUB_OUTPUT"
@@ -98,6 +104,7 @@ jobs:
   # error all mean the full browser checks, the chat checks, and the PDFs. The static checks always run
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       full: ${{ steps.map.outputs.full }}
       behavior: ${{ steps.map.outputs.behavior }}
@@ -128,6 +135,12 @@ jobs:
     needs: plan
     if: needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # The signed build record
+      id-token: write
+      attestations: write
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
@@ -146,6 +159,18 @@ jobs:
       - run: if grep -q '^bundle:' Makefile; then make bundle BUNDLE_FLAGS=--in-place; else echo "this release has no bundle step"; fi
       # A tar keeps hidden files (.well-known) and modes exactly
       - run: tar czf "$RUNNER_TEMP/site.tgz" -C src/app/public .
+      # A signed record of which commit and workflow built these files, in GitHub's public attestation log.
+      # A release never waits on the signing service: an outage there leaves the files unsigned, nothing more
+      - name: Sign the build record
+        id: sign
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/site.tgz
+      - if: steps.sign.outcome == 'failure'
+        run: echo "::warning::The build record was not signed. The release goes on without it"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
@@ -157,6 +182,7 @@ jobs:
     needs: [plan, changes]
     if: needs.plan.outputs.go == 'true' && needs.changes.outputs.pdf == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
@@ -187,6 +213,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
@@ -210,14 +237,14 @@ jobs:
 
   # Browser contracts, gating the deploy job like make check: the contact form (including a send that never
   # answers), case studies and case links, the first screen and section snap, the tool cards, the white rabbit's
-  # entry, controls, and lifetime, and the chat window. They run in three shards at once (every third check each,
-  # about a minute apiece instead of three), on the built site's exact bytes. Both scripts serve the site on
+  # entry, controls, and lifetime, and the chat window. They run in five shards at once (every fifth check each), on the built site's exact bytes. Both scripts serve the site on
   # loopback and stub every API, aborting anything that leaves it, so nothing reaches a live service. Playwright
   # comes from knowledge/package-lock.json, the same locked version the PDF printer uses
   behavior:
     needs: [plan, build, changes]
     if: needs.plan.outputs.go == 'true' && needs.changes.outputs.behavior == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     # Playwright's own image carries the browsers and their system libraries, so no step installs them from the
     # Ubuntu mirror (it stalled one job for 30 minutes). Its tag is the version in knowledge/package-lock.json; change both together
     container:
@@ -249,8 +276,39 @@ jobs:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
           ONLY: ${{ needs.changes.outputs.only }}
         run: node scripts/behavior.cjs src/app/public
+
+  # The checks on whole pages, beside the behavior shards and on the same built bytes: what each setting moves, and what
+  # loading a page shows. They ran at the end of one behavior shard, which made it 23 minutes and the whole release wait for it
+  pages:
+    needs: [plan, build, changes]
+    if: needs.plan.outputs.go == 'true' && needs.changes.outputs.behavior == 'true'
+    runs-on: ubuntu-latest
+    # The same image as the behavior job; change both together
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      options: --init --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [looks, load]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: knowledge/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
+      - run: tar xzf "$RUNNER_TEMP/site/site.tgz" -C src/app/public
+      - name: Install the checks' packages
+        run: npm ci --prefix knowledge
       - name: Public monitoring promise checks
-        if: matrix.shard == 0
+        if: matrix.part == 'looks'
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/promises.cjs src/app/public
@@ -258,7 +316,7 @@ jobs:
       # Each of these runs even when a check before it failed, so one failure never hides the next
       - id: ink
         name: make ink (footer icons on the x-height midline)
-        if: ${{ !cancelled() && (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/ink-check.cjs') != '' }}
+        if: ${{ !cancelled() && matrix.part == 'looks' && hashFiles('scripts/ink-check.cjs') != '' }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
           INK_OUT: ${{ runner.temp }}/ink
@@ -271,32 +329,39 @@ jobs:
           path: ${{ runner.temp }}/ink
           retention-days: 3
       - name: scale check (side margins, title order, and what each size setting moves)
-        if: ${{ !cancelled() && (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/scale-check.mjs') != '' }}
+        if: ${{ !cancelled() && matrix.part == 'looks' && hashFiles('scripts/scale-check.mjs') != '' }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/scale-check.mjs src/app/public
       - name: settings check (scales x themes on each page type)
-        if: ${{ !cancelled() && (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/settings-check.cjs') != '' }}
+        if: ${{ !cancelled() && matrix.part == 'looks' && hashFiles('scripts/settings-check.cjs') != '' }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/settings-check.cjs
       - name: first-load check (the pill fades in from 0 once styled; no theme flash or shift)
-        if: ${{ !cancelled() && (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/first-load.cjs') != '' }}
+        if: ${{ !cancelled() && matrix.part == 'load' && hashFiles('scripts/first-load.cjs') != '' }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/first-load.cjs
       - name: whole-load check (nothing appears, leaves, or moves after first paint)
-        if: ${{ !cancelled() && (matrix.shard == '1' || strategy.job-total == 1) }}
+        if: ${{ !cancelled() && matrix.part == 'load' }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/whole-load.cjs src/app/public
+      - name: forms in rough use (one form and one template, three engines, phone and desktop)
+        if: ${{ !cancelled() && matrix.part == 'load' && hashFiles('scripts/forms-rough.cjs') != '' }}
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+          DOCS: intake,proposal
+          HOME: /root   # Firefox won't start as root with the runner's own home
+        run: node scripts/forms-rough.cjs src/app/public
       - name: nav check (menu button and mode switch match and hold still)
-        if: ${{ !cancelled() && (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/nav-check.cjs') != '' }}
+        if: ${{ !cancelled() && matrix.part == 'looks' && hashFiles('scripts/nav-check.cjs') != '' }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/nav-check.cjs
       - name: print check (white paper from every look)
-        if: ${{ !cancelled() && (matrix.shard == '1' || strategy.job-total == 1) && hashFiles('scripts/print-check.cjs') != '' }}
+        if: ${{ !cancelled() && matrix.part == 'looks' && hashFiles('scripts/print-check.cjs') != '' }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/print-check.cjs src/app/public
@@ -307,6 +372,7 @@ jobs:
     needs: [plan, build, changes]
     if: needs.plan.outputs.go == 'true' && needs.changes.outputs.behavior == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Playwright's own image carries the browsers and their system libraries, so no step installs them from the
     # Ubuntu mirror (it stalled one job for 30 minutes). Its tag is the version in knowledge/package-lock.json; change both together
     container:
@@ -348,6 +414,7 @@ jobs:
     needs: [plan, build, changes]
     if: needs.plan.outputs.go == 'true' && needs.changes.outputs.chat == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # Playwright's own image carries the browsers and their system libraries, so no step installs them from the
     # Ubuntu mirror (it stalled one job for 30 minutes). Its tag is the version in knowledge/package-lock.json; change both together
     container:
@@ -378,8 +445,8 @@ jobs:
   # schedule run that found a new corpus release comes here too, since dev must show the release production does.
   # The called workflows need contents to push dev and an OIDC token for the dev deploy role
   dev:
-    needs: [plan, changes, build, check, behavior, history, chat, pdf]
-    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.plan.outputs.go == 'true' && needs.build.result == 'success' && needs.check.result == 'success' && contains('success skipped', needs.behavior.result) && contains('success skipped', needs.history.result) && contains('success skipped', needs.chat.result) && contains('success skipped', needs.pdf.result) }}
+    needs: [plan, changes, build, check, behavior, pages, history, chat, pdf]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.plan.outputs.go == 'true' && needs.build.result == 'success' && needs.check.result == 'success' && contains('success skipped', needs.behavior.result) && contains('success skipped', needs.pages.result) && contains('success skipped', needs.history.result) && contains('success skipped', needs.chat.result) && contains('success skipped', needs.pdf.result) }}
     uses: ./.github/workflows/dev-sync.yml
     with:
       corpus_tag: ${{ needs.plan.outputs.corpus_tag }}
@@ -391,9 +458,10 @@ jobs:
   # CloudFront before then. It uploads the site the checks ran on, so it needs no Node, Playwright, or build
   # A job skipped because nothing it covers changed counts as passed; one skipped because something before it failed does not (build and check must succeed)
   deploy:
-    needs: [plan, changes, build, check, behavior, history, chat, pdf]
-    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.plan.outputs.go == 'true' && needs.changes.result == 'success' && needs.build.result == 'success' && needs.check.result == 'success' && contains('success skipped', needs.behavior.result) && contains('success skipped', needs.history.result) && contains('success skipped', needs.chat.result) && contains('success skipped', needs.pdf.result) }}
+    needs: [plan, changes, build, check, behavior, pages, history, chat, pdf]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.plan.outputs.go == 'true' && needs.changes.result == 'success' && needs.build.result == 'success' && needs.check.result == 'success' && contains('success skipped', needs.behavior.result) && contains('success skipped', needs.pages.result) && contains('success skipped', needs.history.result) && contains('success skipped', needs.chat.result) && contains('success skipped', needs.pdf.result) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}

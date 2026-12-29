@@ -197,6 +197,8 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .links .portal { color: var(--neon); border-color: var(--line); background: transparent; }
 .links .portal:hover { border-color: var(--neon); background: rgb(var(--glow-rgb) / .08); }
 .links .portal svg { width: calc(14px * var(--k, 1)); height: calc(14px * var(--k, 1)); margin-left: -1px; } /* the rings' side bearing, so both insets match */
+/* bright's b stands as wide as the rings, a little taller for its neck */
+.links .portal svg.bar-b { height: calc(18px * var(--k, 1)); margin-top: calc(-3px * var(--k, 1)); overflow: visible; }
 /* Over the rain: clear glass, so the rain's lens shows through every item in the bar */
 .n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a { border-radius: var(--r-md); background: transparent; box-shadow: none; }
 .n1-bar:not(.light) .links .portal:hover { background: rgb(var(--glow-rgb) / .08); }
@@ -262,11 +264,13 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
    control takes a light wash of the theme's green while pressed, the same on all three */
 .n1-bar a, .n1-bar button { -webkit-tap-highlight-color: transparent; }
 .theme-sw:active, .n1-bar.light .menu-btn:active, .n1-bar.light .links .portal:active { background: rgb(var(--brand-rgb) / .1); }
-/* desktop-width: 1180px */
+/* desktop-width: 1143px */
 @media (max-width: 1040px) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } }
-/* A bar whose controls are set larger can run out of room in a window of any width, so it folds by its own size too: em here is the bar's text size, and everything in it needs up to 48.6 (measured, 1044 to 2560px, controls 50% to 150%) */
+/* A bar whose controls are set larger can run out of room in a window of any width, so it folds by its own size too: em here is the bar's text size, and everything in it needs up to 50 closed up (measured, 1024 to 2560px, controls 50% to 150%) */
 .n1-inner { container-type: inline-size; font-size: var(--t-body); }
-@container (max-width: 49em) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } }
+/* With both portals in the bar, a narrower one closes up the space inside its items before it folds */
+@container (max-width: 57em) { .links { gap: 0; } .links a:not(.btn) { padding-inline: var(--sp-2); } .links .btn { padding-inline: var(--sp-3); } }
+@container (max-width: 50em) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } }
 @container (max-width: 16em) { .n1-logo { font-size: 0; gap: 0; } } /* the largest controls on a phone: the mark stands alone, so the menu button keeps the page's right edge */
 @container (max-width: 13em) { .menu-btn { margin-left: 0; padding-inline: 8px; } } /* and the narrowest phones close the gaps too */
 /* Desktop: the switch closes the bar's row, after 1NEON, inside the same side margins as everything else */
@@ -279,8 +283,8 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .menu[hidden] { display: none; }
 /* The menu is a column of separate cards over a scrim. Each card swings in from the top right corner, alternating its tilt; a close plays the
  * same motion backwards, last card first, a little quicker (js/frame.js waits --menu-close). The bar's logo and button are not in the menu and
- * never move; each card takes its mark and arrow with it, so a label never shows outside its card. Palette: Matrix is always off-black cards with
- * the rain's green (whatever the light/dark mode, since the menu sits over the rain), Sentinel its own surface; every card has a vertical
+ * never move; each card takes its mark and arrow with it, so a label never shows outside its card. Palette: each theme's own surface in the mode shown, and off-black with the
+ * rain's green wherever Matrix is dark, its rain landing included; every card has a vertical
  * gradient, lit at the top (--card-top to --card-bottom), and the deep shadow (--lift-deep) under it */
 :root { --menu-ease: var(--ease-open); --menu-t: .4s; --menu-t-out: .25s; --menu-step: 45ms; --menu-step-out: 20ms; --menu-open: 800ms; --menu-close: 440ms; --menu-rm: 120ms; --menu-scrim: .25s; --menu-scrim-out: .25s; --menu-scrim-delay: 0s; }
 .menu::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgb(var(--page-rgb) / 1); }
@@ -314,31 +318,31 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 :root .menu.shown:not(.closing), :root .menu.shown:not(.closing)::before, :root .menu.shown:not(.closing) ul, :root .menu.shown:not(.closing) li { animation: none; }
 /* Menu links in the logo's neon, glowing brighter under a finger or focus */
 .menu a { font: 500 var(--t-item) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); text-decoration: none; transition: color var(--menu-t-row, .18s) var(--ease), text-shadow var(--menu-t-row, .18s) var(--ease); }
-/* The menu's items say where they go: a section of the home page takes the > its heading has (the heading's own accent, so it
-   follows the theme), a page elsewhere on neon1 the shared right arrow in the text's color, another site the outbound arrow */
+/* The menu's items say where they go, the same in every theme: a section of the home page is its name alone, a page elsewhere on
+   neon1 (a portal too) takes the shared right arrow at its end, another site the outbound arrow */
 .menu a { display: grid; grid-template-columns: auto 1fr auto; align-content: center; align-items: baseline; gap: var(--sp-1); box-sizing: border-box; min-block-size: max(var(--ctl-floor, 0px), round(calc(3.5rem * var(--ctl-k, 1)), 2px)); padding: var(--sp-2) var(--sp-4); border-radius: inherit; text-align: left; overflow-wrap: anywhere; text-wrap: balance; }
 /* Menu rows are controls: type and height follow the controls setting; at large sizes the panel scrolls inside itself (overflow above) and a long label wraps left-aligned and balanced */
 .menu a { font-size: round(var(--t-item), 1px); }
-.menu .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.4;
-  stroke-linecap: round; stroke-linejoin: round; color: var(--mark); opacity: .9; }
 .menu .arr { grid-column: 3; }
 .menu .mp { --ink-h: .9em; margin-right: .4em; }
-/* The label itself is what centers: whatever a row hangs beside it (the leading chevron or ring mark, the trailing arrow) is matched by an empty
-   spacer of the same width on the other side, so the words sit on the screen's middle line and the marks hang outside them */
+/* bright's b is centered by its bowl, as a letter is: its box is the bowl alone, as wide as the 1NEON mark, and the stem rises out of it */
+.menu .mp-b { overflow: visible; }
 .menu a:hover, .menu a:focus-visible { color: #e9ffee; text-shadow: 0 0 14px rgb(var(--neon-rgb) / .75); }
 /* Over the light page (and on light pages such as the Knowledge Center) the menu takes the light theme:
    paper behind, dark green links, and the bar keeps its own light look with the menu under it */
 .n1-bar.light ~ .menu a { color: var(--brand); text-shadow: none; }
 .n1-bar.light ~ .menu a:hover, .n1-bar.light ~ .menu a:focus-visible { color: var(--ink); text-shadow: none; text-decoration: underline; text-underline-offset: 6px; }
-/* The Matrix rain landing keeps its own dark surface in either mode, so its open menu follows the rain rather than the light bar */
-:root[data-effects="matrix"] .menu { /* Matrix is dark in the menu whatever the mode: the cards stay off-black with the rain's green, never the light surface */
+/* The Matrix rain landing is dark in either mode, so a menu opened over it is too: off-black cards with the rain's green. Anywhere else the menu follows the mode, as the page under it does */
+:root[data-effects="matrix"][data-rain-screen] .menu {
+  --dark: 1;
   --surface: #17110F; --surface-rgb: 23 17 15; --card-top: #261E1C; --card-bottom: #17110F; --deep-shadow-rgb: 0 0 0;
   --paper: #0F0A0D; --page: #0F0A0D; --page-rgb: 15 10 13;
   --ink: #E9FFEE; --ink-rgb: 237 241 237; --brand: #6CFFA8; --brand-rgb: 108 255 168; --mark: #00B84F; --neon: #6CFFA8;
 }
 :root[data-effects="matrix"][data-rain-screen] .n1-bar.light.menu-open { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; }
-:root[data-effects="matrix"] .menu a { color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); }
-:root[data-effects="matrix"] .menu a:is(:hover, :focus-visible) { color: #e9ffee; text-shadow: 0 0 14px rgb(var(--neon-rgb) / .75); text-decoration: none; }
+/* On its dark side (--dark) the words glow, and a hovered one glows more in place of the underline */
+:root[data-effects="matrix"] .menu a { color: var(--brand); text-shadow: 0 0 8px rgb(var(--neon-rgb) / calc(.3 * var(--dark, 0))); }
+:root[data-effects="matrix"] .menu a:is(:hover, :focus-visible) { color: var(--ink); text-shadow: 0 0 14px rgb(var(--neon-rgb) / calc(.75 * var(--dark, 0))); text-decoration-color: color-mix(in srgb, currentColor calc(100% - 100% * var(--dark, 0)), transparent); }
 /* The phone menu occupies only the visible space below the fixed bar, so its list centers between the real bounds */
 @media (max-width: 700px) {
   .menu { inset-block: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) 0; block-size: auto; padding-block: clamp(12px, 2.5dvh, 24px) calc(clamp(12px, 2.5dvh, 24px) + env(safe-area-inset-bottom)); }
@@ -358,20 +362,34 @@ html:root:root:root :is(.awake, .case-layer, .pi-rail) { --glow: var(--brand); }
 .awake .btn-ghost { color: var(--brand); border-color: var(--brand); }
 
 
-/* ---- Footer: the mark and slogan, contact, elsewhere, and the legal line ---- */
+/* ---- Footer: the mark and slogan; discover, cultivate, and contact; and the legal line ---- */
 footer { position: relative; z-index: 2; border-top: 1px solid var(--line); background: rgb(var(--void-rgb) / .92); }
 .awake footer { background: var(--surface-2); }
-.foot { max-width: var(--wrap); margin: 0 auto; display: grid; gap: var(--sp-5) var(--col-gap); grid-template-columns: repeat(4, minmax(0, 1fr)); /* the page's two columns, each in two: contact starts where the page's right column does */ font-size: var(--t-ctl); /* the bar's links' size */ color: var(--muted);
+.foot { max-width: var(--wrap); margin: 0 auto; display: grid; gap: var(--sp-5) var(--col-gap); grid-template-columns: repeat(2, minmax(0, 1fr)); /* the page's two columns: discover starts where the page's right column does */ font-size: var(--t-ctl); /* the bar's links' size */ color: var(--muted);
   padding: var(--sp-6) max(var(--gut), env(safe-area-inset-right)) var(--sp-5) max(var(--gut), env(safe-area-inset-left)); }
 /* Footer headings are h2: the page's own h1 and sections come before, so an h3 here skipped a level (the page-wide h2 rules lose to the extra element in this selector) */
-.foot > div:first-child { grid-column: span 2; }
 footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; color: var(--text); margin: 0 0 var(--sp-2); }
 .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .foot a { color: var(--muted); text-decoration: none; } .foot a:hover { color: var(--glow); }
 .foot .slogan { margin: 0; }
 .mark-light { font: 700 var(--t-item) var(--mono); letter-spacing: .06em; color: var(--brand); margin: 0 0 var(--sp-2); }
-@media (max-width: 700px) { .foot { column-gap: var(--sp-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); } .foot > div:first-child { grid-column: 1 / -1; } } /* two columns until the text size leaves no room for them, then one */
 .foot > div { min-width: 0; overflow-wrap: anywhere; }
+/* Below the page's own two columns (1000px), the mark stands over the links, which take the whole width */
+@media (max-width: 1000px) { .foot { grid-template-columns: minmax(0, 1fr); } }
+/* The three lists. In two columns (a phone, or a column too narrow for three): discover on the left, products over contact on the
+   right, halves of the width until the phone number needs more. In three: contact is as wide as its longest line and ends where
+   the footer does, and the two other columns are equal, so products starts exactly halfway between discover and contact */
+.foot-nav { container-type: inline-size; }
+.foot-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr); grid-template-areas: "discover products" "discover contact"; grid-template-rows: auto 1fr; gap: var(--sp-5); align-items: start; }
+.foot-discover { grid-area: discover; } .foot-products { grid-area: products; } .foot-contact { grid-area: contact; }
+.foot-cols > div { min-width: 0; }
+/* Too narrow even for two, as on the smallest phone at the largest controls: one list under the next, and no word breaks apart */
+@container (max-width: 15em) { .foot-cols { grid-template-columns: minmax(0, 1fr); grid-template-areas: "discover" "products" "contact"; grid-template-rows: auto; } }
+@media (min-width: 701px) {
+  @container (min-width: 25em) {
+    .foot-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) max-content; grid-template-areas: "discover products contact"; grid-template-rows: auto; column-gap: 0; }
+  }
+}
 /* Running-text links (about, contact, case studies, the legal line), after the footer's plain links so they win: brand green, bold, and a small
    arrow instead of an underline; the arrow nudges out on hover and focus */
 a.ext { color: var(--brand); font-weight: 600; text-decoration: none; }
@@ -418,10 +436,10 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
   button.open::after { content: ""; position: absolute; inset: -4px; }
   .case-close::after { content: ""; position: absolute; inset: -5px; }
   .n1chat-tool::after { content: ""; position: absolute; inset: -11px 0; }
-  main .fold > summary { padding-block: 12px; }
+  main .fold > summary, .prod-name { padding-block: 12px; }
   .foot li a { position: relative; }
   .foot li a::after { content: ""; position: absolute; inset: -11px -4px; }
-  .kc-crumbs a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -14px; }
+  .kc-crumbs a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; margin-block: -14px; }
   /* Not a flex box: flex would make the text and the arrow's word separate items and drop the space between them. The padding
      brings one line to the 44px target; a wrapped title is taller than that already */
   .repo h3 > a { display: inline-block; padding-block: max(0px, calc((44px - 1lh) / 2)); }
@@ -430,6 +448,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
   .kc-path li > a::after { content: ""; position: absolute; inset: -6px -4px; }
   .kc-path li + li { margin-top: var(--sp-2); }
   .kc-shelf-desc a { display: inline-block; padding-block: 12px; margin-block: -12px; }
+  .kc-ask a, .diagram-open a { display: inline-block; padding-block: max(0px, calc((44px - 1lh) / 2)); margin-block: min(0px, calc((1lh - 44px) / 2)); }
 }
 
 /* The figure (scripts/knowledge-lib.mjs caseFigure): the landing's work cards and the head of a case's Knowledge Center page draw it, so its styles live here. The result, before then after, on tracks that start at one x in every card. An amount is a bar drawn to scale (its width is
@@ -450,8 +469,11 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 }
 .fig-bar { display: block; flex: none; height: var(--fig-bar); min-width: 3px; border-radius: var(--r-xs); background: rgb(var(--ink-rgb) / .22); }
 .fig-row.is-after .fig-bar { background: var(--brand); }
-.fig-block { flex: 1 1 0; min-width: 0; display: grid; place-items: center; box-sizing: border-box; height: var(--fig-block); padding: 0 var(--sp-1); border: 1px solid rgb(var(--ink-rgb) / .45); border-radius: var(--r-xs);
-  font-size: var(--t-label); line-height: 1; color: var(--muted); text-align: center; white-space: nowrap; }
+/* A block is never narrower than its longest word, and grows by a line when its words need two (large text on a small screen) */
+.fig-block { flex: 1 1 0; min-width: min-content; display: grid; place-items: center; box-sizing: border-box; min-height: var(--fig-block); padding: 0 var(--sp-1); border: 1px solid rgb(var(--ink-rgb) / .45); border-radius: var(--r-xs);
+  font-size: var(--t-label); line-height: 1.15; color: var(--muted); text-align: center; text-wrap: balance; overflow-wrap: normal; }
+/* Blocks that still cannot share a line take the next one, so no word is broken or cut */
+.fig-track.is-words { flex-wrap: wrap; }
 .fig-row.is-after .fig-block { border-color: var(--brand); background: rgb(var(--brand-rgb) / .1); color: var(--ink); }
 /* The first time a figure is seen, the before bar fills and then the after bar. js/case-fig.js marks a figure data-fig when it takes charge and "in" when
    it is seen; without it, or with motion off (--t-open is 0s), every bar is already full */
@@ -462,9 +484,9 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 @media (prefers-reduced-motion: reduce) { .case-fig[data-fig] .fig-bar { transform: none; } }
 .case-fig[data-fig="in"] .is-after .fig-bar { transition-delay: var(--t-open); }
 /* A ring around the after blocks says they are one place now (the corpus's figure_link), and a dashed line leads from it to a word. The ring is as tall as a block, so its blocks are shorter */
-.fig-ring { position: relative; flex: 1 1 0; min-width: 0; display: flex; gap: var(--sp-1); box-sizing: border-box; height: var(--fig-block); padding: 4px; }
+.fig-ring { position: relative; flex: 1 1 0; min-width: min-content; display: flex; gap: var(--sp-1); box-sizing: border-box; min-height: var(--fig-block); padding: 4px; }
 .fig-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--brand); stroke-width: 1.5; pointer-events: none; }
-.fig-row.is-after .fig-ring .fig-block { flex-basis: auto; height: 100%; border-color: transparent; border-radius: var(--r-pill); background: rgb(var(--brand-rgb) / .14); }
+.fig-row.is-after .fig-ring .fig-block { flex-basis: auto; min-height: 0; border-color: transparent; border-radius: var(--r-pill); background: rgb(var(--brand-rgb) / .14); }
 .fig-link { flex: none; display: flex; align-items: center; height: var(--fig-block); margin-left: calc(-1 * var(--sp-1)); font-size: var(--t-label); line-height: 1; color: var(--ink); white-space: nowrap; }
 .fig-link::before { content: ""; width: var(--sp-5); margin-right: var(--sp-1); border-top: 1.5px dashed var(--brand); }
 /* Until its turn, the after row of a figure that merges or gathers waits empty; js/case-fig.js plays it and leaves it as it stands. With less motion nothing waits */
@@ -490,6 +512,21 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .legal .report-links { max-width: 100%; flex-wrap: wrap; }
 @media (max-width: 700px) { .legal .report-links { max-width: calc(100% - var(--foot-neo, 48px) - 3 * var(--sp-5)); justify-content: flex-end; } }
 footer { overflow-x: clip; }
+/* From 701px the legal strip is two sides: news, the copyright, and the policies at the left; preferences and the reports at the
+   right edge, preferences on the news line's baseline and the reports on the policies' */
+@media (min-width: 701px) {
+  footer .legal { grid-template-columns: minmax(0, 1fr) auto; }
+  footer .legal .whats-new { grid-area: 1 / 1; }
+  footer .legal .n1-settings-btn { grid-area: 1 / 2; justify-self: end; }
+  footer .legal .owner { grid-area: 2 / 1; }
+  footer .legal .policies { grid-area: 3 / 1; }
+  footer .legal .report-links { grid-area: 3 / 2; justify-self: end; }
+}
+/* Neo's launcher grows with Controls, so the room kept for it under the strip, and the reports' height beside it, grow too */
+footer { --foot-neo: calc(48px * max(1, var(--ctl-user, 1))); }
+@media (max-width: 700px) { footer .legal .report-links { max-width: calc(100% - var(--foot-neo) - 2 * var(--gut) - var(--sp-2)); } }
+/* The preferences sliders, drawn as 1NEON's are: the same lines at the same share of a control's height, before that height's floor, so the icon shrinks with its word */
+footer .legal .n1-settings-btn svg { --ink-h: calc(var(--ctl-h-base) * var(--k) * 4 / 7); }
 /* The arrow takes the midline of the letter it follows: x-height after a lowercase letter (the default), cap height after a capital or a figure. A phone number ends on a figure, so its arrow takes the cap-height midline */
 a.ext[href^="tel:"] .ext-end::after { vertical-align: var(--ink-arrow-lift-cap, .02em); }
 /* No page scrolls sideways at any text size: a component that is wider than a very large text size allows (the theme pill, the services wheel's fade edge, the contact topics) is cut at the screen edge, not dragged across it */

@@ -55,7 +55,7 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: scale sizes settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check voice check html js links logic frame frame-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
+.PHONY: forms-rough scale sizes settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check voice check html js links logic frame frame-check login-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
 
 
 ##@ Checks
@@ -94,8 +94,9 @@ logic: ## Check the white rabbit's scene lifetime, and that the links check fail
 	@node scripts/rabbit_lifecycle.cjs $(SITE_DIR)
 	@python3 scripts/test_check_page.py
 	@python3 scripts/test_change_map.py
+	@python3 scripts/test_measurement.py
 	@python3 scripts/test_release_plan.py
-	@node --test scripts/facts.mjs scripts/knowledge.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/prefs.test.mjs scripts/privacy-state.test.mjs scripts/scale.test.cjs scripts/pause-banner.test.mjs scripts/bundle.test.mjs scripts/sent-line.test.mjs scripts/device-privacy.test.mjs scripts/voice.test.mjs
+	@node --test scripts/knowledge.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/prefs.test.mjs scripts/privacy-state.test.mjs scripts/scale.test.cjs scripts/pause-banner.test.mjs scripts/bundle.test.mjs scripts/sent-line.test.mjs scripts/device-privacy.test.mjs scripts/voice.test.mjs
 
 # The bar and footer markup lives once, in index.html; other pages get copies
 voice: ## Fail when a page outside About names the owner or speaks as "I"
@@ -130,6 +131,7 @@ corpus: corpus-export blog-export knowledge-export ## Rewrite the blocks index.h
 
 corpus-check: corpus-export blog-export knowledge-export ## Fail if a block index.html takes from CORPUS_TAG differs from it
 	@node scripts/corpus.mjs check $(SITE_DIR) .corpus/export/site .corpus/export/blog .corpus/export/knowledge
+	@CORPUS_DIR="$(CORPUS_DIR)" node --test scripts/facts.mjs
 
 # The knowledge center: every corpus document the knowledge bundle holds, as a page under /knowledge/
 knowledge-export: corpus-export
@@ -140,10 +142,11 @@ knowledge-export: corpus-export
 releases-export:
 	@scripts/releases.sh .releases
 
+# The versions on the home page's rows go in first: the search reads those rows.
 # llms.txt, written whole by scripts/knowledge.mjs, lists the blog's posts too, so the knowledge targets read both bundles
 knowledge: knowledge-export blog-export releases-export ## Rewrite the knowledge center under /knowledge/ from CORPUS_TAG
-	@CORPUS_DIR="$(CORPUS_DIR)" node scripts/knowledge.mjs sync $(SITE_DIR) .corpus/export/knowledge .corpus/export/blog .releases
 	@node scripts/versions.mjs sync $(SITE_DIR) .releases
+	@CORPUS_DIR="$(CORPUS_DIR)" node scripts/knowledge.mjs sync $(SITE_DIR) .corpus/export/knowledge .corpus/export/blog .releases
 
 knowledge-check: knowledge-export blog-export releases-export ## Fail if the knowledge center differs from CORPUS_TAG
 	@CORPUS_DIR="$(CORPUS_DIR)" node scripts/knowledge.mjs check $(SITE_DIR) .corpus/export/knowledge .corpus/export/blog .releases
@@ -219,7 +222,14 @@ behavior: ## Check the contact form, case studies, case links, and white rabbit 
 	@command -v node >/dev/null 2>&1 || { echo "behavior: install Node.js"; exit 1; }
 	node scripts/behavior.cjs $(SITE_DIR)
 	node scripts/site-frame.cjs $(SITE_DIR)
+	node scripts/login-check.mjs $(SITE_DIR)
 	node scripts/promises.cjs $(SITE_DIR)
+
+login-check: ## Check logins against the shared login box: make login-check LOGINS="https://dev.neon1.tech/1NEON/ ..."
+	@node scripts/login-check.mjs $(SITE_DIR) $(LOGINS)
+
+forms-rough: ## Rough use of every form and template in WebKit, Firefox, and Chromium (DOCS, ENGINES, SIZES, and STEPS narrow it)
+	@node scripts/forms-rough.cjs $(SITE_DIR)
 
 promises: ## Check the public monitoring promises in a real browser
 	@command -v node >/dev/null 2>&1 || { echo "promises: install Node.js"; exit 1; }
@@ -333,7 +343,7 @@ verify-live:
 
 ##@ Dev (dev.neon1.tech)
 
-# A private copy of the site for looking at changes before they ship (neon1-aws-core site-dev/).
+# A private copy of the site for looking at changes before they ship (neon1-aws-core edge-dev/).
 # The dev branch is "release" in the dev store; any other branch is a preview at dev.neon1.tech/__preview?b=<name>.
 # Builds go to .dev-build/, so the working tree stays as it was. Dev deploys are never tagged or announced
 DEV_BUCKET ?= neon1-site-dev

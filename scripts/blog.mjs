@@ -178,7 +178,7 @@ const LINKEDIN = (u) => `https://www.linkedin.com/sharing/share-offsite/?url=${u
 const ICON_SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>'
 const ICON_MAIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'
 // An outbound service link: the arrow after its name, as in the text (css/frame.css a.ext)
-const out = (name, href) => `<a class="ext" href="${esc(href)}" target="_blank" rel="noopener"><span class="ext-end">${name}</span><span class="kc-sr"> (opens in a new tab)</span></a>`
+const out = (name, href) => `<a class="ext" data-ctl href="${esc(href)}" target="_blank" rel="noopener"><span class="ext-end">${name}</span><span class="kc-sr"> (opens in a new tab)</span></a>`
 function shareOf(p) {
   const url = `${SITE}${p.url}`
   const [u, t] = [encodeURIComponent(url), encodeURIComponent(p.title)]
@@ -191,7 +191,7 @@ function shareOf(p) {
           <li class="kc-share-js"><button type="button" class="kc-share-btn">${ICON_SHARE}<span>Share</span></button></li>
 ${from.join("\n")}
           <li>${out("LinkedIn", LINKEDIN(u))}</li>
-          <li><a href="${esc(mail)}">${ICON_MAIL}Email</a></li>
+          <li><a data-ctl href="${esc(mail)}">${ICON_MAIL}Email</a></li>
         </ul>
         <p class="kc-share-status" role="status"></p>
       </aside>`
@@ -203,7 +203,7 @@ function postPage(p) {
   // Read next: the post's related documents, then the two newest other posts not already listed
   const related = (p.data.related ?? []).map((id) => byId.get(id)).filter(Boolean)
   const more = posts.filter((x) => x.id !== p.id && !related.some((r) => r.id === x.id)).slice(0, 2)
-  const kicker = (d) => (d.type === "post" ? "Blog" : knowledge.manifest.shelves[d.section]?.label ?? "Knowledge center")
+  const kicker = (d) => (d.type === "post" ? "Blog" : knowledge.manifest.shelves[d.shelf]?.label ?? "Knowledge center")
   const next = [...related, ...more].map((d) => ({ url: d.url, kicker: kicker(d), title: d.title }))
   const main = docMain({
     crumbs: [["Blog", BLOG], [TOPICS[p.data.topic]]],

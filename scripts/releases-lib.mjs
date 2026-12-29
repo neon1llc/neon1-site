@@ -31,8 +31,10 @@ export const PRODUCTS = [
 export const REPOS = PRODUCTS.map(([r]) => r)
 const GH = "https://github.com/neon1llc/"
 
-// How many releases the timeline shows; every older one is a click away on GitHub
+// How many releases the page shows at most, and how much of their notes it holds. The next ones go to a second page,
+// filled the same way, and every release is on GitHub. A page is capped by size because one release's notes can be long
 export const RECENT = 30
+export const NOTES_BYTES = 80 * 1024
 
 
 // ---- Reading a changelog ----
@@ -151,6 +153,7 @@ export function gather(dir) {
 // Under the company shelf: neon1.tech sends a one-level folder such as /knowledge/releases/ to that shelf on the
 // front page (neon1-aws-core site-router.js), so a page of its own needs two levels
 export const RELEASES_URL = `${BASE}company/releases/`
+export const OLDER_URL = `${RELEASES_URL}older/`
 
 // The body docMain wraps: the current versions, then the newest releases across every product
 // A version opens its release on GitHub, so it is an outbound link like the others: a new tab, with the arrow after its last
@@ -166,16 +169,42 @@ export function releasesBody({ all, current }, links) {
 ${current.map((c) => `<tr><td><a href="${GH}${c.repo}/releases">${esc(c.name)}</a></td><td>${plainOut(releaseUrl(c), c.version)}</td></tr>`).join("\n")}
 </tbody>
 </table>`
-  const recent = all.slice(0, RECENT).map((r) => `<section class="kc-rel" aria-labelledby="${r.repo}-${r.version}">
-<h3 id="${r.repo}-${r.version}">${esc(r.name)} ${plainOut(releaseUrl(r), r.version)}</h3>
-<p class="kc-rel-date">${r.date ? longDate(r.date) : ""}</p>
-${linkEntry(entryHtml(r.md, r.repo, r.tagged === false ? "main" : r.version), links)}
-</section>`).join("\n")
+  const { recent, older } = pagesOf(all, links)
   const html = `${table}
 
 <h2 id="recent">Newest releases</h2>
-${recent}`
+${recent.join("\n")}${older.length ? `\n<p><a href="${OLDER_URL}">Older releases</a></p>` : ""}`
   return bindExtArrows(classifyLinks(html))
+}
+
+// The second page's body, or "" while every release shown fits on the first
+export function olderBody({ all }, links) {
+  const { older } = pagesOf(all, links)
+  return older.length ? bindExtArrows(classifyLinks(`<h2 id="older">Older releases</h2>\n${older.join("\n")}`)) : ""
+}
+
+// One release as its block on either page
+const block = (r, links) => `<section class="kc-rel" aria-labelledby="${r.repo}-${r.version}">
+<h3 id="${r.repo}-${r.version}">${esc(r.name)} ${plainOut(releaseUrl(r), r.version)}</h3>
+<p class="kc-rel-date">${r.date ? longDate(r.date) : ""}</p>
+${linkEntry(entryHtml(r.md, r.repo, r.tagged === false ? "main" : r.version), links)}
+</section>`
+
+// Newest first into the first page, then the second: each takes blocks up to RECENT and NOTES_BYTES, and at least one
+function pagesOf(all, links) {
+  let next = 0
+  const fill = () => {
+    const out = []
+    for (let bytes = 0; next < all.length && out.length < RECENT; next++) {
+      const html = block(all[next], links)
+      bytes += Buffer.byteLength(html)
+      if (out.length && bytes > NOTES_BYTES) break
+      out.push(html)
+    }
+    return out
+  }
+  const recent = fill()
+  return { recent, older: fill() }
 }
 
 export const releasesSections = [{ heading: "Current versions", key: "current" }, { heading: "Newest releases", key: "recent" }]

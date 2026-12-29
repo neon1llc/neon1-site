@@ -43,20 +43,26 @@ export function slugOf(id, section) {
 // The whole export: the manifest, every document with its address, and lookups by id and by corpus path
 export function load(exportDir) {
   const manifest = JSON.parse(readFileSync(join(exportDir, "manifest.json"), "utf8"))
+  // The corpus lists each shelf's documents by id, in card order. An older corpus release has no lists, and there a
+  // document's folder is its shelf
+  const shelfOf = new Map(Object.entries(manifest.shelves).flatMap(([key, s]) => (s.docs ?? []).map((id) => [id, key])))
   const docs = manifest.files.map((entry) => {
     const doc = JSON.parse(readFileSync(join(exportDir, entry.json), "utf8"))
     const slug = slugOf(doc.id, doc.section)
     const dir = `${BASE}${doc.section}/${slug}/`
     const pdf = doc.data.pdf ? `${dir}neon1-${slug}.pdf` : null
-    return { ...doc, slug, url: dir, pdf }
+    return { ...doc, shelf: shelfOf.get(doc.id) ?? doc.section, slug, url: dir, pdf }
   })
   const byId = new Map(docs.map((d) => [d.id, d]))
   const bySource = new Map(docs.map((d) => [d.source, d]))
-  const shelves = Object.entries(manifest.shelves).map(([key, s]) => ({ key, ...s, url: `${BASE}#${key}`, docs: docs.filter((d) => d.section === key) }))
+  const shelves = Object.entries(manifest.shelves).map(([key, s]) => {
+    const on = docs.filter((d) => d.shelf === key)
+    if (s.docs) on.sort((a, b) => s.docs.indexOf(a.id) - s.docs.indexOf(b.id))
+    return { key, ...s, url: `${BASE}#${key}`, docs: on }
+  })
   // Shelves in their groups, resources first, in the order the corpus gives
   const groups = Object.entries(manifest.groups ?? {}).map(([key, g]) => ({ key, ...g, shelves: shelves.filter((s) => s.group === key) })).filter((g) => g.shelves.length)
-  const featured = docs.filter((d) => d.data.featured)
-  return { manifest, docs, byId, bySource, shelves, groups, featured }
+  return { manifest, docs, byId, bySource, shelves, groups }
 }
 
 
@@ -226,22 +232,41 @@ export function htmlToText(html) {
 // One small JSON file the browser fetches on first use: for each document its title, summary, shelf, and sections
 // as plain text with the anchor each heading has on the page. Matching, weights, and synonyms live in the
 // browser module, so the file holds only text.
-export function searchIndex(corpus) {
+export function searchIndex(corpus, home = "") {
+  const cards = homeCards(home).map((c) => ({ u: `/#${c.id}`, t: c.title, s: c.text.slice(0, 160), sh: "Home page", ty: "Page", k: [["", "", c.text]] }))
   return {
     v: 1,
-    docs: corpus.docs.map((d) => ({
+    docs: [...cards, ...corpus.docs.map((d) => ({
       u: d.url,
       t: d.title,
       s: d.summary,
-      sh: corpus.manifest.shelves[d.section].label,
+      sh: corpus.manifest.shelves[d.shelf].label,
       ty: TYPE_LABELS[d.type] ?? d.type,
       // [anchor id, heading, text]; the lead has no heading. Citations say where a method comes from, not what a
       // document is about, so a Sources section stays out of search
       k: d.sections
         .filter((x) => x.heading !== "Sources")
         .flatMap((x) => [...subsections(x)]).filter((x) => x[2] || x[1]),
-    })),
+    }))],
   }
+}
+
+// The home page's cards, so a search finds them and lands on them (js/land.js). Ids are fixed in index.html or
+// written by scripts/corpus.mjs, never taken from a card's words. Each card is its own search document
+const HOME_CARD = /<(article|details|div)\b[^>]*\sid="((?:service|product|products|repo)-(?![\w-]*-h")[\w.-]+|other-work)"[^>]*>/g
+export function homeCards(html) {
+  return [...html.matchAll(HOME_CARD)].map((m) => {
+    // The element's own end: count this tag's openings and closings from its start
+    const tags = new RegExp(`<(/?)${m[1]}\\b[^>]*>`, "g")
+    tags.lastIndex = m.index
+    let depth = 0, t
+    while ((t = tags.exec(html))) if ((depth += t[1] ? -1 : 1) === 0) break
+    const inner = html.slice(m.index, t ? tags.lastIndex : html.length).replace(/<svg\b.*?<\/svg>|<!--.*?-->/gs, "")
+    const words = (part) => htmlText(part, " ").replace(/\s+/g, " ").trim()
+    const title = words(inner.match(m[1] === "details" ? /<summary>(.*?)<\/summary>/s : /<h3[^>]*>(.*?)<\/h3>|class="prod-name"[^>]*>(.*?)<\/a>/s)?.slice(1).find(Boolean) ?? "")
+    const text = words(inner)
+    return { id: m[2], title: m[2].startsWith("products-") ? `Open source: ${title}` : title, text }
+  }).filter((c) => c.title)
 }
 
 // A section as search entries: its own text, then each H3 (a question in an FAQ) as an entry with the H3's own anchor,
@@ -252,6 +277,9 @@ function* subsections(x) {
   for (let i = 1; i < parts.length; i += 3) yield [parts[i], htmlToText(parts[i + 1]), htmlToText(parts[i + 2])]
 }
 
+
+// Shelves that joined another, by the shelf their address opens now, so a saved link to /knowledge/#guides still lands
+export const OLD_SHELVES = { guides: "security", landscape: "technology", forms: "templates", faq: "engagement", standards: "company" }
 
 // Four ways in for someone who doesn't know the library's shelves yet, with documents chosen by id
 export const TASK_PATHS = [
@@ -286,7 +314,7 @@ export const PDF_SECTIONS = [{
   id: "templates-services-agreement", slug: "services-agreement", section: "templates", type: "template",
   title: "Services agreement",
   summary: "The short agreement a client and neon1 sign once, before any paid work: how work is agreed, paid for, accepted, owned, and ended.",
-  edition: "2.2", created: "2025-09-16", updated: "2026-11-27", label: "Download the blank agreement (PDF)",
+  edition: "2.2", created: "2025-09-16", updated: "2026-11-27", label: "Blank agreement (PDF)",
 }]
 
 // The documents PDF_SECTIONS describe, each shaped like a corpus document so the printer treats it like one

@@ -29,7 +29,7 @@ test('typed or displayed email stays private from recordings, including a fresh 
   assert.match(source, /blockSelector:\s*hidden\s*\+\s*',\s*\[data-amplify-ui\]/);
   assert.match(source, /const deviceBox = dialog\.querySelector\("\.amplify-device"\)/);
   assert.match(source, /field\("email",\s*"email"/);
-  assert.match(source, /panel\.querySelector\("\.amplify-sent"\)\.textContent\s*=\s*"if this address can be verified, a "\s*\+\s*\(again \? "new " : ""\)\s*\+\s*"code is on its way to "\s*\+\s*email/);
+  assert.match(source, /panel\.querySelector\("\.amplify-sent"\)\.textContent\s*=\s*"if this address can be verified and hasn't had today's limit, a "\s*\+\s*\(again \? "new " : ""\)\s*\+\s*"code is on its way to "\s*\+\s*email/);
   assert.match(source, /if\s*\(!read\(localStorage, deviceKey\)\)\s*return askEmail\(\)/);
   assert.match(source, /if\s*\(found\.name\)\s*showVerified\(\)/);
   assert.doesNotMatch(source, /found\.email|verified\.email/);

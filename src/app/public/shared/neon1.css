@@ -122,10 +122,12 @@
 /* One control scale for every surface. A control is 36px with a mouse and 44px (--hit) on a touch screen; --ctl-user is the person's own
    multiplier (.5 to 1.5) and --view-k draws the frame a step larger than the page on a desktop (1 inside the page). Both multiply the base, the touch
    floor is applied to the base first (and again after the multiplier, so a --ctl-user under 1 never takes a touch control under --hit), and round() keeps every size on an even pixel so centered icons never land on a half pixel.
+   --tap is the least a mouse target may measure, 24px (WCAG 2.5.8), at every size setting. It is written in points because the build turns px into
+   rem, which a desktop draws smaller. Use it for the floor of a small button or link, never a spacing step such as --sp-5.
    --chrome-h top bar, --chrome-mark its logo mark, --menu-row a menu or nav row, --page-max the content width */
-:root { --hit: 44px; --ctl-user: 1;
+:root { --hit: 44px; --tap: 18pt; --ctl-user: 1;
   --ctl-in: clamp(var(--content-user, 1), var(--ctl-user), 1.25 * var(--content-user, 1)); /* a control on the page: see above */
-  --view-k: 1; --ctl-h-base: 36px; --ctl-h-sm-base: 32px; --chrome-h-base: 64px; --page-max-base: 1280px; --ctl-floor: 0px; --side: 1.5rem; --gut: 1.5rem; --dot-gap: 1.5rem; --col-gap: 3rem;
+  --view-k: 1; --ctl-h-base: 36px; --ctl-h-sm-base: 32px; --chrome-h-base: 64px; --page-max-base: 1280px; --ctl-floor: var(--tap); --side: 1.5rem; --gut: 1.5rem; --dot-gap: 1.5rem; --col-gap: 3rem;
   --wrap: min(80rem, 100vw - 2 * var(--side) + 2 * var(--gut));
   --col-in: calc((100vw - var(--wrap)) / 2 + var(--gut)); }
 /* --wrap is the column every row shares (the bar, the page, the footer), its inner --gut at each side included. --gut is the column's own inner padding, the same at every size setting, so a page's left edge stays on the bar's. --side is the empty space kept at the left and right of the window, for the bar, the page, and the footer alike. On a desktop it is a real distance, at least 1.5
@@ -154,13 +156,13 @@
    - .ink-x is the drawn thing itself, --ink-h tall (and --ink-w wide, if not square). .ink-before draws it as the row's ::before
    - --ink-arrow-lift is the same line as a vertical-align, for the .7em arrow that runs inside a sentence
    A drawing's ink sits in the middle of its own box; one that doesn't is fixed in the drawing. No product writes an offset of its own.
-   Words that start with a capital take the capitals' middle instead: .ink-cap and --ink-arrow-lift-cap. The website's scripts/ink-check.cjs draws the line from painted letters and fails on a miss */
+   Words that start with a capital take the capitals' middle instead: .ink-cap and --ink-arrow-lift-cap, or --cut: .5cap on a whole panel of them. The website's scripts/ink-check.cjs draws the line from painted letters and fails on a miss */
 :root { --ink-h: 1em; --ink-arrow-lift: calc(.5ex - .35em); --ink-arrow-lift-cap: calc(.5cap - .35em); }
 .ink-row { display: inline-flex; align-items: baseline; }
 .ink-tap { display: block; flex: none; min-width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; font: inherit; line-height: 44px; text-align: center; white-space: nowrap; }
-.ink-x, .ink-cap, .ink-before::before, .legal .n1-settings-btn svg, .legal :is(a.report-bug, a.report-feedback) svg { display: inline-block; flex: none; box-sizing: border-box; align-self: baseline; vertical-align: baseline; width: var(--ink-w, var(--ink-h)); height: var(--ink-h); translate: 0 calc(var(--ink-h) / 2 - .5ex); }
+.ink-x, .ink-cap, .ink-before::before, .legal .n1-settings-btn svg, .legal :is(a.report-bug, a.report-feedback) svg { display: inline-block; flex: none; box-sizing: border-box; align-self: baseline; vertical-align: baseline; width: var(--ink-w, var(--ink-h)); height: var(--ink-h); translate: 0 calc(var(--ink-h) / 2 - var(--cut, .5ex)); }
 .ink-before::before { content: ""; }
-.ink-cap { translate: 0 calc(var(--ink-h) / 2 - .5cap); }
+.ink-cap { --cut: .5cap; }
 .legal .n1-settings-btn svg { --ink-h: 1.2em; }
 .legal :is(a.report-bug, a.report-feedback) svg { --ink-h: calc(14px * var(--k, 1)); }
 /* Helper text: one style for every hint, caption, and status line under a control or inside a card. It is never larger than a
@@ -349,6 +351,17 @@
 @media (prefers-reduced-motion: reduce) { .n1-fold > summary::after { transition: none; } }
 :root[data-motion="off"] .n1-fold > summary::after { transition: none; }
 
+/* The wide arrow button: a box with a card's surface, border, corners and shadow. The phone's service wheel has one
+   (css/svc-motion.css), and so does every group of dropdowns (js/close-all.js) */
+.n1-slab { display: grid; place-items: center; box-sizing: border-box; width: 100%; min-block-size: var(--sp-7); margin: 0; padding: 0; font-size: var(--t-body); color: var(--brand);
+  background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: var(--r-md); box-shadow: var(--lift-1); cursor: pointer; transition: border-color .2s; }
+.n1-slab:hover { border-color: rgb(var(--brand-rgb) / .35); }
+/* Under a group: the arrow points up and never turns. With nothing open the box has no height, border or gap, and can't be reached */
+.n1-closeall { block-size: 0; min-block-size: 0; border-width: 0; overflow: hidden; opacity: 0; visibility: hidden; }
+.n1-closeall[data-on] { block-size: var(--sp-7); border-width: 1px; margin-block-start: var(--sp-4); opacity: 1; visibility: visible; }
+.n1-closeall > .arr { rotate: 90deg; top: 0; }
+@media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .n1-closeall { --d: var(--closeall-t, var(--t-open)); transition: block-size var(--d) var(--ease-open), margin var(--d) var(--ease-open), border-width var(--d) var(--ease-open), opacity var(--d) var(--ease-open), visibility var(--d), border-color .2s; } }
+
 /* Typing on a touch screen: the bar and Neo's button fade out and stay out (js/viewport.js sets the class; the button's own fade is in shared/chat.css) rather than blinking in and out as the phone pans between fields */
 @media (pointer: coarse) {
   .n1-bar { transition: opacity var(--t-base) var(--ease); }
@@ -366,7 +379,7 @@
 body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not([hidden])) .pi-rail, html.n1-typing .pi-rail { opacity: 0; visibility: hidden; }
 .pi-rail ol { list-style: none; margin: 0; padding: 0; }
 .pi-rail li { margin: 0; }
-.pi-rail .pi-link { position: relative; display: flex; justify-content: flex-end; align-items: center; min-width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; text-decoration: none; color: var(--muted); }
+.pi-rail .pi-link { position: relative; display: flex; justify-content: flex-end; align-items: center; min-width: var(--tap); height: var(--tap); padding: 0; border: 0; background: none; cursor: pointer; text-decoration: none; color: var(--muted); }
 .pi-stroke { display: block; width: 10px; height: 2px; border-radius: var(--r-xs); background: var(--pi-off); overflow: hidden; transition: width var(--t-base) var(--ease); }
 .pi-stroke i, .pi-line i { display: block; height: 100%; background: var(--pi-on); transform: scaleX(var(--p, 0)); transform-origin: left; }
 .pi-link[aria-current] .pi-stroke { width: 20px; }

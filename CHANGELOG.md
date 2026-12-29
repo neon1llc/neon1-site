@@ -4,10 +4,66 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- A recorded visit keeps its look after a release: joined stylesheets stay for 35 days after the site stops using them.
+- When a contact message is saved but its email is late, the form says so instead of "Sent."
+- Website monitoring measures load speed by the largest paint, as well as the load time it already sent.
+- Back, Forward, and reload on the Knowledge Center, the blog, and the forms now use the same scroll memory as neon1's other products, and a page shown again from the browser's cache no longer loses spots saved on pages seen since.
+
+## v0.93.1
+
+- The Knowledge Center's documents are grouped by what you came to do, in nine groups instead of eleven, and no group holds a single document. Every page keeps its address, and links to the old groups open the new ones.
+- On an iPhone in DuckDuckGo with its forced dark mode on, every page keeps its own colors. That browser had repainted half of each page.
+- A form or template in the Knowledge Center always shows its document. The page used to hide it until the editor was ready, and in DuckDuckGo on iPhone, whose forced dark mode redraws pages, the editor never was, so the page froze empty.
+- An editor that can't start leaves the printed document in place and says so, and a page that settles while someone is reading keeps their place.
+- With no connection, pressing a form's Example says it can't be reached, and no longer leaves the page.
+- With the privacy banner showing, a menu link lands on the top of its section. The banner no longer changes how tall the first screen is, so nothing below it moves when it opens, steps aside for the menu, or is closed.
+- The marks beside 1NEON portal and bright portal in the menu are centered on the lowercase letters, as every other icon is.
+- In every theme, a right arrow ends the menu links that go to another page (about, knowledge, blog, and both portals), and links within the page have none.
+- Matrix in light mode opens a light menu, except over the rain at the top of the home page.
+- Privacy, opened from preferences, has an arrow back to them, and the browser's Back returns there too. Its links are centered.
+- On iPhone, the page behind preferences is held in place without changing its size.
+- An opened card and the side lists of the Knowledge Center end above the privacy banner.
+- Writing in a form or template on a phone, the privacy banner steps aside so the toolbar can be reached.
+- The footer's portals are under "cultivate" again.
+- The not-found page in Matrix's light mode can be read: like the landing, it is dark wherever the rain falls.
+- The releases page shows the newest releases and moves older ones to their own page.
+
+## v0.93.0
+
+- Visits are recorded and the privacy banner shows again. v0.92.2 shipped without both, because its pages were built without the line that starts them. A build like that now stops.
+- In Matrix, a press on Settings, a link, or a button no longer catches the hidden white rabbit in place of doing what it says.
+- Knowledge Center diagrams are dark in the dark looks again, in place of a white card.
+- Every card inside a home page section (services, products, open source rows, other work, contact steps) has its own link that opens the group it sits in and lands on it. Knowledge Center search finds those cards.
+- A case study's results table fits a small phone at the largest sizes.
+- In an opened card, close stays in a strip of its own at the top, so it no longer covers the words as they scroll.
+- craft says the four phases that spell NEON, and each opened case study is headed by the same words as its card: Needs, Execute, Observe, and Normalize.
+- The Knowledge Center has a case study with neon1 as its own client, with captioned screens in the page and its PDF.
+
+- On iPhone, with the keyboard up, the privacy panel ends above Safari's address bar, so a tap on the email or code field reaches it and Paste shows.
+- The emailed code pastes with or without spaces, and the countdown holds still while the code field is pressed.
+- The top bar on wide screens has bright beside 1NEON. Release only once neon1.tech/bright is open.
+- Connecting a browser: the button says it is sending or verifying, with a spinner, until there's an answer, and the panel moves once and smoothly to the field being used.
+- At the largest sizes the case figures keep their words inside their blocks, and a post's share links are as tall as its Share button.
+- On phones, the contact form's topics and a few links that stand alone are easier to press.
+- Neo's question box returns to one line after a long question is sent.
+- Fixing the last marked field on the contact form also clears the list of problems under the button.
+- The service agreement's second download is named "Blank agreement (PDF)", and the labels in Ember's light details box are easier to read.
+- A wide arrow under a group of dropdowns, such as the products rows or What's new, closes them all and goes back to the top of the section. It shows only while one of them is open.
+
+- The menu ends with 1NEON portal and bright portal, in one group. Booking a call stays under contact. Release only once neon1.tech/bright is open.
+- Every login shares one box: the logo and its motion, which login it is, then the form, with the public links under it. It stands in the exact middle of the first screen, and the footer starts just below the window.
+- Connecting a browser: a new code can be sent after a minute, with the count shown, and tapping a field on a phone brings the whole step into view.
+- In the details box under a post's title, For sits beside Topic on phones and wraps in its own column, and the rows have a little more space.
+- Closing preferences or the privacy panel keeps the page where you were. It could jump up the page, to the very top on some screens.
+- The footer has three lists: discover, products (1NEON and bright), and contact, with preferences and the reports at the right of the legal lines. Preferences shows sliders. Release only once neon1.tech/bright is open.
+- The product screens can be swiped by touch and trackpad again.
+- Products shows bright beside 1NEON, with screens of its public pages and links to courses, tutoring, and its FAQs. The products are rows that open like the groups under them, each name a link, with its mark beside it, in its own shades; bright's is the full b of its wordmark.
 - On phones the menu's rows line up with the bar, the bar fits at the largest controls, and On this page shows the whole name of more sections and each document's own numbers once.
 - Knowledge Center boxes, rules, and buttons end on one edge.
+- The dots and Matrix's rain behind words on the first screen and every sign-in now keep clear of the letters' own shape, with an even margin and no faded patch.
 - Every page says neon1, with first person only on About. The footer no longer lists LinkedIn, and a check keeps both that way.
 - Icons, switches, bullets, the panels' X, and the phone menu's arrows are centered on the middle of the lowercase letters beside them, by one shared rule.
+- Copying from Neo's panel, or sending a question there, leaves no mark in a visit's records.
 - Preferences: "use these preferences only on site" stays in view in a bar that matches the title's, cookies come first, every setting has an (i), and text sizes match across the panel. The privacy panel keeps its policy links in the same bar.
 - The landing's pill: neon1 now crosses between the two looks in a straight line, with its size, letter shapes, color, and glow blended evenly all the way, and nothing under it shrinks or jumps.
 - The pill's ripples now run in Chrome and Edge, as they do in Safari. On a computer that can't keep up the change goes on without them.
@@ -30,9 +86,15 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - security.txt names the disclosure policy, and Dependabot watches the Knowledge Center, brand, and three.js build tools.
 - Choices printed inside a sentence, as in the service agreement's section 9, show their boxes on the web page as they do in the PDF.
 - Knowledge Center search results read a template's blanks as "…" and no longer repeat a diagram's "Open full size" link.
+- Sessions and preferences can be switched off on neon1.tech, as they could on the dev site.
 - Switching sessions or preferences off holds on every neon1 page: the newest choice wins everywhere, and turning preferences back on restores your look.
 - A rollback holds: the 15-minute watch no longer republishes over it. A new deploy or `make resume` clears the hold.
 - A public repository whose release tag can't be read keeps the version the site already shows, instead of stopping the deploy.
+## v0.92.2
+
+- The dots behind the first screen and every sign-in are drawn by the graphics chip in one call, so they stay smooth on computers where they stuttered, and rest when scrolled past.
+- The dots answer a click or a click and drag, and no longer a mouse passing over. bright draws its own backdrop from the same file.
+- The light and dark switch stays inside the bar on wide windows. Between 1650 and 2150 pixels it was cut off at the edge and sat on the 1NEON button.
 
 ## v0.92.1
 

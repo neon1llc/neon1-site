@@ -160,13 +160,26 @@ function initialize() {
     document.body.append(notice);
     // The page keeps focused controls, and Neo's button, clear of the bar
     // A frame later, so the page's own size watchers never see the change mid-pass
-    sizes = new ResizeObserver(() => requestAnimationFrame(() => closing || room(notice.offsetHeight)));
+    sizes = new ResizeObserver(() => requestAnimationFrame(() => closing || !notice.offsetHeight || room(notice.offsetHeight)));   // it steps aside for the menu and Neo without giving up its room
     sizes.observe(notice);
     notice.querySelector("[data-x]").addEventListener("click", dismiss);
     notice.querySelector("[data-allow]")?.addEventListener("click", () => { agree(); dismiss(); });
   }
   let sizes, closing = false;
-  const room = (height) => document.documentElement.style.setProperty("--amplify-bar", height + "px");
+  // On a screen too short for the landing and the bar together, the landing is taller by what doesn't fit. Someone further
+  // down the page keeps their place as that comes and goes. Says whether it had to
+  const landing = document.querySelector(".hero");
+  function room(height) {
+    const root = document.documentElement, set = () => root.style.setProperty("--amplify-bar", height + "px");
+    if (!landing || landing.getBoundingClientRect().bottom > 0) return set(), false;
+    const before = landing.offsetHeight;
+    root.style.overflowAnchor = "none";   // or Chrome would make up for it a second time
+    set();
+    const grew = landing.offsetHeight - before;
+    if (grew) scrollBy({ top: grew, behavior: "instant" });
+    requestAnimationFrame(() => root.style.removeProperty("overflow-anchor"));
+    return true;
+  }
   // Closes at the press, then fades for the site's short transition while the room it held settles. The bar keeps
   // catching clicks until it's gone, so a second press never lands on what's under it
   function dismiss() {
@@ -179,9 +192,8 @@ function initialize() {
     if (main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
     sizes?.disconnect();
     const gone = () => { notice.hidden = true; notice.classList.remove("is-closing"); document.documentElement.classList.remove("amplify-closing"); closing = false; };
-    document.documentElement.classList.add("amplify-closing");
+    if (!room(0)) document.documentElement.classList.add("amplify-closing");
     notice.classList.add("is-closing");
-    room(0);
     // No animations to wait for where motion is off
     Promise.allSettled(notice.getAnimations().map((animation) => animation.finished)).then(gone);
   }
@@ -208,12 +220,8 @@ function initialize() {
     device: ["Connects this browser to you, so neon1 knows these visits are yours. A code confirms your email.", "Kept 400 days, or until you turn it off"],
   };
 
-  // Production's 1NEON doesn't act on the sessions and preferences choices yet, nor keep the longer sign-in records, so
-  // neon1.tech offers neither until its next release (drop this and both branches then)
-  const EARLY = /^(www\.)?neon1\.tech$/.test(location.hostname);
-  if (EARLY) ABOUT.logs = ["The usual logs that keep the site safe.", ABOUT.logs[1]];
   // Why a locked switch can't be changed: its own note, apart from what the (i) says the thing does
-  const WHY = { logs: "Always on. The site isn't safe without it.", privacy: "Always on. Without it, your choices would be lost.", signin: "Always on for now.", saved: "Always on for now." };
+  const WHY = { logs: "Always on. The site isn't safe without it.", privacy: "Always on. Without it, your choices would be lost." };
   // The (i) is the shared one, in an .ink-row with its name (the cut line, shared/neon1.css); shared.wireInfo() makes it work when the panel first opens
   const info = (id, name) => '<button type="button" class="n1-i" aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '"></button>';
   const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id][0] + '<span class="n1-life">' + ABOUT[id][1] + '</span></p>';
@@ -226,12 +234,13 @@ function initialize() {
   // The title line comes from the shared module when the panel first opens
   dialog.innerHTML =
     '<div class="n1-settings-body">' +
-    '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + (EARLY ? locked("signin", "sessions") + locked("saved", "preferences") : [["s", "sessions", "signin", "sessions"], ["p", "preferences", "saved", "preferences"]].map(essential).join("")) + '</ul></fieldset>' +
+    '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + [["s", "sessions", "signin", "sessions"], ["p", "preferences", "saved", "preferences"]].map(essential).join("") + '</ul></fieldset>' +
     '<fieldset><legend>optional</legend><div class="ap-options">' + parts.map(choice).join("") + '</div></fieldset>' +
     '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
     '<div class="ap-line ap-head"><span class="ink-row"><span class="ap-title" id="ap-device">connect this browser</span>' + info("device", "connect this browser") + '</span>' + note("device") + '<span class="ap-step"></span></div>' +
     '<div class="ap-steps"></div><p class="helper warn amplify-note" role="status"></p></div>' +
-    '</div><div class="n1-settings-foot"><p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
+    '</div><div class="n1-settings-foot amplify-foot"><button type="button" class="amplify-back ink-tap" aria-label="back to preferences" hidden>' +
+    '<svg class="ink-x" viewBox="0 0 13.8 11.82" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.7 5.91H1.1M5.91 1.1 1.1 5.91l4.81 4.81"/></svg></button><p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
     '</div>';
   let closeInfo;
   document.body.append(dialog);
@@ -284,11 +293,42 @@ function initialize() {
       const bad = [...event.target.elements].find((el) => el.willValidate && !el.validity.valid);
       if (bad) { bad.setAttribute("aria-invalid", "true"); bad.focus(); status.textContent = bad.type === "email" ? (bad.value ? "Check that email address." : "Enter your email.") : bad.name === "code" ? "Enter the 6 digits." : "Name this device."; return; }
       const values = Object.fromEntries(new FormData(event.target));
-      void attempt(() => submit(values), wrong);
+      if (busy) return;
+      // The button says what it is doing and can't be pressed again until there's an answer
+      const button = event.target.querySelector(".n1-btn"), label = button.textContent;
+      const doing = { verify: "verifying", "send code": "sending", "turn off": "turning off" }[label];
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      button.innerHTML = doing + '<span class="amplify-spin" aria-hidden="true"></span>';
+      void attempt(() => submit(values), wrong).finally(() => {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+        button.textContent = label;
+        // The line that says why makes the step taller: the links under it stay in sight
+        if (panel.contains(button)) reveal();
+      });
     });
   }
+  // A finger on the code field may be after the phone's Paste bubble, which a change on the page can put away: the
+  // countdown holds still for a few seconds, and so does the panel if the field was already in use
+  let held = 0, still = 0;
+  deviceBox.addEventListener("pointerdown", (event) => {
+    if (!event.target.matches("input[name=code]")) return;
+    held = Date.now() + 8000;
+    still = document.activeElement === event.target ? held : 0;
+  });
+  // A pasted code often brings spaces along: only its digits are kept, then six of them
+  deviceBox.addEventListener("input", (event) => {
+    if (event.target.name !== "code") return;
+    held = still = 0;
+    const digits = event.target.value.replace(/\D/g, "").slice(0, 6);
+    if (event.target.value !== digits) event.target.value = digits;
+  });
+  // When another code may be sent to an address. The server holds the same minute; this only shows it
+  const WAIT = 60_000, waits = new Map();
   const sendCode = async (email, again) => {
     ({ request } = await call("device/code", "POST", { email }));
+    if (!(waits.get(email) > Date.now())) waits.set(email, Date.now() + WAIT);
     askCode(email, again);
     panel.querySelector("[name=code]").focus({ preventScroll: true });
     reveal();
@@ -299,7 +339,7 @@ function initialize() {
     ({ email }) => sendCode(email.trim()), "Check that email address.", "step 1 of 2");
   // Only the code is asked for. The device names itself and can be renamed once it's verified
   function askCode(email, again) {
-    step('<p class="amplify-sent"></p><div class="n1-line">' + field("code", "code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"') + action("verify") + '</div>',
+    step('<p class="amplify-sent"></p><div class="n1-line">' + field("code", "code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"') + action("verify") + '</div>',
     async ({ code }) => {
       // Finish the unlinked visit before the response can set a device cookie. A new visit and return ID
       // begin only after the email code succeeds, so verification never joins earlier activity.
@@ -330,12 +370,25 @@ function initialize() {
       }
     }, "That didn't match.", "step 2 of 2");
     // Only some addresses can be verified for now, and the answer mustn't say which
-    panel.querySelector(".amplify-sent").textContent = "if this address can be verified, a " + (again ? "new " : "") + "code is on its way to " + email;
+    panel.querySelector(".amplify-sent").textContent = "if this address can be verified and hasn't had today's limit, a " + (again ? "new " : "") + "code is on its way to " + email +
+      // Said for every address, so it names no one
+      (location.hostname === "dev.neon1.tech" ? ". dev sends codes only to listed addresses." : "");
     // Under the message, so what went wrong stays next to the fields
     panel.querySelector(".n1-line").after(status);
     links(["resend", "send a new code"], ["change", "change email"]);
     on("resend", () => void attempt(() => sendCode(email, true), "Try again later."));
-    on("change", () => { askEmail(); panel.querySelector("input").focus(); });
+    on("change", () => { askEmail(); panel.querySelector("input").focus({ preventScroll: true }); reveal(); });
+    // Counted from the clock, so it's right however long the panel was closed
+    const resend = deviceBox.querySelector("[data-resend]");
+    (function count() {
+      if (!resend.isConnected) return;
+      const left = waits.get(email) - Date.now();
+      if (Date.now() >= held) {
+        resend.disabled = left > 0;
+        resend.textContent = left > 0 ? "send a new code in " + Math.ceil(left / 1000) + "s" : "send a new code";
+      }
+      if (left > 0 || Date.now() < held) setTimeout(count, left > 0 ? left % 1000 || 1000 : 1000);
+    })();
   }
   function showVerified() {
     step('<div class="n1-row"><span></span>' + action("turn off") + '</div>', async () => {
@@ -426,7 +479,23 @@ function initialize() {
     show();
   });
   // Closing eases out as the settings panel does, and Back closes it on a phone by the one history entry it takes
-  let closer = 0, entry = false, from = null;
+  let closer = 0, entry = false, from = null, own = false, at = "";
+  // Opened from preferences, the panel is a step inside them: its arrow, and the browser's Back, return there. The X and Escape close both
+  let parent = null, early = false, leaving = false, place = 0;
+  const back = dialog.querySelector(".amplify-back");
+  function toParent() {
+    const settings = parent;
+    parent = null;
+    settings.open(from);
+    close();
+  }
+  back.addEventListener("click", () => {
+    if (!parent || closer || leaving) return;   // one press is one step back, however long the browser takes to make it
+    leaving = true;
+    if (entry) return history.back();
+    early = true;   // preferences' own step is still being taken back, and this panel's goes in after it
+    setTimeout(() => { if (early) toParent(); }, 800);   // or never does, when the browser refused preferences one
+  });
   function close() {
     if (!dialog.open || closer) return;
     dialog.classList.remove("n1-shown");
@@ -434,31 +503,48 @@ function initialize() {
     if (!ms) return dialog.close();
     closer = setTimeout(() => dialog.close(), ms);
   }
-  const push = () => { try { history.pushState({ ...(history.state || {}), amp: 1 }, ""); entry = true; } catch { /* no entry: Back leaves the page as before */ } };
+  const push = () => { try { at = location.href; history.pushState({ ...(history.state || {}), amp: 1 }, ""); entry = true; } catch { /* no entry: Back leaves the page as before */ } if (early) { early = false; entry ? history.back() : toParent(); } };
   dialog.addEventListener("close", () => {
     clearTimeout(closer);
     closer = 0;
     dialog.classList.remove("n1-shown");
     document.documentElement.classList.remove("amplify-open");
+    early = leaving = false;
+    if (Math.abs(scrollY - place) > 1) scrollTo({ top: place, behavior: "instant" });   // a phone's keyboard may have moved the page under the panel
+    if (document.querySelector("n1-settings")?.dialog?.open) return;   // back in preferences, which hold the page and the focus now
     document.documentElement.style.removeProperty("padding-right");
-    const back = entry && history.state?.amp;
+    const step = entry && history.state?.amp;
     entry = false;
     if (from?.isConnected) from.focus({ preventScroll: true });
-    if (back) requestAnimationFrame(() => setTimeout(() => history.back(), 0));
+    if (step) requestAnimationFrame(() => setTimeout(() => { own = true; history.back(); }, 0));
   });
-  addEventListener("popstate", () => { if (dialog.open && entry && !history.state?.amp) { entry = false; dialog.close(); } });
+  // Back while the panel is open, or the step it takes back after closing: the panel's own, so the page under it never hears
+  // it and stays where it was (@neon1llc/ui settings.js, quietStep, which this panel can't import before it opens)
+  addEventListener("popstate", (event) => {
+    const open = dialog.open && entry && !history.state?.amp;
+    if ((!open && !own) || location.href !== at) return;
+    own = false;
+    if (open) { entry = false; parent ? toParent() : dialog.close(); }
+    event.stopImmediatePropagation();
+  }, true);
   dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
   dialog.addEventListener("keydown", (event) => { if (event.key === "Escape") event.stopPropagation(); });
   dialog.addEventListener("click", (event) => { if (event.target === dialog || event.target.closest(".n1-settings-x")) close(); });
   // With a phone's keyboard up, the panel stays inside what is left of the screen and the field in use stays in view
-  // The step being worked on stays whole on screen, keyboard up or not
+  // The step being worked on is the last thing in the panel, so it goes to the bottom, as far as its field stays in view
   function reveal() {
     const body = dialog.querySelector(".n1-settings-body");
-    if (!panel.querySelector("[name=code], [name=email]")) return;
-    const box = deviceBox.getBoundingClientRect(), view = body.getBoundingClientRect();
-    const past = Math.min(box.bottom - view.bottom + 12, box.top - view.top);
-    if (past > 0) body.scrollTop += past;
+    const field = panel.querySelector("[name=code], [name=email]");
+    if (!field) return;
+    // One move to one place: to the bottom, short of losing the field off the top. Nothing moves if it's already there,
+    // so a phone's paste bubble isn't dismissed by a scroll that changes nothing
+    const bottom = body.scrollHeight - body.clientHeight;
+    const keep = body.scrollTop + field.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+    const top = Math.max(0, Math.min(bottom, keep));
+    if (Math.abs(body.scrollTop - top) > 1) body.scrollTo({ top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off" ? "instant" : "smooth" });
   }
+  // A tap on a field, before and whether or not a keyboard comes up; the frame's wait lets Safari's own scroll land first
+  deviceBox.addEventListener("focusin", (event) => { if (event.target.matches("input") && matchMedia("(pointer: coarse)").matches) requestAnimationFrame(reveal); });
   const fit = () => {
     const view = window.visualViewport;
     // iPhone Safari may also pan the page up under the keyboard, so how tall the keyboard is and how much of the
@@ -470,7 +556,7 @@ function initialize() {
     const working = deviceBox.contains(document.activeElement);
     dialog.style.setProperty("--amplify-kb", covered + "px");
     dialog.style.setProperty("--amplify-view", Math.round(view.height) + "px");
-    if (working) reveal();
+    if (working) { if (Date.now() >= still) reveal(); }
     else if (dialog.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: "nearest" });
   };
   window.visualViewport?.addEventListener("resize", fit);
@@ -503,16 +589,24 @@ function initialize() {
     // The settings panel's own module carries the look both share
     const shared = await import("/shared/ui/settings.js").catch(() => null);
     shared?.installPanelStyles();
-    if (shared) { closeInfo ||= shared.wireInfo(dialog); closeInfo(); }
+    if (shared) { if (!closeInfo) { closeInfo = shared.wireInfo(dialog); shared.holdPage?.(dialog); } closeInfo(); }
     if (shared && !dialog.querySelector(".n1-settings-head")) dialog.insertAdjacentHTML("afterbegin", shared.panelHead("amplify-settings-title", "privacy", "close"));
     if (dialog.open) return;
     from = over ? document.querySelector("[data-n1-settings-open]") : document.activeElement;
+    parent = over ? settings : null;
+    back.hidden = !over;
+    place = scrollY;
+    const root = document.documentElement, held = root.style.paddingRight;
     // Its Back step runs after it has closed, so this panel's entry goes in once that has happened
-    if (over) { addEventListener("popstate", () => { if (dialog.open) push(); }, { once: true }); settings.close(); }
+    if (over) {
+      document.addEventListener("n1:panel-step", () => { if (dialog.open) push(); }, { once: true });
+      settings.addEventListener("n1:settings-close", () => { if (dialog.open) root.style.paddingRight = held; }, { once: true });   // the page stays held, so the room for its scrollbar does too
+      settings.close();
+    }
     show();
     dialog.showModal();
     if (!over) push();
-    const root = document.documentElement, before = root.clientWidth;
+    const before = root.clientWidth;
     root.classList.add("amplify-open");
     if (root.clientWidth > before) root.style.paddingRight = root.clientWidth - before + "px";
     requestAnimationFrame(() => requestAnimationFrame(() => dialog.classList.add("n1-shown")));
@@ -594,6 +688,10 @@ function initialize() {
   }
 
   // ---- What's watched ----
+  let timed = false;   // this page's largest paint is sent once
+  // When the page first left the front: a paint after that is late for no fault of its own
+  let hiddenAt = document.visibilityState === "hidden" ? 0 : performance.getEntriesByType?.("visibility-state").find((entry) => entry.name === "hidden")?.startTime ?? Infinity;
+  addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") hiddenAt = Math.min(hiddenAt, performance.now()); }, true);
   function watch() {
     const listen = (target, name, fn, options) => {
       target.addEventListener(name, fn, options);
@@ -609,6 +707,14 @@ function initialize() {
     let depth = 0;
     let mark = 0;
     emit("view", { ...(!hasTyped() && { title: short(document.title, 160) }) });
+    // Load speed as a person meets it: when the largest thing on the screen was painted. A browser that can't say
+    // sends nothing
+    let largest = 0;
+    if (window.PerformanceObserver) {
+      const paints = new PerformanceObserver((list) => { largest = list.getEntries().findLast((entry) => entry.startTime < hiddenAt)?.startTime ?? largest; });
+      try { paints.observe({ type: "largest-contentful-paint", buffered: true }); } catch { /* not measured here */ }
+      stops.push(() => paints.disconnect());
+    }
     listen(window, "scroll", () => {
       const range = document.documentElement.scrollHeight - innerHeight;
       if (range > 0) depth = Math.max(depth, Math.min(100, Math.round(scrollY / range * 100)));
@@ -700,8 +806,8 @@ function initialize() {
       if (quiet >= 30 && document.visibilityState === "visible") emit("idle", { seconds: quiet });
     };
     for (const name of ["pointermove", "pointerdown", "keydown", "scroll"]) listen(window, name, moved, { passive: true, capture: true });
-    listen(document, "submit", (event) => emit("submit", { form: short(event.target.getAttribute("name") || event.target.id || event.target.getAttribute("aria-label"), 80) }), true);
-    listen(document, "copy", () => emit("copy", { length: String(getSelection() ?? "").length }));
+    listen(document, "submit", (event) => !unwatched(event.target) && emit("submit", { form: short(event.target.getAttribute("name") || event.target.id || event.target.getAttribute("aria-label"), 80) }), true);
+    listen(document, "copy", (event) => !unwatched(event.target) && emit("copy", { length: String(getSelection() ?? "").length }));
     listen(window, "error", (event) => emit("error", { ...(!hasTyped() && { message: short(event.message, 200) }) }));
     listen(window, "load", performanceEvent, { once: true });
     if (document.readyState === "complete") performanceEvent();
@@ -719,6 +825,7 @@ function initialize() {
       // A page that fits on screen has been seen in full
       const fits = document.documentElement.scrollHeight <= innerHeight;
       emit("leave", { seconds: Math.round(front / 1000), depth: fits ? 100 : depth });
+      if (largest && !timed) { timed = true; emit("perf", { lcp: Math.round(largest) }); }
       front = 0;
       flush(true);
     });

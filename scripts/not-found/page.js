@@ -2,6 +2,9 @@
 
 import { rain } from "/shared/rain.js";
 
+// Dark Reader's own off switch, as every page here has (index.html says why). The edge writes this page's head, so it is added here
+document.head.insertAdjacentHTML("beforeend", '<meta name="darkreader-lock">');
+
 // The edge sends a sentence and links; this adds the site's bar, menu, and footer around them. The bar holds the ways
 // on, so the links are dropped, and the page stays unshown until all of it is here (page.css)
 const main = document.querySelector("main");
@@ -44,6 +47,8 @@ settled.then(() => fetch("/")).then((page) => page.text()).then((home) => {
   document.head.append(monitoring, styles);
 }).catch(() => { /* can't tell, so nothing is monitored */ });
 
+// The whole page stands on Matrix's rain, so it is dark in either mode, as the landing is (css/site.css, [data-rain-screen])
+document.documentElement.toggleAttribute("data-rain-screen", true);
 rain({ canvas: document.getElementById("rain") });
 
 // Shown once, whole: after the buttons that cannot work here are gone and the fonts are in

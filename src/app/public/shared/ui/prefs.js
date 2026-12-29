@@ -143,6 +143,7 @@ function browserEnv() {
 export function createPrefs({ product = "site", env = browserEnv() } = {}) {
   const OWN = `${SHARED_KEY}.${product}`;
   const listeners = new Set();
+  let start = null;
 
   const cookieRecord = () => { const m = new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]*)`).exec(env.cookie()); return m ? parse(m[1]) : null; };
   const legacyRecord = () => {
@@ -168,9 +169,13 @@ export function createPrefs({ product = "site", env = browserEnv() } = {}) {
   const api = {
     product,
     /** The record this product shows: its own when it has an override, else the shared one */
-    get: () => ownRecord() || clean(shared()),
+    get: () => ownRecord() || clean(start && !api.hasRecord() ? { ...shared(), ...start() } : shared()),
     /** Whether a choice was ever saved for this product (its own record, the shared cookie, or the mirror); false means nothing was chosen yet */
     hasRecord: () => ownRecord() !== null || cookieRecord() !== null || mirrorRecord() !== null,
+    /** For a product that shows an account's or its own look until a choice is saved: `look()` returns that { theme, mode }. Settings then
+     *  opens on it, and the first change saves it with what was changed, so moving a size never changes the theme.
+     *  Give the dialog this store too: `dialog.prefs = prefs`, before it joins the page */
+    startFrom(look) { start = look; },
     /** Whether this product has its own record ("use here only") */
     isOverride: () => ownRecord() !== null,
     /** Change some fields. With an override on this writes the product's record; otherwise the shared one */
@@ -220,6 +225,7 @@ export function createPrefs({ product = "site", env = browserEnv() } = {}) {
 
 /** Wire a store to the page's own change sources: other tabs, a tab brought forward, Back restoring a page, the system setting */
 export function watch(prefs, g = globalThis) {
+  prefs.__watched = true; // Settings, handed the same store, doesn't watch it a second time
   let last = serialize(prefs.get()) + prefs.isOverride();
   const again = () => { const now = serialize(prefs.get()) + prefs.isOverride(); if (now !== last) { last = now; prefs.apply(); } };
   g.addEventListener("storage", again);

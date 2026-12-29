@@ -5,7 +5,7 @@
 const { chromium } = require("playwright"); const http=require("http"),fs=require("fs"),path=require("path");
 const dir=process.argv[2]||".dev-build/site"; const pages=(process.argv[3]||"/,/knowledge/,/blog/").split(",");
 const mime={".html":"text/html",".css":"text/css",".js":"text/javascript",".svg":"image/svg+xml",".json":"application/json",".woff2":"font/woff2",".png":"image/png"};
-const srv=http.createServer((q,r)=>{let f=path.join(dir,decodeURIComponent(q.url.split("?")[0]));if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,"index.html");if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":mime[path.extname(f)]||"application/octet-stream"});fs.createReadStream(f).pipe(r)}).listen(0,async()=>{
+const srv=http.createServer((q,r)=>{let f=path.join(dir,decodeURIComponent(q.url.split("?")[0]));if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,"index.html");if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":mime[path.extname(f)]||"application/octet-stream"});fs.createReadStream(f).pipe(r)}).listen(0,"127.0.0.1",async()=>{
  const base="http://127.0.0.1:"+srv.address().port; const b=await chromium.launch(); const out=[];
  const combos=[[50,150],[150,50],[50,50],[150,150],[100,100]];
  for (const [w,h,touch] of [[375,812,true],[1440,900,false],[1920,1080,false]]) for (const [ctl,con] of combos) for (const url of pages) for (const theme of ["sentinel","matrix"]) {

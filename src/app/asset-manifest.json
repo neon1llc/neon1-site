@@ -370,6 +370,14 @@
       "consumers": [
         "js/amplify-consent.js"
       ]
+    },
+    "bright-screens": {
+      "title": "bright screens",
+      "origin": "first-party",
+      "made": "Screens of bright v0.1.0's pages that open without signing in (home, courses, a course, a lesson simulation), no learner data, 1300x780 in headless Chromium, resized to 1040x624, light and dark.",
+      "consumers": [
+        "index.html"
+      ]
     }
   },
   "files": {
@@ -484,6 +492,38 @@
     "media/1neon-work-light-6.webp": {
       "sha256": "59911f5c588cacfefe7e40ab6e084ed5de67347d17bd5b109bd62204844bdd09",
       "asset": "portal-screens"
+    },
+    "media/bright-circuit-dark-2.webp": {
+      "sha256": "f0a708fbae21c3b07b1c47ba528da45154f46b968b62190722dfcfdf39789a10",
+      "asset": "bright-screens"
+    },
+    "media/bright-circuit-light-2.webp": {
+      "sha256": "cd7627de8679e915657ac9efb5bffd2a1012b0ecb74fe595ffa54f7aa3fccd79",
+      "asset": "bright-screens"
+    },
+    "media/bright-course-dark-2.webp": {
+      "sha256": "f882f53ef87006abd0e42cb7dfd275b9411d24340fd8fd865c57b40706ab44ce",
+      "asset": "bright-screens"
+    },
+    "media/bright-course-light-2.webp": {
+      "sha256": "7c07431301af69a5873e312bf5d27a1539cff72c719d003b2214c66e06983835",
+      "asset": "bright-screens"
+    },
+    "media/bright-courses-dark-2.webp": {
+      "sha256": "463167597aeb1e523c4a1df673991f9450a21be8f575549957df84476215ee53",
+      "asset": "bright-screens"
+    },
+    "media/bright-courses-light-2.webp": {
+      "sha256": "581cea22bf253087e3fa9fb18151cd18dc75ea8656546074aec0dd6d719de8c5",
+      "asset": "bright-screens"
+    },
+    "media/bright-home-dark-2.webp": {
+      "sha256": "d88161f5ca8cf278e8ab0aeecb110aabeb362c13579f9d5804d138610e004f1a",
+      "asset": "bright-screens"
+    },
+    "media/bright-home-light-2.webp": {
+      "sha256": "42a8fd832fb2122282a17c15658ee9d294c313b3b72974b1ef57c396de5e4156",
+      "asset": "bright-screens"
     },
     "media/neon1-logo-v6-512.png": {
       "sha256": "46bf425aca36b69bfbc3323730004f80d5480062bbe6b6644b3443a7d4fbf1e8",

@@ -7,7 +7,7 @@ import { join, dirname } from "node:path"
 import { tmpdir } from "node:os"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
-import { TASK_PATHS, singleH1, classifyLinks, classifyPdfLinks, catalogFacts, labelCells, keepFields, fillNote, FILL_NOTE, load, htmlToText } from "./knowledge-lib.mjs"
+import { TASK_PATHS, singleH1, classifyLinks, classifyPdfLinks, catalogFacts, labelCells, keepFields, fillNote, FILL_NOTE, load, htmlToText, homeCards, searchIndex } from "./knowledge-lib.mjs"
 import { parseWhen, place, sagaStrip } from "./saga-strip.mjs"
 import { prepare, search, stem, SYNONYMS, normalize } from "../src/app/public/js/knowledge-search-core.js"
 
@@ -106,6 +106,30 @@ test("counts and the PDF claim come from the manifest, in the head only", () => 
   assert.doesNotMatch(html, /each with a PDF/)
   // Every document with a PDF says so, and a document without one does not
   assert.equal(catalogFacts([{ pdf: null }]).pdfClaim, "")
+})
+
+// The corpus names each shelf's documents. A page keeps its folder's address whatever shelf it is on, its breadcrumb and
+// search entry name the shelf, and the address of a shelf that joined another still opens there
+test("shelves come from the corpus's lists, in their order, and no address changes with them", () => {
+  const f = fixture()
+  const file = join(f.exp, "manifest.json")
+  const manifest = JSON.parse(readFileSync(file, "utf8"))
+  const ids = f.list.map((d) => d.id).filter((id) => id !== "faq-1neon-help").reverse()
+  manifest.shelves = {
+    security: { label: "Security", description: "Safe.", group: "resources", docs: ids },
+    engagement: { label: "Hiring", description: "Start.", group: "resources", docs: ["faq-1neon-help"] },
+  }
+  writeFileSync(file, JSON.stringify(manifest))
+  const built = build(f)
+  assert.equal(built.status, 0, built.stderr)
+  const corpus = load(f.exp)
+  assert.deepEqual(corpus.shelves.map((s) => s.docs.map((d) => d.id)), [ids, ["faq-1neon-help"]])
+  const page = read(f, "knowledge/faq/1neon-help/index.html")
+  assert.ok(page.includes('href="/knowledge/#engagement">Hiring</a>'))
+  const index = read(f, "knowledge/index.html")
+  assert.match(index, /<section class="kc-shelf" id="security"[^>]*>\s*<span class="kc-old" id="guides"><\/span>/)
+  assert.match(index, /<section class="kc-shelf" id="engagement"[^>]*>\s*<span class="kc-old" id="faq"><\/span>/)
+  assert.equal(JSON.parse(read(f, "knowledge/search-index.json")).docs.find((d) => d.t === "1NEON help").sh, "Hiring")
 })
 
 test("task paths link existing documents, and the build fails when one disappears", () => {
@@ -246,7 +270,7 @@ test("the listed queries return documents from the built corpus", { skip: !exist
 // position for the hours questions: the 1NEON help also has a hours-worked question). Written 2026-12-23 from a run
 // of 40 questions that missed; a miss here is a ranking change to look at, not always a fault
 const ASKED = {
-  passkey: ["faq/1neon-help"], "sign in code": ["faq/1neon-help"], "didn't get the code": ["faq/1neon-help"],
+  passkey: ["faq/1neon-help"], "sign in code": ["faq/1neon-help", "faq/bright-help"], "didn't get the code": ["faq/1neon-help"],
   "free account": ["guides/free-accounts"], "free accounts": ["guides/free-accounts"],
   "who is neon1": ["company/about"], "about neon1": ["company/about"],
   "AI policy": ["policies/ai-use"], "ai use": ["policies/ai-use"],
@@ -261,7 +285,7 @@ const ASKED = {
   "email spoofing": ["guides/email-authentication"], "SPF DKIM DMARC": ["guides/email-authentication"],
   price: ["engagement/pricing"], "how much does it cost": ["engagement/pricing", "faq/working-with-neon1", "guides/before-you-buy"],
   "what is 1NEON": ["products/1neon", "faq/1neon-help"], "book a call": ["engagement/contact"],
-  "what is bright": ["products/bright"], "what is your privacy policy": ["policies/privacy"],
+  "what is bright": ["products/bright", "faq/bright-help"], "what is your privacy policy": ["policies/privacy"],
 }
 const HOURS = ["business hours", "office hours", "hours"]
 test("plain questions put the page that answers them first", { skip: !existsSync(join(realExport, "manifest.json")) }, () => {
@@ -471,4 +495,13 @@ test("saga strip places dates, ranges, and months, and stacks touching marks", (
   assert.notEqual(dots[2].y, dots[3].y, "entries in one column stack")
   assert.ok(Math.hypot(dots[1].x - dots[0].x, dots[1].y - dots[0].y) > dots[0].r + dots[1].r + 1, "a column beside the formed line does not touch it")
   assert.match(svg, /neon1 LLC formed/)
+})
+
+test("every card the search names on the home page exists there and has a title", () => {
+  const home = readFileSync(new URL("../src/app/public/index.html", import.meta.url), "utf8")
+  const cards = homeCards(home)
+  for (const id of ["service-cloud", "product-1neon", "product-bright", "products-tools", "repo-refmark", "other-work"]) assert.ok(cards.some((c) => c.id === id), id)
+  assert.equal(new Set(cards.map((c) => c.id)).size, cards.length)
+  const hit = search(prepare(searchIndex({ docs: [], manifest: { shelves: {} } }, home)), "refmark").results[0]
+  assert.equal(hit.url, "/#repo-refmark")
 })

@@ -482,6 +482,9 @@ export function whiteRabbit({ rain, root }) {
     rewind = { from, t0: performance.now(), ms: REWIND * from };
   }
 
+  // The rain, and the rabbit in it, are behind the page: a press on something in front of them is that thing's own
+  const inFront = (t) => !!t.closest?.('dialog, [role="dialog"], a, button, input, select, textarea, label, summary');
+
   // Clicks: on the rabbit (or the keyboard way in), a catch; on the car in the scene, its engine;
   // while caught, the pause button leaves and other controls leave and carry on
   addEventListener("click", (e) => {
@@ -489,7 +492,7 @@ export function whiteRabbit({ rain, root }) {
     if (inBtn && inBtn.contains(e.target)) { e.preventDefault(); e.stopPropagation(); enter(); return; }
     if (backBtn && backBtn.contains(e.target)) { e.preventDefault(); e.stopPropagation(); goBack(); return; }
     if (state === "idle") {
-      if (!ready() || !rain.rabbitAt(e.clientX, e.clientY)) return;
+      if (!ready() || inFront(e.target) || !rain.rabbitAt(e.clientX, e.clientY)) return;
       e.preventDefault(); e.stopPropagation();
       catchIt();
       return;
@@ -506,7 +509,7 @@ export function whiteRabbit({ rain, root }) {
   addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") return;
     const car = scene && handed && mode === "scene" && scene.over(e.clientX, e.clientY);
-    body.classList.toggle("white-rabbit-hover", car || (state === "idle" && ready() && rain.rabbitAt(e.clientX, e.clientY)));
+    body.classList.toggle("white-rabbit-hover", car || (state === "idle" && ready() && !inFront(e.target) && rain.rabbitAt(e.clientX, e.clientY)));
   }, { passive: true });
 
   // A new size redraws the TV picture and the framing; progress is kept

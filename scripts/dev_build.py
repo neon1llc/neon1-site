@@ -10,6 +10,7 @@
 #        python3 scripts/dev_build.py allow EMAIL                       (let someone sign in)
 #        python3 scripts/dev_build.py deny EMAIL                        (stop someone signing in)
 
+import glob
 import json
 import os
 import re
@@ -21,7 +22,7 @@ import sys
 # Every dev build lives under here; prepare refuses to clear anything else
 DEV_ROOT = ".dev-build"
 CORPUS_REPO = "https://github.com/neon1llc/neon1-corpus"
-# The two sign-in keys (neon1-aws-core site-dev/sign-in.tf reads them at the edge)
+# The two sign-in keys (neon1-aws-core edge-dev/sign-in.tf reads them at the edge)
 LINK_PARAM = "/neon1-site/dev/signin_key"
 # Each private host's link key and sign-in address; admin-dev's key is checked by neon1-admin's gate
 LINKS = {
@@ -72,7 +73,15 @@ def prepare(site_dir, dev_dir, corpus_tag):
 
 def measurement(dev_dir):
     """Switch the privacy banner on in a build: its pages name the collector at /amplify/v1. Every dev build, and the
-    production deploy when the VISIT_COUNTING variable is on."""
+    production deploy when the VISIT_COUNTING variable is on. A production build has already merged the banner's script into
+    a bundle (scripts/bundle.mjs), so its pages name that bundle instead. No page to tag stops the build: it would
+    otherwise ship recording nothing."""
+    scripts = ["amplify-consent.js"]
+    for bundle in glob.glob(os.path.join(dev_dir, "b", "*.js")):
+        with open(bundle, encoding="utf-8") as f:
+            if "neon1-amplify" in f.read():
+                scripts.append("/b/" + os.path.basename(bundle))
+    tagged = 0
     tag = '<meta name="neon1-amplify" content="/amplify/v1" />'
     for root, _, files in os.walk(dev_dir):
         for file in files:
@@ -81,9 +90,15 @@ def measurement(dev_dir):
             path = os.path.join(root, file)
             with open(path, encoding="utf-8") as f:
                 html = f.read()
-            if "amplify-consent.js" in html and tag not in html:
+            if not any(script in html for script in scripts):
+                continue
+            tagged += 1
+            if tag not in html:
                 with open(path, "w", encoding="utf-8") as f:
                     f.write(html.replace("</head>", f"  {tag}\n</head>", 1))
+    if not tagged:
+        sys.exit("dev-build: no page loads the privacy banner's script, so visits would not be recorded")
+    print(f"dev-build: {tagged} pages name the visit collector")
 
 
 def show_drafts(export):

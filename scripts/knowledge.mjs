@@ -17,8 +17,8 @@ import { place, sagaStrip } from "./saga-strip.mjs"
 import { sheetBody, letterLogo, kindOf, footText, INITIALED } from "./doc-page.mjs"
 import { sheetCss } from "./sheet-css.mjs"
 import { join } from "node:path"
-import { load, caseFigure, pageBody, labelCells, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, PDF_SECTIONS, searchIndex, esc, htmlText, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
-import { gather, releasesBody, releasesSections, releasesLd, pinOf, RELEASES_URL } from "./releases-lib.mjs"
+import { load, caseFigure, pageBody, labelCells, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, OLD_SHELVES, PDF_SECTIONS, searchIndex, esc, htmlText, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
+import { gather, releasesBody, olderBody, releasesSections, releasesLd, pinOf, RELEASES_URL, OLDER_URL } from "./releases-lib.mjs"
 import { linkIndex, checkGithubLinks } from "./release-links.mjs"
 import { releaseItems, docItems, externalItems, feedBody, whatsNewLd, monthLabel, WHATS_NEW_URL } from "./whats-new-lib.mjs"
 import { homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, sitemapWith, syncFolder } from "./page-shell.mjs"
@@ -72,11 +72,11 @@ const page = ({ extraScripts = [], extraStyles = [], ...opts }) => page_(frame, 
 // search-index.json, not the cards. A client case also shows its headline result (stat_key) before the PDF mark
 const card = (d) => cardOf({ url: d.url, kicker: d.data.kind_label ? esc(d.data.kind_label) : "", title: d.title, summary: d.summary, tags: [...(CLIENT_KINDS.has(d.data.kind) && d.data.stat_key ? [d.data.stat_key] : []), ...(d.pdf ? ["PDF"] : [])] })
 
-// Case studies by kind: client work (neon1's own engagements, then partner work) leads the shelf, and the other
+// Case studies by kind: client work (neon1's own engagements, then partner work, then neon1 as its own client) leads the shelf, and the other
 // work (founder experience, community education, and independent demonstrations, which live on other shelves
 // such as the fictional bakery proposal) follows in its own fold, so the two are never mistaken for each other
-const KIND_ORDER = ["neon1", "partner", "founder", "community", "demonstration"]
-const CLIENT_KINDS = new Set(["neon1", "partner"])
+const KIND_ORDER = ["neon1", "partner", "own", "founder", "community", "demonstration"]
+const CLIENT_KINDS = new Set(["neon1", "partner", "own"])
 const byKind = (a, b) => KIND_ORDER.indexOf(a.data.kind) - KIND_ORDER.indexOf(b.data.kind) || (a.data.order ?? 0) - (b.data.order ?? 0)
 
 
@@ -112,25 +112,24 @@ ${p.ids.map((id) => `            <li><a href="${corpus.byId.get(id).url}">${esc(
 }
 
 
-// The front door: what this is, a search box, then the two groups and their shelves. Featured documents
-// lead their shelf, and documents for developers sit in a closed fold at its end
+// The front door: what this is, a search box, then the two groups and their shelves, cards in the
+// corpus's order. Documents for developers sit in a closed fold at a shelf's end
 const DEVELOPERS = "Developers"
 const cardList = (docs) => `<ul class="kc-cards">
 ${docs.map(card).join("\n")}
         </ul>`
-// The documents a shelf shows, in the three places it shows them: featured first, then the rest, then developers' fold.
+// The documents a shelf shows, in the places it shows them: the cards, other work, then developers' fold.
 // The group counts in the nav strip and each group's header are taken from these same lists, so they match the cards
 function shelfDocs(s) {
-  const lead = s.docs.filter((d) => d.data.featured)
-  let rest = s.docs.filter((d) => !d.data.featured && d.data.audience !== DEVELOPERS)
+  let rest = s.docs.filter((d) => d.data.audience !== DEVELOPERS)
   let other = []
   if (s.key === "case-studies") {
-    const all = [...rest, ...corpus.docs.filter((d) => d.section !== s.key && d.data.kind === "demonstration")].sort(byKind)
+    const all = [...rest, ...corpus.docs.filter((d) => d.shelf !== s.key && d.data.kind === "demonstration")].sort(byKind)
     rest = all.filter((d) => CLIENT_KINDS.has(d.data.kind))
     other = all.filter((d) => !CLIENT_KINDS.has(d.data.kind))
   }
-  const dev = s.docs.filter((d) => !d.data.featured && d.data.audience === DEVELOPERS)
-  return { lead, rest, other, dev }
+  const dev = s.docs.filter((d) => d.data.audience === DEVELOPERS)
+  return { rest, other, dev }
 }
 const groupCount = (g) => new Set(g.shelves.flatMap((s) => Object.values(shelfDocs(s)).flat().map((d) => d.id))).size
 const countMark = (g) => `<span class="kc-n" aria-hidden="true"> ${groupCount(g)}</span>`
@@ -140,11 +139,16 @@ const shelfMark = (s) => `<span class="kc-n" aria-hidden="true"> ${shelfCount(s)
 // On a phone a long shelf shows its first three cards and this button for the rest (js/knowledge-groups.js
 // reveals it and opens the shelf); without scripts every card shows and the button stays hidden
 const more = (s, n) => (n > 4 ? `
-        <button type="button" class="kc-all" aria-expanded="false" hidden>All ${n} ${esc(s.label.toLowerCase())}</button>` : "")
+        <button type="button" class="kc-all" aria-expanded="false" hidden>${n - 3} more in ${esc(s.label.toLowerCase())}</button>` : "")
 
-// One shelf on the index: its lead and other documents, then folds for other work and for developers
+// An empty mark for each old shelf address that opens here now
+const oldShelves = (s) => Object.entries(OLD_SHELVES)
+  .filter(([old, now]) => now === s.key && !corpus.shelves.some((x) => x.key === old))
+  .map(([old]) => `\n        <span class="kc-old" id="${old}"></span>`).join("")
+
+// One shelf on the index: its documents, then folds for other work and for developers
 function shelfSection(s) {
-  const { lead, rest, other, dev } = shelfDocs(s)
+  const { rest, other, dev } = shelfDocs(s)
   const otherFold = other.length
     ? `
         <details class="n1-fold kc-fold" open>
@@ -159,12 +163,12 @@ function shelfSection(s) {
           ${cardList(dev)}
         </details>`
     : ""
-  return `      <section class="kc-shelf" id="${s.key}" aria-labelledby="${s.key}-h">
+  return `      <section class="kc-shelf" id="${s.key}" aria-labelledby="${s.key}-h">${oldShelves(s)}
         <div class="kc-shelf-head">
           <h3 id="${s.key}-h">${esc(s.label)}${shelfMark(s)}</h3>
           <div class="kc-shelf-desc"><p>${esc(s.description)}</p></div>
         </div>
-        ${cardList([...lead, ...rest])}${more(s, lead.length + rest.length)}${otherFold}${fold}
+        ${cardList(rest)}${more(s, rest.length)}${otherFold}${fold}
       </section>`
 }
 
@@ -235,7 +239,7 @@ ${groups}
     </div>`
   return page({
     title: "Knowledge center · neon1",
-    description: `neon1's public documents in one place: guides, templates, forms, filled-out examples, and alternatives, plus standards, services, and policies.`,
+    description: `neon1's public documents in one place: guides to security and technology, templates and forms, services, case studies, product help, and policies.`,
     path: BASE,
     main,
     kind: "index",
@@ -314,7 +318,7 @@ const exampleLabel = (d, e) => {
 
 // One document's page: its facts (type, edition, dates, case details), body, and what to read next
 function docPage(d) {
-  const shelf = corpus.manifest.shelves[d.section]
+  const shelf = corpus.manifest.shelves[d.shelf]
   const facts = [
     ["Type", TYPE_LABELS[d.type] ?? d.type],
     d.data.edition ? ["Edition", d.data.edition] : null,
@@ -335,7 +339,7 @@ function docPage(d) {
   const related = (d.data.related ?? []).map((id) => corpus.byId.get(id)).filter((r) => r && !exampleIds.has(r.id) && !pairs.some(([, p]) => p.id === r.id))
 
   // A related document as a read-next card, kicked by its shelf
-  const shelfOf = (r) => corpus.manifest.shelves[r.section].label
+  const shelfOf = (r) => corpus.manifest.shelves[r.shelf].label
   const asNext = (r) => ({ url: r.url, kicker: shelfOf(r), title: r.title, summary: firstSentence(r.summary) })
   // A case leads to its service, then the next client case; a service to the case that shows it. What the page already related follows, three cards in all
   const lead = d.type === "case-study" ? [serviceOf(d), nextCase(d)] : d.data.card_key ? [casesOf(d)[0]] : []
@@ -365,7 +369,7 @@ function docPage(d) {
           <a class="btn btn-ghost kc-example" href="${e.pdf}" target="_blank" rel="noopener">${esc(exampleLabel(d, e))}<span class="kc-sr"> (fictional, opens in a new tab)</span></a>`).join("")}
         </div>`
   const main = docMain({
-    crumbs: [["Knowledge center", BASE], [shelf.label, `${BASE}#${d.section}`]],
+    crumbs: [["Knowledge center", BASE], [shelf.label, `${BASE}#${d.shelf}`]],
     flag: d.data.fictional ? '<p class="kc-flag">Fictional example</p>' : "",
     title: d.title, summary: d.summary, figure: d.type === "case-study" ? (caseFigure(d.data) ?? "") : d.id === "company-about" ? PORTRAIT : "", facts, short, actions, sections: d.sections, body, next,
     colophon: `${rights(d.source)} ${esc(fillNote(d))}`,
@@ -395,7 +399,7 @@ function docPage(d) {
   }
   if (d.type === "faq") article.mainEntity = d.sections.filter((x) => x.heading?.endsWith("?") && x.html)
     .map((x) => ({ "@type": "Question", name: x.heading, acceptedAnswer: { "@type": "Answer", text: plain(x.html) } }))
-  const ld = [article, crumbs([["Knowledge center", `${SITE}${BASE}`], [shelf.label, `${SITE}${BASE}#${d.section}`], [d.title]])]
+  const ld = [article, crumbs([["Knowledge center", `${SITE}${BASE}`], [shelf.label, `${SITE}${BASE}#${d.shelf}`], [d.title]])]
   const fillable = FILLABLE.has(d.type)
   return page({ title: `${d.title} · neon1 knowledge center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"], head: PRELOADS } : {}) })
 }
@@ -417,7 +421,7 @@ const sheet = (d) => {
 const want = new Map([["knowledge/index.html", indexPage()]])
 for (const d of corpus.docs) want.set(`${d.url.slice(1)}index.html`, toExamplePdfs(docPage(d)))
 // The search index sits beside the shelves and is fetched only when someone searches
-want.set("knowledge/search-index.json", JSON.stringify(searchIndex(corpus)) + "\n")
+want.set("knowledge/search-index.json", JSON.stringify(searchIndex(corpus, home)) + "\n")
 // The releases page: current versions, then the newest releases across every product, from each repository's
 // changelog. releases.json names the tags it read, so the deploy watch republishes when any product releases
 const releases = releasesDir ? gather(releasesDir) : null
@@ -440,6 +444,22 @@ if (releases) {
     path: RELEASES_URL, main, kind: "doc",
     ld: [releasesLd(updated), crumbs([["Knowledge center", `${SITE}${BASE}`], ["Releases"]])],
   }))
+  const older = olderBody(releases, linkIndex({ docs: corpus.docs, corpusDir, siteDir, tags: releases.tags }))
+  if (older) want.set(`${OLDER_URL.slice(1)}index.html`, page({
+    title: "Older releases · neon1 knowledge center",
+    description: "Earlier changes in neon1.tech, 1NEON, Neo, the Knowledge Center documents, and neon1's public tools.",
+    path: OLDER_URL, kind: "doc",
+    main: docMain({
+      crumbs: [["Knowledge center", BASE], ["Releases", RELEASES_URL], ["Older"]],
+      title: "Older releases",
+      summary: "Earlier changes in each neon1 product.",
+      facts: [],
+      sections: [{ heading: "Older releases", key: "older" }],
+      body: older,
+      colophon: "Every release is also on its repository's GitHub Releases page.",
+    }),
+    ld: [crumbs([["Knowledge center", `${SITE}${BASE}`], ["Releases", `${SITE}${RELEASES_URL}`], ["Older releases", `${SITE}${OLDER_URL}`]])],
+  }))
   want.set("knowledge/releases.json", JSON.stringify({ pin: pinOf(releasesDir) }) + "\n")
   // What's new: the same releases, the corpus documents' update dates, and the hand-kept outside list, one feed by day
   const feed = feedBody([
@@ -459,13 +479,13 @@ if (releases) {
   want.set(`${WHATS_NEW_URL.slice(1)}index.html`, page({
     title: "What's new · neon1 knowledge center",
     description: "Releases and updated documents across neon1.tech, 1NEON, Neo, the Knowledge Center, and neon1's public tools.",
-    path: WHATS_NEW_URL, main: feedMain, kind: "doc",
+    path: WHATS_NEW_URL, main: feedMain, kind: "doc", extraScripts: ["/js/close-all.js"],
     ld: [whatsNewLd(feed.latest), crumbs([["Knowledge center", `${SITE}${BASE}`], ["What's new"]])],
   }))
 }
 // A release tag, corpus file, or heading these two pages name must exist, or the build stops
 if (releases) {
-  const written = [RELEASES_URL, WHATS_NEW_URL].map((u) => want.get(`${u.slice(1)}index.html`)).join("\n")
+  const written = [RELEASES_URL, OLDER_URL, WHATS_NEW_URL].map((u) => want.get(`${u.slice(1)}index.html`) ?? "").join("\n")
   const broken = checkGithubLinks(written, { tags: releases.tags, changelogs: releases.changelogs, corpusDir })
   if (broken.length) { console.error(`knowledge: broken release links\n  ${broken.join("\n  ")}`); process.exit(1) }
 }
@@ -535,6 +555,10 @@ want.set("knowledge/sheet.css", sheetCss(readFileSync(new URL("../knowledge/prin
 const diagramsDir = join(exportDir, "diagrams")
 if (existsSync(diagramsDir)) for (const f of readdirSync(diagramsDir)) if (f.endsWith(".svg")) want.set(`knowledge/diagrams/${f}`, readFileSync(join(diagramsDir, f), "utf8"))
 
+// Pictures the documents show (neon1-corpus images/), served the same way
+const imagesDir = join(exportDir, "images")
+if (existsSync(imagesDir)) for (const f of readdirSync(imagesDir)) if (f.endsWith(".png")) want.set(`knowledge/images/${f}`, readFileSync(join(imagesDir, f)))
+
 // The sitemap lists every knowledge center page between its <!-- knowledge --> markers, with each document's updated date
 const sitemapFile = join(siteDir, "sitemap.xml")
 const sitemapNow = readFileSync(sitemapFile, "utf8")
@@ -546,8 +570,8 @@ const sitemapWant = sitemapWith(sitemapNow, "knowledge", [[`${SITE}${BASE}`, las
 const llmsFile = join(siteDir, "llms.txt")
 const llmsNow = existsSync(llmsFile) ? readFileSync(llmsFile, "utf8") : ""
 const homeDesc = home.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? "neon1 LLC"
-const llmsShelves = Object.entries(corpus.manifest.shelves).map(([key, s]) => {
-  const docs = corpus.docs.filter((d) => d.section === key)
+const llmsShelves = corpus.shelves.map((s) => {
+  const docs = s.docs
   if (!docs.length) return ""
   return `\n## ${s.label}\n\n${docs.map((d) => `- [${d.title}](${SITE}${d.url}): ${d.summary}${d.data.fictional ? " (fictional example)" : ""}`).join("\n")}\n`
 }).join("")

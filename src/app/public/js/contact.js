@@ -92,7 +92,12 @@ if (fold && form) {
   form.elements.found.addEventListener("change", () => reveal(foundOther, form.elements.found.value === "other"));
   form.addEventListener("reset", () => { foundOther.hidden = true; });
 
-  form.addEventListener("input", (e) => { if (e.target.getAttribute?.("aria-invalid") === "true") fieldError(e.target, ""); });
+  // Fixing the last marked field also takes away the list of them under the button
+  form.addEventListener("input", (e) => {
+    if (e.target.getAttribute?.("aria-invalid") !== "true") return;
+    fieldError(e.target, "");
+    if (!form.querySelector("[aria-invalid]")) status.textContent = "";
+  });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -170,6 +175,10 @@ if (fold && form) {
         }
         throw new Error(r.status === 400 ? "Something in the form needs another look. Check the email address and try again." : j.message || "");
       }
+      // "queued": the message is saved, and its email to neon1 is late
+      const queued = (await r.json().catch(() => ({}))).queued === true;
+      document.getElementById("cdoneHead").textContent = queued ? "Saved." : "Sent.";
+      document.getElementById("cdoneLate").hidden = !queued;
       document.getElementById("cdoneTo").textContent = data.email;
       form.reset();
       status.textContent = "";

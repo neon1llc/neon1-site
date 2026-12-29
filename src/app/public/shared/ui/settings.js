@@ -4,7 +4,7 @@
 // data-n1-settings-row inside the tag.
 //
 // Use:  <n1-settings product="site" noun="preferences" lowercase cookies></n1-settings>
-//       <button class="n1-settings-btn" data-n1-settings-open aria-label="settings">…gear…</button>      (gearSvg())
+//       <button class="n1-settings-btn" data-n1-settings-open aria-label="settings">…sliders…</button>      (gearSvg())
 // Any element with data-n1-settings-open opens it. The cookie row's button fires "n1:settings-cookies" on the document;
 // the product listens and opens its own consent choices.
 //
@@ -27,7 +27,7 @@ import { gearSvg } from "./gear.js";
 export { gearSvg };
 
 const CSS = `
-html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's room by padding (open() below gives back what the lock freed, and only that): a gutter reserved here would shift a short page that had no scrollbar */
+@supports not (-webkit-touch-callout: none) { html.n1-settings-open { overflow: hidden; } }   /* an iPhone or iPad holds the page another way (holdPage below); the page keeps its scrollbar's room by padding (open() below gives back what the lock freed, and only that): a gutter reserved here would shift a short page that had no scrollbar */
 .n1-settings { box-sizing: border-box; width: round(down, min(30rem, calc(100vw - var(--sp-4, 1rem) * 2)), 2px); max-height: round(down, min(92dvh, 44rem), 2px); margin: auto; padding: 0; border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-lg, 12px); background: var(--panel, #fff); color: var(--text, #111); overflow: hidden; --lh-xs: 1rem; --lh-ui: 1.25rem; --lh-md: 1.25rem; font: var(--fs-ui, .875rem) / var(--lh-ui) var(--sans, system-ui, sans-serif); box-shadow: var(--lift-float, 0 12px 32px rgb(0 0 0 / .3)); opacity: 0; translate: 0 var(--sp-2, .5rem); scale: .98; transition: opacity var(--t-base, .3s) var(--ease-open, ease), translate var(--t-base, .3s) var(--ease-open, ease), scale var(--t-base, .3s) var(--ease-open, ease); }
 .n1-settings[open] { display: flex; flex-direction: column; }
 .n1-settings.n1-shown { opacity: 1; translate: 0 0; scale: 1; }
@@ -163,6 +163,29 @@ const T = {
   controls: "controls", content: "content", motion: "motion", full: "full", reduced: "reduced", cookies: "cookies", manage: "manage",
 };
 let sheet = null;
+/* Keeps the page still behind an open panel on an iPhone or iPad. There, overflow: hidden on the page changes how tall Safari takes the
+   screen to be behind its toolbar, so a page at its end was drawn a toolbar's height off until the panel had closed, then jumped. The page
+   keeps its overflow, and a drag that nothing in the panel can use is stopped instead, as React Aria's usePreventScroll does.
+   Everywhere else the class on <html> does it. It listens only while a panel is open, so the page's own scrolling never waits for it */
+export const holdPage = (dialog) => {
+  if (!globalThis.CSS?.supports?.("-webkit-touch-callout", "none")) return;   // CSS here is the panel's own styles
+  const scrolls = (el) => { for (; el && el !== dialog; el = el.parentElement) if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true; return false; };
+  const stop = (e) => {
+    if (!e.cancelable || e.touches?.length > 1) return;
+    if (dialog.contains(e.target) && (e.target.closest?.("input[type=range]") || scrolls(e.target))) return;
+    e.preventDefault();
+  };
+  // On the document, and only while the panel is open: Safari doesn't count the dark area around a dialog as the dialog's own,
+  // so a drag there never waits for the dialog's listeners
+  const drags = ["touchmove", "wheel"], options = { passive: false, capture: true };
+  let held = false;
+  const sync = () => {
+    if (held === dialog.open) return;
+    held = dialog.open;
+    for (const drag of drags) document[held ? "addEventListener" : "removeEventListener"](drag, stop, options);
+  };
+  new MutationObserver(sync).observe(dialog, { attributes: true, attributeFilter: ["open"] });
+};
 /* The title line of a panel: the title, and the X that closes it */
 export const panelHead = (id, title, close) => `<div class="n1-settings-head ink-row"><h2 id="${id}">${title}</h2><button type="button" class="n1-settings-x ink-tap" aria-label="${close}"><svg class="ink-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
 /* The bar at a panel's other end, for the one thing that applies to all of it */
@@ -265,6 +288,16 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const sentence = (s) => `${cap(s)}.`;
 let uid = 0;
 
+// The step a panel takes back is its own, not a move between pages: the page under it must not hear it, or its Back and
+// Forward scroll memory "restores" an older spot and the visitor is thrown up the page (to the very top, where a product
+// keeps the spot only when a page is left). A capture listener on window runs before the page's own popstate listeners.
+// `entry` is the panel's key in history.state; `ours()` says whether this popstate takes that entry off the same address
+export const quietStep = (ours) => addEventListener("popstate", (e) => {
+  if (!ours()) return;
+  e.stopImmediatePropagation();
+  document.dispatchEvent(new CustomEvent("n1:panel-step"));
+}, true);
+
 export class N1Settings extends HTMLElement {
   connectedCallback() {
     if (this.dialog) return;
@@ -273,17 +306,20 @@ export class N1Settings extends HTMLElement {
     this.product = this.getAttribute("product") || "site";
     this.label = this.getAttribute("label") || LABELS[this.product] || this.product;
     this.prefs ||= createPrefs({ product: this.product });
-    if (!this.prefs.__watched) { watch(this.prefs); this.prefs.__watched = true; }
+    if (!this.prefs.__watched) watch(this.prefs);
     this.extras = [...this.querySelectorAll("[data-n1-settings-row]")];
     this.id0 = `n1s${++uid}`;
     this.dialog = document.createElement("dialog");
     // The dialog holds still while a slider moves: it takes neither size (tokens: [data-scale-exempt])
     this.dialog.setAttribute("data-scale-exempt", "");
     this.dialog.className = "n1-settings";
+    // Where its words start with a capital, what stands beside them is centered on the capitals (tokens: "The cut line")
+    if (!this.lc) this.dialog.style.setProperty("--cut", ".5cap");
     this.dialog.setAttribute("aria-labelledby", `${this.id0}-t`);
     this.dialog.tabIndex = -1;
     this.append(this.dialog);
     this.closeInfo = wireInfo(this.dialog);
+    holdPage(this.dialog);
     this.dialog.addEventListener("close", () => this.#closed());
     this.dialog.addEventListener("click", (e) => { if (e.target === this.dialog) this.close(); });
     this.dialog.addEventListener("change", (e) => this.#changed(e));
@@ -296,13 +332,19 @@ export class N1Settings extends HTMLElement {
     this.unsub = this.prefs.subscribe(() => { if (this.dialog.open) this.#sync(); });
     this.#opener = (e) => { const b = e.target.closest?.("[data-n1-settings-open]"); if (b) { e.preventDefault(); this.open(b); } };
     document.addEventListener("click", this.#opener);
-    this.#pop = () => { if (this.dialog.open && !history.state?.n1s) { this.#viaBack = true; this.dialog.classList.remove("n1-shown"); this.dialog.close(); } };
-    addEventListener("popstate", this.#pop);
+    // Back while the panel is open, or the step the panel itself takes back after closing
+    quietStep(() => {
+      const open = this.dialog.open && this.#pushed && !history.state?.n1s, own = this.#back;
+      if ((!open && !own) || location.href !== this.#at) return false;
+      this.#back = false;
+      if (open) { this.#viaBack = true; this.dialog.classList.remove("n1-shown"); this.dialog.close(); }
+      return true;
+    });
     this.hidden = false;
   }
-  disconnectedCallback() { document.removeEventListener("click", this.#opener); removeEventListener("popstate", this.#pop); this.unsub?.(); }
+  disconnectedCallback() { document.removeEventListener("click", this.#opener); this.unsub?.(); }
 
-  #opener; #pop; #closing = false; #from = null; #viaBack = false; #pushed = false;
+  #opener; #at = ""; #back = false; #closing = false; #from = null; #viaBack = false; #pushed = false;
   t(k) { return this.lc ? T[k] : cap(T[k]); }
   // A product that calls these something else says so with `noun` ("preferences"), which is then the whole title
   title() { const t = this.getAttribute("noun") || `${this.label} ${T.settings}`; return this.lc ? t : cap(t); }
@@ -381,6 +423,7 @@ export class N1Settings extends HTMLElement {
     const freed = root.clientWidth - before;
     if (freed > 0) root.style.paddingRight = `${freed}px`;
     // Back closes it on a phone: the dialog takes one history entry while it is open
+    this.#at = location.href;
     try { history.pushState({ ...(history.state || {}), n1s: 1 }, ""); this.#pushed = true; } catch { this.#pushed = false; }
     // The dialog itself takes focus, so a screen reader reads its title and no control shows a ring before a key is pressed
     this.dialog.focus({ preventScroll: true });
@@ -406,7 +449,7 @@ export class N1Settings extends HTMLElement {
     const back = this.#pushed && !this.#viaBack && history.state?.n1s;
     this.#pushed = false; this.#viaBack = false;
     // The history step goes back after the next paint, so the page's own popstate work (scroll memory, views) never lands in the frames of the close
-    if (back) requestAnimationFrame(() => setTimeout(() => history.back(), 0));
+    if (back) requestAnimationFrame(() => setTimeout(() => { this.#back = true; history.back(); }, 0));
     const f = this.#from; this.#from = null;
     if (f && f.isConnected) f.focus({ preventScroll: true });
     this.dispatchEvent(new CustomEvent("n1:settings-close", { bubbles: true }));

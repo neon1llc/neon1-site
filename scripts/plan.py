@@ -45,10 +45,11 @@ def warn(text):
     print(f"::warning::{text}", file=sys.stderr)
 
 
-def plan(event, repos, newest, live_corpus, live_pin, standby):
-    """Returns (corpus_tag, releases_pin, go). newest maps each repository to its newest tag, or "" when unknown."""
+def plan(event, repos, newest, live_corpus, live_pin, standby, corpus_ref=""):
+    """Returns (corpus_tag, releases_pin, go). newest maps each repository to its newest tag, or "" when unknown.
+    corpus_ref is a branch of neon1-corpus to test with, before it has a release."""
     live = dict(p.split("@", 1) for p in live_pin.split(",") if "@" in p)
-    corpus = newest.get("neon1-corpus") or live_corpus
+    corpus = corpus_ref or newest.get("neon1-corpus") or live_corpus
     if not corpus:
         sys.exit("::error::no neon1-corpus release found, on GitHub or on the live site")
     pin = []
@@ -74,7 +75,7 @@ def main():
     releases, _ = live_json("releases.json")
     started = int(time.time())
     tag, pin, go = plan(os.environ.get("EVENT", ""), repos, {r: newest_tag(r) for r in repos},
-                        corpus.get("tag", ""), releases.get("pin", ""), standby)
+                        corpus.get("tag", ""), releases.get("pin", ""), standby, os.environ.get("CORPUS_REF", ""))
     print(f"corpus_tag={tag}\nreleases_pin={pin}\ngo={'true' if go else 'false'}\nstarted={started}")
 
 

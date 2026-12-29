@@ -3,6 +3,7 @@
 # arrive separately as soon as an advisory is published. Version updates open against dev, so they
 # ship with the next release like any other change; security updates always open against main.
 
+# A new version waits a week before it is proposed, long enough for a bad release to be pulled. Security updates never wait.
 version: 2
 updates:
   # The pinned shared-styles package (tokens/package.json); minor and patch only, like the rest
@@ -20,6 +21,7 @@ updates:
     directories: ["/knowledge", "/brand", "/scripts/three"]
     target-branch: dev
     schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
     open-pull-requests-limit: 2
     groups:
       minor-and-patch: { patterns: ["*"], update-types: [minor, patch] }
@@ -32,6 +34,7 @@ updates:
     directory: /
     target-branch: dev
     schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
     open-pull-requests-limit: 2
     groups:
       actions: { patterns: ["*"] }
