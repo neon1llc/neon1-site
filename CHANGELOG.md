@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- The releases page shows the newest releases and moves older ones to their own page.
+
 - A recorded visit keeps its look after a release: joined stylesheets stay for 35 days after the site stops using them.
 
 ## v0.93.0

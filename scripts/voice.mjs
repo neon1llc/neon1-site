@@ -14,7 +14,7 @@ import { pathToFileURL } from "node:url"
 // About is the one page with the owner's name and first person
 const ABOUT = "knowledge/company/about/index.html"
 // Changelogs quote each repository as released, so the releases page is checked at its source, not here
-const SKIP = new Set([ABOUT, "knowledge/company/releases/index.html"])
+const SKIP = new Set([ABOUT, "knowledge/company/releases/index.html", "knowledge/company/releases/older/index.html"])
 const OWNER = /\bPradeep\b(?!-)|\bTathineni\b|linkedin\.com\/in\//i
 const FIRST = /\bI\b(?![/-])|\bI['’](m|ve|ll|d)\b|\b([Mm]e|[Mm]y|[Mm]yself|[Mm]ine)\b/
 const SIGNED = /^\s*I (confirm|agree|authorize|understand|consent)\b/
