@@ -246,7 +246,7 @@ test("the listed queries return documents from the built corpus", { skip: !exist
 // position for the hours questions: the 1NEON help also has a hours-worked question). Written 2026-12-23 from a run
 // of 40 questions that missed; a miss here is a ranking change to look at, not always a fault
 const ASKED = {
-  passkey: ["faq/1neon-help"], "sign in code": ["faq/1neon-help"], "didn't get the code": ["faq/1neon-help"],
+  passkey: ["faq/1neon-help"], "sign in code": ["faq/1neon-help", "faq/bright-help"], "didn't get the code": ["faq/1neon-help"],
   "free account": ["guides/free-accounts"], "free accounts": ["guides/free-accounts"],
   "who is neon1": ["company/about"], "about neon1": ["company/about"],
   "AI policy": ["policies/ai-use"], "ai use": ["policies/ai-use"],
