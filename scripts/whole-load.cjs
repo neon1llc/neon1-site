@@ -17,6 +17,13 @@ const LATER = [
   ".pf-strip", // the landing's line of who the work is for turns by itself
   ".reveal", // the landing's designed entrance: the slogan rises into place
 ]
+// Marks how far the browser reads before a script can hold it: the body's first script, or the end of main. A busy
+// machine can paint a half-read file, which is not the first paint this check is about, so sampling starts at the mark.
+const marked = (html) => {
+  const body = html.indexOf("<body"), script = html.indexOf("<script", body), end = html.indexOf("</main>", body)
+  const at = script > 0 && script < end ? script : end
+  return at < 0 ? html : html.slice(0, at) + "<i data-html-read hidden></i>" + html.slice(at)
+}
 const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".xml": "text/xml" }
 
 // The first page under a folder, so each generated page type is sampled without naming a document that may move
@@ -49,7 +56,7 @@ const SAMPLE = (later) => {
   const t0 = performance.now()
   const tick = () => {
     const now = seen(), w = window.__whole, t = Math.round(performance.now() - t0)
-    if (!w.first) { if (now.size) w.first = now }
+    if (!w.first) { if (now.size && document.querySelector("[data-html-read]")) w.first = now }
     else {
       for (const s of now) if (!w.first.has(s) && !w.changes.has("+ " + s)) w.changes.set("+ " + s, t)
       for (const s of w.first) if (!now.has(s) && !w.changes.has("- " + s)) w.changes.set("- " + s, t)
@@ -65,8 +72,9 @@ const SAMPLE = (later) => {
     let file = path.join(root, url)
     if (url.endsWith("/")) file += "index.html"
     fs.readFile(file, (e, d) => {
-      if (e) { r.writeHead(404, { "content-type": "text/html" }); r.end(url === "/nothing-here" ? NOT_FOUND : ""); return }
-      r.writeHead(200, { "content-type": MIME[path.extname(file)] || "application/octet-stream" }); r.end(d)
+      if (e) { r.writeHead(404, { "content-type": "text/html" }); r.end(url === "/nothing-here" ? marked(NOT_FOUND) : ""); return }
+      const type = MIME[path.extname(file)] || "application/octet-stream"
+      r.writeHead(200, { "content-type": type }); r.end(type === "text/html" ? marked(String(d)) : d)
     })
   })
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok))
