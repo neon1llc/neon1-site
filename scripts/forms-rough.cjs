@@ -28,16 +28,17 @@ const DOCS = ["forms", "templates"].flatMap((kind) => {
 }).filter((d) => !process.env.DOCS || process.env.DOCS.split(",").includes(d.name));
 if (!DOCS.length) { console.error(`forms-rough: no forms or templates under ${SITE}`); process.exit(2); }
 
-// The site as production sends it (scripts and styles asked for again on every visit). The editor is held back by each page's own
-// wait, in its cookie, so a page can be used while it is still loading
+// The site as production sends it (scripts and styles asked for again on every visit). The editor is held back for a page whose
+// cookie names a hold, until that hold is let go, so a page can be used while it is still loading
+const holds = new Map();
 const server = http.createServer((req, res) => {
   const p = decodeURIComponent(new URL(req.url, "http://local").pathname), file = path.join(SITE, p.endsWith("/") ? `${p}index.html` : p);
-  const wait = /tiptap/.test(p) ? Number(/hold=(\d+)/.exec(req.headers.cookie || "")?.[1] || 0) : 0;
-  setTimeout(() => {
+  const hold = /tiptap/.test(p) && holds.get(/hold=(\d+)/.exec(req.headers.cookie || "")?.[1]);
+  Promise.resolve(hold && hold.wait).then(() => {
     if (!file.startsWith(SITE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; res.end(); return; }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Content-Security-Policy": CSP, "Cache-Control": "no-cache" });
     res.end(fs.readFileSync(file));
-  }, wait);
+  });
 });
 
 // In the page: counts the frames whose document can't be read, and marks what is drawn when asked to
@@ -61,11 +62,18 @@ async function rough(browser, engine, size, doc, step) {
   const phone = size === "phone", problems = [];
   const context = await browser.newContext({ viewport: SIZES[size], hasTouch: phone, ...(phone && engine !== "firefox" && { isMobile: true }) });
   const page = await context.newPage(), origin = `http://localhost:${server.address().port}`;
-  page.on("pageerror", (e) => problems.push(`script error: ${String(e).slice(0, 160)}`));
+  // (WebKit reports a request cut off by leaving the page as a script error)
+  page.on("pageerror", (e) => { if (!/Load failed|due to access control checks/.test(String(e))) problems.push(`script error: ${String(e).slice(0, 160)}`); });
   page.setDefaultTimeout(12000);
   await page.addInitScript(watch, step === "marked");
   if (step === "blocked") await page.addInitScript(blocked);
-  const hold = (ms) => context.addCookies([{ name: "hold", value: String(ms), url: origin }]);
+  const holdEditor = async () => {
+    const id = String(holds.size + 1), hold = {};
+    hold.wait = new Promise((go) => { hold.go = go; });
+    holds.set(id, hold);
+    await context.addCookies([{ name: "hold", value: id, url: origin }]);
+    return hold.go;
+  };
   const soon = (work, what) => { let t; return Promise.race([work, new Promise((_, no) => { t = setTimeout(() => no(new Error(`stuck: ${what}`)), 12000); })]).finally(() => clearTimeout(t)); };
   const ask = (fn, arg) => soon(page.evaluate(fn, arg), "the page does not answer");
   const ready = () => soon(page.waitForSelector(".kc-sheet[data-ready] .sheet-page", { state: "attached" }), "the editor never came");
@@ -74,11 +82,15 @@ async function rough(browser, engine, size, doc, step) {
   const press = async (at) => { await at.scrollIntoViewIfNeeded(); await (phone ? at.tap() : at.click()); };
   const write = async (n, words) => { await press(answers.nth(n)); await page.waitForTimeout(phone ? 350 : 60); await page.keyboard.type(words); };
   const go = async (by) => { await ask((n) => { setTimeout(() => history.go(n)); }, by); await page.waitForTimeout(250); };
-  const has = async (words, when) => { const text = await ask(() => document.querySelector(".kc-sheet > .doc").innerText); good(text.includes(words), `writing lost ${when}`, words); };
+  // (looked for in a page whose editor is ready: a reload cut short by another can still be on its way out)
+  const has = async (words, when) => {
+    const there = await page.waitForFunction((t) => "ready" in document.querySelector(".kc-sheet").dataset && document.querySelector(".kc-sheet > .doc").innerText.includes(t), words, { timeout: 4000 }).then(() => true, () => false);
+    good(there, `writing lost ${when}`, words);
+  };
   try {
     if (step === "early") {
       // Pressed all over and scrolled while the editor is on its way
-      await hold(1500);
+      const letGo = await holdEditor();
       await page.goto(origin + doc.url, { waitUntil: "commit" });
       await soon(page.waitForSelector(".kc-sheet .f-line, .kc-sheet .f-answer", { state: "attached" }), "the document never came");
       await page.waitForTimeout(250);
@@ -88,7 +100,7 @@ async function rough(browser, engine, size, doc, step) {
       // (the index docks under the top bar a moment after the scroll)
       await page.waitForTimeout(300);
       const was = await place();
-      good(!(await ask(() => "ready" in document.querySelector(".kc-sheet").dataset)), "the editor came too soon to test");
+      letGo();
       await ready();
       await page.waitForTimeout(500);
       const now = await place();
@@ -119,7 +131,11 @@ async function rough(browser, engine, size, doc, step) {
       await ready();
       await has("Half a wor", "in a reload while writing");
       await write(1, "more");
-      for (let i = 0; i < 3; i++) await page.reload({ waitUntil: "commit" }).catch(() => {});
+      // Several at once, each cutting the last short. Not in WebKit: its test build then puts a site's whole storage back to an
+      // earlier state or drops it, keys of nobody's included, so there each reload ends first
+      for (let i = 0; i < 3; i++) await (engine === "webkit" ? page.reload().then(ready) : page.reload({ waitUntil: "commit" }).catch(() => {}));
+      await page.waitForTimeout(500);
+      await page.goto(origin + doc.url);
       await ready();
       await has("Half a wor", "in several reloads");
       await has("more", "in several reloads");
