@@ -10,9 +10,9 @@ import { quietly } from "/js/check/retry.js";
 const API = "/1NEON/api/check";
 // A challenge lasts ten minutes; an older one is replaced before it's used
 const FRESH = 9 * 60 * 1000;
-// A code challenge is asked for and answered by script alone, so it waits out the server's minimum for one
-const CODE_AGE = 1100;
-const age = (held) => new Promise((r) => setTimeout(r, held.at + CODE_AGE - Date.now()));
+// The server reads a send that beats its minimum for a form as a script's. A person with autofill, or a second try
+// after a refused field, can beat it, so the page waits out the rest
+const age = (challenge, at) => new Promise((r) => setTimeout(r, at + (challenge.minMs ?? 0) + 100 - Date.now()));
 
 async function post(path, data) {
   const r = await quietly(() => fetch(`${API}${path}`, { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1" }, body: JSON.stringify(data) }));
@@ -36,12 +36,12 @@ export function humanCheck(form, action) {
   const prepare = () => { pending ??= challengeFor(action).catch(() => undefined); return pending; };
 
   // The puzzle if there is one, then the finished answer. `given` is a challenge the server just sent back
-  async function solved(kind, challenge, nonce) {
+  async function solved(kind, challenge, nonce, at = Date.now()) {
     let answer;
     if (challenge.puzzle) {
       answer = await FACES[challenge.puzzle.face](challenge.puzzle);
       if (answer === undefined) return null;
-    }
+    } else await age(challenge, at);
     const counts = monitoringOff() ? { monitoring: false } : { signals: signals() };
     return { id: challenge.id, nonce: await (nonce ?? solve(challenge, kind)), ...(answer === undefined ? {} : { answer }), ...counts };
   }
@@ -63,8 +63,7 @@ export function humanCheck(form, action) {
     coded = undefined;
     if (!held || Date.now() - held.at > FRESH) held = await challengeFor("code");
     if (!held) return { ok: false };
-    await age(held);
-    let check = await solved("code", held.challenge, held.nonce);
+    let check = await solved("code", held.challenge, held.nonce, held.at);
     for (let tries = 0; check && tries < 3; tries++) {
       const r = await post("/code", { email, check });
       if (r.body.error !== "check_again") return r.status === 200 ? r.body : { ok: false, message: r.body.message };
@@ -84,7 +83,7 @@ export function humanCheck(form, action) {
     prepareCode,
     async answer() {
       const held = await take();
-      return held ? solved(action, held.challenge, held.nonce) : undefined;
+      return held ? solved(action, held.challenge, held.nonce, held.at) : undefined;
     },
     /** The answer to a challenge the server sent back with a refusal */
     again: (challenge) => solved(action, challenge),
