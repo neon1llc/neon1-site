@@ -321,6 +321,11 @@ jobs:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
           INK_OUT: ${{ runner.temp }}/ink
         run: node scripts/ink-check.cjs
+      - name: Everything drawn beside words stands on their middle
+        if: ${{ !cancelled() && matrix.part == 'looks' }}
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/line.mjs
       - name: Keep the ink check's pictures when it fails
         if: ${{ !cancelled() && steps.ink.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

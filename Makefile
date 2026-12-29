@@ -444,3 +444,4 @@ print: ## Print one page of each kind from six looks: white paper, readable text
 
 ink: ## Check that everything drawn beside lowercase words sits on the cut line (docs/DESIGN.md), within 0.25px
 	node scripts/ink-check.cjs
+	node scripts/line.mjs
