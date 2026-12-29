@@ -140,6 +140,9 @@ if (sheet && body && actions) {
   // editor took each mark for an edit and drew the part again, and the two never stopped, so the page froze as it opened
   const watcher = editor.view.domObserver, take = watcher.registerMutation.bind(watcher);
   watcher.registerMutation = (change, added) => (change.type === "attributes" ? null : take(change, added));
+  // 20 ms after it takes the cursor, the editor puts it back at the document's start unless the browser has told it where the
+  // press landed. A busy page (Firefox on a phone) tells it later than that, so the place is read right after the press
+  editor.view.dom.addEventListener("mousedown", () => setTimeout(() => editor.view.domSel?.onSelectionChange()));
 
   // ---- The draft: what was written here before ----
   // A draft is shown as it was left when it was written on this edition, or when its writer changed the document's own
