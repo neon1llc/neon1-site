@@ -198,7 +198,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .links .portal:hover { border-color: var(--neon); background: rgb(var(--glow-rgb) / .08); }
 .links .portal svg { width: calc(14px * var(--k, 1)); height: calc(14px * var(--k, 1)); margin-left: -1px; } /* the rings' side bearing, so both insets match */
 /* bright's b stands as wide as the rings, a little taller for its neck */
-.links .portal svg.bar-b { height: calc(18px * var(--k, 1)); margin-top: calc(-3px * var(--k, 1)); }
+.links .portal svg.bar-b { height: calc(18px * var(--k, 1)); margin-top: calc(-3px * var(--k, 1)); overflow: visible; }
 /* Over the rain: clear glass, so the rain's lens shows through every item in the bar */
 .n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a { border-radius: var(--r-md); background: transparent; box-shadow: none; }
 .n1-bar:not(.light) .links .portal:hover { background: rgb(var(--glow-rgb) / .08); }
@@ -328,7 +328,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .menu .arr { grid-column: 3; }
 .menu .mp { --ink-h: .9em; margin-right: .4em; }
 /* bright's b is as wide as the 1NEON mark, so the two names start on one line, and it stands on the baseline like the letter it is */
-.menu .mp-b { width: .9em; height: 1.2em; margin-top: -.3em; position: relative; top: .1em; }
+.menu .mp-b { width: .9em; height: 1.2em; margin-top: -.3em; position: relative; top: .1em; overflow: visible; }
 /* The label itself is what centers: whatever a row hangs beside it (the leading chevron or ring mark, the trailing arrow) is matched by an empty
    spacer of the same width on the other side, so the words sit on the screen's middle line and the marks hang outside them */
 .menu a:hover, .menu a:focus-visible { color: #e9ffee; text-shadow: 0 0 14px rgb(var(--neon-rgb) / .75); }
