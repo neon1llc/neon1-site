@@ -8,6 +8,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - In Matrix, a press on Settings, a link, or a button no longer catches the hidden white rabbit in place of doing what it says.
 - When a contact message is saved but its email is late, the form says so instead of "Sent."
 
+- Website monitoring measures load speed by the largest paint, as well as the load time it already sent.
 - Knowledge Center diagrams are dark in the dark looks again, in place of a white card.
 - Every card inside a home page section (services, products, open source rows, other work, contact steps) has its own link that opens the group it sits in and lands on it. Knowledge Center search finds those cards.
 - A case study's results table fits a small phone at the largest sizes.
