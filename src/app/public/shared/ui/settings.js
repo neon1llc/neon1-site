@@ -108,9 +108,9 @@ const CSS = `
 .n1-seg label + label { border-left: 1px solid var(--line, rgb(0 0 0 / .14)); }
 .n1-seg label:hover { background: var(--accent-soft, rgb(0 0 0 / .06)); }
 .n1-seg label:has(input:checked) { background: var(--accent, #000); color: var(--accent-ink, #fff); font-weight: 600; }
-/* Size: a native range snapping to 12.5 steps, with a tick under each step (longer at 75, 100, 125, 150) and the value beside the legend */
+/* Its border and outline are cleared because a product draws both on its own inputs; the ring is on .n1-range. Size: a native range snapping to 12.5 steps, with a tick under each step (longer at 75, 100, 125, 150) and the value beside the legend */
 .n1-range { --th: 1.5rem; position: relative; display: block; }
-.n1-range input { display: block; width: 100%; height: 44px; margin: 0; padding: 0; background: transparent; cursor: pointer; appearance: none; -webkit-appearance: none; }
+.n1-range input[type=range] { display: block; width: 100%; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: transparent; cursor: pointer; appearance: none; -webkit-appearance: none; }
 .n1-range input::-webkit-slider-runnable-track { height: 4px; border-radius: var(--r-pill, 99px); background: var(--line-strong, rgb(0 0 0 / .4)); }
 .n1-range input::-moz-range-track { height: 4px; border-radius: var(--r-pill, 99px); background: var(--line-strong, rgb(0 0 0 / .4)); }
 .n1-range input::-webkit-slider-thumb { -webkit-appearance: none; width: var(--th); height: var(--th); margin-top: calc((4px - var(--th)) / 2); border: 2px solid var(--panel, #fff); border-radius: 50%; background: var(--accent, #000); box-shadow: 0 0 0 1px var(--accent, #000); }
