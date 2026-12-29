@@ -103,6 +103,8 @@ html.amplify-open { overflow: hidden; }
 @keyframes amplify-spin { to { rotate: 1turn; } }
 @media (prefers-reduced-motion: reduce) { .amplify-spin { animation-duration: 2s; } }
 .n1-settings .amplify-device button:disabled { opacity: .5; cursor: default; text-decoration: none; font-variant-numeric: tabular-nums; }
+/* A press near the code field never lands on the countdown or selects it */
+.n1-settings .amplify-device .n1-links button:disabled { pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 /* The footer's way in, where there's no settings panel: reads as the links beside it */
 .amplify-manage { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .2em; }

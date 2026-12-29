@@ -853,6 +853,14 @@ check("browser", "connect this browser: a new code waits a minute, the count run
       await again.click();
       await page.waitForFunction(() => document.querySelector("[data-resend]")?.disabled);
       expect(sent === 2, "one press sends one code", sent);
+      // Pressed for the Paste bubble, the field has a still page; a paste with spaces keeps all six digits
+      const code = panel.locator("[name=code]"), timer = panel.locator("[data-resend]");
+      await code.dispatchEvent("pointerdown");
+      const still = await timer.textContent();
+      await page.waitForTimeout(2200);
+      expect(await timer.textContent() === still, "the countdown moved under a press on the field", still);
+      await code.fill(" 123 456 ");
+      expect(await code.inputValue() === "123456", "a pasted code lost digits", await code.inputValue());
       // While the answer is out the button says so and can't be pressed; a wrong code gives it back
       let answer;
       await page.route("**/amplify/v1/device", async (r) => { if (r.request().method() !== "POST") return r.fallback(); await new Promise((ok) => { answer = ok; }); return r.fulfill({ status: 400, json: {} }); });

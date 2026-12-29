@@ -296,6 +296,21 @@ function initialize() {
       });
     });
   }
+  // A finger on the code field may be after the phone's Paste bubble, which a change on the page can put away: the
+  // countdown holds still for a few seconds, and so does the panel if the field was already in use
+  let held = 0, still = 0;
+  deviceBox.addEventListener("pointerdown", (event) => {
+    if (!event.target.matches("input[name=code]")) return;
+    held = Date.now() + 8000;
+    still = document.activeElement === event.target ? held : 0;
+  });
+  // A pasted code often brings spaces along: only its digits are kept, then six of them
+  deviceBox.addEventListener("input", (event) => {
+    if (event.target.name !== "code") return;
+    held = still = 0;
+    const digits = event.target.value.replace(/\D/g, "").slice(0, 6);
+    if (event.target.value !== digits) event.target.value = digits;
+  });
   // When another code may be sent to an address. The server holds the same minute; this only shows it
   const WAIT = 60_000, waits = new Map();
   const sendCode = async (email, again) => {
@@ -311,7 +326,7 @@ function initialize() {
     ({ email }) => sendCode(email.trim()), "Check that email address.", "step 1 of 2");
   // Only the code is asked for. The device names itself and can be renamed once it's verified
   function askCode(email, again) {
-    step('<p class="amplify-sent"></p><div class="n1-line">' + field("code", "code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"') + action("verify") + '</div>',
+    step('<p class="amplify-sent"></p><div class="n1-line">' + field("code", "code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"') + action("verify") + '</div>',
     async ({ code }) => {
       // Finish the unlinked visit before the response can set a device cookie. A new visit and return ID
       // begin only after the email code succeeds, so verification never joins earlier activity.
@@ -355,9 +370,11 @@ function initialize() {
     (function count() {
       if (!resend.isConnected) return;
       const left = waits.get(email) - Date.now();
-      resend.disabled = left > 0;
-      resend.textContent = left > 0 ? "send a new code in " + Math.ceil(left / 1000) + "s" : "send a new code";
-      if (left > 0) setTimeout(count, left % 1000 || 1000);
+      if (Date.now() >= held) {
+        resend.disabled = left > 0;
+        resend.textContent = left > 0 ? "send a new code in " + Math.ceil(left / 1000) + "s" : "send a new code";
+      }
+      if (left > 0 || Date.now() < held) setTimeout(count, left > 0 ? left % 1000 || 1000 : 1000);
     })();
   }
   function showVerified() {
@@ -507,7 +524,7 @@ function initialize() {
     const working = deviceBox.contains(document.activeElement);
     dialog.style.setProperty("--amplify-kb", covered + "px");
     dialog.style.setProperty("--amplify-view", Math.round(view.height) + "px");
-    if (working) reveal();
+    if (working) { if (Date.now() >= still) reveal(); }
     else if (dialog.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: "nearest" });
   };
   window.visualViewport?.addEventListener("resize", fit);
