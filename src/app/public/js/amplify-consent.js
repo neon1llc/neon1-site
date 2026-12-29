@@ -648,6 +648,7 @@ function initialize() {
   }
 
   // ---- What's watched ----
+  let timed = false;   // this page's largest paint is sent once
   function watch() {
     const listen = (target, name, fn, options) => {
       target.addEventListener(name, fn, options);
@@ -663,6 +664,14 @@ function initialize() {
     let depth = 0;
     let mark = 0;
     emit("view", { ...(!hasTyped() && { title: short(document.title, 160) }) });
+    // Load speed as a person meets it: when the largest thing on the screen was painted. A page opened in the
+    // background paints late for no fault of its own, and a browser that can't say sends nothing
+    let largest = 0;
+    if (document.visibilityState === "visible" && window.PerformanceObserver) {
+      const paints = new PerformanceObserver((list) => { largest = list.getEntries().at(-1)?.startTime ?? largest; });
+      try { paints.observe({ type: "largest-contentful-paint", buffered: true }); } catch { /* not measured here */ }
+      stops.push(() => paints.disconnect());
+    }
     listen(window, "scroll", () => {
       const range = document.documentElement.scrollHeight - innerHeight;
       if (range > 0) depth = Math.max(depth, Math.min(100, Math.round(scrollY / range * 100)));
@@ -773,6 +782,7 @@ function initialize() {
       // A page that fits on screen has been seen in full
       const fits = document.documentElement.scrollHeight <= innerHeight;
       emit("leave", { seconds: Math.round(front / 1000), depth: fits ? 100 : depth });
+      if (largest && !timed) { timed = true; emit("perf", { lcp: Math.round(largest) }); }
       front = 0;
       flush(true);
     });
