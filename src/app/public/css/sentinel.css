@@ -89,7 +89,8 @@
 @media (max-width: 700px) {
   :root:not([data-effects="matrix"]) .menu a[href="/knowledge/"] .arr,
   :root:not([data-effects="matrix"]) .menu a[href="/blog/"] .arr,
-  :root:not([data-effects="matrix"]) .menu a[href="/1NEON/"] .arr { display: none; }
+  :root:not([data-effects="matrix"]) .menu a[href="/1NEON/"] .arr,
+  :root:not([data-effects="matrix"]) .menu a[href="/bright/"] .arr { display: none; }
 }
 
 /* ---- The landing says what neon1 is, does, and for whom, with the next step. Matrix keeps the wordmark and slogan on the rain,

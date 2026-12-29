@@ -323,6 +323,8 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
   stroke-linecap: round; stroke-linejoin: round; color: var(--mark); opacity: .9; }
 .menu .arr { grid-column: 3; }
 .menu .mp { --ink-h: .9em; margin-right: .4em; }
+/* bright's b is as wide as the 1NEON mark, so the two names start on one line, and it stands on the baseline like the letter it is */
+.menu .mp-b { width: .9em; height: 1.2em; margin-top: -.3em; position: relative; top: .1em; }
 /* The label itself is what centers: whatever a row hangs beside it (the leading chevron or ring mark, the trailing arrow) is matched by an empty
    spacer of the same width on the other side, so the words sit on the screen's middle line and the marks hang outside them */
 .menu a:hover, .menu a:focus-visible { color: #e9ffee; text-shadow: 0 0 14px rgb(var(--neon-rgb) / .75); }

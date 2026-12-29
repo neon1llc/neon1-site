@@ -11,6 +11,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The service agreement's second download is named "Blank agreement (PDF)", and the labels in Ember's light details box are easier to read.
 - A wide arrow under a group of dropdowns, such as the products rows or What's new, closes them all and goes back to the top of the section. It shows only while one of them is open.
 
+- The menu ends with 1NEON portal and bright portal, in one group. Booking a call stays under contact. Release only once neon1.tech/bright is open.
 - Every login shares one box: the logo and its motion, which login it is, then the form, with the public links under it. It stands in the exact middle of the first screen, and the footer starts just below the window.
 - Connecting a browser: a new code can be sent after a minute, with the count shown, and tapping a field on a phone brings the whole step into view.
 - In the details box under a post's title, For sits beside Topic on phones and wraps in its own column, and the rows have a little more space.
