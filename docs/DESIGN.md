@@ -255,6 +255,7 @@ Every neon1 login is one box, `.n1-login`, styled only by `scripts/site-frame/lo
 
 - In order: `h1.n1-logo` (the product's logo, with its own motion), `h2.n1-name` (what it opens: Client portal, Courses and tutoring, Admin login, DEV login, Read-only login), `.n1-lead` (one line on this step), a `role="alert"` if something is wrong, the `form`, and `.n1-more` (other ways in, under a rule).
 - In the form, a `.n1-field` holds a label, its input, and an optional `.n1-aside` (remember me, on the label's line). One filled button, `.n1-go`; a second choice is `.n1-or`; `.n1-hint` explains.
+- The box's own variables start with `--box-`. Shared rules set short ones such as `--c` on the fields themselves (the Safari and Firefox dropdown arrow does), and those would win inside it. Check a dropdown in WebKit, not only Chromium.
 - The words over a field, and what stands beside them, start and end inside its corners. Nothing in the box crosses the input's left or right edge, at any Controls, Content, or width (`scripts/login-edges.mjs`).
 - Shared wording: "Email address", "remember me", "Code", "A code was sent to …", "A new code was sent to …", "Send a new code", "Use a different email".
 - The box starts at one height under the bar, so the logo holds still between steps. The name stays the same through a sign-in; `.n1-lead` says what the step is. A line about what happened that isn't an error is a `.n1-hint` with `role="status"`, under the button.

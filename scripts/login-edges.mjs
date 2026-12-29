@@ -16,6 +16,8 @@ export function edges(box) {
     if (node.nodeType === 3) { if (node.data.trim()) drawn.push(...ink(node).map((r) => ({ el, r }))) }
     else if (el.matches("input, select, textarea, button, img, canvas")) drawn.push({ el, r: el.getBoundingClientRect(), control: true })
   }
+  // A finger needs 44px, and a dropdown stands as tall as the fields around it
+  for (const el of box.querySelectorAll(".n1-field > :is(input, select), .n1-go, .n1-or")) if (seen(el) && el.getBoundingClientRect().height < 43.5) faults.push(`"${short(el)}" is ${Math.round(el.getBoundingClientRect().height)}px tall, under 44`)
   for (const { el, r } of drawn) {
     if (r.right < -1000) continue // a field only bots see, kept far off the page
     if (r.left < left - 0.5) faults.push(`"${short(el)}" is ${(left - r.left).toFixed(1)}px past the left edge`)
