@@ -337,7 +337,7 @@ verify-live:
 
 ##@ Dev (dev.neon1.tech)
 
-# A private copy of the site for looking at changes before they ship (neon1-aws-core site-dev/).
+# A private copy of the site for looking at changes before they ship (neon1-aws-core edge-dev/).
 # The dev branch is "release" in the dev store; any other branch is a preview at dev.neon1.tech/__preview?b=<name>.
 # Builds go to .dev-build/, so the working tree stays as it was. Dev deploys are never tagged or announced
 DEV_BUCKET ?= neon1-site-dev
