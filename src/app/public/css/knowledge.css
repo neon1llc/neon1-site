@@ -155,12 +155,21 @@ body.kc { background: var(--page); }
 .kc-doc-head h1 { margin: 0 0 var(--sp-3); font: 700 calc(clamp(28px, 4vw, 40px) * var(--k, 1))/1.15 var(--sans); color: var(--deep); letter-spacing: -.01em; }
 .kc-doc-head .case-fig { margin: 0 0 var(--sp-5); }
 .kc-summary { margin: 0 0 var(--sp-4); font-size: var(--t-item); color: var(--muted); }
-.kc-facts { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: 0 0 var(--sp-4); padding: var(--sp-2) var(--sp-4) var(--sp-2) calc(var(--sp-4) - 2px); border-left: 3px solid var(--glow); background: rgb(var(--brand-rgb) / .1); border-radius: 0 var(--r-md) var(--r-md) 0; font-size: var(--t-label); line-height: 1.4; }
-.kc-facts div { display: flex; flex-direction: column; }
+.kc-facts { display: flex; flex-wrap: wrap; column-gap: var(--sp-4); margin: 0 0 var(--sp-4); padding: calc(var(--sp-3) / 2) var(--sp-4) calc(var(--sp-3) / 2) calc(var(--sp-4) - 2px); border-left: 3px solid var(--glow); background: rgb(var(--brand-rgb) / .1); border-radius: 0 var(--r-md) var(--r-md) 0; font-size: var(--t-label); line-height: 1.4; }
+/* Rows are spaced by the items, not by a row gap, so the empty row break below adds none */
+.kc-facts div { display: flex; flex-direction: column; padding-block: calc(var(--sp-3) / 2); }
 .kc-facts dt { font: 600 var(--t-label) var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
 .kc-facts dd { margin: 0; color: var(--ink); }
+/* Who it's for takes what is left of the last row and wraps inside it; under 9em of room it takes its own row */
+.kc-facts .kc-for { flex: 1 1 9em; min-width: 0; }
+/* On a phone a post's Topic starts its own row, so For sits beside it. The empty item is the row break */
+@media (max-width: 599px) {
+  .kc-facts:has(.kc-topic)::before { content: ""; order: 1; flex-basis: 100%; }
+  .kc-facts .kc-topic { order: 2; }
+  .kc-facts:has(.kc-topic) .kc-for { order: 3; }
+}
 /* The narrowest phones take two even columns, so no fact is left alone on a row; a long one takes the whole row */
-@media (max-width: 359px) { .kc-facts { display: grid; grid-template-columns: 1fr 1fr; } .kc-facts div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (max-width: 359px) { .kc-facts:not(:has(.kc-topic)) { display: grid; grid-template-columns: 1fr 1fr; } .kc-facts:not(:has(.kc-topic)) div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 /* The Summary box: a light panel with a thin green outline, like 1NEON's Next step, so "read this first" looks
    the same on the site and in the portal. The label matches the facts' labels */
 .kc-short { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4) var(--sp-4); border: 1px solid var(--brand); border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .03); }

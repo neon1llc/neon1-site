@@ -43,7 +43,7 @@ const locate = (i) => {
   }
   const things = drawn.map((el) => {
     const r = el.getBoundingClientRect(), kind = el.closest(".n1-tr") ? "switch" : el.closest(".n1-settings-x") ? "x" : el.closest(".n1-i") ? "i" : el.matches(".ink-before") ? "bullet" : "icon";
-    if (kind !== "bullet") return { kind, l: r.left - .5, r: r.right + .5, y: (r.top + r.bottom) / 2 };
+    if (kind !== "bullet") return { kind, l: r.left - .5, r: r.right + .5, y: (r.top + r.bottom) / 2, h: kind === "icon" ? r.height : 0 };
     const before = getComputedStyle(el, "::before"); // it stands in the row's start padding, before the first word
     if (before.content === "none" || before.display === "none") return null;
     const start = letters.length ? r.left : 0;
@@ -71,6 +71,11 @@ const read = async ({ png, letters, things, clip, scale }) => {
     const from = Math.min(H - 1, Math.max(0, Math.round((t.y - clip.y) * scale))), near = rows.slice(Math.max(0, from - 8 * scale), from + 8 * scale), full = Math.max(...near);
     if (full < 24) return null;
     const on = (y) => y >= 0 && y < H && rows[y] / full > .12;
+    // An icon drawn in parts with a gap across its middle (the preferences sliders) is all the ink within its own box
+    if (t.h) {
+      const half = Math.ceil(t.h / 2 * scale), inked = rows.map((_, y) => y).filter((y) => Math.abs(y - from) <= half && on(y)), a = inked[0], z = inked[inked.length - 1];
+      return inked.length ? [a + 1 - Math.min(1, rows[a] / full), z + Math.min(1, rows[z] / full)] : null;
+    }
     let top = from; for (let d = 0; d < 8 * scale; d++) { if (on(from + d)) { top = from + d; break; } if (on(from - d)) { top = from - d; break; } }
     let end = top; while (on(top - 1)) top--; while (on(end + 1)) end++;
     return [top + 1 - Math.min(1, rows[top] / full), end + Math.min(1, rows[end] / full)];

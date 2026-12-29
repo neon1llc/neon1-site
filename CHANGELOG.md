@@ -4,10 +4,16 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Connecting a browser: a new code can be sent after a minute, with the count shown, and tapping a field on a phone brings the whole step into view.
+- In the details box under a post's title, For sits beside Topic on phones and wraps in its own column, and the rows have a little more space.
+- Closing preferences or the privacy panel keeps the page where you were. It could jump up the page, to the very top on some screens.
+- The footer has three lists: discover, products (1NEON and bright), and contact, with preferences and the reports at the right of the legal lines. Preferences shows sliders. Release only once neon1.tech/bright is open.
+- Products shows bright beside 1NEON, with screens of its public pages and links to courses, tutoring, and its FAQs.
 - On phones the menu's rows line up with the bar, the bar fits at the largest controls, and On this page shows the whole name of more sections and each document's own numbers once.
 - Knowledge Center boxes, rules, and buttons end on one edge.
 - Every page says neon1, with first person only on About. The footer no longer lists LinkedIn, and a check keeps both that way.
 - Icons, switches, bullets, the panels' X, and the phone menu's arrows are centered on the middle of the lowercase letters beside them, by one shared rule.
+- Copying from Neo's panel, or sending a question there, leaves no mark in a visit's records.
 - Preferences: "use these preferences only on site" stays in view in a bar that matches the title's, cookies come first, every setting has an (i), and text sizes match across the panel. The privacy panel keeps its policy links in the same bar.
 - The landing's pill: neon1 now crosses between the two looks in a straight line, with its size, letter shapes, color, and glow blended evenly all the way, and nothing under it shrinks or jumps.
 - The pill's ripples now run in Chrome and Edge, as they do in Safari. On a computer that can't keep up the change goes on without them.
@@ -33,6 +39,11 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Switching sessions or preferences off holds on every neon1 page: the newest choice wins everywhere, and turning preferences back on restores your look.
 - A rollback holds: the 15-minute watch no longer republishes over it. A new deploy or `make resume` clears the hold.
 - A public repository whose release tag can't be read keeps the version the site already shows, instead of stopping the deploy.
+## v0.92.2
+
+- The dots behind the first screen and every sign-in are drawn by the graphics chip in one call, so they stay smooth on computers where they stuttered, and rest when scrolled past.
+- The dots answer a click or a click and drag, and no longer a mouse passing over. bright draws its own backdrop from the same file.
+- The light and dark switch stays inside the bar on wide windows. Between 1650 and 2150 pixels it was cut off at the edge and sat on the 1NEON button.
 
 ## v0.92.1
 

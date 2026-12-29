@@ -782,6 +782,74 @@ check("browser", "work: on a phone the cases are one sideways row from the 24px 
   } finally { await context.close(); }
 });
 
+// ---- Closing preferences leaves the visitor where they were, however soon after scrolling it was opened ----
+check("browser", "preferences: closing by the X, a press outside, Escape, or Back keeps the page where it was, even opened right after a scroll", async () => {
+  for (const way of ["x", "outside", "escape", "back"]) {
+    const { page, context, errors } = await open({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" });
+    try {
+      await page.waitForLoadState("load");
+      // A spot kept near the top, then straight to the foot and into preferences before the new spot is kept
+      await page.touchscreen.tap(5, 400);
+      await page.evaluate(() => scrollTo({ top: 40, behavior: "instant" }));
+      await page.waitForTimeout(900);
+      await page.evaluate(() => new Promise((ok) => { scrollTo({ top: document.body.scrollHeight, behavior: "instant" }); setTimeout(() => { document.querySelector("footer [data-n1-settings-open]").click(); ok(); }, 60); }));
+      await page.waitForSelector("dialog.n1-settings.n1-shown[open]");
+      const was = await page.evaluate(() => scrollY);
+      expect(was > 1000, "the page is not at its foot", was);
+      if (way === "x") await page.locator("dialog.n1-settings .n1-settings-x").click();
+      else if (way === "outside") await page.mouse.click(4, 4);
+      else if (way === "escape") await page.keyboard.press("Escape");
+      else await page.evaluate(() => history.back());
+      await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.n1s);
+      await page.waitForTimeout(1500);
+      const now = await page.evaluate(() => scrollY);
+      expect(Math.abs(now - was) <= 2, `closing by ${way} moved the page`, { was, now });
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
+// ---- Connecting a browser: a minute between codes, and on a phone the field's step at the panel's bottom ----
+check("browser", "connect this browser: a new code waits a minute, the count runs on while the panel is closed, and a tapped field brings the panel to its bottom", async () => {
+  consentEnabled = true;
+  try {
+    const { page, context, errors } = await open({ viewport: { width: 390, height: 560 }, hasTouch: true, isMobile: true });
+    try {
+      let sent = 0;
+      await page.route("**/amplify/v1/visit", (r) => r.fulfill({ json: { verify: true } }));
+      await page.route("**/amplify/v1/device/code", (r) => { sent += 1; return r.fulfill({ status: 202, json: { request: "a".repeat(24) } }); });
+      await page.clock.install();
+      await page.reload({ waitUntil: "load" });
+      await page.evaluate(() => document.dispatchEvent(new CustomEvent("n1:settings-cookies")));
+      const panel = page.locator("dialog.n1-settings[open]");
+      const atBottom = () => panel.locator(".n1-settings-body").evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+      const tapped = async (name) => {
+        await panel.locator(".n1-settings-body").evaluate((el) => { document.activeElement.blur(); el.scrollTop = el.scrollHeight - el.clientHeight - 60; });
+        await panel.locator(`[name=${name}]`).tap();
+        await page.clock.runFor(100);
+        expect(await atBottom() <= 1, `tapping the ${name} field left the panel short of its bottom`, await atBottom());
+      };
+      await tapped("email");
+      await panel.locator("[name=email]").fill("someone@example.com");
+      await panel.getByRole("button", { name: "send code" }).click();
+      const again = panel.locator("[data-resend]");
+      await again.waitFor();
+      expect(await again.isDisabled() && /in (60|59)s$/.test(await again.textContent()), "the new code link is not waiting", await again.textContent());
+      await tapped("code");
+      await panel.locator(".n1-settings-x").click();
+      await page.clock.runFor(30_000);
+      await page.evaluate(() => document.dispatchEvent(new CustomEvent("n1:settings-cookies")));
+      expect(await again.isDisabled() && /in (30|29|28)s$/.test(await again.textContent()), "closing lost the count", await again.textContent());
+      await page.clock.runFor(31_000);
+      expect(await again.isEnabled() && await again.textContent() === "send a new code" && sent === 1, "the link did not come back after a minute", { sent, text: await again.textContent() });
+      await again.click();
+      await page.waitForFunction(() => document.querySelector("[data-resend]")?.disabled);
+      expect(sent === 2, "one press sends one code", sent);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  } finally { consentEnabled = false; }
+});
+
 // ---- The footer never leaves the screen: not at rest, not after the consent card is answered, not after a sideways drag ----
 check("browser", "footer: every row starts on the gutter and ends inside the screen at 393, 360, and 320 wide and at 100 to 200 percent text size, before and after the consent card is answered and a sideways drag; no page scrolls sideways", async () => {
   for (const [width, zoom] of [[393, 100], [360, 100], [320, 100], [393, 115], [393, 130], [393, 150], [393, 175], [393, 200]]) {
@@ -811,6 +879,7 @@ check("browser", "footer: every row starts on the gutter and ends inside the scr
 check("browser", "1NEON screens: five in a row, one at full strength, Next and Previous wrap past both ends, a dot goes straight to its screen, and each move is announced", async () => {
   const { page, context, errors } = await open();
   try {
+    await page.evaluate(() => document.querySelectorAll(".built-feature")[1]?.remove());  // these checks drive 1NEON's row, the first
     await page.evaluate(() => document.querySelector(".shots").scrollIntoView({ block: "center", behavior: "instant" }));
     await page.waitForTimeout(900);
     const state = () => page.evaluate(() => {
@@ -843,6 +912,7 @@ check("browser", "1NEON screens: the row and its controls fit between the bar an
   for (const [width, height] of [[844, 390], [390, 844], [915, 412], [1024, 768], [1366, 900]]) {
     const { page, context } = await open({ viewport: { width, height }, hasTouch: width < 1000, isMobile: width < 1000 });
     try {
+      await page.evaluate(() => document.querySelectorAll(".built-feature")[1]?.remove());  // these checks drive 1NEON's row, the first
       await page.evaluate(() => document.querySelector(".shots .shots-dots").scrollIntoView({ block: "start", behavior: "instant" }));
       await page.waitForTimeout(500);
       const m = await page.evaluate(() => {
@@ -864,6 +934,7 @@ check("browser", "1NEON screens: the row and its controls fit between the bar an
 check("browser", "1NEON screens: a press on the current screen opens it across the page, arrows switch, a double press zooms and returns, and Esc, Back, the close button, and a single press all close it with focus returned", async () => {
   const { page, context, errors } = await open({ viewport: { width: 1366, height: 900 } });
   try {
+    await page.evaluate(() => document.querySelectorAll(".built-feature")[1]?.remove());  // these checks drive 1NEON's row, the first
     await page.evaluate(() => document.querySelector(".shots").scrollIntoView({ block: "center", behavior: "instant" }));
     await page.waitForTimeout(900);
     const state = () => page.evaluate(() => {
@@ -923,6 +994,7 @@ check("browser", "1NEON screens: a press on the current screen opens it across t
 check("browser", "phone: the toolbar hiding or showing (a height-only resize) does not move the page", async () => {
   const { page, context, errors } = await open({ reducedMotion: "no-preference", viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
   try {
+    await page.evaluate(() => document.querySelectorAll(".built-feature")[1]?.remove());  // these checks drive 1NEON's row, the first
     await page.waitForLoadState("load");
     await page.waitForTimeout(4200); // past the landing's own first-seconds settling
     await page.evaluate(() => scrollTo(0, document.querySelector("#services-h").getBoundingClientRect().top + scrollY - 200));

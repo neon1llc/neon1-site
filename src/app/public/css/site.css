@@ -537,6 +537,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .built-text { max-width: 47.5rem; margin: 0 0 var(--sp-4); }
 .built-text h3 { margin: 0 0 var(--sp-2); font-size: var(--t-group); }
 .built-text p { margin: 0; color: var(--muted); font-size: var(--t-body); line-height: 1.55; }
+.built-text p + p { margin-top: var(--sp-2); }
 .portal-shot { margin: 0; }
 .portal-shot img { display: block; width: 100%; height: auto; border-radius: var(--r-lg); border: 1px solid var(--line); }
 /* js/theme.js hides the screenshot that is not for the mode in use */
@@ -585,7 +586,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .shots-nav svg { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .shots-track[data-live] .shot.is-current { cursor: zoom-in; }
 /* A 24px target around an 8px dot; the current one is a longer bar, so it isn't told by color alone */
-.shots-dot { box-sizing: content-box; width: 8px; height: 8px; padding: 0; border: 8px solid transparent; border-radius: 50%; background: rgb(var(--ink-rgb) / .52); background-clip: padding-box; cursor: pointer; touch-action: manipulation;
+.shots-dot { box-sizing: content-box; width: 8px; height: 8px; padding: 0; border: calc((var(--tap) - 8px) / 2) solid transparent; border-radius: 50%; background: rgb(var(--ink-rgb) / .52); background-clip: padding-box; cursor: pointer; touch-action: manipulation;
   transition: width var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
 .shots-dot[aria-current="true"] { width: 24px; border-radius: var(--r-pill); background-color: var(--brand); }
 /* On touch, every dot row takes the phone controls' 44px target (below): the hit area grows into the row's margins, the line stays where it was */

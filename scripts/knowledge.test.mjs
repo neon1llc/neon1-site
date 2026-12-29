@@ -261,7 +261,7 @@ const ASKED = {
   "email spoofing": ["guides/email-authentication"], "SPF DKIM DMARC": ["guides/email-authentication"],
   price: ["engagement/pricing"], "how much does it cost": ["engagement/pricing", "faq/working-with-neon1", "guides/before-you-buy"],
   "what is 1NEON": ["products/1neon", "faq/1neon-help"], "book a call": ["engagement/contact"],
-  "what is bright": ["products/bright"], "what is your privacy policy": ["policies/privacy"],
+  "what is bright": ["products/bright", "faq/bright-help"], "what is your privacy policy": ["policies/privacy"],
 }
 const HOURS = ["business hours", "office hours", "hours"]
 test("plain questions put the page that answers them first", { skip: !existsSync(join(realExport, "manifest.json")) }, () => {
