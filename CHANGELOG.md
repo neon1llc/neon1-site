@@ -4,6 +4,11 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- At the largest sizes the case figures keep their words inside their blocks, and a post's share links are as tall as its Share button.
+- On phones, the contact form's topics and a few links that stand alone are easier to press.
+- Neo's question box returns to one line after a long question is sent.
+- Fixing the last marked field on the contact form also clears the list of problems under the button.
+- The service agreement's second download is named "Blank agreement (PDF)", and the labels in Ember's light details box are easier to read.
 - In the details box under a post's title, For sits beside Topic on phones and wraps in its own column, and the rows have a little more space.
 - Closing preferences or the privacy panel keeps the page where you were. It could jump up the page, to the very top on some screens.
 - The footer has three lists: discover, products (1NEON and bright), and contact, with preferences and the reports at the right of the legal lines. Preferences shows sliders. Release only once neon1.tech/bright is open.

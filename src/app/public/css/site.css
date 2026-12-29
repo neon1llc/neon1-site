@@ -417,7 +417,9 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* The sign-up row has two links, so it is not one target; its title is an ordinary in-site link */
 .way[data-signup] .way-t { grid-column: 1; width: fit-content; }
 .way[data-signup] .way-h a { font-weight: inherit; }
-@media (pointer: coarse) { .way[data-signup] .way-t { position: relative; } .way[data-signup] .way-t::after { content: ""; position: absolute; inset: -12px 0 -7px; } .way-h a { display: inline-block; padding-block: calc((44px - 1lh) / 2); margin-block: calc((1lh - 44px) / 2); } }
+@media (pointer: coarse) { .way[data-signup] .way-t { position: relative; } .way[data-signup] .way-t::after { content: ""; position: absolute; inset: -12px 0 -7px; } .way-h a { display: inline-block; padding-block: calc((44px - 1lh) / 2); margin-block: calc((1lh - 44px) / 2); }
+  /* Links that stand alone on their line: the press area is 44px and the line keeps its height */
+  .svc-foot > a, .built-text h3 > a, .fact-links a { display: inline-block; padding-block: max(0px, calc((44px - 1lh) / 2)); margin-block: min(0px, calc((1lh - 44px) / 2)); } }
 
 /* ---- Engagement fit: where, when, what size, and the first call, one fact to a line ---- */
 .fit { margin: 0; display: grid; align-content: start; border-top: 1px solid rgb(var(--ink-rgb) / .12); }
@@ -507,13 +509,13 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 @media (max-width: 520px) { .crow { grid-template-columns: 1fr; } }
 .ctopic { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .ctopic legend { font: 500 var(--t-note) var(--sans); color: var(--ink); margin-bottom: 8px; padding: 0; }
-.ctopic .pick { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px; border: 1px solid rgb(var(--ink-rgb) / .18); border-radius: var(--r-md); cursor: pointer; font: var(--t-ctl) var(--sans); color: var(--ink); background: var(--surface); }
+.ctopic .pick { display: inline-flex; align-items: center; gap: 8px; min-height: max(40px, var(--ctl-floor, 0px)); padding: 6px 12px; border: 1px solid rgb(var(--ink-rgb) / .18); border-radius: var(--r-md); cursor: pointer; font: var(--t-ctl) var(--sans); color: var(--ink); background: var(--surface); }
 .ctopic .pick:has(input:checked) { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; }
 .ctopic .pick:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
 .ctopic .pick input { accent-color: var(--brand); margin: 0; width: auto; min-height: 0; }
 /* "something else": a pick that is its own small text box, highlighted once it holds words */
 .ctopic .pick-other { padding: 0; }
-.ctopic .pick-other input { border: 0; background: transparent; min-height: 38px; padding: 6px 12px; width: 13em; font: var(--t-input) var(--sans); color: var(--ink); }
+.ctopic .pick-other input { border: 0; background: transparent; margin-block: -1px; min-height: max(40px, var(--ctl-floor, 0px)); padding: 6px 12px; width: 13em; font: var(--t-input) var(--sans); color: var(--ink); }
 .ctopic .pick-other input:focus-visible { outline: none; }
 .ctopic .pick-other:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
 .ctopic .pick-other:has(input:not(:placeholder-shown)) { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; }
@@ -627,7 +629,9 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .o-meta { font: 500 var(--t-label)/1.4 var(--mono); color: var(--muted); text-align: right; }
 @media (max-width: 860px) { .o-list { grid-template-columns: minmax(0, 1fr); } .o-row { padding: var(--sp-3) 0; } .o-meta { text-align: left; } }
 .o-all { margin: var(--sp-2) 0 0; }
-.o-all a { display: inline-flex; align-items: center; min-height: 44px; }
+.o-all a { position: relative; display: inline-flex; align-items: center; min-height: 44px; }
+/* A short word is still 44px to a finger; the words stay where they are */
+@media (pointer: coarse) { .o-all a::after { content: ""; position: absolute; inset: 0 min(0px, calc((100% - 44px) / 2)); } }
 
 /* Invitations to start a free 1NEON account stay hidden until js/signup.js hears sign-up is open */
 [data-signup][hidden] { display: none !important; }
