@@ -41,7 +41,7 @@ jobs:
   release:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     # contents moves main and dev within their rules; actions starts the checks and the deploy
     permissions:
       contents: write
@@ -63,7 +63,7 @@ jobs:
           CHECKS_WORKFLOW: deploy.yml
           REQUIRED_CHECKS: check
           DEPLOY_WORKFLOW: deploy.yml
-          KEEP_PATHS: ".gitleaksignore"
+          KEEP_PATHS: ".gitleaksignore scripts/plan.py scripts/test_release_plan.py"
         run: |
           cp .github/release-control.sh "$RUNNER_TEMP/release-control.sh"
           bash "$RUNNER_TEMP/release-control.sh"

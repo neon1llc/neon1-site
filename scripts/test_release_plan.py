@@ -17,6 +17,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import deploy  # noqa: E402
+import plan as planner  # noqa: E402
 from plan import corpus_release, plan  # noqa: E402
 
 REPOS = ["neon1-corpus", "refmark"]
@@ -81,6 +82,53 @@ class Plan(unittest.TestCase):
             shown = re.findall(r'^  \["([\w-]+)", "', f.read(), re.M)
         with open(os.path.join(HERE, "release-repos.txt"), encoding="utf-8") as f:
             self.assertEqual(shown, ["neon1-site", *f.read().split()])
+
+
+class Unreleased(unittest.TestCase):
+    """New words go out only with the site as released: never along with work on main that has no approved deploy."""
+
+    def setUp(self):
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        self.root = root.name
+        self.git("init", "-qb", "main")
+        self.write("CHANGELOG.md", "# Changelog\n\n## v1.0.0\n\n- First.\n")
+        self.write("scripts/plan.py", "")
+        self.commit()
+        self.git("tag", "v1.0.0")
+        here = mock.patch.object(planner, "HERE", os.path.join(self.root, "scripts"))
+        here.start()
+        self.addCleanup(here.stop)
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=self.root, check=True, capture_output=True)
+
+    def write(self, name, text):
+        os.makedirs(os.path.dirname(os.path.join(self.root, name)), exist_ok=True)
+        with open(os.path.join(self.root, name), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("commit", "-qm", "x")
+
+    def test_the_released_site_carries_new_words(self):
+        self.assertEqual(planner.unreleased("v1.0.0"), "")
+        self.write(".github/workflows/deploy.yml", "x")
+        self.write("README.md", "x")
+        self.commit()
+        self.assertEqual(planner.unreleased("v1.0.0"), "")
+
+    def test_waiting_work_holds_them(self):
+        self.write("src/app/public/index.html", "x")
+        self.commit()
+        self.assertIn("index.html", planner.unreleased("v1.0.0"))
+
+    def test_another_or_unknown_live_version_holds_them(self):
+        for live in ("v0.9.0", ""):
+            self.assertTrue(planner.unreleased(live))
+        self.write("CHANGELOG.md", "# Changelog\n\n## v1.1.0\n\n- Next.\n")
+        self.assertTrue(planner.unreleased("v1.1.0"))
 
 
 class CorpusRelease(unittest.TestCase):
