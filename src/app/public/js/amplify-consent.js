@@ -291,6 +291,8 @@ function initialize() {
         button.disabled = false;
         button.removeAttribute("aria-busy");
         button.textContent = label;
+        // The line that says why makes the step taller: the links under it stay in sight
+        if (panel.contains(button)) reveal();
       });
     });
   }
