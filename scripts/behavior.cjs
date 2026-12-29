@@ -831,7 +831,10 @@ check("browser", "connect this browser: a new code waits a minute, the count run
       };
       await tapped("email");
       await panel.locator("[name=email]").fill("someone@example.com");
-      await panel.getByRole("button", { name: "send code" }).click();
+      // The press must not take the field's focus, or a phone's keyboard closes and the panel moves before the tap lands
+      const kept = await panel.getByRole("button", { name: "send code" }).evaluate((el) => !el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true })));
+      expect(kept, "pressing send code takes focus off the field");
+      await panel.getByRole("button", { name: "send code" }).tap();
       const again = panel.locator("[data-resend]");
       await again.waitFor();
       // The address stays inside the block the recorder never reads, and nowhere else on the page

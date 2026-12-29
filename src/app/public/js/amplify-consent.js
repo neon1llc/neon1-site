@@ -482,6 +482,8 @@ function initialize() {
     const cut = body.getBoundingClientRect().top + 8 - field.getBoundingClientRect().top;
     if (cut > 0) body.scrollTop -= cut;
   }
+  // A press on a button leaves the field focused. Otherwise a phone drops its keyboard first, the panel moves, and the tap misses
+  deviceBox.addEventListener("mousedown", (event) => { if (event.target.closest("button") && deviceBox.contains(document.activeElement)) event.preventDefault(); });
   // A tap on a field, before and whether or not a keyboard comes up; the frame's wait lets Safari's own scroll land first
   deviceBox.addEventListener("focusin", (event) => { if (event.target.matches("input") && matchMedia("(pointer: coarse)").matches) requestAnimationFrame(reveal); });
   const fit = () => {
