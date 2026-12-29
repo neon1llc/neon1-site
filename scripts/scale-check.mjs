@@ -22,7 +22,7 @@ const server = createServer((req, res) => {
   if (!existsSync(file)) return res.writeHead(404).end();
   res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
 });
-await new Promise((ready) => server.listen(0, ready));
+await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
 const browser = await chromium.launch(), found = new Map(), jobs = WIDTHS.flatMap((width) => PATHS.map((path) => ({ width, path })));
 const total = jobs.length;
 await Promise.all(Array.from({ length: 4 }, async () => {
