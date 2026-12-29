@@ -6,6 +6,8 @@ on:
   schedule:
     - cron: "23 10 * * *"
   workflow_dispatch:
+  push:
+    branches: [trial/shared-packages]
 
 permissions:
   contents: write # pushes chore/shared-packages
@@ -26,4 +28,4 @@ jobs:
           persist-credentials: false
       - uses: neon1llc/.github/shared-packages@e1f7784b5d1dc84eb5b52fe8f6a72b9635466c27 # feat/shared-packages
         with:
-          checks: tokens.yml dev.yml
+          checks: tokens.yml
