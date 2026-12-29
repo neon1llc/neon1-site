@@ -74,6 +74,7 @@ neon1 is the independent engineering and technology consulting practice of neon1
 - [A portal for client work](https://neon1.tech/knowledge/case-studies/neon1-client-portal/): One place for a client project, from the first call to handover.
 - [Sign-in without passwords](https://neon1.tech/knowledge/case-studies/neon1-sign-in/): One account for 1NEON and bright, with a code or a passkey.
 - [Visit monitoring with a choice](https://neon1.tech/knowledge/case-studies/neon1-visit-monitoring/): Monitoring neon1 wrote itself, with a choice for each kind of record.
+- [Recovery, timed and tested](https://neon1.tech/knowledge/case-studies/neon1-recovery/): Recovery targets for the client portal's data, and a timed restore to test them.
 
 ## Products
 
