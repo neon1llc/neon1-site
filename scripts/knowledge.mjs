@@ -139,7 +139,7 @@ const shelfMark = (s) => `<span class="kc-n" aria-hidden="true"> ${shelfCount(s)
 // On a phone a long shelf shows its first three cards and this button for the rest (js/knowledge-groups.js
 // reveals it and opens the shelf); without scripts every card shows and the button stays hidden
 const more = (s, n) => (n > 4 ? `
-        <button type="button" class="kc-all" aria-expanded="false" hidden>All ${n} in ${esc(s.label.toLowerCase())}</button>` : "")
+        <button type="button" class="kc-all" aria-expanded="false" hidden>${n - 3} more in ${esc(s.label.toLowerCase())}</button>` : "")
 
 // An empty mark for each old shelf address that opens here now
 const oldShelves = (s) => Object.entries(OLD_SHELVES)
