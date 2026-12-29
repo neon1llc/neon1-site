@@ -16,7 +16,7 @@ const SITE = path.resolve(process.argv[2] || "src/app/public");
 const PAGE = "/knowledge/guides/security-baseline/";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
-if (!fs.existsSync(path.join(SITE, PAGE, "index.html")) || !fs.readFileSync(path.join(SITE, PAGE, "index.html"), "utf8").includes("/js/doors.js")) {
+if (!fs.existsSync(path.join(SITE, PAGE, "index.html")) || !fs.readFileSync(path.join(SITE, PAGE, "index.html"), "utf8").includes('id="which-doors-are-open"')) {
   console.log("doors: this build's guide has no doors, nothing to check");
   process.exit(0);
 }
@@ -103,6 +103,11 @@ async function run(browser, origin) {
   const linked = await open({}, `${PAGE}#ransomware`);
   assert.equal(await linked.page.locator(".doors [role=tab][aria-selected=true]").getAttribute("id"), "ransomware");
   await linked.context.close();
+
+  // On a phone, where tables become cards, the ones the doors replaced stay away
+  const phone = await open({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  assert.equal(await phone.page.locator("table.doors-source:visible, .doors-source table:visible").count(), 0, "a phone sees no replaced table");
+  await phone.context.close();
 
   // The smallest phone at the largest sizes: nothing past the edge, every control a full target
   const small = await open({ viewport: { width: 320, height: 640 }, hasTouch: true,

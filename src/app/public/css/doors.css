@@ -54,5 +54,5 @@
 }
 
 /* On the screen the doors stand in for the tables; paper gets the tables */
-@media screen { .doors-source { display: none; } }
+@media screen { .kc-text .doors-source.doors-source { display: none; } }
 @media print { .doors { display: none; } }
