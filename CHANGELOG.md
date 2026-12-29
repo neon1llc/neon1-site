@@ -2,6 +2,10 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.89.0 (2026-11-29); earlier minor numbers stay as tagged.
 
+## Unreleased
+
+- The Knowledge Center's documents are grouped by what you came to do, in nine groups instead of eleven, and no group holds a single document. Every page keeps its address, and links to the old groups open the new ones.
+
 ## v0.93.1
 
 - The releases page shows the newest releases and moves older ones to their own page.

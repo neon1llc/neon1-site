@@ -203,7 +203,7 @@ function postPage(p) {
   // Read next: the post's related documents, then the two newest other posts not already listed
   const related = (p.data.related ?? []).map((id) => byId.get(id)).filter(Boolean)
   const more = posts.filter((x) => x.id !== p.id && !related.some((r) => r.id === x.id)).slice(0, 2)
-  const kicker = (d) => (d.type === "post" ? "Blog" : knowledge.manifest.shelves[d.section]?.label ?? "Knowledge center")
+  const kicker = (d) => (d.type === "post" ? "Blog" : knowledge.manifest.shelves[d.shelf]?.label ?? "Knowledge center")
   const next = [...related, ...more].map((d) => ({ url: d.url, kicker: kicker(d), title: d.title }))
   const main = docMain({
     crumbs: [["Blog", BLOG], [TOPICS[p.data.topic]]],

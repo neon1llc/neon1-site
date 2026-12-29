@@ -53,7 +53,7 @@ export function parts(html) {
 }
 
 // What kind of document it is, as its letterhead and footer name it: a page takes its shelf's name
-export const kindOf = (d, corpus) => (d.type === "page" ? corpus.manifest.shelves[d.section].label : TYPE_LABELS[d.type] ?? d.type)
+export const kindOf = (d, corpus) => (d.type === "page" ? corpus.manifest.shelves[d.shelf].label : TYPE_LABELS[d.type] ?? d.type)
 
 // The running footer's words: on the left what the document is over its title (an initialed agreement's title sits
 // over its initials boxes instead), on the right its edition over the page number

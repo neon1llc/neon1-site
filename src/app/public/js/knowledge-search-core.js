@@ -32,6 +32,7 @@ export const SYNONYMS = [
   ["training", "seminar", "seminars", "workshop", "workshops", "awareness session"],
   ["household", "family", "families"],
   ["open source", "foss"],
+  ["alternatives", "alternative", "ways to get"],
   ["pdf", "download", "printable"],
   ["hours", "business hours", "office hours", "opening hours", "open hours", "availability", "available"],
   ["remote", "on site", "onsite", "in person"],
@@ -107,7 +108,7 @@ const words = (haystack) => haystack.trim().split(" ").filter(Boolean).length
 
 // Templates, forms, and examples are what a reader fills in or copies, not usually what a question is after, so
 // they rank a little lower than a guide or an answer with the same match
-const BLANKS = new Set(["Templates", "Forms", "Examples"])
+const BLANKS = new Set(["Template", "Form", "Filled-out example"])
 const BLANK_PRIOR = 0.85
 // "What is 1NEON" asks what a thing is. A policy about it names it too, but doesn't say what it is
 const DEFINES = /^whats? /
@@ -194,7 +195,7 @@ export function search(prepared, query) {
   const ceiling = idf.reduce((a, b) => a + b, 0) || 1
   const defines = DEFINES.test(normalize(query))
   const asked = normalize(query).trim()
-  const prior = (shelf, title) => (shelf === "Home page" && normalize(title).trim() !== asked ? CARD_PRIOR : BLANKS.has(shelf) ? BLANK_PRIOR : defines && shelf === "Policies" ? POLICY_PRIOR : 1)
+  const prior = ({ sh: shelf, ty: type, t: title }) => (shelf === "Home page" && normalize(title).trim() !== asked ? CARD_PRIOR : BLANKS.has(type) ? BLANK_PRIOR : defines && type === "Policy" ? POLICY_PRIOR : 1)
   const scored = entries.map((entry, e) => {
     const per = counts[e].map((tf, i) => (tf > 0 ? (idf[i] * tf) / (K1 + tf) : 0))
     const total = per.reduce((a, b) => a + b, 0)
@@ -202,7 +203,7 @@ export function search(prepared, query) {
     // heading carry at least half the query's weight (rarity), so a common word such as "does" can't decide it
     const named = clauses.reduce((sum, c, i) => sum + (c.phrases.some((p) => has(entry.fields.title, p) || has(entry.fields.heading, p) || has(entry.fields.label, p)) ? idf[i] : 0), 0)
     const about = named / ceiling >= 0.5
-    return { entry, per, all: per.every((p) => p > 0), any: per.some((p) => p > 0), about, total: total * prior(entry.doc.sh, entry.doc.t), similarity: total / ceiling }
+    return { entry, per, all: per.every((p) => p > 0), any: per.some((p) => p > 0), about, total: total * prior(entry.doc), similarity: total / ceiling }
   })
   let hits = scored.filter((s) => s.all)
   let relaxed = false
