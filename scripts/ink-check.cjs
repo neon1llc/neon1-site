@@ -134,6 +134,8 @@ const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript
     for (const [part, wants] of [["preferences", ["x", "i", "switch"]], ["privacy", ["x", "i", "switch", "bullet"]]]) {
       await p.evaluate((part) => part === "preferences" ? document.querySelector("[data-n1-settings-open]").click() : document.dispatchEvent(new CustomEvent("n1:settings-cookies")), part);
       await p.waitForSelector("dialog[open].n1-shown .n1-i svg"); await p.waitForTimeout(500);
+      // On a slow machine the panel can still be sliding in, which puts the first thing measured out of place
+      await p.waitForFunction(() => { const d = document.querySelector("dialog[open]"), at = Math.round(d.getBoundingClientRect().top * 10), still = window.__inkAt === at ? (window.__inkStill ?? 0) + 1 : 0; window.__inkAt = at; window.__inkStill = still; return still >= 3 && !d.getAnimations({ subtree: true }).some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime)); }, null, { polling: 100 });
       await measure(part, "dialog[open]", wants);
       // A closed panel steps history back, and that late step would shut the next panel as it opens
       await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.n1s && !history.state?.amp); await p.waitForTimeout(300);
