@@ -28,12 +28,15 @@ class N1Frame extends HTMLElement {
     this.#watch.observe(root, { attributes: true, attributeFilter: [...MARKS, "style"] });
     this.#mirror();
     addEventListener("scroll", this.#rest, { passive: true });
+    for (const event of ["scroll", "resize"]) addEventListener(event, this.#clear, { passive: true });
     this.#hold();
     this.#rest();
   }
   disconnectedCallback() {
     removeEventListener("scroll", this.#rest);
+    for (const event of ["scroll", "resize"]) removeEventListener(event, this.#clear);
     this.#watch?.disconnect(); this.#steps?.disconnect(); this.#size?.disconnect();
+    document.querySelector(".n1chat-launch")?.removeAttribute("data-covers");
     if (root.hasAttribute("data-rain-screen")) this.#mode(this.#picked());
     root.removeAttribute("data-rain-screen");
     for (const ground of [this.#rain, this.#sea]) ground?.then((g) => g && g.stop());
@@ -47,6 +50,7 @@ class N1Frame extends HTMLElement {
   #hold() {
     let box = null, at = null, wide = innerWidth, tall = innerHeight;
     const seen = () => {
+      this.#clear();
       if (!box?.isConnected) return;
       const top = box.getBoundingClientRect().top + scrollY, by = at === null ? 0 : at - top;
       const turned = wide !== innerWidth || tall !== innerHeight;
@@ -56,6 +60,7 @@ class N1Frame extends HTMLElement {
     };
     this.#size = new ResizeObserver(seen);
     const find = () => {
+      this.#clear();
       const now = this.querySelector(".n1-login");
       if (now === box) return;
       if (box) this.#size.unobserve(box);
@@ -64,8 +69,21 @@ class N1Frame extends HTMLElement {
     };
     this.#steps = new MutationObserver(find);
     this.#steps.observe(this, { childList: true, subtree: true });
+    // The chat button joins the page after the frame
+    this.#steps.observe(document.body, { childList: true });
     find();
   }
+  // The page's floating chat button never lies over something to press in the login
+  #clear = () => {
+    const chat = document.querySelector(".n1chat-launch"), login = this.querySelector(".n1-login")?.parentElement;
+    if (!chat) return;
+    const c = chat.getBoundingClientRect();
+    const covers = login && c.width > 0 && [...login.querySelectorAll("a, button, input, select")].some((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.left < c.right + 4 && r.right > c.left - 4 && r.top < c.bottom && r.bottom > c.top;
+    });
+    chat.toggleAttribute("data-covers", Boolean(covers));
+  };
   #steps = null;
   #size = null;
   #watch = null;

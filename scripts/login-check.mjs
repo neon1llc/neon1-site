@@ -77,6 +77,11 @@ function read() {
   faults.push(...edges(box))
   if (document.documentElement.scrollWidth > innerWidth) faults.push("the page scrolls sideways")
   faults.push(...middle())
+  // Links in one row stand on one line, whether each is a link or a button
+  for (const row of document.querySelectorAll(".n1-more, .n1-links")) {
+    const words = [...row.children].map((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().top })
+    if (words.some((a) => words.some((b) => Math.abs(a - b) > 0.1 && Math.abs(a - b) < 12))) faults.push(`the links in ${row.className} don't stand on one line`)
+  }
   const add = (name, el, what) => {
     if (!el) return
     const r = el.getBoundingClientRect(), c = getComputedStyle(el), px = (n) => Math.round(n * 2) / 2
