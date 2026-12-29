@@ -649,6 +649,18 @@ function initialize() {
 
   // ---- What's watched ----
   let timed = false;   // this page's largest paint is sent once
+  // How quickly the page answers a press, and how far it shifts as it loads (GoogleChrome/web-vitals). The library
+  // reports for as long as the page lives, so it is asked once; what it says is kept only while visits are counted
+  let vitals = false;
+  function measureVitals() {
+    if (vitals) return;
+    vitals = true;
+    void import("/js/vendor/web-vitals-6.2.3.js").then(({ onCLS, onINP }) => {
+      const send = (name, value) => { if (has("pages")) { emit("perf", { [name]: value }); flush(true); } };
+      onCLS(({ value }) => send("cls", Math.round(value * 1000) / 1000));
+      onINP(({ value }) => send("inp", Math.round(value)));
+    }).catch(() => { /* the visit still counts without them */ });
+  }
   function watch() {
     const listen = (target, name, fn, options) => {
       target.addEventListener(name, fn, options);
@@ -664,6 +676,7 @@ function initialize() {
     let depth = 0;
     let mark = 0;
     emit("view", { ...(!hasTyped() && { title: short(document.title, 160) }) });
+    measureVitals();
     // Load speed as a person meets it: when the largest thing on the screen was painted. A page opened in the
     // background paints late for no fault of its own, and a browser that can't say sends nothing
     let largest = 0;

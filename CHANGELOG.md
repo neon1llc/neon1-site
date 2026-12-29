@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Website monitoring also measures how quickly a page answers a press and how far it shifts while loading. Release only with the privacy policy that says so.
 - Website monitoring measures load speed by the largest paint, as well as the load time it already sent.
 - Knowledge Center diagrams are dark in the dark looks again, in place of a white card.
 - Every card inside a home page section (services, products, open source rows, other work, contact steps) has its own link that opens the group it sits in and lands on it. Knowledge Center search finds those cards.
