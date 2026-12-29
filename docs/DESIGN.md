@@ -249,7 +249,7 @@ Prior art studied: the rotating-word heroes of Vercel, Linear, and Stripe (a slo
 Words, logos, and icons that stand straight on a moving background are kept clear of it by their own shape, never by a box or a faded patch. `shape()` in `shared/sea.js` is the one source. It draws the letters in the page's own fonts, with the logos and icons, grows them by an even margin (`SHAPE.room`, 9px), and closes the gaps between letters, words, and lines that the margin nearly closes itself (`SHAPE.join`), so the clear space is one smooth outline. Three things use it:
 
 - The dots shrink away whole inside it. A dot is never cut in half (`dots().mask`).
-- Matrix's rain is covered by its own flat ground color in that shape (`clearing()`), behind the words.
+- Matrix's rain is covered by its own flat ground color in that shape (`clearing()`), behind the words. Its edge fades over 12px, since a hard one would slice the rain's own letters.
 - bright's contour lines end at it, and its dots use it as the site's do, with more room since they are larger.
 
 Mark what it should follow with `data-landing-quiet` on a framed page. It is worked out in bands of the page when the words change, and kept, so a frame costs nothing more. It changes nothing about the words themselves: selecting, zooming, and forced colors work as they did. Prior art: the halo around a map's labels (Mapbox's `text-halo`, tiny-sdf).
