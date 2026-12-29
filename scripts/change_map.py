@@ -31,7 +31,7 @@ CASES = re.compile(r"^src/app/public/js/cases\.js$")
 # The chat window, which has its own checks
 CHAT = re.compile(r"^(src/app/public/shared/chat\.(js|css)|scripts/chat_check\.cjs)$")
 
-# What each group runs: a regex over behavior.cjs check names (scripts/behavior.cjs), or None for none
+# What each group runs: a regex over the check names in scripts/behavior/, or None for none
 ONLY = {
     "rabbit": "rabbit",
     "contact": "contact|AS-03|AS-09",

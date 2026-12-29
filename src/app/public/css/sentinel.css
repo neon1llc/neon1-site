@@ -101,7 +101,7 @@
 :root:not([data-effects="matrix"]) .hero-sea.on { opacity: 1; }
 :root:not([data-effects="matrix"]) .hero > .hero-pane { position: relative; z-index: 1; }
 :root:not([data-effects="matrix"]) .hero-pane { width: 100%; max-width: calc(var(--wrap) - 3rem); padding: 0; display: flex; flex-direction: column; align-items: flex-start; }
-:root:not([data-effects="matrix"]) .hero-pane .brand { margin: 0 0 var(--sp-4); font-size: var(--t-h1); }
+:root:not([data-effects="matrix"]) .hero-pane .brand { font-size: var(--t-h1); }
 :root:not([data-effects="matrix"]) .hero-pane .tagline { margin: var(--sp-5) 0 0; max-width: none; font-size: var(--t-note); text-align: left; }
 /* The slogan stays on the Matrix landing and in the footer; Sentinel's first screen stays the offer and the way in */
 :root:not([data-effects="matrix"]) .hero-pane .tagline { display: none; }
@@ -190,8 +190,9 @@
 :root:not([data-effects="matrix"]) .pitch-ask input { box-sizing: border-box; width: 100%; height: calc(52px * var(--k, 1)); padding: 0 var(--sp-4); font: 400 var(--t-input)/1 var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--ctl-line); border-radius: var(--r-md); }
 :root:not([data-effects="matrix"]) .pitch-ask input::placeholder { color: var(--muted-ink); opacity: 1; }
 :root:not([data-effects="matrix"]) .pitch-ask input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* At a large text size the landing's links wrap to a second line instead of widening the page (it scrolled sideways from 175% up) */
 /* email, schedule, and portal: one set of words, backslashes between them in the muted color; each word's tap area reaches 44px */
-:root:not([data-effects="matrix"]) .pitch-links { display: flex; align-items: baseline; gap: var(--sp-3); font-size: var(--t-note); line-height: 1.5; color: var(--muted-ink); }
+:root:not([data-effects="matrix"]) .pitch-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-3); font-size: var(--t-note); line-height: 1.5; color: var(--muted-ink); }
 :root:not([data-effects="matrix"]) .pitch-links a { position: relative; color: var(--brand); font-weight: var(--weight-link); text-decoration: none; }
 :root:not([data-effects="matrix"]) .pitch-links a.ext { font-weight: var(--weight-link-strong); } /* the two that leave the page (email, schedule) are bolder than portal */
 :root:not([data-effects="matrix"]) .pitch-links a:hover { text-decoration: underline; text-underline-offset: .2em; }
@@ -204,6 +205,4 @@
 }
 :root[data-effects="matrix"] .pitch-links, :root:not([data-ctl-scale]) .pitch-links { display: none; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-effects="matrix"]) .pitch-ask-wrap, :root:not([data-effects="matrix"]) .pitch-ask-in { transition: none; } }
-/* At a large text size the landing's links wrap to a second line instead of widening the page (it scrolled sideways from 175% up) */
-:root:not([data-effects="matrix"]) .pitch-links { flex-wrap: wrap; row-gap: var(--sp-1); }
 :root:not([data-effects="matrix"]) .pitch { min-width: 0; max-width: 100%; }

@@ -24,6 +24,7 @@ CASES = [
     ([P + "version.json"], True, True, True, True, ""),
     ([P + "js/views.js", "CHANGELOG.md"], True, True, True, True, ""),
     (["scripts/behavior.cjs"], True, True, True, True, ""),
+    (["scripts/behavior/rabbit.cjs"], True, True, True, True, ""),
     ([".github/workflows/deploy.yml"], True, True, True, True, ""),
     (["Makefile"], True, True, True, True, ""),
     ([P + "js/white-rabbit.js", "something/new.txt"], True, True, True, True, ""),
