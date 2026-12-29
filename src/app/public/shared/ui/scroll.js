@@ -140,6 +140,8 @@ export function createScrollMemory({ storageKey, keep = KEEP, scroller = pageScr
       const spot = get(key);
       if (event.persisted && spot !== undefined && current()) restore(spot);
     };
+    // pageswap comes first: the page moves a few pixels as it is swapped out for the next one, before pagehide
+    window.addEventListener("pageswap", leave);
     window.addEventListener("pagehide", leave);
     window.addEventListener("pageshow", shown);
 
@@ -152,6 +154,7 @@ export function createScrollMemory({ storageKey, keep = KEEP, scroller = pageScr
     return () => {
       document.removeEventListener("scroll", record, true);
       for (const type of moves) window.removeEventListener(type, own);
+      window.removeEventListener("pageswap", leave);
       window.removeEventListener("pagehide", leave);
       window.removeEventListener("pageshow", shown);
       cancelAnimationFrame(frame);

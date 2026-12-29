@@ -155,12 +155,15 @@
    - .ink-tap is a 44px target in that row, one line tall in the words' own font, so it shares their baseline
    - .ink-x is the drawn thing itself, --ink-h tall (and --ink-w wide, if not square). .ink-before draws it as the row's ::before
    - --ink-arrow-lift is the same line as a vertical-align, for the .7em arrow that runs inside a sentence
-   A drawing's ink sits in the middle of its own box; one that doesn't is fixed in the drawing. No product writes an offset of its own.
-   Words that start with a capital take the capitals' middle instead: .ink-cap and --ink-arrow-lift-cap, or --cut: .5cap on a whole panel of them. The website's scripts/ink-check.cjs draws the line from painted letters and fails on a miss */
+   - .ink-free is a drawn thing taller than its words: it takes no height in the row, so the words stay where they were
+   A drawing's ink sits in the middle of its own box; one that doesn't is fixed in the drawing. bright's b is the exception, a letter with a neck:
+   --ink-at is how far down its box the line crosses, the middle of its bowl. No product writes an offset of its own.
+   Words that start with a capital take the capitals' middle instead: .ink-cap and --ink-arrow-lift-cap, or --cut: .5cap on a whole panel of them. tools/line-check.mjs measures every drawn thing beside words in every product and fails on a miss */
 :root { --ink-h: 1em; --ink-arrow-lift: calc(.5ex - .35em); --ink-arrow-lift-cap: calc(.5cap - .35em); }
 .ink-row { display: inline-flex; align-items: baseline; }
 .ink-tap { display: block; flex: none; min-width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; font: inherit; line-height: 44px; text-align: center; white-space: nowrap; }
-.ink-x, .ink-cap, .ink-before::before, .legal .n1-settings-btn svg, .legal :is(a.report-bug, a.report-feedback) svg { display: inline-block; flex: none; box-sizing: border-box; align-self: baseline; vertical-align: baseline; width: var(--ink-w, var(--ink-h)); height: var(--ink-h); translate: 0 calc(var(--ink-h) / 2 - var(--cut, .5ex)); }
+.ink-x, .ink-cap, .ink-before::before, .legal .n1-settings-btn svg, .legal :is(a.report-bug, a.report-feedback) svg { display: inline-block; flex: none; box-sizing: border-box; align-self: baseline; vertical-align: baseline; width: var(--ink-w, var(--ink-h)); height: var(--ink-h); translate: 0 calc(var(--ink-h) * (1 - var(--ink-at, .5)) - var(--cut, .5ex)); }
+.ink-free { margin-top: calc(-1 * var(--ink-h)); }
 .ink-before::before { content: ""; }
 .ink-cap { --cut: .5cap; }
 .legal .n1-settings-btn svg { --ink-h: 1.2em; }
@@ -250,7 +253,9 @@
   text-decoration: none; font: 700 var(--t-ctl) var(--mono); letter-spacing: .06em; text-shadow: 0 0 8px rgb(var(--neon-rgb) / .45); }
 /* The logo's padding is its hover pill, so the pill hangs outside the page padding and the mark itself sits on the content's left line, as the menu button and 1NEON sit on the right one */
 .n1-logo { margin-left: calc(-1 * var(--sp-3)); }
-.n1-logo svg { width: round(calc(28px * var(--view-k) * var(--ctl-user)), 2px); height: round(calc(28px * var(--view-k) * var(--ctl-user)), 2px); }
+.n1-logo { min-height: calc(var(--chrome-mark) + 2 * var(--sp-2)); box-sizing: border-box; }
+.n1-logo svg { --ink-h: var(--chrome-mark); }
+.n1-logo .ink-row { gap: inherit; }
 
 /* Rain controls: three glass chips in the bottom-right corner. The row is as tall as Neo's 48px
    launcher and shares its bottom edge, so both corners sit on one line, clear of the home indicator */
@@ -318,6 +323,20 @@
 .req { margin-left: 3px; font: 700 1em/0 var(--sans); vertical-align: baseline; color: var(--req-color, currentColor); }
 /* The right-hand button of a pair (next): the same arrow, turned around by the independent rotate property so a hover nudge can still use transform */
 .arr-next { rotate: 180deg; }
+
+/* The outbound arrow, one drawing for every product: a link to another site (a.ext) ends in it, and so does a link in Neo's replies.
+   .ext-end holds the link's last word, so the word and the arrow never part at a line break. It sits on the cut line like any drawn thing:
+   the lowercase letters' middle, or the capitals' for a link whose words start with one (.cap). In a button it is centered as the words are.
+   It is whole pixels wide, or it draws a pixel smaller or larger depending on where it lands. --out-mask is the drawing, for the
+   menu's right arrow, which is the same one turned */
+:root { --out-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; }
+a.cap { --cut: .5cap; }
+.ext-end { white-space: nowrap; }
+.ext-end::after, a.ext:not(:has(.ext-end))::after, .n1chat-ext::after, .n1chat-end::after { --ink-h: round(.7em, 1px); content: ""; display: inline-block; flex: none; width: var(--ink-h); height: var(--ink-h);
+  margin-left: .18em; vertical-align: baseline; translate: 0 calc(var(--ink-h) / 2 - var(--cut, .5ex)); background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); transition: transform .15s ease; }
+.btn.ext:not(:has(.ext-end))::after { align-self: center; translate: none; }
+a.ext:is(:hover, :focus-visible) .ext-end::after, a.ext:is(:hover, :focus-visible)::after, a.n1chat-ext:is(:hover, :focus-visible)::after, a:is(:hover, :focus-visible) .n1chat-end::after { transform: translate(1px, -1px); }
+@media (prefers-reduced-motion: reduce) { .ext-end::after, a.ext::after, :is(.n1chat-ext, .n1chat-end)::after { transition: none; } }
 
 /* The expandable, one component for every site (neon1.tech's folds, questions, the Knowledge Center's index, 1NEON): put
    .n1-fold on a <details>. Its summary's ::after is the shared arrow, turning counterclockwise to point down as it opens and

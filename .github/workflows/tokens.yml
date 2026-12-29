@@ -6,7 +6,6 @@ on:
     paths: ["tokens/**", "scripts/tokens.sh", "src/app/public/shared/neon1.css"]
   push:
     branches: [dev]
-    paths: ["tokens/**", "scripts/tokens.sh", "src/app/public/shared/neon1.css"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +22,11 @@ jobs:
         with:
           persist-credentials: false
       - run: scripts/tokens.sh check
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # On every push to dev, since a product falls behind while nothing here changes
+      - run: node scripts/pins-check.mjs
+        if: ${{ !cancelled() }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 # concurrency check A

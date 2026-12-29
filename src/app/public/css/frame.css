@@ -196,9 +196,10 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* 1NEON: quieter than book a call, with the portal's rings */
 .links .portal { color: var(--neon); border-color: var(--line); background: transparent; }
 .links .portal:hover { border-color: var(--neon); background: rgb(var(--glow-rgb) / .08); }
-.links .portal svg { width: calc(14px * var(--k, 1)); height: calc(14px * var(--k, 1)); margin-left: -1px; } /* the rings' side bearing, so both insets match */
+.links .portal .ink-row { gap: inherit; }
+.links .portal svg { --ink-h: calc(14px * var(--k, 1)); margin-left: -1px; } /* the rings' side bearing, so both insets match */
 /* bright's b stands as wide as the rings, a little taller for its neck */
-.links .portal svg.bar-b { height: calc(18px * var(--k, 1)); margin-top: calc(-3px * var(--k, 1)); overflow: visible; }
+.links .portal svg.bar-b { --ink-w: calc(14px * var(--k, 1)); --ink-h: calc(18px * var(--k, 1)); --ink-at: .624; overflow: visible; }
 /* Over the rain: clear glass, so the rain's lens shows through every item in the bar */
 .n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a { border-radius: var(--r-md); background: transparent; box-shadow: none; }
 .n1-bar:not(.light) .links .portal:hover { background: rgb(var(--glow-rgb) / .08); }
@@ -393,19 +394,11 @@ footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; col
 /* Running-text links (about, contact, case studies, the legal line), after the footer's plain links so they win: brand green, bold, and a small
    arrow instead of an underline; the arrow nudges out on hover and focus */
 a.ext { color: var(--brand); font-weight: 600; text-decoration: none; }
-/* The outbound arrow is drawn, not a font glyph, so it looks and sizes the same in every font (Figtree has no ↗,
-   and the mono fallback drew a smaller, different one); it scales with the text and takes the link's colour */
-/* The arrow belongs to the link's last word (scripts/knowledge-lib.mjs bindExtArrows): that word and the arrow
-   never part at a line break, while the rest of a long link wraps as text does */
-a.ext .ext-end { white-space: nowrap; }
-a.ext .ext-end::after, a.ext:not(:has(.ext-end))::after { content: ""; display: inline-block; width: .7em; height: .7em; margin-left: .18em; vertical-align: var(--ink-arrow-lift, .02em); background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .15s ease; }
-a.ext:hover .ext-end::after, a.ext:focus-visible .ext-end::after, a.ext:hover::after, a.ext:focus-visible::after { transform: translate(1px, -1px); }
+/* The arrow itself, and .ext-end, which holds a link's last word with it (scripts/knowledge-lib.mjs bindExtArrows), are in /shared/neon1.css */
 a.ext:hover { color: var(--brand); }
 /* An in-site link that leads somewhere (a menu link to another page) ends in the same light arrow the outbound
    links have, the same size and stroke at the text's size, turned to point right (the outbound arrow turned an eighth of a turn clockwise). The heavy arrow stays on what expands or moves: dropdowns and the case cards' previous and next */
-.menu .arr.arr-next { --ink-h: .7em; clip-path: none; font-size: 1em; top: 0; width: var(--ink-h); height: var(--ink-h); rotate: 45deg;
-  background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; }
-@media (prefers-reduced-motion: reduce) { a.ext::after, a.ext .ext-end::after { transition: none; } }
+.menu .arr.arr-next { --ink-h: .7em; clip-path: none; font-size: 1em; top: 0; width: var(--ink-h); height: var(--ink-h); rotate: 45deg; background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); }
 /* Outbound links in the footer and phone menu keep those places' own colours and weight; only the arrow is added */
 .foot a.ext { color: var(--muted); font-weight: inherit; } .foot a.ext:hover { color: var(--glow); }
 .menu a.ext { color: var(--neon); font-weight: 500; } .menu a.ext:hover, .menu a.ext:focus-visible { color: #e9ffee; }
@@ -530,7 +523,7 @@ footer { --foot-neo: calc(48px * max(1, var(--ctl-user, 1))); }
 /* The preferences sliders, drawn as 1NEON's are: the same lines at the same share of a control's height, before that height's floor, so the icon shrinks with its word */
 footer .legal .n1-settings-btn svg { --ink-h: calc(var(--ctl-h-base) * var(--k) * 4 / 7); }
 /* The arrow takes the midline of the letter it follows: x-height after a lowercase letter (the default), cap height after a capital or a figure. A phone number ends on a figure, so its arrow takes the cap-height midline */
-a.ext[href^="tel:"] .ext-end::after { vertical-align: var(--ink-arrow-lift-cap, .02em); }
+a.ext[href^="tel:"] { --cut: .5cap; }
 /* No page scrolls sideways at any text size: a component that is wider than a very large text size allows (the theme pill, the services wheel's fade edge, the contact topics) is cut at the screen edge, not dragged across it */
 html, body { overflow-x: clip; }
 .ctopic .pick { max-width: 100%; min-width: 0; }

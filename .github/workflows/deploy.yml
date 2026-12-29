@@ -55,6 +55,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       corpus_tag: ${{ steps.pick.outputs.corpus_tag }}
+      corpus_commit: ${{ steps.pick.outputs.corpus_commit }}
       releases_pin: ${{ steps.pick.outputs.releases_pin }}
       go: ${{ steps.hold.outputs.go || steps.pick.outputs.go }}
       started: ${{ steps.pick.outputs.started }}
@@ -82,6 +83,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           CORPUS_REF: ${{ github.ref != 'refs/heads/main' && inputs.corpus_ref || '' }}
+          GH_TOKEN: ${{ github.token }}
         # bash by name stops at a failure left of the pipe too
         shell: bash
         run: python3 scripts/plan.py | tee -a "$GITHUB_OUTPUT"
@@ -143,6 +145,7 @@ jobs:
       attestations: write
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
+      CORPUS_COMMIT: ${{ needs.plan.outputs.corpus_commit }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -150,7 +153,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: knowledge/package-lock.json
       - run: make content
@@ -185,6 +188,7 @@ jobs:
     timeout-minutes: 30
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
+      CORPUS_COMMIT: ${{ needs.plan.outputs.corpus_commit }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -192,7 +196,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: knowledge/package-lock.json
       - name: make content and knowledge-pdf
@@ -216,6 +220,7 @@ jobs:
     timeout-minutes: 30
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
+      CORPUS_COMMIT: ${{ needs.plan.outputs.corpus_commit }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
     steps:
       # Full history so gitleaks scans every commit
@@ -225,7 +230,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: knowledge/package-lock.json
       # The corpus-made pages aren't committed, so they're written first, from the planned corpus release
@@ -260,7 +265,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: knowledge/package-lock.json
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -297,7 +302,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: knowledge/package-lock.json
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -321,6 +326,11 @@ jobs:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
           INK_OUT: ${{ runner.temp }}/ink
         run: node scripts/ink-check.cjs
+      - name: Everything drawn beside words stands on their middle
+        if: ${{ !cancelled() && matrix.part == 'looks' }}
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/line.mjs
       - name: Keep the ink check's pictures when it fails
         if: ${{ !cancelled() && steps.ink.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -398,7 +408,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: knowledge/package-lock.json
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -433,7 +443,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: knowledge/package-lock.json
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -471,6 +481,7 @@ jobs:
     timeout-minutes: 60
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
+      CORPUS_COMMIT: ${{ needs.plan.outputs.corpus_commit }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
     permissions:
       contents: write
