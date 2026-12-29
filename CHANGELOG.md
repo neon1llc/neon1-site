@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Connecting a browser: a new code can be sent after a minute, with the count shown, and tapping a field on a phone brings the whole step into view.
 - In the details box under a post's title, For sits beside Topic on phones and wraps in its own column, and the rows have a little more space.
 - Closing preferences or the privacy panel keeps the page where you were. It could jump up the page, to the very top on some screens.
 - The footer has three lists: discover, products (1NEON and bright), and contact, with preferences and the reports at the right of the legal lines. Preferences shows sliders. Release only once neon1.tech/bright is open.

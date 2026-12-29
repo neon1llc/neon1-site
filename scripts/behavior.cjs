@@ -809,6 +809,47 @@ check("browser", "preferences: closing by the X, a press outside, Escape, or Bac
   }
 });
 
+// ---- Connecting a browser: a minute between codes, and on a phone the field's step at the panel's bottom ----
+check("browser", "connect this browser: a new code waits a minute, the count runs on while the panel is closed, and a tapped field brings the panel to its bottom", async () => {
+  consentEnabled = true;
+  try {
+    const { page, context, errors } = await open({ viewport: { width: 390, height: 560 }, hasTouch: true, isMobile: true });
+    try {
+      let sent = 0;
+      await page.route("**/amplify/v1/visit", (r) => r.fulfill({ json: { verify: true } }));
+      await page.route("**/amplify/v1/device/code", (r) => { sent += 1; return r.fulfill({ status: 202, json: { request: "a".repeat(24) } }); });
+      await page.clock.install();
+      await page.reload({ waitUntil: "load" });
+      await page.evaluate(() => document.dispatchEvent(new CustomEvent("n1:settings-cookies")));
+      const panel = page.locator("dialog.n1-settings[open]");
+      const atBottom = () => panel.locator(".n1-settings-body").evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+      const tapped = async (name) => {
+        await panel.locator(".n1-settings-body").evaluate((el) => { document.activeElement.blur(); el.scrollTop = el.scrollHeight - el.clientHeight - 60; });
+        await panel.locator(`[name=${name}]`).tap();
+        await page.clock.runFor(100);
+        expect(await atBottom() <= 1, `tapping the ${name} field left the panel short of its bottom`, await atBottom());
+      };
+      await tapped("email");
+      await panel.locator("[name=email]").fill("someone@example.com");
+      await panel.getByRole("button", { name: "send code" }).click();
+      const again = panel.locator("[data-resend]");
+      await again.waitFor();
+      expect(await again.isDisabled() && /in (60|59)s$/.test(await again.textContent()), "the new code link is not waiting", await again.textContent());
+      await tapped("code");
+      await panel.locator(".n1-settings-x").click();
+      await page.clock.runFor(30_000);
+      await page.evaluate(() => document.dispatchEvent(new CustomEvent("n1:settings-cookies")));
+      expect(await again.isDisabled() && /in (30|29|28)s$/.test(await again.textContent()), "closing lost the count", await again.textContent());
+      await page.clock.runFor(31_000);
+      expect(await again.isEnabled() && await again.textContent() === "send a new code" && sent === 1, "the link did not come back after a minute", { sent, text: await again.textContent() });
+      await again.click();
+      await page.waitForFunction(() => document.querySelector("[data-resend]")?.disabled);
+      expect(sent === 2, "one press sends one code", sent);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  } finally { consentEnabled = false; }
+});
+
 // ---- The footer never leaves the screen: not at rest, not after the consent card is answered, not after a sideways drag ----
 check("browser", "footer: every row starts on the gutter and ends inside the screen at 393, 360, and 320 wide and at 100 to 200 percent text size, before and after the consent card is answered and a sideways drag; no page scrolls sideways", async () => {
   for (const [width, zoom] of [[393, 100], [360, 100], [320, 100], [393, 115], [393, 130], [393, 150], [393, 175], [393, 200]]) {
