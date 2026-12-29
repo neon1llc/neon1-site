@@ -363,6 +363,7 @@ function initialize() {
       try {
         await call("device", "POST", { request, code, name: likely() });
         write(localStorage, deviceKey, crypto.randomUUID());
+        uncounted = true;   // this page's timings began before the browser was connected
         if (wanted()) start();
         showVerified();
       } catch (error) {
@@ -697,10 +698,10 @@ function initialize() {
 
   // ---- What's watched ----
   let timed = false;   // this page's largest paint is sent once
-  // How quickly the page answers a press, and how far it shifts as it loads (GoogleChrome/web-vitals). The library
+  // How quickly the page answers a press, and how far it shifts (GoogleChrome/web-vitals). The library
   // reports for as long as the page lives, so it is asked once; what it says is kept only while visits are counted
   let vitals = false;
-  // The library measures the page's whole life, so a page that went uncounted for any of it sends neither
+  // Timings cover the page's whole life, so a page that went uncounted for any of it sends none
   const counting = () => wanted() && has("pages");
   let uncounted = false;
   function measureVitals() {
@@ -849,7 +850,7 @@ function initialize() {
       // A page that fits on screen has been seen in full
       const fits = document.documentElement.scrollHeight <= innerHeight;
       emit("leave", { seconds: Math.round(front / 1000), depth: fits ? 100 : depth });
-      if (largest && !timed) { timed = true; emit("perf", { lcp: Math.round(largest) }); }
+      if (largest && !timed && !uncounted) { timed = true; emit("perf", { lcp: Math.round(largest) }); }
       front = 0;
       flush(true);
     });
@@ -860,7 +861,7 @@ function initialize() {
   function performanceEvent() {
     setTimeout(() => {
       const nav = performance.getEntriesByType("navigation")[0];
-      if (nav) emit("perf", { ttfb: Math.round(nav.responseStart), load: Math.round(nav.loadEventEnd) });
+      if (nav && !uncounted) emit("perf", { ttfb: Math.round(nav.responseStart), load: Math.round(nav.loadEventEnd) });
     }, 0);
   }
 
@@ -946,6 +947,7 @@ function initialize() {
     if (event.key === choiceKey || event.key === skipKey || event.key === okKey) { stop(); if (wanted()) start(); }
     if (event.key === deviceKey) {
       stop();
+      uncounted = true;
       write(sessionStorage, sessionKey, null);
       write(sessionStorage, seqKey, null);
       write(localStorage, visitorKey, null);
