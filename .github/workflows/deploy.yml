@@ -55,6 +55,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       corpus_tag: ${{ steps.pick.outputs.corpus_tag }}
+      corpus_commit: ${{ steps.pick.outputs.corpus_commit }}
       releases_pin: ${{ steps.pick.outputs.releases_pin }}
       go: ${{ steps.hold.outputs.go || steps.pick.outputs.go }}
       started: ${{ steps.pick.outputs.started }}
@@ -82,6 +83,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           CORPUS_REF: ${{ github.ref != 'refs/heads/main' && inputs.corpus_ref || '' }}
+          GH_TOKEN: ${{ github.token }}
         # bash by name stops at a failure left of the pipe too
         shell: bash
         run: python3 scripts/plan.py | tee -a "$GITHUB_OUTPUT"
@@ -143,6 +145,7 @@ jobs:
       attestations: write
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
+      CORPUS_COMMIT: ${{ needs.plan.outputs.corpus_commit }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -185,6 +188,7 @@ jobs:
     timeout-minutes: 30
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
+      CORPUS_COMMIT: ${{ needs.plan.outputs.corpus_commit }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -216,6 +220,7 @@ jobs:
     timeout-minutes: 30
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
+      CORPUS_COMMIT: ${{ needs.plan.outputs.corpus_commit }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
     steps:
       # Full history so gitleaks scans every commit
@@ -476,6 +481,7 @@ jobs:
     timeout-minutes: 60
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
+      CORPUS_COMMIT: ${{ needs.plan.outputs.corpus_commit }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
     permissions:
       contents: write

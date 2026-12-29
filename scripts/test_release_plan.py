@@ -17,7 +17,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import deploy  # noqa: E402
-from plan import plan  # noqa: E402
+from plan import corpus_release, plan  # noqa: E402
 
 REPOS = ["neon1-corpus", "refmark"]
 LIVE = "neon1-corpus@v1.0.0,refmark@v0.1.0"
@@ -81,6 +81,27 @@ class Plan(unittest.TestCase):
             shown = re.findall(r'^  \["([\w-]+)", "', f.read(), re.M)
         with open(os.path.join(HERE, "release-repos.txt"), encoding="utf-8") as f:
             self.assertEqual(shown, ["neon1-site", *f.read().split()])
+
+
+class CorpusRelease(unittest.TestCase):
+    """The corpus comes from a published release on its main branch, pinned to that commit."""
+
+    def release(self, tag, **flags):
+        return {"tag_name": tag, "draft": False, "prerelease": False, **flags}
+
+    def pick(self, releases, status="ahead"):
+        read = lambda path: releases if path.startswith("releases") else {"status": status}
+        return corpus_release(read, lambda tag: "c-" + tag)
+
+    def test_highest_published_release_wins(self):
+        releases = [self.release("v0.9.0"), self.release("v0.10.0"), self.release("v1.0.0", draft=True), self.release("v0.11.0", prerelease=True)]
+        self.assertEqual(self.pick(releases), ("v0.10.0", "c-v0.10.0"))
+
+    def test_a_commit_off_main_is_not_built(self):
+        self.assertEqual(self.pick([self.release("v0.10.0")], status="diverged"), ("", ""))
+
+    def test_no_release_record_picks_nothing(self):
+        self.assertEqual(corpus_release(lambda path: None, lambda tag: "c"), ("", ""))
 
 
 class Hold(unittest.TestCase):
