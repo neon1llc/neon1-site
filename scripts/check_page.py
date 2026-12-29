@@ -23,7 +23,7 @@ from urllib.parse import unquote, urlsplit
 
 
 # Paths served by other apps on the same domain, so not files in this site
-OTHER_APPS = ("/1NEON/",)
+OTHER_APPS = ("/1NEON/", "/bright/")
 
 # Files the deploy job writes beside the pages, so a fresh checkout doesn't have them yet
 BUILT_AT_DEPLOY = re.compile(r"^/knowledge/.+\.pdf$")
