@@ -473,14 +473,14 @@
            site. Each row is a short description with its visibility, release, and license (from the repository's
            LICENSE files); each opens on GitHub in a new tab -->
       <p class="lead intro reveal-on">Built and maintained publicly on <a class="ext" href="https://github.com/neon1llc" target="_blank" rel="noopener"><span class="ext-end">GitHub</span></a>.</p>
-      <!-- 1NEON, the portal clients use, shown as something built: five real screens (MATRIS, the made-up client on dev) in a row that
-           snaps to one and loops (js/shots.js) -->
+      <!-- 1NEON, the portal clients use, and bright, each shown as something built: five real screens in a row that snaps to one and
+           loops (js/shots.js). 1NEON's are of MATRIS, the made-up client on dev; bright's are of its pages open without signing in -->
       <div class="built-feature reveal-on">
         <div class="built-text">
           <h3><a href="/1NEON/" data-handoff>1NEON</a></h3>
           <p>The client portal every neon1 project runs in: proposals, signed decisions, files, and invoices in one place. <a href="/1NEON/live">See a walkthrough</a> with made-up data.</p>
         </div>
-        <div class="shots" role="region" aria-roledescription="carousel" aria-label="1NEON screens, a made-up client">
+        <div class="shots" role="region" aria-roledescription="carousel" aria-label="1NEON screens, a made-up client" data-of="1NEON">
           <nav class="shots-dots" aria-label="Choose a screen"></nav>
           <div class="shots-track" tabindex="0" role="group" aria-label="Screens">
           <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="1 of 5" data-name="Home">
@@ -507,6 +507,40 @@
             <img class="ps-light" src="/media/1neon-files-light-6.webp" width="1040" height="624" loading="lazy" decoding="async" alt="An organization's files: an upload area, filters by level and phase, and proposals with their state" />
             <img class="ps-dark" hidden src="/media/1neon-files-dark-6.webp" width="1040" height="624" loading="lazy" decoding="async" alt="An organization's files: an upload area, filters by level and phase, and proposals with their state" />
             <figcaption>Files</figcaption>
+          </figure>
+          </div>
+          <p class="shots-status" role="status" aria-live="polite"></p>
+          <div class="shots-nav"><button class="chip arrow" type="button" data-shots="-1" aria-label="Previous screen"><span class="arr" aria-hidden="true"></span></button><button class="chip arrow" type="button" data-shots-open aria-haspopup="dialog" aria-label="View larger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button><button class="chip arrow" type="button" data-shots="1" aria-label="Next screen"><span class="arr arr-next" aria-hidden="true"></span></button></div>
+        </div>
+      </div>
+      <div class="built-feature reveal-on">
+        <div class="built-text">
+          <h3><a href="/bright/">bright</a></h3>
+          <p>Free courses in math, science, coding, and security, with simulations in the lessons. <a href="/bright/courses/">Browse courses</a></p>
+          <p><a href="/bright/tutor/">Tutoring</a> for any age, one-on-one or in a small group. <a href="/knowledge/faq/bright-help/">FAQs</a></p>
+        </div>
+        <div class="shots" role="region" aria-roledescription="carousel" aria-label="bright screens" data-of="bright">
+          <nav class="shots-dots" aria-label="Choose a screen"></nav>
+          <div class="shots-track" tabindex="0" role="group" aria-label="Screens">
+                    <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="1 of 4" data-name="Home">
+            <img class="ps-light" src="/media/bright-home-light-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="bright&#x27;s front page: courses anyone can take, one-to-one tutoring, and the nine subjects" />
+            <img class="ps-dark" hidden src="/media/bright-home-dark-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="bright&#x27;s front page: courses anyone can take, one-to-one tutoring, and the nine subjects" />
+            <figcaption>Home</figcaption>
+          </figure>
+          <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="2 of 4" data-name="Courses">
+            <img class="ps-light" src="/media/bright-courses-light-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="bright&#x27;s course list, with cards for Math and Electromagnetism showing their grades, units, and lessons" />
+            <img class="ps-dark" hidden src="/media/bright-courses-dark-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="bright&#x27;s course list, with cards for Math and Electromagnetism showing their grades, units, and lessons" />
+            <figcaption>Courses</figcaption>
+          </figure>
+          <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="3 of 4" data-name="A course">
+            <img class="ps-light" src="/media/bright-course-light-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="The Electromagnetism course: its units beside a path of lessons to follow" />
+            <img class="ps-dark" hidden src="/media/bright-course-dark-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="The Electromagnetism course: its units beside a path of lessons to follow" />
+            <figcaption>A course</figcaption>
+          </figure>
+          <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="4 of 4" data-name="A circuit">
+            <img class="ps-light" src="/media/bright-circuit-light-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A lesson simulation: a battery, a closed switch, and a lit bulb, with controls to break the loop" />
+            <img class="ps-dark" hidden src="/media/bright-circuit-dark-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A lesson simulation: a battery, a closed switch, and a lit bulb, with controls to break the loop" />
+            <figcaption>A circuit</figcaption>
           </figure>
           </div>
           <p class="shots-status" role="status" aria-live="polite"></p>

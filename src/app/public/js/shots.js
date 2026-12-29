@@ -1,13 +1,14 @@
-// src/app/public/js/shots.js - The landing's 1NEON screens: one row that snaps to a screen and never ends, and the large view of them.
+// src/app/public/js/shots.js - The landing's product screens (1NEON and bright): rows that snap to a screen and never end, and the large view of them.
 //
 // The row scrolls and snaps on its own (css/site.css); this wires the buttons and dots, says which screen is
 // showing, and keeps a neighbor on both sides so Previous from the first screen reaches the last. No screen is
 // copied or moved in the page: the first or last one is parked beside the current one with CSS order (--current),
 // and the scroll position is corrected in the same step so nothing is seen to jump.
 
-const root = document.querySelector(".shots");
-const track = root?.querySelector(".shots-track");
-if (track) {
+for (const root of document.querySelectorAll(".shots")) wire(root);
+
+function wire(root) {
+  const track = root.querySelector(".shots-track");
   const slides = [...track.children];
   const n = slides.length;
   const names = slides.map((s) => s.dataset.name);
@@ -106,7 +107,7 @@ if (track) {
   // Built when first opened. Opening adds a history entry, so Back closes it as it does a case study; Esc, the close button, and a
   // press on the screen or the space around it close it too. Two presses close together zoom to that point and back
   const view = document.createElement("dialog");
-  view.className = "shots-view"; view.setAttribute("aria-label", "1NEON screens, larger");
+  view.className = "shots-view"; view.setAttribute("aria-label", `${root.dataset.of} screens, larger`);
   view.innerHTML = `<div class="sv-track" tabindex="0" role="region" aria-label="Enlarged screens"></div><button class="chip arrow sv-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <div class="sv-bar"><button class="chip arrow" type="button" data-sv="-1" aria-label="Previous screen"><span class="arr" aria-hidden="true"></span></button><p class="sv-name" aria-live="polite"></p><button class="chip arrow" type="button" data-sv="1" aria-label="Next screen"><span class="arr arr-next" aria-hidden="true"></span></button></div>`;
   const row = view.firstElementChild, label = view.querySelector(".sv-name");
