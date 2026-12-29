@@ -45,6 +45,12 @@ function wrong() {
   const over = document.documentElement.scrollWidth - innerWidth;
   if (over > 1) found.push(`${over}px wider than the sheet`);
   if (!document.querySelector('main')?.innerText.trim()) found.push('no words');
+  // The landing's turning words print as the finished sentence, never as the strip caught mid-turn
+  const say = document.querySelector('.pitch .pf-say');
+  if (say?.parentElement.checkVisibility()) {
+    if (document.querySelector('.pf-strip').checkVisibility()) found.push('the turning words are on the paper');
+    if (say.getBoundingClientRect().width < 200) found.push('the sentence of who neon1 works for is not on the paper');
+  }
   return found;
 }
 // The screen's own look, to compare before and after

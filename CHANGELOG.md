@@ -6,6 +6,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 - The products section links to bright's walkthrough and its own FAQs.
 - In the Knowledge Center, no word is left alone on the last line under a title or card, and long words in phone tables break with a hyphen.
+- A printed landing page shows the whole sentence of who neon1 works for, not the turning words cut off mid-turn.
+
+- Icons, dots, and arrows stand on the middle of the words beside them on every screen, and a new check measures each one. The logo, the bar's buttons, and the menu's product rows share one line, and the arrow on a link that leaves is drawn in one place for every neon1 product.
 - Back returns to the exact spot: a page no longer saves the few pixels it moves while the next page is taking its place.
 - The products section says which code is public. The contact form has Tutoring among its topics.
 - Icons, dots, and arrows stand on the middle of the words beside them on every screen, and a new check measures each one. The logo, the bar's buttons, and the menu's product rows share one line, and the arrow on a link that leaves is drawn in one place for every neon1 product.
