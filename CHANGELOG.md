@@ -6,6 +6,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 - The products section lists neon1-app-core and neon1-harness, and orders its rows as a story: the guides run from home to a SOC 2 audit, and the code neon1 is built from runs from the ground up, each row naming the ones above it that it uses.
 - A repository's arrow stays beside its name when the name wraps.
+- A post can draw the cycles its work runs in: press a step to see what it covers, or the center for all of it.
 
 ## v0.94.0
 
