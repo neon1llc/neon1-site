@@ -853,6 +853,18 @@ check("browser", "connect this browser: a new code waits a minute, the count run
       await again.click();
       await page.waitForFunction(() => document.querySelector("[data-resend]")?.disabled);
       expect(sent === 2, "one press sends one code", sent);
+      // While the answer is out the button says so and can't be pressed; a wrong code gives it back
+      let answer;
+      await page.route("**/amplify/v1/device", async (r) => { if (r.request().method() !== "POST") return r.fallback(); await new Promise((ok) => { answer = ok; }); return r.fulfill({ status: 400, json: {} }); });
+      await panel.locator("[name=code]").fill("123456");
+      const verify = panel.locator(".n1-line .n1-btn");
+      await verify.click();
+      await page.waitForFunction(() => document.querySelector(".amplify-spin"));
+      expect(await verify.isDisabled() && await verify.textContent() === "verifying", "the button does not show it is working", await verify.textContent());
+      while (!answer) await new Promise((ok) => setTimeout(ok, 50));
+      answer();
+      await page.waitForFunction(() => !document.querySelector(".amplify-spin"));
+      expect(await verify.isEnabled() && await verify.textContent() === "verify" && (await panel.locator(".amplify-note").textContent()) === "That didn't match.", "a wrong code did not give the button back", await verify.textContent());
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
   } finally { consentEnabled = false; }

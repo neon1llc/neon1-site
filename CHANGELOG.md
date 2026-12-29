@@ -5,6 +5,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 - The top bar on wide screens has bright beside 1NEON. Release only once neon1.tech/bright is open.
+- Connecting a browser: the button says it is sending or verifying, with a spinner, until there's an answer, and the panel moves once and smoothly to the field being used.
 - At the largest sizes the case figures keep their words inside their blocks, and a post's share links are as tall as its Share button.
 - On phones, the contact form's topics and a few links that stand alone are easier to press.
 - Neo's question box returns to one line after a long question is sent.
