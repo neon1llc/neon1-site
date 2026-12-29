@@ -141,10 +141,11 @@ knowledge-export: corpus-export
 releases-export:
 	@scripts/releases.sh .releases
 
+# The versions on the home page's rows go in first: the search reads those rows.
 # llms.txt, written whole by scripts/knowledge.mjs, lists the blog's posts too, so the knowledge targets read both bundles
 knowledge: knowledge-export blog-export releases-export ## Rewrite the knowledge center under /knowledge/ from CORPUS_TAG
-	@CORPUS_DIR="$(CORPUS_DIR)" node scripts/knowledge.mjs sync $(SITE_DIR) .corpus/export/knowledge .corpus/export/blog .releases
 	@node scripts/versions.mjs sync $(SITE_DIR) .releases
+	@CORPUS_DIR="$(CORPUS_DIR)" node scripts/knowledge.mjs sync $(SITE_DIR) .corpus/export/knowledge .corpus/export/blog .releases
 
 knowledge-check: knowledge-export blog-export releases-export ## Fail if the knowledge center differs from CORPUS_TAG
 	@CORPUS_DIR="$(CORPUS_DIR)" node scripts/knowledge.mjs check $(SITE_DIR) .corpus/export/knowledge .corpus/export/blog .releases
