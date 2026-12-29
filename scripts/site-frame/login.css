@@ -2,8 +2,10 @@
    page it stands around, after the page's own, so a product brings its logo and its words and writes no box styles of its own.
    In order: .n1-logo (the logo, with its own motion), .n1-name (what this opens), .n1-lead (one line on this step), an alert or a note (.n1-note), the form, .n1-hint, and .n1-more (other
    ways in, under a rule). What only one product has goes below the box. `make login-check` measures every login against this. */
+/* The box starts at one height under the bar on every login and every step, so the logo holds still as the form under it changes */
+:is(#n1-login, main):has(> .n1-login) { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; justify-items: center; align-items: start; align-content: start; padding: clamp(24px, 10svh - 44px, 120px) 0; }
 .n1-login {
-  position: relative; z-index: 2; box-sizing: border-box; width: min(calc(26 * var(--site-rem)), 100% - 2rem); margin: auto; text-align: center; color: var(--text);
+  position: relative; z-index: 2; box-sizing: border-box; width: min(calc(26 * var(--site-rem)), 100% - 2rem); margin: 0 auto; text-align: center; color: var(--text);
   border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--lift-float, var(--lift-2));
   --k: var(--content-user, 1); --c: var(--ctl-user, 1); --in: calc(1.75 * var(--site-rem));
   --r-lg: calc(.75 * var(--site-rem)); --r-md: calc(.5 * var(--site-rem)); /* the shared corners, at the box's own size whatever a product's are */
@@ -13,6 +15,9 @@
 .n1-login :is(.n1-name, .n1-lead, .n1-hint, label, input, button, a, p) { font-family: var(--login-face, var(--sans)); letter-spacing: normal; text-shadow: none; }
 :root[data-effects="matrix"] .n1-login { --login-face: var(--mono); }
 [data-rain-screen] .n1-login { background: rgb(13 2 8 / .82); border-color: rgb(0 255 65 / .2); }
+
+/* Some themes draw a short line under a card's heading; the login's name has none */
+.n1-login > :is(.n1-name, .n1-lead)::after { content: none; }
 
 /* A step with more to show than a field, such as a QR code; a product may set --wide and, for a form in columns, --cols */
 .n1-login.n1-wide { width: min(var(--wide, calc(40 * var(--site-rem))), 100% - 2rem); }

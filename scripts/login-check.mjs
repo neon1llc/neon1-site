@@ -80,10 +80,16 @@ function read() {
     const r = el.getBoundingClientRect(), c = getComputedStyle(el), px = (n) => Math.round(n * 2) / 2
     const all = { left: px(r.left - from.left), top: px(r.top - from.top), width: px(r.width), height: px(r.height), face: c.fontFamily.split(",")[0], size: c.fontSize, weight: c.fontWeight, align: c.textAlign, color: c.color, ground: c.backgroundColor,
       edge: `${c.borderTopWidth} ${c.borderTopColor}`, round: c.borderTopLeftRadius, shadow: c.boxShadow, pad: c.padding, space: c.letterSpacing }
-    parts[name] = Object.fromEntries(what.map((k) => [k, all[k]]))
+    parts[name] = { ...parts[name], ...Object.fromEntries(what.map((k) => [k, all[k]])) }
   }
   const type = ["face", "size", "weight", "align", "color", "space"], drawn = ["ground", "edge", "round"]
   add("box", box, ["width", ...drawn, "shadow"])
+  parts.box["distance from the top of the page"] = Math.round((from.top + scrollY) * 2) / 2
+  // Words that every login shares are the same words
+  const say = (name, el) => { if (el?.textContent.trim()) parts[name] = { ...parts[name], wording: el.textContent.trim() } }
+  if (box.querySelector("input[type=email]")) say("label", box.querySelector(".n1-field:has(input[type=email]) > label"))
+  say("words beside the label", box.querySelector(".n1-aside"))
+  say("hint", box.querySelector(".n1-hint"))
   add("logo", logo, ["left", "top", "width", "height", "color"])
   add("name", box.querySelector(".n1-name"), ["left", "top", "width", ...type])
   add("lead", box.querySelector(".n1-lead"), ["left", "width", ...type])
