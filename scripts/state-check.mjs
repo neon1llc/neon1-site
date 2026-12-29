@@ -150,7 +150,11 @@ export function install(CONTROLS) {
       for (const el of [...document.querySelectorAll(CONTROLS), ...rows]) {
         const r = el.getBoundingClientRect();
         if (!shown(el) || r.width < 2 || r.height < 2 || el.closest("[inert]") || (skip && el.closest(skip)) || (over && !over.contains(el)) || getComputedStyle(el).position === "absolute" && getComputedStyle(el).clipPath !== "none" && r.width < 3) continue;
-        el.dataset.sc ??= String(++last);
+        if (!el.dataset.sc) {
+          // A ProseMirror editor redraws what someone else marks, mark and all, so it looks away meanwhile
+          const editor = el.closest(".ProseMirror")?.editor?.view?.domObserver;
+          editor?.stop(); el.dataset.sc = String(++last); editor?.start();
+        }
         const look = path(el), row = el.closest("li, tr, article, [role=row], [role=option]");
         out.push({ id: el.dataset.sc, look, row: rows.has(el), could: rows.has(el) ? [] : couldBe(el), words: words(el), press: `${look} ${row ? "" : words(el).replace(/\d+/g, "#")}`, link: el.matches("a[href]"), chosen: el.matches("[aria-pressed=true], [aria-selected=true], [aria-checked=true][role=radio], [aria-current], input[type=radio]:checked"), label: el.matches("[type=checkbox], [type=radio]") && !!el.closest("label"), field: el.matches("select, textarea, input:not([type=checkbox], [type=radio], [type=button], [type=submit])"), off: el.disabled || el.getAttribute("aria-disabled") === "true", ok: el.closest("[data-state-ok]")?.dataset.stateOk });
       }

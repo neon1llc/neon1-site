@@ -115,7 +115,7 @@ export async function stateWalk(screens, { looks = LOOKS, trace = null, map = nu
       const me = list.find((x) => x.press === last.press); if (!me) return;
       total.presses++;
       await page.evaluate(() => { self.__sc.watch(); });
-      const hit = await touch(page, me).then(() => "", (e) => e.message.split("\n").find((l) => /intercepts|outside|not visible|not stable/.test(l))?.trim() ?? e.message.split("\n")[0]);
+      const hit = await touch(page, me).then(() => "", (e) => e.message.split("\n").find((l) => /intercepts|outside|not visible|not stable|not enabled|detached/.test(l))?.trim() ?? e.message.split("\n")[0]);
       const mine = (await near(page, [me]).catch(() => [])).length;
       if (hit) { if (mine) keep([{ rule: "can't be pressed", at: me.look, words: me.words, detail: hit.slice(0, 120), look: "sentinel light", state: "resting" }], said(job)); return; }
       await page.waitForTimeout(300);
@@ -158,7 +158,9 @@ let told = 0;
 
   clearInterval(tell);
   // A rule nobody saw drawn was not checked: a screen or a state is missing from the list, or the rule is dead
-  const unseen = wanted.filter((s) => !met.has(s) && !letOff("never seen", s));
+  // A rule that changed has to be drawn once. A class that only a changed script names may be for a moment no screen here has, so it is told and not failed
+  const missed = wanted.filter((s) => !met.has(s) && !letOff("never seen", s)), ruled = (s) => !trace?.from || (trace.from[s] ?? []).some((f) => /\.css\b/.test(f)), unseen = missed.filter(ruled);
+  for (const m of whole ? missed.filter((s) => !ruled(s)) : []) say(`not drawn here  ${m}, named in ${trace.from[m].join(", ")}`);
   const all = [...reached.values()].sort((a, b) => b.on.size - a.on.size);
   if (trace && !trace.all) { say(`this change reaches ${all.length} kinds of control:`); for (const c of all) say(`  ${c.window}${c.after && `, ${c.after}`}  "${c.words}"  ${c.look}\n      on ${[...c.on].slice(0, 4).join("; ")}${c.on.size > 4 ? `; and ${c.on.size - 4} more` : ""}`); }
   if (report && all.length) writeFileSync(report, sheet(all, looks));

@@ -13,6 +13,8 @@ import { dirname, join, relative, resolve } from "node:path";
 const LOOKS = /\.css$/, DRAWS = /\.(tsx|jsx|ts|js|mjs|html)$/, NOT = /(^|\/)(node_modules|dist[\w-]*|vendor|test|tests|e2e|a11y|layout|scripts|infra|lambda|docs)\/|\.(test|spec|d)\.\w+$/;
 // Past this share of all rules, going by class saves nothing
 const MOST = 0.3;
+// A line this long was written by a program. AROUND is how much of it beside a change is read along
+const LONG = 400, AROUND = 80;
 
 
 /** Every rule of a stylesheet as { on, selector, body }: `on` is the media or container around it, and nesting is written out */
@@ -92,6 +94,18 @@ function moved(root, was, is) {
 }
 
 
+/** The changed part of the lines taken out and put in. A generated file is one long line, so a long pair is cut to where the two differ, with a little around it */
+export function changedPart(out, put) {
+  if (out.length !== put.length || ![...out, ...put].some((l) => l.length > LONG)) return [...out, ...put].join("\n");
+  return out.flatMap((a, i) => {
+    const b = put[i], most = Math.min(a.length, b.length); let from = 0, till = 0;
+    while (from < most && a[from] === b[from]) from++;
+    while (till < most - from && a.at(-1 - till) === b.at(-1 - till)) till++;
+    return [a, b].map((l) => l.slice(Math.max(0, from - AROUND), l.length - till + AROUND));
+  }).join("\n");
+}
+
+
 /** What a change can alter on a page: { all, why, selectors, names, files, from }. `base` is the commit to compare the working files with.
  * `styles` and `source` are the folders the product draws from */
 export function changeTrace({ root = process.cwd(), base, styles = ["."], source = ["."] }) {
@@ -138,7 +152,8 @@ export function changeTrace({ root = process.cwd(), base, styles = ["."], source
     const all = source.flatMap((d) => walk(d, DRAWS)).filter((f) => !NOT.test(f)), text = new Map(all.map((f) => [f, is(f)]));
     const users = (f) => { const name = f.replace(/\.\w+$/, ""); return all.filter((g) => g !== f && [...text.get(g).matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].some(([, to]) => to.startsWith(".") && relative(root, resolve(root, dirname(g), to)).replace(/\.\w+$/, "") === name)); };
     for (const f of code) {
-      const lines = git("diff", "--unified=0", at, "--", f).split("\n").filter((l) => /^[+-](?![+-])/.test(l)).join("\n");
+      const hunks = git("diff", "--unified=0", at, "--", f).split(/^@@.*$/m).slice(1).map((h) => h.split("\n"));
+      const side = (h, sign) => h.filter((l) => l.startsWith(sign)), lines = hunks.map((h) => changedPart(side(h, "-"), side(h, "+"))).join("\n");
       // Comments alone draw nothing
       if (lines && lines.split("\n").every((l) => /^[+-]\s*(\/\/|\*|\/\*|<!--|$)/.test(l))) continue;
       out.files.push(f);

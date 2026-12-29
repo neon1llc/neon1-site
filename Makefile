@@ -18,7 +18,11 @@ PORT         ?= 8000
 # 64 KB more since web-vitals, fetched only when monitoring runs, and the security baseline's doors, on that page only
 # 64 KB more for the blog, which grows with each post
 # Dev and the release check the same limit
+<<<<<<< HEAD
 BUDGET_KB    ?= 12928
+=======
+BUDGET_KB    ?= 12672
+>>>>>>> origin/dev
 # The key value store whose "release" key names the live release folder (neon1-aws-core site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes
@@ -213,10 +217,10 @@ models: ## Fail if the baked room or the car models no longer match the code tha
 	@command -v node >/dev/null 2>&1 || { echo "models: install Node.js"; exit 1; }
 	@node scripts/models.cjs $(SITE_DIR)
 
-# The knowledge center grows with the corpus, one small page per document, so it's left out here and
-# scripts/knowledge.mjs caps each of its pages instead. Its PDFs are downloads printed at deploy
-budget: ## Fail if the deployed files outside the knowledge center exceed BUDGET_KB
-	@kb=$$(find $(SITE_DIR) -type f ! -name '.*' ! -path '*/knowledge/*' -exec cat {} + | wc -c | awk '{print int($$1 / 1024)}'); \
+# The knowledge center and the blog grow with the corpus, one small page per document, so they're left out here,
+# and scripts/knowledge.mjs and scripts/blog.mjs cap each of their pages instead. The PDFs are downloads printed at deploy
+budget: ## Fail if the deployed files outside the knowledge center and blog exceed BUDGET_KB
+	@kb=$$(find $(SITE_DIR) -type f ! -name '.*' ! -path '*/knowledge/*' ! -path '*/blog/*' -exec cat {} + | wc -c | awk '{print int($$1 / 1024)}'); \
 	echo "site size: $${kb} KB of $(BUDGET_KB) KB"; \
 	test "$$kb" -le "$(BUDGET_KB)"
 

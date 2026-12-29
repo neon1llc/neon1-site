@@ -85,10 +85,22 @@ function botCheck(endpoint, host) {
     if (off || own || widget !== null) return Promise.resolve();
     return (starting ??= start().catch(() => {}).finally(() => (starting = null)));
   };
+  // A new challenge for one question, undefined when none can be had
+  async function ask() {
+    const res = await fetch(endpoint.replace(/chat$/, "challenge"), { signal: AbortSignal.timeout(TOKEN_MS) }).catch(() => null);
+    return res?.ok ? (await res.json()).challenge : undefined;
+  }
   // The answer to one challenge, with the puzzle first when it carries one. null: the visitor closed it
   async function solved(challenge) {
-    const answer = challenge.puzzle ? await own.FACES[challenge.puzzle.face](challenge.puzzle) : undefined;
+    const answer = challenge.puzzle ? await own.FACES[challenge.puzzle.face](challenge.puzzle, { byCode: true }) : undefined;
     if (challenge.puzzle && answer === undefined) return null;
+    // The emailed code instead: once the address is proven, the next challenge carries no puzzle
+    if (answer === "code") {
+      const { humanCheck } = await import("/js/check/flow.js");
+      if (!(await humanCheck(host, "neo").verify())) return null;
+      const next = await ask();
+      return next ? solved(next) : {};
+    }
     let monitoring;
     try { monitoring = localStorage.getItem("neon1.privacy") !== "off"; } catch { monitoring = true; }
     return { verify: { id: challenge.id, nonce: await own.solve(challenge, "neo"), ...(answer === undefined ? {} : { answer }), ...(monitoring ? { signals: own.signals() } : { monitoring }) } };
@@ -100,8 +112,7 @@ function botCheck(endpoint, host) {
     await Promise.race([prepare(), new Promise((r) => setTimeout(r, TOKEN_MS))]);
     if (own) {
       // A challenge that can't be had leaves the question to the unchecked allowance
-      const res = await fetch(endpoint.replace(/chat$/, "challenge"), { signal: AbortSignal.timeout(TOKEN_MS) }).catch(() => null);
-      const challenge = res?.ok ? (await res.json()).challenge : null;
+      const challenge = await ask();
       return challenge ? solved(challenge) : {};
     }
     if (widget === null) return {};
@@ -551,8 +562,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   const dismissFromControl = (event) => {
     if (panel.hidden || !(event.target instanceof Element)) return;
     if (panel.contains(event.target) || launcher.contains(event.target)) return;
-    // Neo's own puzzle opens over the page; working it is not leaving the window
-    if (event.target.closest?.("dialog.n1v")) return;
+    // Neo's own puzzle and email step open over the page; working them is not leaving the window
+    if (event.target.closest?.("dialog.n1v, dialog.n1s")) return;
     if (!event.target.closest("button, a[href], input, select, textarea, [role=button]")) return;
     open(false);
   };

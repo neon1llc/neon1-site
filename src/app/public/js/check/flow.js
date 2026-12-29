@@ -38,11 +38,26 @@ export function humanCheck(form, action) {
   async function solved(kind, challenge, nonce, at = Date.now()) {
     let answer;
     if (challenge.puzzle) {
-      answer = await FACES[challenge.puzzle.face](challenge.puzzle);
+      answer = await FACES[challenge.puzzle.face](challenge.puzzle, { byCode: true });
       if (answer === undefined) return null;
+      if (answer === "code") return byCode(kind);
     } else await age(challenge, at);
     const counts = monitoringOff() ? { monitoring: false } : { signals: signals() };
     return { id: challenge.id, nonce: await (nonce ?? solve(challenge, kind)), ...(answer === undefined ? {} : { answer }), ...counts };
+  }
+
+  // The code `prove` sent, which may still be waiting in the inbox
+  let waiting;
+  // The emailed code in place of the puzzle: a browser that has proven an address gets a challenge without one.
+  // A code already sent is asked for, since a second one so soon would be refused
+  async function byCode(kind) {
+    const address = form.elements?.email?.value.trim();
+    // Offered once, and only for the address the form still shows: a mistyped one must be changeable
+    const sent = waiting?.email === address && Date.now() - waiting.at < FRESH ? waiting : undefined;
+    waiting = undefined;
+    if (!(await askEmail(calls, sent, address))) return null;
+    const held = await challengeFor(kind);
+    return held ? solved(kind, held.challenge, held.nonce, held.at) : undefined;
   }
 
   async function take() {
@@ -89,7 +104,9 @@ export function humanCheck(form, action) {
     /** Once per browser: prove the address. Skipping it still sends, marked as unconfirmed */
     async prove(email) {
       const r = await start(email);
-      if (r.ok && r.ticket) await askEmail(calls, { email, ticket: r.ticket });
+      if (!r.ok || !r.ticket) return;
+      waiting = { email, ticket: r.ticket, at: Date.now() };
+      await askEmail(calls, waiting);
     },
     /** The step-up after strong signs: true once an address is verified */
     verify: async () => Boolean(await askEmail(calls)),
