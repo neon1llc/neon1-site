@@ -108,6 +108,30 @@ test("counts and the PDF claim come from the manifest, in the head only", () => 
   assert.equal(catalogFacts([{ pdf: null }]).pdfClaim, "")
 })
 
+// The corpus names each shelf's documents. A page keeps its folder's address whatever shelf it is on, its breadcrumb and
+// search entry name the shelf, and the address of a shelf that joined another still opens there
+test("shelves come from the corpus's lists, in their order, and no address changes with them", () => {
+  const f = fixture()
+  const file = join(f.exp, "manifest.json")
+  const manifest = JSON.parse(readFileSync(file, "utf8"))
+  const ids = f.list.map((d) => d.id).filter((id) => id !== "faq-1neon-help").reverse()
+  manifest.shelves = {
+    security: { label: "Security", description: "Safe.", group: "resources", docs: ids },
+    engagement: { label: "Hiring", description: "Start.", group: "resources", docs: ["faq-1neon-help"] },
+  }
+  writeFileSync(file, JSON.stringify(manifest))
+  const built = build(f)
+  assert.equal(built.status, 0, built.stderr)
+  const corpus = load(f.exp)
+  assert.deepEqual(corpus.shelves.map((s) => s.docs.map((d) => d.id)), [ids, ["faq-1neon-help"]])
+  const page = read(f, "knowledge/faq/1neon-help/index.html")
+  assert.ok(page.includes('href="/knowledge/#engagement">Hiring</a>'))
+  const index = read(f, "knowledge/index.html")
+  assert.match(index, /<section class="kc-shelf" id="security"[^>]*>\s*<span class="kc-old" id="guides"><\/span>/)
+  assert.match(index, /<section class="kc-shelf" id="engagement"[^>]*>\s*<span class="kc-old" id="faq"><\/span>/)
+  assert.equal(JSON.parse(read(f, "knowledge/search-index.json")).docs.find((d) => d.t === "1NEON help").sh, "Hiring")
+})
+
 test("task paths link existing documents, and the build fails when one disappears", () => {
   const f = fixture()
   assert.equal(build(f).status, 0)

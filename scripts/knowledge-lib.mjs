@@ -43,20 +43,26 @@ export function slugOf(id, section) {
 // The whole export: the manifest, every document with its address, and lookups by id and by corpus path
 export function load(exportDir) {
   const manifest = JSON.parse(readFileSync(join(exportDir, "manifest.json"), "utf8"))
+  // The corpus lists each shelf's documents by id, in card order. An older corpus release has no lists, and there a
+  // document's folder is its shelf
+  const shelfOf = new Map(Object.entries(manifest.shelves).flatMap(([key, s]) => (s.docs ?? []).map((id) => [id, key])))
   const docs = manifest.files.map((entry) => {
     const doc = JSON.parse(readFileSync(join(exportDir, entry.json), "utf8"))
     const slug = slugOf(doc.id, doc.section)
     const dir = `${BASE}${doc.section}/${slug}/`
     const pdf = doc.data.pdf ? `${dir}neon1-${slug}.pdf` : null
-    return { ...doc, slug, url: dir, pdf }
+    return { ...doc, shelf: shelfOf.get(doc.id) ?? doc.section, slug, url: dir, pdf }
   })
   const byId = new Map(docs.map((d) => [d.id, d]))
   const bySource = new Map(docs.map((d) => [d.source, d]))
-  const shelves = Object.entries(manifest.shelves).map(([key, s]) => ({ key, ...s, url: `${BASE}#${key}`, docs: docs.filter((d) => d.section === key) }))
+  const shelves = Object.entries(manifest.shelves).map(([key, s]) => {
+    const on = docs.filter((d) => d.shelf === key)
+    if (s.docs) on.sort((a, b) => s.docs.indexOf(a.id) - s.docs.indexOf(b.id))
+    return { key, ...s, url: `${BASE}#${key}`, docs: on }
+  })
   // Shelves in their groups, resources first, in the order the corpus gives
   const groups = Object.entries(manifest.groups ?? {}).map(([key, g]) => ({ key, ...g, shelves: shelves.filter((s) => s.group === key) })).filter((g) => g.shelves.length)
-  const featured = docs.filter((d) => d.data.featured)
-  return { manifest, docs, byId, bySource, shelves, groups, featured }
+  return { manifest, docs, byId, bySource, shelves, groups }
 }
 
 
@@ -234,7 +240,7 @@ export function searchIndex(corpus, home = "") {
       u: d.url,
       t: d.title,
       s: d.summary,
-      sh: corpus.manifest.shelves[d.section].label,
+      sh: corpus.manifest.shelves[d.shelf].label,
       ty: TYPE_LABELS[d.type] ?? d.type,
       // [anchor id, heading, text]; the lead has no heading. Citations say where a method comes from, not what a
       // document is about, so a Sources section stays out of search
@@ -271,6 +277,9 @@ function* subsections(x) {
   for (let i = 1; i < parts.length; i += 3) yield [parts[i], htmlToText(parts[i + 1]), htmlToText(parts[i + 2])]
 }
 
+
+// Shelves that joined another, by the shelf their address opens now, so a saved link to /knowledge/#guides still lands
+export const OLD_SHELVES = { guides: "security", landscape: "technology", forms: "templates", faq: "engagement", standards: "company" }
 
 // Four ways in for someone who doesn't know the library's shelves yet, with documents chosen by id
 export const TASK_PATHS = [

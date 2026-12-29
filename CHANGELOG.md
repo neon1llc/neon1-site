@@ -4,11 +4,15 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
-- The releases page shows the newest releases and moves older ones to their own page.
 - A recorded visit keeps its look after a release: joined stylesheets stay for 35 days after the site stops using them.
 - When a contact message is saved but its email is late, the form says so instead of "Sent."
 - Website monitoring measures load speed by the largest paint, as well as the load time it already sent.
 - Back, Forward, and reload on the Knowledge Center, the blog, and the forms now use the same scroll memory as neon1's other products, and a page shown again from the browser's cache no longer loses spots saved on pages seen since.
+- The Knowledge Center's documents are grouped by what you came to do, in nine groups instead of eleven, and no group holds a single document. Every page keeps its address, and links to the old groups open the new ones.
+
+## v0.93.1
+
+- The releases page shows the newest releases and moves older ones to their own page.
 
 ## v0.93.0
 

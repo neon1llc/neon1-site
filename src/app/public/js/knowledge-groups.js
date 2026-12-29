@@ -1,5 +1,5 @@
 // src/app/public/js/knowledge-groups.js - The Knowledge Center's "On this page" bar. It names the section being read, with its group
-// ("2 of 11 · FOR YOU / Alternatives"), and once it reaches the site's bar it eases out from its inset rounded box to a square bar edge to
+// ("3 of 9 · FOR YOU / Templates and forms"), and once it reaches the site's bar it eases out from its inset rounded box to a square bar edge to
 // edge, as the document pages' index does. The bar's link for the shelf in view takes aria-current, and the list scrolls to keep that link
 // in sight. Everything reads the page's own layout, so a search that hides groups or cards needs nothing here.
 
@@ -106,8 +106,8 @@ if (bar) {
   addEventListener("resize", queue);
   if (document.fonts) document.fonts.ready.then(queue);
   update();
-  // Arriving on a shelf's address lands it the same way
-  const hash = location.hash.slice(1), arrived = hash && shelves.find((s) => s.el.id === hash);
+  // Arriving on a shelf's address, or the old address of one that joined it (a .kc-old mark), lands it the same way
+  const to = document.getElementById(location.hash.slice(1)), arrived = to && shelves.find((s) => s.el === to || (to.className === "kc-old" && s.el.contains(to)));
   if (arrived) requestAnimationFrame(() => land(arrived.el, false));
 }
 
