@@ -287,8 +287,11 @@ function initialize() {
       void attempt(() => submit(values), wrong);
     });
   }
+  // When another code may be sent to an address. The server holds the same minute; this only shows it
+  const WAIT = 60_000, waits = new Map();
   const sendCode = async (email, again) => {
     ({ request } = await call("device/code", "POST", { email }));
+    if (!(waits.get(email) > Date.now())) waits.set(email, Date.now() + WAIT);
     askCode(email, again);
     panel.querySelector("[name=code]").focus({ preventScroll: true });
     reveal();
@@ -330,12 +333,23 @@ function initialize() {
       }
     }, "That didn't match.", "step 2 of 2");
     // Only some addresses can be verified for now, and the answer mustn't say which
-    panel.querySelector(".amplify-sent").textContent = "if this address can be verified, a " + (again ? "new " : "") + "code is on its way to " + email;
+    panel.querySelector(".amplify-sent").textContent = "if this address can be verified and hasn't had today's limit, a " + (again ? "new " : "") + "code is on its way to " + email +
+      // Said for every address, so it names no one
+      (location.hostname === "dev.neon1.tech" ? ". dev sends codes only to listed addresses." : "");
     // Under the message, so what went wrong stays next to the fields
     panel.querySelector(".n1-line").after(status);
     links(["resend", "send a new code"], ["change", "change email"]);
     on("resend", () => void attempt(() => sendCode(email, true), "Try again later."));
     on("change", () => { askEmail(); panel.querySelector("input").focus(); });
+    // Counted from the clock, so it's right however long the panel was closed
+    const resend = deviceBox.querySelector("[data-resend]");
+    (function count() {
+      if (!resend.isConnected) return;
+      const left = waits.get(email) - Date.now();
+      resend.disabled = left > 0;
+      resend.textContent = left > 0 ? "send a new code in " + Math.ceil(left / 1000) + "s" : "send a new code";
+      if (left > 0) setTimeout(count, left % 1000 || 1000);
+    })();
   }
   function showVerified() {
     step('<div class="n1-row"><span></span>' + action("turn off") + '</div>', async () => {
@@ -459,14 +473,17 @@ function initialize() {
   dialog.addEventListener("keydown", (event) => { if (event.key === "Escape") event.stopPropagation(); });
   dialog.addEventListener("click", (event) => { if (event.target === dialog || event.target.closest(".n1-settings-x")) close(); });
   // With a phone's keyboard up, the panel stays inside what is left of the screen and the field in use stays in view
-  // The step being worked on stays whole on screen, keyboard up or not
+  // The step being worked on is the last thing in the panel, so it goes to the bottom, as far as its field stays in view
   function reveal() {
     const body = dialog.querySelector(".n1-settings-body");
-    if (!panel.querySelector("[name=code], [name=email]")) return;
-    const box = deviceBox.getBoundingClientRect(), view = body.getBoundingClientRect();
-    const past = Math.min(box.bottom - view.bottom + 12, box.top - view.top);
-    if (past > 0) body.scrollTop += past;
+    const field = panel.querySelector("[name=code], [name=email]");
+    if (!field) return;
+    body.scrollTop = body.scrollHeight;
+    const cut = body.getBoundingClientRect().top + 8 - field.getBoundingClientRect().top;
+    if (cut > 0) body.scrollTop -= cut;
   }
+  // A tap on a field, before and whether or not a keyboard comes up; the frame's wait lets Safari's own scroll land first
+  deviceBox.addEventListener("focusin", (event) => { if (event.target.matches("input") && matchMedia("(pointer: coarse)").matches) requestAnimationFrame(reveal); });
   const fit = () => {
     const view = window.visualViewport;
     // iPhone Safari may also pan the page up under the keyboard, so how tall the keyboard is and how much of the
