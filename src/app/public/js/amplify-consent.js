@@ -363,6 +363,7 @@ function initialize() {
       try {
         await call("device", "POST", { request, code, name: likely() });
         write(localStorage, deviceKey, crypto.randomUUID());
+        uncounted = true;   // this page's timings began before the browser was connected
         if (wanted()) start();
         showVerified();
       } catch (error) {
@@ -697,6 +698,21 @@ function initialize() {
 
   // ---- What's watched ----
   let timed = false;   // this page's largest paint is sent once
+  // How quickly the page answers a press, and how far it shifts (GoogleChrome/web-vitals). The library
+  // reports for as long as the page lives, so it is asked once; what it says is kept only while visits are counted
+  let vitals = false;
+  // Timings cover the page's whole life, so a page that went uncounted for any of it sends none
+  const counting = () => wanted() && has("pages");
+  let uncounted = false;
+  function measureVitals() {
+    if (vitals) return;
+    vitals = true;
+    void import("/js/vendor/web-vitals-6.2.3.js").then(({ onCLS, onINP }) => {
+      const send = (name, value) => { if (!uncounted && active && counting()) emit("perf", { [name]: value }); };
+      onCLS(({ value }) => send("cls", Math.round(value * 1000) / 1000));
+      onINP(({ value }) => send("inp", Math.round(value)));
+    }).catch(() => { /* the visit still counts without them */ });
+  }
   // When the page first left the front: a paint after that is late for no fault of its own
   let hiddenAt = document.visibilityState === "hidden" ? 0 : performance.getEntriesByType?.("visibility-state").find((entry) => entry.name === "hidden")?.startTime ?? Infinity;
   addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") hiddenAt = Math.min(hiddenAt, performance.now()); }, true);
@@ -715,6 +731,7 @@ function initialize() {
     let depth = 0;
     let mark = 0;
     emit("view", { ...(!hasTyped() && { title: short(document.title, 160) }) });
+    measureVitals();
     // Load speed as a person meets it: when the largest thing on the screen was painted. A browser that can't say
     // sends nothing
     let largest = 0;
@@ -833,7 +850,7 @@ function initialize() {
       // A page that fits on screen has been seen in full
       const fits = document.documentElement.scrollHeight <= innerHeight;
       emit("leave", { seconds: Math.round(front / 1000), depth: fits ? 100 : depth });
-      if (largest && !timed) { timed = true; emit("perf", { lcp: Math.round(largest) }); }
+      if (largest && !timed && !uncounted) { timed = true; emit("perf", { lcp: Math.round(largest) }); }
       front = 0;
       flush(true);
     });
@@ -844,7 +861,7 @@ function initialize() {
   function performanceEvent() {
     setTimeout(() => {
       const nav = performance.getEntriesByType("navigation")[0];
-      if (nav) emit("perf", { ttfb: Math.round(nav.responseStart), load: Math.round(nav.loadEventEnd) });
+      if (nav && !uncounted) emit("perf", { ttfb: Math.round(nav.responseStart), load: Math.round(nav.loadEventEnd) });
     }, 0);
   }
 
@@ -909,6 +926,7 @@ function initialize() {
     if (replayed) void record().catch(() => { /* events still arrive without a recording */ });
   }
   function stop() {
+    if (!counting()) uncounted = true;
     active = false;
     queue = [];
     sentDevice = false;
@@ -929,6 +947,7 @@ function initialize() {
     if (event.key === choiceKey || event.key === skipKey || event.key === okKey) { stop(); if (wanted()) start(); }
     if (event.key === deviceKey) {
       stop();
+      uncounted = true;
       write(sessionStorage, sessionKey, null);
       write(sessionStorage, seqKey, null);
       write(localStorage, visitorKey, null);
@@ -945,6 +964,7 @@ function initialize() {
       ({ askFirst = false, askRecord = false, verify: canVerify = false } = await response.json());
     } catch { return; }
     policyReady = true;
+    if (!counting()) uncounted = true;   // whatever happens before a yes is not measured
     keep();   // each visit puts the cookie's end date off again
     if (dialog.open) show();   // opened from a link before the answer came
     if (wanted()) start();

@@ -2,12 +2,16 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.89.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## Unreleased
+## v0.94.0
 
-- The products section says which code is public. The contact form has Tutoring among its topics.
 - The products section links to bright's walkthrough and its own FAQs.
+- In the Knowledge Center, no word is left alone on the last line under a title or card, and long words in phone tables break with a hyphen.
+- A printed landing page shows the whole sentence of who neon1 works for, not the turning words cut off mid-turn.
+
 - Icons, dots, and arrows stand on the middle of the words beside them on every screen, and a new check measures each one. The logo, the bar's buttons, and the menu's product rows share one line, and the arrow on a link that leaves is drawn in one place for every neon1 product.
 - Back returns to the exact spot: a page no longer saves the few pixels it moves while the next page is taking its place.
+- The products section says which code is public. The contact form has Tutoring among its topics.
+- Icons, dots, and arrows stand on the middle of the words beside them on every screen, and a new check measures each one. The logo, the bar's buttons, and the menu's product rows share one line, and the arrow on a link that leaves is drawn in one place for every neon1 product.
 - A release takes the Knowledge Center's words from a published corpus release, by its exact commit, so every step of the build reads the same text.
 - The site builds and is checked on Node.js 24.
 - Neo's unread count grows with large text, so its number is never cut.
@@ -15,6 +19,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The Knowledge Center's security baseline shows four attacks as doors. Press the ones your office already keeps shut to see what each step stops, what to do next, and a list of what's left to copy. The answers stay in the tab.
 - A recorded visit keeps its look after a release: joined stylesheets stay for 35 days after the site stops using them.
 - When a contact message is saved but its email is late, the form says so instead of "Sent."
+- Website monitoring also measures how quickly a page answers a press and how far it shifts while loading.
 - Website monitoring measures load speed by the largest paint, as well as the load time it already sent.
 - Back, Forward, and reload on the Knowledge Center, the blog, and the forms now use the same scroll memory as neon1's other products, and a page shown again from the browser's cache no longer loses spots saved on pages seen since.
 - On a phone in Firefox, the first press on a form or template writes where it was pressed. Now and then it wrote at the top of the document.

@@ -20,7 +20,7 @@ test('a browser is marked connected only after the code succeeds', () => {
 });
 
 test('verification starts a fresh visit in every open tab before a device mark can link activity', () => {
-  assert.match(source, /addEventListener\("storage",\s*\(event\)\s*=>\s*\{[\s\S]*?if\s*\(event\.key\s*===\s*deviceKey\)\s*\{\s*stop\(\);\s*write\(sessionStorage, sessionKey, null\);\s*write\(sessionStorage, seqKey, null\);\s*write\(localStorage, visitorKey, null\);\s*write\(localStorage, visitedKey, null\);\s*if\s*\(wanted\(\)\)\s*start\(\);/);
+  assert.match(source, /addEventListener\("storage",\s*\(event\)\s*=>\s*\{[\s\S]*?if\s*\(event\.key\s*===\s*deviceKey\)\s*\{\s*stop\(\);\s*uncounted = true;\s*write\(sessionStorage, sessionKey, null\);\s*write\(sessionStorage, seqKey, null\);\s*write\(localStorage, visitorKey, null\);\s*write\(localStorage, visitedKey, null\);\s*if\s*\(wanted\(\)\)\s*start\(\);/);
   assert.match(source, /write\(localStorage, deviceKey, crypto\.randomUUID\(\)\)/);
 });
 
