@@ -649,6 +649,9 @@ function initialize() {
 
   // ---- What's watched ----
   let timed = false;   // this page's largest paint is sent once
+  // When the page first left the front: a paint after that is late for no fault of its own
+  let hiddenAt = document.visibilityState === "hidden" ? 0 : performance.getEntriesByType?.("visibility-state").find((entry) => entry.name === "hidden")?.startTime ?? Infinity;
+  addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") hiddenAt = Math.min(hiddenAt, performance.now()); }, true);
   function watch() {
     const listen = (target, name, fn, options) => {
       target.addEventListener(name, fn, options);
@@ -664,11 +667,11 @@ function initialize() {
     let depth = 0;
     let mark = 0;
     emit("view", { ...(!hasTyped() && { title: short(document.title, 160) }) });
-    // Load speed as a person meets it: when the largest thing on the screen was painted. A page opened in the
-    // background paints late for no fault of its own, and a browser that can't say sends nothing
+    // Load speed as a person meets it: when the largest thing on the screen was painted. A browser that can't say
+    // sends nothing
     let largest = 0;
-    if (document.visibilityState === "visible" && window.PerformanceObserver) {
-      const paints = new PerformanceObserver((list) => { largest = list.getEntries().at(-1)?.startTime ?? largest; });
+    if (window.PerformanceObserver) {
+      const paints = new PerformanceObserver((list) => { largest = list.getEntries().findLast((entry) => entry.startTime < hiddenAt)?.startTime ?? largest; });
       try { paints.observe({ type: "largest-contentful-paint", buffered: true }); } catch { /* not measured here */ }
       stops.push(() => paints.disconnect());
     }
