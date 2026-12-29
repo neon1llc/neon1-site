@@ -304,6 +304,7 @@ jobs:
           IMMUTABLE_BASE: ${{ github.event.before }}
       # The approval every production deploy asks for
       - run: .github/release.test.sh
+      - run: .github/dev-sync.test.sh
 
   # Browser contracts, gating a release like make check: the contact form (including a send that never
   # answers), case studies and case links, the first screen and section snap, the tool cards, the white rabbit's
@@ -717,4 +718,5 @@ jobs:
       restored: ${{ inputs.rollback != '' }}
     permissions:
       contents: write
+      actions: write
       id-token: write

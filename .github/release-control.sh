@@ -144,7 +144,8 @@ if [ "$ACTION" = rollback ]; then
   if git ls-remote --exit-code --heads origin dev >/dev/null; then
     git checkout -q -B dev origin/dev
     git merge -q -s ours -m "Record the $TARGET rollback; dev keeps its work" "$release"
-    git push -q origin dev
+    # Never a reason to stop here, with production still waiting: dev may refuse a merge nobody checked, and dev-sync.yml brings it after the deploy
+    git push -q origin dev || echo "::warning::dev did not take the rollback's merge; dev-sync.yml does it after the deploy"
   fi
   git push -q origin --delete "$branch" || true
 fi

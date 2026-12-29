@@ -36,37 +36,24 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 90
     permissions:
       contents: write
+      # Starts states.yml on the merge
+      actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      # Merge, never rebase or force: dev's own history stays as it was
-      # After a rollback only the merge is recorded, so dev's next release brings the newer work back
+      # The merge is checked on a branch of its own before it becomes dev. The script runs from a copy outside the tree it changes
       - name: Merge main into dev
         env:
+          GH_TOKEN: ${{ github.token }}
           RESTORED: ${{ inputs.restored }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git ls-remote --exit-code --heads origin dev >/dev/null; then
-            git push origin "origin/main:refs/heads/dev"
-            echo "dev branch created from main"
-          else
-            git checkout -q -B dev origin/dev
-            if git merge-base --is-ancestor origin/main dev; then echo "dev already has main"; exit 0; fi
-            keep=(); if [ "$RESTORED" = true ]; then keep=(-s ours); fi
-            if ! git merge "${keep[@]}" --no-edit -m "Merge main into dev" origin/main; then
-              git merge --abort
-              echo "::error::main and dev conflict; merge main into dev by hand"
-              echo "### main and dev conflict: merge main into dev by hand" >> "$GITHUB_STEP_SUMMARY"
-              exit 1
-            fi
-            git push origin dev
-          fi
+          cp .github/dev-sync.sh "$RUNNER_TEMP/dev-sync.sh"
+          bash "$RUNNER_TEMP/dev-sync.sh"
 
   # A push made with this workflow's token starts no workflows, so dev.yml is called here, and only after a
   # merge that succeeded. It always runs then: a corpus release alone is reason enough to rebuild dev
