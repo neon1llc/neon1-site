@@ -28,6 +28,10 @@ on:
         description: A commit to compare with, to see which checks a change would run (dry runs from a branch; empty runs everything)
         type: string
         default: ""
+      corpus_ref:
+        description: "A neon1-corpus branch to test with before it's released, such as release/v0.58.0 (ignored on main)"
+        type: string
+        default: ""
       force_invalidation:
         description: Also invalidate CloudFront (releases don't need it; for a font, media, or .well-known file changed in place)
         type: boolean
@@ -76,6 +80,7 @@ jobs:
       - id: pick
         env:
           EVENT: ${{ github.event_name }}
+          CORPUS_REF: ${{ github.ref != 'refs/heads/main' && inputs.corpus_ref || '' }}
         # bash by name stops at a failure left of the pipe too
         shell: bash
         run: python3 scripts/plan.py | tee -a "$GITHUB_OUTPUT"
