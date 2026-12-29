@@ -10,8 +10,7 @@ import { quietly } from "/js/check/retry.js";
 const API = "/1NEON/api/check";
 // A challenge lasts ten minutes; an older one is replaced before it's used
 const FRESH = 9 * 60 * 1000;
-// The server reads a send that beats its minimum for a form as a script's. A person with autofill, or a second try
-// after a refused field, can beat it, so the page waits out the rest
+// Each challenge says how long it should age before it's answered; the page waits out what's left
 const age = (challenge, at) => new Promise((r) => setTimeout(r, at + (challenge.minMs ?? 0) + 100 - Date.now()));
 
 async function post(path, data) {
