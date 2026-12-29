@@ -15,11 +15,12 @@ main, .top { position: relative; z-index: 2; }
 @media print { .awake::before { display: none; } :root[data-pace="index"][data-effects="matrix"].at-top .awake { opacity: 1; } }
 
 /* ---- Layout ---- */
-section { max-width: var(--wrap); margin: 0 auto; padding: 96px var(--gut); }
+/* Notched phones in landscape: the page runs edge to edge, with content kept inside the safe area
+   (the rain controls and Neo keep clear of it in shared/neon1.css and shared/chat.css) */
+section { max-width: var(--wrap); margin: 0 auto; padding: 7rem max(var(--gut), env(safe-area-inset-right)) 7rem max(var(--gut), env(safe-area-inset-left)); }
 
 /* Headings: mono type, with a prompt mark before each h2 */
 h1, h2, h3 { font-family: var(--mono); font-weight: 600; letter-spacing: .01em; }
-h2 { color: var(--glow); font-size: calc(clamp(20px, 2.4vw, 26px) * var(--k, 1)); font-weight: 500; margin: 0 0 28px; }
 h2::before { content: "> "; color: var(--mid); }
 
 /* Lead paragraphs */
@@ -82,7 +83,6 @@ h2::before { content: "> "; color: var(--mid); }
 /* Type scale: big, tight section headings; mono kept for labels and the prompt mark */
 /* The landing's text, by role, one size each: a section's title (h2, below), then the shared roles (shared/neon1.css): a group's title inside it (--t-group), an item's title,
    card or row (--t-item, 600), its supporting text (--t-body), and a small label or date (--t-label). Rows under craft, products, articles, and contact are the same kind of thing and look it */
-section { max-width: var(--wrap); padding: 7rem var(--gut); }
 h2 { font: 600 calc(clamp(2rem, 4vw, 3rem) * var(--k, 1))/1.05 var(--sans); letter-spacing: -.022em; color: var(--text); margin: 0 0 clamp(20px, 3.5vh, 36px); }
 h2::before { content: none; }
 .awake h2 { color: var(--brand); }
@@ -235,9 +235,6 @@ html.case-lock { overflow: hidden; }
 /* Case studies intro line */
 .intro { margin: calc(-1 * var(--sp-2)) 0 clamp(18px, 3vh, 30px); }
 
-/* Notched phones in landscape: the page runs edge to edge, with content kept inside the safe area
-   (the rain controls and Neo keep clear of it in shared/neon1.css and shared/chat.css) */
-section { padding-left: max(var(--gut), env(safe-area-inset-left)); padding-right: max(var(--gut), env(safe-area-inset-right)); }
 
 /* ---- White rabbit (js/white-rabbit.js): the page holds still once a rabbit is caught ---- */
 html.white-rabbit-lock { overscroll-behavior: none; touch-action: none; }

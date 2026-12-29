@@ -146,14 +146,24 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 .kc-sheet .kc-editing .is-empty[data-placeholder]::before { content: attr(data-placeholder); color: #59625c; pointer-events: none; }
 .kc-sheet .kc-editing .f-area > .f-label:not(:focus-within).is-empty { display: none; }
 
-/* A blank in a sentence is the printed blank (print.css gives its least width), widened to what's typed in it */
+/* A blank in a sentence is the printed blank (print.css gives its least width), widened to what's typed in it. It is sized as
+   print sizes it: the border inside the height (print.css sets border-box), the box's bottom on the text's bottom, as an empty
+   printed blank's is, not the input's own text baseline.
+   It takes presses a little above its line too: padding reaches up into the gap to the line above and the margin takes it back,
+   so nothing moves and only the line's own box shows. The narrowest gap between two blanks in any form is 3pt, so one never
+   covers another */
 .kc-sheet textarea.blank {
+  --reach: 2.5pt;
+  box-sizing: border-box;
   width: 0;
-  padding: 0 1pt;
+  height: calc(1.05em + var(--reach));
+  margin-top: calc(-1 * var(--reach));
+  padding: var(--reach) 1pt 0;
+  vertical-align: text-bottom;
   border: 0;
   border-bottom: 0.75pt solid #7f9787;
   border-radius: 0;
-  background: transparent;
+  background: transparent content-box;
   color: inherit;
   font: inherit;
   line-height: 1.05em;
@@ -164,19 +174,6 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 }
 /* Longer than its cell or line, it takes as many lines as it needs (js/doc-model.js grow) */
 .kc-sheet textarea.blank.tall { line-height: 1.3; }
-/* Sized as print sizes it: the border inside the height (print.css sets border-box), the box's bottom on the text's
-   bottom, as an empty printed blank's is, not the input's own text baseline */
-.kc-sheet textarea.blank { box-sizing: border-box; vertical-align: text-bottom; }
-/* A blank in a sentence takes presses a little above its line too: padding reaches up into the gap to the line above
-   and the margin takes it back, so nothing moves and only the line's own box shows. The narrowest gap between two
-   blanks in any form is 3pt, so one never covers another */
-.kc-sheet textarea.blank {
-  --reach: 2.5pt;
-  height: calc(1.05em + var(--reach));
-  padding-top: var(--reach);
-  margin-top: calc(-1 * var(--reach));
-  background-clip: content-box;
-}
 html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 /* A blank in a sentence in a table cell is the printed 0.9in line, never wider than its cell */
 .kc-sheet td textarea.blank { width: 0.9in; min-width: 0.9in; max-width: 100%; }
