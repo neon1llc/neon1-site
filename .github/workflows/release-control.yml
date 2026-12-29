@@ -63,7 +63,7 @@ jobs:
           CHECKS_WORKFLOW: deploy.yml
           REQUIRED_CHECKS: check
           DEPLOY_WORKFLOW: deploy.yml
-          KEEP_PATHS: ".gitleaksignore scripts/plan.py scripts/test_release_plan.py"
+          KEEP_PATHS: ".gitleaksignore scripts/plan.py scripts/test_unreleased.py"
         run: |
           cp .github/release-control.sh "$RUNNER_TEMP/release-control.sh"
           bash "$RUNNER_TEMP/release-control.sh"

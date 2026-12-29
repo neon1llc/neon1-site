@@ -8,8 +8,8 @@
 #
 # Of the other repositories, the newest tag of each wins. A repository whose tags can't be read (renamed, made private, a GitHub
 # failure) keeps the tag the live site names, and one the live site doesn't name either is left out, so a single
-# repository never blocks a release. On a schedule the run goes ahead only when the live site shows something older, and only with the
-# site as released: work on main that has no approved deploy yet is never published along with it.
+# repository never blocks a release. On a schedule the run goes ahead only for a corpus release newer than the live site's, and only
+# with the site as released: work on main that has no approved deploy yet is never published along with it.
 
 import json
 import os
@@ -141,7 +141,11 @@ def main():
     releases, _ = live_json("releases.json")
     started = int(time.time())
     release, commit = corpus_release()
-    newest = {r: newest_tag(r) for r in repos if r != "neon1-corpus"}
+    # The watch publishes corpus releases, which have an approval of their own. Another repository's tag has none here, so it waits
+    # for the next site deploy
+    shown = dict(p.split("@", 1) for p in releases.get("pin", "").split(",") if "@" in p)
+    watch = os.environ.get("EVENT") == "schedule"
+    newest = {r: shown.get(r, "") if watch else newest_tag(r) for r in repos if r != "neon1-corpus"}
     newest["neon1-corpus"] = release
     tag, pin, go = plan(os.environ.get("EVENT", ""), repos, newest,
                         corpus.get("tag", ""), releases.get("pin", ""), standby, os.environ.get("CORPUS_REF", ""))

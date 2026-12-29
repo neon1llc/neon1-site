@@ -143,7 +143,7 @@ jobs:
       - if: (github.event_name == 'schedule' || inputs.content) && steps.pick.outputs.go == 'true'
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN || vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
       - id: hold
         if: (github.event_name == 'schedule' || inputs.content) && steps.pick.outputs.go == 'true'
@@ -384,7 +384,7 @@ jobs:
           INK_OUT: ${{ runner.temp }}/ink
         run: node scripts/ink-check.cjs
       - name: Everything drawn beside words stands on their middle
-        if: ${{ !cancelled() && matrix.part == 'looks' }}
+        if: ${{ !cancelled() && matrix.part == 'looks' && hashFiles('scripts/line.mjs') != '' }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/line.mjs
@@ -621,10 +621,23 @@ jobs:
         run: |
           [ "$(.github/release.sh files release)" = "$CODE" ] || { echo "::error::These aren't the approved files. Plan again"; exit 1; }
 
+      # New words carry no site approval, so they never go over a site deployed while their run was checked
+      - name: Check that the site is still the one these words were built for
+        if: inputs.approve == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LIVE: ${{ needs.plan.outputs.live }}
+        run: |
+          main=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          live=v$(curl -fsS --retry 3 --max-time 15 https://neon1.tech/version.json | jq -r .version)
+          if [ "$main" != "$GITHUB_SHA" ] || [ "$live" != "$LIVE" ]; then
+            echo "::error::The site changed while this ran. The next watch publishes the words with it"; exit 1
+          fi
+
       # Short-lived credentials from the deploy role through OIDC
       - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN || vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
 
       - name: Unpack the tested site
@@ -689,6 +702,7 @@ jobs:
     needs: [plan, ship]
     if: ${{ !cancelled() && needs.ship.result == 'success' }}
     uses: ./.github/workflows/dev-sync.yml
+    secrets: inherit
     with:
       corpus_tag: ${{ needs.plan.outputs.corpus_tag }}
     permissions:

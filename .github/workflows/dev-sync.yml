@@ -66,6 +66,7 @@ jobs:
     needs: sync
     if: vars.AWS_DEV_DEPLOY_ROLE_ARN != ''
     uses: ./.github/workflows/dev.yml
+    secrets: inherit
     with:
       ref: dev
       corpus_tag: ${{ inputs.corpus_tag }}
