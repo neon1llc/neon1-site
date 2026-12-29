@@ -16,7 +16,7 @@ const SITE = path.resolve(process.argv[2] || "src/app/public");
 const PAGE = "/knowledge/guides/security-baseline/";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
-if (!fs.existsSync(path.join(SITE, PAGE, "index.html")) || !fs.readFileSync(path.join(SITE, PAGE, "index.html"), "utf8").includes("/js/doors.js")) {
+if (!fs.existsSync(path.join(SITE, PAGE, "index.html")) || !fs.readFileSync(path.join(SITE, PAGE, "index.html"), "utf8").includes('id="which-doors-are-open"')) {
   console.log("doors: this build's guide has no doors, nothing to check");
   process.exit(0);
 }
