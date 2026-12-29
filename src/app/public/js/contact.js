@@ -50,7 +50,7 @@ if (fold && form) {
   }
 
   // Topics production's 1NEON doesn't take yet go as words, so the message isn't refused (empty this once it does)
-  const AS_WORDS = { modernization: "Modernization", support: "General tech support" };
+  const AS_WORDS = { tutoring: "Tutoring" };
 
   // The message as the API takes it: every checked topic, plus the visitor's own words
   function message() {

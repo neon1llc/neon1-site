@@ -27,7 +27,7 @@ Least and best words for understanding, interest, and confidence. Judge every li
 
 ## Voice
 
-First person where the company speaks, because neon1 is one person's practice. Plain, specific, confident about what neon1 covers. Name the specialist or tool that fits when one does, and state a limit only where it changes the reader's decision.
+The company speaks as neon1; "I" appears only on About. Plain, specific, confident about what neon1 covers. Name the specialist or tool that fits when one does, and state a limit only where it changes the reader's decision.
 
 ## Check
 

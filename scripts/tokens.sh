@@ -14,6 +14,8 @@ MAP=(
   "tokens:src/tools/desktop-scale.mjs:scripts/desktop-scale.mjs"
   "tokens:src/tools/scale-audit.mjs:scripts/scale-audit.mjs"
   "tokens:src/tools/size-check.mjs:scripts/size-check.mjs"
+  "tokens:src/tools/line-check.mjs:scripts/line-check.mjs"
+  "tokens:src/tools/pins-check.mjs:scripts/pins-check.mjs"
   "ui:src/prefs.js:src/app/public/shared/ui/prefs.js"
   "ui:src/privacy-state.js:src/app/public/shared/ui/privacy-state.js"
   "ui:src/look.js:src/app/public/shared/ui/look.js"

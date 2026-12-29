@@ -493,7 +493,7 @@ if (releases) {
 }
 // Which corpus release these pages came from. The deploy workflow's watch reads it from the live site and
 // publishes when a newer release exists, so it must name the tag and the bundle's digest exactly
-want.set("knowledge/corpus.json", JSON.stringify({ tag: process.env.CORPUS_TAG || "local", digest: corpus.manifest.digest }) + "\n")
+want.set("knowledge/corpus.json", JSON.stringify({ tag: process.env.CORPUS_TAG || "local", commit: process.env.CORPUS_COMMIT || undefined, digest: corpus.manifest.digest }) + "\n")
 // Pages that left the Knowledge Center but still live in the corpus on GitHub (corpus v0.40: the standards, the
 // charter, How neon1.tech works, and five education products). Each old address keeps a small page that sends a
 // reader, or a saved link, to the document on GitHub, so nothing someone bookmarked turns into a 404

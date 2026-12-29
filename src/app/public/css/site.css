@@ -72,7 +72,6 @@ a.card { text-decoration: none; }
 /* Hero text fades up in turn */
 .reveal { opacity: 0; animation: rise .9s ease-out forwards; }
 .reveal.d1 { animation-delay: .5s; }
-.reveal.d2 { animation-delay: .8s; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 .hero { position: relative; }
@@ -123,7 +122,6 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 .lead { font-size: var(--t-item); line-height: 1.55; }
 
 /* Services: one two-tone sentence per row */
-.say-rows { border-top: 1px solid rgb(var(--ink-rgb) / .12); }
 .say { padding: var(--sp-5) 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
 .say .idx { margin: 0 0 10px; font: 500 var(--t-label) var(--mono); color: var(--glow); }
 .say .line { margin: 0; max-width: 900px; font: 500 calc(clamp(17px, 1.8vw, 22px) * var(--k, 1))/1.4 var(--sans); letter-spacing: -.015em; }
@@ -545,14 +543,14 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* The column is the page's, not a control's: it takes the content size */
 .fold.group.iconed > summary, .prod-name { --k: var(--content-user, 1); }
 .fold.group.iconed > summary { position: relative; padding-left: calc(2.25rem * var(--k, 1)); }
-.row-ic { position: absolute; left: 0; top: 50%; translate: 0 -50%; width: calc(1.35rem * var(--k, 1)); height: calc(1.35rem * var(--k, 1)); }
+.row-ic { --col: calc(1.35rem * var(--k, 1)); --ink-w: var(--col); --ink-h: var(--col); margin-inline: calc(-2.25rem * var(--k, 1) + (var(--col) - var(--ink-w)) / 2) calc(2.25rem * var(--k, 1) - (var(--col) + var(--ink-w)) / 2); }
 /* The groups' mark is neon1's bullet at its usual size, centred under the two products' marks */
 /* Each mark in its own logo's shades, following the theme: 1NEON's rings in its four layers, and bright's b, its wordmark's
-   first letter, in the wordmark's three. Every mark is centred in the row by its own bounds */
+   first letter, in the wordmark's three. Every mark sits on the row's cut line (shared/neon1.css), bright's b by its bowl */
 .row-ic .l1 { stroke: var(--l1); } .row-ic .l2 { stroke: var(--l2); } .row-ic .l3 { stroke: var(--l3); } .row-ic .l4 { stroke: var(--l4); }
-.row-b { height: calc(1.35rem * var(--k, 1) * 40.4 / 30.4); overflow: visible; }
+.row-b { --ink-h: calc(var(--col) * 40.4 / 30.4); --ink-at: .624; overflow: visible; }
 .row-b .b0 { stroke: var(--accent); } .row-b .b1 { stroke: color-mix(in srgb, var(--accent) 72%, var(--bg)); } .row-b .b2 { stroke: color-mix(in srgb, var(--accent) 48%, var(--bg)); }
-.row-bullet { left: calc((1.35rem - 9px) / 2 * var(--k, 1)); width: calc(9px * var(--k, 1)); height: calc(11px * var(--k, 1)); }
+.row-bullet { --ink-w: calc(9px * var(--k, 1)); --ink-h: calc(11px * var(--k, 1)); }
 .prod-row { position: relative; }
 .prod-row > .fold.group:last-of-type { border-bottom: 0; }
 .prod-ghost { visibility: hidden; padding-right: var(--sp-3); }
