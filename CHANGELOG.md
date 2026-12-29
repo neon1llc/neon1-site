@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- On phones the menu's rows line up with the bar, the bar fits at the largest controls, and On this page shows the whole name of more sections and each document's own numbers once.
+- Knowledge Center boxes, rules, and buttons end on one edge.
 - Every page says neon1, with first person only on About. The footer no longer lists LinkedIn, and a check keeps both that way.
 - Icons, switches, bullets, the panels' X, and the phone menu's arrows are centered on the middle of the lowercase letters beside them, by one shared rule.
 - Preferences: "use these preferences only on site" stays in view in a bar that matches the title's, cookies come first, every setting has an (i), and text sizes match across the panel. The privacy panel keeps its policy links in the same bar.

@@ -26,7 +26,7 @@ const collect = ([drawn, row, scope]) => {
 };
 // In the page: where the row's cuttable letters and its drawn things are
 const locate = (i) => {
-  const { row, drawn } = inkRows[i], letters = [];
+  const { row, drawn } = inkRows[i], letters = [], all = [];
   row.scrollIntoView({ block: "center", behavior: "instant" });
   const walk = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
   let words = "";
@@ -37,6 +37,7 @@ const locate = (i) => {
     [...text.data].forEach((ch, k) => {
       const range = document.createRange(); range.setStart(text, k); range.setEnd(text, k + 1);
       const r = range.getBoundingClientRect();
+      if (ch.trim() && r.width) all.push({ l: r.left, r: r.right, y: (r.top + r.bottom) / 2 });
       if ("acemnorsuvwxz".includes(ch) && r.width) letters.push({ l: r.left + .3, r: r.right - .3, y: (r.top + r.bottom) / 2 });
     });
   }
@@ -49,8 +50,10 @@ const locate = (i) => {
     return { kind, l: start - 14, r: start - 1, y: (r.top + r.bottom) / 2 };
   }).filter(Boolean);
   // Words that wrap: only the line the drawing stands on
-  const mid = things.length ? things[0].y : 0, line = letters.filter((a) => Math.abs(a.y - mid) < 10), all = [...line, ...things];
-  return { words: words.trim().replace(/\s+/g, " ").slice(0, 16), letters: line, things, clip: { x: Math.max(0, Math.floor(Math.min(...all.map((a) => a.l)) - 4)), y: Math.max(0, Math.floor(mid - 18)), right: Math.ceil(Math.max(...all.map((a) => a.r)) + 4), height: 36 } };
+  const mid = things.length ? things[0].y : 0, onLine = (a) => Math.abs(a.y - mid) < 10, line = letters.filter(onLine);
+  // The picture starts left of every letter, cuttable or not, since its first pixels are read as the paper
+  const shown = [...all.filter(onLine), ...things];
+  return { words: words.trim().replace(/\s+/g, " ").slice(0, 16), letters: line, things, clip: { x: Math.max(0, Math.floor(Math.min(...shown.map((a) => a.l)) - 4)), y: Math.max(0, Math.floor(mid - 18)), right: Math.ceil(Math.max(...shown.map((a) => a.r)) + 4), height: 36 } };
 };
 // In the page: the line from the letters' ink, and how far off it each drawn thing's ink is centered, in CSS px
 const read = async ({ png, letters, things, clip, scale }) => {

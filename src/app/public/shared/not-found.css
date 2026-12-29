@@ -183,10 +183,13 @@ html { scroll-behavior: auto; }
 .theme-sw { margin-left: auto; }
 }
 @container (max-width: 16em) {
-.menu-btn { margin-left: calc(-1 * var(--sp-1)); padding-inline: 8px; }
+.n1-logo { font-size: 0; gap: 0; }
+}
+@container (max-width: 13em) {
+.menu-btn { margin-left: 0; padding-inline: 8px; }
 }
 .menu { position: fixed; inset: 0 auto auto 0; z-index: 7; display: grid; box-sizing: border-box; block-size: 100dvh; inline-size: 100%; overflow: hidden auto; overscroll-behavior: contain;
-  padding: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) var(--sp-4) calc(clamp(16px, 5dvh, 48px) + env(safe-area-inset-bottom)); background: transparent; }
+  padding: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) max(1.5rem, calc((100% - var(--wrap)) / 2 + 1.5rem)) calc(clamp(16px, 5dvh, 48px) + env(safe-area-inset-bottom)); background: transparent; }
 .menu[hidden] { display: none; }
 :root { --menu-ease: var(--ease-open); --menu-t: .4s; --menu-t-out: .25s; --menu-step: 45ms; --menu-step-out: 20ms; --menu-open: 800ms; --menu-close: 440ms; --menu-rm: 120ms; --menu-scrim: .25s; --menu-scrim-out: .25s; --menu-scrim-delay: 0s; }
 .menu::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgb(var(--page-rgb) / 1); }

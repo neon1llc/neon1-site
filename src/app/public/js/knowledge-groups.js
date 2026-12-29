@@ -10,6 +10,8 @@ const bar = document.querySelector(".kc-shelves");
 if (bar) {
   const fold = bar.querySelector("details");
   const label = fold && fold.querySelector("summary span");
+  // The group before the shelf's name; a phone, with no room for both, keeps the shelf
+  const group = (g) => { const i = document.createElement("i"); i.append(Object.assign(document.createElement("b"), { textContent: g }), " / "); return i; };
   const resting = label ? label.textContent : "";
   const links = [...bar.querySelectorAll("a[href^='#']:not([data-group])")];
   const groupLinks = [...bar.querySelectorAll("a[data-group]")].map((a) => ({ a, el: document.getElementById(a.getAttribute("href").slice(1)) })).filter((g) => g.el);
@@ -44,7 +46,7 @@ if (bar) {
       else {
         const g = groupOf(current.el);
         const name = current.a.firstChild.textContent.trim();
-        label.replaceChildren(`${shelves.indexOf(current) + 1} of ${shelves.length} · `, ...(g ? [Object.assign(document.createElement("b"), { textContent: g }), " / "] : []), name);
+        label.replaceChildren(`${shelves.indexOf(current) + 1} of ${shelves.length} · `, ...(g ? [group(g)] : []), name);
       }
     }
     // The open list at the side of a wide screen marks the same shelf

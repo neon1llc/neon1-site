@@ -477,12 +477,12 @@
       "sha256": "1b48bb1169b135379d8e998b3af3282fe5c0b27158b955ed332a83cd8be3d0f6",
       "asset": "portal-screens"
     },
-    "media/1neon-work-dark-5.webp": {
-      "sha256": "99fc7a8b30d56b0e8f1d05978445c6fa1582bcfc853bb6a3394eba0e053c187f",
+    "media/1neon-work-dark-6.webp": {
+      "sha256": "52d0fafadd1c6665cb849448cfdcea67b27aa51fdc41282ffc27cd48cf60c474",
       "asset": "portal-screens"
     },
-    "media/1neon-work-light-5.webp": {
-      "sha256": "3a50046742c12e340ba778713e01c5697d9a15f785a05f1702a351e2bac07bed",
+    "media/1neon-work-light-6.webp": {
+      "sha256": "59911f5c588cacfefe7e40ab6e084ed5de67347d17bd5b109bd62204844bdd09",
       "asset": "portal-screens"
     },
     "media/neon1-logo-v6-512.png": {
