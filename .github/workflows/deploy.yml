@@ -355,6 +355,13 @@ jobs:
           DOCS: intake,proposal
           HOME: /root   # Firefox won't start as root with the runner's own home
         run: node scripts/forms-rough.cjs src/app/public
+      - name: doors check (the security baseline's four attacks, three engines)
+        if: ${{ !cancelled() && matrix.part == 'load' && hashFiles('scripts/doors.cjs') != '' }}
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+          ENGINES: chromium,webkit,firefox
+          HOME: /root   # Firefox won't start as root with the runner's own home
+        run: node scripts/doors.cjs src/app/public
       - name: nav check (menu button and mode switch match and hold still)
         if: ${{ !cancelled() && matrix.part == 'looks' && hashFiles('scripts/nav-check.cjs') != '' }}
         env:

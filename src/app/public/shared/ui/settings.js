@@ -22,6 +22,7 @@
 
 import { PAIRS, THEMES, SCALES, SCALE_MIN, SCALE_MAX, SCALE_STEP, CONTENTS, CONTENT_MIN, CONTENT_MAX, CONTENT_STEP } from "./pairs.js";
 import { createPrefs, watch } from "./prefs.js";
+import { storageBlocked } from "./privacy-state.js";
 
 import { gearSvg } from "./gear.js";
 export { gearSvg };
@@ -52,6 +53,7 @@ const CSS = `
 .n1-settings-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: var(--pad-card, 1rem); display: grid; align-content: start; gap: var(--sp-5, 1.5rem); }
 .n1-settings-body > :not(:first-child) { border-top: 1px solid var(--line, rgb(0 0 0 / .14)); padding-top: var(--sp-5, 1.5rem); }
 .n1-settings-body > [hidden] { display: none; }
+.n1-settings .n1-unsaved { margin: 0; text-wrap: pretty; }
 /* A short screen cuts a panel off: a shade at the cut shows there is more, and goes once the end is reached (Lea Verou's scrolling shadows) */
 .n1-settings-body { background: linear-gradient(transparent, var(--panel, #fff) 70%) bottom / 100% 3rem no-repeat local, radial-gradient(farthest-side at 50% 100%, light-dark(rgb(0 0 0 / .22), rgb(255 255 255 / .16)), transparent) bottom / 100% .75rem no-repeat scroll; }
 .n1-settings-body:has(+ .n1-settings-foot) { background: none; }   /* the foot's rule marks the cut, as the title's does */
@@ -161,6 +163,7 @@ const T = {
   aboutControls: "size of buttons, menus, and fields", aboutContent: "size of page text and pictures",
   aboutOnly: "keeps changes made here from following you to neon1's other apps",
   controls: "controls", content: "content", motion: "motion", full: "full", reduced: "reduced", cookies: "cookies", manage: "manage",
+  unsaved: "this browser blocks storage, so these settings can't be saved. They last until you leave this page",
 };
 let sheet = null;
 /* Keeps the page still behind an open panel on an iPhone or iPad. There, overflow: hidden on the page changes how tall Safari takes the
@@ -188,6 +191,8 @@ export const holdPage = (dialog) => {
 };
 /* The title line of a panel: the title, and the X that closes it */
 export const panelHead = (id, title, close) => `<div class="n1-settings-head ink-row"><h2 id="${id}">${title}</h2><button type="button" class="n1-settings-x ink-tap" aria-label="${close}"><svg class="ink-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+/* Said first in a panel whose choices this browser won't keep */
+export const unsavedNote = (text) => `<p class="n1-unsaved" role="note">${text}</p>`;
 /* The bar at a panel's other end, for the one thing that applies to all of it */
 export const panelFoot = (html) => `<div class="n1-settings-foot">${html}</div>`;
 const INFO = '<svg class="ink-x" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.4" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6 5.4v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="6" cy="3.5" r=".8" fill="currentColor"/></svg>';
@@ -362,6 +367,7 @@ export class N1Settings extends HTMLElement {
     this.dialog.innerHTML = `
       ${panelHead(`${id}-t`, this.title(), t("close"))}
       <div class="n1-settings-body">
+        ${storageBlocked() && !navigator.cookieEnabled ? unsavedNote(sentence(T.unsaved)) : ""}
         ${this.hasAttribute("cookies") ? `<div class="n1-row"><span class="n1-label ink-row"><span>${t("cookies")}</span>${infoButton(`${id}-about-cookies`, `about ${t("cookies")}`)}</span>${about("cookies")}<button type="button" class="n1-btn" data-n1-cookies aria-label="${t("manage")} ${T.cookies}">${t("manage")}</button></div>` : ""}
         <fieldset><legend>${label("theme")}</legend>${about("theme")}<div class="n1-sw-grid">${sw}</div></fieldset>
         <fieldset><legend>${label("mode")}</legend>${about("mode")}${seg("mode", [["light", t("light")], ["dark", t("dark")], ["system", t("system")]])}</fieldset>
