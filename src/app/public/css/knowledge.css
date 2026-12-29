@@ -155,7 +155,7 @@ body.kc { background: var(--page); }
 .kc-doc-head h1 { margin: 0 0 var(--sp-3); font: 700 calc(clamp(28px, 4vw, 40px) * var(--k, 1))/1.15 var(--sans); color: var(--deep); letter-spacing: -.01em; }
 .kc-doc-head .case-fig { margin: 0 0 var(--sp-5); }
 .kc-summary { margin: 0 0 var(--sp-4); font-size: var(--t-item); color: var(--muted); }
-.kc-facts { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: 0 0 var(--sp-4); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--glow); background: rgb(var(--brand-rgb) / .1); border-radius: 0 var(--r-md) var(--r-md) 0; font-size: var(--t-label); line-height: 1.4; }
+.kc-facts { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: 0 0 var(--sp-4); padding: var(--sp-2) var(--sp-4) var(--sp-2) calc(var(--sp-4) - 2px); border-left: 3px solid var(--glow); background: rgb(var(--brand-rgb) / .1); border-radius: 0 var(--r-md) var(--r-md) 0; font-size: var(--t-label); line-height: 1.4; }
 .kc-facts div { display: flex; flex-direction: column; }
 .kc-facts dt { font: 600 var(--t-label) var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
 .kc-facts dd { margin: 0; color: var(--ink); }
@@ -189,14 +189,14 @@ body.kc { background: var(--page); }
 .kc-toc-title { margin: 0 0 var(--sp-2); font: 600 var(--t-label) var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mark); }
 .kc-toc-side { display: none; }
 .kc-toc-fold { margin-top: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
-.kc-toc-fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: max(var(--ctl-floor, 0px), calc(44px * var(--k, 1))); padding: 0 var(--sp-3); cursor: pointer; list-style: none;
+.kc-toc-fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: max(var(--ctl-floor, 0px), calc(44px * var(--k, 1))); padding: 0 var(--sp-4); cursor: pointer; list-style: none;
   font: 600 var(--t-note) var(--sans); color: var(--brand); }
 .kc-toc-fold > summary::-webkit-details-marker { display: none; }
 .kc-toc-fold > summary span { flex: 1; min-width: 0; margin-left: var(--sp-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right;
   font: var(--t-label) var(--mono); color: var(--muted); }
 .kc-toc-fold { --fold-arrow: var(--brand); }
 .kc-toc-fold > summary::after { margin-left: var(--sp-2); }
-.kc-toc-fold ol { padding: 0 var(--sp-3) var(--sp-2); }
+.kc-toc-fold ol { padding: 0 var(--sp-4) var(--sp-2); }
 .kc-toc-fold[open] ol::before { content: ""; display: block; height: 1.5px; margin-bottom: var(--sp-1); background: var(--brand); }
 
 /* The section being read, marked as the reader scrolls (js/knowledge-toc.js) */
