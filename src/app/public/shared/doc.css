@@ -89,7 +89,7 @@
 @media screen and (max-width: 699px) {
   .doc:not(.kc-sheet .doc) table.compare { display: block; overflow: visible; background: none; }
   .doc:not(.kc-sheet .doc) table.compare :is(thead, tbody) { display: block; }
-  .doc:not(.kc-sheet .doc) table.compare tr { display: grid; grid-template-columns: 5.5em 5em 1fr; column-gap: var(--sp-4); align-items: center;
+  .doc:not(.kc-sheet .doc) table.compare tr { display: grid; grid-template-columns: minmax(0, 5.5em) minmax(0, 5em) minmax(2em, 1fr); column-gap: min(var(--sp-4), 3.5vw); align-items: center;
     padding: var(--sp-2) 0; border-bottom: 1px solid var(--doc-rule); }
   .doc:not(.kc-sheet .doc) table.compare tr:has(> th) { border-bottom: 1.5px solid var(--doc-accent); }
   /* The Before and After heads sit right above the bars here, so the bars' own legend would repeat them */
