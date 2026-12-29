@@ -149,7 +149,7 @@ Panel text is lowercase: titles, group labels, rows, buttons, and status lines (
 
 ## Footer
 
-Discover (what to read), cultivate (1NEON and bright), and contact, in that order, then the legal strip. Above 1000px the mark takes the left half and discover starts where the page's right column does; contact is as wide as its longest line and ends where the rule under it does; cultivate starts exactly halfway between their headings. On phones: discover on the left, cultivate over contact on the right. The strip keeps news, the copyright, and the policies at the left, and preferences and the reports at the right, preferences on the news line's baseline and the reports on the policies'. Links that stay on neon1.tech, the products included, are underlined; only links that leave end in the arrow.
+Discover (what to read), cultivate (1NEON and bright), and contact, in that order, then the legal strip. Above 1000px the mark takes the left half and discover starts where the page's right column does; contact is as wide as its longest line and ends where the rule under it does; cultivate starts exactly halfway between their headings. On phones: discover on the left, cultivate over contact on the right. The footer above and below the line stands on the same two columns (`--foot-cols`). The strip is three rows one gap apart: news, the copyright, and the policies at the left; preferences on the first row and the reports on the third at the right. A row with underlined links keeps room for the line, so the rows look evenly apart. On phones the strip is one column, the reports last, level with Neo's launcher. Links that stay on neon1.tech, the products included, are underlined; only links that leave end in the arrow.
 
 ## Panels
 
