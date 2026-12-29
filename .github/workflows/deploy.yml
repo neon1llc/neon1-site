@@ -348,6 +348,12 @@ jobs:
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/whole-load.cjs src/app/public
+      - name: forms in rough use (one form and one template, three engines, phone and desktop)
+        if: ${{ !cancelled() && matrix.part == 'load' && hashFiles('scripts/forms-rough.cjs') != '' }}
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+          DOCS: intake,proposal
+        run: node scripts/forms-rough.cjs src/app/public
       - name: nav check (menu button and mode switch match and hold still)
         if: ${{ !cancelled() && matrix.part == 'looks' && hashFiles('scripts/nav-check.cjs') != '' }}
         env:
