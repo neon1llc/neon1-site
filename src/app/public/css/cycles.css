@@ -2,7 +2,7 @@
    js/cycles.js draws it from the list in the page, which stays for print, screen readers, and no script. */
 .cy { --cy-on: var(--accent); margin: var(--sp-5) 0; }
 .cy-tabs { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.cy button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:where(.cy) button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .cy-tabs button { flex: 1 1 auto; min-height: 44px; padding: 0 var(--sp-3); font-size: var(--t-ctl); font-weight: 600; color: var(--text); background: var(--surface);
   border: 1px solid var(--line); border-radius: var(--r-md); transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
 .cy-tabs button:hover { border-color: var(--cy-on); }
@@ -14,21 +14,21 @@
 .cy-stage { position: relative; overflow: clip; transition: height var(--t-slow) var(--ease); }
 .cy-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cy-stage :is(button, .cy-piece) { position: absolute; left: 0; top: 0; white-space: nowrap; }
-.cy path, .cy circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+:where(.cy) :is(path, circle) { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .cy-arc { stroke: var(--cy-on); stroke-width: 1.75; opacity: .55; transition: opacity var(--t-base) var(--ease); }
 .cy-link { stroke: var(--muted); stroke-width: 1.25; opacity: .28; transition: opacity var(--t-base) var(--ease), stroke var(--t-base) var(--ease); }
 .cy-link.on { stroke: var(--cy-on); stroke-width: 1.75; opacity: 1; }
-.cy-lap { fill: var(--cy-on) !important; }
+.cy-lap { fill: var(--cy-on); }
 .cy-step, .cy-piece { min-height: 44px; padding: 0 var(--sp-1); border-radius: var(--r-md); color: var(--text); transition: color var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
-.cy-step { font-size: var(--t-ctl) !important; font-weight: 500; }
+.cy-step { font-size: var(--t-ctl); font-weight: 500; }
 .cy-step.first, .cy-step.on { font-weight: 700; }
 .cy-step.on, .cy-step:hover, .cy-piece.on, .cy-piece:hover { color: var(--cy-on); }
-.cy-hub { display: grid; place-content: center; border-radius: 50%; border: 1px solid var(--line) !important; background: var(--surface) !important; box-shadow: var(--lift-1); text-align: center;
+.cy-hub { display: grid; place-content: center; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--lift-1); text-align: center;
   transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-base) var(--ease); }
-.cy-hub:hover, .cy-hub[aria-expanded="true"] { border-color: var(--cy-on) !important; box-shadow: var(--lift-2); }
+.cy-hub:hover, .cy-hub[aria-expanded="true"] { border-color: var(--cy-on); box-shadow: var(--lift-2); }
 .cy-hub b { font-size: var(--t-body); color: var(--cy-on); }
 .cy-hub span { font-size: var(--t-label); color: var(--muted); }
-.cy-piece { font-size: var(--t-label) !important; }
+.cy-piece { font-size: var(--t-label); }
 .cy-piece.in { animation: cy-in var(--t-slow) var(--ease) backwards; animation-delay: calc(var(--i) * 35ms); }
 .cy-stage span.cy-piece { display: flex; align-items: center; pointer-events: none; }
 .cy-map .cy-piece { min-height: 24px; }
@@ -41,15 +41,15 @@
 .cy-pile .cy-piece.on { border-color: var(--cy-on); }
 /* What the cycles share: four small rings over rows of dots */
 .cy-shared { --cy-name: minmax(0, 1.5fr); }
-.cy-heads, .cy-row { display: grid !important; grid-template-columns: var(--cy-name) repeat(4, minmax(0, 1fr)); align-items: center; }
+.cy-heads, .cy-row { display: grid; grid-template-columns: var(--cy-name) repeat(4, minmax(0, 1fr)); align-items: center; }
 .cy-heads { padding: 0 var(--sp-2); }
 .cy-heads > * { grid-row: 1; }
 .cy-heads div { text-align: center; font-size: var(--t-label); color: var(--muted); }
 .cy-heads svg { display: block; width: min(100%, 76px); margin: 0 auto var(--sp-1); }
-.cy-seg { stroke: var(--line); stroke-width: 7; stroke-linecap: butt !important; transition: stroke var(--t-base) var(--ease); }
+.cy-seg { stroke: var(--line); stroke-width: 7; stroke-linecap: butt; transition: stroke var(--t-base) var(--ease); }
 .cy-seg.on { stroke: var(--cy-on); }
 .cy-group { margin: var(--sp-4) 0 var(--sp-1); padding: 0 var(--sp-2); font-size: var(--t-label); font-weight: 600; color: var(--muted); }
-.cy-row { position: relative; width: 100%; min-height: 44px; padding: 0 var(--sp-2) !important; border-radius: var(--r-md); text-align: left; font-size: var(--t-ctl) !important; }
+.cy-row { position: relative; width: 100%; min-height: 44px; padding: 0 var(--sp-2); border-radius: var(--r-md); text-align: left; font-size: var(--t-ctl); }
 .cy-row:hover, .cy-row[aria-pressed="true"] { background: color-mix(in srgb, var(--cy-on) 10%, transparent); }
 .cy-row[aria-pressed="true"] { font-weight: 700; }
 .cy-cell { position: relative; display: grid; place-items: center; align-self: stretch; }
@@ -60,8 +60,9 @@
 .cy-list { margin-top: var(--sp-4); font-size: var(--t-body); }
 .cy-list summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); cursor: pointer; }
 .cy :is(button, summary):focus-visible { outline: 2px solid var(--cy-on); outline-offset: 2px; }
-@media (max-width: 359px) { .cy-step { font-size: 12px !important; } }
-@media (max-width: 599px) { .cy-shared { --cy-name: minmax(0, 1.15fr); } .cy-say { min-height: 3lh; } .cy-heads div { font-size: 11px; overflow-wrap: anywhere; } .cy-tabs button { flex-basis: 30%; padding: 0 var(--sp-1); } }
+@media (width < 360px) { .cy-step { font-size: var(--t-label); } }
+/* On a phone the four names stand on two lines, every other one lower, so none touches the next */
+@media (width < 600px) { .cy-shared { --cy-name: minmax(0, .9fr); } .cy-shared .cy-row { padding: 0 var(--sp-1); font-size: var(--t-label); } .cy-heads { padding: 0 var(--sp-1); } .cy-say { min-height: 3lh; } .cy-heads { align-items: start; } .cy-heads div { display: grid; grid-template-columns: 100%; justify-items: center; white-space: nowrap; } .cy-heads div:nth-child(odd) svg { margin-bottom: calc(var(--sp-1) + 1lh); } .cy-tabs button { flex-basis: 30%; padding: 0 var(--sp-1); } }
 @media (prefers-reduced-motion: reduce) { .cy-piece.in { animation: none; } }
 :root[data-motion="off"] .cy-piece.in { animation: none; }
 @media print { .cy-tabs, .cy-stage, .cy-say, .cy-shared { display: none; } }

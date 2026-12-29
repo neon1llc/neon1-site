@@ -86,7 +86,7 @@
 /* ---- On a phone a comparison doesn't scroll sideways: each row's measure takes a line of its own, and its values
    and bars line up under the header's columns. Screen only, since a printed page is narrower than this too ---- */
 /* Phones reflow a comparison table, except on a document's printed pages (knowledge/sheet.css), which scale instead */
-@media screen and (max-width: 699px) {
+@media screen and (width <= 699px) {
   .doc:not(.kc-sheet .doc) table.compare { display: block; overflow: visible; background: none; }
   .doc:not(.kc-sheet .doc) table.compare :is(thead, tbody) { display: block; }
   .doc:not(.kc-sheet .doc) table.compare tr { display: grid; grid-template-columns: minmax(0, 5.5em) minmax(0, 5em) minmax(2em, 1fr); column-gap: min(var(--sp-4), 3.5vw); align-items: center;

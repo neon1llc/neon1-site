@@ -68,7 +68,7 @@ body.kc { background: var(--page); }
 .kc-shelves-fold > summary span { flex: 1; min-width: 0; margin-left: var(--sp-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: var(--t-label) var(--mono); color: var(--muted); }
 .kc-shelves-fold > summary span b { font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--brand); }
 .kc-shelves-fold > summary i { font-style: normal; }
-@media (max-width: 480px) { .kc-shelves-fold > summary i { display: none; } }
+@media (width <= 480px) { .kc-shelves-fold > summary i { display: none; } }
 .kc-shelves-fold > summary::after { margin-left: var(--sp-2); }
 .kc-shelves-fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 /* A line under the collapsed bar once it opens, from padding to padding, in the arrow's and focus ring's color */
@@ -131,7 +131,7 @@ body.kc { background: var(--page); }
 /* Phones: a long shelf shows three cards and a "more" button for the rest (js/knowledge-groups.js); wider
    screens and pages without scripts show every card */
 .kc-all { display: none; }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .kc-js .kc-shelf:not(.unfolded) .kc-cards > li:nth-child(n + 4) { display: none; }
   .kc-js .kc-all:not([hidden]) { display: inline-flex; align-items: center; min-height: var(--ctl-h); margin-top: var(--sp-3); padding: 0 var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent; color: var(--accent); font: 600 var(--t-label) var(--mono); cursor: pointer; }
   .kc-js .kc-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -167,13 +167,13 @@ body.kc { background: var(--page); }
 /* Who it's for takes what is left of the last row and wraps inside it; under 9em of room it takes its own row */
 .kc-facts .kc-for { flex: 1 1 9em; min-width: 0; }
 /* On a phone a post's Topic starts its own row, so For sits beside it. The empty item is the row break */
-@media (max-width: 599px) {
+@media (width <= 599px) {
   .kc-facts:has(.kc-topic)::before { content: ""; order: 1; flex-basis: 100%; }
   .kc-facts .kc-topic { order: 2; }
   .kc-facts:has(.kc-topic) .kc-for { order: 3; }
 }
 /* The narrowest phones take two even columns, so no fact is left alone on a row; a long one takes the whole row */
-@media (max-width: 359px) { .kc-facts:not(:has(.kc-topic)) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(40%, 7em)), 1fr)); } .kc-facts:not(:has(.kc-topic)) div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (width <= 359px) { .kc-facts:not(:has(.kc-topic)) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(40%, 7em)), 1fr)); } .kc-facts:not(:has(.kc-topic)) div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 /* The Summary box: a light panel with a thin green outline, like 1NEON's Next step, so "read this first" looks
    the same on the site and in the portal. The label matches the facts' labels */
 .kc-short { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4) var(--sp-4); border: 1px solid var(--brand); border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .03); }
@@ -186,7 +186,7 @@ body.kc { background: var(--page); }
 .kc-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-bottom: var(--sp-5); border-bottom: 1px solid var(--line); }
 .kc-actions:not(:has(> :not([hidden]))) { padding: 0; border: 0; } /* a page with nothing to download has no row, and no rule under an empty one */
 /* A narrow screen shares each row between its buttons, so none is left short at the end */
-@media (max-width: 560px) { .kc-actions .btn { flex: 1 1 auto; justify-content: center; } }
+@media (width <= 560px) { .kc-actions .btn { flex: 1 1 auto; justify-content: center; } }
 .kc-actions .btn { text-decoration: none; padding-block: var(--sp-2); line-height: 1.3; }
 .kc-actions .btn-outline { background: var(--surface); color: var(--brand); border-color: rgb(var(--brand-rgb) / .35); }
 .kc-actions .btn-outline:hover { border-color: var(--brand); background: var(--surface); }
@@ -210,7 +210,7 @@ body.kc { background: var(--page); }
   font: var(--t-label) var(--mono); color: var(--muted); }
 .kc-toc-fold { --fold-arrow: var(--brand); }
 /* On the narrowest phone at the largest sizes the count takes two lines instead of losing its word */
-@media (max-width: 359px) { :is(.kc-toc-fold, .kc-shelves-fold) > summary span { margin-left: var(--sp-2); font-size: min(var(--t-label), 3.9vw); white-space: normal; line-height: 1.2; } }
+@media (width <= 359px) { :is(.kc-toc-fold, .kc-shelves-fold) > summary span { margin-left: var(--sp-2); font-size: min(var(--t-label), 3.9vw); white-space: normal; line-height: 1.2; } }
 .kc-toc-fold > summary::after { margin-left: var(--sp-2); }
 .kc-toc-fold ol { padding: 0 var(--sp-4) var(--sp-2); }
 .kc-toc-fold[open] ol::before { content: ""; display: block; height: 1.5px; margin-bottom: var(--sp-1); background: var(--brand); }
@@ -240,12 +240,12 @@ body.kc { background: var(--page); }
 /* A section link lands its title 14px under what is stuck above it, as the index page does (js/knowledge-groups.js): the top bar, and on
    narrower screens the docked index too. The page's scroll-padding already clears the bar by 8px */
 .kc-doc [id] { scroll-margin-top: 6px; }
-@media (max-width: 1139px) { .has-toc .kc-doc [id] { scroll-margin-top: 51px; } } /* the docked index is 45px tall */
+@media (width <= 1139px) { .has-toc .kc-doc [id] { scroll-margin-top: 51px; } } /* the docked index is 45px tall */
 /* Every Knowledge Center and blog page starts its words at one left edge: the band's (65rem box, its --sp-5 padding), so a reader's eye
    finds the same line on the index, on a document with the index beside it, and on one without (1440px: 224px). The index column takes
    the slack, so the words start at the box's left and the index ends at its right; the padding is rem, like the box, so the edge holds
    where the root size grows past 1440px */
-@media (min-width: 1140px) {
+@media (width >= 1140px) {
   .kc-doc-wrap:not(.has-toc) { max-width: var(--wrap); margin: 0 auto; }
   .kc-doc-wrap:not(.has-toc) .kc-doc { margin: 0; max-width: 47.5rem; }
   .kc-doc-wrap.has-toc { display: grid; grid-template-columns: minmax(0, 47.5rem) calc(15rem * var(--k, 1) + var(--gut)); gap: var(--sp-6); justify-content: space-between; max-width: var(--wrap); margin: 0 auto; }
@@ -280,12 +280,12 @@ body.kc { background: var(--page); }
 .kc-text hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-5) 0; }
 /* Tables scroll sideways on phones; from tablet width up they span the column like any table */
 .kc-text table { width: 100%; margin: var(--sp-3) 0 var(--sp-4); border-collapse: collapse; font-size: var(--t-note); display: block; overflow-x: auto; }
-@media (min-width: 700px) { .kc-text table { display: table; } }
+@media (width >= 700px) { .kc-text table { display: table; } }
 .kc-text table.fits { display: table; }
 .kc-text table.fits :is(th, td) { min-width: 0; }
 /* On a phone a wide table keeps readable columns and scrolls, and a soft edge on the side that has more says so. The cover gradients
    ride with the content (local) and hide the edge shadows (scroll) once that end is reached, as Lea Verou's scroll shadows and GOV.UK's scrollable tables do */
-@media (max-width: 699px) {
+@media (width <= 699px) {
   .kc-text table :is(th, td) { min-width: 8rem; }
   .kc-text table {
     background:
@@ -298,7 +298,7 @@ body.kc { background: var(--page); }
 /* Under 640px a table the generator labeled (three or more columns, scripts/knowledge-lib.mjs labelCells) becomes a card for each row. The
    first cell is its title; what describes the row follows as plain text (data-plain); every other cell runs on from its column's name. A column
    of capital labels, one over each value, was read as noise. The head row and the plain cells' names are clipped, as .kc-sr is, so both are still read */
-@media (max-width: 639px) {
+@media (width <= 639px) {
   .kc-text table:has(td[data-label]) { overflow: visible; background: none; }
   .kc-text table:has(td[data-label]) :is(tr, td) { display: block; }
   .kc-text table:has(td[data-label]) tbody { display: grid; gap: var(--sp-3); }
@@ -371,7 +371,7 @@ body.kc { background: var(--page); }
 .kc-share-status[data-show] { position: static; width: auto; height: auto; overflow: visible; clip-path: none; margin-top: var(--sp-2);
   font-size: var(--t-label); color: var(--muted); overflow-wrap: anywhere; }
 
-@media (max-width: 600px) {
+@media (width <= 600px) {
   .kc-band-inner { --band-y: var(--sp-6); }
   .kc-text { font-size: var(--t-body); }
   .kc-text .blank { min-width: 8em; }
@@ -404,6 +404,7 @@ body.kc { background: var(--page); }
 .kc-path p { margin: 0 0 var(--sp-2); font-size: var(--t-note); line-height: 1.5; color: var(--muted); }
 .kc-path ul { margin: 0; padding-left: var(--sp-4); font-size: var(--t-note); line-height: 1.5; }
 .kc-path li + li { margin-top: var(--sp-1); }
+@media (pointer: coarse) { .kc-path li + li { margin-top: var(--sp-2); } }
 .kc-path a { color: var(--brand); }
 .kc-paths-more { margin: var(--sp-4) 0 0; font-size: var(--t-body); color: var(--muted); }
 
@@ -437,12 +438,12 @@ body.kc { background: var(--page); }
 /* The drawings are made for a light ground, so a dark look inverts them and turns the hues back. Print uses print.css and stays light */
 @media screen { .diagram-scroll img { filter: invert(calc(.92 * var(--dark))) hue-rotate(calc(180deg * var(--dark))); } }
 /* Wide screens fit the drawing to the column; narrower ones keep it readable (up to 820px wide) and scroll */
-@media (min-width: 900px) { .diagram-scroll img { max-width: 100%; } }
-@media (max-width: 899px) { .diagram-scroll img { max-width: 820px; } }
+@media (width >= 900px) { .diagram-scroll img { max-width: 100%; } }
+@media (width <= 899px) { .diagram-scroll img { max-width: 820px; } }
 /* Beside the "On this page" index the column is only 732px, which shrank the widest drawings to under half size (labels near 7px).
    Where the window has more room than the side margin (--side), the figure takes up to 260px of it to the left of the text, leaving its right
    edge on the column's, so the TOC stays clear */
-@media (min-width: 1140px) {
+@media (width >= 1140px) {
   .has-toc .diagram { --bleed: min(260px, max(0px, 50vw - var(--wrap) / 2 + var(--gut) - var(--side))); margin-left: calc(-1 * var(--bleed)); }
   .has-toc .diagram > :not(.diagram-scroll) { margin-left: var(--bleed); } /* the link stays in the text column */
   /* The frame takes only as much of that margin as the drawing needs: one that fits the column stays in it, not hung to the left */
@@ -453,7 +454,7 @@ body.kc { background: var(--page); }
 .kc-shots .shot { margin: 0 auto; width: 100%; max-width: 430px; }
 .kc-shots img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
 .kc-shots figcaption { margin-top: var(--sp-2); font: var(--t-label) var(--mono); }
-.diagram-open { margin: var(--sp-2) 0 0; font: var(--t-label) var(--mono); }
+.diagram-open { font: var(--t-label) var(--mono); }
 .diagram-open a { color: var(--brand); }
 
 /* The releases page (/knowledge/releases/): one block per release, its date under the heading, and the
@@ -469,7 +470,7 @@ body.kc { background: var(--page); }
    page (its margins cancel its width) and sticks under the bar once the page's title has scrolled away, as a document's index is, where the "On this page" bar steps aside */
 .kc-index-side { display: none; }
 /* desktop-width: 2500px */
-@media (min-width: 1800px) {
+@media (width >= 1800px) {
   .kc-shelves { display: none; }
   /* The group bands' lines end with the column on the rail's side, so the rail never breaks them */
   .kc-group-head { margin-right: 0; padding-right: 0; }
@@ -535,8 +536,8 @@ body.kc { background: var(--page); }
 .kc-text h2.kc-tl-year::after { left: calc(var(--tl-x) - 8px); top: calc(.6em - 8px); width: 17px; height: 17px; }
 .kc-text .kc-timeline p { margin: 0; }
 .kc-text .kc-tl-when { font: 600 var(--t-label)/20px var(--mono); color: var(--glow); letter-spacing: .02em; text-transform: uppercase; }
-.kc-text .kc-tl-what { margin-top: var(--sp-1); font-size: var(--t-body); color: var(--ink); }
-.kc-text .kc-tl-rec { margin-top: var(--sp-1); font-size: var(--t-note); color: var(--muted-ink); }
+.kc-text .kc-tl-what { font-size: var(--t-body); color: var(--ink); }
+.kc-text .kc-tl-rec { font-size: var(--t-note); color: var(--muted-ink); }
 /* The day the company was formed is the one bold entry: a larger dot marks it on the line */
 .kc-text .kc-timeline li:has(.kc-tl-what strong)::after { left: calc(var(--tl-x) - 7px); top: 4px; width: 13px; height: 13px; }
 /* An entry a mark of the strip points at is the one lit; it clears the bar when it is jumped to */
@@ -571,7 +572,7 @@ body.kc { background: var(--page); }
 .kc-portrait { margin: var(--sp-5) 0; }
 .kc-portrait img { display: block; width: 154px; height: 154px; object-fit: cover; border-radius: var(--r-lg); border: 1px solid var(--line); }
 /* At 400% zoom or with wider text spacing, long words and file names wrap instead of pushing the page sideways */
-@media (max-width: 400px) {
+@media (width <= 400px) {
   .kc-text :is(td, th, code) { overflow-wrap: anywhere; }
   .kc-text :is(td, th) { hyphens: auto; -webkit-hyphens: auto; }
   .kc-text li { overflow-wrap: anywhere; }
