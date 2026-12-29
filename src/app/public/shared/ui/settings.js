@@ -166,12 +166,25 @@ let sheet = null;
 /* Keeps the page still behind an open panel on an iPhone or iPad. There, overflow: hidden on the page changes how tall Safari takes the
    screen to be behind its toolbar, so a page at its end was drawn a toolbar's height off until the panel had closed, then jumped. The page
    keeps its overflow, and a drag that nothing in the panel can use is stopped instead, as React Aria's usePreventScroll does.
-   Everywhere else the class on <html> does it. The listeners are the panel's own, so the page's scrolling never waits for them */
+   Everywhere else the class on <html> does it. It listens only while a panel is open, so the page's own scrolling never waits for it */
 export const holdPage = (dialog) => {
   if (!globalThis.CSS?.supports?.("-webkit-touch-callout", "none")) return;   // CSS here is the panel's own styles
-  const scrolls = (el) => { for (; el && el !== dialog.parentNode; el = el.parentElement) if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true; return false; };
-  const stop = (e) => { if (e.cancelable && !(e.touches?.length > 1) && !e.target.closest?.("input[type=range]") && !scrolls(e.target)) e.preventDefault(); };
-  for (const drag of ["touchmove", "wheel"]) dialog.addEventListener(drag, stop, { passive: false });
+  const scrolls = (el) => { for (; el && el !== dialog; el = el.parentElement) if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true; return false; };
+  const stop = (e) => {
+    if (!e.cancelable || e.touches?.length > 1) return;
+    if (dialog.contains(e.target) && (e.target.closest?.("input[type=range]") || scrolls(e.target))) return;
+    e.preventDefault();
+  };
+  // On the document, and only while the panel is open: Safari doesn't count the dark area around a dialog as the dialog's own,
+  // so a drag there never waits for the dialog's listeners
+  const drags = ["touchmove", "wheel"], options = { passive: false, capture: true };
+  let held = false;
+  const sync = () => {
+    if (held === dialog.open) return;
+    held = dialog.open;
+    for (const drag of drags) document[held ? "addEventListener" : "removeEventListener"](drag, stop, options);
+  };
+  new MutationObserver(sync).observe(dialog, { attributes: true, attributeFilter: ["open"] });
 };
 /* The title line of a panel: the title, and the X that closes it */
 export const panelHead = (id, title, close) => `<div class="n1-settings-head ink-row"><h2 id="${id}">${title}</h2><button type="button" class="n1-settings-x ink-tap" aria-label="${close}"><svg class="ink-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
