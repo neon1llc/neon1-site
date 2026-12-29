@@ -133,10 +133,9 @@ ${scripts.map((s) => `  <script type="module" src="${s}"></script>`).join("\n")}
 
 // ---- Structured data every generated page points at ----
 
-// The @id values name the organization, website, and author the home page describes, so every page joins one graph
+// The @id values name the organization and website the home page describes, so every page joins one graph
 export const ORG = { "@id": `${SITE}/#organization` }
 export const WEBSITE = { "@id": `${SITE}/#website` }
-export const AUTHOR = { "@type": "Person", "@id": `${SITE}/#pradeep`, name: "Pradeep Tathineni", url: "https://www.linkedin.com/in/pradeep-tathineni/", worksFor: ORG }
 export const LICENSE = "https://creativecommons.org/licenses/by-nd/4.0/"
 export const OG_IMAGE = `${SITE}/media/og-card-3.jpg`
 // A breadcrumb trail from the home page down; the last step, the page itself, has no link
@@ -190,7 +189,11 @@ export function toc(sections, body) {
     .filter(([, id]) => body.includes(`id="${id}"`))
     .map(([, id, text]) => `              <li><a href="#${esc(id)}">${text.replace(/<[^>]+>/g, "")}</a></li>`)
   const sub = (x) => (subs(x).length ? `\n            <ul class="kc-toc-sub">\n${subs(x).join("\n")}\n            </ul>\n          ` : "")
-  const links = heads.map((x) => `            <li><a href="#${esc(x.key)}">${esc(x.heading)}</a>${sub(x)}</li>`).join("\n")
+  // Sections that carry their own number show it in the list's number column, in place of the count of the sections
+  const number = /^(\d+)\.\s+/
+  const numbered = heads.some((x) => number.test(x.heading))
+  const own = (x) => (numbered ? ` data-n="${number.exec(x.heading)?.[1] ?? ""}"` : "")
+  const links = heads.map((x) => `            <li><a href="#${esc(x.key)}"${own(x)}>${esc(x.heading.replace(number, ""))}</a>${sub(x)}</li>`).join("\n")
   return {
     side: `
     <nav class="kc-toc kc-toc-side" aria-label="On this page">

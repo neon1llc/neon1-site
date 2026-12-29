@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="version" content="0.92.1" />
+  <meta name="version" content="0.92.2" />
   <title>neon1 · independent engineering and technology consulting</title>
   <meta name="description" content="Independent engineering and consulting: software, automation, cloud and AI, modernization, networks, security, and tech support. Remote or on site." />
   <meta name="theme-color" content="#0D0208" />
@@ -45,7 +45,7 @@
           "logo": { "@type": "ImageObject", "@id": "https://neon1.tech/#logo", "url": "https://neon1.tech/media/neon1-logo-v6-512.png", "width": 512, "height": 512 },
           "image": "https://neon1.tech/media/og-card-3.jpg",
           "slogan": "1 is glad to be of service.",
-          "description": "neon1 is an independent engineering and technology consulting practice run by Pradeep Tathineni. Services: custom software, workflow automation, cloud, DevOps, and AI, modernization, networks, connected devices, and IoT, security readiness and awareness, and general tech support, for businesses, technical teams, and individuals.",
+          "description": "neon1 is an independent engineering and technology consulting practice. Services: custom software, workflow automation, cloud, DevOps, and AI, modernization, networks, connected devices, and IoT, security readiness and awareness, and general tech support, for businesses, technical teams, and individuals.",
           "areaServed": "Remote across the US, or on site by arrangement",
           "openingHoursSpecification": [
             { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday"], "opens": "18:00", "closes": "21:00" },
@@ -54,7 +54,6 @@
           ],
           "email": "hello@neon1.tech",
           "telephone": "+1-424-326-3661",
-          "founder": { "@type": "Person", "@id": "https://neon1.tech/#pradeep", "name": "Pradeep Tathineni", "jobTitle": "Cloud and AI Engineer", "sameAs": "https://www.linkedin.com/in/pradeep-tathineni/" },
           "sameAs": ["https://github.com/neon1llc", "https://www.linkedin.com/company/neon1llc"]
         },
         {
@@ -159,10 +158,10 @@
       <li class="m-sec"><a href="#products"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>products</a></li>
       <li class="m-sec"><a href="#articles"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>articles</a></li>
       <li class="m-sec"><a href="#contact"><svg class="pr" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 .9 8.4 5 1.6 9.1"/></svg>contact</a></li>
-      <li class="m-to m-first"><a href="/knowledge/company/about/">about<span class="arr arr-next" aria-hidden="true"></span></a></li>
-      <li class="m-to"><a href="/knowledge/">knowledge<span class="arr arr-next" aria-hidden="true"></span></a></li>
-      <li class="m-to"><a href="/blog/">blog<span class="arr arr-next" aria-hidden="true"></span></a></li>
-      <li class="m-to"><a href="/1NEON/" data-handoff><svg class="mp" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><circle cx="32" cy="32" r="28" /><circle cx="32" cy="32" r="19" /><circle cx="32" cy="32" r="10" /><circle cx="32" cy="32" r="2" /></svg>1NEON portal<span class="arr arr-mixed arr-next" aria-hidden="true"></span></a></li>
+      <li class="m-to m-first"><a href="/knowledge/company/about/">about<span class="arr arr-next ink-x" aria-hidden="true"></span></a></li>
+      <li class="m-to"><a href="/knowledge/">knowledge<span class="arr arr-next ink-x" aria-hidden="true"></span></a></li>
+      <li class="m-to"><a href="/blog/">blog<span class="arr arr-next ink-x" aria-hidden="true"></span></a></li>
+      <li class="m-to"><a href="/1NEON/" data-handoff><svg class="mp ink-cap" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><circle cx="32" cy="32" r="28" /><circle cx="32" cy="32" r="19" /><circle cx="32" cy="32" r="10" /><circle cx="32" cy="32" r="2" /></svg>1NEON portal<span class="arr arr-next ink-cap" aria-hidden="true"></span></a></li>
       <li class="m-to m-split"><a class="ext" href="https://calendly.com/book-neon1/initial" target="_blank" rel="noopener"><span class="ext-end">book a call</span></a></li>
     </ul>
   </div>
@@ -409,7 +408,7 @@
           <dl class="glance"><dt>needs</dt><dd>Staff spent minutes searching Microsoft 365, or asked a senior colleague.</dd><dt>execute</dt><dd>An AWS Bedrock assistant that answers from approved documents each person may see.</dd></dl>
           <p class="stat"><b>~5 min → 14 s</b> lookup · recall ~70% → 90%+</p>
           <button class="open" type="button" data-case="accounting" aria-haspopup="dialog" aria-label="Open case study: Permission-aware document assistant"><svg data-content viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button>
-          <template class="deep"><ul class="case-facts"><li>Microsoft 365 stays the source</li><li>Answers cite their document</li><li>Scored on 80 test questions</li><li>Deployed with Terraform and GitHub Actions</li></ul><h4>The problem</h4><p>The firm's knowledge sat across Microsoft 365: policies, manuals, Word files, and PDFs. A routine lookup often meant asking a senior colleague. Drafts, old versions, and restricted files sat beside the right answer.</p><p>The ask: staff ask a normal question and get the approved answer with its source document.</p><h4>The work</h4><p>I was the lead engineer, subcontracted to the firm that held the contract. We designed it together, the partner maintains it, and I built ingestion, embeddings, retrieval, and answer quality.</p><ul><li>Only approved Microsoft 365 libraries sync into versioned, encrypted storage, with source, version, and access details.</li><li>Bedrock Knowledge Bases, Titan embeddings, and OpenSearch Serverless run hybrid search, so exact form numbers match as well as reworded questions.</li><li>Each question is checked against what that person may see before retrieval. The assistant answers from the passages, with citations, or says it doesn't know.</li><li>Terraform and GitHub Actions deploy it.</li></ul><h4>The results</h4><table class="compare"><tr><th>Measure</th><th class="num">Before</th><th class="num after">After</th><th class="bars" aria-label="Before and after, drawn to scale"></th></tr><tr><td>Median lookup, answer and source checked</td><td class="num">~5 min</td><td class="num after">~14 s</td><td class="bars"><svg class="pair" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="pair-before" x="0" y="1" width="100" height="5" rx="1"/><rect class="pair-after" x="0" y="8" width="4.7" height="5" rx="1"/></svg></td></tr><tr><td>Right passage found (recall at 8)</td><td class="num">~70%</td><td class="num after">90%+</td><td class="bars"><svg class="pair" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="pair-before" x="0" y="1" width="70" height="5" rx="1"/><rect class="pair-after" x="0" y="8" width="90" height="5" rx="1"/></svg></td></tr><tr><td>Answers fully supported by their source</td><td class="num">under 80%</td><td class="num after">90%+</td><td class="bars"><svg class="pair" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="pair-before" x="0" y="1" width="80" height="5" rx="1"/><rect class="pair-after" x="0" y="8" width="90" height="5" rx="1"/></svg></td></tr><tr><td>Interruptions of senior staff per week</td><td class="num">~18</td><td class="num after">~7</td><td class="bars"><svg class="pair" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="pair-before" x="0" y="1" width="100" height="5" rx="1"/><rect class="pair-after" x="0" y="8" width="38.9" height="5" rx="1"/></svg></td></tr></table><p>Measured on 80 representative questions, including ones it should refuse. Interruptions come from a staff survey.</p><h4>After handover</h4><p>Microsoft 365 stays the source of truth. The firm decides which documents are approved and who sees them. Next is an MCP server over the same retrieval, so agents work under the same permissions.</p><p class="svc-next"><a href="/#contact" data-view="contact">Ask about something similar</a></p></template>
+          <template class="deep"><ul class="case-facts"><li>Microsoft 365 stays the source</li><li>Answers cite their document</li><li>Scored on 80 test questions</li><li>Deployed with Terraform and GitHub Actions</li></ul><h4>The problem</h4><p>The firm's knowledge sat across Microsoft 365: policies, manuals, Word files, and PDFs. A routine lookup often meant asking a senior colleague. Drafts, old versions, and restricted files sat beside the right answer.</p><p>The ask: staff ask a normal question and get the approved answer with its source document.</p><h4>The work</h4><p>neon1 led the engineering, subcontracted to the firm that held the contract. The two designed it together, the partner maintains it, and neon1 built ingestion, embeddings, retrieval, and answer quality.</p><ul><li>Only approved Microsoft 365 libraries sync into versioned, encrypted storage, with source, version, and access details.</li><li>Bedrock Knowledge Bases, Titan embeddings, and OpenSearch Serverless run hybrid search, so exact form numbers match as well as reworded questions.</li><li>Each question is checked against what that person may see before retrieval. The assistant answers from the passages, with citations, or says it doesn't know.</li><li>Terraform and GitHub Actions deploy it.</li></ul><h4>The results</h4><table class="compare"><tr><th>Measure</th><th class="num">Before</th><th class="num after">After</th><th class="bars" aria-label="Before and after, drawn to scale"></th></tr><tr><td>Median lookup, answer and source checked</td><td class="num">~5 min</td><td class="num after">~14 s</td><td class="bars"><svg class="pair" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="pair-before" x="0" y="1" width="100" height="5" rx="1"/><rect class="pair-after" x="0" y="8" width="4.7" height="5" rx="1"/></svg></td></tr><tr><td>Right passage found (recall at 8)</td><td class="num">~70%</td><td class="num after">90%+</td><td class="bars"><svg class="pair" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="pair-before" x="0" y="1" width="70" height="5" rx="1"/><rect class="pair-after" x="0" y="8" width="90" height="5" rx="1"/></svg></td></tr><tr><td>Answers fully supported by their source</td><td class="num">under 80%</td><td class="num after">90%+</td><td class="bars"><svg class="pair" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="pair-before" x="0" y="1" width="80" height="5" rx="1"/><rect class="pair-after" x="0" y="8" width="90" height="5" rx="1"/></svg></td></tr><tr><td>Interruptions of senior staff per week</td><td class="num">~18</td><td class="num after">~7</td><td class="bars"><svg class="pair" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="pair-before" x="0" y="1" width="100" height="5" rx="1"/><rect class="pair-after" x="0" y="8" width="38.9" height="5" rx="1"/></svg></td></tr></table><p>Measured on 80 representative questions, including ones it should refuse. Interruptions come from a staff survey.</p><h4>After handover</h4><p>Microsoft 365 stays the source of truth. The firm decides which documents are approved and who sees them. Next is an MCP server over the same retrieval, so agents work under the same permissions.</p><p class="svc-next"><a href="/#contact" data-view="contact">Ask about something similar</a></p></template>
         </article>
         <article class="case reveal-on has-fig" id="case-dermatology">
           <p class="idx">dermatology practice · workflows</p>
@@ -420,7 +419,7 @@
           <dl class="glance"><dt>needs</dt><dd>Intake ran through a shared inbox, with staff chasing documents by email.</dd><dt>execute</dt><dd>An AWS portal where patients upload once and staff see what&#x27;s complete.</dd></dl>
           <p class="stat"><b>2.6 days → 3.4 hours</b> · 24 → 8 min staff time</p>
           <button class="open" type="button" data-case="dermatology" aria-haspopup="dialog" aria-label="Open case study: Patient intake portal"><svg data-content viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button>
-          <template class="deep"><ul class="case-facts"><li>Two locations</li><li>Serverless on AWS, in Terraform</li><li>The health record system unchanged</li><li>Measured four weeks before and after</li></ul><h4>The problem</h4><p>A dermatology practice with two locations ran intake through one shared inbox. Staff downloaded, tracked, and re-uploaded each document, and anything missing started another round of emails.</p><h4>The work</h4><p>I mapped the process with staff, then built a Terraform-managed serverless portal on AWS. I was the lead engineer, subcontracted to the firm that held the contract.</p><ul><li>Patients upload once, and each intake has one status.</li><li>Staff see one queue of what's complete and what's missing.</li><li>The practice's health record system stays the clinical record, and the portal doesn't depend on its vendor's interface.</li></ul><h4>The results</h4><table class="compare"><tr><th>Measure</th><th class="num">Before</th><th class="num after">After</th><th class="bars" aria-label="Before and after, drawn to scale"></th></tr><tr><td>Median time to a complete intake</td><td class="num">~2.6 days</td><td class="num after">~3.4 hours</td><td class="bars"><svg class="pair" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="pair-before" x="0" y="1" width="100" height="5" rx="1"/><rect class="pair-after" x="0" y="8" width="5.4" height="5" rx="1"/></svg></td></tr><tr><td>Staff time per intake</td><td class="num">~24 min</td><td class="num after">~8 min</td><td class="bars"><svg class="pair" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="pair-before" x="0" y="1" width="100" height="5" rx="1"/><rect class="pair-after" x="0" y="8" width="33.3" height="5" rx="1"/></svg></td></tr><tr><td>Intakes needing a missing-document follow-up</td><td class="num">~34%</td><td class="num after">~10%</td><td class="bars"><svg class="pair" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="pair-before" x="0" y="1" width="34" height="5" rx="1"/><rect class="pair-after" x="0" y="8" width="10" height="5" rx="1"/></svg></td></tr></table><p>Four weeks before and after, with the same definitions. Some earlier figures come from the old records and a short staff survey.</p><h4>After handover</h4><p>The partner maintains the portal. Next is a direct interface to the record system.</p><p class="svc-next"><a href="/#contact" data-view="contact">Ask about something similar</a></p></template>
+          <template class="deep"><ul class="case-facts"><li>Two locations</li><li>Serverless on AWS, in Terraform</li><li>The health record system unchanged</li><li>Measured four weeks before and after</li></ul><h4>The problem</h4><p>A dermatology practice with two locations ran intake through one shared inbox. Staff downloaded, tracked, and re-uploaded each document, and anything missing started another round of emails.</p><h4>The work</h4><p>neon1 mapped the process with staff, then built a Terraform-managed serverless portal on AWS. neon1 led the engineering, subcontracted to the firm that held the contract.</p><ul><li>Patients upload once, and each intake has one status.</li><li>Staff see one queue of what's complete and what's missing.</li><li>The practice's health record system stays the clinical record, and the portal doesn't depend on its vendor's interface.</li></ul><h4>The results</h4><table class="compare"><tr><th>Measure</th><th class="num">Before</th><th class="num after">After</th><th class="bars" aria-label="Before and after, drawn to scale"></th></tr><tr><td>Median time to a complete intake</td><td class="num">~2.6 days</td><td class="num after">~3.4 hours</td><td class="bars"><svg class="pair" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="pair-before" x="0" y="1" width="100" height="5" rx="1"/><rect class="pair-after" x="0" y="8" width="5.4" height="5" rx="1"/></svg></td></tr><tr><td>Staff time per intake</td><td class="num">~24 min</td><td class="num after">~8 min</td><td class="bars"><svg class="pair" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="pair-before" x="0" y="1" width="100" height="5" rx="1"/><rect class="pair-after" x="0" y="8" width="33.3" height="5" rx="1"/></svg></td></tr><tr><td>Intakes needing a missing-document follow-up</td><td class="num">~34%</td><td class="num after">~10%</td><td class="bars"><svg class="pair" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="pair-before" x="0" y="1" width="34" height="5" rx="1"/><rect class="pair-after" x="0" y="8" width="10" height="5" rx="1"/></svg></td></tr></table><p>Four weeks before and after, with the same definitions. Some earlier figures come from the old records and a short staff survey.</p><h4>After handover</h4><p>The partner maintains the portal. Next is a direct interface to the record system.</p><p class="svc-next"><a href="/#contact" data-view="contact">Ask about something similar</a></p></template>
         </article>
         <article class="case reveal-on has-fig" id="case-business">
           <p class="idx">small local business · workflows</p>
@@ -431,7 +430,7 @@
           <dl class="glance"><dt>needs</dt><dd>Point-of-sale and order tracking each lived on their own screen.</dd><dt>execute</dt><dd>Tied them together on AWS, shown on wall tablets and a remote view.</dd></dl>
           <p class="stat"><b>2 systems → 1 view</b> · from the floor or from home</p>
           <button class="open" type="button" data-case="business" aria-haspopup="dialog" aria-label="Open case study: Operations integration and monitoring"><svg data-content viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button>
-          <template class="deep"><ul class="case-facts"><li>Point-of-sale and order tracking joined</li><li>Wall tablets and a remote view</li><li>Keeps working if one system stops</li></ul><h4>The problem</h4><p>A small business ran its point-of-sale and order tracking as two separate systems. To see whether the business was on track, the owner had to be there, or open each system in turn.</p><p>The ask: see what's happening, from the floor or from home, without one more screen for staff to look after.</p><h4>The work</h4><p>I kept each system as the record for what it does best and added only what joins them.</p><ul><li>Both systems moved to the cloud, joined by small AWS services that tie their events together.</li><li>Wall tablets show the business's state, and the owner sees the same view remotely after signing in.</li><li>If one system stops answering, the others keep working and the view says what's out of date.</li></ul><h4>The results</h4><p>The owner can see and act on problems without being on site.</p><h4>After handover</h4><p>neon1 manages the setup remotely, and the owner and staff use it day to day. Computer vision is in progress.</p><p class="svc-next"><a href="/#contact" data-view="contact">Ask about something similar</a></p></template>
+          <template class="deep"><ul class="case-facts"><li>Point-of-sale and order tracking joined</li><li>Wall tablets and a remote view</li><li>Keeps working if one system stops</li></ul><h4>The problem</h4><p>A small business ran its point-of-sale and order tracking as two separate systems. To see whether the business was on track, the owner had to be there, or open each system in turn.</p><p>The ask: see what's happening, from the floor or from home, without one more screen for staff to look after.</p><h4>The work</h4><p>neon1 kept each system as the record for what it does best and added only what joins them.</p><ul><li>Both systems moved to the cloud, joined by small AWS services that tie their events together.</li><li>Wall tablets show the business's state, and the owner sees the same view remotely after signing in.</li><li>If one system stops answering, the others keep working and the view says what's out of date.</li></ul><h4>The results</h4><p>The owner can see and act on problems without being on site.</p><h4>After handover</h4><p>neon1 manages the setup remotely, and the owner and staff use it day to day. Computer vision is in progress.</p><p class="svc-next"><a href="/#contact" data-view="contact">Ask about something similar</a></p></template>
         </article>
         <article class="case reveal-on has-fig" id="case-migration">
           <p class="idx">automotive business · migration</p>
@@ -442,7 +441,7 @@
           <dl class="glance"><dt>needs</dt><dd>The app, database, and files lived on two local servers both offices used.</dd><dt>execute</dt><dd>Moved them to AWS with their technical lead, linked over a VPN.</dd></dl>
           <p class="stat"><b>2 servers · 2 offices</b> · no app rewrite</p>
           <button class="open" type="button" data-case="migration" aria-haspopup="dialog" aria-label="Open case study: Two-site server migration"><svg data-content viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></button>
-          <template class="deep"><ul class="case-facts"><li>Two offices, two servers</li><li>Site-to-site VPN</li><li>Sized from measured use</li><li>A way back until sign-off</li></ul><h4>The problem</h4><p>An automotive business ran its application, database, and files on two local servers shared by both offices, and both had to keep working through the move. Their technical lead knew the servers best.</p><h4>The work</h4><p>He led the inventory and dependency discovery. I owned the AWS design, sizing, and migration plan.</p><ul><li>A private AWS network built with Terraform, with the application, database, and files each on a service that suits them.</li><li>A site-to-site VPN connects both offices.</li><li>Sizing came from measured use, not the old hardware.</li><li>Data was moved ahead of the cutover, with a way back until both offices signed off.</li></ul><h4>The results</h4><p>Both offices moved to AWS without an application rewrite.</p><h4>After handover</h4><p>The technical lead runs it, with the architecture and operating steps written down.</p><p class="svc-next"><a href="/#contact" data-view="contact">Ask about something similar</a></p></template>
+          <template class="deep"><ul class="case-facts"><li>Two offices, two servers</li><li>Site-to-site VPN</li><li>Sized from measured use</li><li>A way back until sign-off</li></ul><h4>The problem</h4><p>An automotive business ran its application, database, and files on two local servers shared by both offices, and both had to keep working through the move. Their technical lead knew the servers best.</p><h4>The work</h4><p>He led the inventory and dependency discovery. neon1 owned the AWS design, sizing, and migration plan.</p><ul><li>A private AWS network built with Terraform, with the application, database, and files each on a service that suits them.</li><li>A site-to-site VPN connects both offices.</li><li>Sizing came from measured use, not the old hardware.</li><li>Data was moved ahead of the cutover, with a way back until both offices signed off.</li></ul><h4>The results</h4><p>Both offices moved to AWS without an application rewrite.</p><h4>After handover</h4><p>The technical lead runs it, with the architecture and operating steps written down.</p><p class="svc-next"><a href="/#contact" data-view="contact">Ask about something similar</a></p></template>
         </article>
         <!-- /corpus:case-studies -->
         </div>
@@ -474,40 +473,74 @@
            site. Each row is a short description with its visibility, release, and license (from the repository's
            LICENSE files); each opens on GitHub in a new tab -->
       <p class="lead intro reveal-on">Built and maintained publicly on <a class="ext" href="https://github.com/neon1llc" target="_blank" rel="noopener"><span class="ext-end">GitHub</span></a>.</p>
-      <!-- 1NEON, the portal clients use, shown as something built: five real screens (MATRIS, the made-up client on dev) in a row that
-           snaps to one and loops (js/shots.js) -->
+      <!-- 1NEON, the portal clients use, and bright, each shown as something built: five real screens in a row that snaps to one and
+           loops (js/shots.js). 1NEON's are of MATRIS, the made-up client on dev; bright's are of its pages open without signing in -->
       <div class="built-feature reveal-on">
         <div class="built-text">
           <h3><a href="/1NEON/" data-handoff>1NEON</a></h3>
           <p>The client portal every neon1 project runs in: proposals, signed decisions, files, and invoices in one place. <a href="/1NEON/live">See a walkthrough</a> with made-up data.</p>
         </div>
-        <div class="shots" role="region" aria-roledescription="carousel" aria-label="1NEON screens, a made-up client">
+        <div class="shots" role="region" aria-roledescription="carousel" aria-label="1NEON screens, a made-up client" data-of="1NEON">
           <nav class="shots-dots" aria-label="Choose a screen"></nav>
           <div class="shots-track" tabindex="0" role="group" aria-label="Screens">
           <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="1 of 5" data-name="Home">
-            <img class="ps-light" src="/media/1neon-home-light-5.webp" width="1040" height="624" loading="lazy" decoding="async" alt="1NEON Home for a made-up client: what needs you, late first, then this week, beside a December calendar of dated work and a list of overdue items" />
-            <img class="ps-dark" hidden src="/media/1neon-home-dark-5.webp" width="1040" height="624" loading="lazy" decoding="async" alt="1NEON Home for a made-up client: what needs you, late first, then this week, beside a December calendar of dated work and a list of overdue items" />
+            <img class="ps-light" src="/media/1neon-home-light-6.webp" width="1040" height="624" loading="lazy" decoding="async" alt="1NEON Home for a made-up client: what needs you, your assigned work first, beside a December calendar of dated work and a list of overdue items" />
+            <img class="ps-dark" hidden src="/media/1neon-home-dark-6.webp" width="1040" height="624" loading="lazy" decoding="async" alt="1NEON Home for a made-up client: what needs you, your assigned work first, beside a December calendar of dated work and a list of overdue items" />
             <figcaption>Home</figcaption>
           </figure>
           <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="2 of 5" data-name="A project">
-            <img class="ps-light" src="/media/1neon-project-light-5.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A 1NEON project Overview: a slim line of four phases with Execute current, the next step, the plan's progress, and the project's health and target date" />
-            <img class="ps-dark" hidden src="/media/1neon-project-dark-5.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A 1NEON project Overview: a slim line of four phases with Execute current, the next step, the plan's progress, and the project's health and target date" />
+            <img class="ps-light" src="/media/1neon-project-light-6.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A 1NEON project Overview: a slim line of four phases with Execute current, the next step, the plan's progress, and the project's health and target date" />
+            <img class="ps-dark" hidden src="/media/1neon-project-dark-6.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A 1NEON project Overview: a slim line of four phases with Execute current, the next step, the plan's progress, and the project's health and target date" />
             <figcaption>A project</figcaption>
           </figure>
           <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="3 of 5" data-name="Work">
-            <img class="ps-light" src="/media/1neon-work-light-5.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A project's Work as a board: columns for Backlog, To do, In progress, and Blocked, with cards that show priority, due date, person, and deliverable" />
-            <img class="ps-dark" hidden src="/media/1neon-work-dark-5.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A project's Work as a board: columns for Backlog, To do, In progress, and Blocked, with cards that show priority, due date, person, and deliverable" />
+            <img class="ps-light" src="/media/1neon-work-light-6.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A project's Work as a board: columns for Backlog, To do, In progress, and Blocked, with cards that show priority, due date, person, and deliverable" />
+            <img class="ps-dark" hidden src="/media/1neon-work-dark-6.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A project's Work as a board: columns for Backlog, To do, In progress, and Blocked, with cards that show priority, due date, person, and deliverable" />
             <figcaption>Work</figcaption>
           </figure>
           <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="4 of 5" data-name="Updates">
-            <img class="ps-light" src="/media/1neon-updates-light-5.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A project's updates: a box to write to everyone on the project, comments on a task, and a status update marked at risk" />
-            <img class="ps-dark" hidden src="/media/1neon-updates-dark-5.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A project's updates: a box to write to everyone on the project, comments on a task, and a status update marked at risk" />
+            <img class="ps-light" src="/media/1neon-updates-light-6.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A project's updates: a box to write to everyone on the project, comments on a task, and a status update marked at risk" />
+            <img class="ps-dark" hidden src="/media/1neon-updates-dark-6.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A project's updates: a box to write to everyone on the project, comments on a task, and a status update marked at risk" />
             <figcaption>Updates</figcaption>
           </figure>
           <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="5 of 5" data-name="Files">
             <img class="ps-light" src="/media/1neon-files-light-6.webp" width="1040" height="624" loading="lazy" decoding="async" alt="An organization's files: an upload area, filters by level and phase, and proposals with their state" />
             <img class="ps-dark" hidden src="/media/1neon-files-dark-6.webp" width="1040" height="624" loading="lazy" decoding="async" alt="An organization's files: an upload area, filters by level and phase, and proposals with their state" />
             <figcaption>Files</figcaption>
+          </figure>
+          </div>
+          <p class="shots-status" role="status" aria-live="polite"></p>
+          <div class="shots-nav"><button class="chip arrow" type="button" data-shots="-1" aria-label="Previous screen"><span class="arr" aria-hidden="true"></span></button><button class="chip arrow" type="button" data-shots-open aria-haspopup="dialog" aria-label="View larger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button><button class="chip arrow" type="button" data-shots="1" aria-label="Next screen"><span class="arr arr-next" aria-hidden="true"></span></button></div>
+        </div>
+      </div>
+      <div class="built-feature reveal-on">
+        <div class="built-text">
+          <h3><a href="/bright/">bright</a></h3>
+          <p>Free courses in math, science, coding, and security, with simulations in the lessons. <a href="/bright/courses/">Browse courses</a></p>
+          <p><a href="/bright/tutor/">Tutoring</a> for any age, one-on-one or in a small group. <a href="/knowledge/faq/bright-help/">FAQs</a></p>
+        </div>
+        <div class="shots" role="region" aria-roledescription="carousel" aria-label="bright screens" data-of="bright">
+          <nav class="shots-dots" aria-label="Choose a screen"></nav>
+          <div class="shots-track" tabindex="0" role="group" aria-label="Screens">
+                    <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="1 of 4" data-name="Home">
+            <img class="ps-light" src="/media/bright-home-light-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="bright&#x27;s front page: courses anyone can take, one-to-one tutoring, and the nine subjects" />
+            <img class="ps-dark" hidden src="/media/bright-home-dark-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="bright&#x27;s front page: courses anyone can take, one-to-one tutoring, and the nine subjects" />
+            <figcaption>Home</figcaption>
+          </figure>
+          <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="2 of 4" data-name="Courses">
+            <img class="ps-light" src="/media/bright-courses-light-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="bright&#x27;s course list, with cards for Math and Electromagnetism showing their grades, units, and lessons" />
+            <img class="ps-dark" hidden src="/media/bright-courses-dark-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="bright&#x27;s course list, with cards for Math and Electromagnetism showing their grades, units, and lessons" />
+            <figcaption>Courses</figcaption>
+          </figure>
+          <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="3 of 4" data-name="A course">
+            <img class="ps-light" src="/media/bright-course-light-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="The Electromagnetism course: its units beside a path of lessons to follow" />
+            <img class="ps-dark" hidden src="/media/bright-course-dark-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="The Electromagnetism course: its units beside a path of lessons to follow" />
+            <figcaption>A course</figcaption>
+          </figure>
+          <figure class="portal-shot shot" role="group" aria-roledescription="slide" aria-label="4 of 4" data-name="A circuit">
+            <img class="ps-light" src="/media/bright-circuit-light-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A lesson simulation: a battery, a closed switch, and a lit bulb, with controls to break the loop" />
+            <img class="ps-dark" hidden src="/media/bright-circuit-dark-1.webp" width="1040" height="624" loading="lazy" decoding="async" alt="A lesson simulation: a battery, a closed switch, and a lit bulb, with controls to break the loop" />
+            <figcaption>A circuit</figcaption>
           </figure>
           </div>
           <p class="shots-status" role="status" aria-live="polite"></p>
@@ -542,10 +575,10 @@
         <div class="rows repos">
           <!-- corpus:repos-site generated by scripts/corpus.mjs from neon1-corpus. Edit there, then run make corpus -->
           <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/neon1-aws-core" target="_blank" rel="noopener"><span class="ext-end">neon1-aws-core</span></a></h3><p class="state">v0.15.0 · <span class="lic">FSL-1.1 code, CC BY-ND 4.0 text</span></p><p>Terraform for neon1.tech on AWS.</p></div>
-          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/neon1-site" target="_blank" rel="noopener"><span class="ext-end">neon1-site</span></a></h3><p class="state">v0.92.1 · <span class="lic">FSL-1.1 code, CC BY-ND 4.0 text</span></p><p>The neon1.tech website, its Knowledge Center, and its blog.</p></div>
+          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/neon1-site" target="_blank" rel="noopener"><span class="ext-end">neon1-site</span></a></h3><p class="state">v0.92.2 · <span class="lic">FSL-1.1 code, CC BY-ND 4.0 text</span></p><p>The neon1.tech website, its Knowledge Center, and its blog.</p></div>
           <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/neon1-corpus" target="_blank" rel="noopener"><span class="ext-end">neon1-corpus</span></a></h3><p class="state">v0.56.0 · <span class="lic">FSL-1.1 code, CC BY-ND 4.0 text</span></p><p>neon1&#x27;s public writing, in Markdown, shared by the site, 1NEON, and Neo.</p></div>
           <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/neon1-chat" target="_blank" rel="noopener"><span class="ext-end">neon1-chat</span></a></h3><p class="state">v0.5.2 · <span class="lic">FSL-1.1 code, CC BY-ND 4.0 text</span></p><p>Neo, the site&#x27;s assistant, answering from neon1&#x27;s public pages.</p></div>
-          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/neon1-1NEON" target="_blank" rel="noopener"><span class="ext-end">neon1-1NEON</span></a></h3><p class="state">v0.29.6 · <span class="lic">MIT</span></p><p>1NEON, the client portal.</p></div>
+          <div class="row repo"><h3><a class="ext" href="https://github.com/neon1llc/neon1-1NEON" target="_blank" rel="noopener"><span class="ext-end">neon1-1NEON</span></a></h3><p class="state">v0.30.0 · <span class="lic">MIT</span></p><p>1NEON, the client portal.</p></div>
           <!-- /corpus:repos-site -->
         </div>
       </details>
@@ -556,7 +589,7 @@
       <!-- Posts and guides chosen in the corpus (landing_read), as ruled rows like other work's -->
       <ul class="o-list articles reveal-on">
         <!-- corpus:articles generated by scripts/corpus.mjs from neon1-corpus. Edit there, then run make corpus -->
-          <li class="o-row"><a href="/blog/why-neon1/">Why I started neon1</a><span class="o-meta"><span class="lic">Blog</span></span></li>
+          <li class="o-row"><a href="/blog/why-neon1/">Why neon1 exists</a><span class="o-meta"><span class="lic">Blog</span></span></li>
           <li class="o-row"><a href="/knowledge/guides/before-you-buy/">Before you buy a new tool</a><span class="o-meta"><span class="lic">Guide</span></span></li>
           <li class="o-row"><a href="/knowledge/guides/backups-you-can-trust/">Backups you can trust</a><span class="o-meta"><span class="lic">Guide</span></span></li>
           <li class="o-row"><a href="/knowledge/guides/password-manager-for-family/">A password manager for your family</a><span class="o-meta"><span class="lic">Guide</span></span></li>
@@ -658,28 +691,38 @@
         <p class="slogan">1 is glad to be of service.</p>
         <!-- The look (sentinel or matrix) from any page, since the bar's switch shows only on the landing's first screen; js/theme.js -->
       </div>
-      <div>
-        <h2>contact</h2>
-        <ul>
-          <li><a class="ext" href="https://calendly.com/book-neon1/initial" target="_blank" rel="noopener"><span class="ext-end">book a call</span></a></li>
-          <li><a class="ext" href="mailto:hello@neon1.tech"><span class="ext-end">email</span></a></li>
-          <li><a class="ext" href="https://www.linkedin.com/company/neon1llc" target="_blank" rel="noopener"><span class="ext-end">linkedin</span></a></li>
-          <li><a class="ext" href="tel:+14243263661" title="(424) 326-3661"><span class="ext-end">(424) 32-neon1</span></a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>elsewhere</h2>
-        <ul>
-          <li><a href="/knowledge/company/about/">about</a></li>
-          <li><a href="/knowledge/">knowledge center</a></li>
-          <li><a href="/blog/">blog</a></li>
-          <li><a class="ext" href="https://github.com/neon1llc" target="_blank" rel="noopener"><span class="ext-end">github</span></a></li>
-        </ul>
+      <div class="foot-nav">
+        <div class="foot-cols">
+          <div class="foot-discover">
+            <h2>discover</h2>
+            <ul>
+              <li><a href="/knowledge/company/about/">about</a></li>
+              <li><a href="/knowledge/">knowledge center</a></li>
+              <li><a href="/blog/">blog</a></li>
+              <li><a class="ext" href="https://github.com/neon1llc" target="_blank" rel="noopener"><span class="ext-end">github</span></a></li>
+            </ul>
+          </div>
+          <div class="foot-products">
+            <h2>products</h2>
+            <ul>
+              <li><a href="/1NEON/" data-handoff>1NEON</a></li>
+              <li><a href="/bright/">bright</a></li>
+            </ul>
+          </div>
+          <div class="foot-contact">
+            <h2>contact</h2>
+            <ul>
+              <li><a class="ext" href="https://calendly.com/book-neon1/initial" target="_blank" rel="noopener"><span class="ext-end">book a call</span></a></li>
+              <li><a class="ext" href="mailto:hello@neon1.tech"><span class="ext-end">email</span></a></li>
+              <li><a class="ext" href="tel:+14243263661" title="(424) 326-3661"><span class="ext-end">(424) 32-neon1</span></a></li>
+            </ul>
+          </div>
+        </div>
       </div>
     </div>
     <div class="legal">
       <div class="foot-meta"><span class="whats-new"><a href="/knowledge/company/whats-new/">what's new</a> <span class="sep" aria-hidden="true">\</span> <a href="/knowledge/company/history/">saga</a></span>
-      <button id="privacy-settings" class="n1-settings-btn" type="button" data-n1-settings-open aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>preferences</button></div>
+      <button id="privacy-settings" class="n1-settings-btn" type="button" data-n1-settings-open aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg>preferences</button></div>
       <span class="owner">© <span id="yr"></span> neon1 LLC, New York</span>
       <span class="policies">
         <a href="/knowledge/policies/privacy/">privacy</a><span class="sep" aria-hidden="true">\</span>
@@ -687,7 +730,7 @@
         <a href="/knowledge/policies/terms/">terms</a>
       </span>
       <span class="report-links">
-        <span class="report-lead">report</span><a class="report-bug ext" href="/report-bug/?from=site" target="_blank" rel="noopener" aria-label="report a bug"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.2V4a2.5 2.5 0 0 1 5 0v1.2M4.4 6.2h7.2v3.6a3.6 3.6 0 0 1-7.2 0zM8 6.4v7M1.8 7.6l2.6.9M14.2 7.6l-2.6.9M2.2 12.2l2.5-1.2M13.8 12.2 11.3 11"/></svg><span class="ext-end">bug</span></a><span class="sep" aria-hidden="true">\</span><a class="report-feedback ext" href="/feedback/?from=site" target="_blank" rel="noopener" aria-label="report feedback"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h11v7.2H8.4L5.2 13v-2.8H2.5zM5.4 5.8h5.2M5.4 7.6h3.2"/></svg><span class="ext-end">feedback</span></a>
+        <span class="report-lead">report</span><a class="report-bug ext" href="/report-bug/?from=site" target="_blank" rel="noopener" aria-label="report a bug"><svg viewBox="0 -.55 16 16" aria-hidden="true"><path d="M5.5 5.2V4a2.5 2.5 0 0 1 5 0v1.2M4.4 6.2h7.2v3.6a3.6 3.6 0 0 1-7.2 0zM8 6.4v7M1.8 7.6l2.6.9M14.2 7.6l-2.6.9M2.2 12.2l2.5-1.2M13.8 12.2 11.3 11"/></svg><span class="ext-end">bug</span></a><span class="sep" aria-hidden="true">\</span><a class="report-feedback ext" href="/feedback/?from=site" target="_blank" rel="noopener" aria-label="report feedback"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h11v7.2H8.4L5.2 13v-2.8H2.5zM5.4 5.8h5.2M5.4 7.6h3.2"/></svg><span class="ext-end">feedback</span></a>
       </span>
     </div>
   </footer>

@@ -130,7 +130,7 @@
     "portal-screens": {
       "title": "Five 1NEON screens, light and dark",
       "origin": "first-party",
-      "made": "Screenshots of the made-up MATRIS client in 1NEON on dev (Home, a project, projects by phase, updates, files), so all the data is fictional, scaled to 1040 by 624 and saved as WebP.",
+      "made": "Screenshots of the made-up MATRIS client in 1NEON, on dev or running locally (Home, a project, projects by phase, updates, files), so all the data is fictional, scaled to 1040 by 624 and saved as WebP.",
       "consumers": [
         "index.html"
       ]
@@ -370,6 +370,14 @@
       "consumers": [
         "js/amplify-consent.js"
       ]
+    },
+    "bright-screens": {
+      "title": "bright screens",
+      "origin": "first-party",
+      "made": "Screens of bright v0.1.0's pages that open without signing in (home, courses, a course, a lesson simulation), no learner data, 1300x780 in headless Chromium, resized to 1040x624, light and dark.",
+      "consumers": [
+        "index.html"
+      ]
     }
   },
   "files": {
@@ -453,37 +461,69 @@
       "sha256": "8d205df809f8cab3c7aceca2c5f834d320cb64d1a9390920ed15cf84dd1d406b",
       "asset": "portal-screens"
     },
-    "media/1neon-home-dark-5.webp": {
-      "sha256": "3710b3eddf63e7897b48bd235eee1208861f30e5d5f345a3fef5575166f50897",
+    "media/1neon-home-dark-6.webp": {
+      "sha256": "2a65c72ebe46a26af53e4cce10b9d55b5c8a149c938f6b9625f2704ad654693a",
       "asset": "portal-screens"
     },
-    "media/1neon-home-light-5.webp": {
-      "sha256": "d5a0ec1664f01f14546e1423666422ef1ca5874d429556086c6590430bcc72c3",
+    "media/1neon-home-light-6.webp": {
+      "sha256": "e2dcca1c0b2733872f42d2f83848b4439a30765e00c803ee22b66b38a433f8c9",
       "asset": "portal-screens"
     },
-    "media/1neon-project-dark-5.webp": {
-      "sha256": "bb183e30319163d0466e08f48538e673422f79122cd4db3d4bf1c3f2409decfe",
+    "media/1neon-project-dark-6.webp": {
+      "sha256": "b759f6464e1709dafe552c36ea3e0981a7a33cad20b30ce1b60b58af7a54cd67",
       "asset": "portal-screens"
     },
-    "media/1neon-project-light-5.webp": {
-      "sha256": "85665ba146fbe33f423f3d7dd89765928ced1477fab3d825a952f2bcfd760047",
+    "media/1neon-project-light-6.webp": {
+      "sha256": "88ecdbe1541ca3a8f4df3a0e6fc31495d7ac832a029cc0a535abbfffda6190a7",
       "asset": "portal-screens"
     },
-    "media/1neon-updates-dark-5.webp": {
-      "sha256": "fff90df8440a8d9281c1b3a8e9f42c40b6e09be1b8c02b6c819dbf82d342f887",
+    "media/1neon-updates-dark-6.webp": {
+      "sha256": "06d2b50d6444b389b3abd6fff1cce42ecc0fa766522c6ae7d047b2ef02bdd2b4",
       "asset": "portal-screens"
     },
-    "media/1neon-updates-light-5.webp": {
-      "sha256": "3dd876911451781bc09fc9eb80010ab512c1c51360516327cc037b0af86dd7c8",
+    "media/1neon-updates-light-6.webp": {
+      "sha256": "1b48bb1169b135379d8e998b3af3282fe5c0b27158b955ed332a83cd8be3d0f6",
       "asset": "portal-screens"
     },
-    "media/1neon-work-dark-5.webp": {
-      "sha256": "99fc7a8b30d56b0e8f1d05978445c6fa1582bcfc853bb6a3394eba0e053c187f",
+    "media/1neon-work-dark-6.webp": {
+      "sha256": "52d0fafadd1c6665cb849448cfdcea67b27aa51fdc41282ffc27cd48cf60c474",
       "asset": "portal-screens"
     },
-    "media/1neon-work-light-5.webp": {
-      "sha256": "3a50046742c12e340ba778713e01c5697d9a15f785a05f1702a351e2bac07bed",
+    "media/1neon-work-light-6.webp": {
+      "sha256": "59911f5c588cacfefe7e40ab6e084ed5de67347d17bd5b109bd62204844bdd09",
       "asset": "portal-screens"
+    },
+    "media/bright-circuit-dark-1.webp": {
+      "sha256": "88d1a708cf2df061ae169d73ecf261d6f6aa7bfdffa5b687272f18ae1b588430",
+      "asset": "bright-screens"
+    },
+    "media/bright-circuit-light-1.webp": {
+      "sha256": "547fbf2d9fb5f14a8400806c504af1b58147fcd9c846caef28891114237ff7cc",
+      "asset": "bright-screens"
+    },
+    "media/bright-course-dark-1.webp": {
+      "sha256": "3bf2676c97d0a181702c0a130158f914f48170fab7c27ff8ef93c6e377590d51",
+      "asset": "bright-screens"
+    },
+    "media/bright-course-light-1.webp": {
+      "sha256": "cccc7c8c1d9a66feafca5d1ed6a8b1fa2e2c84b0edb69b872ee33483b378ebd2",
+      "asset": "bright-screens"
+    },
+    "media/bright-courses-dark-1.webp": {
+      "sha256": "58702427b538c54158d3cde8bc47ae0dee9f160169aa2bec47e57068cd58981e",
+      "asset": "bright-screens"
+    },
+    "media/bright-courses-light-1.webp": {
+      "sha256": "ce5f963504c5b58714a72c343d1604d731e930337a2a65bafd899de57e923376",
+      "asset": "bright-screens"
+    },
+    "media/bright-home-dark-1.webp": {
+      "sha256": "a4cad1f8986fb80db626f349f58e6edf4c3e286993ada06f605c28d7c066dfad",
+      "asset": "bright-screens"
+    },
+    "media/bright-home-light-1.webp": {
+      "sha256": "c2bc30ce968e4c5f66ac885501ebfd5ba2c0bde3aa84ad80f0b429bbddc5ff64",
+      "asset": "bright-screens"
     },
     "media/neon1-logo-v6-512.png": {
       "sha256": "46bf425aca36b69bfbc3323730004f80d5480062bbe6b6644b3443a7d4fbf1e8",

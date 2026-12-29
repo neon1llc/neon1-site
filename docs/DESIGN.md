@@ -87,7 +87,7 @@ The clock starts once the new look's first frames are drawn (0.7 seconds at most
 
 ## Settings and themes
 
-The footer's gear opens `<n1-settings>` (from `@neon1llc/ui`, copied to `shared/ui/` by `scripts/tokens.sh`), the one place to set theme, mode, size, motion and cookies. It replaces the footer's matrix and sentinel words. The bar keeps only its light/dark switch; the theme is chosen in Settings and nowhere else. One record, the `n1_look` cookie on neon1.tech (`theme.mode.size.motion`), applies on every neon1 site and portal; "use here only" keeps a record under `neon1.prefs.site`. `js/theme.js` reads that record before first paint and applies it: the structure (sentinel or matrix), light or dark, and for a theme with its own palette (harbor, ember, dusk, ink) `data-pair` and `data-pair-mode`, whose palette is `shared/pairs.css` on Sentinel's structure. Size sets `--ctl-user`, which the control scale and Neo's button multiply. Any new color must come from the tokens a pair sets (`--accent`, `--ink`, `--surface`, `--line`, ...), never a literal green: a literal shows through on every pair. Prior art: GitHub appearance, VS Code's preferred light and dark theme, Radix Themes' appearance and scaling, Linear's preferences.
+The footer's preferences button (sliders; a cog is only ever an organization's Settings) opens `<n1-settings>` (from `@neon1llc/ui`, copied to `shared/ui/` by `scripts/tokens.sh`), the one place to set theme, mode, size, motion and cookies. It replaces the footer's matrix and sentinel words. The bar keeps only its light/dark switch; the theme is chosen in Settings and nowhere else. One record, the `n1_look` cookie on neon1.tech (`theme.mode.size.motion`), applies on every neon1 site and portal; "use here only" keeps a record under `neon1.prefs.site`. `js/theme.js` reads that record before first paint and applies it: the structure (sentinel or matrix), light or dark, and for a theme with its own palette (harbor, ember, dusk, ink) `data-pair` and `data-pair-mode`, whose palette is `shared/pairs.css` on Sentinel's structure. Size sets `--ctl-user`, which the control scale and Neo's button multiply. Any new color must come from the tokens a pair sets (`--accent`, `--ink`, `--surface`, `--line`, ...), never a literal green: a literal shows through on every pair. Prior art: GitHub appearance, VS Code's preferred light and dark theme, Radix Themes' appearance and scaling, Linear's preferences.
 
 ## Themes: a palette only
 
@@ -116,6 +116,21 @@ Bright's logo is Echo: "bright" drawn as three nested tracks per letter with a s
 
 The name is lowercase "bright" wherever it brands or labels: the logo, tab titles (`<title>bright</title>`, `Lesson · bright`), the app bar, menus, nav items, and short labels. It is "Bright" only in formal running text: sentences in legal terms, the Knowledge Center, emails, and help prose ("Bright keeps your work private."). Never "BRIGHT", and never "Bright Learning" as a name.
 
+## The cut line
+
+Take the lowercase letters with no neck (b, d, f, h, i, k, l, and t have one) and no tail (g, j, p, q, and y have one). That leaves a, c, e, m, n, o, r, s, u, v, w, x, and z. Cut them directly in half. That horizontal cut is the line vertical centering happens on, for the text, its icons, and anything else beside it, for every fully lowercase word.
+
+It is written once, in `@neon1llc/tokens` (`neon1.css`, "The cut line"):
+
+- `.ink-row` holds the words and what stands beside them, on one baseline.
+- `.ink-x` is the drawn thing (an icon, a switch, an X, an arrow), `--ink-h` tall. `.ink-before` draws it as the row's `::before`, as a bullet.
+- `.ink-tap` is the 44px target around a drawn thing in that row.
+- `--ink-arrow-lift` is the same line for the small arrow that runs inside a sentence.
+
+A drawing's ink sits in the middle of its own box; one that doesn't is fixed in the drawing. No page, panel, or product writes an offset of its own (`top`, `margin-top`, `vertical-align`, `translate`) to line something up with words. Words with a capital are centered on the capitals instead (`.ink-cap`, `--ink-arrow-lift-cap`).
+
+`make ink` runs before every deploy, in Chrome's and Safari's engines: it finds those letters in the real words, draws the line from their painted pixels, and fails when anything beside them is centered more than 0.25px off it, plus what the browser rounds when it moves a line of text to a whole screen pixel (up to 0.17px in Chrome and 0.33px in Safari, at the 3x the check uses).
+
 ## Links
 
 A link that stays in the product is underlined thinly at 55% of its color and takes the full color on hover and focus. A link that leaves (`a.ext`, `a.out`) is bold, never underlined, and ends in the northeast arrow. Same in every look and mode.
@@ -125,6 +140,10 @@ A link that stays in the product is underlined thinly at 55% of its color and ta
 A row of links is lowercase, with a `.sep` backslash between each and the footer's wide spacing: `.link-row` in `css/frame.css`, spaced as the footer's policy line. Proper names and acronyms keep their capitals (1NEON, AI). A document named inside a sentence keeps its title, as the monitoring bar's "Privacy Policy" does. In a panel, a link row at the foot sits under a rule, apart from what is above it, as in Neo's window.
 
 Panel text is lowercase: titles, group labels, rows, buttons, and status lines ("code sent to …", "verified: iPhone"). Only a full sentence ending in a period, such as an error, takes sentence case.
+
+## Footer
+
+Discover (what to read), products (1NEON and bright), and contact, in that order, then the legal strip. Above 1000px the mark takes the left half and discover starts where the page's right column does; contact is as wide as its longest line and ends where the rule under it does; products starts exactly halfway between their headings. On phones: discover on the left, products over contact on the right. The strip keeps news, the copyright, and the policies at the left, and preferences and the reports at the right, preferences on the news line's baseline and the reports on the policies'. Links that stay on neon1.tech, the products included, are underlined; only links that leave end in the arrow.
 
 ## Panels
 

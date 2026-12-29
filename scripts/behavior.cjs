@@ -811,6 +811,7 @@ check("browser", "footer: every row starts on the gutter and ends inside the scr
 check("browser", "1NEON screens: five in a row, one at full strength, Next and Previous wrap past both ends, a dot goes straight to its screen, and each move is announced", async () => {
   const { page, context, errors } = await open();
   try {
+    await page.evaluate(() => document.querySelectorAll(".built-feature")[1]?.remove());  // these checks drive 1NEON's row, the first
     await page.evaluate(() => document.querySelector(".shots").scrollIntoView({ block: "center", behavior: "instant" }));
     await page.waitForTimeout(900);
     const state = () => page.evaluate(() => {
@@ -843,6 +844,7 @@ check("browser", "1NEON screens: the row and its controls fit between the bar an
   for (const [width, height] of [[844, 390], [390, 844], [915, 412], [1024, 768], [1366, 900]]) {
     const { page, context } = await open({ viewport: { width, height }, hasTouch: width < 1000, isMobile: width < 1000 });
     try {
+      await page.evaluate(() => document.querySelectorAll(".built-feature")[1]?.remove());  // these checks drive 1NEON's row, the first
       await page.evaluate(() => document.querySelector(".shots .shots-dots").scrollIntoView({ block: "start", behavior: "instant" }));
       await page.waitForTimeout(500);
       const m = await page.evaluate(() => {
@@ -864,6 +866,7 @@ check("browser", "1NEON screens: the row and its controls fit between the bar an
 check("browser", "1NEON screens: a press on the current screen opens it across the page, arrows switch, a double press zooms and returns, and Esc, Back, the close button, and a single press all close it with focus returned", async () => {
   const { page, context, errors } = await open({ viewport: { width: 1366, height: 900 } });
   try {
+    await page.evaluate(() => document.querySelectorAll(".built-feature")[1]?.remove());  // these checks drive 1NEON's row, the first
     await page.evaluate(() => document.querySelector(".shots").scrollIntoView({ block: "center", behavior: "instant" }));
     await page.waitForTimeout(900);
     const state = () => page.evaluate(() => {
@@ -923,6 +926,7 @@ check("browser", "1NEON screens: a press on the current screen opens it across t
 check("browser", "phone: the toolbar hiding or showing (a height-only resize) does not move the page", async () => {
   const { page, context, errors } = await open({ reducedMotion: "no-preference", viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
   try {
+    await page.evaluate(() => document.querySelectorAll(".built-feature")[1]?.remove());  // these checks drive 1NEON's row, the first
     await page.waitForLoadState("load");
     await page.waitForTimeout(4200); // past the landing's own first-seconds settling
     await page.evaluate(() => scrollTo(0, document.querySelector("#services-h").getBoundingClientRect().top + scrollY - 200));

@@ -267,14 +267,15 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* A bar whose controls are set larger can run out of room in a window of any width, so it folds by its own size too: em here is the bar's text size, and everything in it needs up to 48.6 (measured, 1044 to 2560px, controls 50% to 150%) */
 .n1-inner { container-type: inline-size; font-size: var(--t-body); }
 @container (max-width: 49em) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } }
-@container (max-width: 16em) { .menu-btn { margin-left: calc(-1 * var(--sp-1)); padding-inline: 8px; } } /* the largest controls on a phone: the gap closes before the button would leave the screen */
+@container (max-width: 16em) { .n1-logo { font-size: 0; gap: 0; } } /* the largest controls on a phone: the mark stands alone, so the menu button keeps the page's right edge */
+@container (max-width: 13em) { .menu-btn { margin-left: 0; padding-inline: 8px; } } /* and the narrowest phones close the gaps too */
 /* Desktop: the switch closes the bar's row, after 1NEON, inside the same side margins as everything else */
 /* The overlay always scrolls below the bar and its close button. The list's auto margins center it when
  * it fits and let it start at the top when it doesn't, so no height breakpoint decides (1024x600, zoom).
  * The top padding is set so the links read centered between the logo row and the screen's bottom edge:
  * the first link is lowercase with no tall letters and the last has descenders, so equal boxes look low */
 .menu { position: fixed; inset: 0 auto auto 0; z-index: 7; display: grid; box-sizing: border-box; block-size: 100dvh; inline-size: 100%; overflow: hidden auto; overscroll-behavior: contain;
-  padding: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) var(--sp-4) calc(clamp(16px, 5dvh, 48px) + env(safe-area-inset-bottom)); background: transparent; }
+  padding: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) max(1.5rem, calc((100% - var(--wrap)) / 2 + 1.5rem)) calc(clamp(16px, 5dvh, 48px) + env(safe-area-inset-bottom)); background: transparent; }
 .menu[hidden] { display: none; }
 /* The menu is a column of separate cards over a scrim. Each card swings in from the top right corner, alternating its tilt; a close plays the
  * same motion backwards, last card first, a little quicker (js/frame.js waits --menu-close). The bar's logo and button are not in the menu and
@@ -315,16 +316,13 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .menu a { font: 500 var(--t-item) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); text-decoration: none; transition: color var(--menu-t-row, .18s) var(--ease), text-shadow var(--menu-t-row, .18s) var(--ease); }
 /* The menu's items say where they go: a section of the home page takes the > its heading has (the heading's own accent, so it
    follows the theme), a page elsewhere on neon1 the shared right arrow in the text's color, another site the outbound arrow */
-.menu a { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-1); box-sizing: border-box; min-block-size: max(var(--ctl-floor, 0px), round(calc(3.5rem * var(--ctl-k, 1)), 2px)); padding: var(--sp-2) var(--sp-4); border-radius: inherit; text-align: left; overflow-wrap: anywhere; text-wrap: balance; }
+.menu a { display: grid; grid-template-columns: auto 1fr auto; align-content: center; align-items: baseline; gap: var(--sp-1); box-sizing: border-box; min-block-size: max(var(--ctl-floor, 0px), round(calc(3.5rem * var(--ctl-k, 1)), 2px)); padding: var(--sp-2) var(--sp-4); border-radius: inherit; text-align: left; overflow-wrap: anywhere; text-wrap: balance; }
 /* Menu rows are controls: type and height follow the controls setting; at large sizes the panel scrolls inside itself (overflow above) and a long label wraps left-aligned and balanced */
 .menu a { font-size: round(var(--t-item), 1px); }
 .menu .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.4;
   stroke-linecap: round; stroke-linejoin: round; color: var(--mark); opacity: .9; }
-.menu .arr { margin-left: auto; font-size: .74em; --arr-xc: .3692em; }
-/* The arrow is drawn at .74 of the label's size, and --arr-xc is in the arrow's own em, so the centre lands where it should in the label's:
- * half the x-height (.2917em of the label) when the label is all lowercase, half the cap height (.375em) when it has a capital */
-.menu .arr.arr-mixed { --arr-xc: .4818em; } /* the arrow is as big as the one after book a call (.7em wide), the same bold stroke */
-.menu .mp { width: .9em; height: .9em; margin-right: .4em; align-self: center; flex: none; }
+.menu .arr { grid-column: 3; }
+.menu .mp { --ink-h: .9em; margin-right: .4em; }
 /* The label itself is what centers: whatever a row hangs beside it (the leading chevron or ring mark, the trailing arrow) is matched by an empty
    spacer of the same width on the other side, so the words sit on the screen's middle line and the marks hang outside them */
 .menu a:hover, .menu a:focus-visible { color: #e9ffee; text-shadow: 0 0 14px rgb(var(--neon-rgb) / .75); }
@@ -360,20 +358,34 @@ html:root:root:root :is(.awake, .case-layer, .pi-rail) { --glow: var(--brand); }
 .awake .btn-ghost { color: var(--brand); border-color: var(--brand); }
 
 
-/* ---- Footer: the mark and slogan, contact, elsewhere, and the legal line ---- */
+/* ---- Footer: the mark and slogan; discover, products, and contact; and the legal line ---- */
 footer { position: relative; z-index: 2; border-top: 1px solid var(--line); background: rgb(var(--void-rgb) / .92); }
 .awake footer { background: var(--surface-2); }
-.foot { max-width: var(--wrap); margin: 0 auto; display: grid; gap: var(--sp-5) var(--col-gap); grid-template-columns: repeat(4, minmax(0, 1fr)); /* the page's two columns, each in two: contact starts where the page's right column does */ font-size: var(--t-ctl); /* the bar's links' size */ color: var(--muted);
+.foot { max-width: var(--wrap); margin: 0 auto; display: grid; gap: var(--sp-5) var(--col-gap); grid-template-columns: repeat(2, minmax(0, 1fr)); /* the page's two columns: discover starts where the page's right column does */ font-size: var(--t-ctl); /* the bar's links' size */ color: var(--muted);
   padding: var(--sp-6) max(var(--gut), env(safe-area-inset-right)) var(--sp-5) max(var(--gut), env(safe-area-inset-left)); }
 /* Footer headings are h2: the page's own h1 and sections come before, so an h3 here skipped a level (the page-wide h2 rules lose to the extra element in this selector) */
-.foot > div:first-child { grid-column: span 2; }
 footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; color: var(--text); margin: 0 0 var(--sp-2); }
 .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .foot a { color: var(--muted); text-decoration: none; } .foot a:hover { color: var(--glow); }
 .foot .slogan { margin: 0; }
 .mark-light { font: 700 var(--t-item) var(--mono); letter-spacing: .06em; color: var(--brand); margin: 0 0 var(--sp-2); }
-@media (max-width: 700px) { .foot { column-gap: var(--sp-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); } .foot > div:first-child { grid-column: 1 / -1; } } /* two columns until the text size leaves no room for them, then one */
 .foot > div { min-width: 0; overflow-wrap: anywhere; }
+/* Below the page's own two columns (1000px), the mark stands over the links, which take the whole width */
+@media (max-width: 1000px) { .foot { grid-template-columns: minmax(0, 1fr); } }
+/* The three lists. In two columns (a phone, or a column too narrow for three): discover on the left, products over contact on the
+   right, halves of the width until the phone number needs more. In three: contact is as wide as its longest line and ends where
+   the footer does, and the two other columns are equal, so products starts exactly halfway between discover and contact */
+.foot-nav { container-type: inline-size; }
+.foot-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr); grid-template-areas: "discover products" "discover contact"; grid-template-rows: auto 1fr; gap: var(--sp-5); align-items: start; }
+.foot-discover { grid-area: discover; } .foot-products { grid-area: products; } .foot-contact { grid-area: contact; }
+.foot-cols > div { min-width: 0; }
+/* Too narrow even for two, as on the smallest phone at the largest controls: one list under the next, and no word breaks apart */
+@container (max-width: 15em) { .foot-cols { grid-template-columns: minmax(0, 1fr); grid-template-areas: "discover" "products" "contact"; grid-template-rows: auto; } }
+@media (min-width: 701px) {
+  @container (min-width: 25em) {
+    .foot-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) max-content; grid-template-areas: "discover products contact"; grid-template-rows: auto; column-gap: 0; }
+  }
+}
 /* Running-text links (about, contact, case studies, the legal line), after the footer's plain links so they win: brand green, bold, and a small
    arrow instead of an underline; the arrow nudges out on hover and focus */
 a.ext { color: var(--brand); font-weight: 600; text-decoration: none; }
@@ -387,7 +399,7 @@ a.ext:hover .ext-end::after, a.ext:focus-visible .ext-end::after, a.ext:hover::a
 a.ext:hover { color: var(--brand); }
 /* An in-site link that leads somewhere (a menu link to another page) ends in the same light arrow the outbound
    links have, the same size and stroke at the text's size, turned to point right (the outbound arrow turned an eighth of a turn clockwise). The heavy arrow stays on what expands or moves: dropdowns and the case cards' previous and next */
-.menu .arr.arr-next { clip-path: none; font-size: 1em; top: 0; margin-left: auto; vertical-align: .02em; width: .7em; height: .7em; rotate: 45deg;
+.menu .arr.arr-next { --ink-h: .7em; clip-path: none; font-size: 1em; top: 0; width: var(--ink-h); height: var(--ink-h); rotate: 45deg;
   background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; }
 @media (prefers-reduced-motion: reduce) { a.ext::after, a.ext .ext-end::after { transition: none; } }
 /* Outbound links in the footer and phone menu keep those places' own colours and weight; only the arrow is added */
@@ -466,7 +478,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* A ring around the after blocks says they are one place now (the corpus's figure_link), and a dashed line leads from it to a word. The ring is as tall as a block, so its blocks are shorter */
 .fig-ring { position: relative; flex: 1 1 0; min-width: 0; display: flex; gap: var(--sp-1); box-sizing: border-box; height: var(--fig-block); padding: 4px; }
 .fig-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--brand); stroke-width: 1.5; pointer-events: none; }
-.fig-row.is-after .fig-ring .fig-block { height: 100%; border-color: transparent; border-radius: var(--r-pill); background: rgb(var(--brand-rgb) / .14); }
+.fig-row.is-after .fig-ring .fig-block { flex-basis: auto; height: 100%; border-color: transparent; border-radius: var(--r-pill); background: rgb(var(--brand-rgb) / .14); }
 .fig-link { flex: none; display: flex; align-items: center; height: var(--fig-block); margin-left: calc(-1 * var(--sp-1)); font-size: var(--t-label); line-height: 1; color: var(--ink); white-space: nowrap; }
 .fig-link::before { content: ""; width: var(--sp-5); margin-right: var(--sp-1); border-top: 1.5px dashed var(--brand); }
 /* Until its turn, the after row of a figure that merges or gathers waits empty; js/case-fig.js plays it and leaves it as it stands. With less motion nothing waits */
@@ -487,16 +499,28 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .fig-word { display: block; }
 .fig-dash { flex: none; width: 14px; height: 1px; background: var(--brand); }
 @media (forced-colors: active) { .fig-bar { background: CanvasText; } .fig-row.is-before .fig-bar { background: GrayText; } }
-/* The bug drawing's ink sits a little high in its box; nudge it onto the label's x-height midline (ink-check measures it) */
-.legal a.report-bug svg { --ink-nudge: .05em; }
 /* The footer's rows stay inside the gutters at any width: the absolute report links wrap rather than push their start past the left edge, and nothing in the footer can scroll the page sideways */
 .legal :is(.foot-meta, .owner, .policies) { max-width: 100%; min-width: 0; }
 .legal .report-links { max-width: 100%; flex-wrap: wrap; }
 @media (max-width: 700px) { .legal .report-links { max-width: calc(100% - var(--foot-neo, 48px) - 3 * var(--sp-5)); justify-content: flex-end; } }
 footer { overflow-x: clip; }
+/* From 701px the legal strip is two sides: news, the copyright, and the policies at the left; preferences and the reports at the
+   right edge, preferences on the news line's baseline and the reports on the policies' */
+@media (min-width: 701px) {
+  footer .legal { grid-template-columns: minmax(0, 1fr) auto; }
+  footer .legal .whats-new { grid-area: 1 / 1; }
+  footer .legal .n1-settings-btn { grid-area: 1 / 2; justify-self: end; }
+  footer .legal .owner { grid-area: 2 / 1; }
+  footer .legal .policies { grid-area: 3 / 1; }
+  footer .legal .report-links { grid-area: 3 / 2; justify-self: end; }
+}
+/* Neo's launcher grows with Controls, so the room kept for it under the strip, and the reports' height beside it, grow too */
+footer { --foot-neo: calc(48px * max(1, var(--ctl-user, 1))); }
+@media (max-width: 700px) { footer .legal .report-links { max-width: calc(100% - var(--foot-neo) - 2 * var(--gut) - var(--sp-2)); } }
+/* The preferences sliders, drawn as 1NEON's are: the same lines at the same share of a control's height */
+footer .legal .n1-settings-btn svg { --ink-h: calc(var(--ctl-h) * 4 / 7); }
 /* The arrow takes the midline of the letter it follows: x-height after a lowercase letter (the default), cap height after a capital or a figure. A phone number ends on a figure, so its arrow takes the cap-height midline */
 a.ext[href^="tel:"] .ext-end::after { vertical-align: var(--ink-arrow-lift-cap, .02em); }
-:root { --ink-arrow-lift-cap: calc(.5cap - .30em); }
 /* No page scrolls sideways at any text size: a component that is wider than a very large text size allows (the theme pill, the services wheel's fade edge, the contact topics) is cut at the screen edge, not dragged across it */
 html, body { overflow-x: clip; }
 .ctopic .pick { max-width: 100%; min-width: 0; }

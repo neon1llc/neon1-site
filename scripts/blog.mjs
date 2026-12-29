@@ -12,7 +12,7 @@
 import { readFileSync } from "node:fs"
 import { join, posix } from "node:path"
 import { load, slugOf, singleH1, classifyLinks, bindExtArrows, staticChecks, labelCells, esc, htmlText, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
-import { homeFrame, page as page_, ORG, WEBSITE, AUTHOR, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
+import { homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
 const [mode, siteDir, blogExport, knowledgeExport] = process.argv.slice(2)
@@ -80,7 +80,7 @@ const minutesOf = (p) => {
 
 // ---- Structured data ----
 
-// ORG, WEBSITE, AUTHOR, and crumbs come from page-shell.mjs, shared with the Knowledge Center
+// ORG, WEBSITE, and crumbs come from page-shell.mjs, shared with the Knowledge Center
 const BLOG_ID = { "@id": `${SITE}${BLOG}#blog` }
 const posting = (p) => ({
   "@type": "BlogPosting",
@@ -90,7 +90,7 @@ const posting = (p) => ({
   description: p.summary,
   datePublished: p.data.created,
   dateModified: p.data.updated,
-  author: AUTHOR,
+  author: ORG,
   ...(p.shortHtml?.length ? { abstract: p.shortHtml.map((h) => plainText(h.replace(/\s*<a href="#[^"]*">[^<]*<\/a>\.?/g, ""))).join(" ") } : {}),
   timeRequired: `PT${minutesOf(p)}M`,
 })
@@ -112,7 +112,7 @@ const page = (opts) => page_(frame, {
 // The facts under a post's title: who wrote it, when, how long it takes, what kind, and who it's for. Updated
 // shows only once it has changed
 const factsOf = (p) => [
-  ["By", '<a href="/knowledge/company/about/">Pradeep Tathineni</a>', true],
+  ["By", '<a href="/knowledge/company/about/">neon1</a>', true],
   ...dateFacts(p.data.created, p.data.updated),
   ["Read", `${minutesOf(p)} min`],
   ["Topic", TOPICS[p.data.topic]],
@@ -152,7 +152,7 @@ ${list}
     main,
     kind: "index",
     ld: [
-      { "@type": "Blog", ...BLOG_ID, url: `${SITE}${BLOG}`, name: "neon1 blog", inLanguage: "en-US", isPartOf: WEBSITE, publisher: ORG, author: AUTHOR, blogPost: posts.map(posting) },
+      { "@type": "Blog", ...BLOG_ID, url: `${SITE}${BLOG}`, name: "neon1 blog", inLanguage: "en-US", isPartOf: WEBSITE, publisher: ORG, author: ORG, blogPost: posts.map(posting) },
       crumbs([["Blog"]]),
     ],
   })

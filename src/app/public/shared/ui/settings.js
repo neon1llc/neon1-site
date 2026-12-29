@@ -37,16 +37,17 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 .n1-settings * { box-sizing: border-box; }
 .n1-settings:focus { outline: none; }
 .n1-settings { overscroll-behavior: contain; will-change: opacity, translate, scale; }
-.n1-settings-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3, .75rem); padding: var(--sp-2, .5rem) var(--sp-2, .5rem) var(--sp-2, .5rem) var(--pad-card, 1rem); border-bottom: 1px solid var(--line, rgb(0 0 0 / .14)); }
-.n1-settings-head h2 { margin: 0; padding-top: var(--sp-0, .125rem); font-size: var(--fs-md, .9375rem); line-height: var(--lh-md); font-weight: 650; color: var(--text, inherit); }
+.n1-settings-head { display: flex; justify-content: space-between; gap: var(--sp-3, .75rem); padding: var(--sp-2, .5rem) var(--sp-2, .5rem) var(--sp-2, .5rem) var(--pad-card, 1rem); border-bottom: 1px solid var(--line, rgb(0 0 0 / .14)); font-size: var(--fs-md, .9375rem); line-height: var(--lh-md); font-weight: 650; }
+.n1-settings-head h2 { margin: 0; font: inherit; color: var(--text, inherit); }
 /* The bar at the other end: the title line's height, type, and edge-to-edge rule, on its inner side */
 .n1-settings-foot { flex: none; padding: var(--sp-2, .5rem) var(--pad-card, 1rem); border-top: 1px solid var(--line, rgb(0 0 0 / .14)); font-size: var(--fs-md, .9375rem); line-height: var(--lh-md); font-weight: 650; }
 .n1-settings-foot .n1-use { min-height: 44px; padding: 0; border: 0; }
 /* The words and their (i) run as one line of text, so on a narrow phone the (i) follows the last word */
 .n1-settings-foot .ink-row { display: block; min-width: 0; }
-.n1-settings-foot .n1-i { position: relative; display: inline-block; margin: -14px -24px -14px 0; vertical-align: baseline; }
+.n1-settings-foot .n1-i { position: relative; display: inline-block; margin: -14px -24px -14px 0; }
 .n1-settings-foot .n1-links { min-height: 44px; align-items: center; font-weight: 400; }
-.n1-settings-x { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-pill, 999px); background: transparent; color: var(--text, inherit); cursor: pointer; }
+.n1-settings-x { border-radius: var(--r-pill, 999px); color: var(--text, inherit); cursor: pointer; }
+.n1-settings-x svg { --ink-h: 20px; }
 .n1-settings-x:hover { background: var(--accent-soft, rgb(0 0 0 / .06)); color: var(--accent, inherit); }
 .n1-settings-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: var(--pad-card, 1rem); display: grid; align-content: start; gap: var(--sp-5, 1.5rem); }
 .n1-settings-body > :not(:first-child) { border-top: 1px solid var(--line, rgb(0 0 0 / .14)); padding-top: var(--sp-5, 1.5rem); }
@@ -102,7 +103,6 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 .n1-pv[data-fx="matrix"][data-pv$=".dark"] { background-image: repeating-linear-gradient(90deg, transparent 0 7px, rgb(0 230 118 / .16) 7px 8px); }
 .n1-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-md, 8px); overflow: hidden; }
 .n1-seg label { display: grid; place-items: center; min-height: 44px; padding: 0 var(--sp-3, .75rem); cursor: pointer; font-size: var(--fs-ui, .875rem); color: var(--text, inherit); }
-.n1-seg label > span { padding-top: var(--sp-0, .125rem); }
 .n1-seg label + label { border-left: 1px solid var(--line, rgb(0 0 0 / .14)); }
 .n1-seg label:hover { background: var(--accent-soft, rgb(0 0 0 / .06)); }
 .n1-seg label:has(input:checked) { background: var(--accent, #000); color: var(--accent-ink, #fff); font-weight: 600; }
@@ -117,14 +117,14 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 .n1-ticks i { position: absolute; top: 0; left: round(nearest, var(--p, 0%), 1px); width: 1px; height: 4px; background: var(--line-strong, rgb(0 0 0 / .4)); }
 .n1-ticks i.long { height: .625rem; background: var(--muted, #666); }
 .n1-scale-val { float: right; font-size: var(--fs-ui, .875rem); font-weight: 600; letter-spacing: normal; color: var(--text, inherit); font-variant-numeric: tabular-nums; }
-.n1-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3, .75rem); min-height: 44px; }
+.n1-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3, .75rem); min-height: 44px; }
 .n1-row:has(> .n1-label) { margin-block: calc(-1 * var(--sp-2, .5rem)); }   /* the button is taller than a label, so the row gives back some of its room */
 .n1-label .n1-i { margin: -14px 0; }
 .n1-btn { min-height: 44px; padding: 0 var(--sp-4, 1rem); border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-md, 8px); background: transparent; color: var(--accent, inherit); font: 600 var(--fs-ui, .875rem) / var(--lh-xs) var(--sans, system-ui, sans-serif); cursor: pointer; }
 .n1-btn:hover { background: var(--accent-soft, rgb(0 0 0 / .06)); border-color: var(--accent, currentColor); }
 .n1-use:has(:disabled) { opacity: .5; cursor: default; }
-/* The button is one 44px line in its label's own font. On the label's baseline (an .ink-row, or a legend's line) the shared .ink-x (tokens, neon1.css) sets the glyph on the small letters' middle */
-.n1-i { flex: none; display: block; width: 44px; height: 44px; margin: 0; padding: 0 0 0 var(--sp-2, .5rem); border: 0; border-radius: var(--r-md, 8px); background: none; color: var(--accent, currentColor); font: inherit; line-height: 44px; text-align: left; cursor: pointer; }
+/* The (i): the shared 44px target and drawn thing (.ink-tap and .ink-x in the tokens' neon1.css), after its words by one step */
+.n1-i { width: 44px; padding-left: var(--sp-2, .5rem); border-radius: var(--r-md, 8px); color: var(--accent, currentColor); text-align: left; cursor: pointer; }
 /* A capital's height. All of its circle takes the pointer, not only the drawn lines */
 .n1-i svg { --ink-h: 12px; border-radius: 50%; pointer-events: all; }
 /* A finger gets the whole 44px. A mouse opens the note from the glyph alone, so the empty part doesn't look pressable */
@@ -135,17 +135,21 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 .n1-settings .n1-about[hidden] { display: none; }
 /* A note's last line, such as how long something is kept, in the theme's color */
 .n1-settings .n1-about .n1-life { display: block; margin-top: var(--sp-1, .25rem); color: var(--accent, inherit); }
-.n1-settings legend .n1-i { position: relative; z-index: 1; display: inline-block; margin: -14px 0; vertical-align: baseline; }
+.n1-settings legend .n1-i { position: relative; z-index: 1; display: inline-block; margin: -14px 0; }
 .n1-settings .n1-here { justify-content: flex-start; gap: 0; cursor: default; }
 .n1-here > span { font-size: inherit; }
-.n1-here > .n1-tap { margin-left: auto; display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+.n1-here > .n1-tap { margin-left: auto; cursor: pointer; }
 .n1-here > .ink-row > label { cursor: pointer; }
-.n1-use { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3, .75rem); min-height: 45px; padding-top: var(--sp-3, .75rem); border-top: 1px solid var(--line, rgb(0 0 0 / .14)); cursor: pointer; }
-.n1-use .n1-tr { position: relative; flex: none; width: 44px; height: 26px; border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-pill, 99px); background: transparent; }
-.n1-use .n1-tr::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted, #666); transition: translate var(--t-base, .15s) var(--ease, ease); }
-.n1-use input:checked + .n1-tr { border-color: var(--accent, #000); background: var(--accent-soft, rgb(0 0 0 / .08)); }
-.n1-use input:checked + .n1-tr::after { translate: 18px 0; background: var(--accent, #000); }
-@media (prefers-reduced-motion: reduce) { .n1-settings, .n1-settings::backdrop, .n1-use .n1-tr::after { transition: none; } }
+.n1-use { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3, .75rem); min-height: 45px; padding-top: var(--sp-3, .75rem); border-top: 1px solid var(--line, rgb(0 0 0 / .14)); cursor: pointer; }
+/* A switch: the shared 44px target and drawn thing again, so it sits on the cut line with its words. .n1-on is one that is always on, with a lock in its knob */
+.n1-tr svg { --ink-h: 26px; --ink-w: 44px; }
+.n1-tr rect { fill: transparent; stroke: var(--line-strong, rgb(0 0 0 / .4)); }
+.n1-tr circle { fill: var(--muted, #666); transition: transform var(--t-base, .15s) var(--ease, ease); }
+.n1-tr g { color: var(--accent-ink, #fff); }
+.n1-tr .n1-lock.n1-lock { fill: currentColor; stroke: none; }
+.n1-use input:checked + .n1-tr rect, .n1-on rect { stroke: var(--accent, #000); fill: var(--accent-soft, rgb(0 0 0 / .08)); }
+.n1-use input:checked + .n1-tr circle, .n1-on circle { transform: translateX(18px); fill: var(--accent, #000); }
+@media (prefers-reduced-motion: reduce) { .n1-settings, .n1-settings::backdrop, .n1-tr circle { transition: none; } }
 :root[data-motion="off"] .n1-settings, :root[data-motion="off"] .n1-settings::backdrop { transition: none; }
 @media (max-width: 480px) { .n1-settings { width: round(down, calc(100vw - var(--sp-3, .75rem) * 2), 2px); max-height: round(down, 94dvh, 2px); } .n1-sw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 `;
@@ -160,19 +164,22 @@ const T = {
 };
 let sheet = null;
 /* The title line of a panel: the title, and the X that closes it */
-export const panelHead = (id, title, close) => `<div class="n1-settings-head"><h2 id="${id}">${title}</h2><button type="button" class="n1-settings-x" aria-label="${close}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+export const panelHead = (id, title, close) => `<div class="n1-settings-head ink-row"><h2 id="${id}">${title}</h2><button type="button" class="n1-settings-x ink-tap" aria-label="${close}"><svg class="ink-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
 /* The bar at a panel's other end, for the one thing that applies to all of it */
 export const panelFoot = (html) => `<div class="n1-settings-foot">${html}</div>`;
 const INFO = '<svg class="ink-x" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.4" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6 5.4v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="6" cy="3.5" r=".8" fill="currentColor"/></svg>';
+const SWITCH = '<svg class="ink-x" viewBox="0 0 44 26"><rect x=".5" y=".5" width="43" height="25" rx="12.5"/><circle cx="13" cy="13" r="9"/></svg>';
+const LOCK = '<g transform="translate(25 7.15) scale(.6)"><rect class="n1-lock" x="4" y="8.5" width="12" height="8.5" rx="2"/><path d="M7 8.5V6.5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></g>';
 /* The (i) beside a label, and the note it opens; `id` is the note's */
-export const infoButton = (id, label) => `<button type="button" class="n1-i" aria-expanded="false" aria-controls="${id}" aria-label="${label}">${INFO}</button>`;
+export const infoButton = (id, label) => `<button type="button" class="n1-i ink-tap" aria-expanded="false" aria-controls="${id}" aria-label="${label}">${INFO}</button>`;
 export const infoNote = (id, text) => `<p class="n1-about" id="${id}" hidden>${text}</p>`;
 /* One box open at a time, floating so nothing in the panel moves. A mouse or the keyboard's focus opens it, a click or
    tap opens the same one and holds it, the pointer may rest on it, and Escape or a press elsewhere shuts it. Escape shuts
    it before it shuts the dialog. Returns closeAll() */
 export const wireInfo = (root) => {
-  // A product may write its own buttons before this module has loaded; they get the glyph and their description here
-  for (const b of root.querySelectorAll(".n1-i")) { if (!b.firstChild) b.innerHTML = INFO; b.setAttribute("aria-describedby", b.getAttribute("aria-controls")); }
+  // A product may write its own buttons and switches before this module has loaded; they get their drawing and description here
+  for (const b of root.querySelectorAll(".n1-i")) { b.classList.add("ink-tap"); if (!b.firstChild) b.innerHTML = INFO; b.setAttribute("aria-describedby", b.getAttribute("aria-controls")); }
+  for (const t of root.querySelectorAll(".n1-tr:empty")) { t.classList.add("ink-tap"); t.innerHTML = t.matches(".n1-on") ? SWITCH.replace("</svg>", `${LOCK}</svg>`) : SWITCH; }
   let open = null, held = false, timer = 0;
   const OPENER = ".n1-i, [data-n1-note]";
   // Only the (i) is a disclosure: a switch with a note of its own has no expanded state to say
@@ -321,7 +328,7 @@ export class N1Settings extends HTMLElement {
         <fieldset><legend>${label("motion")}</legend>${about("motion")}${seg("motion", [["full", t("full")], ["reduced", t("reduced")]])}</fieldset>
         <div class="n1-extras"></div>
       </div>
-      ${panelFoot(`<div class="n1-use n1-here"><span class="ink-row"><label for="${id}-here">${this.only()} ${this.label}</label>${infoButton(`${id}-about-here`, `about ${this.only()} ${this.label}`)}</span><label class="n1-tap"><input type="checkbox" id="${id}-here" name="${id}-here"><span class="n1-tr" aria-hidden="true"></span></label></div>${infoNote(`${id}-about-here`, sentence(T.aboutOnly))}`)}`;
+      ${panelFoot(`<div class="n1-use n1-here"><span class="ink-row"><label for="${id}-here">${this.only()} ${this.label}</label>${infoButton(`${id}-about-here`, `about ${this.only()} ${this.label}`)}</span><label class="n1-tap"><input type="checkbox" id="${id}-here" name="${id}-here"><span class="n1-tr ink-tap" aria-hidden="true">${SWITCH}</span></label></div>${infoNote(`${id}-about-here`, sentence(T.aboutOnly))}`)}`;
     // Set through CSSOM, not style attributes, so a strict style-src policy allows the tick positions
     for (const i of this.dialog.querySelectorAll(".n1-ticks i")) i.style.setProperty("--p", `${i.dataset.pos}%`);
     const host = this.dialog.querySelector(".n1-extras");

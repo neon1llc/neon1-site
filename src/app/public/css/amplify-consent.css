@@ -76,24 +76,20 @@ html.amplify-open { overflow: hidden; }
 .n1-settings.amplify-settings.amplify-lifted { margin-bottom: calc(var(--amplify-kb) + var(--sp-2)); max-height: calc(var(--amplify-view) - var(--sp-4)); }
 /* One line per thing: its name, the (i) at its top right, and its switch or lock at the far edge */
 .amplify-settings .ap-list > .ap-item { display: block; }
-.ap-line { display: flex; align-items: center; min-height: 48px; }
+.ap-line { display: flex; align-items: baseline; padding-block: 2px; }
 .ap-name { cursor: pointer; }
 .ap-list > .ap-item:not(.ap-choice) .ap-name { cursor: default; }
-.ap-locked { display: flex; align-items: center; min-height: 44px; margin-left: auto; padding: 0; border: 0; background: transparent; cursor: pointer; }
-.ap-track { position: relative; width: 44px; height: 26px; box-sizing: border-box; border: 1px solid var(--accent); border-radius: var(--r-pill, 99px); background: var(--accent-soft); }
-.ap-track::before { content: ""; position: absolute; top: 3px; left: 21px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); }
-.ap-track svg { position: absolute; top: 6px; left: 24px; width: 12px; height: 12px; color: var(--accent-ink); }
-.ap-line > .n1-use { margin-left: auto; min-height: 44px; padding: 0; border: 0; justify-content: flex-end; }
+.ap-locked { margin-left: auto; cursor: pointer; }
+.ap-line > .n1-use { margin-left: auto; min-height: 44px; padding: 0; border: 0; }
 
-/* neon1's own bullet, as in the Knowledge Center's documents, on the small letters' middle like the (i): the theme's color while its switch is on, grey when off */
+/* neon1's own bullet, as in the Knowledge Center's documents: the theme's color while its switch is on, grey when off */
 .ap-item > .ap-line { padding-left: var(--sp-4); }
-.ap-item .ink-row::before { content: ""; --ink-h: 11px; flex: none; box-sizing: border-box; width: 9px; height: var(--ink-h); margin: 0 calc(var(--sp-4) - 11px) 0 calc(2px - var(--sp-4)); translate: 0 round(calc(var(--ink-h) / 2 - .5ex), .5px); border: solid var(--accent); border-width: 2px 2px 0 0; border-radius: 0 7px 0 0; } /* radius-ok: the drawn bullet, not a UI corner */
-.ap-choice:has(input:not(:checked)) .ink-row::before { border-color: color-mix(in srgb, var(--muted) 35%, transparent); }
+.ap-line > .ink-before::before { --ink-h: 11px; --ink-w: 9px; margin: 0 calc(var(--sp-4) - 11px) 0 calc(2px - var(--sp-4)); background: var(--accent); -webkit-mask: var(--bullet); mask: var(--bullet); --bullet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M0 1h2a6 6 0 0 1 6 6v4'/%3E%3C/svg%3E") center / 100% no-repeat; }
+.ap-choice:has(input:not(:checked)) .ink-before::before { background: color-mix(in srgb, var(--muted) 35%, transparent); }
 /* Both headings sit the same distance over their first item */
 .amplify-settings legend:has(+ .ap-options) { margin-bottom: 0; }
 
 /* Verify device: one step on screen at a time */
-.ap-head { min-height: 44px; }
 .ap-head .n1-i { font-size: var(--t-label); }
 .ap-title { color: var(--muted); font-size: var(--t-label); font-weight: 600; letter-spacing: .02em; }
 .ap-step { margin-left: auto; color: var(--muted); font-size: var(--t-label); }

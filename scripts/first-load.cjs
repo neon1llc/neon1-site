@@ -22,8 +22,9 @@ const FILM = () => {
   window.__f = []; window.__cls = 0; const t0 = performance.now();
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true }); } catch {}
   const W = () => { const o = {}; for (const [k, s] of [["h1", "h1"], ["p", "main p, .lede, p"]]) { const e = document.querySelector(s); if (e) { const r = e.getBoundingClientRect(); o[k] = r.width; } } return o; };
-  const rec = () => {
-    const bd = document.body; const o = { t: performance.now() - t0, bg: getComputedStyle(document.documentElement).backgroundColor, bbg: bd ? getComputedStyle(bd).backgroundColor : "", col: bd ? getComputedStyle(bd).color : "", w: W() };
+  // The frame's own time, which is what a fade runs on: a busy machine can run two frames' scripts close together, and the time of the script would read a fade as a blink
+  const rec = (frame) => {
+    const bd = document.body; const o = { t: frame - t0, bg: getComputedStyle(document.documentElement).backgroundColor, bbg: bd ? getComputedStyle(bd).backgroundColor : "", col: bd ? getComputedStyle(bd).color : "", w: W() };
     const pb = document.querySelector(".pill-btn"), nl = document.querySelector(".n1chat-launch");
     if (pb) { const cs = getComputedStyle(pb); o.p = [+cs.opacity, cs.position, cs.display]; }
     if (nl) { const cs = getComputedStyle(nl); o.n = [+cs.opacity, cs.boxShadow !== "none", cs.filter !== "none" || (nl.querySelector("svg") && getComputedStyle(nl.querySelector("svg")).filter !== "none")]; }
@@ -58,8 +59,8 @@ const FILM = () => {
       const seen = pf.filter((x) => x.p[1] === "static" && x.p[0] > 0.01).length;
       if (seen) bad.push(`${tag}: the pill showed unstyled for ${seen} frames`);
       if (st.id !== "back-return" && st.id !== "hard-reload" && firstStyled >= 0 && pf[firstStyled].p[0] > 0.02) bad.push(`${tag}: the pill starts at opacity ${pf[firstStyled].p[0].toFixed(2)}, not 0`);
-      const jumps = pf.filter((x, i) => i && x.p[0] - pf[i - 1].p[0] > (st.motion === "reduce" ? 1.01 : 0.05 + 2.5 * (x.t - pf[i - 1].t) / 1000)).length;
-      if (jumps) bad.push(`${tag}: the pill's opacity jumped in ${jumps} frames (a blink, not a fade)`);
+      const jumps = pf.map((x, i) => [pf[i - 1], x]).filter(([a, x]) => a && x.p[0] - a.p[0] > (st.motion === "reduce" ? 1.01 : 0.05 + 2.5 * (x.t - a.t) / 1000));
+      if (jumps.length) bad.push(`${tag}: the pill's opacity jumped in ${jumps.length} frames (a blink, not a fade): ` + jumps.map(([a, x]) => `${a.p[0].toFixed(2)} to ${x.p[0].toFixed(2)} in ${Math.round(x.t - a.t)}ms`).join("; "));
       if (st.id === "matrix") {
         const nf = f.filter((x) => x.n); const vis = nf.filter((x) => x.n[0] > 0.02);
         if (!nf.length) bad.push(`${tag}: no Neo launcher`);

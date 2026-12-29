@@ -13,7 +13,7 @@
 
 .rb-label { display: block; font: 500 var(--t-note) var(--sans); color: var(--ink); }
 .rb-form label { display: grid; gap: var(--sp-1); font: 500 var(--t-note) var(--sans); color: var(--ink); }
-.rb-form .opt { font: 400 var(--t-label) var(--mono); color: var(--muted); margin-left: var(--sp-1); }
+.rb-form .opt { font: 400 var(--t-label) var(--sans); color: var(--muted); margin-left: var(--sp-1); }
 .rb-help { margin: 0; font-size: var(--t-label); color: var(--muted); }
 .rb-security { margin-top: var(--sp-5); }
 .rb-form label > .rb-help { font-weight: 400; }
@@ -55,6 +55,7 @@
 .rb-shots { display: grid; gap: var(--sp-2); justify-items: start; }
 .rb-file { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .rb-add { cursor: pointer; }
+.rb-form label.rb-add { font: 500 var(--t-ctl) var(--mono); } /* a label by tag, a button by looks: the same type as Send */
 .rb-file:focus-visible + .rb-add { outline: 2px solid var(--brand); outline-offset: 2px; }
 .rb-shots[data-full] .rb-add { opacity: .5; pointer-events: none; }
 .rb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); width: 100%; }

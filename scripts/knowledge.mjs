@@ -21,7 +21,7 @@ import { load, caseFigure, pageBody, labelCells, relink, classifyLinks, bindExtA
 import { gather, releasesBody, releasesSections, releasesLd, pinOf, RELEASES_URL } from "./releases-lib.mjs"
 import { linkIndex, checkGithubLinks } from "./release-links.mjs"
 import { releaseItems, docItems, externalItems, feedBody, whatsNewLd, monthLabel, WHATS_NEW_URL } from "./whats-new-lib.mjs"
-import { homeFrame, page as page_, ORG, WEBSITE, AUTHOR, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, sitemapWith, syncFolder } from "./page-shell.mjs"
+import { homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
 // BLOG_EXPORT, the corpus's blog bundle, adds the blog's posts to llms.txt, which this script writes whole
@@ -51,7 +51,7 @@ const ICON_DOWN = '<svg viewBox="4 0 16 24" aria-hidden="true"><rect x="4" y="0"
 const ICON_PDF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>'
 
 
-// Structured data (ORG, WEBSITE, AUTHOR, and crumbs) comes from page-shell.mjs, shared with the blog
+// Structured data (ORG, WEBSITE, and crumbs) comes from page-shell.mjs, shared with the blog
 // Plain text from a section's HTML, for answers in FAQ data
 const plain = (html) => htmlText(html, " ").replace(/\s+/g, " ").trim()
 
@@ -186,7 +186,7 @@ ${g.shelves.map((s) => `        <li><a href="#${s.key}">${esc(s.label)}${shelfMa
   const main = `${band({ id: "kc-title", eyebrow: "neon1", title: "Knowledge center", lead: "Guides, policies, and answers.", after: `
         <form class="kc-search" role="search" action="${BASE}" method="get">
           <label for="kc-q">Search the knowledge center</label>
-          <input id="kc-q" name="q" type="search" placeholder="Try &quot;backup&quot;, &quot;passkey&quot;, or &quot;privacy&quot;" autocomplete="off" />
+          <input id="kc-q" name="q" type="search" placeholder="Try &quot;backup&quot; or &quot;passkey&quot;" autocomplete="off" />
           <p class="kc-results" id="kc-results" role="status" aria-live="polite" aria-atomic="true"></p>
         </form>` })}
 
@@ -199,7 +199,7 @@ ${g.shelves.map((s) => `        <li><a href="#${s.key}">${esc(s.label)}${shelfMa
         <li><a href="${BASE}?q=proposal" data-term="proposal">proposal</a></li>
         <li><a href="${BASE}?q=privacy" data-term="privacy">privacy</a></li>
       </ul>
-      <p><a href="${BASE}faq/1neon-help/">1NEON help</a> covers portal questions. <a href="/#contact">Contact</a> reaches me.</p>
+      <p><a href="${BASE}faq/1neon-help/">1NEON help</a> covers portal questions. <a href="/#contact">Contact</a> reaches neon1.</p>
     </section>
 
     <section class="kc-found" id="kc-found" aria-label="Search results" hidden>
@@ -386,7 +386,7 @@ function docPage(d) {
     ...(d.data.created ? { datePublished: d.data.created } : {}),
     dateModified: d.data.updated,
     ...(d.data.edition ? { version: d.data.edition } : {}),
-    author: AUTHOR,
+    author: ORG,
     publisher: ORG,
     isPartOf: WEBSITE,
     license: LICENSE,
@@ -564,7 +564,7 @@ const llmsWant = `# neon1
 
 > ${homeDesc}
 
-neon1 is the independent engineering and technology consulting practice of neon1 LLC, run by Pradeep Tathineni. Work is remote, on site by arrangement, or over a secure temporary connection. Contact: hello@neon1.tech, +1 424-326-3661, or the form at ${SITE}/#contact.
+neon1 is the independent engineering and technology consulting practice of neon1 LLC. Work is remote, on site by arrangement, or over a secure temporary connection. Contact: hello@neon1.tech, +1 424-326-3661, or the form at ${SITE}/#contact.
 
 - [Home page](${SITE}/): services, client work (craft), products, articles, and contact
 - [About neon1](${SITE}${BASE}company/about/): who runs neon1, with links to its history, capabilities, and registration

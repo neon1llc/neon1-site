@@ -2,6 +2,9 @@
 <!-- neon1.tech sitemap: the home page, the knowledge center, and the blog (their blocks are written by scripts/knowledge.mjs and scripts/blog.mjs) -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://neon1.tech/</loc></url>
+  <url><loc>https://neon1.tech/bright/</loc></url>
+  <url><loc>https://neon1.tech/bright/courses/</loc></url>
+  <url><loc>https://neon1.tech/bright/tutor/</loc></url>
   <!-- /1NEON/example is left out until it is pre-rendered with its own content; the canonical 1NEON help is /knowledge/faq/1neon-help/, listed below -->
   <!-- knowledge -->
   <url><loc>https://neon1.tech/knowledge/</loc><lastmod>2026-12-28</lastmod></url>
@@ -41,6 +44,7 @@
   <url><loc>https://neon1.tech/knowledge/guides/use-case-tech-support/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/guides/use-case-workflows/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/faq/1neon-help/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/faq/bright-help/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/faq/working-with-neon1/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/case-studies/answers-in-seconds/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/case-studies/intake-out-of-the-inbox/</loc><lastmod>2026-12-28</lastmod></url>
@@ -56,25 +60,25 @@
   <url><loc>https://neon1.tech/knowledge/products/ready-secure-go/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/landscape/where-else-to-get-help/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/templates/baa-request/</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/templates/business-associate-agreement/</loc><lastmod>2026-11-20</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/templates/business-associate-agreement/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/templates/care-plan/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/templates/decision-review/</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/templates/proposal/</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/forms/change-request/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/forms/change-request/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/forms/discovery/</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/forms/incident-and-restore/</loc><lastmod>2026-11-15</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/forms/intake/</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/forms/publication-permission/</loc><lastmod>2026-11-27</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/forms/release-and-handover/</loc><lastmod>2026-11-24</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/forms/release-and-handover/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/forms/service-and-recovery-profile/</loc><lastmod>2026-11-15</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/policies/accessibility/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/policies/ai-use/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/policies/cookies/</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/policies/privacy-1neon/</loc><lastmod>2026-12-26</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/policies/privacy-1neon/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/policies/privacy-bright/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/policies/privacy/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/policies/security/</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/policies/terms/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/policies/terms/</loc><lastmod>2026-12-28</lastmod></url>
   <!-- /knowledge -->
   <!-- blog -->
   <url><loc>https://neon1.tech/blog/</loc><lastmod>2026-12-28</lastmod></url>
