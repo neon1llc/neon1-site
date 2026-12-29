@@ -37,6 +37,11 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Switching sessions or preferences off holds on every neon1 page: the newest choice wins everywhere, and turning preferences back on restores your look.
 - A rollback holds: the 15-minute watch no longer republishes over it. A new deploy or `make resume` clears the hold.
 - A public repository whose release tag can't be read keeps the version the site already shows, instead of stopping the deploy.
+## v0.92.2
+
+- The dots behind the first screen and every sign-in are drawn by the graphics chip in one call, so they stay smooth on computers where they stuttered, and rest when scrolled past.
+- The dots answer a click or a click and drag, and no longer a mouse passing over. bright draws its own backdrop from the same file.
+- The light and dark switch stays inside the bar on wide windows. Between 1650 and 2150 pixels it was cut off at the edge and sat on the 1NEON button.
 
 ## v0.92.1
 
