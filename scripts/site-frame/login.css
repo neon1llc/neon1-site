@@ -78,8 +78,8 @@
 .n1-also > * { font-size: calc(.9375 * var(--site-rem) * var(--content-user, 1)); }
 
 /* The pages anyone may open, in one row under the box: FAQs first, then the product's own. The same row ends each of those pages. A link's whole target is 44px
-   tall; it reaches 5px past the line above and below, so rows that wrap stand 34px apart and still read as one group. */
-.n1-login .n1-more :is(a, button)::after, .n1-links a::after { content: ""; position: absolute; inset: -5px 0; }
+   tall; it reaches 5px past the line above and below and 6px past each side, so a short word is wide enough to press, and rows that wrap stand 34px apart and still read as one group. */
+.n1-login .n1-more :is(a, button)::after, .n1-links a::after { content: ""; position: absolute; inset: -5px -6px; }
 .n1-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 calc(1.25 * var(--site-rem)); box-sizing: border-box; max-width: 100%; margin: calc(.5 * var(--site-rem)) auto 0; padding: 5px 1rem;
   --words: calc(1.3 * .875 * var(--site-rem) * var(--content-user, 1)); margin-block-end: min(0px, (var(--words) - 44px) / 2); /* the group ends at the words, not at the room a finger gets under them */ }
 .n1-links a { position: relative; display: inline-flex; align-items: center; min-height: 34px; margin: 0; padding: 0; font: 400 calc(.875 * var(--site-rem) * var(--content-user, 1))/1.3 var(--sans); letter-spacing: normal; color: var(--muted); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; transition: color .2s ease; }
