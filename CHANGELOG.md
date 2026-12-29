@@ -6,6 +6,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 - A form or template in the Knowledge Center always shows its document. The page used to hide it until the editor was ready, and in DuckDuckGo on iPhone, whose forced dark mode redraws pages, the editor never was, so the page froze empty.
 - An editor that can't start leaves the printed document in place and says so, and a page that settles while someone is reading keeps their place.
+- With no connection, pressing a form's Example says it can't be reached, and no longer leaves the page.
 
 ## v0.93.1
 

@@ -112,10 +112,9 @@ if (sheet && body && actions) {
     return true;
   };
 
-  // Someone already reading keeps their place: the heading last passed stays where it is while the pages are cut (layout, below)
+  // Someone already reading keeps their place: the heading nearest the top of the screen stays there while the pages are cut (layout, below)
   const HEADS = "h1, h2, h3, h4";
-  const passed = scrollY > 0 ? [...sheet.querySelectorAll(HEADS)].map((h, n) => ({ n, top: h.getBoundingClientRect().top })).filter((h) => h.top < innerHeight / 2).at(-1) : null;
-  let held = passed ?? null;
+  let held = scrollY > 0 ? [...sheet.querySelectorAll(HEADS)].map((h, n) => ({ n, top: h.getBoundingClientRect().top })).sort((a, b) => Math.abs(a.top - 120) - Math.abs(b.top - 120))[0] : null;
   body.replaceChildren();
   // The line being typed stays clear of what is fixed over the page: the top bar and the docked index or toolbar above,
   // and on narrower screens the toolbar at the foot. Read at each scroll, since a zoom or a turn of the phone changes them
@@ -230,11 +229,6 @@ if (sheet && body && actions) {
       const moved = paginate(shown, { flow, quick, ...(shown === sheet && { move }) });
       if (stage.on) stage.refit();
       else fit(shown);
-      if (held) {
-        const now = sheet.querySelectorAll(HEADS)[held.n]?.getBoundingClientRect().top;
-        if (now !== undefined) scrollBy({ top: now - held.top, behavior: "instant" });
-        held = null;
-      }
       // A line pushed onto the next page while it is being typed takes the screen with it
       if (quick && editor.isFocused || seen && moved) editor.view.dispatch(editor.state.tr.scrollIntoView());
       if (follows) bringBack();
@@ -242,6 +236,11 @@ if (sheet && body && actions) {
       if (quick) settle = setTimeout(layout, 600);
       else document.dispatchEvent(new CustomEvent("kc:content"));
       syncView();
+      if (held) {
+        const now = sheet.querySelectorAll(HEADS)[held.n]?.getBoundingClientRect().top;
+        if (now !== undefined) scrollBy({ top: now - held.top, behavior: "instant" });
+        held = null;
+      }
     });
   };
   // Only a new width lays the pages out again. It is the frame's own width: pinching to zoom changes the window's on
@@ -597,6 +596,8 @@ if (sheet && body && actions) {
   let asked = 0;
   const banner = make("p", { className: "kc-viewing" });
   const back = make("button", { type: "button", className: "btn btn-ghost", textContent: "Back to yours" });
+  const unreached = make("p", { className: "kc-viewing", textContent: "The example can\u2019t be reached. Check your connection, then try again." });
+  unreached.setAttribute("role", "status");
   const showOwn = () => {
     asked++;
     stage.close();
@@ -622,6 +623,7 @@ if (sheet && body && actions) {
     a.addEventListener("click", async (e) => {
       e.preventDefault();
       const mine = ++asked;
+      unreached.remove();
       try {
         const res = await fetch(a.getAttribute("href").replace(/[^/]+\.pdf$/, "sheet.json"));
         if (!res.ok) throw new Error(String(res.status));
@@ -645,8 +647,11 @@ if (sheet && body && actions) {
         refresh();
         layout();
         banner.scrollIntoView({ block: "nearest" });
-      } catch {
-        if (mine === asked) location.href = a.getAttribute("href");
+      } catch (err) {
+        if (mine !== asked) return;
+        // No connection: the page stays, since leaving it would only show the browser's own error. (fetch says so with a TypeError)
+        if (err instanceof TypeError) (shown === sheet ? wrap : exWrap).before(unreached);
+        else location.href = a.getAttribute("href");
       }
     });
   }
