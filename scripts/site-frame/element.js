@@ -28,11 +28,12 @@ class N1Frame extends HTMLElement {
     this.#watch.observe(root, { attributes: true, attributeFilter: [...MARKS, "style"] });
     this.#mirror();
     addEventListener("scroll", this.#rest, { passive: true });
+    this.#hold();
     this.#rest();
   }
   disconnectedCallback() {
     removeEventListener("scroll", this.#rest);
-    this.#watch?.disconnect();
+    this.#watch?.disconnect(); this.#steps?.disconnect(); this.#size?.disconnect();
     if (root.hasAttribute("data-rain-screen")) this.#mode(this.#picked());
     root.removeAttribute("data-rain-screen");
     for (const ground of [this.#rain, this.#sea]) ground?.then((g) => g && g.stop());
@@ -41,6 +42,32 @@ class N1Frame extends HTMLElement {
 
   // At its top the bar over the rain is glass; once the page moves under it, the site's rule makes it solid
   #rest = () => this.shadowRoot.querySelectorAll(".r").forEach((part) => part.classList.toggle("at-top", scrollY <= 8));
+  // The login stands in the middle, so a step that is taller or shorter starts at another height: the group glides there instead of jumping.
+  // Both observers report before the page is painted, so it is never seen at the new place first
+  #hold() {
+    let box = null, at = null, wide = innerWidth, tall = innerHeight;
+    const seen = () => {
+      if (!box?.isConnected) return;
+      const top = box.getBoundingClientRect().top + scrollY, by = at === null ? 0 : at - top;
+      const turned = wide !== innerWidth || tall !== innerHeight;
+      at = top; wide = innerWidth; tall = innerHeight;
+      if (turned || Math.abs(by) < 1 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      for (const el of box.parentElement.children) el.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { duration: 260, easing: "cubic-bezier(.2, .7, .2, 1)" });
+    };
+    this.#size = new ResizeObserver(seen);
+    const find = () => {
+      const now = this.querySelector(".n1-login");
+      if (now === box) return;
+      if (box) this.#size.unobserve(box);
+      box = now;
+      if (box) this.#size.observe(box); else at = null;
+    };
+    this.#steps = new MutationObserver(find);
+    this.#steps.observe(this, { childList: true, subtree: true });
+    find();
+  }
+  #steps = null;
+  #size = null;
   #watch = null;
   #rain = null;
   #sea = null;
@@ -52,7 +79,7 @@ class N1Frame extends HTMLElement {
     s.adoptedStyleSheets = [STYLES];
     s.innerHTML = `<div class="r" part="bar"><div class="b">${CHROME}</div></div>
       <div class="r ground" aria-hidden="true"><div class="b"><canvas id="rain"></canvas><canvas id="lens"></canvas><div class="veil"></div><div class="water"></div></div></div>
-      <div class="page"><div class="r" part="bar"><div class="under-bar"></div></div><div class="view"><slot></slot></div><div class="r"><div class="b"><div class="awake">${FOOTER}</div></div></div></div>`;
+      <div class="page"><div class="first"><div class="r" part="bar"><div class="under-bar"></div></div><div class="view"><slot></slot></div></div><div class="r"><div class="b"><div class="awake">${FOOTER}</div></div></div></div>`;
     s.querySelectorAll("n1-settings").forEach((el) => el.remove());
     s.querySelectorAll('a[href^="/"]').forEach((a) => a.setAttribute("href", base + a.getAttribute("href").replace("?from=site", `?from=${product}`)));
     s.getElementById("yr").textContent = new Date().getFullYear();

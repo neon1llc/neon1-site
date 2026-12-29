@@ -76,6 +76,7 @@ function read() {
   if (clear < 6) faults.push(`its last line is ${Math.round(clear)}px from the box's edge`)
   faults.push(...edges(box))
   if (document.documentElement.scrollWidth > innerWidth) faults.push("the page scrolls sideways")
+  faults.push(...middle())
   const add = (name, el, what) => {
     if (!el) return
     const r = el.getBoundingClientRect(), c = getComputedStyle(el), px = (n) => Math.round(n * 2) / 2
@@ -85,7 +86,6 @@ function read() {
   }
   const type = ["face", "size", "weight", "align", "color", "space"], drawn = ["ground", "edge", "round"]
   add("box", box, ["width", ...drawn, "shadow"])
-  parts.box["distance from the top of the page"] = Math.round((from.top + scrollY) * 2) / 2
   // Words that every login shares are the same words
   const say = (name, el) => { if (el?.textContent.trim()) parts[name] = { ...parts[name], wording: el.textContent.trim() } }
   if (box.querySelector("input[type=email]")) say("label", box.querySelector(".n1-field:has(input[type=email]) > label"))
@@ -114,6 +114,31 @@ function read() {
   return { faults, parts }
 }
 
+// The first screen: the box and everything under it are one group, with the same space above and below it between the bar and the window's bottom, where the
+// footer starts. Measured to what is drawn, so the words of a link and not its tap room
+function middle() {
+  const main = document.querySelector(".n1-login").parentElement, shadow = document.querySelector("n1-frame")?.shadowRoot
+  if (!shadow) return ["no neon1 frame around the login"]
+  scrollTo(0, 0)
+  const range = document.createRange(), drawn = []
+  for (const el of main.children) {
+    if (!el.checkVisibility() || !el.getClientRects().length) continue
+    if (el.matches(".n1-login")) { drawn.push(el.getBoundingClientRect()); continue }
+    range.selectNodeContents(el)
+    const boxed = getComputedStyle(el).borderTopWidth !== "0px"
+    if (boxed) drawn.push(el.getBoundingClientRect())
+    else { const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (words.nextNode()) { range.selectNodeContents(words.currentNode); drawn.push(...range.getClientRects()) } }
+  }
+  const bar = shadow.querySelector(".under-bar").getBoundingClientRect(), foot = shadow.querySelector("footer").getBoundingClientRect()
+  const above = Math.min(...drawn.map((r) => r.top)) - bar.bottom, below = foot.top - Math.max(...drawn.map((r) => r.bottom)), out = []
+  const left = Math.min(...drawn.map((r) => r.left)), right = document.documentElement.clientWidth - Math.max(...drawn.map((r) => r.right))
+  if (Math.abs(above - below) > 2) out.push(`${above.toFixed(1)}px above the login and ${below.toFixed(1)}px below it`)
+  if (Math.abs(left - right) > 1) out.push(`${left.toFixed(1)}px left of the login and ${right.toFixed(1)}px right of it`)
+  if (above < 20) out.push(`the login is ${above.toFixed(1)}px from the bar`)
+  if (foot.top < innerHeight - 0.5) out.push(`the footer shows ${(innerHeight - foot.top).toFixed(1)}px before a scroll`)
+  return out
+}
+
 const headers = JSON.parse(process.env.HEADERS || "{}")
 const browser = await chromium.launch(), wrong = []
 const SIZES = { phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, desktop: { viewport: { width: 1440, height: 900 } } }
@@ -123,7 +148,7 @@ async function look(url, size, theme) {
   await context.addCookies([{ name: "n1_look", value: `${theme}.100.f`, url: here }])
   if (url !== sample && Object.keys(headers).length) await context.route(`${here}/**`, (route) => route.continue({ headers: { ...route.request().headers(), ...headers } }))
   const page = await context.newPage()
-  await page.addInitScript(`window.edges = ${edges}`)
+  await page.addInitScript(`window.edges = ${edges}; window.middle = ${middle}`)
   await page.goto(url)
   const found = await page.waitForSelector(".n1-login", { timeout: 15000 }).catch(() => null)
   // An address in the field brings out remember me
@@ -132,15 +157,15 @@ async function look(url, size, theme) {
   if (found) { await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(900) }
   const got = found ? await page.evaluate(read) : { faults: ["no login box on the page"] }
   // The same box at the smallest and largest Controls and Content, and on the narrowest phone
-  if (found) for (const [ctl, content, width] of [[0.5, 0.5], [1.5, 0.5], [0.5, 1.5], [1.5, 1.5], [1.5, 1.5, 320], [1, 1, 320]]) {
+  if (found) for (const [ctl, content, width, height = 844] of [[0.5, 0.5], [1.5, 0.5], [0.5, 1.5], [1.5, 1.5], [1.5, 1.5, 320], [1, 1, 320], [1, 1, 844, 390], [1, 1, 375, 553]]) {
     if (width && size === "desktop") continue
-    if (width) await page.setViewportSize({ width, height: 844 })
+    if (width) await page.setViewportSize({ width, height })
     const over = await page.evaluate(([ctl, content]) => {
       const box = document.querySelector(".n1-login")
-      box.style.setProperty("--ctl-user", ctl); box.style.setProperty("--content-user", content)
-      return edges(box)
+      for (const el of box.parentElement.children) { el.style.setProperty("--ctl-user", ctl); el.style.setProperty("--content-user", content) }
+      return [...edges(box), ...middle()]
     }, [ctl, content])
-    got.faults.push(...over.map((fault) => `Controls ${ctl * 100}, Content ${content * 100}${width ? `, ${width}px wide` : ""}: ${fault}`))
+    got.faults.push(...over.map((fault) => `Controls ${ctl * 100}, Content ${content * 100}${width ? `, ${width} by ${height}` : ""}: ${fault}`))
   }
   await context.close()
   return got

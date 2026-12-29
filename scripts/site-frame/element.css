@@ -3,6 +3,10 @@
 .b { margin: 0; background: none !important; }
 .r, .b { overflow: visible !important; }
 .page { position: relative; z-index: 2; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+/* What is seen before a scroll. On a landing it fills the window, whatever the bar and the page add up to, so the footer starts right under the window's edge.
+   The small viewport height: Safari's address bar, open or closed, never moves it. A product with a bar of its own over the frame gives that bar's height in --frame-top */
+.first { flex: 1 0 auto; display: flex; flex-direction: column; }
+:host([landing]) .first { min-height: 100vh; min-height: calc(100svh - var(--frame-top, 0px)); }
 .under-bar { height: calc(var(--chrome-h, 64px) + env(safe-area-inset-top, 0px)); }
 .view { flex: 1; display: flex; flex-direction: column; }
 .view[data-rain-screen] { color: var(--ink); }
