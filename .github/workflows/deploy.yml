@@ -48,6 +48,7 @@ jobs:
   # watch goes ahead only when the live site names another release in /knowledge/corpus.json
   plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       corpus_tag: ${{ steps.pick.outputs.corpus_tag }}
       releases_pin: ${{ steps.pick.outputs.releases_pin }}
@@ -98,6 +99,7 @@ jobs:
   # error all mean the full browser checks, the chat checks, and the PDFs. The static checks always run
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       full: ${{ steps.map.outputs.full }}
       behavior: ${{ steps.map.outputs.behavior }}
@@ -128,6 +130,12 @@ jobs:
     needs: plan
     if: needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # The signed build record
+      id-token: write
+      attestations: write
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
@@ -146,6 +154,18 @@ jobs:
       - run: if grep -q '^bundle:' Makefile; then make bundle BUNDLE_FLAGS=--in-place; else echo "this release has no bundle step"; fi
       # A tar keeps hidden files (.well-known) and modes exactly
       - run: tar czf "$RUNNER_TEMP/site.tgz" -C src/app/public .
+      # A signed record of which commit and workflow built these files, in GitHub's public attestation log.
+      # A release never waits on the signing service: an outage there leaves the files unsigned, nothing more
+      - name: Sign the build record
+        id: sign
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/site.tgz
+      - if: steps.sign.outcome == 'failure'
+        run: echo "::warning::The build record was not signed. The release goes on without it"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
@@ -157,6 +177,7 @@ jobs:
     needs: [plan, changes]
     if: needs.plan.outputs.go == 'true' && needs.changes.outputs.pdf == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
@@ -187,6 +208,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
@@ -217,6 +239,7 @@ jobs:
     needs: [plan, build, changes]
     if: needs.plan.outputs.go == 'true' && needs.changes.outputs.behavior == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     # Playwright's own image carries the browsers and their system libraries, so no step installs them from the
     # Ubuntu mirror (it stalled one job for 30 minutes). Its tag is the version in knowledge/package-lock.json; change both together
     container:
@@ -337,6 +360,7 @@ jobs:
     needs: [plan, build, changes]
     if: needs.plan.outputs.go == 'true' && needs.changes.outputs.behavior == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Playwright's own image carries the browsers and their system libraries, so no step installs them from the
     # Ubuntu mirror (it stalled one job for 30 minutes). Its tag is the version in knowledge/package-lock.json; change both together
     container:
@@ -378,6 +402,7 @@ jobs:
     needs: [plan, build, changes]
     if: needs.plan.outputs.go == 'true' && needs.changes.outputs.chat == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # Playwright's own image carries the browsers and their system libraries, so no step installs them from the
     # Ubuntu mirror (it stalled one job for 30 minutes). Its tag is the version in knowledge/package-lock.json; change both together
     container:
@@ -424,6 +449,7 @@ jobs:
     needs: [plan, changes, build, check, behavior, pages, history, chat, pdf]
     if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.plan.outputs.go == 'true' && needs.changes.result == 'success' && needs.build.result == 'success' && needs.check.result == 'success' && contains('success skipped', needs.behavior.result) && contains('success skipped', needs.pages.result) && contains('success skipped', needs.history.result) && contains('success skipped', needs.chat.result) && contains('success skipped', needs.pdf.result) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
