@@ -18,7 +18,7 @@ import { sheetBody, letterLogo, kindOf, footText, INITIALED } from "./doc-page.m
 import { sheetCss } from "./sheet-css.mjs"
 import { join } from "node:path"
 import { load, caseFigure, pageBody, labelCells, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, PDF_SECTIONS, searchIndex, esc, htmlText, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
-import { gather, releasesBody, releasesSections, releasesLd, pinOf, RELEASES_URL } from "./releases-lib.mjs"
+import { gather, releasesBody, olderBody, releasesSections, releasesLd, pinOf, RELEASES_URL, OLDER_URL } from "./releases-lib.mjs"
 import { linkIndex, checkGithubLinks } from "./release-links.mjs"
 import { releaseItems, docItems, externalItems, feedBody, whatsNewLd, monthLabel, WHATS_NEW_URL } from "./whats-new-lib.mjs"
 import { homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, sitemapWith, syncFolder } from "./page-shell.mjs"
@@ -440,6 +440,22 @@ if (releases) {
     path: RELEASES_URL, main, kind: "doc",
     ld: [releasesLd(updated), crumbs([["Knowledge center", `${SITE}${BASE}`], ["Releases"]])],
   }))
+  const older = olderBody(releases, linkIndex({ docs: corpus.docs, corpusDir, siteDir, tags: releases.tags }))
+  if (older) want.set(`${OLDER_URL.slice(1)}index.html`, page({
+    title: "Older releases · neon1 knowledge center",
+    description: "Earlier changes in neon1.tech, 1NEON, Neo, the Knowledge Center documents, and neon1's public tools.",
+    path: OLDER_URL, kind: "doc",
+    main: docMain({
+      crumbs: [["Knowledge center", BASE], ["Releases", RELEASES_URL], ["Older"]],
+      title: "Older releases",
+      summary: "Earlier changes in each neon1 product.",
+      facts: [],
+      sections: [{ heading: "Older releases", key: "older" }],
+      body: older,
+      colophon: "Every release is also on its repository's GitHub Releases page.",
+    }),
+    ld: [crumbs([["Knowledge center", `${SITE}${BASE}`], ["Releases", `${SITE}${RELEASES_URL}`], ["Older releases", `${SITE}${OLDER_URL}`]])],
+  }))
   want.set("knowledge/releases.json", JSON.stringify({ pin: pinOf(releasesDir) }) + "\n")
   // What's new: the same releases, the corpus documents' update dates, and the hand-kept outside list, one feed by day
   const feed = feedBody([
@@ -465,7 +481,7 @@ if (releases) {
 }
 // A release tag, corpus file, or heading these two pages name must exist, or the build stops
 if (releases) {
-  const written = [RELEASES_URL, WHATS_NEW_URL].map((u) => want.get(`${u.slice(1)}index.html`)).join("\n")
+  const written = [RELEASES_URL, OLDER_URL, WHATS_NEW_URL].map((u) => want.get(`${u.slice(1)}index.html`) ?? "").join("\n")
   const broken = checkGithubLinks(written, { tags: releases.tags, changelogs: releases.changelogs, corpusDir })
   if (broken.length) { console.error(`knowledge: broken release links\n  ${broken.join("\n  ")}`); process.exit(1) }
 }

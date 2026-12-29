@@ -15,6 +15,8 @@ const PATHS = only?.split(",") ?? ["/", "/knowledge/", "/knowledge/guides/backup
 const WIDTHS = at?.split(",").map(Number) ?? [1100, 1280, 1440, 1728, 1920, 2560];
 // Drawings, print sheets in print measures, the words for screen readers, and the rows that are full width on purpose
 const IGNORE = ".kc-sheet, .fig-track, .shots, .hero-sea, .skip, .sr, .kc-sr, .white-rabbit-in, .rb-hp, .pf-strip, .diagram, .svc-art, .stop-art, .kc-strip";
+// What stands in a margin on purpose, by page: the Knowledge Center front page's section rail, on wide windows
+const IN_MARGIN = { "/knowledge/": ".kc-index-side" };
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".svg": "image/svg+xml", ".json": "application/json", ".woff2": "font/woff2", ".png": "image/png", ".webp": "image/webp" };
 const server = createServer((req, res) => {
   let file = join(dir, decodeURIComponent(req.url.split("?")[0]));
@@ -29,7 +31,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   for (let job; (job = jobs.shift()); ) {
     const page = await browser.newPage({ viewport: { width: job.width, height: 900 }, reducedMotion: "reduce" });
     await page.goto(`http://127.0.0.1:${server.address().port}${job.path}`, { waitUntil: "load" });
-    const list = await auditPage(page, { ignore: IGNORE });
+    const list = await auditPage(page, { ignore: IGNORE, inMargin: IN_MARGIN[job.path] });
     for (const [controls, content] of [[1, 1], [1.5, 1.5]]) {
       await page.evaluate(([a, b]) => { document.documentElement.style.setProperty("--ctl-user", a); document.documentElement.style.setProperty("--content-user", b); }, [controls, content]);
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

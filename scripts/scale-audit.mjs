@@ -69,9 +69,9 @@ const FLOOR = 12;
 /** What a control on the page follows: --ctl-in in neon1.css */
 const onPage = (controls, content) => Math.min(Math.max(controls, content), 1.25 * content);
 
-/** Every broken rule on an open page. `ignore` is a selector for drawings and print sheets that keep their own size; `margins: false` for a page with no column */
-export async function auditPage(page, { ignore = "", margins = true, settle = 200 } = {}) {
-  const found = [];
+/** Every broken rule on an open page. `ignore` is a selector for drawings and print sheets that keep their own size; `margins: false` for a page with no column; `inMargin` for a rail meant to stand in one */
+export async function auditPage(page, { ignore = "", margins = true, inMargin = "", settle = 200 } = {}) {
+  const found = [], offColumn = [ignore, inMargin].filter(Boolean).join(", "); // inMargin: what may stand in a side margin and still follows the size rules
   // Under reduced motion every element's transition is one frame long, and an inherited size passes down one level a frame, so this reads until two readings agree
   const read = async (controls, content) => {
     await setSizes(page, controls, content);
@@ -93,11 +93,11 @@ export async function auditPage(page, { ignore = "", margins = true, settle = 20
       const key = `${b.name} (${b.kind}${b.svg ? " icon" : ""}) is ${got.toFixed(2)} times its size, not ${want[b.kind]}`; wrong.set(key, wrong.get(key) || b.text);
     });
     for (const [k, t] of wrong) found.push(`scale ${controls * 100}/${content * 100}: ${k}${t ? ` "${t}"` : ""}`);
-    if (margins) for (const m of await page.evaluate(outside, ignore)) found.push(`margin ${controls * 100}/${content * 100}: ${m}`);
+    if (margins) for (const m of await page.evaluate(outside, offColumn)) found.push(`margin ${controls * 100}/${content * 100}: ${m}`);
     for (const o of await page.evaluate(order, ignore)) found.push(`order ${controls * 100}/${content * 100}: ${o}`);
   }
   await setSizes(page, 1, 1); await page.waitForTimeout(settle);
-  if (margins) for (const m of await page.evaluate(outside, ignore)) found.push(`margin 100/100: ${m}`);
+  if (margins) for (const m of await page.evaluate(outside, offColumn)) found.push(`margin 100/100: ${m}`);
   for (const o of await page.evaluate(order, ignore)) found.push(`order 100/100: ${o}`);
   return found;
 }

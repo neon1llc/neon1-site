@@ -3,11 +3,14 @@
 # scripts/test_release_plan.py - What a run publishes, and that a rollback holds. Usage: python3 scripts/test_release_plan.py (part of make logic)
 
 import contextlib
+import datetime
 import io
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -33,7 +36,7 @@ class Store:
         if args[1] == "list-keys":
             return {"Items": [{"Key": k, "Value": v} for k, v in self.keys.items()]}
         if args[1] == "list-objects-v2":
-            return ["releases/new/", "releases/old/"]
+            return ["releases/new/", "releases/old/"] if flag("--prefix") == "releases/" else []
         if args[1] == "update-keys":
             assert flag("--if-match") == str(self.etag)
             self.etag += 1
@@ -119,6 +122,76 @@ class Hold(unittest.TestCase):
     def test_dev_rollback_holds_nothing(self):
         deploy.rollback("bucket", "store")
         self.assertNotIn("hold", self.store.keys)
+
+
+class Styles(unittest.TestCase):
+    """A bucket as files in memory, with the few AWS calls carry_styles makes."""
+
+    def setUp(self):
+        self.now, self.bucket = datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc), {}
+        clock = mock.Mock(wraps=datetime)
+        clock.datetime = mock.Mock(wraps=datetime.datetime)
+        clock.datetime.now = lambda tz=None: self.now
+        for p in (mock.patch.object(deploy, "aws", self.aws), mock.patch.object(deploy, "datetime", clock), contextlib.redirect_stdout(io.StringIO())):
+            p.__enter__()
+            self.addCleanup(p.__exit__, None, None, None)
+
+    def aws(self, *args, capture=True):
+        flag = lambda name: args[args.index(name) + 1]  # noqa: E731
+        key = lambda url: url.split("/", 3)[3].rstrip("/")  # noqa: E731
+        if args[1] == "list-objects-v2":
+            return [[k, t.isoformat()] for k, (t, _) in self.bucket.items() if k.startswith(flag("--prefix"))]
+        if args[1] == "put-object":
+            self.bucket[flag("--key")] = (self.now, "")
+        elif args[1] == "rm":
+            self.bucket.pop(key(args[2]))
+        else:
+            local = not args[2].startswith("s3://")
+            # Each made-up file holds its own name
+            files = {f: f for f in os.listdir(args[2])} if local else {
+                k[len(key(args[2])) + 1:]: body for k, (_, body) in self.bucket.items() if k.startswith(key(args[2]) + "/")}
+            for f, body in files.items():
+                to = f"{key(args[3])}/{f}"
+                if f.endswith(".css") and not (args[1] == "sync" and to in self.bucket):
+                    self.bucket[to] = (self.now, body)
+        return None
+
+    def release(self, rid, live, *names, day=0):
+        """Deploy a build whose joined files are names, some days later; return the stylesheets it answers for."""
+        self.now += datetime.timedelta(days=day)
+        with tempfile.TemporaryDirectory() as root:
+            os.mkdir(os.path.join(root, "b"))
+            for name in names:
+                with open(os.path.join(root, "b", name), "w") as f:
+                    f.write(name)
+                self.bucket[f"releases/{rid}/b/{name}"] = (self.now, name)
+            deploy.carry_styles(root, "bucket", rid, live, 35)
+        return {k.rsplit("/", 1)[1] for k in self.bucket if k.startswith(f"releases/{rid}/b/") and k.endswith(".css")}
+
+    def test_the_first_run_keeps_the_live_release(self):
+        self.bucket = {"releases/one/b/one.css": (self.now, "one.css"), "releases/one/b/one.js": (self.now, "one.js")}
+        self.assertEqual(self.release("two", "one", "two.css", "two.js"), {"one.css", "two.css"})
+        self.assertNotIn("releases/two/b/one.js", self.bucket)
+
+    def test_a_stylesheet_stays_35_days_after_its_last_use(self):
+        self.release("one", "", "one.css")
+        self.assertIn("one.css", self.release("two", "one", "two.css", day=60))
+        self.assertIn("one.css", self.release("three", "two", "three.css", day=35))
+        self.assertEqual(self.release("four", "three", "four.css", day=1), {"two.css", "three.css", "four.css"})
+        self.assertFalse([k for k in self.bucket if k.startswith("kept-styles/") and k.endswith("/one.css")])
+
+    def test_one_used_again_starts_over(self):
+        self.release("one", "", "one.css")
+        self.release("two", "one", "two.css", day=1)
+        self.release("three", "two", "one.css", day=30)
+        self.assertIn("one.css", self.release("four", "three", "four.css", day=30))
+        self.assertIn("one.css", self.release("five", "four", "five.css", day=30))
+
+    def test_a_failure_only_warns(self):
+        with mock.patch.object(deploy, "aws", side_effect=subprocess.CalledProcessError(1, "aws")):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                deploy.try_carry("site", "bucket", "two", "one", 35)
+        self.assertIn("::warning::", out.getvalue())
 
 
 if __name__ == "__main__":

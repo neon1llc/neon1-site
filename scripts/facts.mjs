@@ -1,27 +1,48 @@
-// scripts/facts.mjs - Checks the privacy panel's stated facts and retention periods.
-// Usage: node --test scripts/facts.mjs
+// scripts/facts.mjs - Checks the privacy panel's retention periods against the privacy policy in neon1-corpus, so
+// the policy is the one place a period is written down.
+// Usage: CORPUS_DIR=<neon1-corpus checkout> node --test scripts/facts.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import test from "node:test";
 
-const PANEL_PATH = fileURLToPath(new URL("../src/app/public/js/amplify-consent.js", import.meta.url));
-const EXPECTED = {
-  logs: ["The usual logs that keep the site safe. A passed human check is remembered for 90 days, and a browser you've signed in to 1NEON on for 180, to warn you of new ones.", "Kept 90 days, or up to a year after an attack"],
-  privacy: ["Remembers what you pick here, so anything you turn off stays off.", "Kept until you clear it"],
-  signin: ["Keeps you signed in to 1NEON.", "Kept up to 30 days"],
-  saved: ["Remembers your display preferences, like theme and size.", "Kept until you clear them"],
-  pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, and that you copied or pasted (not the words), so we can see what's useful and what's gathering dust.", "Kept 90 days"],
-  recording: ["Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can see what's confusing, improve it, and spot abuse. What you type isn't recorded.", "Kept 30 days"],
-  details: ["Where you're visiting from: the site that sent you, your device and browser, and your IP address, which gives a rough area.", "Kept 90 days"],
-  return: ["A random ID in your browser, so we know a second visit isn't someone new.", "Kept 90 days after your last visit"],
-  device: ["Connects this browser to you, so neon1 knows these visits are yours. A code confirms your email.", "Kept 400 days, or until you turn it off"],
-};
+// Each panel item and the policy table row that says how long it's kept
+const ROWS = { logs: "security", privacy: "privacy", signin: "sessions", saved: "preferences", pages: "visits", recording: "activity", details: "sources", return: "returns" };
 
-test("privacy panel facts match the checked descriptions and retention periods", async () => {
-  const source = await readFile(PANEL_PATH, "utf8");
-  const block = source.match(/const ABOUT = \{([\s\S]*?)\n  \};/)?.[1];
-  assert.ok(block, "privacy panel ABOUT facts were not found");
-  const actual = Object.fromEntries([...block.matchAll(/^    (\w+): (\[.*\]),$/gm)].map(([, key, values]) => [key, JSON.parse(values)]));
-  assert.deepEqual(actual, EXPECTED, "privacy panel facts changed; check their source before updating this expectation");
+const panel = await readFile(new URL("../src/app/public/js/amplify-consent.js", import.meta.url), "utf8");
+assert.ok(process.env.CORPUS_DIR, "set CORPUS_DIR to a neon1-corpus checkout");
+const policy = await readFile(`${process.env.CORPUS_DIR}/corpus/policies/privacy.md`, "utf8");
+
+const block = panel.match(/const ABOUT = \{([\s\S]*?)\n  \};/)?.[1] ?? "";
+const about = Object.fromEntries([...block.matchAll(/^    (\w+): (\[.*\]),$/gm)].map(([, key, values]) => [key, JSON.parse(values)]));
+
+// The "What it covers" and "Kept" cells of a policy row
+function row(name) {
+  const cells = policy.split("\n").find((line) => line.startsWith(`| **${name}** |`))?.split("|").map((cell) => cell.trim());
+  assert.ok(cells, `the privacy policy has no "${name}" row`);
+  return { covers: cells[2], kept: cells[3] };
+}
+// The policy joins a number and its unit with a no-break space, and the panel may not
+const same = (text) => text.replace(/\s+/g, " ").toLowerCase().replace(/clear (it|them)/, "clear");
+const days = (text) => [...same(text).matchAll(/(\d+) days/g)].map(([, n]) => n);
+
+test("every panel item is checked", () => {
+  assert.deepEqual(Object.keys(about).sort(), [...Object.keys(ROWS), "device"].sort());
+});
+
+for (const [key, name] of Object.entries(ROWS)) {
+  test(`${name} is kept as long as the policy says`, () => {
+    assert.equal(same(about[key][1]), same(`Kept ${row(name).kept}`));
+  });
+}
+
+test("the longer security records match the policy", () => {
+  const covers = row("security").covers;
+  const [, check, browser] = about.logs[0].match(/remembered for (\d+) days.* for (\d+),/) ?? [];
+  assert.deepEqual([check, browser], days(covers), covers);
+});
+
+test("a connected browser is kept as long as the policy says", () => {
+  const said = same(policy).match(/kept up to (\d+) days, or until you choose \*\*turn off\*\*/)?.[1];
+  assert.ok(said, "the privacy policy no longer says how long a connected browser is kept");
+  assert.equal(about.device[1], `Kept ${said} days, or until you turn it off`);
 });

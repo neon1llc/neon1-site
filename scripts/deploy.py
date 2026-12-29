@@ -15,6 +15,10 @@
 # needs invalidating. Fonts and media never change at a path (make manifest) and .well-known is
 # read by mail servers and scanners, so those stay shared at the bucket's top.
 #
+# A recorded visit links to its page's joined stylesheet (/b/<hash>.css), so each new release also carries the ones
+# earlier releases used, until every recording that needs them has expired. kept-styles/b/ holds one copy of each, and
+# an empty kept-styles/left/<file> says when the live site last stopped using it.
+#
 # A production rollback also writes a "hold" key, "<release> <unix time>". While it is there the 15-minute watch
 # publishes nothing, and a run that began before the rollback can't undo it. A deploy started afterwards by a push or
 # by hand is a decision to move on, so it goes live and clears the hold; "resume" clears it without a deploy.
@@ -35,6 +39,9 @@ SHARED = ("fonts/", "media/", ".well-known/")
 KEEP = 5
 # dev.neon1.tech keeps fewer: its own last 3, plus one folder per branch preview
 DEV_KEEP = 3
+# Days a joined stylesheet stays after the live site stops using it. Recordings last 30; dev, which deploys all day, keeps fewer
+STYLE_DAYS = 35
+DEV_STYLE_DAYS = 3
 LONG_CACHE = "public, max-age=31536000, immutable"
 SHORT_CACHE = "no-cache"
 # The sync skips dotfiles everywhere except the top-level .well-known folder
@@ -144,6 +151,49 @@ def put_typed(root, bucket, rid):
                 "--content-type", ctype, "--cache-control", SHORT_CACHE, capture=False)
 
 
+def kept(bucket, prefix):
+    """File name to when it was written, for everything directly under a prefix."""
+    found = aws("s3api", "list-objects-v2", "--bucket", bucket, "--prefix", prefix,
+                "--query", "Contents[].[Key,LastModified]", "--output", "json") or []
+    return {k[len(prefix):]: datetime.datetime.fromisoformat(t.replace("Z", "+00:00")) for k, t in found}
+
+
+def carry_styles(root, bucket, rid, live, days):
+    """Put earlier releases' joined stylesheets in the new release's folder too, so recorded visits still draw."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    ours = {f[len("b/"):] for f in site_files(root) if re.fullmatch(r"b/[^/]+\.css", f)}
+    store, left = f"s3://{bucket}/kept-styles", kept(bucket, "kept-styles/left/")
+    only = ["--no-progress", "--only-show-errors", "--exclude", "*", "--include", "*.css"]
+    names = kept(bucket, "kept-styles/b/")
+    # The first time, the live release's own are the ones about to go
+    if not names and live:
+        aws("s3", "cp", f"s3://{bucket}/releases/{live}/b/", f"{store}/b/", "--recursive", "--copy-props", "metadata-directive",
+            *only, capture=False)
+        names = kept(bucket, "kept-styles/b/")
+    aws("s3", "sync", os.path.join(root, "b"), f"{store}/b", *only, "--cache-control", SHORT_CACHE, capture=False)
+    for name in sorted(set(names) | ours):
+        mark = f"kept-styles/left/{name}"
+        if name in ours:
+            if name in left:
+                aws("s3", "rm", f"s3://{bucket}/{mark}", "--only-show-errors", capture=False)
+        elif name not in left:
+            aws("s3api", "put-object", "--bucket", bucket, "--key", mark, "--output", "json")
+        elif now - left[name] > datetime.timedelta(days=days):
+            for key in (f"kept-styles/b/{name}", mark):
+                aws("s3", "rm", f"s3://{bucket}/{key}", "--only-show-errors", capture=False)
+    aws("s3", "cp", f"{store}/b/", f"s3://{bucket}/releases/{rid}/b/", "--recursive", "--copy-props", "metadata-directive",
+        *only, capture=False)
+    print(f"carried the stylesheets earlier recordings use, for {days} days")
+
+
+def try_carry(*args):
+    """Recordings losing their look is no reason to hold a release back, so a failure here only warns."""
+    try:
+        carry_styles(*args)
+    except (subprocess.CalledProcessError, OSError) as error:
+        print(f"::warning::earlier recordings may lose their styles: {error}")
+
+
 def deploy(root, bucket, store):
     """Upload the release, switch the store's release key to it, and prune folders outside the kept history."""
     rid = release_id(root)
@@ -168,6 +218,7 @@ def deploy(root, bucket, store):
         "--exclude", "fonts/*", "--exclude", "media/*", "--exclude", "standby/_", *DOTFILES,
         "--cache-control", SHORT_CACHE, capture=False)
     put_typed(root, bucket, rid)
+    try_carry(root, bucket, rid, live, STYLE_DAYS)
 
     # One write moves every visitor to it
     history = [rid] + [h for h in history if h != rid]
@@ -244,6 +295,8 @@ def dev(root, bucket, store, key):
             "--exclude", "fonts/*", "--exclude", "media/*", "--exclude", "standby/_", *DOTFILES,
             "--cache-control", SHORT_CACHE, capture=False)
         put_typed(root, bucket, rid)
+        if key == "release":
+            try_carry(root, bucket, rid, keys.get(key, ""), DEV_STYLE_DAYS)
         keys = dev_switch(arn, key, rid, first=(etag, keys))
     print(f"{key} is release {rid}")
 

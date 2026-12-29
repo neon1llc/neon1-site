@@ -90,7 +90,7 @@ function sitePath(path, siteDir) {
   if (!/^\/(knowledge|blog|report-bug|feedback)(\/[a-z0-9-]*)*\/?$/.test(path)) return null
   const dir = path.replace(/\/?$/, "/")
   // This build may write the page after the page that links to it, so the feed and releases pages count as present
-  if (dir === "/knowledge/company/whats-new/" || dir === "/knowledge/company/releases/") return dir
+  if (dir === "/knowledge/company/whats-new/" || dir.startsWith("/knowledge/company/releases/")) return dir
   return siteDir && existsSync(join(siteDir, dir, "index.html")) ? dir : null
 }
 

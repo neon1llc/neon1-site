@@ -306,6 +306,29 @@ check("browser", "contact: the fold opens with its arrow turned down, and a send
   } finally { await context.close(); }
 });
 
+check("browser", "contact: a saved message whose email is late says so, and the next one that goes says Sent", async () => {
+  const { page, context, errors } = await open();
+  try {
+    let queued = true;
+    await page.route("**/1NEON/api/contact", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(queued ? { ok: true, queued } : { ok: true }) }));
+    await page.locator("#contact").scrollIntoViewIfNeeded();
+    await fillForm(page);
+    await page.locator('#cform [type="submit"]').click();
+    await page.waitForSelector("#cdone:not([hidden])");
+    expect((await page.locator("#cdoneHead").textContent()) === "Saved." && (await page.locator("#cdoneLate").isVisible()), "a late email reads as sent", await page.locator("#cdone").innerText());
+    queued = false;
+    await page.locator("#cagain").click();
+    await page.waitForSelector("#cform:not([hidden])");
+    await page.locator("#cform [name=today]").fill("A second synthetic message.");
+    await page.locator("#cform [name=name]").fill("Dana Synthetic");
+    await page.locator("#cform [name=email]").fill("dana@example.com");
+    await page.locator('#cform [type="submit"]').click();
+    await page.waitForSelector("#cdone:not([hidden])");
+    expect((await page.locator("#cdoneHead").textContent()) === "Sent." && !(await page.locator("#cdoneLate").isVisible()), "the late line stayed", await page.locator("#cdone").innerText());
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
 check("browser", "contact: the form has its own address, /#contact?message=1: a link opens it, Back closes it, Forward opens it again, and a reload keeps it", async () => {
   const { page, context, errors } = await open();
   try {
