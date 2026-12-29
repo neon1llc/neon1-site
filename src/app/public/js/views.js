@@ -656,7 +656,9 @@
     requestAnimationFrame(() => requestAnimationFrame(settleBack));
     for (const t of [200, 600, 1500, 3000]) setTimeout(settleBack, t);
   });
-  addEventListener("resize", settleBack);
+  // A resize can arrive before the scroll event of the browser's own move to the top (the toolbar changes as it scrolls), so a page
+  // that stands somewhere the scroll events haven't reported yet was moved the same way, and this stands down then too
+  addEventListener("resize", () => { if (hands && !putting && performance.now() - shownAt > 1500 && Math.abs(scrollY - seenY) > 2) hands = false; settleBack(); });
   if (document.fonts) document.fonts.ready.then(settleBack);
 
   // Remember the position: once the page rests, when it is hidden or left, and just before a link is followed
@@ -695,10 +697,11 @@
   for (const ev of ["pointerdown", "click"]) document.addEventListener(ev, (e) => { if (e.target.closest && e.target.closest("a[href]")) keepSpot(); }, true);
   document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("a[href]")) { seenY = scrollY; lastSaved = ""; } }, true);
   // Another entry of this page (a case link's card, pushed above): follow it, and coming back to one with a spot puts that spot back
-  const follow = () => { clearTimeout(rememberTimer); lastSaved = ""; lastSavedY = NaN; if (window.n1Entry) here = n1Entry.id(); };
+  // (a panel or the screenshot viewer pushes a copy of the entry in hand: the same id, so nothing changes and the pending save stays)
+  const follow = () => { const id = window.n1Entry ? n1Entry.id() : null; if (id && id === here) return false; clearTimeout(rememberTimer); lastSaved = ""; lastSavedY = NaN; here = id; return true; };
   addEventListener("n1:entry", follow);
   addEventListener("popstate", () => {
-    follow();
+    if (!follow()) return; // the same entry: the visitor hasn't moved
     if (caseCard(location.hash)) return; // the card's own entry: the rail shows it
     const m = spotNow(), i = m ? (m.v ? views.findIndex((v) => v.id === m.v) : m.i) : -1;
     if (i < 0) { toHash(); return; }

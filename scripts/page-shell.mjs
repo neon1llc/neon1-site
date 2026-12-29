@@ -226,7 +226,7 @@ ${items.map((h) => `            <li>${h}</li>`).join("\n")}
 // A page's details as fine print under its Summary box: every fact in sight, grouped, with dates shortened
 const shortDate = (v) => String(v).replace(/^([A-Z][a-z]{2})[a-z]+ (\d{1,2}, \d{4})$/, "$1 $2")
 const factsPanel = (facts) => `        <dl class="kc-facts">
-${facts.map(([k, v, html]) => `          <div><dt>${esc(k)}</dt><dd>${html ? v : esc(shortDate(v))}</dd></div>`).join("\n")}
+${facts.map(([k, v, html]) => `          <div${k === "For" || k === "Topic" ? ` class="kc-${k.toLowerCase()}"` : ""}><dt>${esc(k)}</dt><dd>${html ? v : esc(shortDate(v))}</dd></div>`).join("\n")}
         </dl>`
 
 // A document or post: breadcrumbs, title, summary, the Summary box, details, optional actions, the text, then

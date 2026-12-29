@@ -99,6 +99,7 @@ html.amplify-open { overflow: hidden; }
 .n1-settings .amplify-note { margin: var(--sp-2) 0 0; }
 .amplify-note:empty { display: none; }
 .n1-settings .amplify-device > .n1-links { margin-top: var(--sp-3); }
+.n1-settings .amplify-device button:disabled { opacity: .5; cursor: default; text-decoration: none; font-variant-numeric: tabular-nums; }
 
 /* The footer's way in, where there's no settings panel: reads as the links beside it */
 .amplify-manage { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .2em; }

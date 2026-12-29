@@ -5,7 +5,7 @@
 // reflect. Steps run at a fixed 60 per second; the last frame holds off screen, in a hidden tab, and while something covers the page (js/frame.js, shared:cover). Under the Matrix look, or half a
 // minute into a hidden tab, the canvas gives its memory back, and it is drawn again before it shows. Reduced motion and the site's motion setting draw it once, still
 // The landing (js/hero-sea.js) and every sign-in page (shared/site-frame.js) draw it from here. `hero` is the box it covers, `strip` the row of moving words, `center` the element
-// the dots turn greener toward where there is no strip, and `quiet` the elements whose text the dots stay faint under
+// the dots turn greener toward where there is no strip, and `quiet` the elements whose words, logos, and icons the dots stay clear of, by their shape
 export function sea({ hero, strip = null, center = () => null, quiet: words = () => [] }) {
   const cv = document.createElement("canvas");
   cv.className = "hero-sea"; cv.setAttribute("aria-hidden", "true");
@@ -52,12 +52,15 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
 
   // Where things are, read once a frame: the middle word's center, the strip's height, and the words that the dots stay faint under so they read
   // cleanly: the small text most, the strip's own band (its letters, without the box's room above and below) less
-  let wx = 0, wy = 0, wh = 0, ox = 0, oy = 0, calm = [];
+  let wx = 0, wy = 0, wh = 0, ox = 0, oy = 0, calm = [], stood = "";
+  const written = shape();
   const place = () => {
     const o = cv.getBoundingClientRect(), r = (strip ?? center())?.getBoundingClientRect() ?? o;
     ox = o.left; oy = o.top;
     wx = r.left + r.width / 2 - o.left; wy = r.top + r.height / 2 - o.top; wh = r.height;
-    calm = [...words()].map((el) => { const b = el.getBoundingClientRect(); return [b.left - o.left - 8, b.top - o.top - 8, b.right - o.left + 8, b.bottom - o.top + 8, .3]; }).filter((b) => b[3] - b[1] > 16);
+    const list = [...words()], now = list.map((el) => { const b = el.getBoundingClientRect(); return [b.left - ox, b.top - oy, b.width, b.height].map(Math.round); }).join("|") + [W, H, document.fonts.status];
+    if (now !== stood) { stood = now; written.look(list); const m = written.lay(ox + scrollX, oy + scrollY, W, H); if (m) pen.mask(m); }
+    calm = [];
     if (strip) calm.push([r.left - o.left, wy - wh * .3, r.right - o.left, wy + wh * .3, .5]);
   };
 
@@ -103,7 +106,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     if (coarse && (odd = !odd)) return;
     draw(clock);
   };
-  const free = () => { cv.width = cv.height = 0; };
+  const free = () => { cv.width = cv.height = 0; written.free(); };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; last = 0; acc = 0; pool.drop(); };
   const run = () => {
     stop(); clearTimeout(away);
@@ -127,6 +130,8 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   watching(new ResizeObserver(resized), hero);
   addEventListener("resize", resized, { signal });
   watching(new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; run(); }), hero);
+  // Dots that stand still under a page that scrolls (a sign-in's) keep clear of its words as they move
+  addEventListener("scroll", () => { if (raf || !cv.width || !shown()) return; const was = stood; place(); if (was !== stood) draw(still() ? 0 : clock); }, { passive: true, signal });
   document.addEventListener("visibilitychange", run, { signal });
   document.addEventListener("n1:cover", run, { signal });
   reduceQ.addEventListener("change", run, { signal });
@@ -146,20 +151,30 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
 }
 
 // Draws a frame of dots on a canvas, for anything that draws them: sea() above, and bright's backdrop. Give it colors([[red, green, blue, strength], ...]) once, then for each frame start() with the
-// size and how many dots, dot(x, y, radius, color) for each, and end(). mask(canvas) rubs them out under what is on it. The graphics chip draws them all in one call. As circles on a plain canvas the same frame held an Intel MacBook Pro to
+// size and how many dots, dot(x, y, radius, color) for each, and end(). mask(canvas) keeps them out from under what is on it, stretched to fit: a dot there shrinks away whole, so none is ever cut in half. The graphics chip draws them all in one call. As circles on a plain canvas the same frame held an Intel MacBook Pro to
 // 8 frames a second, since the browser cuts every circle into triangles first; that is still how they are drawn where there is no WebGL, or only a slow software one
 export function dots(cv) {
   // A dot is a square point a pixel wider than itself; its edge fades over that pixel
   const page = chip(cv, `attribute vec3 dot; attribute vec4 ink; uniform vec2 size; uniform float dpr; varying vec4 color; varying float rad;
     void main() { rad = dot.z * dpr; color = vec4(ink.rgb * ink.a, ink.a); gl_Position = vec4(dot.xy / size * vec2(2., -2.) + vec2(-1., 1.), 0., 1.); gl_PointSize = 2. * rad + 2.; }`,
   `varying vec4 color; varying float rad;
-    void main() { gl_FragColor = color * clamp(rad + .5 - length(gl_PointCoord - .5) * (2. * rad + 2.), 0., 1.) * clear(); }`, ["dot", "ink"]);
-  return page ? onChip(page) : onCanvas(cv);
+    void main() { gl_FragColor = color * clamp(rad + .5 - length(gl_PointCoord - .5) * (2. * rad + 2.), 0., 1.); }`, ["dot", "ink"]);
+  const pen = page ? onChip(page) : onCanvas(cv);
+  let words = null, sx = 1, sy = 1;
+  return {
+    ...pen,
+    mask(canvas) { words = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height); },
+    start(w, h, d, most) { if (words) { sx = words.width / w; sy = words.height / h; } pen.start(w, h, d, most); },
+    dot(x, y, r, color) {
+      const left = words ? 1 - (words.data[4 * (Math.min(words.height - 1, Math.max(0, y * sy | 0)) * words.width + Math.min(words.width - 1, Math.max(0, x * sx | 0))) + 3] || 0) / 255 : 1;
+      if (left > .5) pen.dot(x, y, r * left, color); // less than half a dot reads as a stray period
+    },
+  };
 }
 
 // The graphics chip, ready to draw one kind of thing on a canvas: dots() above, and bright's contours. Null where there is no WebGL, or only a slow software one. draw(put) clears the canvas and
 // calls put(gl, uniform) to draw on it; after the browser takes a drawing back and returns it, the last one is drawn again. mask(canvas) rubs the drawing out under whatever is on that canvas,
-// stretched to fit (bright's words): a fragment shader multiplies by clear()
+// stretched to fit (bright's contours, under its words): a fragment shader multiplies by clear()
 export function chip(cv, vert, frag, attributes = []) {
   const gl = cv.getContext("webgl", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
   if (!gl) return null;
@@ -207,22 +222,18 @@ function onChip(page) {
     start(...to) { let most; [w, h, d, most] = to; n = 0; if (at.length !== most * 4) { at = new Float32Array(most * 4); ink = new Uint32Array(at.buffer); } },
     dot(x, y, r, color) { const k = 4 * n++; at[k] = x; at[k + 1] = y; at[k + 2] = r; ink[k + 3] = palette[color]; },
     end() { page.draw(put); },
-    mask: page.mask,
   };
 }
 
 function onCanvas(cv) {
   const g = cv.getContext("2d", { alpha: true });
-  let styles = [], paths = [], words = null;
+  let styles = [], paths = [];
   return {
-    mask(canvas) { words = canvas; },
     colors(list) { styles = list.map(([r, g, b, a]) => `rgba(${r},${g},${b},${a.toFixed(3)})`); },
     start(w, h, d) { g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); paths = []; },
     dot(x, y, r, color) { const path = paths[color] ||= new Path2D(); path.moveTo(x + r, y); path.arc(x, y, r, 0, 6.2832); },
     // Dots of one color go down in one fill, a few dozen a frame in place of one for each dot
-    end() { paths.forEach((path, color) => { g.fillStyle = styles[color]; g.fill(path); });
-      if (words) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "destination-out"; g.drawImage(words, 0, 0, cv.width, cv.height); g.globalCompositeOperation = "source-over"; }
-    },
+    end() { paths.forEach((path, color) => { g.fillStyle = styles[color]; g.fill(path); }); },
   };
 }
 
@@ -341,4 +352,173 @@ export function water({ live = () => true } = {}) {
     drop() { tap = null; lift(); },
     stop() { gone.abort(); },
   };
+}
+
+// The shape of what is written on a background, for anything that moves behind words: every letter, logo, and icon with the same room around it, and that room run together between letters, words, and lines, with
+// no box. Map labels do the same with a halo (Mapbox's text-halo). shape() gives it as a mask for dots() and chip() above, solid where the background should be out:
+//   look(elements, skip) notes what is written in them, wherever the page is scrolled to, but not in what matches `skip` (what stays put as the page scrolls); call it again when the words or their places change. True when something did
+//   free()               gives its memory back while the page is out of sight
+//   lay(x, y, w, h)      the mask for that part of the page, w by h pixels of the page at half that size, or null when it is the one given last
+// Letters are drawn in the page's own fonts and grown by `room` and `join`; what that closes up (a gap between words, a notch at a line's end) is kept when the edge is taken back in by `join`, which leaves round corners.
+// Both need how far each spot is from the edge, worked out by Felzenszwalb and Huttenlocher's distance transform, as in Mapbox's tiny-sdf. (A wide canvas stroke would be shorter, but Chrome leaves holes in small round letters.)
+// The page is done in bands, each kept until its words change, and the next ones are made while the browser is idle, so a scroll finds them ready
+const SHAPE = { room: 9, join: 8, soft: 1.5, scale: .5, band: 256, hole: 28 }; // in pixels of the page: clear around a letter, the widest notch closed (as a radius), how soft the edge is, and the widest hole filled
+export function shape({ room = SHAPE.room, join = SHAPE.join } = {}) {
+  const { soft, scale: s, band } = SHAPE, reach = room + join, pad = Math.ceil((reach + join + soft + 2 + SHAPE.hole) * s) / s;
+  const sheet = () => { const c = document.createElement("canvas"); return [c, c.getContext("2d", { willReadFrequently: true })]; };
+  const [out, og] = sheet(), [pen, pg] = sheet();
+  const seen = (el) => !el.checkVisibility || el.checkVisibility({ visibilityProperty: true }) || getComputedStyle(el).display === "contents"; // which has no box, though what is in it has
+  const unseen = (el) => (el.offsetWidth === 1 && el.offsetHeight === 1) || (el.localName === "a" && /^inset\((50|100)%/.test(getComputedStyle(el).clipPath)); // words for screen readers alone, and a skip link at rest
+  let bits = [], marks = "", bands = new Map(), wide = 0, given = "", view = [0, 0];
+
+  // What is written: each piece's box on the page, and how to draw it there. Words are only split up once their band is drawn
+  const look = (elements, skip = "script, style") => {
+    const range = document.createRange(), found = [], X = scrollX, Y = scrollY, styles = new Map();
+    const style = (el) => { let c = styles.get(el); if (!c) { const v = getComputedStyle(el); styles.set(el, c = { font: `${v.fontStyle} ${v.fontWeight} ${v.fontSize} ${v.fontFamily}`, gap: v.letterSpacing === "normal" ? "0px" : v.letterSpacing, turn: v.textTransform, line: v.textDecorationLine.includes("underline") ? parseFloat(v.fontSize) * .25 : 0 }); } return c; };
+    const add = (b, kind, node, more) => { if (kind === "line" || (b.width > 1 && b.height > 1)) found.push({ x: b.left + X, y: b.top + Y, w: b.width, h: b.height, kind, node, more }); };
+    for (const root of elements) {
+      if (!seen(root)) continue;
+      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, (n) => n.nodeType === 1 && (n.matches(skip) || (n.localName === "canvas" && n.closest("[aria-hidden=true]")) || unseen(n) || !seen(n)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
+      for (let n = root; n; n = walk.nextNode()) {
+        if (n.nodeType === 3) { if (!n.data.trim()) continue; range.selectNodeContents(n); add(range.getBoundingClientRect(), "text", n, style(n.parentElement)); continue; }
+        if (n instanceof SVGGeometryElement) { if (!n.closest("defs, mask, clipPath, symbol, pattern")) add(n.getBoundingClientRect(), "line", n); continue; }
+        // A picture, or something small on a ground or in a frame of its own (a button, a tag, a mark), is its box
+        const b = n.getBoundingClientRect(), picture = /^(img|video|canvas|iframe)$/.test(n.localName);
+        if (picture || (b.width > 2 && b.width < 480 && b.height > 2 && b.height < 96 && !(n instanceof SVGElement))) {
+          const cs = getComputedStyle(n), bare = (c) => /^(rgba\(.*, 0\)|transparent)$/.test(c) || / \/ 0\)$/.test(c);
+          if (picture || !bare(cs.backgroundColor) || cs.backgroundImage !== "none" || (parseFloat(cs.borderTopWidth) && parseFloat(cs.borderLeftWidth) && !bare(cs.borderTopColor))) add(b, "box", n, Math.min(parseFloat(cs.borderTopLeftRadius) || 0, b.height / 2));
+        }
+        // An arrow drawn after a link's words has no box of its own to ask for: it is what is left of the link past them
+        if (n.localName === "a" && n.lastChild?.nodeType === 3) { const cs = getComputedStyle(n, "::after"), size = parseFloat(cs.width); if (cs.content === '""' && size > 2) { range.selectNodeContents(n.lastChild); const w = [...range.getClientRects()].at(-1), b = [...n.getClientRects()].at(-1); if (w && b && b.right - w.right > size * .6) add(new DOMRect(b.right - size, w.top + (w.height - size) / 2, size, size), "box", n, 0); } }
+      }
+    }
+    const now = found.map((b) => [b.x, b.y, b.w, b.h].map((v) => Math.round(v * 2)) + (b.kind === "text" ? b.node.data + b.more.font : b.kind)).join("|");
+    if (now === marks) return false;
+    marks = now; bits = found; bands = new Map(); given = "";
+    return true;
+  };
+
+  // One piece on the pen's sheet, which is in the page's pixels
+  const draw = {
+    text({ node, more: { font, gap, turn, line } }) {
+      pg.font = font; if ("letterSpacing" in pg) pg.letterSpacing = gap;
+      const range = document.createRange(), m = pg.measureText("x"), up = m.fontBoundingBoxAscent, tall = up + m.fontBoundingBoxDescent;
+      const put = (from, to) => {
+        range.setStart(node, from); range.setEnd(node, to);
+        const rects = range.getClientRects(); if (!rects.length) return;
+        // A word broken over two lines goes down a letter at a time, and so does a spaced one where a canvas can't space letters (Safari)
+        if ((rects.length > 1 || (gap !== "0px" && !("letterSpacing" in pg))) && to - from > 1) { for (let i = from; i < to; i++) put(i, i + 1); return; }
+        const b = rects[0], k = Math.abs(b.height / tall - 1) > .06 ? b.height / tall : 1; let t = node.data.slice(from, to);
+        if (turn === "uppercase") t = t.toUpperCase(); else if (turn === "lowercase") t = t.toLowerCase(); else if (turn === "capitalize") t = t[0].toUpperCase() + t.slice(1);
+        pg.save(); pg.translate(b.left + scrollX, b.top + scrollY + up * k); pg.scale(k, k); pg.fillText(t, 0, 0); if (line) pg.fillRect(0, line, b.width / k, 2); pg.restore();
+      };
+      for (const word of node.data.matchAll(/\S+/g)) put(word.index, word.index + word[0].length);
+    },
+    line({ node }) {
+      const at = node.getScreenCTM(); if (!at) return;
+      const n = (name) => parseFloat(node.getAttribute(name)) || 0, path = new Path2D(node.getAttribute("d") ?? undefined), cs = getComputedStyle(node), wide = cs.stroke === "none" ? 0 : parseFloat(cs.strokeWidth) || 0;
+      if (node.localName === "circle" || node.localName === "ellipse") path.ellipse(n("cx"), n("cy"), n("r") || n("rx"), n("r") || n("ry"), 0, 0, 6.2832);
+      else if (node.localName === "rect") path.rect(n("x"), n("y"), n("width"), n("height"));
+      else if (node.localName === "line") { path.moveTo(n("x1"), n("y1")); path.lineTo(n("x2"), n("y2")); }
+      else if (/^poly/.test(node.localName)) { const p = (node.getAttribute("points") ?? "").trim().split(/[\s,]+/).map(Number); for (let i = 0; i + 1 < p.length; i += 2) path.lineTo(p[i], p[i + 1]); if (node.localName === "polygon") path.closePath(); }
+      pg.save(); pg.translate(scrollX, scrollY); pg.transform(at.a, at.b, at.c, at.d, at.e, at.f);
+      if (wide) { pg.lineWidth = wide; pg.stroke(path); } if (cs.fill !== "none") pg.fill(path);
+      pg.restore();
+    },
+    box({ x, y, w, h, more }) { pg.beginPath(); pg.roundRect(x, y, w, h, more); pg.fill(); },
+  };
+
+  // A band of the page: its pieces, grown, then the edge taken back in by `join`. Only as wide as what is on it
+  const make = (n) => {
+    const top = n * band - pad, near = bits.filter((b) => b.y - pad < top + band + 2 * pad && b.y + b.h + pad > top);
+    if (!near.length) return null;
+    const left = Math.max(-pad, Math.floor((Math.min(...near.map((b) => b.x)) - pad) * s) / s), right = Math.min(wide + pad, Math.max(...near.map((b) => b.x + b.w)) + pad);
+    const w = Math.ceil((right - left) * s), h = Math.ceil((band + 2 * pad) * s); if (w < 2) return null;
+    pen.width = w; pen.height = h; pg.setTransform(s, 0, 0, s, -left * s, -top * s); pg.lineJoin = pg.lineCap = "round";
+    for (const b of near) draw[b.kind](b);
+    const img = pg.getImageData(0, 0, w, h), px = img.data, d = new Float32Array(w * h), far = reach * s + .5;
+    for (let i = 0; i < d.length; i++) { const a = px[4 * i + 3]; d[i] = a ? Math.max(0, .5 - a / 255) ** 2 : FAR; }
+    distance(d, w, h);
+    for (let i = 0; i < d.length; i++) { const a = far - Math.sqrt(d[i]); d[i] = a >= 1 ? FAR : Math.max(0, a - .5) ** 2; }
+    distance(d, w, h);
+    for (let i = 0; i < d.length; i++) px[4 * i + 3] = 255 * Math.max(0, Math.min(1, .5 + (Math.sqrt(d[i]) / s - join) / (2 * soft)));
+    fill(px, w, h, 2 * (SHAPE.hole * s) ** 2);
+    const c = document.createElement("canvas"), cut = Math.round(pad * s); c.width = w; c.height = Math.round(band * s);
+    c.getContext("2d").putImageData(img, 0, -cut, 0, cut, w, c.height);
+    return { c, left };
+  };
+  const get = (n) => { if (!bands.has(n)) bands.set(n, make(n)); return bands.get(n); };
+  // The bands just past the window, one at a time, while the browser has nothing better to do
+  const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 60));
+  let ahead = 0;
+  const next = () => { ahead = 0; const [y, h] = view, first = Math.floor(y / band), last = Math.floor((y + h) / band), n = [last + 1, first - 1, last + 2].find((k) => k >= 0 && !bands.has(k)); if (n !== undefined && bits.length) { get(n); ahead = idle(next); } };
+
+  const lay = (x, y, w, h) => {
+    const width = Math.max(wide, x + w); if (width !== wide) { wide = width; bands = new Map(); given = ""; }
+    const key = [x, y, w, h].join(); if (key === given) return null;
+    given = key;
+    out.width = Math.max(1, Math.round(w * s)); out.height = Math.max(1, Math.round(h * s));
+    for (let n = Math.floor(y / band); n * band < y + h; n++) { const b = get(n); if (b) og.drawImage(b.c, (b.left - x) * s, (n * band - y) * s); }
+    view = [y, h]; ahead ||= idle(next);
+    return out;
+  };
+  // Give the memory back; what was given last stays good, and the next look() starts over
+  const free = () => { marks = given = ""; bits = []; for (const b of bands.values()) if (b) b.c.width = b.c.height = 0; bands = new Map(); for (const c of [out, pen]) c.width = c.height = 0; };
+  return { look, lay, free };
+}
+
+// The same room cut out of a background that isn't drawn here, such as Matrix's rain: a still sheet of the background's own flat color in `hero`, over the background and under the words, by their shape. `quiet` lists the
+// elements that hold them, and `shown` says whether that background is up. The page scrolls it along with the words, so it is drawn only when they change
+export function clearing({ hero, quiet, color, shown = () => true }) {
+  const cv = document.createElement("canvas"), g = cv.getContext("2d"), written = shape(), eyes = [], watched = new Set();
+  cv.className = "word-clearing"; cv.setAttribute("aria-hidden", "true"); cv.style.cssText = "position:absolute;z-index:-1;top:0;pointer-events:none"; hero.prepend(cv);
+  let soon = 0;
+  const draw = () => {
+    soon = 0;
+    if (!shown()) { cv.width = cv.height = 0; cv.style.display = "none"; return; }
+    const list = [...quiet()]; for (const el of list) if (!watched.has(el)) { watched.add(el); sizes.observe(el); }
+    const r = hero.getBoundingClientRect(), w = document.documentElement.clientWidth, h = Math.round(r.height);
+    Object.assign(cv.style, { display: "block", left: -r.left + "px", width: w + "px", height: h + "px" });
+    const news = written.look(list), m = written.lay(scrollX, r.top + scrollY, w, h);
+    if (!m && !news && cv.width) return;
+    if (m) { cv.width = m.width; cv.height = m.height; g.drawImage(m, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = color; g.fillRect(0, 0, cv.width, cv.height); }
+  };
+  const again = () => { soon ||= requestAnimationFrame(draw); };
+  const sizes = new ResizeObserver(again); sizes.observe(hero); eyes.push(sizes);
+  const looks = new MutationObserver(again); looks.observe(document.documentElement, { attributes: true, attributeFilter: ["data-effects", "data-content-scale", "data-ctl-scale", "class"] }); eyes.push(looks);
+  document.fonts.addEventListener("loadingdone", again); again();
+  return { stop() { cancelAnimationFrame(soon); eyes.forEach((o) => o.disconnect()); document.fonts.removeEventListener("loadingdone", again); cv.remove(); } };
+}
+
+// The inside of an o is no place for one lone dot: each hole of at most `most` spots is filled, in place
+function fill(px, w, h, most) {
+  const been = new Uint8Array(w * h), list = new Int32Array(w * h);
+  for (let from = 0; from < been.length; from++) {
+    if (been[from] || px[4 * from + 3] === 255) continue;
+    let n = 1, edge = false; list[0] = from; been[from] = 1;
+    for (let k = 0; k < n; k++) {
+      const i = list[k], x = i % w;
+      if (!x || x === w - 1 || i < w || i >= w * (h - 1)) edge = true;
+      for (const j of [i - 1, i + 1, i - w, i + w]) if (j >= 0 && j < been.length && !been[j] && px[4 * j + 3] !== 255 && Math.abs(j % w - x) < 2) { been[j] = 1; list[n++] = j; }
+    }
+    if (!edge && n <= most) for (let k = 0; k < n; k++) px[4 * list[k] + 3] = 255;
+  }
+}
+
+// How far, squared, each spot is from the nearest one that starts at 0, in place: down the columns, then along the rows
+const FAR = 1e12;
+function distance(d, w, h) {
+  const most = Math.max(w, h), f = new Float64Array(most), v = new Uint16Array(most), z = new Float64Array(most + 1);
+  const pass = (from, step, n) => {
+    let same = true; for (let q = 0; q < n; q++) { f[q] = d[from + q * step]; same &&= f[q] === f[0]; }
+    if (same) return;
+    let k = 0; v[0] = 0; z[0] = -FAR * 10; z[1] = FAR * 10;
+    for (let q = 1; q < n; q++) {
+      let r, at; do { r = v[k]; at = (f[q] - f[r] + q * q - r * r) / (q - r) / 2; } while (at <= z[k] && --k > -1);
+      v[++k] = q; z[k] = at; z[k + 1] = FAR * 10;
+    }
+    for (let q = 0, i = 0; q < n; q++) { while (z[i + 1] < q) i++; const r = v[i]; d[from + q * step] = f[r] + (q - r) ** 2; }
+  };
+  for (let x = 0; x < w; x++) pass(x, w, h);
+  for (let y = 0; y < h; y++) pass(y * w, 1, w);
 }

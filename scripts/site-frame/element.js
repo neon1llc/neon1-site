@@ -3,7 +3,7 @@
 // product   names the product: its own look record, and where its bug reports say they came from
 // landing   draws what is behind the landing's first screen in the look in use: the dot water, or Matrix's rain without the rabbit
 // base      goes before every link of the site, for a product on another host ("https://neon1.tech")
-// The bar is ::part(bar), for a page that brings its own. Inside the page, [data-landing-center] is what the dots turn greener toward, and [data-landing-quiet] is text they stay faint under.
+// The bar is ::part(bar), for a page that brings its own. Inside the page, [data-landing-center] is what the dots turn greener toward, and [data-landing-quiet] is what they and the rain keep clear of, by the shape of its words, logos, and icons.
 // Prior art: GOV.UK Frontend and GitHub's Primer ship one header and footer to every service; the shadow root keeps the site's rules
 // and a product's rules from reaching each other.
 
@@ -15,8 +15,8 @@ const sheet = (text) => { const s = new CSSStyleSheet(); s.replaceSync(text); re
 // The site's own rem (scripts/site-frame.mjs): a real length, so it is worked out once at the top of each part and the same all the way down
 try { CSS.registerProperty({ name: "--site-rem", syntax: "<length>", inherits: true, initialValue: "16px" }); } catch { /* defined already, or an old browser */ }
 const STYLES = sheet(SHEET);
-// Matrix's landing is dark in either mode, so the page behind the frame is too
-const PAGE = sheet("html[data-rain-screen], html[data-rain-screen] body { background: #0D0208; }");
+// Matrix's landing is dark in either mode, so the page behind the frame is too. LOGIN is the login box (login.css)
+const PAGE = sheet("html[data-rain-screen], html[data-rain-screen] body { background: #0D0208; }" + LOGIN);
 
 class N1Frame extends HTMLElement {
   connectedCallback() {
@@ -28,22 +28,68 @@ class N1Frame extends HTMLElement {
     this.#watch.observe(root, { attributes: true, attributeFilter: [...MARKS, "style"] });
     this.#mirror();
     addEventListener("scroll", this.#rest, { passive: true });
+    for (const event of ["scroll", "resize"]) addEventListener(event, this.#giveWay, { passive: true });
+    this.#hold();
     this.#rest();
   }
   disconnectedCallback() {
     removeEventListener("scroll", this.#rest);
-    this.#watch?.disconnect();
+    for (const event of ["scroll", "resize"]) removeEventListener(event, this.#giveWay);
+    this.#watch?.disconnect(); this.#steps?.disconnect(); this.#size?.disconnect();
+    document.querySelector(".n1chat-launch")?.removeAttribute("data-covers");
     if (root.hasAttribute("data-rain-screen")) this.#mode(this.#picked());
     root.removeAttribute("data-rain-screen");
-    for (const ground of [this.#rain, this.#sea]) ground?.then((g) => g && g.stop());
-    this.#rain = this.#sea = null;
+    for (const ground of [this.#rain, this.#sea, this.#clear]) ground?.then((g) => g && g.stop());
+    this.#rain = this.#sea = this.#clear = null;
   }
 
   // At its top the bar over the rain is glass; once the page moves under it, the site's rule makes it solid
   #rest = () => this.shadowRoot.querySelectorAll(".r").forEach((part) => part.classList.toggle("at-top", scrollY <= 8));
+  // The login stands in the middle, so a step that is taller or shorter starts at another height: the group glides there instead of jumping.
+  // Both observers report before the page is painted, so it is never seen at the new place first
+  #hold() {
+    let box = null, at = null, wide = innerWidth, tall = innerHeight;
+    const seen = () => {
+      this.#giveWay();
+      if (!box?.isConnected) return;
+      const top = box.getBoundingClientRect().top + scrollY, by = at === null ? 0 : at - top;
+      const turned = wide !== innerWidth || tall !== innerHeight;
+      at = top; wide = innerWidth; tall = innerHeight;
+      if (turned || Math.abs(by) < 1 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      for (const el of box.parentElement.children) el.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { duration: 260, easing: "cubic-bezier(.2, .7, .2, 1)" });
+    };
+    this.#size = new ResizeObserver(seen);
+    const find = () => {
+      this.#giveWay();
+      const now = this.querySelector(".n1-login");
+      if (now === box) return;
+      if (box) this.#size.unobserve(box);
+      box = now;
+      if (box) this.#size.observe(box); else at = null;
+    };
+    this.#steps = new MutationObserver(find);
+    this.#steps.observe(this, { childList: true, subtree: true });
+    // The chat button joins the page after the frame
+    this.#steps.observe(document.body, { childList: true });
+    find();
+  }
+  // The page's floating chat button never lies over something to press in the login
+  #giveWay = () => {
+    const chat = document.querySelector(".n1chat-launch"), login = this.querySelector(".n1-login")?.parentElement;
+    if (!chat) return;
+    const c = chat.getBoundingClientRect();
+    const covers = login && c.width > 0 && [...login.querySelectorAll("a, button, input, select")].some((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.left < c.right + 4 && r.right > c.left - 4 && r.top < c.bottom && r.bottom > c.top;
+    });
+    chat.toggleAttribute("data-covers", Boolean(covers));
+  };
+  #steps = null;
+  #size = null;
   #watch = null;
   #rain = null;
   #sea = null;
+  #clear = null;
 
   #build() {
     const product = this.getAttribute("product") || "site", base = this.getAttribute("base") || "";
@@ -52,7 +98,7 @@ class N1Frame extends HTMLElement {
     s.adoptedStyleSheets = [STYLES];
     s.innerHTML = `<div class="r" part="bar"><div class="b">${CHROME}</div></div>
       <div class="r ground" aria-hidden="true"><div class="b"><canvas id="rain"></canvas><canvas id="lens"></canvas><div class="veil"></div><div class="water"></div></div></div>
-      <div class="page"><div class="r" part="bar"><div class="under-bar"></div></div><div class="view"><slot></slot></div><div class="r"><div class="b"><div class="awake">${FOOTER}</div></div></div></div>`;
+      <div class="page"><div class="first"><div class="r" part="bar"><div class="under-bar"></div></div><div class="view"><slot></slot></div></div><div class="r"><div class="b"><div class="awake">${FOOTER}</div></div></div></div>`;
     s.querySelectorAll("n1-settings").forEach((el) => el.remove());
     s.querySelectorAll('a[href^="/"]').forEach((a) => a.setAttribute("href", base + a.getAttribute("href").replace("?from=site", `?from=${product}`)));
     s.getElementById("yr").textContent = new Date().getFullYear();
@@ -116,6 +162,10 @@ class N1Frame extends HTMLElement {
         idle: () => root.dataset.effects !== "matrix",
       })).catch(() => null);
       this.#rain.then((r) => r && r.wake());
+      // The rain keeps clear of the page's words by their shape, as the dots do
+      this.#clear ||= import("./sea.js").then(({ clearing }) => this.isConnected && clearing({
+        hero: s.querySelector(".page"), quiet: () => this.querySelectorAll("[data-landing-quiet]"), color: "#0D0208", shown: () => root.dataset.effects === "matrix",
+      })).catch(() => null);
     } else {
       this.#sea ||= import("./sea.js").then(({ sea }) => sea({
         hero: s.querySelector(".water"), center: () => this.querySelector("[data-landing-center]"), quiet: () => this.querySelectorAll("[data-landing-quiet]"),

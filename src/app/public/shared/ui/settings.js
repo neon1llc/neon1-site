@@ -265,6 +265,16 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const sentence = (s) => `${cap(s)}.`;
 let uid = 0;
 
+// The step a panel takes back is its own, not a move between pages: the page under it must not hear it, or its Back and
+// Forward scroll memory "restores" an older spot and the visitor is thrown up the page (to the very top, where a product
+// keeps the spot only when a page is left). A capture listener on window runs before the page's own popstate listeners.
+// `entry` is the panel's key in history.state; `ours()` says whether this popstate takes that entry off the same address
+export const quietStep = (ours) => addEventListener("popstate", (e) => {
+  if (!ours()) return;
+  e.stopImmediatePropagation();
+  document.dispatchEvent(new CustomEvent("n1:panel-step"));
+}, true);
+
 export class N1Settings extends HTMLElement {
   connectedCallback() {
     if (this.dialog) return;
@@ -296,13 +306,19 @@ export class N1Settings extends HTMLElement {
     this.unsub = this.prefs.subscribe(() => { if (this.dialog.open) this.#sync(); });
     this.#opener = (e) => { const b = e.target.closest?.("[data-n1-settings-open]"); if (b) { e.preventDefault(); this.open(b); } };
     document.addEventListener("click", this.#opener);
-    this.#pop = () => { if (this.dialog.open && !history.state?.n1s) { this.#viaBack = true; this.dialog.classList.remove("n1-shown"); this.dialog.close(); } };
-    addEventListener("popstate", this.#pop);
+    // Back while the panel is open, or the step the panel itself takes back after closing
+    quietStep(() => {
+      const open = this.dialog.open && this.#pushed && !history.state?.n1s, own = this.#back;
+      if ((!open && !own) || location.href !== this.#at) return false;
+      this.#back = false;
+      if (open) { this.#viaBack = true; this.dialog.classList.remove("n1-shown"); this.dialog.close(); }
+      return true;
+    });
     this.hidden = false;
   }
-  disconnectedCallback() { document.removeEventListener("click", this.#opener); removeEventListener("popstate", this.#pop); this.unsub?.(); }
+  disconnectedCallback() { document.removeEventListener("click", this.#opener); this.unsub?.(); }
 
-  #opener; #pop; #closing = false; #from = null; #viaBack = false; #pushed = false;
+  #opener; #at = ""; #back = false; #closing = false; #from = null; #viaBack = false; #pushed = false;
   t(k) { return this.lc ? T[k] : cap(T[k]); }
   // A product that calls these something else says so with `noun` ("preferences"), which is then the whole title
   title() { const t = this.getAttribute("noun") || `${this.label} ${T.settings}`; return this.lc ? t : cap(t); }
@@ -381,6 +397,7 @@ export class N1Settings extends HTMLElement {
     const freed = root.clientWidth - before;
     if (freed > 0) root.style.paddingRight = `${freed}px`;
     // Back closes it on a phone: the dialog takes one history entry while it is open
+    this.#at = location.href;
     try { history.pushState({ ...(history.state || {}), n1s: 1 }, ""); this.#pushed = true; } catch { this.#pushed = false; }
     // The dialog itself takes focus, so a screen reader reads its title and no control shows a ring before a key is pressed
     this.dialog.focus({ preventScroll: true });
@@ -406,7 +423,7 @@ export class N1Settings extends HTMLElement {
     const back = this.#pushed && !this.#viaBack && history.state?.n1s;
     this.#pushed = false; this.#viaBack = false;
     // The history step goes back after the next paint, so the page's own popstate work (scroll memory, views) never lands in the frames of the close
-    if (back) requestAnimationFrame(() => setTimeout(() => history.back(), 0));
+    if (back) requestAnimationFrame(() => setTimeout(() => { this.#back = true; history.back(); }, 0));
     const f = this.#from; this.#from = null;
     if (f && f.isConnected) f.focus({ preventScroll: true });
     this.dispatchEvent(new CustomEvent("n1:settings-close", { bubbles: true }));
