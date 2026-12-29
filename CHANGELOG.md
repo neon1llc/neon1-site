@@ -9,12 +9,16 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Neo's question box returns to one line after a long question is sent.
 - Fixing the last marked field on the contact form also clears the list of problems under the button.
 - The service agreement's second download is named "Blank agreement (PDF)", and the labels in Ember's light details box are easier to read.
+- Every login shares one box: the logo and its motion, which login it is, then the form, with the public links under it. It stands in the exact middle of the first screen, and the footer starts just below the window.
+- Connecting a browser: a new code can be sent after a minute, with the count shown, and tapping a field on a phone brings the whole step into view.
 - In the details box under a post's title, For sits beside Topic on phones and wraps in its own column, and the rows have a little more space.
 - Closing preferences or the privacy panel keeps the page where you were. It could jump up the page, to the very top on some screens.
 - The footer has three lists: discover, products (1NEON and bright), and contact, with preferences and the reports at the right of the legal lines. Preferences shows sliders. Release only once neon1.tech/bright is open.
-- Products shows bright beside 1NEON, with screens of its public pages and links to courses, tutoring, and its FAQs.
+- The product screens can be swiped by touch and trackpad again.
+- Products shows bright beside 1NEON, with screens of its public pages and links to courses, tutoring, and its FAQs. The products are rows that open like the groups under them, each name a link, with its mark beside it, in its own shades; bright's is the full b of its wordmark.
 - On phones the menu's rows line up with the bar, the bar fits at the largest controls, and On this page shows the whole name of more sections and each document's own numbers once.
 - Knowledge Center boxes, rules, and buttons end on one edge.
+- The dots and Matrix's rain behind words on the first screen and every sign-in now keep clear of the letters' own shape, with an even margin and no faded patch.
 - Every page says neon1, with first person only on About. The footer no longer lists LinkedIn, and a check keeps both that way.
 - Icons, switches, bullets, the panels' X, and the phone menu's arrows are centered on the middle of the lowercase letters beside them, by one shared rule.
 - Copying from Neo's panel, or sending a question there, leaves no mark in a visit's records.

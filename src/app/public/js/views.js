@@ -656,7 +656,9 @@
     requestAnimationFrame(() => requestAnimationFrame(settleBack));
     for (const t of [200, 600, 1500, 3000]) setTimeout(settleBack, t);
   });
-  addEventListener("resize", settleBack);
+  // A resize can arrive before the scroll event of the browser's own move to the top (the toolbar changes as it scrolls), so a page
+  // that stands somewhere the scroll events haven't reported yet was moved the same way, and this stands down then too
+  addEventListener("resize", () => { if (hands && !putting && performance.now() - shownAt > 1500 && Math.abs(scrollY - seenY) > 2) { hands = false; touched = true; } settleBack(); });
   if (document.fonts) document.fonts.ready.then(settleBack);
 
   // Remember the position: once the page rests, when it is hidden or left, and just before a link is followed

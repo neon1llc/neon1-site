@@ -809,6 +809,55 @@ check("browser", "preferences: closing by the X, a press outside, Escape, or Bac
   }
 });
 
+// ---- Connecting a browser: a minute between codes, and on a phone the field's step at the panel's bottom ----
+check("browser", "connect this browser: a new code waits a minute, the count runs on while the panel is closed, and a tapped field brings the panel to its bottom", async () => {
+  consentEnabled = true;
+  try {
+    const { page, context, errors } = await open({ viewport: { width: 390, height: 560 }, hasTouch: true, isMobile: true });
+    try {
+      let sent = 0;
+      await page.route("**/amplify/v1/visit", (r) => r.fulfill({ json: { verify: true } }));
+      await page.route("**/amplify/v1/device/code", (r) => { sent += 1; return r.fulfill({ status: 202, json: { request: "a".repeat(24) } }); });
+      await page.clock.install();
+      await page.reload({ waitUntil: "load" });
+      await page.evaluate(() => document.dispatchEvent(new CustomEvent("n1:settings-cookies")));
+      const panel = page.locator("dialog.n1-settings[open]");
+      const atBottom = () => panel.locator(".n1-settings-body").evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+      const tapped = async (name) => {
+        await panel.locator(".n1-settings-body").evaluate((el) => { document.activeElement.blur(); el.scrollTop = el.scrollHeight - el.clientHeight - 60; });
+        await panel.locator(`[name=${name}]`).tap();
+        await page.clock.runFor(100);
+        expect(await atBottom() <= 1, `tapping the ${name} field left the panel short of its bottom`, await atBottom());
+      };
+      await tapped("email");
+      await panel.locator("[name=email]").fill("someone@example.com");
+      await panel.getByRole("button", { name: "send code" }).click();
+      const again = panel.locator("[data-resend]");
+      await again.waitFor();
+      // The address stays inside the block the recorder never reads, and nowhere else on the page
+      const shown = await page.evaluate(() => {
+        const hidden = document.querySelector("[data-amplify-ui]");
+        const out = document.body.cloneNode(true);
+        out.querySelectorAll("[data-amplify-ui]").forEach((el) => el.remove());
+        return { inside: hidden.contains(document.querySelector(".amplify-sent")) && hidden.textContent.includes("someone@example.com"), outside: out.innerHTML.includes("someone@example.com") };
+      });
+      expect(shown.inside && !shown.outside, "the typed address is outside what recordings block", shown);
+      expect(await again.isDisabled() && /in (60|59)s$/.test(await again.textContent()), "the new code link is not waiting", await again.textContent());
+      await tapped("code");
+      await panel.locator(".n1-settings-x").click();
+      await page.clock.runFor(30_000);
+      await page.evaluate(() => document.dispatchEvent(new CustomEvent("n1:settings-cookies")));
+      expect(await again.isDisabled() && /in (30|29|28)s$/.test(await again.textContent()), "closing lost the count", await again.textContent());
+      await page.clock.runFor(31_000);
+      expect(await again.isEnabled() && await again.textContent() === "send a new code" && sent === 1, "the link did not come back after a minute", { sent, text: await again.textContent() });
+      await again.click();
+      await page.waitForFunction(() => document.querySelector("[data-resend]")?.disabled);
+      expect(sent === 2, "one press sends one code", sent);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  } finally { consentEnabled = false; }
+});
+
 // ---- The footer never leaves the screen: not at rest, not after the consent card is answered, not after a sideways drag ----
 check("browser", "footer: every row starts on the gutter and ends inside the screen at 393, 360, and 320 wide and at 100 to 200 percent text size, before and after the consent card is answered and a sideways drag; no page scrolls sideways", async () => {
   for (const [width, zoom] of [[393, 100], [360, 100], [320, 100], [393, 115], [393, 130], [393, 150], [393, 175], [393, 200]]) {
@@ -866,6 +915,50 @@ check("browser", "1NEON screens: five in a row, one at full strength, Next and P
   } finally { await context.close(); }
 });
 
+// The screens move under a real finger and a trackpad, in both products' rows, and a swipe up or down still moves the page. The row takes
+// the pointer itself, the gap between two screens included: iOS won't swipe a scroller that doesn't, which Chromium alone doesn't show
+check("browser", "product screens: a sideways swipe or trackpad scroll moves the row, an upward swipe moves the page, and the row itself takes the pointer", async () => {
+  for (const touch of [true, false]) {
+    const { page, context, errors } = await open(touch ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : {});
+    try {
+      await page.evaluate(() => { document.querySelector("#product-bright details").open = true; });
+      for (const id of ["product-1neon", "product-bright"]) {
+        const track = page.locator(`#${id} .shots-track`);
+        await track.evaluate((t) => t.scrollIntoView({ block: "center", behavior: "instant" }));
+        await page.waitForTimeout(900);
+        expect(await track.evaluate((t) => getComputedStyle(t).pointerEvents !== "none"), `${id}: the row doesn't take the pointer`);
+        const box = await page.locator(`#${id} .shot.is-current`).boundingBox(), x = box.x + box.width * 0.7, y = box.y + box.height / 2;
+        const current = () => track.evaluate((t) => t.querySelector(".is-current").dataset.name);
+        const first = await current(), top = await page.evaluate(() => scrollY);
+        if (touch) {
+          const cdp = await context.newCDPSession(page);
+          const drag = async (dx, dy) => {
+            await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+            for (let i = 1; i <= 12; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (dx * i) / 12, y: y + (dy * i) / 12 }] }); await page.waitForTimeout(16); }
+            await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+            await page.waitForTimeout(1500);
+          };
+          await drag(-200, 0);
+          expect(await current() !== first && Math.abs(await page.evaluate(() => scrollY) - top) < 3, `${id}: a sideways swipe didn't move the row alone`);
+          await drag(0, -200);
+          expect(await page.evaluate(() => scrollY) > top + 50, `${id}: an upward swipe on the screens didn't move the page`);
+        } else {
+          await page.mouse.move(x, y); await page.mouse.wheel(500, 0); await page.waitForTimeout(1500);
+          expect(await current() !== first, `${id}: a sideways scroll didn't move the row`);
+        }
+      }
+      // The row's glow room reaches over the words and rows around it: they stay on top
+      const covered = await page.evaluate(() => [...document.querySelectorAll("#products .built-text a, #products .prod-name, #products .fold > summary")].filter((el) => {
+        el.scrollIntoView({ block: "center", behavior: "instant" });
+        const r = el.getClientRects()[0], hit = r && document.elementFromPoint(r.left + Math.min(r.width / 2, 40), r.top + r.height / 2);
+        return !hit || !(el.contains(hit) || (el.tagName === "SUMMARY" && el.closest(".prod-row")?.contains(hit)));
+      }).map((el) => el.textContent.trim()));
+      expect(!covered.length, "the screens' row takes presses meant for what's around it", covered);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
 // A whole screen with its dots and arrows fits under the bar at every size, a phone on its side included
 check("browser", "1NEON screens: the row and its controls fit between the bar and the bottom of the screen at 844x390, 390x844, 915x412, 1024x768, and 1366x900, dots above and arrows below, centered with 8px between them", async () => {
   for (const [width, height] of [[844, 390], [390, 844], [915, 412], [1024, 768], [1366, 900]]) {
@@ -877,13 +970,12 @@ check("browser", "1NEON screens: the row and its controls fit between the bar an
       const m = await page.evaluate(() => {
         const R = (s) => document.querySelector(s).getBoundingClientRect();
         return { u: +getComputedStyle(document.documentElement).getPropertyValue("--u") || 1, block: R(".shots-nav").bottom - R(".shots .shots-dots").top, room: innerHeight - R(".n1-bar").bottom, dots: R(".shots .shots-dots").bottom, row: R(".shot.is-current img:not([hidden])").top, // the screen itself: the row's own box starts higher, for the glow's room
-          clear: getComputedStyle(document.querySelector(".shots-track")).pointerEvents === "none", arrows: R(".shots-nav").top, shot: R(".shot.is-current").bottom,
+          arrows: R(".shots-nav").top, shot: R(".shot.is-current").bottom,
           gaps: [...document.querySelectorAll(".shots-nav > button")].map((b) => b.getBoundingClientRect()).map((b, i, all) => (i ? b.left - all[i - 1].right : null)).slice(1),
           off: (R(".shots-nav > :first-child").left + R(".shots-nav > :last-child").right) / 2 - (R(".shots .shots-dots").left + R(".shots .shots-dots").right) / 2 };
       });
       expect(m.gaps.length === 2 && m.gaps.every((g) => Math.abs(g - 8 * m.u) <= 0.5) && Math.abs(m.off) <= 0.5, `the arrows are not centered under the dots with 8px between them at ${width}x${height}`, m);
       expect(m.block <= m.room, `the row is taller than the room under the bar at ${width}x${height}`, m);
-      expect(m.clear, `the glow's room over the row takes presses meant for the links above it at ${width}x${height}`, m);
       expect(m.dots <= m.row + 1 && m.arrows >= m.shot - 1, `the dots are not above the row with the arrows below it at ${width}x${height}`, m);
     } finally { await context.close(); }
   }
@@ -1048,15 +1140,15 @@ check("browser", "services: on a phone the cards are a wheel with the first serv
 
 // ---- CP-16: the code section lists neon1's repositories and the tools in folds; every row says whether it is
 // public or private and names its license, public rows open GitHub in a new tab, and private rows link nowhere ----
-check("browser", "products: three folds start closed and open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, private rows link nowhere, any other row opens the Knowledge Center", async () => {
+check("browser", "products: 1NEON starts open, bright and the three groups start closed, all open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, private rows link nowhere, any other row opens the Knowledge Center", async () => {
   const { page, context, errors } = await open();
   try {
     await page.locator("#products").scrollIntoViewIfNeeded();
     const folds = page.locator("#products details.fold");
-    expect((await folds.count()) === 3, "there aren't three groups");
-    expect(!(await folds.evaluateAll((all) => all.some((d) => d.open))), "a group starts open");
-    for (let i = 0; i < 3; i++) {
-      if (!(await folds.nth(i).evaluate((d) => d.open))) await folds.nth(i).locator("summary").click();
+    expect((await folds.count()) === 5, "there aren't five folds");
+    expect((await folds.evaluateAll((all) => all.map((d) => +d.open).join(""))) === "10000", "1NEON alone should start open");
+    for (let i = 0; i < 5; i++) {
+      if (!(await folds.nth(i).evaluate((d) => d.open))) await folds.nth(i).locator(":scope > summary").click();
       await page.waitForTimeout(400);
       expect(await folds.nth(i).evaluate((d) => d.open && getComputedStyle(d.querySelector(":scope > summary"), "::after").transform !== "none"), "a group did not open with its arrow turned");
     }
@@ -1194,6 +1286,30 @@ check("browser", "home: the dots behind the hero cover the window, move, rest of
       await page.evaluate(() => { document.documentElement.dataset.effects = "matrix"; });
       const under = await page.evaluate(() => { const c = document.querySelector(".hero-sea"); return { shown: getComputedStyle(c).display !== "none", held: c.width * c.height }; });
       expect(!under.shown && !under.held, `${width}: the dots show, or keep their canvas, under Matrix`, under);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
+// The dots keep clear of the letters over them by their shape (shared/sea.js, shape()): none within 4px of a letter, logo, or icon, and no box cleared around them either
+check("browser", "home: no dot touches a letter over the pool, and the room around the words follows their shape", async () => {
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    const { page, context, errors } = await open({ viewport: { width, height }, reducedMotion: "reduce" });
+    try {
+      await page.addInitScript(dotsKept, true);
+      await page.reload({ waitUntil: "load" });
+      await page.waitForSelector(".hero-sea.on");
+      await page.waitForTimeout(900);
+      const got = await page.evaluate(async () => {
+        const { shape } = await import("/shared/sea.js"), cv = document.querySelector(".hero-sea"), r = cv.getBoundingClientRect(), dots = window.dotsAlpha();
+        const words = [...document.querySelectorAll(".hero-ink .pf-lead, .hero-ink .pitch-links > *, .hero .pf-lead, .hero .pitch-links > *")];
+        const near = (room, join) => { const s = shape({ room, join }); s.look(words); const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height; const g = c.getContext("2d"); g.drawImage(s.lay(r.left + scrollX, r.top + scrollY, r.width, r.height), 0, 0, c.width, c.height); return g.getImageData(0, 0, c.width, c.height).data.filter((v, i) => i % 4 === 3); };
+        const close = near(4, 1), around = near(40, 1); let touching = 0, beside = 0, letters = 0;
+        for (let i = 0; i < dots.length; i++) { if (close[i] > 250) { letters++; if (dots[i] > 8) touching++; } else if (around[i] > 250 && dots[i] > 8) beside++; }
+        return { words: words.length, letters, touching, beside };
+      });
+      expect(got.words && got.letters > 1000 && !got.touching, `${width}: dots touch the words over them`, got);
+      expect(got.beside > 200, `${width}: a wide patch around the words is bare`, got);
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
   }
