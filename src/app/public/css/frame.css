@@ -333,14 +333,16 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .n1-bar.light ~ .menu a { color: var(--brand); text-shadow: none; }
 .n1-bar.light ~ .menu a:hover, .n1-bar.light ~ .menu a:focus-visible { color: var(--ink); text-shadow: none; text-decoration: underline; text-underline-offset: 6px; }
 /* The Matrix rain landing is dark in either mode, so a menu opened over it is too: off-black cards with the rain's green. Anywhere else the menu follows the mode, as the page under it does */
-:root[data-effects="matrix"]:is([data-rain-screen], [data-pair-mode="dark"]) .menu {
+:root[data-effects="matrix"][data-rain-screen] .menu {
+  --dark: 1;
   --surface: #17110F; --surface-rgb: 23 17 15; --card-top: #261E1C; --card-bottom: #17110F; --deep-shadow-rgb: 0 0 0;
   --paper: #0F0A0D; --page: #0F0A0D; --page-rgb: 15 10 13;
   --ink: #E9FFEE; --ink-rgb: 237 241 237; --brand: #6CFFA8; --brand-rgb: 108 255 168; --mark: #00B84F; --neon: #6CFFA8;
 }
 :root[data-effects="matrix"][data-rain-screen] .n1-bar.light.menu-open { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; }
-:root[data-effects="matrix"]:is([data-rain-screen], [data-pair-mode="dark"]) .menu a { color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); }
-:root[data-effects="matrix"]:is([data-rain-screen], [data-pair-mode="dark"]) .menu a:is(:hover, :focus-visible) { color: #e9ffee; text-shadow: 0 0 14px rgb(var(--neon-rgb) / .75); text-decoration: none; }
+/* On its dark side (--dark) the words glow, and a hovered one glows more in place of the underline */
+:root[data-effects="matrix"] .menu a { color: var(--brand); text-shadow: 0 0 8px rgb(var(--neon-rgb) / calc(.3 * var(--dark, 0))); }
+:root[data-effects="matrix"] .menu a:is(:hover, :focus-visible) { color: var(--ink); text-shadow: 0 0 14px rgb(var(--neon-rgb) / calc(.75 * var(--dark, 0))); text-decoration-color: color-mix(in srgb, currentColor calc(100% - 100% * var(--dark, 0)), transparent); }
 /* The phone menu occupies only the visible space below the fixed bar, so its list centers between the real bounds */
 @media (max-width: 700px) {
   .menu { inset-block: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) 0; block-size: auto; padding-block: clamp(12px, 2.5dvh, 24px) calc(clamp(12px, 2.5dvh, 24px) + env(safe-area-inset-bottom)); }
