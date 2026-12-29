@@ -156,13 +156,13 @@
    - .ink-x is the drawn thing itself, --ink-h tall (and --ink-w wide, if not square). .ink-before draws it as the row's ::before
    - --ink-arrow-lift is the same line as a vertical-align, for the .7em arrow that runs inside a sentence
    A drawing's ink sits in the middle of its own box; one that doesn't is fixed in the drawing. No product writes an offset of its own.
-   Words that start with a capital take the capitals' middle instead: .ink-cap and --ink-arrow-lift-cap. The website's scripts/ink-check.cjs draws the line from painted letters and fails on a miss */
+   Words that start with a capital take the capitals' middle instead: .ink-cap and --ink-arrow-lift-cap, or --cut: .5cap on a whole panel of them. The website's scripts/ink-check.cjs draws the line from painted letters and fails on a miss */
 :root { --ink-h: 1em; --ink-arrow-lift: calc(.5ex - .35em); --ink-arrow-lift-cap: calc(.5cap - .35em); }
 .ink-row { display: inline-flex; align-items: baseline; }
 .ink-tap { display: block; flex: none; min-width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; font: inherit; line-height: 44px; text-align: center; white-space: nowrap; }
-.ink-x, .ink-cap, .ink-before::before, .legal .n1-settings-btn svg, .legal :is(a.report-bug, a.report-feedback) svg { display: inline-block; flex: none; box-sizing: border-box; align-self: baseline; vertical-align: baseline; width: var(--ink-w, var(--ink-h)); height: var(--ink-h); translate: 0 calc(var(--ink-h) / 2 - .5ex); }
+.ink-x, .ink-cap, .ink-before::before, .legal .n1-settings-btn svg, .legal :is(a.report-bug, a.report-feedback) svg { display: inline-block; flex: none; box-sizing: border-box; align-self: baseline; vertical-align: baseline; width: var(--ink-w, var(--ink-h)); height: var(--ink-h); translate: 0 calc(var(--ink-h) / 2 - var(--cut, .5ex)); }
 .ink-before::before { content: ""; }
-.ink-cap { translate: 0 calc(var(--ink-h) / 2 - .5cap); }
+.ink-cap { --cut: .5cap; }
 .legal .n1-settings-btn svg { --ink-h: 1.2em; }
 .legal :is(a.report-bug, a.report-feedback) svg { --ink-h: calc(14px * var(--k, 1)); }
 /* Helper text: one style for every hint, caption, and status line under a control or inside a card. It is never larger than a
