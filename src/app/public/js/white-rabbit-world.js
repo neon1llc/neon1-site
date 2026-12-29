@@ -17,7 +17,7 @@
 // undefined when its first edge is the larger, so a driver may return anything there.
 
 import * as T from "/js/vendor/three-0.187.0.rabbit.min.js";
-import { createFoliage, SHADE } from "/js/white-rabbit-foliage.js";
+import { createFoliage } from "/js/white-rabbit-foliage.js";
 import { createGarden } from "/js/white-rabbit-garden.js";
 
 

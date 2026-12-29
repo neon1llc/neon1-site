@@ -61,7 +61,6 @@ function localTarget(url) {
 
 const results = []
 const findings = []
-let sequence = 0
 for (const [engineName, engine] of engines) {
   const browser = await engine.launch()
   try {
@@ -85,7 +84,6 @@ for (const [engineName, engine] of engines) {
       const errors = []
       page.on("pageerror", (error) => errors.push(error.message))
       for (const route of routes) {
-        sequence += 1
         const response = await page.goto(new URL(route.path, base).href, { waitUntil: "domcontentloaded" })
         await page.evaluate(() => document.fonts.ready).catch(() => {})
         const snapshot = await page.evaluate(() => {
