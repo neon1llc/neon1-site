@@ -21,7 +21,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - In every theme, a right arrow ends the menu links that go to another page (about, knowledge, blog, and both portals), and links within the page have none.
 - Matrix in light mode opens a light menu, except over the rain at the top of the home page.
 - Privacy, opened from preferences, has an arrow back to them, and the browser's Back returns there too. Its links are centered.
-- On iPhone, closing preferences near the end of a page no longer moves the page.
+- On iPhone, the page behind preferences is held in place without changing its size.
 - An opened card and the side lists of the Knowledge Center end above the privacy banner.
 - Writing in a form or template on a phone, the privacy banner steps aside so the toolbar can be reached.
 - The footer's portals are under "cultivate" again.

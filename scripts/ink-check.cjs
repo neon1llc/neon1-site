@@ -119,9 +119,17 @@ const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript
       const found = new Set(), out = [];
       for (let i = 0, n = await p.evaluate(collect, [DRAWN, ROW, scope]); i < n; i++) {
         await p.evaluate(locate, i); await p.waitForTimeout(scope === "footer" && !i ? 900 : 120);
-        const at = await p.evaluate(locate, i); if (!at.letters.length || !at.things.length || (part !== "menu" && /[A-Z]/.test(at.words))) continue; // words with a capital are centered on the capitals, but every menu row keeps the lowercase line ("1NEON portal")
-        const clip = { x: at.clip.x, y: at.clip.y, width: Math.min(at.clip.right, dev.viewport.width) - at.clip.x, height: at.clip.height };
-        const { off, drawn } = await p.evaluate(read, { ...at, clip, scale: dev.deviceScaleFactor, png: (await p.screenshot({ clip })).toString("base64") });
+        let at = await p.evaluate(locate, i); if (!at.letters.length || !at.things.length || (part !== "menu" && /[A-Z]/.test(at.words))) continue; // words with a capital are centered on the capitals, but every menu row keeps the lowercase line ("1NEON portal")
+        // The picture counts only if the row stood in the same place before and after it was taken; one caught moving is taken again
+        let clip, png;
+        for (let tries = 0; tries < 20; tries++) {
+          clip = { x: at.clip.x, y: at.clip.y, width: Math.min(at.clip.right, dev.viewport.width) - at.clip.x, height: at.clip.height };
+          png = (await p.screenshot({ clip })).toString("base64");
+          const after = await p.evaluate(locate, i), held = Math.abs(after.clip.y - at.clip.y) < .05 && Math.abs(after.clip.x - at.clip.x) < .05;
+          if (held && tries) break;
+          at = after; await p.waitForTimeout(100);
+        }
+        const { off, drawn } = await p.evaluate(read, { ...at, clip, scale: dev.deviceScaleFactor, png });
         if (INK_OUT) fs.writeFileSync(path.join(INK_OUT, `${name}-${part}-${i}.png`.replace(/ /g, "-")), Buffer.from(drawn.split(",")[1], "base64"));
         out.push(`${at.words}: ` + off.map(({ kind, off }) => { found.add(kind); const ok = Math.abs(off) <= limit; if (!ok) bad++; return `${kind} ${off.toFixed(2)}${ok ? "" : " FAIL"}`; }).join(", "));
       }
