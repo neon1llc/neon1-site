@@ -464,6 +464,8 @@ body.kc { background: var(--page); }
 /* desktop-width: 2500px */
 @media (min-width: 1800px) {
   .kc-shelves { display: none; }
+  /* The group bands' lines end with the column on the rail's side, so the rail never breaks them */
+  .kc-group-head { margin-right: 0; padding-right: 0; }
   .kc-index-side { display: block; z-index: 1; background: rgb(var(--page-rgb)); position: sticky; top: calc(var(--chrome-h, 64px) + var(--sp-5) + env(safe-area-inset-top)); float: left; width: 14.5rem; margin: var(--sp-6) calc(-50% - var(--wrap) / 2 - 14.5rem) 0 calc(50% + var(--wrap) / 2); max-height: calc(100vh - var(--chrome-h, 64px) - 2 * var(--sp-5)); overflow-y: auto;
     padding: var(--sp-1) 0; }
   .kc-index-side ul { list-style: none; margin: 0; padding: 0; }
