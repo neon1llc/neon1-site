@@ -23,9 +23,12 @@ for (const nav of document.querySelectorAll(".kc-toc")) if (nav.querySelector(".
 // A form or template written on the page (js/fill.js) redraws its text, headings included, so there the list is made
 // from the headings the page has now: one its writer added, renamed, moved, or took out is so here too
 const rows = new Map(lists.map((ol) => [ol, new Map([...ol.children].map((li) => [hashOf(li.firstElementChild), li]))]));
+// Sections that carry their own number show it in the list's number column, in place of the count of the sections
+const NUMBER = /^(\d+)\.\s+/;
 const follow = (written) => {
   const now = [...written.querySelectorAll("h2[id]")].filter((h) => h.textContent.trim());
   heads.splice(0, Infinity, ...now);
+  const numbered = now.some((h) => NUMBER.test(h.textContent.trim()));
   for (const [ol, had] of rows) {
     const want = now.map((h) => {
       let li = had.get(h.id);
@@ -36,7 +39,10 @@ const follow = (written) => {
         li.append(a);
         had.set(h.id, li);
       }
-      const name = h.textContent.trim(), a = li.firstElementChild;
+      const whole = h.textContent.trim(), a = li.firstElementChild;
+      const name = whole.replace(NUMBER, "");
+      if (numbered) a.dataset.n = NUMBER.exec(whole)?.[1] ?? "";
+      else delete a.dataset.n;
       if (a.textContent.trim() !== name) a.textContent = name;
       return li;
     });
@@ -106,7 +112,8 @@ function mark() {
   // The docked bar names the section; the resting fold keeps its count
   if (label) {
     const at = fold.classList.contains("docked") ? heads.findIndex((h) => h.id === id) : -1;
-    const name = at < 0 ? count() : `${at + 1} of ${heads.length} · ${heads[at].textContent.trim()}`;
+    const title = at < 0 ? "" : heads[at].textContent.trim();
+    const name = at < 0 ? count() : NUMBER.test(title) ? title : `${at + 1} of ${heads.length} · ${title}`;
     if (label.textContent !== name) label.textContent = name;
   }
   if (id === current && owner === currentSub) return;

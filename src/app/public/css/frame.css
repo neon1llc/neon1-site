@@ -267,14 +267,15 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* A bar whose controls are set larger can run out of room in a window of any width, so it folds by its own size too: em here is the bar's text size, and everything in it needs up to 48.6 (measured, 1044 to 2560px, controls 50% to 150%) */
 .n1-inner { container-type: inline-size; font-size: var(--t-body); }
 @container (max-width: 49em) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } }
-@container (max-width: 16em) { .menu-btn { margin-left: calc(-1 * var(--sp-1)); padding-inline: 8px; } } /* the largest controls on a phone: the gap closes before the button would leave the screen */
+@container (max-width: 16em) { .n1-logo { font-size: 0; gap: 0; } } /* the largest controls on a phone: the mark stands alone, so the menu button keeps the page's right edge */
+@container (max-width: 13em) { .menu-btn { margin-left: 0; padding-inline: 8px; } } /* and the narrowest phones close the gaps too */
 /* Desktop: the switch closes the bar's row, after 1NEON, inside the same side margins as everything else */
 /* The overlay always scrolls below the bar and its close button. The list's auto margins center it when
  * it fits and let it start at the top when it doesn't, so no height breakpoint decides (1024x600, zoom).
  * The top padding is set so the links read centered between the logo row and the screen's bottom edge:
  * the first link is lowercase with no tall letters and the last has descenders, so equal boxes look low */
 .menu { position: fixed; inset: 0 auto auto 0; z-index: 7; display: grid; box-sizing: border-box; block-size: 100dvh; inline-size: 100%; overflow: hidden auto; overscroll-behavior: contain;
-  padding: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) var(--sp-4) calc(clamp(16px, 5dvh, 48px) + env(safe-area-inset-bottom)); background: transparent; }
+  padding: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) max(1.5rem, calc((100% - var(--wrap)) / 2 + 1.5rem)) calc(clamp(16px, 5dvh, 48px) + env(safe-area-inset-bottom)); background: transparent; }
 .menu[hidden] { display: none; }
 /* The menu is a column of separate cards over a scrim. Each card swings in from the top right corner, alternating its tilt; a close plays the
  * same motion backwards, last card first, a little quicker (js/frame.js waits --menu-close). The bar's logo and button are not in the menu and

@@ -186,7 +186,7 @@ ${g.shelves.map((s) => `        <li><a href="#${s.key}">${esc(s.label)}${shelfMa
   const main = `${band({ id: "kc-title", eyebrow: "neon1", title: "Knowledge center", lead: "Guides, policies, and answers.", after: `
         <form class="kc-search" role="search" action="${BASE}" method="get">
           <label for="kc-q">Search the knowledge center</label>
-          <input id="kc-q" name="q" type="search" placeholder="Try &quot;backup&quot;, &quot;passkey&quot;, or &quot;privacy&quot;" autocomplete="off" />
+          <input id="kc-q" name="q" type="search" placeholder="Try &quot;backup&quot; or &quot;passkey&quot;" autocomplete="off" />
           <p class="kc-results" id="kc-results" role="status" aria-live="polite" aria-atomic="true"></p>
         </form>` })}
 

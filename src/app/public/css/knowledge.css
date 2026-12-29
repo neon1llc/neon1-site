@@ -65,6 +65,8 @@ body.kc { background: var(--page); }
 .kc-shelves-fold > summary::-webkit-details-marker { display: none; }
 .kc-shelves-fold > summary span { flex: 1; min-width: 0; margin-left: var(--sp-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: var(--t-label) var(--mono); color: var(--muted); }
 .kc-shelves-fold > summary span b { font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--brand); }
+.kc-shelves-fold > summary i { font-style: normal; }
+@media (max-width: 480px) { .kc-shelves-fold > summary i { display: none; } }
 .kc-shelves-fold > summary::after { margin-left: var(--sp-2); }
 .kc-shelves-fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 /* A line under the collapsed bar once it opens, from padding to padding, in the arrow's and focus ring's color */
@@ -168,9 +170,10 @@ body.kc { background: var(--page); }
 .kc-short a { color: var(--brand); }
 .kc-short h2::before { content: none; }
 .kc-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-bottom: var(--sp-5); border-bottom: 1px solid var(--line); }
+.kc-actions:not(:has(> :not([hidden]))) { padding: 0; border: 0; } /* a page with nothing to download has no row, and no rule under an empty one */
 /* A narrow screen shares each row between its buttons, so none is left short at the end */
 @media (max-width: 560px) { .kc-actions .btn { flex: 1 1 auto; justify-content: center; } }
-.kc-actions .btn { font: 600 var(--t-ctl) var(--sans); text-decoration: none; }
+.kc-actions .btn { text-decoration: none; }
 .kc-actions .btn-outline { background: var(--surface); color: var(--brand); border-color: rgb(var(--brand-rgb) / .35); }
 .kc-actions .btn-outline:hover { border-color: var(--brand); background: var(--surface); }
 .kc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -181,6 +184,7 @@ body.kc { background: var(--page); }
 .kc-toc ol > li { counter-increment: toc; }
 .kc-toc a { display: grid; grid-template-columns: calc(22px * var(--k, 1)) minmax(0, 1fr); gap: var(--sp-1); padding: var(--sp-1) 0; color: var(--muted); text-decoration: none; font-size: var(--t-note); line-height: 1.4; }
 .kc-toc a::before { content: counter(toc); font: 600 var(--t-label)/1.67 var(--mono); color: var(--mark); }
+.kc-toc a[data-n]::before { content: attr(data-n); }
 .kc-toc a:hover { color: var(--brand); }
 .kc-toc-title { margin: 0 0 var(--sp-2); font: 600 var(--t-label) var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mark); }
 .kc-toc-side { display: none; }
@@ -240,11 +244,11 @@ body.kc { background: var(--page); }
 .kc-text h2 { margin: var(--sp-6) 0 var(--sp-3); padding-bottom: var(--sp-1); border-bottom: 1.5px solid var(--glow); font: 700 var(--t-group)/1.3 var(--sans); color: var(--brand); }
 .kc-text h3 { margin: var(--sp-5) 0 var(--sp-2); font: 700 var(--t-item) var(--sans); color: var(--deep); }
 .kc-text p { margin: 0 0 var(--sp-3); }
-/* One reading width for the whole document: the summary, the facts, the buttons, the headings, and the paragraphs start and end on the same two lines,
-   about 80 characters apart. Tables, code, and figures may use the rest of the column */
+/* Two widths, and only one drawn edge: running text keeps to about 80 characters, and everything with a line or a box of its own (the summary, the
+   facts, a ruled heading, tables, code, figures, the next pages) ends on the column's right edge, so no two boxes on a page end a little apart */
 .kc-doc { --read: calc(38rem * var(--k, 1)); }
 .kc-doc:has(.kc-sheet) { --read: 100%; } /* a form or template is a sheet of paper, as wide as the column */
-.kc-doc-head > *, .kc-toc-fold:not(.docked), .kc-text > :not(table, pre, figure, div), .kc-text :is(p, ul, ol, dl, blockquote), .kc-doc > :is(.kc-next, .kc-share, .kc-helpful, .kc-colophon) { max-width: var(--read); }
+.kc-doc-head > :is(h1, .kc-summary, .kc-crumbs), .kc-text > :not(table, pre, figure, div, h2, hr), .kc-text :is(p, ul, ol, dl, blockquote), .kc-short > *, .kc-doc > :is(.kc-share, .kc-helpful, .kc-colophon) { max-width: var(--read); }
 .kc-text a { color: var(--brand); }
 .kc-text .kc-ask { margin-top: var(--sp-5); }
 /* Long outside links wrap like text, so a source title never widens a phone's page */
@@ -325,7 +329,7 @@ body.kc { background: var(--page); }
 /* Where to go next */
 .kc-next { margin-top: var(--sp-7); padding-top: var(--sp-5); border-top: 1px solid var(--line); }
 .kc-next h2 { margin: 0 0 var(--sp-3); font: 700 var(--t-item) var(--sans); color: var(--brand); }
-.kc-next ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.kc-next ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .kc-next .kc-pair a { border-color: rgb(var(--brand-rgb) / .35); background: rgb(var(--brand-rgb) / .035); }
 
 /* A pasted address breaks anywhere rather than widening a narrow page */
@@ -359,7 +363,7 @@ body.kc { background: var(--page); }
   .kc-cards { gap: var(--sp-2); }
   .kc-card a { padding: var(--sp-3) var(--sp-3); gap: var(--sp-1); display: grid; grid-template-columns: 1fr auto; column-gap: var(--sp-2); }
   .kc-card .kc-card-title { font-size: var(--t-body); }
-  .kc-card .kc-card-summary { grid-column: 1 / -1; font-size: var(--t-ctl); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .kc-card .kc-card-summary { grid-column: 1 / -1; font-size: var(--t-ctl); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   /* Tags (a client case's result, the PDF mark) take their own line under the summary, so a title never runs under them at any width */
   .kc-card a:has(.kc-tags) > .kc-card-title { grid-column: 1 / -1; }
   .kc-card .kc-tags { grid-column: 1 / -1; margin: 0; padding-top: var(--sp-1); }
