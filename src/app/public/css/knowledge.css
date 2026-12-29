@@ -6,7 +6,7 @@
 /* The colors a document's flag, warning, example, and diagram card use, named once so a look changes them in one place. Warnings stay amber
    and examples violet, lifted in Matrix to read on the dark ground. Diagrams keep a light card in both, since their drawings are made for a light ground */
 :root { --kc-warn-line: #c98a00; --kc-warn-bg: light-dark(#fff8e6, rgb(255 181 71 / .08)); --kc-warn-ink: light-dark(#7a5200, #FFB547);
-  --kc-flag-bg: light-dark(#fff4d6, rgb(255 181 71 / .14)); --kc-flag-ink: light-dark(#6b4e00, #FFB547); --kc-diagram-bg: light-dark(#fff, #E8ECE8); }
+  --kc-flag-bg: light-dark(#fff4d6, rgb(255 181 71 / .14)); --kc-flag-ink: light-dark(#6b4e00, #FFB547); --kc-diagram-bg: light-dark(#fff, transparent); }
 
 
 body.kc { background: var(--page); }
@@ -424,12 +424,11 @@ body.kc { background: var(--page); }
 /* --- Diagrams (drawn by neon1-corpus tools/diagrams.mjs): a white card that scrolls sideways on narrow
    screens rather than shrinking labels past reading, with the Mermaid source folded beneath --- */
 .diagram { margin: var(--sp-5) 0; }
-.diagram-scroll { overflow-x: auto; padding: var(--sp-3); border: 1px solid light-dark(var(--line), transparent); border-radius: var(--r-md); background: var(--kc-diagram-bg); }
+.diagram-scroll { overflow-x: auto; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--kc-diagram-bg); }
 
 .diagram-scroll img { display: block; max-width: none; height: auto; margin: 0 auto; }
 /* The drawings are made for a light ground, so a dark look inverts them and turns the hues back. Print uses print.css and stays light */
-:root:has(.theme-sw[aria-checked="true"]) .diagram-scroll { background: transparent; border-color: var(--line); }
-:root:has(.theme-sw[aria-checked="true"]) .diagram-scroll img { filter: invert(.92) hue-rotate(180deg); }
+@media screen { .diagram-scroll img { filter: invert(calc(.92 * var(--dark))) hue-rotate(calc(180deg * var(--dark))); } }
 /* Wide screens fit the drawing to the column; narrower ones keep it readable (up to 820px wide) and scroll */
 @media (min-width: 900px) { .diagram-scroll img { max-width: 100%; } }
 @media (max-width: 899px) { .diagram-scroll img { max-width: 820px; } }
