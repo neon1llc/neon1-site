@@ -32,12 +32,13 @@ function paint(button, code, hole) {
   g.fillStyle = css("--accent"); g.fill(p); g.strokeStyle = css("--text") || css("--ink"); g.lineWidth = 1.5; g.stroke(p);
 }
 
-/** Show the puzzle. Resolves with the chosen piece's index, or undefined if closed */
-export function askPiece({ gap, pieces, at }) {
+/** Show the puzzle. Resolves with the chosen piece's index, or undefined if closed. With `byCode`, someone who can't
+ * or won't do it can ask for an emailed code, which resolves "code"; writing to neon1 is the choice after that */
+export function askPiece({ gap, pieces, at }, { byCode = false } = {}) {
   const dialog = document.createElement("dialog");
   dialog.className = "n1v";
   dialog.setAttribute("aria-label", "Quick check");
-  dialog.innerHTML = `<header><span>Quick check</span><button type="button" class="n1close">Close</button></header><p>Put the right piece in the gap.</p><span class="n1sr" id="n1v-how">The gap has: ${describe(gap)}. Choose the matching piece and press Enter.</span><p class="n1sr" role="status"></p><div class="n1stage"></div><a class="n1mail" href="mailto:${EMAIL}">Email us instead</a>`;
+  dialog.innerHTML = `<header><span>Quick check</span><button type="button" class="n1close">Close</button></header><p>Put the right piece in the gap.</p><span class="n1sr" id="n1v-how">The gap has: ${describe(gap)}. Choose the matching piece and press Enter.</span><p class="n1sr" role="status"></p><div class="n1stage"></div>${byCode ? '<button type="button" class="n1alt">Email me a code instead</button>' : ""}<a class="n1mail" href="mailto:${EMAIL}">Email us instead</a>`;
   document.body.append(dialog);
   dialog.showModal();
   const stage = dialog.querySelector(".n1stage"), w = stage.clientWidth;
@@ -52,6 +53,7 @@ export function askPiece({ gap, pieces, at }) {
     const done = (i) => { chosen = i; dialog.close(); };
     dialog.addEventListener("close", () => { dialog.remove(); resolve(chosen); });
     dialog.querySelector(".n1close").onclick = () => dialog.close();
+    dialog.querySelector(".n1alt")?.addEventListener("click", () => done("code"));
     // `at` is 0 to 100 each way, so the gap isn't in one place
     const gx = 10 + (at[0] / 100) * (w - 116), gy = 8 + (at[1] / 100) * 70;
     const hole = add(gx, gy, `Gap: ${describe(gap)}`);
