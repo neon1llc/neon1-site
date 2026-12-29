@@ -5,6 +5,7 @@ html, body { margin: 0; height: auto; }
 body:not(.nf-whole) { opacity: 0; animation: nf-late 0s 6s forwards; }
 @keyframes nf-late { to { opacity: 1; } }
 body.kc { display: block; min-height: 100%; background: var(--page); }
+:root[data-effects="matrix"] body.kc { background: #0D0208; }   /* under the rain, in either mode */
 .awake.nf-page { background: transparent; }
 .nf { position: relative; z-index: 2; box-sizing: border-box; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center;
   text-align: center; padding: calc(var(--chrome-h, 64px) + env(safe-area-inset-top) + var(--sp-5)) max(var(--sp-4), env(safe-area-inset-right)) var(--sp-5) max(var(--sp-4), env(safe-area-inset-left)); }

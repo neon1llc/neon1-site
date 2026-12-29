@@ -12,6 +12,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - On iPhone, closing preferences near the end of a page no longer moves the page.
 - An opened card and the side lists of the Knowledge Center end above the privacy banner.
 - The footer's portals are under "cultivate" again.
+- The not-found page in Matrix's light mode can be read: like the landing, it is dark wherever the rain falls.
 
 ## v0.93.1
 

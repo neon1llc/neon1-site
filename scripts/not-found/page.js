@@ -44,6 +44,8 @@ settled.then(() => fetch("/")).then((page) => page.text()).then((home) => {
   document.head.append(monitoring, styles);
 }).catch(() => { /* can't tell, so nothing is monitored */ });
 
+// The whole page stands on Matrix's rain, so it is dark in either mode, as the landing is (css/site.css, [data-rain-screen])
+document.documentElement.toggleAttribute("data-rain-screen", true);
 rain({ canvas: document.getElementById("rain") });
 
 // Shown once, whole: after the buttons that cannot work here are gone and the fonts are in

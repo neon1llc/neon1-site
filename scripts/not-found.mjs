@@ -35,7 +35,9 @@ ${lean(site("js/frame.js"))}`
 // Only the rules this page can meet: a selector naming a class the page never holds is left behind
 const used = usedIn(chrome + footer + own("page.js") + site("js/theme.js") + site("js/frame.js"))
 const css = [`/* shared/not-found.css - The not-found page. ${note} */`,
-  ...["css/frame.css", "shared/pairs.css", "css/sentinel.css"].map((file) => prune(lean(site(file)), used)), own("page.css")].join("\n")
+  ...["css/frame.css", "shared/pairs.css", "css/sentinel.css"].map((file) => prune(lean(site(file)), used)),
+  // The whole page stands on the rain, so it takes the landing's dark side
+  prune(lean(site("css/site.css")), (selector) => used(selector) && selector.includes("[data-rain-screen]")), own("page.css")].join("\n")
 
 let stale = false
 for (const [file, text] of [["shared/not-found.js", js], ["shared/not-found.css", css]]) {
