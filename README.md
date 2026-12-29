@@ -39,7 +39,7 @@ Every build reads the newest corpus release (the highest `vX.Y.Z` tag; `make cor
 
 ### Publishing a corpus release
 
-A corpus release reaches neon1.tech without a site change. The deploy workflow's watch runs every 15 minutes, or on demand from the Actions tab. It compares the newest corpus release with `/knowledge/corpus.json` on the live site. When they differ, it runs the same checks, browser tests, PDF printing, and release switch as a site deploy, built from `main` and that corpus release. The site's version and tags don't move, and `/knowledge/corpus.json` names the corpus release that's live.
+A corpus release reaches neon1.tech without a site change. The deploy workflow's watch runs every 15 minutes, or on demand from the Actions tab. It compares the newest corpus release with `/knowledge/corpus.json` on the live site. A new tag in any other repository waits for the next site deploy. When they differ, it runs the same checks, browser tests, PDF printing, and release switch as a site deploy, built from `main` and that corpus release. The release was approved in neon1-corpus, so it asks for no second approval here. While `main` holds site work that isn't released yet, the words wait for that deploy. The site's version and tags don't move, and `/knowledge/corpus.json` names the corpus release that's live.
 
 Everything is static HTML written at build time, so search engines, link previews, and readers without JavaScript get whole pages. Nothing on a page fetches corpus content at run time. `make static` (part of `make check`) fails if a page script references the corpus or GitHub.
 
@@ -79,7 +79,7 @@ The scene's models and images are in `media/white-rabbit/`, with credits in `med
 dev.neon1.tech is a private copy of the site for looking at changes before they ship. Its hosting and sign-in are described under `edge-dev/` in neon1-aws-core.
 
 - **Any branch but main** deploys on push, in about a minute, as a preview at `dev.neon1.tech/__preview?b=<branch>`. `/__preview` alone goes back to the dev release. Dependabot's branches are checked and never deployed.
-- **The `dev` branch** is the dev release. `dev-sync` runs inside every production deploy, including a corpus release picked up by the 15-minute watch: it merges main into `dev` and rebuilds it beside the deploy job, so a dev failure shows red on the deploy run. A `.dev-corpus-ref` pin that lacks the corpus release production uses gets that release merged in on the runner (never pushed); if that conflicts, the build fails and the pinned corpus branch needs the release merged by hand. Finished work gathers on `dev` and ships to main together; an urgent fix goes on its own branch.
+- **The `dev` branch** is the dev release. `dev-sync` runs at the end of every production deploy, including a corpus release picked up by the 15-minute watch: it merges main into `dev` and rebuilds it, so a dev failure shows red on the deploy run. A `.dev-corpus-ref` pin that lacks the corpus release production uses gets that release merged in on the runner (never pushed); if that conflicts, the build fails and the pinned corpus branch needs the release merged by hand. Finished work gathers on `dev` and ships to main together; an urgent fix goes on its own branch.
 - **Corpus drafts:** run the dev workflow by hand with `corpus_ref` set to a neon1-corpus branch, and that branch's documents, drafts included, are built into dev.
 - **Never a release.** Dev runs the quick checks (`make dev-check`) before deploying and browser checks beside it, and is never tagged. Changelog entries wait under `## Unreleased` until the batch goes to main.
 
@@ -94,13 +94,18 @@ make dev-allow EMAIL=<who>    # let a neon1 person sign in (dev-deny removes the
 
 To sign in to dev, save the private link once (`make dev-link`; `SITE=admin` for admin-dev), then use a passkey or email code. It stays the same until someone runs `make dev-relink`, for a leak only. Signed out, every dev address shows the not-found page.
 
-To release, merge `dev` to main with the version set. The deploy below tags it.
+To release, merge `dev` to main with the version set, then deploy as below. The deploy tags it.
 
 ## Deploy
 
-Pushing to `main` runs the checks, then deploys from GitHub Actions. The site is built once and packed (`build`), and the deploy uploads those same bytes. `make check` runs in `check`. The browser checks (`scripts/behavior.cjs`) run in five shards at once, the whole-page checks (settings, first load, print, and the like) in two jobs of their own, and the chat checks (`scripts/chat_check.cjs`) in their own job, and Back, Forward, and reload checks (`scripts/history.cjs`) in another set of jobs, with every API stubbed. The Knowledge Center PDFs print beside them. The deploy job starts only after everything that ran has passed. The workflow assumes an AWS role through OIDC, so the repo holds no AWS keys. The role ARN is the repository variable `AWS_DEPLOY_ROLE_ARN`.
+A push to `main` deploys nothing. Production is the `deploy` workflow started by hand on `main`, twice, and only on the owner's "deploy":
 
-`scripts/change_map.py` reads the files a push changed and runs only the browser checks, chat checks, and PDF printing they need: a rabbit file runs the rabbit checks, a Knowledge Center file prints the PDFs, and docs run neither. A shared file (css, templates, version, scripts, the workflow), a schedule or manual run, or any doubt runs everything, and a deploy that prints no PDFs reuses the live ones. `make check` always runs. A manual run with `force_full` runs everything, and `compare_to` shows what a change would run.
+1. `gh workflow run deploy.yml --ref main` builds the site, runs every check below, changes nothing, and prints an approval.
+2. The same command with `-f approve=<approval>` ships those files, checks the live version, tags it, and brings `dev` up to date. If the commit or the files differ, it stops before changing anything.
+
+The site is built once and packed (`build`), and the deploy uploads those same bytes. `make check` runs in `check`. The browser checks (`scripts/behavior.cjs`) run in five shards at once, the whole-page checks (settings, first load, print, and the like) in two jobs of their own, and the chat checks (`scripts/chat_check.cjs`) in their own job, and Back, Forward, and reload checks (`scripts/history.cjs`) in another set of jobs, with every API stubbed. The Knowledge Center PDFs print beside them. The approval is printed only after everything that ran has passed. The workflow assumes an AWS role through OIDC, so the repo holds no AWS keys. The role ARN is the repository variable `AWS_DEPLOY_ROLE_ARN`.
+
+`scripts/change_map.py` reads the files that changed (for production, since the live release) and runs only the browser checks, chat checks, and PDF printing they need: a rabbit file runs the rabbit checks, a Knowledge Center file prints the PDFs, and docs run neither. A shared file (css, templates, version, scripts, the workflow), a new corpus release, or any doubt runs everything, and a deploy that prints no PDFs reuses the live ones. `make check` always runs. A manual run with `force_full` runs everything, and `compare_to` shows what a change would run.
 
 To deploy by hand:
 
@@ -113,7 +118,7 @@ make deploy verify
 
 The release build joins files before it ships: `make bundle` (`scripts/bundle.mjs`, no dependencies) joins each page's stylesheets into one file after `css/first.css` (which stays its own, so the first paint's ground holds if another sheet fails), joins its deferred scripts into as few files as keep their order (classic scripts that run strict join modules), lists the joined modules' imports in the head, and asks in the head for the plain scripts in the body that set up the first screen (`js/hero-for.js`, `js/sheet-fit.js`), so the page is never drawn once without them. Joined files are named by a hash of their bytes under `/b/`; the separate files ship too, since 1NEON loads `/shared/` and pages import some scripts on demand. It runs in CI after `make content` (on dev, after `make dev-check`), and in `make dev-push`; the working pages in `src/app/public` keep naming each file, and the bundler refuses to rewrite them.
 
-`make rollback` switches to the release before the live one in seconds, without uploading anything. `RELEASE=<id>` picks a specific one. The rollback holds: the 15-minute watch publishes nothing until a new deploy (a push to main, or a run started by hand) goes live or `make resume` clears it. `make invalidate` clears CloudFront, needed only if a shared file changed in place. `make verify` checks that neon1.tech and www.neon1.tech return the version in the local `index.html`.
+`make rollback` switches to the release before the live one in seconds, without uploading anything. `RELEASE=<id>` picks a specific one. The rollback holds: the 15-minute watch publishes nothing until a new deploy goes live or `make resume` clears it. `make invalidate` clears CloudFront, needed only if a shared file changed in place. `make verify` checks that neon1.tech and www.neon1.tech return the version in the local `index.html`.
 
 `BUCKET`, `DISTRIBUTION`, `RELEASE_STORE`, and `VERIFY_URLS` can be overridden on the command line.
 

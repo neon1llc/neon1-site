@@ -10,6 +10,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A post can draw the cycles its work runs in: press a step to see what it covers, or the center for all of it.
 - Styles left from older versions of the home page are gone. The three steps under contact stay in one column until all three fit in a row, and the Start here links in the Knowledge Center sit farther apart on touch screens.
 - At large text sizes, a post's cycles keep their words apart on a phone. The bar that says which section you're in draws its line at its own foot, and a section link lands below that bar, not under it.
+## v0.94.1
+
+- A production deploy takes two runs started by hand: one builds, checks, and prints an approval, and one ships those same files. A push to main publishes nothing.
 
 ## v0.94.0
 

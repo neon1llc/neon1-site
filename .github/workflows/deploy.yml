@@ -1,25 +1,38 @@
-# .github/workflows/deploy.yml - Check the site, then deploy main to S3 and CloudFront.
-# Every build takes the newest neon1-corpus release, and a watch publishes each new corpus release on its own,
-# so corpus words go live without a site change (README, Publishing a corpus release).
-# Every run that deploys also rebuilds dev.neon1.tech from the new main in the dev job, beside the deploy job,
-# so dev never falls behind production and a dev failure shows red on this run.
+# .github/workflows/deploy.yml - Check the site, and deploy main to S3 and CloudFront when started by hand. A push deploys nothing to production.
+# Production is two runs. The first builds the site, runs every check, changes nothing, and prints an approval. The second takes that approval
+# and ships those same files, or stops: the release, the live check, the tag, then dev.neon1.tech from the new main (dev-sync.yml), so dev
+# never falls behind production. Start one only on the owner's "deploy".
+# The words are apart from that: a watch publishes each new neon1-corpus release, already approved there, with the site that is live
+# (README, Publishing a corpus release).
 
 name: deploy
+run-name: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.content && 'prod, new corpus release' || inputs.approve != '' && 'prod, apply' || 'prod, plan') || '' }}
 
-# Pull requests run the checks; pushes to main and manual runs also deploy. The schedule is the corpus and
-# releases watch: it deploys main only when the newest corpus release, or any public repository's newest release
-# (the Knowledge Center's releases page), isn't the one live, and otherwise stops after two requests
+# Pull requests and pushes to dev run the checks. The schedule is the corpus and releases watch: it publishes only when the newest corpus
+# release, or any public repository's newest release (the Knowledge Center's releases page), isn't the one live, and otherwise stops
+# after two requests
 on:
-  # A push to dev runs the same checks and deploys nothing (the deploy and dev jobs are for main), so a release
-  # failure shows while the work is still on dev
+  # A push to dev runs the same checks and deploys nothing, so a release failure shows while the work is still on dev
   push:
-    branches: [main, dev]
+    branches: [dev]
   pull_request:
     branches: [main]
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
+      approve:
+        description: "On main: empty plans. To ship, paste the approval that run printed"
+        type: string
+        default: ""
+      rollback:
+        description: "On main, going back on purpose: the release tag whose files were restored"
+        type: string
+        default: ""
+      content:
+        description: "On main: publish the newest neon1-corpus release now, with the site as released, as the watch does"
+        type: boolean
+        default: false
       force_full:
         description: Run every browser check and print the PDFs, whatever changed
         type: boolean
@@ -33,23 +46,24 @@ on:
         type: string
         default: ""
       force_invalidation:
-        description: Also invalidate CloudFront (releases don't need it; for a font, media, or .well-known file changed in place)
+        description: With an approval, also invalidate CloudFront (releases don't need it; for a font, media, or .well-known file changed in place)
         type: boolean
         default: false
 
-# Read-only by default; the deploy and dev jobs add what they need
+# Read-only by default; the ship, publish, and dev jobs add what they need
 permissions:
   contents: read
 
-# A newer push to a pull request replaces its older checks. Runs on main, the watch, and manual runs are never
-# cancelled: each event has its own group, so a quick watch run can't replace a waiting deploy of a push
+# A newer push to a pull request replaces its older checks. The watch and runs started by hand are never
+# cancelled: each event has its own group, so a quick watch run can't replace a waiting deploy
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Which corpus release this run builds, decided once so the checks and the deploy use the same one. The
-  # watch goes ahead only when the live site names another release in /knowledge/corpus.json
+  # watch goes ahead only when the live site names another release in /knowledge/corpus.json. A run with an approval
+  # takes what its plan decided, and checks nothing again
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -59,15 +73,45 @@ jobs:
       releases_pin: ${{ steps.pick.outputs.releases_pin }}
       go: ${{ steps.hold.outputs.go || steps.pick.outputs.go }}
       started: ${{ steps.pick.outputs.started }}
+      corpus_new: ${{ steps.pick.outputs.corpus_new }}
+      live: ${{ steps.pick.outputs.live }}
+      pdfs: ${{ steps.pick.outputs.pdfs }}
+      run: ${{ steps.approved.outputs.run }}
+      code: ${{ steps.approved.outputs.code }}
     # The watch reads the release store, for a rollback's hold, with the deploy role
     permissions:
       contents: read
+      actions: read
       id-token: write
     steps:
+      # Every tag, to tell what is on main but not released
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-          sparse-checkout: scripts
+          sparse-checkout: |
+            .github
+            scripts
+
+      - name: Which version this is
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && !inputs.content && inputs.approve == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESTORED: ${{ inputs.rollback }}
+        run: .github/release.sh version "$RESTORED"
+      - id: approved
+        if: inputs.approve != ''
+        env:
+          APPROVE: ${{ inputs.approve }}
+          GH_TOKEN: ${{ github.token }}
+        run: .github/release.sh approved "$APPROVE"
+      - if: inputs.approve != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan
+          path: ${{ runner.temp }}/plan
+          run-id: ${{ steps.approved.outputs.run }}
+          github-token: ${{ github.token }}
 
       # Reads of the other neon1llc repositories (release tags, the pinned corpus branch, the corpus itself) go out with this
       # workflow's token, not anonymously: anonymous reads from a shared runner address are rate limited and answer 403
@@ -81,30 +125,39 @@ jobs:
 
       - id: pick
         env:
-          EVENT: ${{ github.event_name }}
+          EVENT: ${{ inputs.content && 'schedule' || github.event_name }}
+          APPROVE: ${{ inputs.approve }}
           CORPUS_REF: ${{ github.ref != 'refs/heads/main' && inputs.corpus_ref || '' }}
           GH_TOKEN: ${{ github.token }}
         # bash by name stops at a failure left of the pipe too
         shell: bash
-        run: python3 scripts/plan.py | tee -a "$GITHUB_OUTPUT"
+        run: |
+          if [ -n "$APPROVE" ]; then
+            { cat "$RUNNER_TEMP/plan/plan.txt"; echo "go=false"; echo "started=$(date +%s)"; } | tee -a "$GITHUB_OUTPUT"
+          else
+            python3 scripts/plan.py | tee -a "$GITHUB_OUTPUT"
+          fi
 
-      # A rollback holds until a new deploy or make resume clears it (scripts/deploy.py). Only the watch asks, and only
+      # A rollback holds until a new deploy or make resume clears it (scripts/deploy.py). Only the watch, or a run it stands in for, asks, and only
       # when it has something to publish; if the store can't be read, the run fails and publishes nothing
-      - if: github.event_name == 'schedule' && steps.pick.outputs.go == 'true'
+      - if: (github.event_name == 'schedule' || inputs.content) && steps.pick.outputs.go == 'true'
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN || vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
       - id: hold
-        if: github.event_name == 'schedule' && steps.pick.outputs.go == 'true'
+        if: (github.event_name == 'schedule' || inputs.content) && steps.pick.outputs.go == 'true'
         run: |
           held=$(python3 scripts/deploy.py held neon1-site-release)
           if [ -n "$held" ]; then echo "::warning::a rollback is holding release $held; the watch publishes nothing until a new deploy or make resume"; echo "go=false" >> "$GITHUB_OUTPUT"; fi
 
   # Which checks this push needs, from the files it changed (scripts/change_map.py). It is sure or it runs everything:
   # a shared file (css, scripts, templates, version), no list of files (a schedule or manual run, the corpus), or any
-  # error all mean the full browser checks, the chat checks, and the PDFs. The static checks always run
+  # error all mean the full browser checks, the chat checks, and the PDFs. The static checks always run. A production
+  # plan is compared with the release that is live, and runs everything when that isn't known or the corpus moved too
   changes:
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -125,24 +178,21 @@ jobs:
           BEFORE: ${{ github.event.before || github.event.pull_request.base.sha }}
           FORCE_FULL: ${{ inputs.force_full }}
           COMPARE_TO: ${{ inputs.compare_to }}
+          LIVE: ${{ github.ref == 'refs/heads/main' && !inputs.content && needs.plan.outputs.corpus_new == 'false' && needs.plan.outputs.live || '' }}
         run: |
           if [ "$FORCE_FULL" = true ] || [ "$EVENT" = schedule ] || [ "$EVENT" = workflow_dispatch ]; then BEFORE="$COMPARE_TO"; fi
+          if [ "$EVENT" = workflow_dispatch ] && [ -z "$BEFORE" ] && [ -n "$LIVE" ]; then BEFORE=$(git rev-parse -q --verify "refs/tags/$LIVE^{commit}" || true); fi
           if [ "$FORCE_FULL" = true ]; then BEFORE=; fi
           python3 scripts/change_map.py "$BEFORE" HEAD | tee -a "$GITHUB_OUTPUT"
           grep '^reason=' "$GITHUB_OUTPUT" | sed 's/^reason=/### Checks: /' >> "$GITHUB_STEP_SUMMARY"
 
   # The site's generated parts, written once and packed. The browser checks run on these exact bytes and the
-  # deploy job uploads them, so what shipped is what was tested. (The Knowledge Center's PDFs are printed beside it.)
+  # ship job uploads them, so what shipped is what was tested. (The Knowledge Center's PDFs are printed beside it.)
   build:
     needs: plan
     if: needs.plan.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: read
-      # The signed build record
-      id-token: write
-      attestations: write
     env:
       CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
       CORPUS_COMMIT: ${{ needs.plan.outputs.corpus_commit }}
@@ -162,23 +212,36 @@ jobs:
       - run: if grep -q '^bundle:' Makefile; then make bundle BUNDLE_FLAGS=--in-place; else echo "this release has no bundle step"; fi
       # A tar keeps hidden files (.well-known) and modes exactly
       - run: tar czf "$RUNNER_TEMP/site.tgz" -C src/app/public .
-      # A signed record of which commit and workflow built these files, in GitHub's public attestation log.
-      # A release never waits on the signing service: an outage there leaves the files unsigned, nothing more
-      - name: Sign the build record
-        id: sign
-        if: github.ref == 'refs/heads/main'
-        continue-on-error: true
-        timeout-minutes: 5
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        with:
-          subject-path: ${{ runner.temp }}/site.tgz
-      - if: steps.sign.outcome == 'failure'
-        run: echo "::warning::The build record was not signed. The release goes on without it"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
           path: ${{ runner.temp }}/site.tgz
-          retention-days: 3
+          retention-days: 14
+
+  # A signed record of which commit and workflow built the site, in GitHub's public attestation log. Its own job, as in 1NEON
+  # and Neo. A release never waits on the signing service: an outage there leaves the files unsigned, nothing more
+  sign:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+      - id: sign
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: site.tgz
+      - if: steps.sign.outcome == 'failure'
+        run: echo "::warning::The build record was not signed. The release goes on without it"
 
   # The Knowledge Center's PDFs, printed beside the pages from the same corpus release, in parallel with the checks
   pdf:
@@ -210,7 +273,7 @@ jobs:
         with:
           name: pdfs
           path: ${{ runner.temp }}/pdfs.tgz
-          retention-days: 3
+          retention-days: 14
 
   # The static checks, on their own build of the same corpus release
   check:
@@ -239,8 +302,10 @@ jobs:
       - run: make check
         env:
           IMMUTABLE_BASE: ${{ github.event.before }}
+      # The approval every production deploy asks for
+      - run: .github/release.test.sh
 
-  # Browser contracts, gating the deploy job like make check: the contact form (including a send that never
+  # Browser contracts, gating a release like make check: the contact form (including a send that never
   # answers), case studies and case links, the first screen and section snap, the tool cards, the white rabbit's
   # entry, controls, and lifetime, and the chat window. They run in five shards at once (every fifth check each), on the built site's exact bytes. Both scripts serve the site on
   # loopback and stub every API, aborting anything that leaves it, so nothing reaches a live service. Playwright
@@ -288,6 +353,7 @@ jobs:
     needs: [plan, build, changes]
     if: needs.plan.outputs.go == 'true' && needs.changes.outputs.behavior == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     # The same image as the behavior job; change both together
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
@@ -327,7 +393,7 @@ jobs:
           INK_OUT: ${{ runner.temp }}/ink
         run: node scripts/ink-check.cjs
       - name: Everything drawn beside words stands on their middle
-        if: ${{ !cancelled() && matrix.part == 'looks' }}
+        if: ${{ !cancelled() && matrix.part == 'looks' && hashFiles('scripts/line.mjs') != '' }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/line.mjs
@@ -458,25 +524,64 @@ jobs:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/chat_check.cjs
 
-  # Merges main into dev and rebuilds dev.neon1.tech, in parallel with the deploy job and on the same checks. A
-  # schedule run that found a new corpus release comes here too, since dev must show the release production does.
-  # The called workflows need contents to push dev and an OIDC token for the dev deploy role
-  dev:
+  # Runs only on main, once everything that ran has passed, and puts together what would ship: the tested site, its PDFs, and what the plan
+  # decided. For a plan it prints the approval. A job skipped because nothing it covers changed counts as passed; one skipped because
+  # something before it failed does not (build and check must succeed)
+  ready:
     needs: [plan, changes, build, check, behavior, pages, history, chat, pdf]
-    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.plan.outputs.go == 'true' && needs.build.result == 'success' && needs.check.result == 'success' && contains('success skipped', needs.behavior.result) && contains('success skipped', needs.pages.result) && contains('success skipped', needs.history.result) && contains('success skipped', needs.chat.result) && contains('success skipped', needs.pdf.result) }}
-    uses: ./.github/workflows/dev-sync.yml
-    with:
-      corpus_tag: ${{ needs.plan.outputs.corpus_tag }}
-    permissions:
-      contents: write
-      id-token: write
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.plan.outputs.go == 'true' && needs.changes.result == 'success' && needs.build.result == 'success' && needs.check.result == 'success' && contains('success skipped', needs.behavior.result) && contains('success skipped', needs.pages.result) && contains('success skipped', needs.history.result) && contains('success skipped', needs.chat.result) && contains('success skipped', needs.pdf.result) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      code: ${{ steps.code.outputs.code }}
+      pdfs: ${{ needs.pdf.result == 'success' && 'printed' || 'live' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Each artifact is fetched by name: an unnamed download puts each one in a subfolder only when there are two or more
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: release
+      - if: needs.pdf.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pdfs
+          path: release
+      - id: code
+        env:
+          CORPUS_TAG: ${{ needs.plan.outputs.corpus_tag }}
+          CORPUS_COMMIT: ${{ needs.plan.outputs.corpus_commit }}
+          RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
+          PDFS: ${{ needs.pdf.result == 'success' && 'printed' || 'live' }}
+        run: |
+          printf 'corpus_tag=%s\ncorpus_commit=%s\nreleases_pin=%s\npdfs=%s\n' "$CORPUS_TAG" "$CORPUS_COMMIT" "$RELEASES_PIN" "$PDFS" > release/plan.txt
+          echo "code=$(.github/release.sh files release)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plan
+          path: release/plan.txt
+          retention-days: 14
+      - name: Offer the approval
+        if: github.event_name == 'workflow_dispatch' && !inputs.content
+        env:
+          CODE: ${{ steps.code.outputs.code }}
+        run: .github/release.sh offer "$CODE" 0
+      # release-control.yml reads it, for a release the owner confirmed in the admin portal
+      - if: github.event_name == 'workflow_dispatch' && !inputs.content
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: approval
+          path: ${{ runner.temp }}/approval.txt
+          retention-days: 14
 
-  # Deploys only from main, after the static checks and the browser contracts pass; nothing touches S3 or
-  # CloudFront before then. It uploads the site the checks ran on, so it needs no Node, Playwright, or build
-  # A job skipped because nothing it covers changed counts as passed; one skipped because something before it failed does not (build and check must succeed)
-  deploy:
-    needs: [plan, changes, build, check, behavior, pages, history, chat, pdf]
-    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.plan.outputs.go == 'true' && needs.changes.result == 'success' && needs.build.result == 'success' && needs.check.result == 'success' && contains('success skipped', needs.behavior.result) && contains('success skipped', needs.pages.result) && contains('success skipped', needs.history.result) && contains('success skipped', needs.chat.result) && contains('success skipped', needs.pdf.result) }}
+  # Ships what an earlier run planned, with its approval, or a new corpus release with the site as released (the watch). Nothing touches
+  # S3 or CloudFront before this job. It uploads the site the checks ran on, so it needs no Node, Playwright, or build
+  ship:
+    needs: [plan, ready]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan.result == 'success' && (inputs.approve != '' || (needs.ready.result == 'success' && (github.event_name == 'schedule' || inputs.content))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -484,7 +589,8 @@ jobs:
       CORPUS_COMMIT: ${{ needs.plan.outputs.corpus_commit }}
       RELEASES_PIN: ${{ needs.plan.outputs.releases_pin }}
     permissions:
-      contents: write
+      contents: read
+      actions: read
       id-token: write
 
     # Let a running deploy finish; the next one starts after it
@@ -498,40 +604,67 @@ jobs:
         with:
           persist-credentials: false
 
-      # Short-lived credentials from the deploy role through OIDC
-      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
-        with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: us-east-1
-
-      # The exact site the browser checks ran on, and the PDFs printed from the same corpus release. Each artifact
-      # is fetched by name into its own folder: an unnamed download puts each artifact in a subfolder only when
-      # there are two or more, so a run that skipped the pdf job found site.tgz one level up and failed
+      # The exact site the browser checks ran on, and the PDFs printed from the same corpus release, each fetched by name
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: site
-          path: ${{ runner.temp }}/built/site
-      - if: needs.pdf.result == 'success'
+          path: release
+          run-id: ${{ needs.plan.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan
+          path: release
+          run-id: ${{ needs.plan.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - if: (needs.plan.outputs.pdfs || needs.ready.outputs.pdfs) == 'printed'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pdfs
-          path: ${{ runner.temp }}/built/pdfs
+          path: release
+          run-id: ${{ needs.plan.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Check that these are the approved files
+        env:
+          CODE: ${{ needs.plan.outputs.code || needs.ready.outputs.code }}
+        run: |
+          [ "$(.github/release.sh files release)" = "$CODE" ] || { echo "::error::These aren't the approved files. Plan again"; exit 1; }
+
+      # New words carry no site approval, so they never go over a site deployed while their run was checked
+      - name: Check that the site is still the one these words were built for
+        if: inputs.approve == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LIVE: ${{ needs.plan.outputs.live }}
+        run: |
+          main=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          live=v$(curl -fsS --retry 3 --max-time 15 https://neon1.tech/version.json | jq -r .version)
+          if [ "$main" != "$GITHUB_SHA" ] || [ "$live" != "$LIVE" ]; then
+            echo "::error::The site changed while this ran. The next watch publishes the words with it"; exit 1
+          fi
+
+      # Short-lived credentials from the deploy role through OIDC
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN || vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
       - name: Unpack the tested site
         run: |
-          tar xzf "$RUNNER_TEMP/built/site/site.tgz" -C src/app/public
+          tar xzf release/site.tgz -C src/app/public
           test -f src/app/public/index.html
 
-      # PDFs printed in this run, or, when nothing the Knowledge Center prints from changed, the live ones (same
-      # content, so the same files). A document that isn't live yet stops the deploy: run it again with force_full
+      # The PDFs printed with this site, or, when nothing the Knowledge Center prints from changed, the live ones (same
+      # content, so the same files). A document that isn't live yet stops the deploy: plan again with force_full
       - name: PDFs
         env:
-          PRINTED: ${{ needs.pdf.result }}
+          PDFS: ${{ needs.plan.outputs.pdfs || needs.ready.outputs.pdfs }}
         run: |
-          if [ "$PRINTED" = success ]; then
-            tar xzf "$RUNNER_TEMP/built/pdfs/pdfs.tgz" -C src/app/public
+          if [ "$PDFS" = printed ]; then
+            tar xzf release/pdfs.tgz -C src/app/public
           else
             python3 scripts/dev_pdfs.py src/app/public | tee "$RUNNER_TEMP/pdfs.txt"
-            if grep -q "not live yet" "$RUNNER_TEMP/pdfs.txt"; then echo "::error::a PDF isn't live yet; run deploy again with force_full"; exit 1; fi
+            if grep -q "not live yet" "$RUNNER_TEMP/pdfs.txt"; then echo "::error::a PDF isn't live yet; plan again with force_full"; exit 1; fi
           fi
 
       # Visit counting: the pages name the collector, so the consent banner and privacy settings appear.
@@ -542,7 +675,7 @@ jobs:
 
       - run: make deploy
         env:
-          EVENT: ${{ github.event_name }}
+          EVENT: ${{ inputs.content && 'schedule' || github.event_name }}
           RUN_STARTED: ${{ needs.plan.outputs.started }}
 
       # Releases switch whole and get new cache keys; a purge only on request
@@ -555,29 +688,33 @@ jobs:
       - run: make indexnow
         continue-on-error: true
 
-      # Every released version gets an annotated tag on the commit that shipped it, once it's live
-      - name: Tag the release
+  # Only what is live gets a tag. This job holds no AWS right
+  publish:
+    needs: ship
+    if: ${{ !cancelled() && needs.ship.result == 'success' && inputs.approve != '' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag the release and publish its notes
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          version=$(sed -n 's/.*<meta name="version" content="\([^"]*\)".*/\1/p' src/app/public/index.html)
-          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
-            echo "v$version is already tagged"
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag -a "v$version" -m "v$version" "$GITHUB_SHA"
-            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "v$version"
-          fi
+        run: .github/release.sh publish
 
-      # The release's notes on GitHub are its changelog entry, so the Releases page reads newest first.
-      # A failure here only warns: the release is already live and tagged
-      - name: Publish the release notes
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          version=$(sed -n 's/.*<meta name="version" content="\([^"]*\)".*/\1/p' src/app/public/index.html)
-          if gh release view "v$version" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "v$version already has release notes"; exit 0; fi
-          awk -v v="v$version" '$0 ~ "^## "v"( |$)" {f=1; if ($4) print "Released "$4"."; next} /^## / {f=0} f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          gh release create "v$version" -R "$GITHUB_REPOSITORY" --verify-tag --title "v$version" --notes-file "$RUNNER_TEMP/notes.md" \
-            || echo "::warning::v$version has no release notes yet"
+  # Merges main into dev and rebuilds dev.neon1.tech once production is live. A corpus release comes here too, since dev must show the
+  # release production does. The called workflows need contents to push dev and an OIDC token for the dev deploy role
+  dev:
+    needs: [plan, ship]
+    if: ${{ !cancelled() && needs.ship.result == 'success' }}
+    uses: ./.github/workflows/dev-sync.yml
+    secrets: inherit
+    with:
+      corpus_tag: ${{ needs.plan.outputs.corpus_tag }}
+      restored: ${{ inputs.rollback != '' }}
+    permissions:
+      contents: write
+      id-token: write

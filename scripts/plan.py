@@ -8,7 +8,8 @@
 #
 # Of the other repositories, the newest tag of each wins. A repository whose tags can't be read (renamed, made private, a GitHub
 # failure) keeps the tag the live site names, and one the live site doesn't name either is left out, so a single
-# repository never blocks a release. On a schedule the run goes ahead only when the live site shows something older.
+# repository never blocks a release. On a schedule the run goes ahead only for a corpus release newer than the live site's, and only
+# with the site as released: work on main that has no approved deploy yet is never published along with it.
 
 import json
 import os
@@ -16,13 +17,18 @@ import re
 import subprocess
 import sys
 import time
+import urllib.parse
 import urllib.request
 
 ORG = "https://github.com/neon1llc/"
-SITE = "https://neon1.tech/knowledge/"
+HOME = "https://neon1.tech/"
+SITE = HOME + "knowledge/"
 STANDBY = "https://standby.neon1.tech/"
 API = "https://api.github.com/repos/neon1llc/neon1-corpus/"
 VERSION = re.compile(r"v\d+\.\d+\.\d+")
+TOP = re.compile(r"^## (v\d+\.\d+\.\d+)", re.M)
+# Files a visitor never gets, so a difference in them is no reason to hold the words back. Not CHANGELOG.md: the releases page prints it
+UNSHIPPED = re.compile(r"\.github/.*|README\.md|docs/.*|scripts/(plan|test_\w+)\.py")
 TAG = re.compile(r"refs/tags/(v\d+\.\d+\.\d+)$")
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -74,10 +80,24 @@ def corpus_release(read=api, commit_of=tag_commit):
     return tag, commit
 
 
+def unreleased(live):
+    """Why main can't go out as it is with new words, or "" when it's the site that is live, bar files no visitor gets."""
+    with open(os.path.join(HERE, "..", "CHANGELOG.md"), encoding="utf-8") as f:
+        top = TOP.search(f.read())
+    tag = top.group(1) if top else ""
+    if not tag or live != tag:
+        return f"main is at {tag or 'no version'} and the live site at {live or 'a version that could not be read'}"
+    out = subprocess.run(["git", "diff", "--name-only", f"refs/tags/{tag}", "HEAD"], cwd=HERE, text=True, capture_output=True)
+    if out.returncode:
+        return f"{tag} could not be compared with main"
+    waiting = [f for f in out.stdout.splitlines() if not UNSHIPPED.fullmatch(f)]
+    return f"main has work after {tag} that isn't released, such as {waiting[0]}" if waiting else ""
+
+
 def live_json(name):
     """One of the live site's data files. Returns (data, on_standby); data is {} when it can't be read."""
     try:
-        with urllib.request.urlopen(SITE + name, timeout=15) as r:
+        with urllib.request.urlopen(urllib.parse.urljoin(SITE, name), timeout=15) as r:
             if r.url.startswith(STANDBY):
                 return {}, True
             return json.loads(r.read()), False
@@ -121,13 +141,30 @@ def main():
     releases, _ = live_json("releases.json")
     started = int(time.time())
     release, commit = corpus_release()
-    newest = {r: newest_tag(r) for r in repos if r != "neon1-corpus"}
+    # The watch publishes corpus releases, which have an approval of their own. Another repository's tag has none here, so it waits
+    # for the next site deploy
+    shown = dict(p.split("@", 1) for p in releases.get("pin", "").split(",") if "@" in p)
+    watch = os.environ.get("EVENT") == "schedule"
+    newest = {r: shown.get(r, "") if watch else newest_tag(r) for r in repos if r != "neon1-corpus"}
     newest["neon1-corpus"] = release
     tag, pin, go = plan(os.environ.get("EVENT", ""), repos, newest,
                         corpus.get("tag", ""), releases.get("pin", ""), standby, os.environ.get("CORPUS_REF", ""))
     # Without a release record the run keeps the corpus the live site shows, by the commit it recorded
     if tag != release:
         commit = corpus.get("commit", "") if tag == corpus.get("tag") else ""
+    version = live_json("/version.json")[0].get("version", "")
+    live = f"v{version}" if VERSION.fullmatch(f"v{version}") else ""
+    if watch and tag == corpus.get("tag"):
+        go = False
+    if go and watch and not shown:
+        # The build fills a missing pin with each repository's newest tag, which nobody has approved here
+        warn("the live releases could not be read; the next watch tries again")
+        go = False
+    if go and watch and (why := unreleased(live)):
+        warn(f"{why}; new words wait for the next site deploy")
+        go = False
+    new = "false" if tag == corpus.get("tag") else "true"
+    print(f"live={live}\ncorpus_new={new}")
     print(f"corpus_commit={commit}\ncorpus_tag={tag}\nreleases_pin={pin}\ngo={'true' if go else 'false'}\nstarted={started}")
 
 
