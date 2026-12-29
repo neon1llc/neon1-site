@@ -4,7 +4,7 @@
 // Typed text is never read: recordings mask every input and stop for the rest of the visit at the first keystroke, since
 // pages show typed words back (a search's "no match" line, its address), and events carry no field values.
 
-import { encodeKeeps, reconcileKeeps } from "/shared/ui/privacy-state.js";
+import { encodeKeeps, reconcileKeeps, storageBlocked } from "/shared/ui/privacy-state.js";
 
 const meta = document.querySelector('meta[name="neon1-amplify"]');
 if (meta?.content === "/amplify/v1") initialize();
@@ -23,6 +23,10 @@ function initialize() {
   // Never watched: marked content, Neo, and places that show back what someone typed or picked
   const hidden = "[data-private], .n1chat, #cdoneTo, .rb-name";
   const typedKey = "neon1.visit.typed";
+  // A browser can refuse storage outright, and then even naming localStorage throws. A choice couldn't be remembered there, so
+  // nothing is asked, sent, or recorded, and the panel says so
+  const blocked = storageBlocked();
+  const localStorage = blocked ? null : window.localStorage, sessionStorage = blocked ? null : window.sessionStorage;
   const read = (store, key) => { try { return store.getItem(key); } catch { return null; } };
   const write = (store, key, value) => { try { value === null ? store.removeItem(key) : store.setItem(key, value); } catch { /* private mode: asked again next time */ } };
   const id = (store, key) => {
@@ -234,6 +238,7 @@ function initialize() {
   // The title line comes from the shared module when the panel first opens
   dialog.innerHTML =
     '<div class="n1-settings-body">' +
+    (blocked ? '<p class="n1-unsaved" role="note">This browser blocks storage, so these settings can\'t be saved. Everything optional stays off.</p>' : '') +
     '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + [["s", "sessions", "signin", "sessions"], ["p", "preferences", "saved", "preferences"]].map(essential).join("") + '</ul></fieldset>' +
     '<fieldset><legend>optional</legend><div class="ap-options">' + parts.map(choice).join("") + '</div></fieldset>' +
     '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
@@ -426,6 +431,9 @@ function initialize() {
     const on = wanted();
     for (const box of boxes) box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord()) && (box.dataset.part !== "details" || mayRecord());
     for (const box of keepBoxes) box.checked = keeping(box.dataset.code);
+    if (!blocked) return;
+    // The two essential ones are also a cookie, which may still work
+    for (const box of navigator.cookieEnabled ? boxes : [...boxes, ...keepBoxes]) { box.disabled = true; box.checked = false; }
   }
   // The server re-sets the choice as its own cookie, which Safari keeps past a week, and with sessions off ends what it
   // keeps about a sign-in. Said again on each later visit while something is off, so a failed call is made up
@@ -615,7 +623,7 @@ function initialize() {
 
   const wanted = () => {
     const choice = read(localStorage, choiceKey);
-    return policyReady && choice !== "off" && (!askFirst || choice === "on");
+    return !blocked && policyReady && choice !== "off" && (!askFirst || choice === "on");
   };
   function choose(value) {
     write(localStorage, choiceKey, value);
@@ -947,6 +955,7 @@ function initialize() {
   });
 
   async function boot() {
+    if (blocked) return;
     try {
       const response = await fetch("/amplify/v1/visit", { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) return;

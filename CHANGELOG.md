@@ -11,6 +11,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Website monitoring measures load speed by the largest paint, as well as the load time it already sent.
 - Back, Forward, and reload on the Knowledge Center, the blog, and the forms now use the same scroll memory as neon1's other products, and a page shown again from the browser's cache no longer loses spots saved on pages seen since.
 - On a phone in Firefox, the first press on a form or template writes where it was pressed. Now and then it wrote at the top of the document.
+- In a browser that blocks all site storage, monitoring stays off and no notice shows, since a choice couldn't be kept. Preferences and privacy say settings can't be saved, and a theme picked there lasts until the page is left.
 
 ## v0.93.1
 

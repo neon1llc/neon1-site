@@ -14,7 +14,7 @@
   const THEMES = ["sentinel", "matrix", "harbor", "ember", "dusk", "ink"];
   const PAIRS = ["harbor", "ember", "dusk", "ink"];   // the themes whose ground tints the browser bar (Sentinel and Matrix keep their own bar colors)
   const GROUND = { harbor: ["#F4F6F9", "#0E141C"], ember: ["#FAF6F1", "#17110D"], dusk: ["#F7F5FB", "#120F1C"], ink: ["#FFFFFF", "#000000"] };
-  const memory = new Map();
+  const memory = window.neon1Memory ||= new Map();   // shared with shared/ui/prefs.js, so a pick holds on this page when storage is blocked
   const parseKeep = (text) => {
     const m = /^(on|s|p|sp)(?:\.(\d+))?$/.exec(text || "");
     return m ? { value: m[1], at: m[2] ? Number(m[2]) : null } : null;
