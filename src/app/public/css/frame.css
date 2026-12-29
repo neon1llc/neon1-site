@@ -439,7 +439,9 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
   main .fold > summary, .prod-name { padding-block: 12px; }
   .foot li a { position: relative; }
   .foot li a::after { content: ""; position: absolute; inset: -11px -4px; }
-  .kc-crumbs a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; margin-block: -14px; }
+  /* The target is wider than a short word, the gap to the slash is not */
+  .kc-crumbs a { position: relative; }
+  .kc-crumbs a::after { content: ""; position: absolute; inset: -14px min(0px, (100% - 44px) / 2); }
   /* Not a flex box: flex would make the text and the arrow's word separate items and drop the space between them. The padding
      brings one line to the 44px target; a wrapped title is taller than that already */
   .repo h3 > a { display: inline-block; padding-block: max(0px, calc((44px - 1lh) / 2)); }
