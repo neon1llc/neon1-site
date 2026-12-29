@@ -4,7 +4,9 @@
 // public pages of neon1's other products (1NEON, admin, bright, and the dev sign-in). They load this file, so they show the site's own.
 // Usage: node scripts/site-frame.mjs sync|check src/app/public
 
-import { readFileSync, writeFileSync } from "node:fs"
+import { execFileSync } from "node:child_process"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { DESKTOP, ROOT_SIZE, SCALE, scaleCss } from "./desktop-scale.mjs"
 import { chromeAndFooter, lean, prune, selectors, usedIn } from "./frame-parts.mjs"
@@ -69,6 +71,13 @@ ${lean(part("menu"))}
 ${element}`
 
 const file = "shared/site-frame.js"
+// Every login stands on this file, so one that doesn't parse stops here. `node --check` lets a broken module through under a .js name, and two branches that each
+// add a private method of one name merge without a conflict
+const tmp = mkdtempSync(join(tmpdir(), "site-frame-"))
+try { writeFileSync(join(tmp, "frame.mjs"), js); execFileSync(process.execPath, ["--check", join(tmp, "frame.mjs")], { stdio: ["ignore", "ignore", "inherit"] }) }
+catch { console.error("site-frame: the frame's script doesn't parse"); process.exitCode = 1 }
+finally { rmSync(tmp, { recursive: true, force: true }) }
+if (process.exitCode) process.exit()
 if (mode === "sync") writeFileSync(join(root, file), js)
 else if (site(file) !== js) { console.error(`site-frame: ${file} is stale; run make frame`); process.exit(1) }
 else console.log("site-frame: the shared file matches its sources")

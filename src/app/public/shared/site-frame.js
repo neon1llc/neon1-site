@@ -121,13 +121,13 @@ class N1Frame extends HTMLElement {
     this.#watch.observe(root, { attributes: true, attributeFilter: [...MARKS, "style"] });
     this.#mirror();
     addEventListener("scroll", this.#rest, { passive: true });
-    for (const event of ["scroll", "resize"]) addEventListener(event, this.#clear, { passive: true });
+    for (const event of ["scroll", "resize"]) addEventListener(event, this.#giveWay, { passive: true });
     this.#hold();
     this.#rest();
   }
   disconnectedCallback() {
     removeEventListener("scroll", this.#rest);
-    for (const event of ["scroll", "resize"]) removeEventListener(event, this.#clear);
+    for (const event of ["scroll", "resize"]) removeEventListener(event, this.#giveWay);
     this.#watch?.disconnect(); this.#steps?.disconnect(); this.#size?.disconnect();
     document.querySelector(".n1chat-launch")?.removeAttribute("data-covers");
     if (root.hasAttribute("data-rain-screen")) this.#mode(this.#picked());
@@ -143,7 +143,7 @@ class N1Frame extends HTMLElement {
   #hold() {
     let box = null, at = null, wide = innerWidth, tall = innerHeight;
     const seen = () => {
-      this.#clear();
+      this.#giveWay();
       if (!box?.isConnected) return;
       const top = box.getBoundingClientRect().top + scrollY, by = at === null ? 0 : at - top;
       const turned = wide !== innerWidth || tall !== innerHeight;
@@ -153,7 +153,7 @@ class N1Frame extends HTMLElement {
     };
     this.#size = new ResizeObserver(seen);
     const find = () => {
-      this.#clear();
+      this.#giveWay();
       const now = this.querySelector(".n1-login");
       if (now === box) return;
       if (box) this.#size.unobserve(box);
@@ -167,7 +167,7 @@ class N1Frame extends HTMLElement {
     find();
   }
   // The page's floating chat button never lies over something to press in the login
-  #clear = () => {
+  #giveWay = () => {
     const chat = document.querySelector(".n1chat-launch"), login = this.querySelector(".n1-login")?.parentElement;
     if (!chat) return;
     const c = chat.getBoundingClientRect();
