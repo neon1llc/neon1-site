@@ -76,7 +76,7 @@ async function pickTool(page, menu, name) {
   await page.locator(".kc-menu-item", { hasText: new RegExp(`^${name}$`) }).click();
 }
 async function open(options = {}, url = "/") {
-  const { init, initArg, ...contextOptions } = options;
+  const { init, initArg, until = "domcontentloaded", ...contextOptions } = options;
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce", ...contextOptions });
   await context.route("**/*", (r) => {
     if (r.request().url().startsWith(origin)) return r.continue();
@@ -88,7 +88,7 @@ async function open(options = {}, url = "/") {
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => { if (/Content.Security.Policy|Refused to/i.test(m.text())) violations.push(m.text()); });
   if (init) await page.addInitScript(init, initArg);
-  await page.goto(origin + url, { waitUntil: "domcontentloaded" });
+  await page.goto(origin + url, { waitUntil: until });
   return { page, context, errors };
 }
 
@@ -222,38 +222,71 @@ check("browser", "bundle: first.css and one joined stylesheet a page, body scrip
   }
 });
 
-// Nothing on the bug report and feedback forms, or on a form page, changes after the first paint: the "Sent with it" line is already exact
-// when the page is parsed, and a form's sheet is out of sight until it is cut into pages, then shown with its page numbers in one step
-check("browser", "first paint: the sent-with line is exact at once, and a form's sheet shows only once it has its pages", async () => {
+// Nothing on the bug report and feedback forms changes after the first paint: the "Sent with it" line is already exact when the page is parsed
+check("browser", "first paint: the sent-with line is exact at once", async () => {
   // What the parser has made by the time it reaches the next element: what a first paint at that moment would show
   const watch = () => {
-    window.__early = {};
     new MutationObserver(() => {
-      const sent = document.getElementById("rb-sent"), wrap = document.querySelector(".kc-sheet-wrap");
-      if (sent && document.querySelector(".rb-actions") && !window.__early.sent) window.__early.sent = sent.textContent;
-      if (wrap && document.querySelector("footer") && !("sheet" in window.__early)) {
-        const s = wrap.querySelector(".kc-sheet");
-        window.__early.sheet = { pending: s.classList.contains("kc-pending"), pages: s.querySelectorAll(".sheet-pages *").length };
-      }
+      const sent = document.getElementById("rb-sent");
+      if (sent && document.querySelector(".rb-actions") && !window.__sent) window.__sent = sent.textContent;
     }).observe(document, { childList: true, subtree: true });
   };
   for (const url of ["/report-bug/", "/feedback/"]) {
     const { page, context } = await open({ init: watch }, url);
     try {
-      const line = await page.evaluate(() => window.__early.sent);
+      const line = await page.evaluate(() => window.__sent);
       expect(/mode, .+, and a \d+ by \d+ window\.$/.test(line || ""), `${url}'s sent-with line is general at first`, line);
     } finally { await context.close(); }
   }
-  const { page, context } = await open({ init: watch }, "/knowledge/forms/intake/");
-  try {
-    const at = await page.evaluate(() => window.__early.sheet);
-    expect(at && (at.pending || at.pages), "the uncut sheet is in sight before its pages are cut", at);
-    await page.waitForFunction(() => "ready" in document.querySelector(".kc-sheet").dataset);
-    await page.waitForTimeout(200);
-    const after = await page.evaluate(() => ({ pending: document.querySelector(".kc-sheet").classList.contains("kc-pending"), text: document.querySelector(".kc-sheet-wrap").innerText }));
-    expect(!after.pending && /1 \/ \d/.test(after.text), "the sheet is not shown with its page numbers once ready", after.pending);
-  } finally { await context.close(); }
 });
+
+// A form's document is in sight from the first paint to the last, whatever becomes of its editor: one that is still on its way, one that
+// breaks off halfway, and one opened under an extension that marks every element drawn, as Dark Reader does in DuckDuckGo on an iPhone
+// (that one froze the page with nothing on it, js/fill.js)
+if (fs.existsSync(path.join(SITE, "knowledge/templates/proposal/index.html"))) {
+  const DOC = "/knowledge/templates/proposal/", EDITOR = "/js/vendor/tiptap-3.35.2.min.js";
+  // Every frame: whether the document has its words and can be seen
+  const watch = (marks) => {
+    window.__blank = 0;
+    const tick = () => {
+      const doc = document.querySelector(".kc-sheet > .doc");
+      if (doc && document.querySelector("footer") && (doc.textContent.length < 3000 || getComputedStyle(doc).visibility !== "visible" || doc.getBoundingClientRect().height < 100)) window.__blank++;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    if (!marks) return;
+    const mark = (el) => el.setAttribute("data-darkreader-inline-color", "");
+    new MutationObserver((list) => { for (const { addedNodes } of list) for (const n of addedNodes) if (n.nodeType === 1) for (const el of [n, ...n.querySelectorAll("*")]) if (el.closest(".kc-sheet")) mark(el); }).observe(document, { childList: true, subtree: true });
+  };
+  // (a frozen page answers nothing, so every look at it has a limit)
+  const soon = (work, what) => Promise.race([work, new Promise((_, no) => { setTimeout(() => no(new Error(what)), 10000); })]);
+  const cases = {
+    "as it opens": { ends: "ready" },
+    "with an extension marking what it draws": { marks: true, ends: "ready" },
+    "with an editor that never arrives": { editor: () => new Promise(() => {}), ends: "waiting" },
+    "with an editor that breaks off": { breaks: true, ends: "printed" },
+  };
+  for (const [name, { marks = false, editor, breaks, ends }] of Object.entries(cases)) check("browser", `a form's document stays in sight ${name}`, async () => {
+    if (editor) overrides.set(EDITOR, editor);
+    // Breaks the editor's start after it has emptied the document: its toolbar's menu fails to build
+    if (breaks) overrides.set("/js/tool-menu.js", () => "export function toolMenu() { throw new Error('broken for the test'); }");
+    const { page, context } = await open({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true, init: watch, initArg: marks, until: "commit" }, DOC);
+    try {
+      if (ends === "ready") {
+        await soon(page.waitForSelector(".kc-sheet[data-ready] .sheet-page"), "the page froze before its editor was ready");
+        await soon(page.locator(".kc-sheet .f-answer").first().tap(), "the page froze");
+        await page.keyboard.type("Dana Kim");
+        expect(/Dana Kim/.test(await soon(page.locator(".kc-sheet .f-answer").first().innerText(), "the page froze under writing")), "the document takes no writing");
+      } else {
+        await page.waitForSelector(".kc-viewing", { timeout: 15000 });
+        const says = await page.locator(".kc-viewing").innerText();
+        expect(ends === "waiting" ? /Getting this page ready/.test(says) : /didn.t finish loading/.test(says) && !await page.locator(".kc-dock").count(), "the page does not say what became of its editor", says);
+      }
+      const blank = await soon(page.evaluate(() => window.__blank), "the page froze");
+      expect(blank === 0, "the document was out of sight", { frames: blank });
+    } finally { overrides.delete(EDITOR); overrides.delete("/js/tool-menu.js"); await context.close(); }
+  });
+}
 
 // The contact section: ways and facts start on one line, side by side from 1001px and one after the other below it; the label column is 96px, every
 // fact is its own line, and each outbound way's arrow ends on the column's right edge, where the fold's arrow ends
