@@ -55,7 +55,7 @@ const server = http.createServer((q, r) => {
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
   if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
-}).listen(0, async () => {
+}).listen(0, '127.0.0.1', async () => {
   const base = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch();
   let failed = 0;
   if (out) fs.mkdirSync(out, { recursive: true });

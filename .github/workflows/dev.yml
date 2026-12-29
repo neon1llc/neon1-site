@@ -54,6 +54,7 @@ jobs:
       group: dev-build-${{ inputs.ref || github.ref_name }}-${{ inputs.corpus_ref }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
     outputs:
@@ -70,6 +71,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+
+      # A known serious flaw in a build tool stops the change
+      - name: Audit dependencies
+        run: for dir in knowledge brand scripts/three; do npm audit --prefix "$dir" --audit-level=high || exit 1; done
 
       # Reads of the other neon1llc repositories (release tags, the pinned corpus branch, the corpus itself) go out with this
       # workflow's token, not anonymously: anonymous reads from a shared runner address are rate limited and answer 403
@@ -190,6 +195,7 @@ jobs:
       group: dev-behavior-${{ inputs.ref || github.ref_name }}-${{ inputs.corpus_ref }}-${{ matrix.shard }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
       options: --init --ipc=host
@@ -286,6 +292,7 @@ jobs:
       group: dev-deploy-${{ inputs.ref || github.ref_name }}-${{ inputs.corpus_ref }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       id-token: write

@@ -240,7 +240,11 @@ html.case-lock { overflow: hidden; }
 .case-scrim { position: absolute; inset: 0; background: rgb(var(--page-rgb) / .9); }
 .case-panel { will-change: transform; position: absolute; inset: 16px max(16px, calc(50vw - 440px)); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .12);
   border-radius: var(--r-md); box-shadow: var(--lift-float); overflow: auto; overscroll-behavior: contain; transform-origin: 0 0; outline: none; }
-.case-close { position: sticky; top: 12px; float: right; margin: 12px var(--sp-6) 0 0; z-index: 1; } /* ends where the words under it end */
+/* Close has a strip of its own that stays at the top while the words scroll beneath it, so it never covers them. It ends
+   where the words end, and focus scrolled into view stops below it */
+.case-top { position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; padding: var(--sp-2) var(--sp-6); background: var(--surface); border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
+.case-panel { scroll-padding-top: calc(var(--ctl-h) + 2 * var(--sp-2)); }
+.case-close { position: relative; }
 /* The close button says what it does: the word, then the arrow turning in toward the panel */
 .case-close { display: inline-flex; gap: var(--sp-2); width: auto; padding: 0 var(--sp-2) 0 var(--sp-3); font: 600 var(--t-label) var(--mono); letter-spacing: .02em; border: 1px solid var(--ctl-line); border-radius: var(--r-md); background: var(--surface); }
 .case-close svg { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); margin-right: -1px; } /* the cross's side bearing */
@@ -262,7 +266,7 @@ html.case-lock { overflow: hidden; }
 
 /* Phones: the panel fills the screen below the header */
 @media (max-width: 640px) { .case-layer { inset: var(--chrome-h, 64px) 0 0; } .case-panel { inset: 0; border-radius: 0; border: 0; } }
-@media (max-width: 640px) { .case-close { margin-inline-end: var(--sp-5); } .case-body { padding: var(--sp-5); } .case-body h3 { font-size: var(--t-h2); } }
+@media (max-width: 640px) { .case-top { padding-inline: var(--sp-5); } .case-body { padding: var(--sp-5); } .case-body h3 { font-size: var(--t-h2); } }
 
 /* Room around the wordmark and slogan comes from the shared .glass-pane. The boxes end at the letters, so that room is equal above and below by ink: JetBrains Mono's
  * ink starts .13em inside the wordmark's line (cap 0.730, descender 0.010, ascent 1.020, descent 0.300, line-height 1) and ends .26em before the slogan's line
