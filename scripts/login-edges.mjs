@@ -6,8 +6,8 @@ export function edges(box) {
   const faults = [], short = (el) => (el.textContent.trim() || el.id || el.type || el.localName).slice(0, 30)
   const seen = (el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !el.closest(".sr, .visually-hidden, [data-off-screen]")
   const ink = (node) => { const range = document.createRange(); range.selectNodeContents(node); return [...range.getClientRects()].filter((r) => r.width > 1) }
-  const wide = box.querySelector("form > .n1-field > :is(input, select), form .n1-go")
-  const outer = box.getBoundingClientRect(), left = wide ? wide.getBoundingClientRect().left : outer.left + 8, right = outer.right - (left - outer.left)
+  const form = box.querySelector("form") ?? box, at = form.getBoundingClientRect(), pad = getComputedStyle(form)
+  const left = at.left + parseFloat(pad.paddingLeft), right = at.right - parseFloat(pad.paddingRight)
   const drawn = []
   const walk = document.createTreeWalker(box, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT)
   while (walk.nextNode()) {
@@ -17,6 +17,7 @@ export function edges(box) {
     else if (el.matches("input, select, textarea, button, img, canvas")) drawn.push({ el, r: el.getBoundingClientRect(), control: true })
   }
   for (const { el, r } of drawn) {
+    if (r.right < -1000) continue // a field only bots see, kept far off the page
     if (r.left < left - 0.5) faults.push(`"${short(el)}" is ${(left - r.left).toFixed(1)}px past the left edge`)
     if (r.right > right + 0.5) faults.push(`"${short(el)}" is ${(r.right - right).toFixed(1)}px past the right edge`)
   }
