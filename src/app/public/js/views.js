@@ -636,7 +636,9 @@
   for (const ev of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(ev, () => { hands = false; }, { capture: true, passive: true });
   // A scroll this did not start (a tap on the browser's top bar, a script, a key) is the visitor's or the browser's to make: after the page has settled for a moment, it stands down for good.
   // Its own puts are marked, and the browser's first moves after the page is shown (a reset or restore) are the ones it is here to undo
-  addEventListener("scroll", () => { if (hands && !putting && performance.now() - shownAt > 1500) hands = false; }, { passive: true });
+  // Once the load has been landed, such a scroll ends the landing too, or the page growing later (a picture or font arriving) would pull it back
+  let loaded = false;
+  addEventListener("scroll", () => { if (hands && !putting && performance.now() - shownAt > 1500) { hands = false; if (loaded) touched = true; } }, { passive: true });
   const expected = () => {
     const m = spotNow(), i = m ? (m.v ? views.findIndex((v) => v.id === m.v) : m.i) : -1;
     if (m && i >= 0 && (i > 0 || m.dy > 2)) return { i, y: Math.min(range(i)[0] + m.dy, maxY()) };
@@ -725,7 +727,7 @@
   // Landing is a single scroll, so the page shows itself two frames after it; a later correction (fonts, the load event) moves it by a few pixels at most
   if (!wantsLanding) arrived(); else requestAnimationFrame(() => requestAnimationFrame(arrived));
   // The browser's own jump to the #fragment can run after load and land 72px low, so land once more after it
-  addEventListener("load", () => { land(); requestAnimationFrame(() => setTimeout(() => { land(); arrived(); }, 0)); });
+  addEventListener("load", () => { land(); requestAnimationFrame(() => setTimeout(() => { land(); arrived(); loaded = true; }, 0)); });
   if (document.fonts) document.fonts.ready.then(land);
   if (window.ResizeObserver) new ResizeObserver(land).observe(document.body);
 
