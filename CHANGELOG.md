@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- craft says the four phases that spell NEON, and each opened case study is headed by the same words as its card: Needs, Execute, Observe, and Normalize.
 - The Knowledge Center has a case study with neon1 as its own client, with captioned screens in the page and its PDF.
 
 - The emailed code pastes with or without spaces, and the countdown holds still while the code field is pressed.
