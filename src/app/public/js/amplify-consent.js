@@ -280,7 +280,18 @@ function initialize() {
       const bad = [...event.target.elements].find((el) => el.willValidate && !el.validity.valid);
       if (bad) { bad.setAttribute("aria-invalid", "true"); bad.focus(); status.textContent = bad.type === "email" ? (bad.value ? "Check that email address." : "Enter your email.") : bad.name === "code" ? "Enter the 6 digits." : "Name this device."; return; }
       const values = Object.fromEntries(new FormData(event.target));
-      void attempt(() => submit(values), wrong);
+      if (busy) return;
+      // The button says what it is doing and can't be pressed again until there's an answer
+      const button = event.target.querySelector(".n1-btn"), label = button.textContent;
+      const doing = { verify: "verifying", "send code": "sending", "turn off": "turning off" }[label];
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      button.innerHTML = doing + '<span class="amplify-spin" aria-hidden="true"></span>';
+      void attempt(() => submit(values), wrong).finally(() => {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+        button.textContent = label;
+      });
     });
   }
   // When another code may be sent to an address. The server holds the same minute; this only shows it
@@ -336,7 +347,7 @@ function initialize() {
     panel.querySelector(".n1-line").after(status);
     links(["resend", "send a new code"], ["change", "change email"]);
     on("resend", () => void attempt(() => sendCode(email, true), "Try again later."));
-    on("change", () => { askEmail(); panel.querySelector("input").focus(); });
+    on("change", () => { askEmail(); panel.querySelector("input").focus({ preventScroll: true }); reveal(); });
     // Counted from the clock, so it's right however long the panel was closed
     const resend = deviceBox.querySelector("[data-resend]");
     (function count() {
@@ -474,9 +485,12 @@ function initialize() {
     const body = dialog.querySelector(".n1-settings-body");
     const field = panel.querySelector("[name=code], [name=email]");
     if (!field) return;
-    body.scrollTop = body.scrollHeight;
-    const cut = body.getBoundingClientRect().top + 8 - field.getBoundingClientRect().top;
-    if (cut > 0) body.scrollTop -= cut;
+    // One move to one place: to the bottom, short of losing the field off the top. Nothing moves if it's already there,
+    // so a phone's paste bubble isn't dismissed by a scroll that changes nothing
+    const bottom = body.scrollHeight - body.clientHeight;
+    const keep = body.scrollTop + field.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+    const top = Math.max(0, Math.min(bottom, keep));
+    if (Math.abs(body.scrollTop - top) > 1) body.scrollTo({ top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off" ? "instant" : "smooth" });
   }
   // A tap on a field, before and whether or not a keyboard comes up; the frame's wait lets Safari's own scroll land first
   deviceBox.addEventListener("focusin", (event) => { if (event.target.matches("input") && matchMedia("(pointer: coarse)").matches) requestAnimationFrame(reveal); });

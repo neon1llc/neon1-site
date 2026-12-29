@@ -99,6 +99,9 @@ html.amplify-open { overflow: hidden; }
 .n1-settings .amplify-note { margin: var(--sp-2) 0 0; }
 .amplify-note:empty { display: none; }
 .n1-settings .amplify-device > .n1-links { margin-top: var(--sp-3); }
+.amplify-spin { display: inline-block; width: .9em; height: .9em; margin-left: .5em; vertical-align: -.1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: amplify-spin .8s linear infinite; }
+@keyframes amplify-spin { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) { .amplify-spin { animation-duration: 2s; } }
 .n1-settings .amplify-device button:disabled { opacity: .5; cursor: default; text-decoration: none; font-variant-numeric: tabular-nums; }
 
 /* The footer's way in, where there's no settings panel: reads as the links beside it */
