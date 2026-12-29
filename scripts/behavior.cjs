@@ -1226,19 +1226,40 @@ check("browser", "case: Shift+Tab from the panel, full Tab cycle, Escape, and fo
   } finally { await context.close(); }
 });
 
-// A phone's "All" button opens a shelf and nothing may end up lying over the page: every link on screen still takes its own tap
-check("browser", "knowledge: after every All button, links still take taps (phone)", async () => {
+// Chrome jumps to an address's mark by itself, after the page's script has run, so the jump alone must land an old group's address
+// where its new group's own address lands: the title clear of the bars
+check("browser", "knowledge: an old group's address lands where its new group's does, without scripts", async () => {
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    const { page, context } = await open({ viewport: { width, height }, javaScriptEnabled: false }, "/knowledge/");
+    try {
+      const base = page.url().split("#")[0];
+      const pairs = await page.locator(".kc-old").evaluateAll((els) => els.map((e) => [e.id, e.parentElement.id]));
+      const top = async (hash, shelf) => {
+        await page.goto("about:blank");
+        await page.goto(`${base}#${hash}`);
+        return page.locator(`#${shelf}-h`).evaluate((h) => Math.round(h.getBoundingClientRect().top));
+      };
+      for (const [old, now] of pairs) {
+        const [a, b] = [await top(old, now), await top(now, now)];
+        expect(Math.abs(a - b) <= 1, `${width}: #${old} and #${now} land apart`, { old: a, now: b });
+      }
+    } finally { await context.close(); }
+  }
+});
+
+// A phone's "more" button opens a shelf and nothing may end up lying over the page: every link on screen still takes its own tap
+check("browser", "knowledge: after every more button, links still take taps (phone)", async () => {
   const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, "/knowledge/");
   try {
     await page.waitForTimeout(600);
     const buttons = await page.locator(".kc-all").count();
-    expect(buttons > 0, "no All buttons on the phone Knowledge Center", buttons);
+    expect(buttons > 0, "no more buttons on the phone Knowledge Center", buttons);
     // Opened one at a time and left open, as a reader would
     for (let i = 0; i < buttons; i++) {
       const button = page.locator(".kc-all").nth(i);
       await button.evaluate((b) => b.scrollIntoView({ block: "center", behavior: "instant" }));
       await button.click();
-      expect((await button.getAttribute("aria-expanded")) === "true", "an All button did not open its shelf", i);
+      expect((await button.getAttribute("aria-expanded")) === "true", "a more button did not open its shelf", i);
       const covered = await page.evaluate(async () => {
         const bad = [];
         for (const a of document.querySelectorAll("main a[href], main button")) {
@@ -1251,7 +1272,7 @@ check("browser", "knowledge: after every All button, links still take taps (phon
         }
         return bad.slice(0, 5);
       });
-      expect(!covered.length, `something covers the page after All button ${i + 1}`, covered);
+      expect(!covered.length, `something covers the page after more button ${i + 1}`, covered);
     }
     const last = page.locator(".kc-shelf.unfolded a.kc-card, .kc-shelf.unfolded .kc-cards a").last();
     await last.evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));

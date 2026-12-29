@@ -112,7 +112,7 @@ if (bar) {
 }
 
 
-// A long shelf on a phone opens to all its cards from its "All" button (scripts/knowledge.mjs, css/knowledge.css)
+// A long shelf on a phone opens to all its cards from its "more" button (scripts/knowledge.mjs, css/knowledge.css)
 const alls = [...document.querySelectorAll(".kc-all")];
 if (alls.length) {
   document.documentElement.classList.add("kc-js");

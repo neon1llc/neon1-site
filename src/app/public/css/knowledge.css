@@ -104,6 +104,8 @@ body.kc { background: var(--page); }
 /* ---- Shelves and cards ---- */
 .kc-body { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gut) var(--sp-7); }
 .kc-shelf { --shelf-pt: var(--kc-gap); padding-top: var(--shelf-pt); scroll-margin-top: 4px; }
+/* An old group's address, marked inside the shelf that holds it now, lands where the shelf itself does */
+.kc-old { display: block; scroll-margin-top: calc(var(--shelf-pt) + 4px); }
 .kc-shelf[hidden] { display: none; }
 /* Developer standards: a closed fold at the end of their shelf, opened by a click or a search */
 .kc-fold { margin-top: var(--sp-4); }
@@ -124,7 +126,7 @@ body.kc { background: var(--page); }
 .kc-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
 /* auto-fit lets one or two cards fill the row (up to three columns); a lone card keeps a readable width */
 .kc-cards > li:only-child { max-width: 35rem; }
-/* Phones: a long shelf shows three cards and an "All" button for the rest (js/knowledge-groups.js); wider
+/* Phones: a long shelf shows three cards and a "more" button for the rest (js/knowledge-groups.js); wider
    screens and pages without scripts show every card */
 .kc-all { display: none; }
 @media (max-width: 640px) {
