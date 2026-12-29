@@ -16,8 +16,9 @@ PORT         ?= 8000
 # 69 KB is the session recorder (js/vendor/rrweb-record), fetched only when monitoring runs
 # 12.5 MB since the white rabbit scene gained baked light and a 3D garden, about 7 MB of it fetched only on that walk
 # 64 KB more since web-vitals, fetched only when monitoring runs, and the security baseline's doors, on that page only
+# 64 KB more for the blog, which grows with each post
 # Dev and the release check the same limit
-BUDGET_KB    ?= 12864
+BUDGET_KB    ?= 12928
 # The key value store whose "release" key names the live release folder (neon1-aws-core site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes
