@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- With all cookies blocked in the browser, the privacy notice and its switches work instead of failing as the page loads.
 - A recorded visit keeps its look after a release: joined stylesheets stay for 35 days after the site stops using them.
 - When a contact message is saved but its email is late, the form says so instead of "Sent."
 - Website monitoring measures load speed by the largest paint, as well as the load time it already sent.

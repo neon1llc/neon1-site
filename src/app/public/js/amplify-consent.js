@@ -10,6 +10,9 @@ const meta = document.querySelector('meta[name="neon1-amplify"]');
 if (meta?.content === "/amplify/v1") initialize();
 
 function initialize() {
+  // With all cookies blocked, only naming a storage throws, before any read below could catch it
+  const box = (name) => { try { return window[name]; } catch { return null; } };
+  const localStorage = box("localStorage"), sessionStorage = box("sessionStorage");
   const choiceKey = "neon1.privacy";          // "off" | "on"; a storage key name. gitleaks:allow
   const seenKey = "neon1.privacy.seen";  // gitleaks:allow
   const okKey = "neon1.privacy.ok";      // pressed OK or Allow; gitleaks:allow

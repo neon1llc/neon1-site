@@ -889,6 +889,20 @@ for (const [label, viewport] of [["phone", { width: 393, height: 740 }], ["small
     } finally { consentEnabled = false; }
   });
 }
+check("browser", "privacy banner: with browser storage blocked it still shows and closes, and nothing fails", async () => {
+  consentEnabled = true;
+  try {
+    const init = () => { for (const name of ["localStorage", "sessionStorage"]) Object.defineProperty(window, name, { configurable: true, get() { throw new DOMException("blocked", "SecurityError"); } }); };
+    const { page, context, errors } = await open({ init });
+    try {
+      const banner = page.locator(".amplify-banner");
+      await banner.waitFor({ state: "visible" });
+      await page.click(".amplify-banner [data-x]");
+      await banner.waitFor({ state: "hidden" });
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  } finally { consentEnabled = false; }
+});
 check("browser", "privacy: opened from preferences it has an arrow back to them, as Back does, and the page stays put; opened by itself it has none", async () => {
   consentEnabled = true;
   try {
