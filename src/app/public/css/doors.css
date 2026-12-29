@@ -1,0 +1,57 @@
+/* src/app/public/css/doors.css - "Which doors are open?" on the security baseline guide (js/doors.js). Four doors across where the
+   column has room, and a list of doors beside their words where it doesn't. An open door shows the warning color through it, a shut
+   one is the brand's, and each says which it is in words. */
+
+.doors { container-type: inline-size; margin: var(--sp-4) 0 var(--sp-5); padding: var(--pad-card); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--lift-1); }
+.kc-text .doors p { margin: 0; }
+.doors [hidden] { display: none; }
+.doors-ask { font-size: var(--t-body); color: var(--muted-ink); }
+
+/* As many across as the words' own size leaves room for: four, two, or one */
+.doors-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr)); font-size: var(--t-ctl); gap: var(--sp-2); margin: var(--sp-4) 0; }
+.doors-tabs button { display: flex; flex-direction: column; gap: var(--sp-0); justify-content: center; min-height: max(44px, var(--ctl-h)); padding: var(--sp-2) min(var(--sp-3), 4cqi); border: 1px solid var(--line); border-radius: var(--r-md);
+  background: transparent; color: var(--ink); font: 600 var(--t-ctl)/1.3 var(--sans); text-align: left; cursor: pointer; transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
+.doors-tabs button:hover { border-color: rgb(var(--brand-rgb) / .45); }
+.doors-tabs button[aria-selected="true"] { border-color: var(--brand); background: rgb(var(--brand-rgb) / .08); color: var(--brand); }
+.doors-count { font: 400 var(--t-label) var(--mono); color: var(--muted-ink); font-variant-numeric: tabular-nums; }
+
+.doors-row { display: grid; gap: var(--sp-2); }
+/* The words sit beside the door, and drop under it once they'd have less than eight letters' width or so */
+.door { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); align-items: center; padding: var(--sp-3) min(var(--sp-3), 4cqi); border: 1px solid var(--line); border-radius: var(--r-md); background: transparent; color: var(--ink);
+  font: var(--t-note)/1.45 var(--sans); text-align: left; cursor: pointer; transition: border-color var(--t-fast) var(--ease); }
+.door:hover { border-color: rgb(var(--brand-rgb) / .45); }
+.door-words { flex: 1 1 8em; min-width: min(100%, 8em); overflow-wrap: anywhere; display: flex; flex-direction: column; gap: var(--sp-1); }
+.doors-state { font: 600 var(--t-label) var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--kc-warn-ink); }
+.door[aria-pressed="true"] .doors-state { color: var(--brand); }
+.door-shuts { color: var(--muted-ink); }
+
+/* The doorway is the light behind; the leaf hangs on its left edge and swings away from the reader */
+.door-way { display: block; width: calc(52px * var(--k, 1)); height: calc(84px * var(--k, 1)); perspective: calc(260px * var(--k, 1)); border: 2px solid var(--kc-warn-line); border-bottom-width: 3px; border-radius: var(--r-xs) var(--r-xs) 0 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--kc-warn-line) 45%, transparent), color-mix(in srgb, var(--kc-warn-line) 12%, transparent)); transition: border-color var(--t-slow) var(--ease); }
+.door-leaf { display: block; position: relative; height: 100%; transform-origin: left; transform: rotateY(68deg); background: var(--brand); transition: transform var(--t-slow) var(--ease); }
+.door-leaf::after { content: ""; position: absolute; right: 12%; top: 50%; width: 10%; aspect-ratio: 1; border-radius: 50%; background: var(--surface); }
+.door[aria-pressed="true"] .door-way { border-color: var(--brand); }
+.door[aria-pressed="true"] .door-leaf { transform: none; }
+
+.doors-next { margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+.kc-text .doors .doors-label { margin-bottom: var(--sp-1); font: 600 var(--t-label) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mark); }
+.doors-step { overflow-wrap: anywhere; font: 650 var(--t-item)/1.3 var(--sans); color: var(--ink); }
+.kc-text .doors .doors-how { margin-top: var(--sp-1); font-size: var(--t-body); }
+.doors-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-4); }
+.doors-actions:not(:has(> :not([hidden]))) { display: none; }
+.doors-actions .btn-outline { background: var(--surface); color: var(--brand); border-color: rgb(var(--brand-rgb) / .35); }
+
+@container (min-width: 36rem) {
+  .doors-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr)); font-size: var(--t-note); }
+  .door { flex-direction: column; flex-wrap: nowrap; }
+  .door-words { flex: none; align-self: stretch; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .door-leaf, .door-way { transition: none; } }
+@media (forced-colors: active) {
+  .door-leaf { background: CanvasText; }
+  .door[aria-pressed="true"], .doors-tabs button[aria-selected="true"] { border-color: Highlight; }
+}
+
+/* On the screen the doors stand in for the tables; paper gets the tables */
+@media screen { .doors-source { display: none; } }
+@media print { .doors { display: none; } }

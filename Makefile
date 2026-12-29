@@ -55,7 +55,7 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: forms-rough scale sizes settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check voice check html js links logic frame frame-check login-check release bump rollback manifest rehash models budget secrets behavior promises ink history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
+.PHONY: forms-rough scale sizes settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check voice check html js links logic frame frame-check login-check doors release bump rollback manifest rehash models budget secrets behavior promises ink history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
 
 
 ##@ Checks
@@ -224,6 +224,10 @@ behavior: ## Check the contact form, case studies, case links, and white rabbit 
 	node scripts/site-frame.cjs $(SITE_DIR)
 	node scripts/login-check.mjs $(SITE_DIR)
 	node scripts/promises.cjs $(SITE_DIR)
+	node scripts/doors.cjs $(SITE_DIR)
+
+doors: ## Check the security baseline's doors in a real browser (ENGINES=chromium,webkit)
+	@node scripts/doors.cjs $(SITE_DIR)
 
 login-check: ## Check logins against the shared login box: make login-check LOGINS="https://dev.neon1.tech/1NEON/ ..."
 	@node scripts/login-check.mjs $(SITE_DIR) $(LOGINS)
