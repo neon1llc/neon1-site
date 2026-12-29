@@ -144,6 +144,17 @@ function middle() {
   return out
 }
 
+// Matrix behind a login: the landing's rain, dimmer, and never its rabbit
+function rain() {
+  const shadow = document.querySelector("n1-frame")?.shadowRoot, out = []
+  for (const id of ["rain", "lens"]) {
+    const el = shadow?.getElementById(id)
+    if (!el || !el.width) out.push(`Matrix's ${id} is not drawn`)
+    else if (getComputedStyle(el).opacity !== "0.6") out.push(`Matrix's ${id} is at opacity ${getComputedStyle(el).opacity}, not 0.6`)
+  }
+  return out
+}
+
 const headers = JSON.parse(process.env.HEADERS || "{}")
 const browser = await chromium.launch(), wrong = []
 const SIZES = { phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, desktop: { viewport: { width: 1440, height: 900 } } }
@@ -164,7 +175,8 @@ async function look(url, size, theme) {
   // The same box at the smallest and largest Controls and Content, and on the narrowest phone
   if (found) for (const [ctl, content, width, height = 844] of [[0.5, 0.5], [1.5, 0.5], [0.5, 1.5], [1.5, 1.5], [1.5, 1.5, 320], [1, 1, 320], [1, 1, 844, 390], [1, 1, 375, 553]]) {
     if (width && size === "desktop") continue
-    if (width) await page.setViewportSize({ width, height })
+    // A phone reports the old zoom for a moment after its size changes
+    if (width) { await page.setViewportSize({ width, height }); await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height], { timeout: 5000 }).catch(() => got.faults.push(`${width} by ${height}: the page is wider than the screen`)) }
     const over = await page.evaluate(([ctl, content]) => {
       const box = document.querySelector(".n1-login")
       for (const el of box.parentElement.children) { el.style.setProperty("--ctl-user", ctl); el.style.setProperty("--content-user", content) }
@@ -172,6 +184,7 @@ async function look(url, size, theme) {
     }, [ctl, content])
     got.faults.push(...over.map((fault) => `Controls ${ctl * 100}, Content ${content * 100}${width ? `, ${width} by ${height}` : ""}: ${fault}`))
   }
+  if (found && theme.startsWith("matrix")) got.faults.push(...await page.evaluate(rain))
   await context.close()
   return got
 }
@@ -180,7 +193,7 @@ const sameShadow = (a = "", b = "") => {
   const px = /-?[\d.]+px/g, [x, y] = [a, b].map((v) => (v.match(px) ?? []).map(parseFloat))
   return a.replace(px, "") === b.replace(px, "") && x.every((n, i) => Math.abs(n - y[i]) <= Math.abs(y[i]) / 10)
 }
-const jobs = Object.keys(SIZES).flatMap((size) => ["sentinel.light", "matrix.dark"].map((theme) => ({ size, theme })))
+const jobs = Object.keys(SIZES).flatMap((size) => ["sentinel.light", "matrix.dark", "matrix.light"].map((theme) => ({ size, theme })))
 await Promise.all(jobs.map(async ({ size, theme }) => {
   const right = await look(sample, size, theme)
   if (right.faults.length) return wrong.push(`the sample, ${theme} ${size}: ${right.faults.join("; ")}`)
