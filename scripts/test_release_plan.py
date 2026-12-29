@@ -70,6 +70,9 @@ class Plan(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.go("push", {}, "", "")
 
+    def test_a_corpus_branch_can_stand_in_for_the_release(self):
+        self.assertEqual(plan("workflow_dispatch", REPOS, {r: "v1.0.0" for r in REPOS}, "v1.0.0", LIVE, False, "release/v2.0.0")[0], "release/v2.0.0")
+
     def test_repository_lists_agree(self):
         with open(os.path.join(HERE, "releases-lib.mjs"), encoding="utf-8") as f:
             shown = re.findall(r'^  \["([\w-]+)", "', f.read(), re.M)

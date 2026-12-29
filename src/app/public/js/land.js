@@ -25,8 +25,8 @@ function land() {
   for (const ev of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(ev, () => { touched = true; }, { capture: true, passive: true, once: true });
   const until = performance.now() + 2300;
   (function hold() { if (touched || location.hash !== "#" + el.id) return; put(el); if (performance.now() < until) requestAnimationFrame(hold); })();
-  el.classList.add("landed");
-  setTimeout(() => el.classList.remove("landed"), 3600);
+  el.classList.add("link-landed");
+  setTimeout(() => el.classList.remove("link-landed"), 3600);
 }
 
 addEventListener("hashchange", () => { if (!spot()) requestAnimationFrame(land); });
