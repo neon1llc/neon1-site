@@ -112,6 +112,10 @@ if (sheet && body && actions) {
     return true;
   };
 
+  // Someone already reading keeps their place: the heading last passed stays where it is while the pages are cut (layout, below)
+  const HEADS = "h1, h2, h3, h4";
+  const passed = scrollY > 0 ? [...sheet.querySelectorAll(HEADS)].map((h, n) => ({ n, top: h.getBoundingClientRect().top })).filter((h) => h.top < innerHeight / 2).at(-1) : null;
+  let held = passed ?? null;
   body.replaceChildren();
   // The line being typed stays clear of what is fixed over the page: the top bar and the docked index or toolbar above,
   // and on narrower screens the toolbar at the foot. Read at each scroll, since a zoom or a turn of the phone changes them
@@ -131,6 +135,12 @@ if (sheet && body && actions) {
     editorProps: { scrollMargin: room, scrollThreshold: room, attributes: { class: "doc kc-editing", "aria-label": head.title?.textContent.trim() || "Document", "aria-description": "Tab goes to the next place to write. Escape, then Tab, leaves the document.", spellcheck: "true" } },
     extensions: [...extensions(), Removing, GoingOn, PlainPaste, HeadingIds, Pages],
   });
+
+  // Only text and elements that come or go are writing. An attribute changed on the page is someone else's: an extension that
+  // recolors pages (Dark Reader, which DuckDuckGo on an iPhone runs for its forced dark mode) marks what the editor draws, the
+  // editor took each mark for an edit and drew the part again, and the two never stopped, so the page froze as it opened
+  const watcher = editor.view.domObserver, take = watcher.registerMutation.bind(watcher);
+  watcher.registerMutation = (change, added) => (change.type === "attributes" ? null : take(change, added));
 
   // ---- The draft: what was written here before ----
   // A draft is shown as it was left when it was written on this edition, or when its writer changed the document's own
@@ -220,6 +230,11 @@ if (sheet && body && actions) {
       const moved = paginate(shown, { flow, quick, ...(shown === sheet && { move }) });
       if (stage.on) stage.refit();
       else fit(shown);
+      if (held) {
+        const now = sheet.querySelectorAll(HEADS)[held.n]?.getBoundingClientRect().top;
+        if (now !== undefined) scrollBy({ top: now - held.top, behavior: "instant" });
+        held = null;
+      }
       // A line pushed onto the next page while it is being typed takes the screen with it
       if (quick && editor.isFocused || seen && moved) editor.view.dispatch(editor.state.tr.scrollIntoView());
       if (follows) bringBack();
