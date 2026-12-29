@@ -124,7 +124,8 @@ const same = (a, b) => a.theme === b.theme && a.mode === b.mode && a.scale === b
 function browserEnv() {
   const g = globalThis;
   const safe = (fn, fallback) => { try { return fn(); } catch { return fallback; } };
-  const mem = new Map();
+  // Where storage is blocked, the page's own theme script reads what was picked here, and the other way around
+  const mem = (g.neon1Memory ||= new Map());
   return {
     host: () => g.location?.hostname || "",
     cookie: () => (keeps("preferences", g) ? safe(() => g.document.cookie, "") : ""),

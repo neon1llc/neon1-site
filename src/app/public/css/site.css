@@ -746,7 +746,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .stop-art .patch { fill: var(--start-bg); stroke: none; }
 .stop-words h4 { margin: 0; font: 600 var(--t-item)/1.3 var(--sans); color: var(--ink); }
 .stop-step, .stop-get { margin: var(--sp-1) 0 0; }
-.stop-step { overflow-wrap: anywhere; font-size: var(--t-body); font-weight: 600; line-height: 1.3; }
+.stop-step { overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; font-size: var(--t-body); font-weight: 600; line-height: 1.3; }
 .stop-get { color: var(--muted); font-size: var(--t-body); line-height: 1.5; }
 /* The whole stop is the link: one tab stop, and the ring goes around the stop */
 .stop-step a { color: var(--brand); text-decoration: underline; }
