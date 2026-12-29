@@ -5,7 +5,7 @@
 
 @property --fade { syntax: "<length>"; inherits: false; initial-value: 2rem; }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
   /* The wheel: the cards sit on a drum the script turns, the middle one whole and its neighbours leaning away. The
      finger turns the drum, so the page scrolls from the heading above it and the arrow below it */
   .svc-grid[data-svc-live="wheel"] { display: block; position: relative; height: var(--wheel-h); touch-action: none; user-select: none; -webkit-user-select: none;
@@ -33,4 +33,4 @@
   .svc-turn-row[data-ease] .svc-turn { transition: inline-size var(--shutter-t, 1250ms) cubic-bezier(.3333, 0, .6667, 1), margin-inline-start var(--shutter-t, 1250ms) cubic-bezier(.3333, 0, .6667, 1), border-color .2s; }
   .svc-turn .arr { rotate: var(--turn, 270deg); top: 0; }
 }
-@media (min-width: 641px) { .svc-turn-row { display: none; } }
+@media (width >= 641px) { .svc-turn-row { display: none; } }

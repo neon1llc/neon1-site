@@ -64,7 +64,7 @@
   --sp-0: .125rem; --sp-1: .25rem; --sp-2: .5rem; --sp-3: .75rem; --sp-4: 1rem; --sp-5: 1.5rem; --sp-6: 2rem; --sp-7: 3rem;
   --pad-card: var(--sp-4); /* a card's inner padding, every side: one step on phones, a step more from 720px */
 }
-@media (min-width: 720px) { :root { --pad-card: var(--sp-5); } }
+@media (width >= 720px) { :root { --pad-card: var(--sp-5); } }
 /* Two sizes a person sets, both 50-150% in steps of 10. CONTROLS (--ctl-user): the frame and what a person operates: bars, rails, menus and
    their rows, tabs, toolbars, buttons, fields, toggles, filter chips, pagination, launchers (Neo), the gear, the pill, and the footer, which is the bar's other end and takes its text size. CONTENT (--content-user): the page:
    headings and the text under them, cards (closed and opened, in a drawer, a side panel or a popover), folds and their titles, table cells, lists, prose, media,
@@ -134,7 +134,7 @@
    inches, and neither size setting can use it up. The text grows inside the column, never into the margins.
    --col-gap is the space between two columns of the page. The footer's columns use it too, so they start where the page's do; it follows neither size setting.
    --dot-gap is the space between two dots of the landing's background: a picture's own measure, so it does not shrink with the text */
-@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { :root { --side: clamp(1.5in, 13vw, 2.5in); --view-k: 1.125; --chrome-h-base: 68px; --dot-gap: 2rem; } }
+@media (width >= 1024px) and (hover: hover) and (pointer: fine) { :root { --side: clamp(1.5in, 13vw, 2.5in); --view-k: 1.125; --chrome-h-base: 68px; --dot-gap: 2rem; } }
 @media (pointer: coarse) { :root { --ctl-h-base: var(--hit); --ctl-h-sm-base: var(--hit); --ctl-floor: var(--hit); --input-floor: 16px; /* a phone zooms in on a smaller field */ } }
 :where(:root, main, [data-content], dialog, [role="dialog"], [popover], [data-scale-exempt]) {
   --ctl-k: calc(var(--view-k) * var(--ctl-user));
@@ -266,7 +266,7 @@
 .rainctl button::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; } /* 44px to hit at every Controls size */
 .rainctl button:hover, .rainctl button[aria-pressed="true"] { color: var(--glow); border-color: rgb(var(--neon-rgb) / .45); }
 /* The narrowest phones: tighter chips, so they stay clear of "ask Neo" while it shows its label */
-@media (max-width: 360px) { .rainctl { gap: round(calc(6px * var(--ctl-k, 1)), 1px); } .rainctl button { padding: round(calc(6px * var(--ctl-k, 1)), 1px) round(calc(9px * var(--ctl-k, 1)), 1px); } }
+@media (width <= 360px) { .rainctl { gap: round(calc(6px * var(--ctl-k, 1)), 1px); } .rainctl button { padding: round(calc(6px * var(--ctl-k, 1)), 1px) round(calc(9px * var(--ctl-k, 1)), 1px); } }
 
 /* Glitch: two offset copies of a word, neon and white, torn into slices in short bursts, as if the
    signal dropped; the word itself stays put and readable. Still under reduced motion */
@@ -407,14 +407,14 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
 .pi-rail:is(:hover, :focus-within) .pi-name { opacity: 1; translate: 0; pointer-events: auto; }
 .pi-link[aria-current] .pi-name { color: var(--pi-on); }
 /* Where the margin beside the content has room, the current name stays out */
-@media (min-width: 1560px) { .pi-rail .pi-link[aria-current] .pi-name { opacity: 1; translate: 0; } }
+@media (width >= 1560px) { .pi-rail .pi-link[aria-current] .pi-name { opacity: 1; translate: 0; } }
 .pi-rings { width: 20px; height: 20px; margin-right: 2px; flex: none; fill: none; stroke: var(--pi-off); stroke-width: 4; }
 .pi-rings circle { transition: stroke var(--t-slow) var(--ease); }
 .pi-rings circle.lit { stroke: var(--pi-on); }
 .pi-line { display: flex; gap: 2px; height: 3px; }
 .pi-line > div { flex: 1; background: var(--pi-off); overflow: hidden; }
 
-@media (max-width: 1199px), (pointer: coarse) {
+@media (width <= 1199px), (pointer: coarse) {
   .pi-rail { top: var(--pi-top, calc(env(safe-area-inset-top, 0px) + 63px)); left: 0; right: 0; translate: none; pointer-events: none; padding: 0; border: 0; border-radius: 0; background: none; }
   .pi-rail ol { display: flex; gap: 2px; align-self: stretch; }
   .pi-rail li { flex: 1; }
@@ -498,13 +498,13 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
   .legal :is(.policies, .owner) a::after { content: ""; position: absolute; inset: -13px -4px; }
 }
 /* On a phone it folds into one column. The reports take the last row, as tall as Neo's launcher and level with it, and keep clear of it */
-@media (max-width: 700px) {
+@media (width <= 700px) {
   .legal { padding-bottom: var(--foot-gap); }
   .legal .report-links { grid-area: 4 / 1 / auto / -1; min-height: var(--foot-neo); align-content: center; align-items: center; max-width: calc(100% - var(--foot-neo) - var(--sp-2)); }
 }
 /* From 701px the strip is three even rows on the footer's two columns: news, the copyright, and the policies at the left; preferences on the
    first row and the reports on the third at the right edge. On a desktop Neo's launcher stands in the side margin, so the strip keeps no room for it */
-@media (min-width: 701px) {
+@media (width >= 701px) {
   .legal { grid-template-columns: var(--foot-cols); column-gap: var(--col-gap); }
   .legal .owner { grid-area: 2 / 1; } .legal .policies { grid-area: 3 / 1; }
   .legal .report-links { grid-area: 3 / 2; }

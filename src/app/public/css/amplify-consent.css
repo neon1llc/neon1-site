@@ -48,7 +48,7 @@ html.amplify-closing { transition: --amplify-bar var(--t-base) var(--ease); }
 html:has(.amplify-banner:not([hidden])) { scroll-padding-bottom: var(--amplify-bar, 0px); }
 body:has(.amplify-banner:not([hidden])) { padding-bottom: var(--amplify-bar, 0px); }
 /* Sideways, the landing's links reach down to Neo's corner: once the bar has been up, Neo takes the other one for that page (Matrix keeps its rain controls there) */
-@media (max-height: 480px) and (orientation: landscape) {
+@media (height <= 480px) and (orientation: landscape) {
   :root:not([data-effects="matrix"]) body:has(.hero):has(.amplify-banner) .n1chat-launch:not([aria-expanded="true"]) { left: auto; right: max(var(--sp-4), env(safe-area-inset-right)); }
 }
 body:has(.amplify-banner:not([hidden])) :is(.n1chat-launch:not([aria-expanded="true"]), .rainctl) { translate: 0 calc(-1 * var(--amplify-bar, 0px)); }
@@ -56,11 +56,11 @@ body:has(.amplify-banner:not([hidden])) :is(.n1chat-launch:not([aria-expanded="t
 /* The link keeps a 44px target without making the lines taller */
 .amplify-banner p a { position: relative; }
 .amplify-banner p a::after { content: ""; position: absolute; inset: 50% -4px auto; height: 44px; translate: 0 -50%; }
-@media (max-width: 600px) {
+@media (width <= 600px) {
   .amplify-banner { font-size: var(--t-label); line-height: 1.45; gap: var(--sp-2); }
 }
 /* A phone held sideways has little height to spare */
-@media (max-height: 480px) {
+@media (height <= 480px) {
   .amplify-banner { font-size: var(--t-label); line-height: 1.4; padding-block: var(--sp-1) max(var(--sp-1), env(safe-area-inset-bottom)); }
 }
 .amplify-banner a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
@@ -69,7 +69,7 @@ body:has(.amplify-banner:not([hidden])) :is(.n1chat-launch:not([aria-expanded="t
 /* Neo's open window and the open menu take the foot of the screen: the bar steps aside until they close */
 body:has(.n1chat-launch[aria-expanded="true"], header.menu-open) .amplify-banner { display: none; }
 /* Writing in a document on a phone, whose toolbar is at the foot of the screen (css/fill.css) */
-@media (max-width: 1139px) { :root:is(.kc-writing, .kc-staged) .amplify-banner { display: none; } }
+@media (width <= 1139px) { :root:is(.kc-writing, .kc-staged) .amplify-banner { display: none; } }
 .amplify-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .amplify-buttons .btn { justify-content: center; min-height: 44px; flex: 1 1 7rem; padding: 0 var(--sp-4); border: 1px solid var(--consent-accent); background: transparent; color: var(--consent-accent); box-shadow: none; font: inherit; font-weight: 600; cursor: pointer; }
 .amplify-banner :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -86,7 +86,7 @@ body:has(.n1chat-launch[aria-expanded="true"], header.menu-open) .amplify-banner
    menu's, turned to point left) where the group titles and bullets start */
 .n1-settings .amplify-foot { display: grid; grid-template-columns: minmax(28px, 1fr) auto minmax(28px, 1fr); align-items: baseline; }
 .amplify-foot .n1-links { grid-column: 2; justify-content: center; font-family: var(--sans, system-ui, sans-serif); }   /* the panel's own face, so the two fit on one line in every theme */
-@media (max-width: 350px) { .amplify-foot .n1-links { flex-direction: column; row-gap: var(--sp-3); } .amplify-foot .sep { display: none; } }
+@media (width <= 350px) { .amplify-foot .n1-links { flex-direction: column; row-gap: var(--sp-3); } .amplify-foot .sep { display: none; } }
 .amplify-back { grid-area: 1 / 1; justify-self: start; margin-left: calc(-1 * var(--pad-card, 1rem)); padding-left: var(--pad-card, 1rem); border-radius: var(--r-md, 8px); color: var(--text, inherit); font-family: var(--sans, system-ui, sans-serif); font-size: calc(var(--t-label) * 12 / 13); /* the size of the links beside it, so both sit on one line */ text-align: left; cursor: pointer; }
 .amplify-back[hidden] { display: none; }
 .amplify-back svg { --ink-w: 12px; --ink-h: calc(12px * 11.82 / 13.8); }

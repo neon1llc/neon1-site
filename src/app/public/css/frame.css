@@ -266,7 +266,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .n1-bar a, .n1-bar button { -webkit-tap-highlight-color: transparent; }
 .theme-sw:active, .n1-bar.light .menu-btn:active, .n1-bar.light .links .portal:active { background: rgb(var(--brand-rgb) / .1); }
 /* desktop-width: 1143px */
-@media (max-width: 1040px) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } }
+@media (width <= 1040px) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } }
 /* A bar whose controls are set larger can run out of room in a window of any width, so it folds by its own size too: em here is the bar's text size, and everything in it needs up to 50 closed up (measured, 1024 to 2560px, controls 50% to 150%) */
 .n1-inner { container-type: inline-size; font-size: var(--t-body); }
 /* With both portals in the bar, a narrower one closes up the space inside its items before it folds */
@@ -345,7 +345,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 :root[data-effects="matrix"] .menu a { color: var(--brand); text-shadow: 0 0 8px rgb(var(--neon-rgb) / calc(.3 * var(--dark, 0))); }
 :root[data-effects="matrix"] .menu a:is(:hover, :focus-visible) { color: var(--ink); text-shadow: 0 0 14px rgb(var(--neon-rgb) / calc(.75 * var(--dark, 0))); text-decoration-color: color-mix(in srgb, currentColor calc(100% - 100% * var(--dark, 0)), transparent); }
 /* The phone menu occupies only the visible space below the fixed bar, so its list centers between the real bounds */
-@media (max-width: 700px) {
+@media (width <= 700px) {
   .menu { inset-block: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) 0; block-size: auto; padding-block: clamp(12px, 2.5dvh, 24px) calc(clamp(12px, 2.5dvh, 24px) + env(safe-area-inset-bottom)); }
   .menu ul { inline-size: 100%; }
   .menu a { min-block-size: clamp(44px, 6.2dvh, 56px); }
@@ -386,7 +386,7 @@ footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; col
 .foot-cols > div { min-width: 0; }
 /* Too narrow even for two, as on the smallest phone at the largest controls: one list under the next, and no word breaks apart */
 @container (max-width: 15em) { .foot-cols { grid-template-columns: minmax(0, 1fr); grid-template-areas: "discover" "products" "contact"; grid-template-rows: auto; } }
-@media (min-width: 701px) {
+@media (width >= 701px) {
   @container (min-width: 21em) {
     .foot-cols { grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr) max-content; grid-template-areas: "discover products contact"; grid-template-rows: auto; column-gap: var(--sp-4); }
   }
@@ -526,4 +526,4 @@ html, body { overflow-x: clip; }
 
 /* A row of links: lowercase, a .sep backslash between each, spaced as the footer's policy line (docs/DESIGN.md, Link rows) */
 .link-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
-@media (max-width: 599px) { .link-row { column-gap: var(--sp-1); } }
+@media (width <= 599px) { .link-row { column-gap: var(--sp-1); } }

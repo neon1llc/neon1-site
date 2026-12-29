@@ -8,7 +8,7 @@
 /* With scripts off nothing scales the sheet (js/sheet-fit.js), so it scrolls sideways in its own frame instead of being cut */
 @media (scripting: none) { .kc-sheet-wrap { overflow: auto hidden; } }
 /* A phone gives the pages its whole width, and at print size they pan sideways in their frame (js/fill.js zoom) */
-@media (max-width: 620px) { .kc-sheet-wrap:not(.kc-flow) { margin-inline: calc(50% - 50vw + var(--sp-1)); } }
+@media (width <= 620px) { .kc-sheet-wrap:not(.kc-flow) { margin-inline: calc(50% - 50vw + var(--sp-1)); } }
 .kc-sheet-wrap .kc-sheet {
   --fit: 1;
   position: relative;
@@ -264,7 +264,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 .kc-sheet .parts li.plain::before { content: none; }
 .kc-sheet .parts[hidden] { display: none; }
 /* A section chosen in "On this page" lands under the toolbar as well as the top bar */
-@media (min-width: 1140px) { .kc-sheet .kc-editing [id] { scroll-margin-top: calc(6px + 36px + 2 * var(--sp-1) + 2px); } }
+@media (width >= 1140px) { .kc-sheet .kc-editing [id] { scroll-margin-top: calc(6px + 36px + 2 * var(--sp-1) + 2px); } }
 
 
 /* ---- The toolbar: over the document, staying in reach while it scrolls. Its dock carries the open menu with it ---- */
@@ -325,7 +325,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 @media (hover: hover) { .kc-menu-item:not(:disabled, [aria-checked="true"]):hover { background: rgb(var(--ink-rgb) / .06); } }
 @media (pointer: coarse) { .kc-menu-item { min-height: var(--hit); } }
 /* A phone on its side: the groups go wide, so all of them fit over the toolbar */
-@media (max-height: 480px) and (min-width: 640px) {
+@media (height <= 480px) and (width >= 640px) {
   .kc-menu.is-grouped { width: calc(100vw - 2 * var(--sp-2)); }
   .kc-menu.is-grouped .kc-menu-group { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .kc-menu.is-grouped .kc-menu-title { display: none; }
@@ -353,7 +353,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 
 /* Under the side index's width the index docks under the top bar, so the toolbar sits at the foot of the screen
    instead, shown while writing and lifted above a phone's keyboard (js/fill.js sets the lift) */
-@media (max-width: 1139px) {
+@media (width <= 1139px) {
   /* At the foot of the window until a keyboard, or the browser's own zoom, moves the foot (js/sheet-stage.js) */
   .kc-dock { position: fixed; top: auto; bottom: 0; left: 0; z-index: 30; width: 100%; margin: 0; transform-origin: 0 0; background: var(--paper); }
   .kc-dock:not(.is-writing) { visibility: hidden; }
@@ -386,7 +386,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 
 /* ---- Held close (js/sheet-stage.js): the document fills the screen over the toolbar, in a frame that pans every way
    and zooms under two fingers by itself. The browser's zoom works everywhere else, and here too once it has been used ---- */
-@media screen and (max-width: 1139px) {
+@media screen and (width <= 1139px) {
   .kc-sheet-wrap { touch-action: pan-x pan-y; }
   :root.kc-browser-zoom .kc-sheet-wrap { touch-action: auto; }
   .kc-sheet-wrap.kc-stage.kc-stage { position: fixed; top: 0; left: 0; right: 0; z-index: 29; width: auto; margin: 0; padding: var(--sp-1); overflow: auto; overscroll-behavior: contain; scrollbar-width: none; contain: none; background: var(--page); }
@@ -399,7 +399,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 }
 
 /* Phones: the PDF button takes the row, and the quiet ones share the row under it evenly */
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .kc-actions.kc-actions-fill { display: grid; grid-template-columns: 1fr 1fr; }
   .kc-actions.kc-actions-fill > .btn { grid-column: 1 / -1; justify-content: center; }
   /* The quiet ones take the same two columns as the buttons above them, centered under them */

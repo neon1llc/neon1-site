@@ -67,7 +67,7 @@ button, select { color: inherit; font: inherit; }
   ::view-transition-group(service-content) { animation-duration: var(--t-base); animation-timing-function: var(--ease); }
 }
 
-@media (min-width: 48rem) {
+@media (width >= 48rem) {
   .demo { padding: var(--sp-7) var(--sp-5); }
   .pattern-grid .choice-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pattern-picker.enhanced .service-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }

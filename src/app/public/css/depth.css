@@ -50,15 +50,15 @@
   background: radial-gradient(closest-side, var(--depth-glow), transparent); }
 :root[data-depth="glow"] .view > h2::after { width: 640px; height: 320px; }
 /* Where the process heading stops being sticky (css/site.css), it still has to hold its pool */
-@media (max-width: 760px) { :root:is([data-depth="layered"], [data-depth="glow"]) .view.split > h2 { position: relative; top: auto; } }
+@media (width <= 760px) { :root:is([data-depth="layered"], [data-depth="glow"]) .view.split > h2 { position: relative; top: auto; } }
 /* On a narrow screen the pool stays inside it */
-@media (max-width: 700px) { :root:is([data-depth="layered"], [data-depth="glow"]) .view > h2::after { left: -20px; right: -20px; width: auto; translate: 0 -50%; height: 150px; } }
+@media (width <= 700px) { :root:is([data-depth="layered"], [data-depth="glow"]) .view > h2::after { left: -20px; right: -20px; width: auto; translate: 0 -50%; height: 150px; } }
 
 /* Cards stand off their sheet */
 :root[data-depth] :is(.svc, .case) { box-shadow: var(--lift-1); }
 @media (hover: hover) { :root[data-depth] :is(.svc, .case) { transition: box-shadow var(--t-base) var(--ease); } :root[data-depth] :is(.svc, .case):hover { box-shadow: var(--lift-2); } }
 /* The phone's sideways row clips what falls outside it, so it keeps room for the shadow */
-@media (max-width: 640px) { :root[data-depth] .cases { padding-bottom: var(--sp-6); margin-bottom: calc(-1 * var(--sp-4)); } }
+@media (width <= 640px) { :root[data-depth] .cases { padding-bottom: var(--sp-6); margin-bottom: calc(-1 * var(--sp-4)); } }
 /* A product screen floats over the page, so it takes --lift-float: the cards' gray on light, a glow in the theme's accent on dark */
 :root[data-depth] .portal-shot img { box-shadow: var(--lift-float); }
 @media (prefers-reduced-motion: reduce) { :root[data-depth] :is(.svc, .case) { transition: none; } }
