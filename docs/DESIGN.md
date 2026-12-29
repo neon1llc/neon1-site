@@ -87,7 +87,7 @@ The clock starts once the new look's first frames are drawn (0.7 seconds at most
 
 ## Settings and themes
 
-The footer's gear opens `<n1-settings>` (from `@neon1llc/ui`, copied to `shared/ui/` by `scripts/tokens.sh`), the one place to set theme, mode, size, motion and cookies. It replaces the footer's matrix and sentinel words. The bar keeps only its light/dark switch; the theme is chosen in Settings and nowhere else. One record, the `n1_look` cookie on neon1.tech (`theme.mode.size.motion`), applies on every neon1 site and portal; "use here only" keeps a record under `neon1.prefs.site`. `js/theme.js` reads that record before first paint and applies it: the structure (sentinel or matrix), light or dark, and for a theme with its own palette (harbor, ember, dusk, ink) `data-pair` and `data-pair-mode`, whose palette is `shared/pairs.css` on Sentinel's structure. Size sets `--ctl-user`, which the control scale and Neo's button multiply. Any new color must come from the tokens a pair sets (`--accent`, `--ink`, `--surface`, `--line`, ...), never a literal green: a literal shows through on every pair. Prior art: GitHub appearance, VS Code's preferred light and dark theme, Radix Themes' appearance and scaling, Linear's preferences.
+The footer's preferences button (sliders; a cog is only ever an organization's Settings) opens `<n1-settings>` (from `@neon1llc/ui`, copied to `shared/ui/` by `scripts/tokens.sh`), the one place to set theme, mode, size, motion and cookies. It replaces the footer's matrix and sentinel words. The bar keeps only its light/dark switch; the theme is chosen in Settings and nowhere else. One record, the `n1_look` cookie on neon1.tech (`theme.mode.size.motion`), applies on every neon1 site and portal; "use here only" keeps a record under `neon1.prefs.site`. `js/theme.js` reads that record before first paint and applies it: the structure (sentinel or matrix), light or dark, and for a theme with its own palette (harbor, ember, dusk, ink) `data-pair` and `data-pair-mode`, whose palette is `shared/pairs.css` on Sentinel's structure. Size sets `--ctl-user`, which the control scale and Neo's button multiply. Any new color must come from the tokens a pair sets (`--accent`, `--ink`, `--surface`, `--line`, ...), never a literal green: a literal shows through on every pair. Prior art: GitHub appearance, VS Code's preferred light and dark theme, Radix Themes' appearance and scaling, Linear's preferences.
 
 ## Themes: a palette only
 
@@ -140,6 +140,10 @@ A link that stays in the product is underlined thinly at 55% of its color and ta
 A row of links is lowercase, with a `.sep` backslash between each and the footer's wide spacing: `.link-row` in `css/frame.css`, spaced as the footer's policy line. Proper names and acronyms keep their capitals (1NEON, AI). A document named inside a sentence keeps its title, as the monitoring bar's "Privacy Policy" does. In a panel, a link row at the foot sits under a rule, apart from what is above it, as in Neo's window.
 
 Panel text is lowercase: titles, group labels, rows, buttons, and status lines ("code sent to …", "verified: iPhone"). Only a full sentence ending in a period, such as an error, takes sentence case.
+
+## Footer
+
+Discover (what to read), products (1NEON and bright), and contact, in that order, then the legal strip. Above 1000px the mark takes the left half and discover starts where the page's right column does; contact is as wide as its longest line and ends where the rule under it does; products starts exactly halfway between their headings. On phones: discover on the left, products over contact on the right. The strip keeps news, the copyright, and the policies at the left, and preferences and the reports at the right, preferences on the news line's baseline and the reports on the policies'. Links that stay on neon1.tech, the products included, are underlined; only links that leave end in the arrow.
 
 ## Panels
 

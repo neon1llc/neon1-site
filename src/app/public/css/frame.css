@@ -358,20 +358,34 @@ html:root:root:root :is(.awake, .case-layer, .pi-rail) { --glow: var(--brand); }
 .awake .btn-ghost { color: var(--brand); border-color: var(--brand); }
 
 
-/* ---- Footer: the mark and slogan, contact, elsewhere, and the legal line ---- */
+/* ---- Footer: the mark and slogan; discover, products, and contact; and the legal line ---- */
 footer { position: relative; z-index: 2; border-top: 1px solid var(--line); background: rgb(var(--void-rgb) / .92); }
 .awake footer { background: var(--surface-2); }
-.foot { max-width: var(--wrap); margin: 0 auto; display: grid; gap: var(--sp-5) var(--col-gap); grid-template-columns: repeat(4, minmax(0, 1fr)); /* the page's two columns, each in two: contact starts where the page's right column does */ font-size: var(--t-ctl); /* the bar's links' size */ color: var(--muted);
+.foot { max-width: var(--wrap); margin: 0 auto; display: grid; gap: var(--sp-5) var(--col-gap); grid-template-columns: repeat(2, minmax(0, 1fr)); /* the page's two columns: discover starts where the page's right column does */ font-size: var(--t-ctl); /* the bar's links' size */ color: var(--muted);
   padding: var(--sp-6) max(var(--gut), env(safe-area-inset-right)) var(--sp-5) max(var(--gut), env(safe-area-inset-left)); }
 /* Footer headings are h2: the page's own h1 and sections come before, so an h3 here skipped a level (the page-wide h2 rules lose to the extra element in this selector) */
-.foot > div:first-child { grid-column: span 2; }
 footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; color: var(--text); margin: 0 0 var(--sp-2); }
 .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .foot a { color: var(--muted); text-decoration: none; } .foot a:hover { color: var(--glow); }
 .foot .slogan { margin: 0; }
 .mark-light { font: 700 var(--t-item) var(--mono); letter-spacing: .06em; color: var(--brand); margin: 0 0 var(--sp-2); }
-@media (max-width: 700px) { .foot { column-gap: var(--sp-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); } .foot > div:first-child { grid-column: 1 / -1; } } /* two columns until the text size leaves no room for them, then one */
 .foot > div { min-width: 0; overflow-wrap: anywhere; }
+/* Below the page's own two columns (1000px), the mark stands over the links, which take the whole width */
+@media (max-width: 1000px) { .foot { grid-template-columns: minmax(0, 1fr); } }
+/* The three lists. In two columns (a phone, or a column too narrow for three): discover on the left, products over contact on the
+   right, halves of the width until the phone number needs more. In three: contact is as wide as its longest line and ends where
+   the footer does, and the two other columns are equal, so products starts exactly halfway between discover and contact */
+.foot-nav { container-type: inline-size; }
+.foot-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr); grid-template-areas: "discover products" "discover contact"; grid-template-rows: auto 1fr; gap: var(--sp-5); align-items: start; }
+.foot-discover { grid-area: discover; } .foot-products { grid-area: products; } .foot-contact { grid-area: contact; }
+.foot-cols > div { min-width: 0; }
+/* Too narrow even for two, as on the smallest phone at the largest controls: one list under the next, and no word breaks apart */
+@container (max-width: 15em) { .foot-cols { grid-template-columns: minmax(0, 1fr); grid-template-areas: "discover" "products" "contact"; grid-template-rows: auto; } }
+@media (min-width: 701px) {
+  @container (min-width: 25em) {
+    .foot-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) max-content; grid-template-areas: "discover products contact"; grid-template-rows: auto; column-gap: 0; }
+  }
+}
 /* Running-text links (about, contact, case studies, the legal line), after the footer's plain links so they win: brand green, bold, and a small
    arrow instead of an underline; the arrow nudges out on hover and focus */
 a.ext { color: var(--brand); font-weight: 600; text-decoration: none; }
@@ -490,6 +504,21 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .legal .report-links { max-width: 100%; flex-wrap: wrap; }
 @media (max-width: 700px) { .legal .report-links { max-width: calc(100% - var(--foot-neo, 48px) - 3 * var(--sp-5)); justify-content: flex-end; } }
 footer { overflow-x: clip; }
+/* From 701px the legal strip is two sides: news, the copyright, and the policies at the left; preferences and the reports at the
+   right edge, preferences on the news line's baseline and the reports on the policies' */
+@media (min-width: 701px) {
+  footer .legal { grid-template-columns: minmax(0, 1fr) auto; }
+  footer .legal .whats-new { grid-area: 1 / 1; }
+  footer .legal .n1-settings-btn { grid-area: 1 / 2; justify-self: end; }
+  footer .legal .owner { grid-area: 2 / 1; }
+  footer .legal .policies { grid-area: 3 / 1; }
+  footer .legal .report-links { grid-area: 3 / 2; justify-self: end; }
+}
+/* Neo's launcher grows with Controls, so the room kept for it under the strip, and the reports' height beside it, grow too */
+footer { --foot-neo: calc(48px * max(1, var(--ctl-user, 1))); }
+@media (max-width: 700px) { footer .legal .report-links { max-width: calc(100% - var(--foot-neo) - 2 * var(--gut) - var(--sp-2)); } }
+/* The preferences sliders, drawn as 1NEON's are: the same lines at the same share of a control's height */
+footer .legal .n1-settings-btn svg { --ink-h: calc(var(--ctl-h) * 4 / 7); }
 /* The arrow takes the midline of the letter it follows: x-height after a lowercase letter (the default), cap height after a capital or a figure. A phone number ends on a figure, so its arrow takes the cap-height midline */
 a.ext[href^="tel:"] .ext-end::after { vertical-align: var(--ink-arrow-lift-cap, .02em); }
 /* No page scrolls sideways at any text size: a component that is wider than a very large text size allows (the theme pill, the services wheel's fade edge, the contact topics) is cut at the screen edge, not dragged across it */
