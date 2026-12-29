@@ -36,6 +36,8 @@ body.kc { background: var(--page); }
 .kc-band h1 { margin: 0 0 var(--sp-4); font: 700 calc(clamp(30px, 4.4vw, 48px) * var(--k, 1))/1.12 var(--sans); letter-spacing: -.01em; color: var(--band-text); max-width: 22ch; }
 .kc-lead { margin: 0; max-width: 62ch; font-size: var(--t-item); color: var(--band-soft); }
 .kc-shelf-desc p, .kc-group-desc p { max-width: 62ch; } /* a shelf's one line about itself, kept to the band lead's measure */
+/* No word is left alone on a last line */
+.kc-card p, .kc-card span, .kc-shelf-desc, .kc-group-desc p { text-wrap: pretty; }
 
 /* Search, shown once the script runs */
 .kc-search { margin-top: var(--sp-5); max-width: 35rem; }
@@ -154,9 +156,9 @@ body.kc { background: var(--page); }
 .kc-crumbs a { color: var(--muted); text-decoration: none; } .kc-crumbs a:hover { color: var(--brand); text-decoration: underline; }
 .kc-flag { display: inline-block; margin: 0 0 var(--sp-3); padding: var(--sp-0) var(--sp-2); border-radius: var(--r-xs); background: var(--kc-flag-bg); color: var(--kc-flag-ink);
   font: 600 var(--t-label) var(--mono); letter-spacing: .06em; text-transform: uppercase; }
-.kc-doc-head h1 { margin: 0 0 var(--sp-3); font: 700 calc(clamp(28px, 4vw, 40px) * var(--k, 1))/1.15 var(--sans); color: var(--deep); letter-spacing: -.01em; }
+.kc-doc-head h1 { margin: 0 0 var(--sp-3); font: 700 calc(clamp(28px, 4vw, 40px) * var(--k, 1))/1.15 var(--sans); color: var(--deep); letter-spacing: -.01em; text-wrap: balance; }
 .kc-doc-head .case-fig { margin: 0 0 var(--sp-5); }
-.kc-summary { margin: 0 0 var(--sp-4); font-size: var(--t-item); color: var(--muted); }
+.kc-summary { margin: 0 0 var(--sp-4); font-size: var(--t-item); color: var(--muted); text-wrap: pretty; }
 .kc-facts { display: flex; flex-wrap: wrap; column-gap: var(--sp-4); margin: 0 0 var(--sp-4); padding: calc(var(--sp-3) / 2) var(--sp-4) calc(var(--sp-3) / 2) calc(var(--sp-4) - 2px); border-left: 3px solid var(--glow); background: rgb(var(--brand-rgb) / .08); border-radius: 0 var(--r-md) var(--r-md) 0; font-size: var(--t-label); line-height: 1.4; }
 /* Rows are spaced by the items, not by a row gap, so the empty row break below adds none */
 .kc-facts div { display: flex; flex-direction: column; padding-block: calc(var(--sp-3) / 2); }
@@ -208,7 +210,7 @@ body.kc { background: var(--page); }
   font: var(--t-label) var(--mono); color: var(--muted); }
 .kc-toc-fold { --fold-arrow: var(--brand); }
 /* On the narrowest phone at the largest sizes the count takes two lines instead of losing its word */
-@media (max-width: 359px) { .kc-toc-fold > summary span { white-space: normal; line-height: 1.2; } }
+@media (max-width: 359px) { :is(.kc-toc-fold, .kc-shelves-fold) > summary span { margin-left: var(--sp-2); font-size: min(var(--t-label), 3.9vw); white-space: normal; line-height: 1.2; } }
 .kc-toc-fold > summary::after { margin-left: var(--sp-2); }
 .kc-toc-fold ol { padding: 0 var(--sp-4) var(--sp-2); }
 .kc-toc-fold[open] ol::before { content: ""; display: block; height: 1.5px; margin-bottom: var(--sp-1); background: var(--brand); }
@@ -571,6 +573,8 @@ body.kc { background: var(--page); }
 /* At 400% zoom or with wider text spacing, long words and file names wrap instead of pushing the page sideways */
 @media (max-width: 400px) {
   .kc-text :is(td, th, code) { overflow-wrap: anywhere; }
+  .kc-text :is(td, th) { hyphens: auto; -webkit-hyphens: auto; }
+  .kc-text li { overflow-wrap: anywhere; }
 }
 
 /* Questions and versions under their section in On this page: one level, shown for the section being read (js/knowledge-toc.js

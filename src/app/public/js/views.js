@@ -181,18 +181,6 @@
   const paused = () => off || !menu.hidden || document.body.classList.contains("case-open") || document.body.classList.contains("n1chat-open") || document.body.classList.contains("white-rabbit-on");
   // The ask neon1 window scrolls on its own; page steering never takes its wheel, touch, or keys
   const inChat = (node) => node instanceof Element && !!node.closest(".n1chat");
-  // A box that scrolls on its own (the contact message, a long answer) keeps the wheel or finger while it
-  // can still move that way; at its edge the page takes over (AS-03)
-  function innerScrolls(node, dy) {
-    for (let n = node instanceof Element ? node : null; n && n !== document.body && n !== root; n = n.parentElement) {
-      if (n.scrollHeight <= n.clientHeight + 1) continue;
-      const oy = getComputedStyle(n).overflowY;
-      if (n.tagName !== "TEXTAREA" && oy !== "auto" && oy !== "scroll") continue;
-      if (dy > 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0) return true;
-    }
-    return false;
-  }
-
   // ---- Layout: where each view starts and how far it scrolls inside ----
   const vh = () => (window.visualViewport ? visualViewport.height : innerHeight);
   const maxY = () => root.scrollHeight - vh();
@@ -230,15 +218,11 @@
     }
   }
 
-  // Only views already seen fade with a pull, so unseen ones keep their entrance
-  const setFade = (v, t) => { if (!free && v && v !== hero && visited.has(v)) v.style.opacity = t.toFixed(3); };
-
   // ---- State ----
   let y = scrollY, target = scrollY; // rendered and wanted scroll positions
-  let pull = 0, pullDir = 0, pullIndex = 0, pullBase = 0;
   let settling = null, detenting = false; // detenting: the settle is a detent after a native scroll, which a touch cuts short
   steering = () => !!settling;
-  let lastInput = 0, blockUntilIdle = false;
+  let lastInput = 0;
 
   // Eases the page toward the target every frame, except while a settle runs
   // The loop stops once the page is at rest, and input wakes it, so a still page costs nothing
@@ -258,7 +242,7 @@
   // The new view enters once most of the distance is covered
   function goTo(i, opts = {}) {
     i = Math.max(0, Math.min(views.length - 1, i));
-    const from = pullDir ? pullIndex : indexAt(y);
+    const from = indexAt(y);
     const [top, bottom] = range(i);
     // Coming back up lands at the end of a tall view; End goes to the very bottom; Back to a remembered
     // spot (opts.y) lands there, kept inside the view
@@ -266,12 +250,10 @@
       : opts.y !== undefined ? Math.max(top, Math.min(bottom, opts.y)) : opts.end ? bottom : !opts.link && i < from ? bottom : top;
     if (settling) settling.stop();
     const fromView = views[from], toView = views[i];
-    pull = 0; pullDir = 0;
     const distance = Math.abs(dest - y);
     const duration = opts.detent ? Math.min(0.5, 0.24 + distance / 2800) : Math.min(1.25, 0.7 + distance / 4000);
     if (!free && fromView !== toView && fromView !== hero && visited.has(fromView)) animate(fromView, { opacity: 0 }, { duration: duration * 0.6 });
     let entered = false;
-    blockUntilIdle = true;
     detenting = !!opts.detent;
     settling = animate(y, dest, {
       duration, ease: settleEase,
@@ -282,19 +264,8 @@
       onComplete: () => {
         settling = null; detenting = false; y = target = dest;
         if (!entered) enter(toView);
-        if (performance.now() - lastInput > IDLE) blockUntilIdle = false; // nothing left to swallow
       },
     });
-  }
-
-  // A gesture that ends short of the threshold springs back
-  function release() {
-    if (!pullDir) return;
-    wake();
-    target = pullBase;
-    setFade(views[pullIndex], 1);
-    setFade(views[pullIndex + pullDir], 0);
-    pull = 0; pullDir = 0;
   }
 
   // ---- Folds: eased open and close, and the view makes room ----
@@ -391,7 +362,7 @@
   });
 
   // A wheel during a link's glide takes the page back at once (free pacing)
-  addEventListener("wheel", () => { if (free && settling) { settling.stop(); settling = null; blockUntilIdle = false; sync(); } }, { passive: true });
+  addEventListener("wheel", () => { if (free && settling) { settling.stop(); settling = null; sync(); } }, { passive: true });
 
   // ---- Wheel and trackpad ----
   // Left to the browser, like a finger: a notch, a trackpad flick, and its momentum scroll natively, however far they carry. The
@@ -513,19 +484,18 @@
   addEventListener("scroll", () => {
     // A scroll the landing did not start (a tap on the browser's top bar, a script), after the first moments, is the visitor's: the landing stands down
     if (!putting && performance.now() - shownAt0 > 1500) touched = true;
-    if (!settling && !pullDir && !landing()) showVisible();
+    if (!settling && !landing()) showVisible();
     // Opened at a #section: the browser's own jump to it, which can come late, is put back on the view's top
     if (landing()) { land(); return; }
-    if (!settling && !pullDir && Math.abs(scrollY - y) > 2) sync();
+    if (!settling && Math.abs(scrollY - y) > 2) sync();
   }, { passive: true });
 
   // The chat window pins the page while it is open on a narrow screen (shared/chat.js). When it lets go, the
-  // steering starts again from wherever the page is: no settle, pull, or swallowed momentum left over
+  // steering starts again from wherever the page is: no settle left over
   addEventListener("n1chat-pin", () => {
     if (document.body.classList.contains("n1chat-open")) return;
     if (settling) { settling.stop(); settling = null; }
-    if (pullDir) release();
-    pull = 0; pullDir = 0; blockUntilIdle = false; fingers = 0;
+    fingers = 0;
     sync();
     rest(300);
   });
@@ -537,7 +507,7 @@
     // The browser may have moved the page since the last scroll event was handled (a tap on the status bar scrolls to the top while the toolbar
     // changes the window's height, so this resize can come first): the page is where it is drawn, not where the steering last put it, or
     // it would be put back in the view it was leaving
-    if (!pullDir && Math.abs(scrollY - y) > 2) y = target = scrollY;
+    if (Math.abs(scrollY - y) > 2) y = target = scrollY;
     const [top, bottom] = range(indexAt(target));
     target = y = Math.max(top, Math.min(bottom, target));
     rest();
@@ -546,13 +516,13 @@
   // ---- Never rest between two views ----
   // Something other than the page's own steering can leave the scroll between views: iOS scrolling a focused
   // field into sight above the keyboard, the toolbar growing back after the keyboard closes, or a restored
-  // position. The page waits until that is over (no finger down, no settle, no pull, and no keyboard open
+  // position. The page waits until that is over (no finger down, no settle, and no keyboard open
   // over the chat), then eases to the nearer edge: the bottom of the view above or the top of the one below
   let fingers = 0, restTimer = 0;
   addEventListener("touchstart", (e) => {
     fingers = e.touches.length;
-    // A finger down in the middle of a detent takes the page back, so a pull back or a new flick starts from where it is
-    if (settling && (detenting || free)) { settling.stop(); settling = null; detenting = false; blockUntilIdle = false; sync(); }
+    // A finger down in the middle of a detent takes the page back, so a new flick or a turn back starts from where it is
+    if (settling && (detenting || free)) { settling.stop(); settling = null; detenting = false; sync(); }
   }, { passive: true, capture: true });
   addEventListener("touchend", (e) => { fingers = e.touches.length; rest(); }, { passive: true, capture: true });
   addEventListener("touchcancel", () => { fingers = 0; rest(); }, { passive: true, capture: true });
@@ -562,7 +532,7 @@
     clearTimeout(restTimer);
     restTimer = setTimeout(function check() {
       if (off || !menu.hidden || document.body.classList.contains("case-open") || document.body.classList.contains("n1chat-open") || document.body.classList.contains("white-rabbit-on")) return;
-      if (settling || folding || pullDir || fingers || typing() || performance.now() - lastInput < IDLE) { restTimer = setTimeout(check, 200); return; }
+      if (settling || folding || fingers || typing() || performance.now() - lastInput < IDLE) { restTimer = setTimeout(check, 200); return; }
       const at = scrollY;
       const i = indexAt(at), [, bottom] = range(i);
       if (at <= bottom + 2 || i === views.length - 1) return; // inside a view
@@ -652,7 +622,7 @@
   };
   const settleBack = () => {
     tapped();
-    if (!hands || off || settling || pullDir || fingers || performance.now() - shownAt > 4000) return;
+    if (!hands || off || settling || fingers || performance.now() - shownAt > 4000) return;
     if (document.body.classList.contains("case-open") || document.body.classList.contains("n1chat-open")) return;
     const e = expected();
     if (e && indexAt(scrollY) !== e.i) put(e.y);
