@@ -32,7 +32,6 @@
 :root:not([data-effects="matrix"]) :is(.n1-logo, .n1chat-launch, .btn-primary:hover, .kc-band, .n1chat) { box-shadow: none; }
 :root:not([data-effects="matrix"]) .n1chat { box-shadow: 0 8px 24px rgb(0 0 0 / .18); }
 :root:not([data-effects="matrix"]) .glitch::before, :root:not([data-effects="matrix"]) .glitch::after { animation: none; opacity: 0; }
-:root:not([data-effects="matrix"]) :is(.card:hover, a.card:hover) { transform: none; }
 :root:not([data-effects="matrix"]) ::selection { background: rgb(var(--accent-rgb) / .28); color: var(--ink); }
 
 /* ---- The bar, the menu, buttons, links ---- */

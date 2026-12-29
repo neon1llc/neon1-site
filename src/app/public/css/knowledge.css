@@ -404,6 +404,7 @@ body.kc { background: var(--page); }
 .kc-path p { margin: 0 0 var(--sp-2); font-size: var(--t-note); line-height: 1.5; color: var(--muted); }
 .kc-path ul { margin: 0; padding-left: var(--sp-4); font-size: var(--t-note); line-height: 1.5; }
 .kc-path li + li { margin-top: var(--sp-1); }
+@media (pointer: coarse) { .kc-path li + li { margin-top: var(--sp-2); } }
 .kc-path a { color: var(--brand); }
 .kc-paths-more { margin: var(--sp-4) 0 0; font-size: var(--t-body); color: var(--muted); }
 
@@ -453,7 +454,7 @@ body.kc { background: var(--page); }
 .kc-shots .shot { margin: 0 auto; width: 100%; max-width: 430px; }
 .kc-shots img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
 .kc-shots figcaption { margin-top: var(--sp-2); font: var(--t-label) var(--mono); }
-.diagram-open { margin: var(--sp-2) 0 0; font: var(--t-label) var(--mono); }
+.diagram-open { font: var(--t-label) var(--mono); }
 .diagram-open a { color: var(--brand); }
 
 /* The releases page (/knowledge/releases/): one block per release, its date under the heading, and the
@@ -535,8 +536,8 @@ body.kc { background: var(--page); }
 .kc-text h2.kc-tl-year::after { left: calc(var(--tl-x) - 8px); top: calc(.6em - 8px); width: 17px; height: 17px; }
 .kc-text .kc-timeline p { margin: 0; }
 .kc-text .kc-tl-when { font: 600 var(--t-label)/20px var(--mono); color: var(--glow); letter-spacing: .02em; text-transform: uppercase; }
-.kc-text .kc-tl-what { margin-top: var(--sp-1); font-size: var(--t-body); color: var(--ink); }
-.kc-text .kc-tl-rec { margin-top: var(--sp-1); font-size: var(--t-note); color: var(--muted-ink); }
+.kc-text .kc-tl-what { font-size: var(--t-body); color: var(--ink); }
+.kc-text .kc-tl-rec { font-size: var(--t-note); color: var(--muted-ink); }
 /* The day the company was formed is the one bold entry: a larger dot marks it on the line */
 .kc-text .kc-timeline li:has(.kc-tl-what strong)::after { left: calc(var(--tl-x) - 7px); top: 4px; width: 13px; height: 13px; }
 /* An entry a mark of the strip points at is the one lit; it clears the bar when it is jumped to */
