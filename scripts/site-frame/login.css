@@ -1,7 +1,8 @@
 /* The login box, one design for every neon1 login: 1NEON, bright, admin, dev, and the read-only login on maintenance pages. The frame adds this sheet to the
    page it stands around, after the page's own, so a product brings its logo and its words and writes no box styles of its own.
    In order: .n1-logo (the logo, with its own motion), .n1-name (what this opens), .n1-lead (one line on this step), an alert or a note (.n1-note), the form, .n1-hint, and .n1-more (other
-   ways in, under a rule). What only one product has goes below the box. `make login-check` measures every login against this. */
+   ways in, under a rule). Below the box, .n1-links is the row of pages anyone may open without signing in, and what only one product has goes there too.
+   `make login-check` measures every login against this. */
 /* The box starts at one height under the bar on every login and every step, so the logo holds still as the form under it changes */
 :is(#n1-login, main):has(> .n1-login) { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; justify-items: center; align-items: start; align-content: start; padding: clamp(24px, 10svh - 44px, 120px) 0; }
 .n1-login {
@@ -68,3 +69,12 @@
 .n1-login .n1-more :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font-size: calc(.9375 * var(--site-rem) * var(--box-k)); font-weight: 500; color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; cursor: pointer; }
 .n1-login :focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
 @media (max-width: 480px) { .n1-login { --box-in: calc(1.25 * var(--site-rem)); } }
+
+/* The pages anyone may open, in one row under the box: FAQs first, then the product's own. The same row ends each of those pages. A link's whole target is 44px
+   tall, and wrapped rows never share one */
+.n1-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 calc(1.25 * var(--site-rem)); box-sizing: border-box; max-width: 100%; margin: calc(1 * var(--site-rem)) auto 0; padding: 0 1rem; }
+.n1-links a { display: inline-flex; align-items: center; min-height: 44px; font: 400 calc(.9375 * var(--site-rem) * var(--content-user, 1))/1.3 var(--sans); letter-spacing: normal; color: var(--muted); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; transition: color .2s ease; }
+.n1-links a:hover { color: var(--accent); }
+:root[data-effects="matrix"] .n1-links a { font-family: var(--mono); }
+[data-rain-screen] .n1-links a { color: var(--m-muted, var(--muted)); }
+.n1-links a:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }

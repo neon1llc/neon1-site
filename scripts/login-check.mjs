@@ -29,7 +29,8 @@ const SAMPLE = `<section class="n1-login" data-landing-center>
     <p class="n1-hint">Sign in with a code sent to your email, or with a passkey.</p>
   </form>
   <nav class="n1-more" aria-label="Other ways in"><a href="#">Create an account</a></nav>
-</section>`
+</section>
+<nav class="n1-links" aria-label="Public pages" data-landing-quiet><a href="#">FAQs</a></nav>`
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>login</title>
 <link rel="stylesheet" href="/shared/neon1.css"><link rel="stylesheet" href="/shared/pairs.css"><script type="module" src="/shared/site-frame.js" blocking="render"></script>
 <style>body { margin: 0; } :root:not([data-effects="matrix"]) { --mono: var(--sans); }</style></head><body><n1-frame product="site" landing><main>${SAMPLE}</main></n1-frame></body></html>`
@@ -102,6 +103,14 @@ function read() {
   add("hint", box.querySelector(".n1-hint"), ["left", "width", ...type])
   add("other ways in", box.querySelector(".n1-more:has(> *)"), ["left", "width", "pad", "edge"])
   add("a link", box.querySelector(".n1-more :is(a, button)"), ["height", "face", "size", "weight", "color"])
+  // The row of public pages, where a product has one: its place under the box and how a link is drawn
+  const row = document.querySelector(".n1-links")
+  if (row) {
+    if (!row.hasAttribute("data-landing-quiet")) faults.push("the links under the box don't hold the background off their words")
+    if (row.querySelector("a")?.textContent.trim() !== "FAQs") faults.push("the links under the box don't start with FAQs")
+    add("a link under the box", row.querySelector("a"), ["height", "face", "size", "weight", "color", "space"])
+    if (row.previousElementSibling === box) parts["the links"] = { "space under the box": Math.round((row.getBoundingClientRect().top - from.bottom) * 2) / 2 }
+  }
   return { faults, parts }
 }
 
