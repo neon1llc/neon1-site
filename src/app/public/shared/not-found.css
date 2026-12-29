@@ -129,6 +129,7 @@ html { scroll-behavior: auto; }
 .links .portal { color: var(--neon); border-color: var(--line); background: transparent; }
 .links .portal:hover { border-color: var(--neon); background: rgb(var(--glow-rgb) / .08); }
 .links .portal svg { width: calc(14px * var(--k, 1)); height: calc(14px * var(--k, 1)); margin-left: -1px; }
+.links .portal svg.bar-b { height: calc(18px * var(--k, 1)); margin-top: calc(-3px * var(--k, 1)); }
 .n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a { border-radius: var(--r-md); background: transparent; box-shadow: none; }
 .n1-bar:not(.light) .links .portal:hover { background: rgb(var(--glow-rgb) / .08); }
 .n1-bar:not(.light) { box-shadow: 0 1px 0 rgb(var(--neon-rgb) / .14); background: rgb(var(--void-rgb) / .4); }
@@ -177,7 +178,11 @@ html { scroll-behavior: auto; }
 .theme-sw { margin-left: auto; }
 }
 .n1-inner { container-type: inline-size; font-size: var(--t-body); }
-@container (max-width: 49em) {
+@container (max-width: 57em) {
+.links a:not(.btn) { padding-inline: var(--sp-2); }
+.links .btn { padding-inline: var(--sp-3); }
+}
+@container (max-width: 51.5em) {
 .links { display: none; }
 .menu-btn { display: inline-block; margin-left: 10px; }
 .theme-sw { margin-left: auto; }
