@@ -582,6 +582,6 @@ syncFolder({
     { file: llmsFile, now: llmsNow, want: llmsWant, label: "llms.txt" },
   ],
   skip: (f) => f.endsWith(".pdf"),
-  limit: (path) => (path.endsWith(".json") ? 384 : 120) * 1024,
+  limit: (path) => (path.endsWith(".json") ? 384 : path.endsWith("whats-new/index.html") ? 200 : 120) * 1024,
   hint: "run make knowledge to rewrite the knowledge center from the corpus",
 })
