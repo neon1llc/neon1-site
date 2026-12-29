@@ -10,6 +10,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Back returns to the exact spot: a page no longer saves the few pixels it moves while the next page is taking its place.
 - A release takes the Knowledge Center's words from a published corpus release, by its exact commit, so every step of the build reads the same text.
 - The site builds and is checked on Node.js 24.
+- Neo's unread count grows with large text, so its number is never cut.
 
 - The Knowledge Center's security baseline shows four attacks as doors. Press the ones your office already keeps shut to see what each step stops, what to do next, and a list of what's left to copy. The answers stay in the tab.
 - A recorded visit keeps its look after a release: joined stylesheets stay for 35 days after the site stops using them.
