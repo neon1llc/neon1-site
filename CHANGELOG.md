@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- In Matrix, a press on Settings, a link, or a button no longer catches the hidden white rabbit in place of doing what it says.
 - In an opened card, close stays in a strip of its own at the top, so it no longer covers the words as they scroll.
 - craft says the four phases that spell NEON, and each opened case study is headed by the same words as its card: Needs, Execute, Observe, and Normalize.
 - The Knowledge Center has a case study with neon1 as its own client, with captioned screens in the page and its PDF.

@@ -2368,6 +2368,29 @@ check("browser", "rabbit: the keyboard way in shows only with keyboard focus, ne
   } finally { await context.close(); }
 });
 
+// The rabbit runs behind the page, so a press on something in front of it is that thing's: a choice in Settings must take even with the rabbit under it
+check("browser", "rabbit: a press on Settings with the rabbit behind it makes the choice and catches nothing", async () => {
+  const { page, context, errors } = await open({ reducedMotion: "no-preference", init: MATRIX_STYLE }, "/?rabbit=now");
+  try {
+    await polled(page, () => !!document.getElementById("whiteRabbit").dataset.spot, null, 30000);
+    await page.evaluate(() => document.querySelector("[data-n1-settings-open]").click());
+    await page.locator("n1-settings dialog[open]").waitFor();
+    // Pressed the moment the rabbit's place is written, at that place, before it falls any further
+    await page.evaluate(() => new Promise((done) => {
+      const root = document.getElementById("whiteRabbit"), label = document.querySelector('n1-settings input[name$="-theme"][value="sentinel"]').parentElement;
+      new MutationObserver((_, watch) => {
+        watch.disconnect();
+        const [clientX, clientY] = root.dataset.spot.split(" ").map(Number);
+        label.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX, clientY }));
+        done();
+      }).observe(root, { attributes: true, attributeFilter: ["data-spot"] });
+    }));
+    expect((await rabbit(page)).state === "idle", "a press on Settings caught the rabbit behind it", await rabbit(page));
+    expect(await page.evaluate(() => !document.documentElement.dataset.effects), "the press on Sentinel did not take");
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
 check("browser", "rabbit: a touch screen leaves the card by swiping back up", async () => {
   const { page, context } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, init: MATRIX_STYLE }, "/?rabbit=p0.5");
   try {
@@ -2452,8 +2475,15 @@ check("gpu", "rabbit: \"go back\" shows only at the end and plays the walk back 
     for (let i = 0; i < 8; i++) { await page.waitForTimeout(250); seen.push(+(await rabbit(page)).progress); }
     expect(seen[seen.length - 1] > 0.6, "\"go back\" rushed: too much of the walk went by in two seconds", seen);
     expect(seen.every((x, i) => !i || x <= seen[i - 1] + 0.001), "the walk did not play steadily back", seen);
-    // Like the scene's startup above, the software-rendered walk back can run slowly on a busy CI worker.
-    expect(await until(page, () => document.getElementById("whiteRabbit").dataset.state === "idle", null, 90000), "\"go back\" never reached the landing", await rabbit(page));
+    // The scene moves at most a twentieth of a second per frame, and software rendering on a shared runner can take seconds a frame,
+    // so the walk back takes minutes there. It is judged by whether it keeps moving, not by the clock
+    let least = seen[seen.length - 1], moved = Date.now();
+    for (r = await rabbit(page); r.state !== "idle" && Date.now() - moved < 60000; r = await rabbit(page)) {
+      expect(+r.progress <= least + 0.001, "the walk turned around on its way back", { least, r });
+      if (+r.progress < least) { least = +r.progress; moved = Date.now(); }
+      await page.waitForTimeout(500);
+    }
+    expect(r.state === "idle", "\"go back\" never reached the landing", r);
     expect(!(await sceneFrames(page)), "the scene loop kept running after the landing returned");
     expect(!errors.length, "page errors", errors);
   } finally { await context.close(); }
