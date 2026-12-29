@@ -91,7 +91,7 @@
 }
 }
 
-:root[data-pair="matrix"][data-pair-mode="light"] .menu {
+:root[data-pair="matrix"][data-pair-mode="light"][data-rain-screen] .menu {
   --accent: #6CFFA8; --accent-rgb: 108 255 168; --accent-ink: #0F0A0D; --accent-soft: rgb(108 255 168 / .1); --accent-wash: var(--accent-soft); --focus: #6CFFA8; --leaf: #6CFFA8;
   --paper: #0F0A0D; --page: #0F0A0D; --page-rgb: 15 10 13; --bg: #0F0A0D; --frame: #0D0208; --glow: #00E676;
   --ink: #EDF1ED; --ink-rgb: 237 241 237; --text: #EDF1ED; --ink-soft: #E3E7E4; --muted-ink: #CBD1CC; --muted: #CBD1CC; --faint: #B1B8B2;

@@ -2,6 +2,17 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.89.0 (2026-11-29); earlier minor numbers stay as tagged.
 
+## Unreleased
+
+- With the privacy banner showing, a menu link lands on the top of its section. The banner no longer changes how tall the first screen is, so nothing below it moves when it opens, steps aside for the menu, or is closed.
+- The marks beside 1NEON portal and bright portal in the menu are centered on the lowercase letters, as every other icon is.
+- In every theme, a right arrow ends the menu links that go to another page (about, knowledge, blog, and both portals), and links within the page have none.
+- Matrix in light mode opens a light menu, except over the rain at the top of the home page.
+- Privacy, opened from preferences, has an arrow back to them, and the browser's Back returns there too. Its links are centered.
+- On iPhone, closing preferences near the end of a page no longer moves the page.
+- An opened card and the side lists of the Knowledge Center end above the privacy banner.
+- The footer's portals are under "cultivate" again.
+
 ## v0.93.1
 
 - The releases page shows the newest releases and moves older ones to their own page.

@@ -809,6 +809,61 @@ check("browser", "preferences: closing by the X, a press outside, Escape, or Bac
   }
 });
 
+// ---- The privacy banner takes its room without moving the page ----
+for (const [label, viewport] of [["phone", { width: 393, height: 740 }], ["small phone", { width: 320, height: 568 }], ["sideways", { width: 844, height: 390 }]]) {
+  check("browser", `privacy banner: a menu link stops at its section's top with the banner up, and closing it moves nothing (${label})`, async () => {
+    consentEnabled = true;
+    try {
+      const { page, context, errors } = await open({ viewport, hasTouch: true, isMobile: true, reducedMotion: "no-preference" });
+      try {
+        const banner = page.locator(".amplify-banner");
+        await banner.waitFor({ state: "visible" }); await page.waitForTimeout(600);
+        const off = (id) => page.evaluate((id) => document.getElementById(id).getBoundingClientRect().top - document.querySelector(".n1-bar").getBoundingClientRect().bottom, id);
+        for (const id of ["craft", "products"]) {
+          await page.click("#menuBtn"); await page.waitForTimeout(900);
+          await page.click(`#menu a[href="#${id}"]`); await page.waitForTimeout(2000);
+          expect(await banner.isVisible(), "the banner did not come back after the menu");
+          expect(Math.abs(await off(id)) <= 2, `${id} did not stop under the bar`, await off(id));
+        }
+        const was = await off("products");
+        await page.click(".amplify-banner [data-x]"); await page.waitForTimeout(700);
+        expect(Math.abs(await off("products") - was) <= 2, "closing the banner moved the page", { was, now: await off("products") });
+        expect(!errors.length, "page errors", errors);
+      } finally { await context.close(); }
+    } finally { consentEnabled = false; }
+  });
+}
+check("browser", "privacy: opened from preferences it has an arrow back to them, as Back does, and the page stays put; opened by itself it has none", async () => {
+  consentEnabled = true;
+  try {
+    const { page, context, errors } = await open({ viewport: { width: 393, height: 740 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" });
+    try {
+      await page.locator(".amplify-banner [data-x]").click();
+      await page.evaluate(() => scrollTo({ top: 1e6, behavior: "instant" })); await page.waitForTimeout(500);
+      const was = await page.evaluate(() => scrollY);
+      const state = () => page.evaluate(() => ({ preferences: document.querySelector("n1-settings").dialog.open, privacy: document.querySelector(".amplify-settings").open, y: scrollY }));
+      await page.locator("[data-n1-settings-open]").last().click(); await page.waitForTimeout(700);
+      for (const way of ["the arrow", "Back", "the arrow at once"]) {
+        await page.click("[data-n1-cookies]");
+        if (way !== "the arrow at once") await page.waitForTimeout(900);
+        const mid = await page.evaluate(() => { const c = (el) => { const r = el.getBoundingClientRect(); return (r.left + r.right) / 2; }; const links = [...document.querySelectorAll(".amplify-foot a")].map((a) => a.getBoundingClientRect()); return Math.abs((links[0].left + links.at(-1).right) / 2 - c(document.querySelector(".amplify-settings"))); });
+        expect(mid <= 1, "the links are not in the middle", mid);
+        if (way === "Back") await page.goBack(); else await page.locator(".amplify-back").click();
+        await page.waitForTimeout(1100);
+        const now = await state();
+        expect(now.preferences && !now.privacy && now.y === was, `${way} did not return to preferences`, now);
+      }
+      await page.click("[data-n1-cookies]"); await page.waitForTimeout(900);
+      await page.keyboard.press("Escape"); await page.waitForTimeout(900);
+      const shut = await state();
+      expect(!shut.preferences && !shut.privacy && shut.y === was, "Escape did not close it all where the page was", shut);
+      await page.evaluate(() => document.dispatchEvent(new CustomEvent("n1:settings-cookies"))); await page.waitForTimeout(700);
+      expect(await page.locator(".amplify-settings").isVisible() && !(await page.locator(".amplify-back").isVisible()), "opened by itself, privacy offers a way back to preferences");
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  } finally { consentEnabled = false; }
+});
+
 // ---- Connecting a browser: a minute between codes, and on a phone the field's step at the panel's bottom ----
 check("browser", "connect this browser: a new code waits a minute, the count runs on while the panel is closed, and a tapped field brings the panel to its bottom", async () => {
   consentEnabled = true;
@@ -3350,7 +3405,18 @@ for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matr
       }));
       expect(rule.length === 2, "the menu does not have two group rules", rule);
       expect(rule.every((x) => x.content !== "none" && x.pos === "absolute" && x.h === 2 && x.w === x.cardW && x.leftEdge === 0 && x.centerOffset === 0), "a group rule is not 2px, card-wide and centered in its gap", rule);
-      if (style === "matrix") expect(m.ratioLight < 0.05, "a Matrix card is not off-black (the light surface leaked in)", { top: m.top, bottom: m.bottom });
+      if (style === "matrix") expect(m.ratioLight < 0.05, "a Matrix card over the rain is not off-black", { top: m.top, bottom: m.bottom });
+      // Below the rain the menu follows the mode, as every theme's does
+      if (style === "matrix") {
+        await page.keyboard.press("Escape"); await page.waitForTimeout(700);
+        await page.evaluate(() => document.getElementById("craft").scrollIntoView({ behavior: "instant" })); await page.waitForTimeout(300);
+        await page.evaluate(() => document.getElementById("menuBtn").click()); await page.waitForTimeout(1300);
+        const below = await page.evaluate(() => ({ rain: document.documentElement.hasAttribute("data-rain-screen"), surface: getComputedStyle(document.querySelector("#menu li")).getPropertyValue("--card-top").trim(), page: getComputedStyle(document.documentElement).getPropertyValue("--card-top").trim() }));
+        expect(!below.rain && below.surface === below.page, "Matrix's menu away from the rain does not take the page's own side", below);
+      }
+      // Leaving the page takes the arrow at the end, in every theme; a part of this page takes nothing
+      const arrows = await page.evaluate(() => [...document.querySelectorAll("#menu a")].map((a) => ({ to: a.getAttribute("href"), arrow: !!a.querySelector(".arr-next")?.getClientRects().length, drawn: a.querySelectorAll("svg, .arr").length })));
+      expect(arrows.every((x) => (x.to[0] === "#" ? x.drawn === 0 : x.arrow)), "a menu link's arrow does not say where it goes", arrows);
       expect(m.rows.every((r) => r.text >= 4.5), "a label is under 4.5:1 at rest", m.rows.map((r) => r.text));
       expect(m.rows.every((r) => [r.pr, r.arr, r.mp].every((v) => v === null || v >= 3)), "an icon is under 3:1 at rest", m.rows);
       // Hover and keyboard focus each take a colour and a border; the colour holds AA over both ends of the gradient

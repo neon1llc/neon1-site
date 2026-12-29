@@ -42,15 +42,16 @@
 @property --amplify-bar { syntax: "<length>"; inherits: true; initial-value: 0px; }
 html.amplify-closing { transition: --amplify-bar var(--t-base) var(--ease); }
 .amplify-banner.is-closing { opacity: 0; transition: opacity var(--t-base) var(--ease); }
-/* Nothing sits under the bar: the page ends above it, the first screen fits above it, and Neo and the rain controls ride on it */
+/* Nothing sits under the bar: the page ends above it, the first screen is laid out above it (the landing's own bottom padding, css/sentinel.css
+   and css/site.css), and Neo and the rain controls ride on it. The landing's height never depends on the bar: every section under it
+   would move with it, and a link would stop at the wrong place */
 html:has(.amplify-banner:not([hidden])) { scroll-padding-bottom: var(--amplify-bar, 0px); }
 body:has(.amplify-banner:not([hidden])) { padding-bottom: var(--amplify-bar, 0px); }
-:root:root:has(.amplify-banner:not([hidden])) .hero { min-height: calc(var(--vh, 100svh) - var(--amplify-bar, 0px)); }
 /* Sideways, the landing's links reach down to Neo's corner: once the bar has been up, Neo takes the other one for that page (Matrix keeps its rain controls there) */
 @media (max-height: 480px) and (orientation: landscape) {
   :root:not([data-effects="matrix"]) body:has(.hero):has(.amplify-banner) .n1chat-launch:not([aria-expanded="true"]) { left: auto; right: max(var(--sp-4), env(safe-area-inset-right)); }
 }
-body:has(.amplify-banner:not([hidden])) :is(.n1chat-launch, .rainctl) { translate: 0 calc(-1 * var(--amplify-bar, 0px)); }
+body:has(.amplify-banner:not([hidden])) :is(.n1chat-launch:not([aria-expanded="true"]), .rainctl) { translate: 0 calc(-1 * var(--amplify-bar, 0px)); }
 .amplify-banner p { flex: 1 1 auto; margin: 0; }
 /* The link keeps a 44px target without making the lines taller */
 .amplify-banner p a { position: relative; }
@@ -72,13 +73,23 @@ body:has(.n1chat-launch[aria-expanded="true"], header.menu-open) .amplify-banner
 .amplify-banner :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 /* ---- The privacy panel is built from the settings panel's shared pieces (shared/ui/settings.js). Only what is its own is here ---- */
-html.amplify-open { overflow: hidden; }
+@supports not (-webkit-touch-callout: none) { html.amplify-open { overflow: hidden; } }   /* an iPhone holds the page another way (shared/ui/settings.js, holdPage) */
 .n1-settings.amplify-settings.amplify-lifted { margin-bottom: calc(var(--amplify-kb) + var(--sp-2)); max-height: calc(var(--amplify-view) - var(--sp-4)); }
 /* iPhone Safari draws its small address bar over the last stretch above the keyboard and takes the taps there, which
    closes the keyboard: a field under it can't be tapped to paste. The panel ends above that strip */
 @supports (-webkit-touch-callout: none) {
   .n1-settings.amplify-settings.amplify-lifted { margin-bottom: calc(var(--amplify-kb) + var(--sp-2) + 48px); max-height: calc(var(--amplify-view) - var(--sp-4) - 48px); }
 }
+/* The links stay in the middle whether or not the way back to preferences is there. Its 44px start at the panel's edge, its arrow (the
+   menu's, turned to point left) where the group titles and bullets start */
+.n1-settings .amplify-foot { display: grid; grid-template-columns: minmax(28px, 1fr) auto minmax(28px, 1fr); align-items: baseline; }
+.amplify-foot .n1-links { grid-column: 2; justify-content: center; font-family: var(--sans, system-ui, sans-serif); }   /* the panel's own face, so the two fit on one line in every theme */
+@media (max-width: 350px) { .amplify-foot .n1-links { flex-direction: column; row-gap: var(--sp-3); } .amplify-foot .sep { display: none; } }
+.amplify-back { grid-area: 1 / 1; justify-self: start; margin-left: calc(-1 * var(--pad-card, 1rem)); padding-left: var(--pad-card, 1rem); border-radius: var(--r-md, 8px); color: var(--text, inherit); font: var(--fs-xs, .75rem) / 44px var(--sans, system-ui, sans-serif); text-align: left; cursor: pointer; }
+.amplify-back[hidden] { display: none; }
+.amplify-back svg { --ink-w: 12px; --ink-h: calc(12px * 11.82 / 13.8); }
+.amplify-back:hover { color: var(--accent, inherit); }
+.amplify-back:focus-visible { outline: 2px solid var(--focus, var(--accent, currentColor)); outline-offset: -2px; }
 /* One line per thing: its name, the (i) at its top right, and its switch or lock at the far edge */
 .amplify-settings .ap-list > .ap-item { display: block; }
 .ap-line { display: flex; align-items: baseline; padding-block: 2px; }
