@@ -469,7 +469,7 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
 /* On touch, each legal link (what's new and saga too) is at least 24px tall to tap (WCAG 2.5.8); the matching negative margin leaves the layout as it was */
 @media (pointer: coarse) { .legal, .legal :is(.owner, .policies) { row-gap: 12px; } .legal :is(.owner, .policies, .whats-new) :is(a, button) { padding-block: 5px; margin-block: -5px; } }
 /* The backslashes stay at every width. A narrower line wraps between items, closing up the gap so each group holds one line */
-@media (max-width: 599px) { .legal { --sep-gap: var(--sp-1); } .legal .owner { column-gap: var(--sp-1); } }
+@media (width <= 599px) { .legal { --sep-gap: var(--sp-1); } .legal .owner { column-gap: var(--sp-1); } }
 
 /* ---- "report bug \ feedback": two footer links at the legal line's bottom right, each opening its form in a new tab ----
    The footer's own mono face at its size, semibold, each with a small line drawing (a bug before "bug", a speech bubble before "feedback", under a plain "report"), so they read as items of the legal line and still stand out by weight and mark. The pair is placed against the footer (the nearest
@@ -509,7 +509,7 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
   .legal .owner { grid-area: 2 / 1; } .legal .policies { grid-area: 3 / 1; }
   .legal .report-links { grid-area: 3 / 2; }
 }
-@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .legal { padding-bottom: var(--sp-6); } }
+@media (width >= 1024px) and (hover: hover) and (pointer: fine) { .legal { padding-bottom: var(--sp-6); } }
 
 /* Focus rings are for the keyboard. While someone moves by Tab, arrows, or F6, html carries data-keys (1NEON's
    lib/keys.ts, neon1.tech's js/frame.js) and every :focus-visible ring shows as each place draws it. A tap, a click, or
