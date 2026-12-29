@@ -106,7 +106,6 @@ Promise.race([settled.then(() => document.fonts.ready), new Promise((r) => setTi
   window.neon1Display = store;   // the rain, the pill, and the sheets keep how things look there too
   const read = (key) => { if (memory.has(key)) return memory.get(key); try { return store().getItem(key); } catch { return null; } };
   const write = (key, value) => { try { store().setItem(key, value); memory.delete(key); return true; } catch { memory.set(key, value); return false; } };
-  const unset = (key) => { memory.delete(key); try { store().removeItem(key); } catch {  } };
   const dark = (look) => ["plugged", "desert-of-the-real", "matrix", "lamp"].includes(look);
   const snapTo = (lo, hi) => (v) => { const n = Number(v); if (v === undefined || v === null || v === "" || !Number.isFinite(n)) return 100; return lo + Math.round((Math.min(hi, Math.max(lo, n)) - lo) / 10) * 10; };
   const snap = snapTo(50, 150), snapContent = snapTo(50, 200);

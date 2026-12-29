@@ -29,7 +29,7 @@
 
   // Each word's size and fade follow its distance from the middle: the middle word is --L and black, and the farther a word is the smaller (down to today's size, --f, at the
   // next word's distance) and the fainter, to a fifth of full at the strip's ends. How many words show is the strip's width
-  let small = 0.77, ref = 0, reach = 1;
+  let small = 0.77, reach = 1;
   const look = () => {
     const half = strip.clientWidth / 2, c = strip.scrollLeft + half;
     // Every word is measured before any is changed, so the browser lays the row out once and not once a word
@@ -95,7 +95,6 @@
     const mean = (1 + small) / 2, inkAvg = bear.reduce((a, b) => a + b.l + b.r, 0) / N * mean;
     items.forEach((w, i) => { const a = bear[(i + N - 1) % N], b = bear[i % N]; w.style.marginLeft = ((inkAvg - (a.r + b.l) * mean) * L).toFixed(2) + "px"; });
     const widths = items.slice(0, N).map((w) => w.offsetWidth);
-    ref = widths.slice().sort((a, b) => a - b)[N >> 1] || 0;
     reach = 0.9 * Math.min(...items.slice(0, N + 1).map((w, i, all) => (i < N ? (w.offsetWidth + all[i + 1].offsetWidth) / 2 : Infinity)));
     const peek = 1.6 * L * small, want = Math.max(...widths) + 2 * peek, gap = 0.3 * f;
     if (lead.offsetWidth + gap + want <= room()) { line.classList.add("inline"); strip.style.setProperty("--strip-w", Math.round(want) + "px"); }
@@ -150,7 +149,7 @@
     auto = 0;
     if (resting()) return;
     if (busy()) { auto = setTimeout(tick, 300); return; }
-    const i = nearest(), at = i % N;
+    const i = nearest();
     if (reduced()) return;
     glide(i + 1, () => { if (!landed && (nearest() % N) === last) { landed = true; open(); } });
     auto = setTimeout(tick, GLIDE + ((i + 1) % N === last ? YOU_DWELL : DWELL));
