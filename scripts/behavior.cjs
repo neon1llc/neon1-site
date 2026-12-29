@@ -782,6 +782,33 @@ check("browser", "work: on a phone the cases are one sideways row from the 24px 
   } finally { await context.close(); }
 });
 
+// ---- Closing preferences leaves the visitor where they were, however soon after scrolling it was opened ----
+check("browser", "preferences: closing by the X, a press outside, Escape, or Back keeps the page where it was, even opened right after a scroll", async () => {
+  for (const way of ["x", "outside", "escape", "back"]) {
+    const { page, context, errors } = await open({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" });
+    try {
+      await page.waitForLoadState("load");
+      // A spot kept near the top, then straight to the foot and into preferences before the new spot is kept
+      await page.touchscreen.tap(5, 400);
+      await page.evaluate(() => scrollTo({ top: 40, behavior: "instant" }));
+      await page.waitForTimeout(900);
+      await page.evaluate(() => new Promise((ok) => { scrollTo({ top: document.body.scrollHeight, behavior: "instant" }); setTimeout(() => { document.querySelector("footer [data-n1-settings-open]").click(); ok(); }, 60); }));
+      await page.waitForSelector("dialog.n1-settings.n1-shown[open]");
+      const was = await page.evaluate(() => scrollY);
+      expect(was > 1000, "the page is not at its foot", was);
+      if (way === "x") await page.locator("dialog.n1-settings .n1-settings-x").click();
+      else if (way === "outside") await page.mouse.click(4, 4);
+      else if (way === "escape") await page.keyboard.press("Escape");
+      else await page.evaluate(() => history.back());
+      await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.n1s);
+      await page.waitForTimeout(1500);
+      const now = await page.evaluate(() => scrollY);
+      expect(Math.abs(now - was) <= 2, `closing by ${way} moved the page`, { was, now });
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
 // ---- The footer never leaves the screen: not at rest, not after the consent card is answered, not after a sideways drag ----
 check("browser", "footer: every row starts on the gutter and ends inside the screen at 393, 360, and 320 wide and at 100 to 200 percent text size, before and after the consent card is answered and a sideways drag; no page scrolls sideways", async () => {
   for (const [width, zoom] of [[393, 100], [360, 100], [320, 100], [393, 115], [393, 130], [393, 150], [393, 175], [393, 200]]) {

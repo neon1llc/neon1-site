@@ -695,10 +695,11 @@
   for (const ev of ["pointerdown", "click"]) document.addEventListener(ev, (e) => { if (e.target.closest && e.target.closest("a[href]")) keepSpot(); }, true);
   document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("a[href]")) { seenY = scrollY; lastSaved = ""; } }, true);
   // Another entry of this page (a case link's card, pushed above): follow it, and coming back to one with a spot puts that spot back
-  const follow = () => { clearTimeout(rememberTimer); lastSaved = ""; lastSavedY = NaN; if (window.n1Entry) here = n1Entry.id(); };
+  // (a panel or the screenshot viewer pushes a copy of the entry in hand: the same id, so nothing changes and the pending save stays)
+  const follow = () => { const id = window.n1Entry ? n1Entry.id() : null; if (id && id === here) return false; clearTimeout(rememberTimer); lastSaved = ""; lastSavedY = NaN; here = id; return true; };
   addEventListener("n1:entry", follow);
   addEventListener("popstate", () => {
-    follow();
+    if (!follow()) return; // the same entry: the visitor hasn't moved
     if (caseCard(location.hash)) return; // the card's own entry: the rail shows it
     const m = spotNow(), i = m ? (m.v ? views.findIndex((v) => v.id === m.v) : m.i) : -1;
     if (i < 0) { toHash(); return; }
