@@ -163,7 +163,7 @@ const listed = new Intl.ListFormat("en", { type: "conjunction" })
 function repoRows(group) {
   const rows = []
   for (const { data: d } of docs) {
-    if (d.row_repo && d.row_group === group) rows.push({ order: d.row_order, repo: d.row_repo, name: d.row_name, license: d.row_license, line: d.row_line })
+    if (d.row_repo && d.row_group === group) rows.push({ order: d.row_order, repo: d.row_repo, name: d.row_name, license: d.row_license, line: d.row_line, link: d.row_link })
     for (const r of d.repo_rows || []) {
       const [g, order, repo, name, license, ...line] = r.split(" | ")
       if (g === group) rows.push({ order: Number(order), repo, name, license, line: line.join(" | ") })
@@ -177,9 +177,10 @@ function repoRows(group) {
     const early = on?.on.find((x) => !above.has(x))
     if (early) { console.error(`corpus: ${r.repo} uses ${early}, which is not in a row above it; fix the order or repo_uses`); process.exit(1) }
     above.set(r.repo, r.name)
+    // A product whose code is private opens on this site instead (row_link)
     // A name with hyphens stays in one piece at a line's end
     const base = on ? ` <span class="uses">${esc(on.verb)} ${listed.format(on.on.map((x) => `<span class="nw">${esc(above.get(x))}</span>`))}.</span>` : ""
-    return `          <div class="row repo" id="repo-${r.repo}"><h3>${extLink(esc(r.name), `https://github.com/neon1llc/${r.repo}`)}</h3><p class="state">${version ? `${version} · ` : ""}<span class="lic">${esc(r.license)}</span></p><p>${esc(r.line)}${base}</p></div>`
+    return `          <div class="row repo" id="repo-${r.repo}"><h3>${r.link ? `<a href="${r.link}">${esc(r.name)}</a>` : extLink(esc(r.name), `https://github.com/neon1llc/${r.repo}`)}</h3><p class="state">${version ? `${version} · ` : ""}<span class="lic">${esc(r.license)}</span></p><p>${esc(r.line)}${base}</p></div>`
   }).join("\n")
 }
 
