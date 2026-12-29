@@ -85,7 +85,7 @@ body:has(.n1chat-launch[aria-expanded="true"], header.menu-open) .amplify-banner
 .n1-settings .amplify-foot { display: grid; grid-template-columns: minmax(28px, 1fr) auto minmax(28px, 1fr); align-items: baseline; }
 .amplify-foot .n1-links { grid-column: 2; justify-content: center; font-family: var(--sans, system-ui, sans-serif); }   /* the panel's own face, so the two fit on one line in every theme */
 @media (max-width: 350px) { .amplify-foot .n1-links { flex-direction: column; row-gap: var(--sp-3); } .amplify-foot .sep { display: none; } }
-.amplify-back { grid-area: 1 / 1; justify-self: start; margin-left: calc(-1 * var(--pad-card, 1rem)); padding-left: var(--pad-card, 1rem); border-radius: var(--r-md, 8px); color: var(--text, inherit); font: var(--fs-xs, .75rem) / 44px var(--sans, system-ui, sans-serif); text-align: left; cursor: pointer; }
+.amplify-back { grid-area: 1 / 1; justify-self: start; margin-left: calc(-1 * var(--pad-card, 1rem)); padding-left: var(--pad-card, 1rem); border-radius: var(--r-md, 8px); color: var(--text, inherit); font-family: var(--sans, system-ui, sans-serif); font-size: calc(var(--t-label) * 12 / 13); /* the size of the links beside it, so both sit on one line */ text-align: left; cursor: pointer; }
 .amplify-back[hidden] { display: none; }
 .amplify-back svg { --ink-w: 12px; --ink-h: calc(12px * 11.82 / 13.8); }
 .amplify-back:hover { color: var(--accent, inherit); }
