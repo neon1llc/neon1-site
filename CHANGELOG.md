@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Icons, dots, and arrows stand on the middle of the words beside them on every screen, and a new check measures each one. The logo, the bar's buttons, and the menu's product rows share one line, and the arrow on a link that leaves is drawn in one place for every neon1 product.
 - The Knowledge Center's security baseline shows four attacks as doors. Press the ones your office already keeps shut to see what each step stops, what to do next, and a list of what's left to copy. The answers stay in the tab.
 - A recorded visit keeps its look after a release: joined stylesheets stay for 35 days after the site stops using them.
 - When a contact message is saved but its email is late, the form says so instead of "Sent."

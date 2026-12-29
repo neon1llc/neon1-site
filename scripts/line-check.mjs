@@ -136,6 +136,8 @@ function mark() {
 /** Every drawing with words beside it on the page as it stands, with how far its middle is from the words' line. `ignore` names illustrations that
  * only happen to stand near words */
 export async function lineCheck(page, { ignore = "" } = {}) {
+  // A pointer left on a link nudges its arrow, so it is taken off the page first
+  if (await page.evaluate(() => !!document.querySelector(":is(a, button, summary, label):hover"))) { await page.mouse.move(0, 0); await page.waitForTimeout(250); }
   const boxes = [];
   if (await page.evaluate(mark)) {
     const cdp = await page.context().newCDPSession(page);
