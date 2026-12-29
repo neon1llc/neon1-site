@@ -452,13 +452,16 @@ a.way.ext:focus-visible { outline-offset: -2px; }
    control; the arrow still points left when closed and turns down when open, like every fold */
 .fold.group > summary { padding: var(--sp-4) 0; width: auto; justify-content: space-between; }
 .fold.group > .rows { border-top: 0; margin-bottom: 8px; }
+.fold.group > .group-line { margin: 0 0 var(--sp-2); color: var(--muted); }
 .repos .row { padding: 12px 0; }
+/* What a repository stands on, on its own line under what it is */
+.repos .uses { display: block; color: var(--muted); font-size: var(--t-note); }
+.repos .nw { white-space: nowrap; }
 .repos .row h3 { font-size: var(--t-item); }
 .repos .row:first-child { border-top: 0; }
 .repos .row:last-child { border-bottom: 0; }
 .repos .row { grid-template-columns: minmax(0, 1fr) 220px minmax(0, 2fr); }
 .repos .row h3, .repos .row h3 > a { min-width: 0; }
-.repos .row .ext-end { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .repos .row { grid-template-columns: 1fr; gap: 4px; } }
 .cfold[open] > .cform, .cfold[open] > .cdone { margin-top: 6px; margin-bottom: var(--sp-5); }
 .cform, .cdone { display: grid; gap: 14px; }

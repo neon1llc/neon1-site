@@ -153,9 +153,13 @@ const docs = manifest.files.map(doc)
 const extLink = (words, to) => { const at = words.lastIndexOf(" ") + 1; return `<a class="ext" href="${to}" target="_blank" rel="noopener">${words.slice(0, at)}<span class="ext-end">${words.slice(at)}</span></a>` }
 const prose = (text) => esc(text).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, words, to) => (/^https?:/.test(to) ? extLink(words, to) : `<a href="${to}">${words}</a>`))
 
-// A products row. The version stays with each repository's release, so the one already on the page is kept
+// A products row. The version stays with each repository's release, so the one already on the page is kept. A repository
+// with no release yet shows its license alone
 const page0 = readFileSync(join(siteDir, "index.html"), "utf8")
 const versionOf = (repo) => (page0.match(new RegExp(`github\\.com/neon1llc/${repo}"[^\\n]*?<p class="state">(v\\d+\\.\\d+\\.\\d+)`)) || [])[1]
+// What each repository stands on, from repo_uses: "name | Uses | repo, repo"
+const uses = new Map(docs.flatMap((x) => x.data.repo_uses || []).map((u) => u.split(" | ")).map(([repo, verb, on]) => [repo, { verb, on: on.split(", ") }]))
+const listed = new Intl.ListFormat("en", { type: "conjunction" })
 function repoRows(group) {
   const rows = []
   for (const { data: d } of docs) {
@@ -166,10 +170,16 @@ function repoRows(group) {
     }
   }
   if (!rows.length) return null
+  const above = new Map()
   return rows.sort((a, b) => a.order - b.order).map((r) => {
-    const version = versionOf(r.repo)
-    if (!version) { console.error(`corpus: index.html has no version for ${r.repo}; add its row by hand once, with the version`); process.exit(1) }
-    return `          <div class="row repo" id="repo-${r.repo}"><h3>${extLink(esc(r.name), `https://github.com/neon1llc/${r.repo}`)}</h3><p class="state">${version} · <span class="lic">${esc(r.license)}</span></p><p>${esc(r.line)}</p></div>`
+    const version = versionOf(r.repo), on = uses.get(r.repo)
+    // The rows tell how neon1 is built, so one can only stand on what the reader has already met
+    const early = on?.on.find((x) => !above.has(x))
+    if (early) { console.error(`corpus: ${r.repo} uses ${early}, which is not in a row above it; fix the order or repo_uses`); process.exit(1) }
+    above.set(r.repo, r.name)
+    // A name with hyphens stays in one piece at a line's end
+    const base = on ? ` <span class="uses">${esc(on.verb)} ${listed.format(on.on.map((x) => `<span class="nw">${esc(above.get(x))}</span>`))}.</span>` : ""
+    return `          <div class="row repo" id="repo-${r.repo}"><h3>${extLink(esc(r.name), `https://github.com/neon1llc/${r.repo}`)}</h3><p class="state">${version ? `${version} · ` : ""}<span class="lic">${esc(r.license)}</span></p><p>${esc(r.line)}${base}</p></div>`
   }).join("\n")
 }
 

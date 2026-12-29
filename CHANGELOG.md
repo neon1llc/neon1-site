@@ -2,6 +2,11 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.89.0 (2026-11-29); earlier minor numbers stay as tagged.
 
+## Unreleased
+
+- The products section lists neon1-app-core and neon1-harness, and orders its rows as a story: the guides run from home to a SOC 2 audit, and the code neon1 is built from runs from the ground up, each row naming the ones above it that it uses.
+- A repository's arrow stays beside its name when the name wraps.
+
 ## v0.94.0
 
 - The products section links to bright's walkthrough and its own FAQs.
