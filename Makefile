@@ -58,7 +58,7 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: forms-rough scale sizes settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check voice check html js links logic frame frame-check login-check doors release bump rollback manifest rehash models budget secrets behavior promises ink history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
+.PHONY: forms-rough scale sizes settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check voice check html js links logic frame frame-check login-check doors release bump rollback manifest rehash models budget secrets behavior promises ink states history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
 
 
 ##@ Checks
@@ -445,6 +445,9 @@ radius: ## Check every corner radius is drawn from the shared scale (--r-xs, --r
 
 print: ## Print one page of each kind from six looks: white paper, readable text, no bar or footer, and the screen's look back after
 	node scripts/print-check.cjs $(SITE_DIR)
+
+states: ## Check every control in every state and theme, then axe-core on each kind of page (SINCE=dev keeps it to what a change reaches)
+	node scripts/states.mjs $(SITE_DIR) $(if $(SINCE),--since $(SINCE))
 
 ink: ## Check that everything drawn beside lowercase words sits on the cut line (docs/DESIGN.md), within 0.25px
 	node scripts/ink-check.cjs

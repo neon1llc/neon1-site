@@ -29,8 +29,18 @@ function figure(root) {
     // open is a step's number, "all", or null; at is where the drawing stands now, which every frame moves toward where it should
     const coarse = matchMedia("(pointer: coarse)").matches;
     let spread = true, open = null, at = null, raf = 0, lap = 0, pieces = [], lit = null, wide = true;
+    // Large text on a phone: the words keep the largest size at which no two meet, whichever way the ring is turned, and the center's stay inside it
+    const fit = (w, most) => {
+      stage.style.removeProperty("--cy-fit"); stage.style.removeProperty("--cy-hub-fit");
+      const wide = steps.map((s) => s.offsetWidth), tall = parseFloat(getComputedStyle(steps[0]).fontSize) * 1.15, turns = [0, ...steps.map((_, i) => TAU / 2 - (i * TAU) / n)];
+      const reach = (k) => Math.min(most, w / 2 - (Math.max(...wide) * k) / 2);
+      const meet = (k) => turns.some((t) => steps.some((_, i) => { const j = (i + 1) % n, a = t + (i * TAU) / n, b = t + (j * TAU) / n, r = reach(k); return Math.abs(Math.sin(a) - Math.sin(b)) * r < ((wide[i] + wide[j]) * k) / 2 && Math.abs(Math.cos(a) - Math.cos(b)) * r < tall * k; }));
+      let k = 1; while (k > 0.5 && meet(k)) k -= 0.02;
+      if (k < 1) stage.style.setProperty("--cy-fit", k.toFixed(2));
+      const room = Math.min(reach(k) * 1.02, 132) * 0.8 / hub.firstChild.offsetWidth; if (room < 1) stage.style.setProperty("--cy-hub-fit", room.toFixed(2));
+    };
     const size = () => {
-      const w = stage.clientWidth; wide = w >= 560; spread = wide && !coarse;
+      const w = stage.clientWidth; wide = w >= 560; spread = wide && !coarse; fit(w, wide ? 158 : 150);
       const half = Math.max(...steps.map((s) => s.offsetWidth)) / 2, r = Math.min(wide ? 158 : 150, w / 2 - half);
       const rows = spread ? Math.ceil(new Set(cycle.steps.flatMap((s) => s.pieces)).size / 2) : 0, under = typeof open === "number" && !wide ? cycle.steps[open].pieces.length * 44 + 28 : 0;
       const h = Math.max(2 * r + 56, open === "all" ? rows * 24 + 16 : 0) + under;
