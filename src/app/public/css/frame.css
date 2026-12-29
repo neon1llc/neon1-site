@@ -439,7 +439,9 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
   main .fold > summary, .prod-name { padding-block: 12px; }
   .foot li a { position: relative; }
   .foot li a::after { content: ""; position: absolute; inset: -11px -4px; }
-  .kc-crumbs a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; margin-block: -14px; }
+  /* The target is wider than a short word, the gap to the slash is not */
+  .kc-crumbs a { position: relative; }
+  .kc-crumbs a::after { content: ""; position: absolute; inset: -14px min(0px, (100% - 44px) / 2); }
   /* Not a flex box: flex would make the text and the arrow's word separate items and drop the space between them. The padding
      brings one line to the 44px target; a wrapped title is taller than that already */
   .repo h3 > a { display: inline-block; padding-block: max(0px, calc((44px - 1lh) / 2)); }
@@ -540,7 +542,7 @@ html, body { overflow-x: clip; }
   /* Colors change at once: the sheet is drawn right after the repaint, and a fade would leave it halfway to light */
   /* A PDF viewer can draw a shadow as a gray block */
   *, *::before, *::after { transition: none !important; animation: none !important; box-shadow: none !important; }
-  .n1-bar, .menu, footer, .skip, .veil, canvas, dialog, [data-amplify-ui], .n1chat, .n1chat-launch, .foot-neo { display: none !important; }
+  .n1-bar, .menu, footer, .skip, .veil, canvas, dialog, [data-amplify-ui], .n1chat, .n1chat-launch { display: none !important; }
 }
 
 /* A row of links: lowercase, a .sep backslash between each, spaced as the footer's policy line (docs/DESIGN.md, Link rows) */

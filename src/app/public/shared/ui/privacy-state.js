@@ -26,3 +26,15 @@ export function stampKeeps(value, prior, now = Date.now()) {
   const at = Math.max(Math.floor(now), (prior?.at ?? 0) + 1);
   return { value, at };
 }
+
+/** Whether this browser refuses to keep anything for the page: reading `localStorage` throws, it isn't there, or it is empty and takes nothing.
+ *  Storage that is only full still holds earlier choices, so it doesn't count */
+export function storageBlocked(g = globalThis) {
+  try {
+    const store = g.localStorage;
+    if (store.length) return false;
+    store.setItem("neon1.probe", "1");
+    store.removeItem("neon1.probe");
+    return false;
+  } catch { return true; }
+}

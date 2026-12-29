@@ -889,16 +889,14 @@ for (const [label, viewport] of [["phone", { width: 393, height: 740 }], ["small
     } finally { consentEnabled = false; }
   });
 }
-check("browser", "privacy banner: with browser storage blocked it still shows and closes, and nothing fails", async () => {
+check("browser", "privacy: with browser storage blocked the page loads cleanly and no notice asks for a choice it can't keep", async () => {
   consentEnabled = true;
   try {
     const init = () => { for (const name of ["localStorage", "sessionStorage"]) Object.defineProperty(window, name, { configurable: true, get() { throw new DOMException("blocked", "SecurityError"); } }); };
-    const { page, context, errors } = await open({ init });
+    const { page, context, errors } = await open({ init, until: "load" });
     try {
-      const banner = page.locator(".amplify-banner");
-      await banner.waitFor({ state: "visible" });
-      await page.click(".amplify-banner [data-x]");
-      await banner.waitFor({ state: "hidden" });
+      await page.waitForTimeout(1500);
+      expect(await page.locator(".amplify-banner").count() === 0, "a notice asked with nowhere to keep the answer");
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
   } finally { consentEnabled = false; }
@@ -935,6 +933,40 @@ check("browser", "privacy: opened from preferences it has an arrow back to them,
       expect(await page.locator(".amplify-settings").isVisible() && !(await page.locator(".amplify-back").isVisible()), "opened by itself, privacy offers a way back to preferences");
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
+  } finally { consentEnabled = false; }
+});
+
+// A browser set to block all site storage: even naming localStorage throws there (or it is null, with cookies still working)
+check("browser", "storage blocked: no error, no banner, and nothing sent; preferences and privacy open, say settings can't be saved, and a theme still applies", async () => {
+  consentEnabled = true;
+  try {
+    for (const kind of ["everything", "storage only"]) {
+      const init = (all) => {
+        const get = () => { if (all) throw new DOMException("denied", "SecurityError"); return null; };
+        for (const name of ["localStorage", "sessionStorage"]) Object.defineProperty(window, name, { get, configurable: true });
+        if (!all) return;
+        Object.defineProperty(Document.prototype, "cookie", { get: () => "", set() {} });
+        Object.defineProperty(Navigator.prototype, "cookieEnabled", { get: () => false });
+      };
+      const { page, context, errors } = await open({ viewport: { width: 393, height: 740 }, init, initArg: kind === "everything" }, "/contact/");
+      try {
+        const sent = [];
+        page.on("request", (r) => { if (/\/amplify\/v1\/|\/auth\/keep/.test(r.url())) sent.push(r.url()); });
+        for (const url of ["/knowledge/", "/"]) { await page.goto(origin + url); await page.waitForTimeout(900); await page.mouse.click(5, 400); }
+        expect(await page.locator(".amplify-banner").count() === 0, `${kind}: the banner shows where a choice can't be kept`);
+        await page.locator("[data-n1-settings-open]").last().click();
+        const said = page.locator("dialog[open] .n1-unsaved");
+        if (kind === "everything") expect(/can't be saved/.test(await said.textContent()), "preferences don't say they can't be saved");
+        await page.locator("dialog[open] label:has(input[value=dark])").click();
+        expect(await page.evaluate(() => document.documentElement.dataset.pairMode) === "dark", `${kind}: a mode picked with storage blocked doesn't apply`);
+        await page.click("[data-n1-cookies]"); await page.waitForTimeout(700);
+        const got = await page.evaluate(() => ({ note: document.querySelector(".amplify-settings[open] .n1-unsaved")?.textContent, on: [...document.querySelectorAll(".amplify-settings [data-part]")].filter((box) => box.checked || !box.disabled).length }));
+        expect(/can't be saved/.test(got.note || "") && !got.on, `${kind}: privacy doesn't say it, or a part can be switched on`, got);
+        await page.waitForTimeout(1500);
+        expect(!sent.length, `${kind}: something about the visit was sent`, sent);
+        expect(!errors.length, `${kind}: page errors`, errors);
+      } finally { await context.close(); }
+    }
   } finally { consentEnabled = false; }
 });
 

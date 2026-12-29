@@ -14,7 +14,7 @@
   const THEMES = ["sentinel", "matrix", "harbor", "ember", "dusk", "ink"];
   const PAIRS = ["harbor", "ember", "dusk", "ink"];   // the themes whose ground tints the browser bar (Sentinel and Matrix keep their own bar colors)
   const GROUND = { harbor: ["#F4F6F9", "#0E141C"], ember: ["#FAF6F1", "#17110D"], dusk: ["#F7F5FB", "#120F1C"], ink: ["#FFFFFF", "#000000"] };
-  const memory = new Map();
+  const memory = window.neon1Memory ||= new Map();   // shared with shared/ui/prefs.js, so a pick holds on this page when storage is blocked
   const parseKeep = (text) => {
     const m = /^(on|s|p|sp)(?:\.(\d+))?$/.exec(text || "");
     return m ? { value: m[1], at: m[2] ? Number(m[2]) : null } : null;
@@ -54,7 +54,6 @@
   window.neon1Display = store;   // the rain, the pill, and the sheets keep how things look there too
   const read = (key) => { if (memory.has(key)) return memory.get(key); try { return store().getItem(key); } catch { return null; } };
   const write = (key, value) => { try { store().setItem(key, value); memory.delete(key); return true; } catch { memory.set(key, value); return false; } };
-  const unset = (key) => { memory.delete(key); try { store().removeItem(key); } catch { /* storage off */ } };
   const dark = (look) => ["plugged", "desert-of-the-real", "matrix", "lamp"].includes(look);
   // Sizes: controls 50 to 150 and content 50 to 200, steps of 10 (the cookie writes a whole percent as 3 digits; an older half step is 4 digits in tenths and snaps)
   const snapTo = (lo, hi) => (v) => { const n = Number(v); if (v === undefined || v === null || v === "" || !Number.isFinite(n)) return 100; return lo + Math.round((Math.min(hi, Math.max(lo, n)) - lo) / 10) * 10; };
