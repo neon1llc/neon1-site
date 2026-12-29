@@ -28,7 +28,7 @@ const total = jobs.length;
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let job; (job = jobs.shift()); ) {
     const page = await browser.newPage({ viewport: { width: job.width, height: 900 }, reducedMotion: "reduce" });
-    await page.goto(`http://localhost:${server.address().port}${job.path}`, { waitUntil: "load" });
+    await page.goto(`http://127.0.0.1:${server.address().port}${job.path}`, { waitUntil: "load" });
     const list = await auditPage(page, { ignore: IGNORE });
     for (const [controls, content] of [[1, 1], [1.5, 1.5]]) {
       await page.evaluate(([a, b]) => { document.documentElement.style.setProperty("--ctl-user", a); document.documentElement.style.setProperty("--content-user", b); }, [controls, content]);
