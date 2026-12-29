@@ -60,8 +60,9 @@
 .cy-list { margin-top: var(--sp-4); font-size: var(--t-body); }
 .cy-list summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); cursor: pointer; }
 .cy :is(button, summary):focus-visible { outline: 2px solid var(--cy-on); outline-offset: 2px; }
-@media (width < 360px) { .cy-step { font-size: 12px; } }
-@media (width < 600px) { .cy-shared { --cy-name: minmax(0, 1.15fr); } .cy-say { min-height: 3lh; } .cy-heads div { font-size: 11px; overflow-wrap: anywhere; } .cy-tabs button { flex-basis: 30%; padding: 0 var(--sp-1); } }
+@media (width < 360px) { .cy-step { font-size: var(--t-label); } }
+/* On a phone the four names stand on two lines, every other one lower, so none touches the next */
+@media (width < 600px) { .cy-shared { --cy-name: minmax(0, .9fr); } .cy-shared .cy-row { padding: 0 var(--sp-1); font-size: var(--t-label); } .cy-heads { padding: 0 var(--sp-1); } .cy-say { min-height: 3lh; } .cy-heads { align-items: start; } .cy-heads div { display: grid; grid-template-columns: 100%; justify-items: center; white-space: nowrap; } .cy-heads div:nth-child(odd) svg { margin-bottom: calc(var(--sp-1) + 1lh); } .cy-tabs button { flex-basis: 30%; padding: 0 var(--sp-1); } }
 @media (prefers-reduced-motion: reduce) { .cy-piece.in { animation: none; } }
 :root[data-motion="off"] .cy-piece.in { animation: none; }
 @media print { .cy-tabs, .cy-stage, .cy-say, .cy-shared { display: none; } }
