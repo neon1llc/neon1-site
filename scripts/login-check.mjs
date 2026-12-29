@@ -28,7 +28,7 @@ const SAMPLE = `<section class="n1-login" data-landing-center>
     <button class="n1-go" type="submit">Continue</button>
     <p class="n1-hint">Sign in with a code sent to your email, or with a passkey.</p>
   </form>
-  <nav class="n1-more" aria-label="Other ways in"><a href="#">Create an account</a></nav>
+  <nav class="n1-more" aria-label="Other ways in"><a href="#">Create an account</a><a href="#">Try it yourself</a><a href="#">Walkthrough</a></nav>
 </section>
 <nav class="n1-links" aria-label="Public pages" data-landing-quiet><a href="#">FAQs</a></nav>`
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>login</title>
@@ -81,6 +81,7 @@ function read() {
   for (const row of document.querySelectorAll(".n1-more, .n1-links")) {
     const words = [...row.children].map((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().top })
     if (words.some((a) => words.some((b) => Math.abs(a - b) > 0.1 && Math.abs(a - b) < 12))) faults.push(`the links in ${row.className} don't stand on one line`)
+    if (innerWidth > 1040 && words.some((a) => Math.abs(a - words[0]) >= 12)) faults.push(`the links in ${row.className} wrap on a desktop`)
   }
   const add = (name, el, what) => {
     if (!el) return
