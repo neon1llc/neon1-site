@@ -376,7 +376,7 @@ footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; col
 .mark-light { font: 700 var(--t-item) var(--mono); letter-spacing: .06em; color: var(--brand); margin: 0 0 var(--sp-2); }
 .foot > div { min-width: 0; overflow-wrap: anywhere; }
 /* Below the page's own two columns (1000px), the mark stands over the links, which take the whole width */
-@media (max-width: 1000px) { .foot { grid-template-columns: minmax(0, 1fr); } }
+@media (width <= 1000px) { .foot { grid-template-columns: minmax(0, 1fr); } }
 /* The three lists. In two columns (a phone, or a column too narrow for three): discover on the left, products over contact on the
    right, halves of the width until the phone number needs more. In three: contact is as wide as its longest line and ends where
    the footer does, and the two other columns are equal where the longest line allows, so products starts exactly halfway between discover and contact */

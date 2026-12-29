@@ -268,7 +268,7 @@ footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; col
 .foot .slogan { margin: 0; }
 .mark-light { font: 700 var(--t-item) var(--mono); letter-spacing: .06em; color: var(--brand); margin: 0 0 var(--sp-2); }
 .foot > div { min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 1000px) {
+@media (width <= 1000px) {
 .foot { grid-template-columns: minmax(0, 1fr); }
 }
 .foot-nav { container-type: inline-size; }
