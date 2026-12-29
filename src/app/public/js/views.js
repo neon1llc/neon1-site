@@ -621,7 +621,12 @@
   let touched = false, putting = 0;
   for (const ev of ["pointerdown", "keydown", "touchstart", "wheel", "popstate", "hashchange"]) addEventListener(ev, () => { touched = true; }, { capture: true, once: true });
   const landing = () => wantsLanding && !lastInput && !touched && !settling && performance.now() < 4000 && Math.abs(scrollY - aim()) > 2;
-  const land = () => { if (wantsLanding && !lastInput && !touched && !settling) { putting++; scrollTo(0, aim()); sync(); setTimeout(() => { putting--; }, 120); } };
+  // A tap on the top bar can fall while a put below is in flight, and its scroll event is then taken for the page's own. So once the
+  // load has been landed, a page found at the very top after being left lower down was moved by the visitor, and both ways of putting stand down
+  let loaded = false, left = 0;
+  const tapped = () => { if (loaded && performance.now() - shownAt > 1500 && scrollY <= 2 && left > 2) { hands = false; touched = true; } return touched; };
+  const put = (y) => { putting++; scrollTo(0, y); sync(); left = scrollY; setTimeout(() => { putting--; }, 120); };
+  const land = () => { if (wantsLanding && !lastInput && !tapped() && !settling) put(aim()); };
   land();
   // The layout can still move in the first moments (fonts, images, entrances) while the page's total size stays the same, which the
   // observer below never hears; so the landing is repeated every frame for the first two seconds, until the visitor touches the page
@@ -637,7 +642,6 @@
   // A scroll this did not start (a tap on the browser's top bar, a script, a key) is the visitor's or the browser's to make: after the page has settled for a moment, it stands down for good.
   // Its own puts are marked, and the browser's first moves after the page is shown (a reset or restore) are the ones it is here to undo
   // Once the load has been landed, such a scroll ends the landing too, or the page growing later (a picture or font arriving) would pull it back
-  let loaded = false;
   addEventListener("scroll", () => { if (hands && !putting && performance.now() - shownAt > 1500) { hands = false; if (loaded) touched = true; } }, { passive: true });
   const expected = () => {
     const m = spotNow(), i = m ? (m.v ? views.findIndex((v) => v.id === m.v) : m.i) : -1;
@@ -647,10 +651,11 @@
     return j > 0 ? { i: j, y: range(j)[0] } : null;
   };
   const settleBack = () => {
+    tapped();
     if (!hands || off || settling || pullDir || fingers || performance.now() - shownAt > 4000) return;
     if (document.body.classList.contains("case-open") || document.body.classList.contains("n1chat-open")) return;
     const e = expected();
-    if (e && indexAt(scrollY) !== e.i) { putting++; scrollTo(0, e.y); sync(); setTimeout(() => { putting--; }, 120); }
+    if (e && indexAt(scrollY) !== e.i) put(e.y);
   };
   addEventListener("pageshow", (ev) => {
     if (ev.persisted && window.n1Entry) here = n1Entry.id(); // shown again from the browser's cache: the same as coming back

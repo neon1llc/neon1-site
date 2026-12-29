@@ -852,3 +852,7 @@ html:root[data-effects="matrix"][data-rain-screen]:has(.theme-sw[aria-checked="f
 
 /* Matrix sets every heading in the mono face and one line-height, so a page other than the landing never mixes the two families or shifts when a font loads (R05) */
 :root[data-effects="matrix"]:not([data-pace="index"]) :is(h1, h2, h3, h4, h5, h6) { font-family: var(--mono); line-height: 1.25; }
+
+/* A card a link landed on is ringed for a moment (js/land.js) */
+.landed { animation: landed 3.6s ease-out; }
+@keyframes landed { 0%, 55% { outline: 2px solid var(--focus, currentColor); outline-offset: 6px; } 100% { outline: 2px solid transparent; outline-offset: 6px; } }
