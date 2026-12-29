@@ -74,6 +74,11 @@ body:has(.n1chat-launch[aria-expanded="true"], header.menu-open) .amplify-banner
 /* ---- The privacy panel is built from the settings panel's shared pieces (shared/ui/settings.js). Only what is its own is here ---- */
 html.amplify-open { overflow: hidden; }
 .n1-settings.amplify-settings.amplify-lifted { margin-bottom: calc(var(--amplify-kb) + var(--sp-2)); max-height: calc(var(--amplify-view) - var(--sp-4)); }
+/* iPhone Safari draws its small address bar over the last stretch above the keyboard and takes the taps there, which
+   closes the keyboard: a field under it can't be tapped to paste. The panel ends above that strip */
+@supports (-webkit-touch-callout: none) {
+  .n1-settings.amplify-settings.amplify-lifted { margin-bottom: calc(var(--amplify-kb) + var(--sp-2) + 48px); max-height: calc(var(--amplify-view) - var(--sp-4) - 48px); }
+}
 /* One line per thing: its name, the (i) at its top right, and its switch or lock at the far edge */
 .amplify-settings .ap-list > .ap-item { display: block; }
 .ap-line { display: flex; align-items: baseline; padding-block: 2px; }

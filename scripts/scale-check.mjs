@@ -22,13 +22,13 @@ const server = createServer((req, res) => {
   if (!existsSync(file)) return res.writeHead(404).end();
   res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
 });
-await new Promise((ready) => server.listen(0, ready));
+await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
 const browser = await chromium.launch(), found = new Map(), jobs = WIDTHS.flatMap((width) => PATHS.map((path) => ({ width, path })));
 const total = jobs.length;
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let job; (job = jobs.shift()); ) {
     const page = await browser.newPage({ viewport: { width: job.width, height: 900 }, reducedMotion: "reduce" });
-    await page.goto(`http://localhost:${server.address().port}${job.path}`, { waitUntil: "load" });
+    await page.goto(`http://127.0.0.1:${server.address().port}${job.path}`, { waitUntil: "load" });
     const list = await auditPage(page, { ignore: IGNORE });
     for (const [controls, content] of [[1, 1], [1.5, 1.5]]) {
       await page.evaluate(([a, b]) => { document.documentElement.style.setProperty("--ctl-user", a); document.documentElement.style.setProperty("--content-user", b); }, [controls, content]);

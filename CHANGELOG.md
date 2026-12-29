@@ -5,9 +5,11 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 - Every card inside a home page section (services, products, open source rows, other work, contact steps) has its own link that opens the group it sits in and lands on it. Knowledge Center search finds those cards.
+- In an opened card, close stays in a strip of its own at the top, so it no longer covers the words as they scroll.
 - craft says the four phases that spell NEON, and each opened case study is headed by the same words as its card: Needs, Execute, Observe, and Normalize.
 - The Knowledge Center has a case study with neon1 as its own client, with captioned screens in the page and its PDF.
 
+- On iPhone, with the keyboard up, the privacy panel ends above Safari's address bar, so a tap on the email or code field reaches it and Paste shows.
 - The emailed code pastes with or without spaces, and the countdown holds still while the code field is pressed.
 - The top bar on wide screens has bright beside 1NEON. Release only once neon1.tech/bright is open.
 - Connecting a browser: the button says it is sending or verifying, with a spinner, until there's an answer, and the panel moves once and smoothly to the field being used.
