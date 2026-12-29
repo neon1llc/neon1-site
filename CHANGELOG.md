@@ -2,12 +2,15 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.89.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## v0.93.1
+## Unreleased
 
 - A recorded visit keeps its look after a release: joined stylesheets stay for 35 days after the site stops using them.
 - When a contact message is saved but its email is late, the form says so instead of "Sent."
 - Website monitoring measures load speed by the largest paint, as well as the load time it already sent.
 - Back, Forward, and reload on the Knowledge Center, the blog, and the forms now use the same scroll memory as neon1's other products, and a page shown again from the browser's cache no longer loses spots saved on pages seen since.
+
+## v0.93.1
+
 - The Knowledge Center's documents are grouped by what you came to do, in nine groups instead of eleven, and no group holds a single document. Every page keeps its address, and links to the old groups open the new ones.
 - On an iPhone in DuckDuckGo with its forced dark mode on, every page keeps its own colors. That browser had repainted half of each page.
 - A form or template in the Knowledge Center always shows its document. The page used to hide it until the editor was ready, and in DuckDuckGo on iPhone, whose forced dark mode redraws pages, the editor never was, so the page froze empty.
@@ -23,12 +26,6 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Writing in a form or template on a phone, the privacy banner steps aside so the toolbar can be reached.
 - The footer's portals are under "cultivate" again.
 - The not-found page in Matrix's light mode can be read: like the landing, it is dark wherever the rain falls.
-- A form or template in the Knowledge Center always shows its document. The page used to hide it until the editor was ready, and in DuckDuckGo on iPhone, whose forced dark mode redraws pages, the editor never was, so the page froze empty.
-- An editor that can't start leaves the printed document in place and says so, and a page that settles while someone is reading keeps their place.
-- With no connection, pressing a form's Example says it can't be reached, and no longer leaves the page.
-
-## v0.93.1
-
 - The releases page shows the newest releases and moves older ones to their own page.
 
 ## v0.93.0
