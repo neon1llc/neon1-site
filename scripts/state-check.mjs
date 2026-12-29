@@ -23,9 +23,6 @@ const STATES = [
 
 export const CONTROLS = "button, summary, a[href], select, textarea, input:not([type=hidden]), [role=button], [role=menuitem], [role=option], [role=switch], [role=tab], [role=checkbox], [role=radio]";
 
-/** Least contrast WCAG 2.2 AA allows: words, large words, and icons */
-const WORDS = 4.5, LARGE = 3, ICON = 3;
-
 
 // Runs in the page once, before anything else: the measuring, kept on self.__sc
 export function install(CONTROLS) {

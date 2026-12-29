@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Small labels on a hovered chip or row stay readable in every theme. A new check puts every button, link, and field through each of its states in all twelve looks, and holds back a change that breaks one.
 - The products section lists neon1-app-core, bright, and neon1-harness, and orders its rows as a story: the guides run from home to a SOC 2 audit, and the code neon1 is built from runs from the ground up, each row naming the ones above it that it uses.
 - A repository's arrow stays beside its name when the name wraps.
 - A post can draw the cycles its work runs in: press a step to see what it covers, or the center for all of it.

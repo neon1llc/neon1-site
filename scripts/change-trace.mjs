@@ -72,7 +72,7 @@ export function differ(old, now) {
   const key = (r) => `${r.on}|${r.selector}|${r.body}`, count = (list) => { const m = new Map(); for (const r of list) m.set(key(r), (m.get(key(r)) ?? 0) + 1); return m; };
   const a = count(old), b = count(now), changed = [...old.filter((r) => (b.get(key(r)) ?? 0) < a.get(key(r))), ...now.filter((r) => (a.get(key(r)) ?? 0) < b.get(key(r)))];
   const vars = (list) => { const m = new Map(); for (const r of list) for (const [, name, value] of r.body.matchAll(/(--[\w-]+)\s*:\s*([^;]*)/g)) m.set(`${r.on}|${r.selector}|${name}`, value.trim()); return m; };
-  const u = vars(old), v = vars(now), names = new Set(); for (const [k, value] of [...u, ...v]) if (u.get(k) !== v.get(k)) names.add(k.split("|").at(-1));
+  const u = vars(old), v = vars(now), names = new Set(); for (const k of [...u.keys(), ...v.keys()]) if (u.get(k) !== v.get(k)) names.add(k.split("|").at(-1));
   // A rule that only sets variables is heard through the rules that use them
   const only = (r) => r.body.split(";").every((d) => !d.trim() || d.trim().startsWith("--"));
   return { rules: changed.filter((r) => r.selector && !only(r)), vars: names, whole: changed.filter((r) => !r.selector && !/^@(charset|import|layer)/.test(r.body)).map((r) => r.body.slice(0, 60)) };
