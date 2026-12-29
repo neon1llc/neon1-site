@@ -68,8 +68,8 @@ class Unreleased(unittest.TestCase):
 class Watch(unittest.TestCase):
     """A tag in another repository waits for the next site deploy. Only the corpus, whose release has its own approval, goes out alone."""
 
-    def run_plan(self, event, corpus):
-        live = {"corpus.json": {"tag": "v1.0.0", "commit": "a"}, "releases.json": {"pin": "neon1-corpus@v1.0.0,refmark@v1.0.0"}, "/version.json": {"version": "1.0.0"}}
+    def run_plan(self, event, corpus, pin="neon1-corpus@v1.0.0,refmark@v1.0.0"):
+        live = {"corpus.json": {"tag": "v1.0.0", "commit": "a"}, "releases.json": {"pin": pin} if pin else {}, "/version.json": {"version": "1.0.0"}}
         with (mock.patch.object(planner, "live_json", lambda name: (live[name], False)), mock.patch.object(planner, "newest_tag", lambda repo: "v9.0.0" if repo == "refmark" else ""),
               mock.patch.object(planner, "corpus_release", lambda: (corpus, "b")), mock.patch.object(planner, "unreleased", lambda live: ""),
               mock.patch.dict(os.environ, {"EVENT": event, "CORPUS_REF": ""}), contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO())):
@@ -83,6 +83,10 @@ class Watch(unittest.TestCase):
         said = self.run_plan("schedule", "v1.1.0")
         self.assertEqual((said["go"], said["corpus_tag"]), ("true", "v1.1.0"))
         self.assertIn("refmark@v1.0.0", said["releases_pin"])
+
+    def test_unread_live_releases_publish_nothing(self):
+        for corpus in ("v1.0.0", "v1.1.0"):
+            self.assertEqual(self.run_plan("schedule", corpus, pin="")["go"], "false")
 
     def test_a_site_deploy_takes_them_all(self):
         self.assertIn("refmark@v9.0.0", self.run_plan("workflow_dispatch", "v1.0.0")["releases_pin"])

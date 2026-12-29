@@ -13,6 +13,10 @@ on:
         description: The neon1-corpus release production is using
         type: string
         default: ""
+      restored:
+        description: An earlier release was put back on main, so dev keeps its own newer files
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       corpus_tag:
@@ -41,7 +45,10 @@ jobs:
           fetch-depth: 0
 
       # Merge, never rebase or force: dev's own history stays as it was
+      # After a rollback only the merge is recorded, so dev's next release brings the newer work back
       - name: Merge main into dev
+        env:
+          RESTORED: ${{ inputs.restored }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -51,7 +58,8 @@ jobs:
           else
             git checkout -q -B dev origin/dev
             if git merge-base --is-ancestor origin/main dev; then echo "dev already has main"; exit 0; fi
-            if ! git merge --no-edit -m "Merge main into dev" origin/main; then
+            keep=(); if [ "$RESTORED" = true ]; then keep=(-s ours); fi
+            if ! git merge "${keep[@]}" --no-edit -m "Merge main into dev" origin/main; then
               git merge --abort
               echo "::error::main and dev conflict; merge main into dev by hand"
               echo "### main and dev conflict: merge main into dev by hand" >> "$GITHUB_STEP_SUMMARY"

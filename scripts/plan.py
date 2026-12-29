@@ -154,7 +154,13 @@ def main():
         commit = corpus.get("commit", "") if tag == corpus.get("tag") else ""
     version = live_json("/version.json")[0].get("version", "")
     live = f"v{version}" if VERSION.fullmatch(f"v{version}") else ""
-    if go and os.environ.get("EVENT") == "schedule" and (why := unreleased(live)):
+    if watch and tag == corpus.get("tag"):
+        go = False
+    if go and watch and not shown:
+        # The build fills a missing pin with each repository's newest tag, which nobody has approved here
+        warn("the live releases could not be read; the next watch tries again")
+        go = False
+    if go and watch and (why := unreleased(live)):
         warn(f"{why}; new words wait for the next site deploy")
         go = False
     new = "false" if tag == corpus.get("tag") else "true"

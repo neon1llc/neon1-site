@@ -345,6 +345,7 @@ jobs:
     needs: [plan, build, changes]
     if: needs.plan.outputs.go == 'true' && needs.changes.outputs.behavior == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     # The same image as the behavior job; change both together
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
@@ -705,6 +706,7 @@ jobs:
     secrets: inherit
     with:
       corpus_tag: ${{ needs.plan.outputs.corpus_tag }}
+      restored: ${{ inputs.rollback != '' }}
     permissions:
       contents: write
       id-token: write
