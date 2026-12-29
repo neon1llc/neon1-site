@@ -876,13 +876,17 @@ check("browser", "privacy: opened from preferences it has an arrow back to them,
       const was = await page.evaluate(() => scrollY);
       const state = () => page.evaluate(() => ({ preferences: document.querySelector("n1-settings").dialog.open, privacy: document.querySelector(".amplify-settings").open, y: scrollY }));
       await page.locator("[data-n1-settings-open]").last().click(); await page.waitForTimeout(700);
-      for (const way of ["the arrow", "Back", "the arrow at once"]) {
+      for (const way of ["the arrow", "Back", "the arrow at once", "the arrow twice", "the arrow, history refused"]) {
+        if (way === "the arrow, history refused") await page.evaluate(() => { history.pushState = () => { throw new Error("refused"); }; });
         await page.click("[data-n1-cookies]");
         if (way !== "the arrow at once") await page.waitForTimeout(900);
         const mid = await page.evaluate(() => { const c = (el) => { const r = el.getBoundingClientRect(); return (r.left + r.right) / 2; }; const links = [...document.querySelectorAll(".amplify-foot a")].map((a) => a.getBoundingClientRect()); return Math.abs((links[0].left + links.at(-1).right) / 2 - c(document.querySelector(".amplify-settings"))); });
         expect(mid <= 1, "the links are not in the middle", mid);
-        if (way === "Back") await page.goBack(); else await page.locator(".amplify-back").click();
-        await page.waitForTimeout(1100);
+        if (way === "Back") await page.goBack();
+        else if (way === "the arrow twice") await page.evaluate(() => { const back = document.querySelector(".amplify-back"); back.click(); back.click(); });
+        else await page.locator(".amplify-back").click();
+        if (way === "the arrow, history refused") await page.evaluate(() => { delete history.pushState; });
+        await page.waitForTimeout(1600);
         const now = await state();
         expect(now.preferences && !now.privacy && now.y === was, `${way} did not return to preferences`, now);
       }

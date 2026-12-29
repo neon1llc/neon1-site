@@ -481,7 +481,7 @@ function initialize() {
   // Closing eases out as the settings panel does, and Back closes it on a phone by the one history entry it takes
   let closer = 0, entry = false, from = null, own = false, at = "";
   // Opened from preferences, the panel is a step inside them: its arrow, and the browser's Back, return there. The X and Escape close both
-  let parent = null, early = false, place = 0;
+  let parent = null, early = false, leaving = false, place = 0;
   const back = dialog.querySelector(".amplify-back");
   function toParent() {
     const settings = parent;
@@ -490,9 +490,11 @@ function initialize() {
     close();
   }
   back.addEventListener("click", () => {
-    if (!parent || closer) return;
-    if (entry) history.back();
-    else early = true;   // preferences' own step is still being taken back, and this panel's goes in after it
+    if (!parent || closer || leaving) return;   // one press is one step back, however long the browser takes to make it
+    leaving = true;
+    if (entry) return history.back();
+    early = true;   // preferences' own step is still being taken back, and this panel's goes in after it
+    setTimeout(() => { if (early) toParent(); }, 800);   // or never does, when the browser refused preferences one
   });
   function close() {
     if (!dialog.open || closer) return;
@@ -507,7 +509,7 @@ function initialize() {
     closer = 0;
     dialog.classList.remove("n1-shown");
     document.documentElement.classList.remove("amplify-open");
-    early = false;
+    early = leaving = false;
     if (Math.abs(scrollY - place) > 1) scrollTo({ top: place, behavior: "instant" });   // a phone's keyboard may have moved the page under the panel
     if (document.querySelector("n1-settings")?.dialog?.open) return;   // back in preferences, which hold the page and the focus now
     document.documentElement.style.removeProperty("padding-right");

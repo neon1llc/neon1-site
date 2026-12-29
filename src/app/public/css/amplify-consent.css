@@ -68,6 +68,8 @@ body:has(.amplify-banner:not([hidden])) :is(.n1chat-launch:not([aria-expanded="t
 .amplify-x { margin-right: -17px; flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
 /* Neo's open window and the open menu take the foot of the screen: the bar steps aside until they close */
 body:has(.n1chat-launch[aria-expanded="true"], header.menu-open) .amplify-banner { display: none; }
+/* Writing in a document on a phone, whose toolbar is at the foot of the screen (css/fill.css) */
+@media (max-width: 1139px) { :root:is(.kc-writing, .kc-staged) .amplify-banner { display: none; } }
 .amplify-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .amplify-buttons .btn { justify-content: center; min-height: 44px; flex: 1 1 7rem; padding: 0 var(--sp-4); border: 1px solid var(--consent-accent); background: transparent; color: var(--consent-accent); box-shadow: none; font: inherit; font-weight: 600; cursor: pointer; }
 .amplify-banner :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

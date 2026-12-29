@@ -16,6 +16,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Privacy, opened from preferences, has an arrow back to them, and the browser's Back returns there too. Its links are centered.
 - On iPhone, closing preferences near the end of a page no longer moves the page.
 - An opened card and the side lists of the Knowledge Center end above the privacy banner.
+- Writing in a form or template on a phone, the privacy banner steps aside so the toolbar can be reached.
 - The footer's portals are under "cultivate" again.
 - The not-found page in Matrix's light mode can be read: like the landing, it is dark wherever the rain falls.
 - The releases page shows the newest releases and moves older ones to their own page.
