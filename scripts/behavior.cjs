@@ -834,6 +834,14 @@ check("browser", "connect this browser: a new code waits a minute, the count run
       await panel.getByRole("button", { name: "send code" }).click();
       const again = panel.locator("[data-resend]");
       await again.waitFor();
+      // The address stays inside the block the recorder never reads, and nowhere else on the page
+      const shown = await page.evaluate(() => {
+        const hidden = document.querySelector("[data-amplify-ui]");
+        const out = document.body.cloneNode(true);
+        out.querySelectorAll("[data-amplify-ui]").forEach((el) => el.remove());
+        return { inside: hidden.contains(document.querySelector(".amplify-sent")) && hidden.textContent.includes("someone@example.com"), outside: out.innerHTML.includes("someone@example.com") };
+      });
+      expect(shown.inside && !shown.outside, "the typed address is outside what recordings block", shown);
       expect(await again.isDisabled() && /in (60|59)s$/.test(await again.textContent()), "the new code link is not waiting", await again.textContent());
       await tapped("code");
       await panel.locator(".n1-settings-x").click();
