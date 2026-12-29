@@ -72,7 +72,7 @@ body.kc { background: var(--page); }
 .kc-shelves-fold > summary::after { margin-left: var(--sp-2); }
 .kc-shelves-fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 /* A line under the collapsed bar once it opens, from padding to padding, in the arrow's and focus ring's color */
-.kc-shelves ul { list-style: none; margin: 0; padding: 0 var(--bar-pad) 12px; max-height: min(60vh, 460px); overflow-y: auto; overscroll-behavior: contain; transition: padding .34s cubic-bezier(.28,.11,.32,1); }
+.kc-shelves ul { list-style: none; margin: 0; padding: 0 var(--bar-pad) var(--sp-3); max-height: min(60vh, 460px); overflow-y: auto; overscroll-behavior: contain; transition: padding .34s cubic-bezier(.28,.11,.32,1); }
 .kc-shelves ul::before { content: ""; display: block; height: 1.5px; margin-bottom: var(--sp-1); background: var(--brand); }
 @media (prefers-reduced-motion: reduce) { .kc-shelves-fold, .kc-shelves-fold > summary, .kc-shelves ul { transition: none; } }
 .kc-shelves li { display: flex; align-items: center; }
