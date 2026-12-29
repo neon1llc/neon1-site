@@ -9,6 +9,15 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A form or template in the Knowledge Center always shows its document. The page used to hide it until the editor was ready, and in DuckDuckGo on iPhone, whose forced dark mode redraws pages, the editor never was, so the page froze empty.
 - An editor that can't start leaves the printed document in place and says so, and a page that settles while someone is reading keeps their place.
 - With no connection, pressing a form's Example says it can't be reached, and no longer leaves the page.
+- With the privacy banner showing, a menu link lands on the top of its section. The banner no longer changes how tall the first screen is, so nothing below it moves when it opens, steps aside for the menu, or is closed.
+- The marks beside 1NEON portal and bright portal in the menu are centered on the lowercase letters, as every other icon is.
+- In every theme, a right arrow ends the menu links that go to another page (about, knowledge, blog, and both portals), and links within the page have none.
+- Matrix in light mode opens a light menu, except over the rain at the top of the home page.
+- Privacy, opened from preferences, has an arrow back to them, and the browser's Back returns there too. Its links are centered.
+- On iPhone, closing preferences near the end of a page no longer moves the page.
+- An opened card and the side lists of the Knowledge Center end above the privacy banner.
+- The footer's portals are under "cultivate" again.
+- The not-found page in Matrix's light mode can be read: like the landing, it is dark wherever the rain falls.
 
 ## v0.93.1
 

@@ -27,7 +27,7 @@ import { gearSvg } from "./gear.js";
 export { gearSvg };
 
 const CSS = `
-html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's room by padding (open() below gives back what the lock freed, and only that): a gutter reserved here would shift a short page that had no scrollbar */
+@supports not (-webkit-touch-callout: none) { html.n1-settings-open { overflow: hidden; } }   /* an iPhone or iPad holds the page another way (holdPage below); the page keeps its scrollbar's room by padding (open() below gives back what the lock freed, and only that): a gutter reserved here would shift a short page that had no scrollbar */
 .n1-settings { box-sizing: border-box; width: round(down, min(30rem, calc(100vw - var(--sp-4, 1rem) * 2)), 2px); max-height: round(down, min(92dvh, 44rem), 2px); margin: auto; padding: 0; border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-lg, 12px); background: var(--panel, #fff); color: var(--text, #111); overflow: hidden; --lh-xs: 1rem; --lh-ui: 1.25rem; --lh-md: 1.25rem; font: var(--fs-ui, .875rem) / var(--lh-ui) var(--sans, system-ui, sans-serif); box-shadow: var(--lift-float, 0 12px 32px rgb(0 0 0 / .3)); opacity: 0; translate: 0 var(--sp-2, .5rem); scale: .98; transition: opacity var(--t-base, .3s) var(--ease-open, ease), translate var(--t-base, .3s) var(--ease-open, ease), scale var(--t-base, .3s) var(--ease-open, ease); }
 .n1-settings[open] { display: flex; flex-direction: column; }
 .n1-settings.n1-shown { opacity: 1; translate: 0 0; scale: 1; }
@@ -163,6 +163,16 @@ const T = {
   controls: "controls", content: "content", motion: "motion", full: "full", reduced: "reduced", cookies: "cookies", manage: "manage",
 };
 let sheet = null;
+/* Keeps the page still behind an open panel on an iPhone or iPad. There, overflow: hidden on the page changes how tall Safari takes the
+   screen to be behind its toolbar, so a page at its end was drawn a toolbar's height off until the panel had closed, then jumped. The page
+   keeps its overflow, and a drag that nothing in the panel can use is stopped instead, as React Aria's usePreventScroll does.
+   Everywhere else the class on <html> does it. The listeners are the panel's own, so the page's scrolling never waits for them */
+export const holdPage = (dialog) => {
+  if (!globalThis.CSS?.supports?.("-webkit-touch-callout", "none")) return;   // CSS here is the panel's own styles
+  const scrolls = (el) => { for (; el && el !== dialog.parentNode; el = el.parentElement) if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true; return false; };
+  const stop = (e) => { if (e.cancelable && !(e.touches?.length > 1) && !e.target.closest?.("input[type=range]") && !scrolls(e.target)) e.preventDefault(); };
+  for (const drag of ["touchmove", "wheel"]) dialog.addEventListener(drag, stop, { passive: false });
+};
 /* The title line of a panel: the title, and the X that closes it */
 export const panelHead = (id, title, close) => `<div class="n1-settings-head ink-row"><h2 id="${id}">${title}</h2><button type="button" class="n1-settings-x ink-tap" aria-label="${close}"><svg class="ink-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
 /* The bar at a panel's other end, for the one thing that applies to all of it */
@@ -296,6 +306,7 @@ export class N1Settings extends HTMLElement {
     this.dialog.tabIndex = -1;
     this.append(this.dialog);
     this.closeInfo = wireInfo(this.dialog);
+    holdPage(this.dialog);
     this.dialog.addEventListener("close", () => this.#closed());
     this.dialog.addEventListener("click", (e) => { if (e.target === this.dialog) this.close(); });
     this.dialog.addEventListener("change", (e) => this.#changed(e));

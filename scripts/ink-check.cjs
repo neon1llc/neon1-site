@@ -2,15 +2,15 @@
 // scripts/ink-check.cjs - The cut line, checked on painted pixels. The rule (tokens' neon1.css, "The cut line"; docs/DESIGN.md): cut the lowercase letters
 // with no neck and no tail (a c e m n o r s u v w x z) in half, and that line is the center of whatever is drawn beside the words.
 // It finds those letters in each row's own words, draws the line from their ink, and fails when the ink of an icon, switch, bullet, or X in that row
-// is centered more than LIMIT px off it. Covers the footer, the menu, and the preferences and privacy panels, in Chrome's and Safari's engines, on desktop and phone.
+// is centered more than LIMIT px off it. Covers the footer, the menu with its portal marks, and the preferences and privacy panels, in Chrome's and Safari's engines, on desktop and phone.
 // Serves src/app/public itself, with the privacy panel switched on. INK_BASE=<url> checks a live site, INK_ENGINE=chromium|webkit one engine, INK_OUT=<dir> saves each row with its line drawn.
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium, webkit, devices } = require("playwright");
 const LIMIT = 0.25; // plus what the engine rounds: a line of text, unlike a drawing, is moved to whole screen pixels, by up to half of one in Chrome and one in Safari
 const { INK_BASE, INK_ENGINE, INK_OUT } = process.env;
 // What is drawn, and the row it shares with its words
-const DRAWN = ".ink-x, .ink-before, .legal .n1-settings-btn svg, .legal .report-links svg, .menu .arr-next";
-const ROW = ".n1-settings-head, .ap-line, .n1-use, .n1-row, legend, .ink-row, .menu li";
+const DRAWN = ".ink-x, .ink-before, .legal .n1-settings-btn svg, .legal .report-links svg, .menu .mp, .menu .arr-next";
+const ROW = ".n1-settings-head, .ap-line, .n1-use, .n1-row, legend, .ink-row, .menu li, .amplify-foot";
 
 // In the page: every row with something drawn in it, as [{ row, drawn }]
 const collect = ([drawn, row, scope]) => {
@@ -43,6 +43,8 @@ const locate = (i) => {
   }
   const things = drawn.map((el) => {
     const r = el.getBoundingClientRect(), kind = el.closest(".n1-tr") ? "switch" : el.closest(".n1-settings-x") ? "x" : el.closest(".n1-i") ? "i" : el.matches(".ink-before") ? "bullet" : "icon";
+    // bright's b is a letter: its bowl is what's centered, so the columns its stem rises in are left out
+    if (el.matches(".mp-b")) return { kind, l: r.left + r.width * .36, r: r.right + .5, y: (r.top + r.bottom) / 2, h: r.height };
     if (kind !== "bullet") return { kind, l: r.left - .5, r: r.right + .5, y: (r.top + r.bottom) / 2, h: kind === "icon" ? r.height : 0 };
     const before = getComputedStyle(el, "::before"); // it stands in the row's start padding, before the first word
     if (before.content === "none" || before.display === "none") return null;
@@ -117,7 +119,7 @@ const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript
       const found = new Set(), out = [];
       for (let i = 0, n = await p.evaluate(collect, [DRAWN, ROW, scope]); i < n; i++) {
         await p.evaluate(locate, i); await p.waitForTimeout(scope === "footer" && !i ? 900 : 120);
-        const at = await p.evaluate(locate, i); if (!at.letters.length || !at.things.length || /[A-Z]/.test(at.words)) continue; // words with a capital are centered on the capitals
+        const at = await p.evaluate(locate, i); if (!at.letters.length || !at.things.length || (part !== "menu" && /[A-Z]/.test(at.words))) continue; // words with a capital are centered on the capitals, but every menu row keeps the lowercase line ("1NEON portal")
         const clip = { x: at.clip.x, y: at.clip.y, width: Math.min(at.clip.right, dev.viewport.width) - at.clip.x, height: at.clip.height };
         const { off, drawn } = await p.evaluate(read, { ...at, clip, scale: dev.deviceScaleFactor, png: (await p.screenshot({ clip })).toString("base64") });
         if (INK_OUT) fs.writeFileSync(path.join(INK_OUT, `${name}-${part}-${i}.png`.replace(/ /g, "-")), Buffer.from(drawn.split(",")[1], "base64"));
@@ -136,6 +138,7 @@ const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript
       await p.waitForSelector("dialog[open].n1-shown .n1-i svg"); await p.waitForTimeout(500);
       // On a slow machine the panel can still be sliding in, which puts the first thing measured out of place
       await p.waitForFunction(() => { const d = document.querySelector("dialog[open]"), at = Math.round(d.getBoundingClientRect().top * 10), still = window.__inkAt === at ? (window.__inkStill ?? 0) + 1 : 0; window.__inkAt = at; window.__inkStill = still; return still >= 3 && !d.getAnimations({ subtree: true }).some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime)); }, null, { polling: 100 });
+      if (part === "privacy") await p.evaluate(() => { document.querySelector(".amplify-back").hidden = false; });   // shown when opened from preferences
       await measure(part, "dialog[open]", wants);
       // A closed panel steps history back, and that late step would shut the next panel as it opens
       await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.n1s && !history.state?.amp); await p.waitForTimeout(300);
