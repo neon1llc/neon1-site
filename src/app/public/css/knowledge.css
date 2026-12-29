@@ -115,7 +115,7 @@ body.kc { background: var(--page); }
 .kc-fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .kc-fold > .kc-cards { margin-top: var(--sp-3); }
 /* The middle dot before "updated" needs more than a bare space beside a link */
-.kc-new-list li { word-spacing: var(--sp-0); }
+.kc-new-n { margin-left: .15em; }
 /* A shelf's heading is part of the page: the group's bar above names the shelf once this heading scrolls under it */
 .kc-shelf-head { margin-bottom: var(--sp-4); padding: 0 0 var(--sp-2); border-bottom: 1.5px solid var(--brand); }
 .kc-shelf-head :is(h2, h3) { margin: 0 0 var(--sp-3); font: 700 var(--t-group) var(--sans); color: var(--brand); }

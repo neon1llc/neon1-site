@@ -464,7 +464,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* A ring around the after blocks says they are one place now (the corpus's figure_link), and a dashed line leads from it to a word. The ring is as tall as a block, so its blocks are shorter */
 .fig-ring { position: relative; flex: 1 1 0; min-width: 0; display: flex; gap: var(--sp-1); box-sizing: border-box; height: var(--fig-block); padding: 4px; }
 .fig-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--brand); stroke-width: 1.5; pointer-events: none; }
-.fig-row.is-after .fig-ring .fig-block { height: 100%; border-color: transparent; border-radius: var(--r-pill); background: rgb(var(--brand-rgb) / .14); }
+.fig-row.is-after .fig-ring .fig-block { flex-basis: auto; height: 100%; border-color: transparent; border-radius: var(--r-pill); background: rgb(var(--brand-rgb) / .14); }
 .fig-link { flex: none; display: flex; align-items: center; height: var(--fig-block); margin-left: calc(-1 * var(--sp-1)); font-size: var(--t-label); line-height: 1; color: var(--ink); white-space: nowrap; }
 .fig-link::before { content: ""; width: var(--sp-5); margin-right: var(--sp-1); border-top: 1.5px dashed var(--brand); }
 /* Until its turn, the after row of a figure that merges or gathers waits empty; js/case-fig.js plays it and leaves it as it stands. With less motion nothing waits */
