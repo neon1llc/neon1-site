@@ -160,13 +160,26 @@ function initialize() {
     document.body.append(notice);
     // The page keeps focused controls, and Neo's button, clear of the bar
     // A frame later, so the page's own size watchers never see the change mid-pass
-    sizes = new ResizeObserver(() => requestAnimationFrame(() => closing || room(notice.offsetHeight)));
+    sizes = new ResizeObserver(() => requestAnimationFrame(() => closing || !notice.offsetHeight || room(notice.offsetHeight)));   // it steps aside for the menu and Neo without giving up its room
     sizes.observe(notice);
     notice.querySelector("[data-x]").addEventListener("click", dismiss);
     notice.querySelector("[data-allow]")?.addEventListener("click", () => { agree(); dismiss(); });
   }
   let sizes, closing = false;
-  const room = (height) => document.documentElement.style.setProperty("--amplify-bar", height + "px");
+  // On a screen too short for the landing and the bar together, the landing is taller by what doesn't fit. Someone further
+  // down the page keeps their place as that comes and goes. Says whether it had to
+  const landing = document.querySelector(".hero");
+  function room(height) {
+    const root = document.documentElement, set = () => root.style.setProperty("--amplify-bar", height + "px");
+    if (!landing || landing.getBoundingClientRect().bottom > 0) return set(), false;
+    const before = landing.offsetHeight;
+    root.style.overflowAnchor = "none";   // or Chrome would make up for it a second time
+    set();
+    const grew = landing.offsetHeight - before;
+    if (grew) scrollBy({ top: grew, behavior: "instant" });
+    requestAnimationFrame(() => root.style.removeProperty("overflow-anchor"));
+    return true;
+  }
   // Closes at the press, then fades for the site's short transition while the room it held settles. The bar keeps
   // catching clicks until it's gone, so a second press never lands on what's under it
   function dismiss() {
@@ -179,9 +192,8 @@ function initialize() {
     if (main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
     sizes?.disconnect();
     const gone = () => { notice.hidden = true; notice.classList.remove("is-closing"); document.documentElement.classList.remove("amplify-closing"); closing = false; };
-    document.documentElement.classList.add("amplify-closing");
+    if (!room(0)) document.documentElement.classList.add("amplify-closing");
     notice.classList.add("is-closing");
-    room(0);
     // No animations to wait for where motion is off
     Promise.allSettled(notice.getAnimations().map((animation) => animation.finished)).then(gone);
   }
@@ -227,7 +239,8 @@ function initialize() {
     '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
     '<div class="ap-line ap-head"><span class="ink-row"><span class="ap-title" id="ap-device">connect this browser</span>' + info("device", "connect this browser") + '</span>' + note("device") + '<span class="ap-step"></span></div>' +
     '<div class="ap-steps"></div><p class="helper warn amplify-note" role="status"></p></div>' +
-    '</div><div class="n1-settings-foot"><p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
+    '</div><div class="n1-settings-foot amplify-foot"><button type="button" class="amplify-back ink-tap" aria-label="back to preferences" hidden>' +
+    '<svg class="ink-x" viewBox="0 0 13.8 11.82" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.7 5.91H1.1M5.91 1.1 1.1 5.91l4.81 4.81"/></svg></button><p class="n1-links"><a href="/knowledge/policies/privacy/">privacy policy</a><span class="sep" aria-hidden="true">\\</span><a href="/knowledge/company/monitoring/">monitoring and recording</a></p>' +
     '</div>';
   let closeInfo;
   document.body.append(dialog);
@@ -467,6 +480,20 @@ function initialize() {
   });
   // Closing eases out as the settings panel does, and Back closes it on a phone by the one history entry it takes
   let closer = 0, entry = false, from = null, own = false, at = "";
+  // Opened from preferences, the panel is a step inside them: its arrow, and the browser's Back, return there. The X and Escape close both
+  let parent = null, early = false, place = 0;
+  const back = dialog.querySelector(".amplify-back");
+  function toParent() {
+    const settings = parent;
+    parent = null;
+    settings.open(from);
+    close();
+  }
+  back.addEventListener("click", () => {
+    if (!parent || closer) return;
+    if (entry) history.back();
+    else early = true;   // preferences' own step is still being taken back, and this panel's goes in after it
+  });
   function close() {
     if (!dialog.open || closer) return;
     dialog.classList.remove("n1-shown");
@@ -474,17 +501,20 @@ function initialize() {
     if (!ms) return dialog.close();
     closer = setTimeout(() => dialog.close(), ms);
   }
-  const push = () => { try { at = location.href; history.pushState({ ...(history.state || {}), amp: 1 }, ""); entry = true; } catch { /* no entry: Back leaves the page as before */ } };
+  const push = () => { try { at = location.href; history.pushState({ ...(history.state || {}), amp: 1 }, ""); entry = true; } catch { /* no entry: Back leaves the page as before */ } if (early) { early = false; entry ? history.back() : toParent(); } };
   dialog.addEventListener("close", () => {
     clearTimeout(closer);
     closer = 0;
     dialog.classList.remove("n1-shown");
     document.documentElement.classList.remove("amplify-open");
+    early = false;
+    if (Math.abs(scrollY - place) > 1) scrollTo({ top: place, behavior: "instant" });   // a phone's keyboard may have moved the page under the panel
+    if (document.querySelector("n1-settings")?.dialog?.open) return;   // back in preferences, which hold the page and the focus now
     document.documentElement.style.removeProperty("padding-right");
-    const back = entry && history.state?.amp;
+    const step = entry && history.state?.amp;
     entry = false;
     if (from?.isConnected) from.focus({ preventScroll: true });
-    if (back) requestAnimationFrame(() => setTimeout(() => { own = true; history.back(); }, 0));
+    if (step) requestAnimationFrame(() => setTimeout(() => { own = true; history.back(); }, 0));
   });
   // Back while the panel is open, or the step it takes back after closing: the panel's own, so the page under it never hears
   // it and stays where it was (@neon1llc/ui settings.js, quietStep, which this panel can't import before it opens)
@@ -492,7 +522,7 @@ function initialize() {
     const open = dialog.open && entry && !history.state?.amp;
     if ((!open && !own) || location.href !== at) return;
     own = false;
-    if (open) { entry = false; dialog.close(); }
+    if (open) { entry = false; parent ? toParent() : dialog.close(); }
     event.stopImmediatePropagation();
   }, true);
   dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
@@ -557,16 +587,24 @@ function initialize() {
     // The settings panel's own module carries the look both share
     const shared = await import("/shared/ui/settings.js").catch(() => null);
     shared?.installPanelStyles();
-    if (shared) { closeInfo ||= shared.wireInfo(dialog); closeInfo(); }
+    if (shared) { if (!closeInfo) { closeInfo = shared.wireInfo(dialog); shared.holdPage?.(dialog); } closeInfo(); }
     if (shared && !dialog.querySelector(".n1-settings-head")) dialog.insertAdjacentHTML("afterbegin", shared.panelHead("amplify-settings-title", "privacy", "close"));
     if (dialog.open) return;
     from = over ? document.querySelector("[data-n1-settings-open]") : document.activeElement;
+    parent = over ? settings : null;
+    back.hidden = !over;
+    place = scrollY;
+    const root = document.documentElement, held = root.style.paddingRight;
     // Its Back step runs after it has closed, so this panel's entry goes in once that has happened
-    if (over) { document.addEventListener("n1:panel-step", () => { if (dialog.open) push(); }, { once: true }); settings.close(); }
+    if (over) {
+      document.addEventListener("n1:panel-step", () => { if (dialog.open) push(); }, { once: true });
+      settings.addEventListener("n1:settings-close", () => { if (dialog.open) root.style.paddingRight = held; }, { once: true });   // the page stays held, so the room for its scrollbar does too
+      settings.close();
+    }
     show();
     dialog.showModal();
     if (!over) push();
-    const root = document.documentElement, before = root.clientWidth;
+    const before = root.clientWidth;
     root.classList.add("amplify-open");
     if (root.clientWidth > before) root.style.paddingRight = root.clientWidth - before + "px";
     requestAnimationFrame(() => requestAnimationFrame(() => dialog.classList.add("n1-shown")));

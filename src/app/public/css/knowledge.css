@@ -246,7 +246,7 @@ body.kc { background: var(--page); }
   .kc-doc-wrap:not(.has-toc) .kc-doc { margin: 0; max-width: 47.5rem; }
   .kc-doc-wrap.has-toc { display: grid; grid-template-columns: minmax(0, 47.5rem) calc(15rem * var(--k, 1) + var(--gut)); gap: var(--sp-6); justify-content: space-between; max-width: var(--wrap); margin: 0 auto; }
   .kc-doc-wrap.has-toc .kc-doc { margin: 0; width: 100%; }
-  .kc-toc-side { display: block; position: sticky; top: calc(var(--chrome-h, 64px) + var(--sp-5) + env(safe-area-inset-top)); align-self: start; max-height: calc(100vh - var(--chrome-h, 64px) - 2 * var(--sp-5)); overflow-y: auto;
+  .kc-toc-side { display: block; position: sticky; top: calc(var(--chrome-h, 64px) + var(--sp-5) + env(safe-area-inset-top)); align-self: start; max-height: calc(100vh - var(--chrome-h, 64px) - 2 * var(--sp-5) - var(--amplify-bar, 0px)); overflow-y: auto;
     margin-top: var(--sp-6); padding: var(--sp-1) var(--gut) var(--sp-1) 0; }
   .kc-toc-fold { display: none; }
 }
@@ -469,7 +469,7 @@ body.kc { background: var(--page); }
   .kc-shelves { display: none; }
   /* The group bands' lines end with the column on the rail's side, so the rail never breaks them */
   .kc-group-head { margin-right: 0; padding-right: 0; }
-  .kc-index-side { display: block; z-index: 1; background: rgb(var(--page-rgb)); position: sticky; top: calc(var(--chrome-h, 64px) + var(--sp-5) + env(safe-area-inset-top)); float: left; width: 14.5rem; margin: var(--sp-6) calc(-50% - var(--wrap) / 2 - 14.5rem) 0 calc(50% + var(--wrap) / 2); max-height: calc(100vh - var(--chrome-h, 64px) - 2 * var(--sp-5)); overflow-y: auto;
+  .kc-index-side { display: block; z-index: 1; background: rgb(var(--page-rgb)); position: sticky; top: calc(var(--chrome-h, 64px) + var(--sp-5) + env(safe-area-inset-top)); float: left; width: 14.5rem; margin: var(--sp-6) calc(-50% - var(--wrap) / 2 - 14.5rem) 0 calc(50% + var(--wrap) / 2); max-height: calc(100vh - var(--chrome-h, 64px) - 2 * var(--sp-5) - var(--amplify-bar, 0px)); overflow-y: auto;
     padding: var(--sp-1) 0; }
   .kc-index-side ul { list-style: none; margin: 0; padding: 0; }
   .kc-index-side a { display: flex; align-items: baseline; gap: .4em; padding: var(--sp-1) 0; color: var(--muted); text-decoration: none; font: var(--t-note)/1.4 var(--sans); }

@@ -283,8 +283,8 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .menu[hidden] { display: none; }
 /* The menu is a column of separate cards over a scrim. Each card swings in from the top right corner, alternating its tilt; a close plays the
  * same motion backwards, last card first, a little quicker (js/frame.js waits --menu-close). The bar's logo and button are not in the menu and
- * never move; each card takes its mark and arrow with it, so a label never shows outside its card. Palette: Matrix is always off-black cards with
- * the rain's green (whatever the light/dark mode, since the menu sits over the rain), Sentinel its own surface; every card has a vertical
+ * never move; each card takes its mark and arrow with it, so a label never shows outside its card. Palette: each theme's own surface in the mode shown, and off-black with the
+ * rain's green wherever Matrix is dark, its rain landing included; every card has a vertical
  * gradient, lit at the top (--card-top to --card-bottom), and the deep shadow (--lift-deep) under it */
 :root { --menu-ease: var(--ease-open); --menu-t: .4s; --menu-t-out: .25s; --menu-step: 45ms; --menu-step-out: 20ms; --menu-open: 800ms; --menu-close: 440ms; --menu-rm: 120ms; --menu-scrim: .25s; --menu-scrim-out: .25s; --menu-scrim-delay: 0s; }
 .menu::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgb(var(--page-rgb) / 1); }
@@ -318,33 +318,29 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 :root .menu.shown:not(.closing), :root .menu.shown:not(.closing)::before, :root .menu.shown:not(.closing) ul, :root .menu.shown:not(.closing) li { animation: none; }
 /* Menu links in the logo's neon, glowing brighter under a finger or focus */
 .menu a { font: 500 var(--t-item) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); text-decoration: none; transition: color var(--menu-t-row, .18s) var(--ease), text-shadow var(--menu-t-row, .18s) var(--ease); }
-/* The menu's items say where they go: a section of the home page takes the > its heading has (the heading's own accent, so it
-   follows the theme), a page elsewhere on neon1 the shared right arrow in the text's color, another site the outbound arrow */
+/* The menu's items say where they go, the same in every theme: a section of the home page is its name alone, a page elsewhere on
+   neon1 (a portal too) takes the shared right arrow at its end, another site the outbound arrow */
 .menu a { display: grid; grid-template-columns: auto 1fr auto; align-content: center; align-items: baseline; gap: var(--sp-1); box-sizing: border-box; min-block-size: max(var(--ctl-floor, 0px), round(calc(3.5rem * var(--ctl-k, 1)), 2px)); padding: var(--sp-2) var(--sp-4); border-radius: inherit; text-align: left; overflow-wrap: anywhere; text-wrap: balance; }
 /* Menu rows are controls: type and height follow the controls setting; at large sizes the panel scrolls inside itself (overflow above) and a long label wraps left-aligned and balanced */
 .menu a { font-size: round(var(--t-item), 1px); }
-.menu .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.4;
-  stroke-linecap: round; stroke-linejoin: round; color: var(--mark); opacity: .9; }
 .menu .arr { grid-column: 3; }
 .menu .mp { --ink-h: .9em; margin-right: .4em; }
-/* bright's b is as wide as the 1NEON mark, so the two names start on one line, and it stands on the baseline like the letter it is */
-.menu .mp-b { width: .9em; height: 1.2em; margin-top: -.3em; position: relative; top: .1em; overflow: visible; }
-/* The label itself is what centers: whatever a row hangs beside it (the leading chevron or ring mark, the trailing arrow) is matched by an empty
-   spacer of the same width on the other side, so the words sit on the screen's middle line and the marks hang outside them */
+/* bright's b is centered by its bowl, as a letter is: its box is the bowl alone, as wide as the 1NEON mark, and the stem rises out of it */
+.menu .mp-b { overflow: visible; }
 .menu a:hover, .menu a:focus-visible { color: #e9ffee; text-shadow: 0 0 14px rgb(var(--neon-rgb) / .75); }
 /* Over the light page (and on light pages such as the Knowledge Center) the menu takes the light theme:
    paper behind, dark green links, and the bar keeps its own light look with the menu under it */
 .n1-bar.light ~ .menu a { color: var(--brand); text-shadow: none; }
 .n1-bar.light ~ .menu a:hover, .n1-bar.light ~ .menu a:focus-visible { color: var(--ink); text-shadow: none; text-decoration: underline; text-underline-offset: 6px; }
-/* The Matrix rain landing keeps its own dark surface in either mode, so its open menu follows the rain rather than the light bar */
-:root[data-effects="matrix"] .menu { /* Matrix is dark in the menu whatever the mode: the cards stay off-black with the rain's green, never the light surface */
+/* The Matrix rain landing is dark in either mode, so a menu opened over it is too: off-black cards with the rain's green. Anywhere else the menu follows the mode, as the page under it does */
+:root[data-effects="matrix"]:is([data-rain-screen], [data-pair-mode="dark"]) .menu {
   --surface: #17110F; --surface-rgb: 23 17 15; --card-top: #261E1C; --card-bottom: #17110F; --deep-shadow-rgb: 0 0 0;
   --paper: #0F0A0D; --page: #0F0A0D; --page-rgb: 15 10 13;
   --ink: #E9FFEE; --ink-rgb: 237 241 237; --brand: #6CFFA8; --brand-rgb: 108 255 168; --mark: #00B84F; --neon: #6CFFA8;
 }
 :root[data-effects="matrix"][data-rain-screen] .n1-bar.light.menu-open { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; }
-:root[data-effects="matrix"] .menu a { color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); }
-:root[data-effects="matrix"] .menu a:is(:hover, :focus-visible) { color: #e9ffee; text-shadow: 0 0 14px rgb(var(--neon-rgb) / .75); text-decoration: none; }
+:root[data-effects="matrix"]:is([data-rain-screen], [data-pair-mode="dark"]) .menu a { color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); }
+:root[data-effects="matrix"]:is([data-rain-screen], [data-pair-mode="dark"]) .menu a:is(:hover, :focus-visible) { color: #e9ffee; text-shadow: 0 0 14px rgb(var(--neon-rgb) / .75); text-decoration: none; }
 /* The phone menu occupies only the visible space below the fixed bar, so its list centers between the real bounds */
 @media (max-width: 700px) {
   .menu { inset-block: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) 0; block-size: auto; padding-block: clamp(12px, 2.5dvh, 24px) calc(clamp(12px, 2.5dvh, 24px) + env(safe-area-inset-bottom)); }
@@ -364,7 +360,7 @@ html:root:root:root :is(.awake, .case-layer, .pi-rail) { --glow: var(--brand); }
 .awake .btn-ghost { color: var(--brand); border-color: var(--brand); }
 
 
-/* ---- Footer: the mark and slogan; discover, products, and contact; and the legal line ---- */
+/* ---- Footer: the mark and slogan; discover, cultivate, and contact; and the legal line ---- */
 footer { position: relative; z-index: 2; border-top: 1px solid var(--line); background: rgb(var(--void-rgb) / .92); }
 .awake footer { background: var(--surface-2); }
 .foot { max-width: var(--wrap); margin: 0 auto; display: grid; gap: var(--sp-5) var(--col-gap); grid-template-columns: repeat(2, minmax(0, 1fr)); /* the page's two columns: discover starts where the page's right column does */ font-size: var(--t-ctl); /* the bar's links' size */ color: var(--muted);
