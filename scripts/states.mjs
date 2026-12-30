@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 // scripts/states.mjs - Every control on each kind of page, and in what a press opens, in every state and theme, then axe-core on the same pages.
-// The measuring is shared (scripts/state-check.mjs, state-walk.mjs, and change-trace.mjs, copied from @neon1llc/tokens); this opens the pages for it.
+// The measuring is shared and runs from the pinned @neon1llc/tokens (`make states` installs it in tokens/); this opens the pages for it.
 // axe-core reads what the walk can't: names, roles, and how parts belong together (WCAG 2.2 A and AA).
 // Usage: node scripts/states.mjs [site folder, default src/app/public] [--since <commit>] [--only <regex>] [--screens desktop,phone]
 //   [--looks "ink light"] [--map <file>] [--part states|sizes|axe]. A folder with no Knowledge Center or blog is checked without them.
@@ -12,10 +12,10 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { changeTrace } from "./change-trace.mjs";
-import { LOOKS } from "./state-check.mjs";
-import { sizeWalk } from "./size-walk.mjs";
-import { stateWalk } from "./state-walk.mjs";
+import { changeTrace } from "../tokens/node_modules/@neon1llc/tokens/src/tools/change-trace.mjs";
+import { LOOKS } from "../tokens/node_modules/@neon1llc/tokens/src/tools/state-check.mjs";
+import { sizeWalk } from "../tokens/node_modules/@neon1llc/tokens/src/tools/size-walk.mjs";
+import { stateWalk } from "../tokens/node_modules/@neon1llc/tokens/src/tools/state-walk.mjs";
 
 
 const require = createRequire(import.meta.url), { chromium } = require("playwright");
@@ -23,7 +23,7 @@ const { values: args, positionals } = parseArgs({ allowPositionals: true, option
 const root = resolve(positionals[0] ?? new URL("../src/app/public", import.meta.url).pathname);
 
 // One page of each kind: they share their shell, so another of the same kind draws the same controls. A #q= address shows a search's results
-const PAGES = ["/", "/knowledge/", "/knowledge/guides/", "/knowledge/company/about/", "/knowledge/company/whats-new/", "/knowledge/engagement/pricing/", "/knowledge/faq/working-with-neon1/", "/knowledge/case-studies/", "/knowledge/forms/", "/knowledge/templates/", "/blog/", "/blog/timeline/", "/blog/why-neon1/", "/blog/autonomous-engineering-for-the-people/", "/knowledge/#q=backup+zebra", "/knowledge/#q=xylophone", "/blog/#q=tax+documents", "/report-bug/", "/feedback/"]
+const PAGES = ["/", "/knowledge/", "/knowledge/guides/", "/knowledge/company/about/", "/knowledge/company/whats-new/", "/knowledge/engagement/pricing/", "/knowledge/faq/working-with-neon1/", "/knowledge/case-studies/", "/knowledge/forms/", "/knowledge/templates/", "/blog/", "/blog/timeline/", "/blog/why-neon1/", "/blog/autonomous-engineering-for-the-people/", "/knowledge/#q=backup+zebra", "/knowledge/#q=xylophone", "/blog/#q=tax+documents", "/blog/timeline/#q=tax+documents", "/report-bug/", "/feedback/"]
   .filter((page) => existsSync(join(root, page.split("#")[0], "index.html")) && (!args.only || new RegExp(args.only).test(page)));
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".svg": "image/svg+xml", ".json": "application/json", ".woff2": "font/woff2", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg" };
 const WINDOWS = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true }, narrow: { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true } };

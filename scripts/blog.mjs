@@ -125,7 +125,7 @@ const page = (opts) => page_(frame, {
   current: "blog",
   generator: "scripts/blog.mjs from neon1-corpus. Edit the corpus, then run make blog",
   styles: ["/css/knowledge.css", "/shared/doc.css", ...(index(opts) ? ["/css/blog.css"] : []), ...(cycles(opts) ? ["/css/cycles.css"] : [])],
-  scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/blog-share.js", ...(opts.path === BLOG ? ["/js/blog-topics.js", "/js/search.js"] : []), ...(cycles(opts) ? ["/js/cycles.js"] : [])],
+  scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/blog-share.js", ...(opts.path === BLOG ? ["/js/blog-topics.js"] : []), ...([BLOG, TIMELINE].includes(opts.path) ? ["/js/search.js"] : []), ...(cycles(opts) ? ["/js/cycles.js"] : [])],
   head: feedLink,
 })
 
@@ -160,6 +160,14 @@ const entry = (p) => `            <li class="bl-post"${topicOf(p) ? ` data-topic
                 <p class="bl-meta">${[topicOf(p), `${minutesOf(p)} min read`].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}${p.data.public_on ? "" : DRAFT}</p>
               </div>
             </li>`
+// The search box, on the index and on the timeline; its results take the place of #bl-browse
+const search = searchBox({
+  label: "Search the blog", hint: 'Try "tax documents" or "MFA"', index: `${BLOG}search-index.json`, browse: "bl-browse",
+  empty: "No post about that yet", terms: ["MFA", "tax season", "AI"],
+  help: `<a href="/#contact">Contact</a> reaches neon1.`,
+  other: { index: "/knowledge/search-index.json", name: "the knowledge center" },
+})
+
 // The topics as buttons, once there are enough posts to need them. They need the script, so blog.css leaves them out without it
 const ENOUGH = 8
 function topicsNav() {
@@ -185,12 +193,6 @@ ${posts.filter((p) => monthOf(dayOf(p)) === m).map(entry).join("\n")}
         </section>`).join("\n")}
       </div>`
     : "      <p>No posts yet.</p>"
-  const search = searchBox({
-    label: "Search the blog", hint: 'Try "tax documents" or "MFA"', index: `${BLOG}search-index.json`, browse: "bl-browse",
-    empty: "No post about that yet", terms: ["MFA", "tax season", "AI"],
-    help: `<a href="/#contact">Contact</a> reaches neon1.`,
-    other: { index: "/knowledge/search-index.json", name: "the knowledge center" },
-  })
   const main = `${band({ id: "blog-title", eyebrow: "neon1 · blog", title: "Blog", lead: posts.some((p) => p.data.about_on) ? `${ABOUT} ${ORDER}` : ABOUT, after: search.box })}${search.results}
 
     <div class="kc-body bl">
@@ -240,10 +242,10 @@ function timelinePage() {
   // The months of a year that hold something, each with its heading
   const monthsOf = (y) => [...new Set(all.map((e) => Math.floor(e.from)))].filter((m) => Math.floor(m / 12) === y)
   const isoMonth = (m) => `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, "0")}`
-  const main = `${band({ id: "timeline-title", eyebrow: "neon1 · blog", title: "Timeline", lead: "What neon1 was working on, and what it has written, by month. Each post stands beside the day it's about, and says when it was written." })}
+  const main = `${band({ id: "timeline-title", eyebrow: "neon1 · blog", title: "Timeline", lead: "What neon1 was working on, and what it has written, by month. Each post stands beside the day it's about, and says when it was written.", after: search.box })}${search.results}
 
     <div class="kc-body">
-      <div class="kc-text doc">
+      <div class="kc-text doc" id="bl-browse">
         <div class="kc-tl-run">
 ${years.map((y) => `          <h2 class="kc-tl-year" id="y${y}">${y}</h2>
 ${monthsOf(y).map((m) => `          <h3 class="kc-tl-month" id="t${isoMonth(m)}">${monthName(`${isoMonth(m)}-01`)}</h3>

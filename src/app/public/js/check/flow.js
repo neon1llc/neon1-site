@@ -39,7 +39,8 @@ export function humanCheck(form, action) {
   async function solved(kind, challenge, nonce, at = Date.now()) {
     let answer;
     if (challenge.puzzle) {
-      answer = await FACES[challenge.puzzle.face](challenge.puzzle, { byCode: true });
+      // A puzzle in front of the code step itself offers no emailed code: that would only lead back here
+      answer = await FACES[challenge.puzzle.face](challenge.puzzle, { byCode: kind !== "code" });
       if (answer === undefined) return null;
       if (answer === "code") return byCode(kind);
     } else await age(challenge, at);
