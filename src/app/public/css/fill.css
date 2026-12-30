@@ -81,7 +81,7 @@
 /* An iPhone zooms the window into an editor whose own text is under 16px, so the editor is 16px and its blocks keep the
    printed size */
 .kc-sheet-wrap:not(.kc-flow) .kc-sheet .kc-editing { font-size: 16px; }
-:where(.kc-sheet-wrap:not(.kc-flow) .kc-sheet .kc-editing > *) { font-size: var(--t-body); }
+:where(.kc-sheet-wrap:not(.kc-flow) .kc-sheet .kc-editing > *) { font-size: var(--fs-base); } /* size-ok: the sheet's own printed size, not the reader's: its pages break where the PDF's do */
 .kc-sheet .kc-editing [contenteditable="false"] { white-space: normal; }
 .kc-sheet ::selection { background: rgb(36 111 56 / .2); }
 .ProseMirror-gapcursor { display: none; position: absolute; pointer-events: none; }

@@ -576,6 +576,7 @@ body.kc { background: var(--page); }
 /* At 400% zoom or with wider text spacing, long words and file names wrap instead of pushing the page sideways */
 @media (width <= 400px) {
   .kc-text :is(td, th, code) { overflow-wrap: anywhere; }
+  .kc-text tbody > tr > :first-child { min-width: min-content; overflow-wrap: break-word; }
   .kc-text :is(td, th) { hyphens: auto; -webkit-hyphens: auto; }
   .kc-text li { overflow-wrap: anywhere; }
 }
