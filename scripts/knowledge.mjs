@@ -390,7 +390,7 @@ function docPage(d) {
   const fillable = FILLABLE.has(d.type)
   // The security baseline's attacks become doors to shut (js/doors.js)
   const doors = body.includes('id="which-doors-are-open"')
-  return page({ title: `${d.title} · neon1 knowledge center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...(doors ? { extraScripts: ["/js/doors.js"], extraStyles: ["/css/doors.css"] } : {}), ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"], head: PRELOADS } : {}) })
+  return page({ title: `${d.title} · neon1 knowledge center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...(doors ? { extraScripts: ["/js/doors.js"], extraStyles: ["/css/doors.css"] } : {}), ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"], head: `\n  <script src="/js/sheet-wait.js" data-fill="${esc(d.id)}"></script>${PRELOADS}` } : {}) })
 }
 // What js/fill.js imports, and what those import, asked for with the page instead of one after another
 const importsOf = (file) => [...readFileSync(new URL(`../src/app/public${file}`, import.meta.url), "utf8").matchAll(/^import .* from "\.\/([^"]+)"/gm)].map((m) => `/js/${m[1]}`)

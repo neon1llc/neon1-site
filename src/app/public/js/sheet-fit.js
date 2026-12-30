@@ -81,14 +81,10 @@
   cut();
   addEventListener("resize", size);
 
-  // Someone coming back to what they wrote sees it arrive, not the blank page first: the sheet's words wait for the
-  // editor, and no longer than a second, so a slow line still gets the printed page (css/fill.css)
-  let draft = null;
-  try { draft = sheet.dataset.fill && localStorage.getItem(`neon1.fill.${sheet.dataset.fill}`); } catch { /* storage blocked: no draft */ }
-  if (draft) {
-    sheet.classList.add("kc-draft-coming");
-    setTimeout(() => sheet.classList.remove("kc-draft-coming"), 1000);
-  }
+  // Someone coming back to what they wrote sees it arrive, not the blank page first (js/sheet-wait.js): the sheet's words
+  // wait for the editor no longer than a second, so a slow line still gets the printed page
+  const root = document.documentElement;
+  if (root.classList.contains("kc-draft-coming")) setTimeout(() => root.classList.remove("kc-draft-coming"), 1000);
 
   // The toolbar, as js/fill.js finds it before anything is written: nothing to undo yet
   if (sheet.dataset.fill) {
