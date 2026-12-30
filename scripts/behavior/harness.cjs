@@ -80,8 +80,10 @@ const orphans = (root) => {
       const now = box(node, i);
       // Only a mark that ends a word: one inside an address or a file name may break with it
       const next = t[i + 1] ?? walk.currentNode.nextSibling?.textContent?.[0] ?? " ";
-      if (now && before && /[,.;:!?)]/.test(t[i]) && /[\s,.;:!?)]/.test(next) && now.top > before.bottom - 2) out.push(node.parentElement.closest("p, li, td, div")?.textContent.trim().slice(0, 80));
-      before = now || before;
+      // A long name in code wraps where it must
+      if (now && before && !before.code && /[,.;:!?)]/.test(t[i]) && /[\s,.;:!?)]/.test(next) && now.top > before.bottom - 2) out.push(node.parentElement.closest("p, li, td, div")?.textContent.trim().slice(0, 80));
+      // The marks right after a name in code go with it
+      if (now) before = { top: now.top, bottom: now.bottom, code: !!node.parentElement.closest("code") || (!!before?.code && /[,.;:!?)]/.test(t[i])) };
     }
   }
   return out;
