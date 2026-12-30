@@ -51,7 +51,7 @@ export function startGate(form) {
   // Fetches a challenge, solves it, and holds the answer until the person-speed delay has passed
   const start = async () => {
     try {
-      const r = await fetch(`/1NEON/api/form-gate/${form}`, { credentials: "same-origin" });
+      const r = await fetch(`/1NEON/api/form-gate/${form}`, { credentials: "same-origin", signal: AbortSignal.timeout(8000) });
       if (!r.ok) return undefined;
       const { id, bits, minMs } = await r.json();
       // An answer that names no difficulty, or one past a moment's work, would keep the page searching for good

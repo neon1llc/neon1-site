@@ -580,6 +580,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   const modality = () => panel.setAttribute("aria-modal", String(narrow.matches));
   modality();
   narrow.addEventListener?.("change", modality);
+  // Turned or widened while open, the page is held only while the window covers it
+  narrow.addEventListener?.("change", () => pin(!panel.hidden && narrow.matches));
   // Turning motion off midway ends the animation at once rather than waiting out the timer
   motion.addEventListener?.("change", () => finish?.());
 
@@ -783,11 +785,16 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     q = q.trim();
     if (!q || active) return;
     // Still resting: the question stays in the box for later, and nothing is sent
-    if (resting()) return void say(`Neo is still resting ${left()}. Your question stays in the box.`, "bot");
+    if (resting()) {
+      // A suggestion's words go to the box only when nothing else is being typed there
+      if (!input.value) { input.value = q; fitInput(); }
+      return void say(`Neo is still resting ${left()}.${input.value.trim() === q ? " Your question stays in the box." : ""}`, "bot");
+    }
     // The box can't hold more than the limit, but a pasted or scripted question still gets words
     if (q.length > LIMITS.chars) return void say(trouble({}, { code: "question_too_long" }), "bot");
 
-    input.value = "";
+    // A suggestion leaves a draft in the box alone
+    if (input.value.trim() === q) input.value = "";
     fitInput(); // an inline height from typing would otherwise stay on the empty box
     chips.hidden = true;
     say(q, "you");

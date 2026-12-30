@@ -161,7 +161,7 @@ Promise.race([settled.then(() => document.fonts.ready), new Promise((r) => setTi
   }
   extras();
   if (read(OWN) === null && !cookieRec() && rec().mode !== "system") write("neon1.mode", mode());
-  let shownLook = null, shownStyle = null, shownTheme = null;
+  let shownLook = null, shownStyle = null, shownTheme = null, shownPair = null;
   const shots = () => { if (document.querySelectorAll) document.querySelectorAll(".portal-shot img").forEach((i) => { i.hidden = i.classList.contains("ps-dark") !== (dark(shownLook) && !paper); }); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", shots);
   const BAR = { providence: "#F5F8F4", "desert-of-the-real": "#121A14" };
@@ -169,6 +169,7 @@ Promise.race([settled.then(() => document.fonts.ready), new Promise((r) => setTi
     const biz = look === "providence" || look === "desert-of-the-real";
     shownStyle = biz ? "sentinel" : "matrix";
     shownLook = look;
+    shownPair = rec().theme;
     shownTheme = dark(look) ? "matrix" : "awake";
     document.querySelectorAll(".theme-sw").forEach((b) => {
       b.setAttribute("aria-checked", String(dark(look)));
@@ -223,12 +224,13 @@ Promise.race([settled.then(() => document.fonts.ready), new Promise((r) => setTi
     const matrix = shownStyle === "matrix" && shownLook !== next && next !== "providence" && next !== "desert-of-the-real";
     if (matrix && shownTheme !== "matrix") shift(next);
     if (matrix && shownTheme === "matrix") { dawning = next; dawn(() => { dawning = null; if (current === revision) { extras(); apply(wantedLook()); } }); return; }
-    extras();
-    if (shownLook === next) { if (PAIRS.includes(rec().theme)) apply(next); return; }
-    if (shownStyle === "sentinel" && (next === "awake" || next === "plugged") && !root.dataset.pill && !still.matches && root.dataset.motion !== "off" && typeof document.startViewTransition === "function") {
+    const dusk = shownStyle === "sentinel" && (next === "awake" || next === "plugged") && !root.dataset.pill && !still.matches && root.dataset.motion !== "off" && typeof document.startViewTransition === "function";
+    if (!dusk) extras();
+    if (shownLook === next) { if (PAIRS.includes(rec().theme) || shownPair !== rec().theme) apply(next); return; }
+    if (dusk) {
       root.classList.add("dusk-vt");
       const done = () => root.classList.remove("dusk-vt");
-      try { const vt = document.startViewTransition(() => { if (current === revision) apply(wantedLook()); }); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); apply(next); }
+      try { const vt = document.startViewTransition(() => { if (current === revision) { extras(); apply(wantedLook()); } }); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); extras(); apply(next); }
       return;
     }
     if (next === "providence" || next === "desert-of-the-real" || shownStyle === "sentinel") { apply(next); return; }
@@ -401,7 +403,9 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
   {
     const mine = document.querySelector('meta[name="version"]')?.content;
     let asked = 0;
-    const busy = () => [...document.querySelectorAll("textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button])")].some((f) => f.value)
+    let wrote = false;
+    addEventListener("input", (e) => { if (e.target.isContentEditable) wrote = true; }, true);
+    const busy = () => wrote || [...document.querySelectorAll("textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button])")].some((f) => f.value)
       || document.querySelector(".case-layer:not([hidden])") || document.body.classList.contains("white-rabbit-on") || document.body.classList.contains("white-rabbit-cover");
     const check = async () => {
       if (!mine || document.hidden || Date.now() - asked < 30000) return;

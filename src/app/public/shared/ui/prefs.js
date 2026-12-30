@@ -229,6 +229,8 @@ export function watch(prefs, g = globalThis) {
   prefs.__watched = true; // Settings, handed the same store, doesn't watch it a second time
   let last = serialize(prefs.get()) + prefs.isOverride();
   const again = () => { const now = serialize(prefs.get()) + prefs.isOverride(); if (now !== last) { last = now; prefs.apply(); } };
+  // A change made on this page is what it shows now, so another tab putting the old one back still counts
+  prefs.subscribe?.(() => { last = serialize(prefs.get()) + prefs.isOverride(); });
   g.addEventListener("storage", again);
   g.addEventListener("pageshow", (e) => { if (e.persisted) { last = ""; again(); } });
   g.document?.addEventListener("visibilitychange", () => { if (g.document.visibilityState === "visible") again(); });

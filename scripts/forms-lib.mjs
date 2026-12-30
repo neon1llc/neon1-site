@@ -57,7 +57,7 @@ export function paragraphFields(inner) {
     toks.forEach((t, i) => {
       if (kinds[i] === "L") out.push({ label: t.replace(/<\/?strong>/g, ""), lines: 0, value: "" })
       else if (kinds[i] === "B") out.at(-1).lines++
-      else if (out.length) out.at(-1).value += t
+      else if (out.length) out.at(-1).value += /^<br/.test(t) ? " " : t
     })
     if (out.every((f) => f.value.trim().length <= 60)) return `<div class="fields">${out.map((f) => field(f.label, Math.max(f.lines, 1), f.value.trim())).join("")}</div>`
   }

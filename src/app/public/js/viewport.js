@@ -26,13 +26,15 @@
     width = innerWidth;
     if (typing() && !turned && root.style.getPropertyValue("--vh")) return;
     // A phone's toolbar hides on the first scroll one way and shows on the first scroll back, changing only the height. Following it
-    // grew the first screen and every view under it mid-scroll, and the page jumped by the toolbar's height each time, so on a touch
-    // screen the height holds until the width changes (a turned phone, or a resized split screen)
-    if (coarse.matches && !turned && root.style.getPropertyValue("--vh")) return;
+    // grew the first screen and every view under it mid-scroll, and the page jumped by the toolbar's height each time. So on a touch
+    // screen the height holds until the width changes (a turned phone), or the small viewport (CSS 100svh) changes by more than any
+    // toolbar takes (a split screen opened, dragged, or closed)
+    const held = parseFloat(root.style.getPropertyValue("--vh"));
+    const small = coarse.matches ? svh() : 0;
+    if (coarse.matches && !turned && held && (!small || Math.abs(small - held) < held / 4)) return;
     // What the height holds at on a touch screen is the small viewport (the CSS 100svh, which counts the bottom toolbar as taking
     // room however far it has collapsed), never by what the page reports once the toolbar has slid away or one that overlays the page
     // has been left out of it; where the unit isn't known, the reported height as before
-    const small = coarse.matches ? svh() : 0;
     root.style.setProperty("--vh", (small || (window.visualViewport ? visualViewport.height : innerHeight)) + "px");
     root.style.setProperty("--sbw", Math.max(0, innerWidth - root.clientWidth) + "px");
   };

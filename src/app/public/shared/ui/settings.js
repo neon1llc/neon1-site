@@ -305,7 +305,7 @@ export const quietStep = (ours) => addEventListener("popstate", (e) => {
 
 export class N1Settings extends HTMLElement {
   connectedCallback() {
-    if (this.dialog) return;
+    if (this.dialog) { this.#wire(); return; }
     installPanelStyles();
     this.lc = this.hasAttribute("lowercase");
     this.product = this.getAttribute("product") || "site";
@@ -334,9 +334,7 @@ export class N1Settings extends HTMLElement {
     // Escape belongs to the dialog while it is open: no menu or panel behind it sees the key
     this.dialog.addEventListener("keydown", (e) => { if (e.key === "Escape") e.stopPropagation(); });
     this.dialog.addEventListener("click", (e) => { if (e.target.closest?.(".n1-settings-x")) this.close(); if (e.target.closest?.("[data-n1-cookies]")) document.dispatchEvent(new CustomEvent("n1:settings-cookies")); });
-    this.unsub = this.prefs.subscribe(() => { if (this.dialog.open) this.#sync(); });
-    this.#opener = (e) => { const b = e.target.closest?.("[data-n1-settings-open]"); if (b) { e.preventDefault(); this.open(b); } };
-    document.addEventListener("click", this.#opener);
+    this.#wire();
     // Back while the panel is open, or the step the panel itself takes back after closing
     quietStep(() => {
       const open = this.dialog.open && this.#pushed && !history.state?.n1s, own = this.#back;
@@ -347,7 +345,15 @@ export class N1Settings extends HTMLElement {
     });
     this.hidden = false;
   }
-  disconnectedCallback() { document.removeEventListener("click", this.#opener); this.unsub?.(); }
+  // What being on the page takes, set up again when the element is moved and put back
+  #wire() {
+    if (this.unsub) return;
+    this.unsub = this.prefs.subscribe(() => { if (this.dialog.open) this.#sync(); });
+    this.#opener = (e) => { const b = e.target.closest?.("[data-n1-settings-open]"); if (b) { e.preventDefault(); this.open(b); } };
+    document.addEventListener("click", this.#opener);
+  }
+
+  disconnectedCallback() { document.removeEventListener("click", this.#opener); this.unsub?.(); this.unsub = null; }
 
   #opener; #at = ""; #back = false; #closing = false; #from = null; #viaBack = false; #pushed = false;
   t(k) { return this.lc ? T[k] : cap(T[k]); }
@@ -430,7 +436,8 @@ export class N1Settings extends HTMLElement {
     if (freed > 0) root.style.paddingRight = `${freed}px`;
     // Back closes it on a phone: the dialog takes one history entry while it is open
     this.#at = location.href;
-    try { history.pushState({ ...(history.state || {}), n1s: 1 }, ""); this.#pushed = true; } catch { this.#pushed = false; }
+    // A reload while open leaves this entry behind: it is used again, so one Back still closes the panel
+    try { if (!history.state?.n1s) history.pushState({ ...(history.state || {}), n1s: 1 }, ""); this.#pushed = true; } catch { this.#pushed = false; }
     // The dialog itself takes focus, so a screen reader reads its title and no control shows a ring before a key is pressed
     this.dialog.focus({ preventScroll: true });
     this.dispatchEvent(new CustomEvent("n1:settings-open", { bubbles: true }));
