@@ -149,7 +149,7 @@ const CSS = `
 .n1-settings .n1-about .n1-life { display: block; margin-top: var(--sp-1, .25rem); color: var(--accent, inherit); }
 .n1-settings legend .n1-i { position: relative; z-index: 1; display: inline-block; margin: -14px 0; }
 .n1-settings fieldset > .n1-here:first-child { min-height: 44px; margin-block: calc(-1 * var(--sp-3, .75rem)); padding: 0; border: 0; }   /* a group that is one switch: its 44px row gives back the room the words don't need */
-.n1-settings .n1-here { align-items: center; justify-content: flex-start; gap: 0; cursor: default; }
+.n1-settings .n1-here { align-items: baseline; justify-content: flex-start; gap: 0; cursor: default; }
 .n1-here > span { font-size: inherit; }
 .n1-here > .n1-tap { margin-left: auto; cursor: pointer; }
 .n1-here > .ink-row > label { cursor: pointer; }
