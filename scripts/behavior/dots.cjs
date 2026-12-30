@@ -53,6 +53,23 @@ check("browser", "home: the dots behind the hero cover the window, move, rest of
   }
 });
 
+// An iPhone saving power gives a page 30 frames a second. The dots are drawn in every one of those: half of them would be a stutter
+check("browser", "home: on a phone that gives 30 frames a second, the dots are drawn in all of them", async () => {
+  const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" });
+  try {
+    await page.addInitScript(() => {
+      const list = new Map(); let id = 0; window.ticks = 0; window.drawn = 0;
+      window.requestAnimationFrame = (f) => { list.set(++id, f); return id; }; window.cancelAnimationFrame = (n) => { list.delete(n); };
+      setInterval(() => { window.ticks++; const now = performance.now(), run = [...list.values()]; list.clear(); for (const f of run) f(now); }, 1000 / 30);
+      for (const [on, name] of [[WebGLRenderingContext.prototype, "clear"], [CanvasRenderingContext2D.prototype, "clearRect"]]) { const run = on[name]; on[name] = function (...a) { if (this.canvas.className?.includes("hero-sea")) window.drawn++; return run.apply(this, a); }; }
+    });
+    await page.reload({ waitUntil: "load" });
+    await page.waitForSelector(".hero-sea.on"); await page.waitForTimeout(900);
+    const { drawn, ticks } = await page.evaluate(async () => { const a = [window.drawn, window.ticks]; await new Promise((r) => setTimeout(r, 2000)); return { drawn: window.drawn - a[0], ticks: window.ticks - a[1] }; });
+    expect(ticks > 10 && drawn / ticks > .85, `${drawn} of ${ticks} frames drawn`);
+  } finally { await context.close(); }
+});
+
 // The dots keep clear of the letters over them by their shape (shared/sea.js, shape()): none within 4px of a letter, logo, or icon, and no box cleared around them either
 check("browser", "home: no dot touches a letter over the pool, and the room around the words follows their shape", async () => {
   for (const [width, height] of [[390, 844], [1440, 900]]) {
