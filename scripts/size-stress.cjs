@@ -2,11 +2,11 @@
 // on a phone and two desktops, under Sentinel and Matrix. Fails when a combination scrolls sideways or pushes an element (outside a row that scrolls sideways) past the right edge that the
 // 100/100 look does not, when a script throws, or when the bar (logo, mode switch, menu button) moves between content 50 and 150.
 // Usage: node scripts/size-stress.cjs [built-site-dir]   (NODE_PATH must reach playwright)
-const { chromium } = require("playwright"); const http=require("http"),fs=require("fs"),path=require("path");
+const { chromium } = require("playwright");
+const { serve } = require("./static-server.cjs");
 const dir=process.argv[2]||".dev-build/site"; const pages=(process.argv[3]||"/,/knowledge/,/blog/").split(",");
-const mime={".html":"text/html",".css":"text/css",".js":"text/javascript",".svg":"image/svg+xml",".json":"application/json",".woff2":"font/woff2",".png":"image/png"};
-const srv=http.createServer((q,r)=>{let f=path.join(dir,decodeURIComponent(q.url.split("?")[0]));if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,"index.html");if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":mime[path.extname(f)]||"application/octet-stream"});fs.createReadStream(f).pipe(r)}).listen(0,"127.0.0.1",async()=>{
- const base="http://127.0.0.1:"+srv.address().port; const b=await chromium.launch(); const out=[];
+(async()=>{
+ const {base,server:srv}=await serve(dir); const b=await chromium.launch(); const out=[];
  const combos=[[50,150],[150,50],[50,50],[150,150],[100,100]];
  for (const [w,h,touch] of [[375,812,true],[1440,900,false],[1920,1080,false]]) for (const [ctl,con] of combos) for (const url of pages) for (const theme of ["sentinel","matrix"]) {
   const c=await b.newContext({viewport:{width:w,height:h},hasTouch:touch,isMobile:touch,reducedMotion:"reduce"});
@@ -26,4 +26,4 @@ const srv=http.createServer((q,r)=>{let f=path.join(dir,decodeURIComponent(q.url
  const key=o=>[o.w,o.ctl,o.url,o.theme].join("|"); const m={}; for(const o of out){(m[key(o)] ||= {})[o.con]=o}
  let moved=0; for(const k in m){const a=m[k][50],z=m[k][150]; if(a&&z&&JSON.stringify([a.logo,a.sw,a.mb])!==JSON.stringify([z.logo,z.sw,z.mb])){moved++; console.log(" bar moves",k)}}
  srv.close(); process.exit(fresh.length||moved?1:0);
-});
+})();

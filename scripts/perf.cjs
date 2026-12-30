@@ -20,9 +20,9 @@
 // wrap EffectComposer.render and RenderPass.render to read renderer.info.
 
 "use strict";
-const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const { CSP, serve } = require("./static-server.cjs");
 
 let chromium, devices;
 try { ({ chromium, devices } = require("playwright")); } catch {
@@ -71,23 +71,6 @@ import * as __T from "${THREE}";
   };
 }
 `;
-
-// ---- Server: SITE_DIR on loopback with the production policy's shape; only the bundle is touched ----
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'";
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp",
-  ".png": "image/png", ".glb": "model/gltf-binary", ".m4a": "audio/mp4", ".txt": "text/plain", ".ao": "application/octet-stream" };
-const server = http.createServer((req, res) => {
-  const pathname = decodeURIComponent(new URL(req.url, "http://local").pathname);
-  const file = path.join(SITE, pathname === "/" ? "index.html" : pathname);
-  if (!file.startsWith(SITE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; res.end(); return; }
-  let body = fs.readFileSync(file);
-  if (pathname === THREE) body = Buffer.concat([body, Buffer.from(HOOK)]);
-  res.setHeader("Content-Type", TYPES[path.extname(file)] || "application/octet-stream");
-  res.setHeader("Content-Security-Policy", CSP);
-  res.setHeader("Cache-Control", "no-store");
-  res.setHeader("Content-Length", body.length);
-  res.end(body);
-});
 
 // Stats and timing helpers: median, the qth percentile, and a sleep
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
@@ -261,8 +244,9 @@ function report(results, budget, over, version, browserVersion) {
 (async () => {
   const budget = JSON.parse(fs.readFileSync(BUDGET_FILE, "utf8"));
   const version = (fs.readFileSync(path.join(SITE, "index.html"), "utf8").match(/<meta name="version" content="([^"]+)"/) || [])[1] || "?";
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const origin = `http://127.0.0.1:${server.address().port}`;
+  // Production's policy, and only the bundle is touched
+  const { base: origin, server } = await serve(SITE, { headers: { "content-security-policy": CSP, "cache-control": "no-store" },
+    edit: (body, { path: at }) => (at === THREE ? Buffer.concat([body, Buffer.from(HOOK)]) : body) });
   const browser = await chromium.launch();
   const browserVersion = browser.version();
   const only = process.env.PROFILE;

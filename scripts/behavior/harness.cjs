@@ -1,9 +1,9 @@
 // scripts/behavior/harness.cjs - The server, the browser, and the helpers every check uses.
 
 "use strict";
-const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const { CSP, serve } = require("../static-server.cjs");
 
 let chromium;
 // ENGINE=webkit runs the checks in Safari's engine instead
@@ -23,13 +23,6 @@ const seen = (q) => { const c = document.querySelector(q), r = c.getBoundingClie
 // still holds the whole-run guarantees below for the checks it ran
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.SHARD || "");
 
-// Server: SITE_DIR on loopback, with the production policy's shape and per-test overrides
-// Production (neon1-aws-core) allows scripts, styles, fonts, and connections from the site
-// itself and images from the site or data: URLs; inline scripts, styles, and handlers are blocked
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'";
-
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp",
-  ".png": "image/png", ".glb": "model/gltf-binary", ".m4a": "audio/mp4", ".txt": "text/plain", ".xml": "application/xml" };
 
 // Every address the server was asked for, to search for synthetic text
 const requests = [];
@@ -40,25 +33,25 @@ const overrides = new Map();
 // What changes during a run: the open browser, the address served, and whether pages name the collector
 const run = { browser: null, origin: "", consentEnabled: false };
 
-const server = http.createServer(async (req, res) => {
-  requests.push(req.url);
-  const pathname = decodeURIComponent(new URL(req.url, "http://local").pathname);
-  // The privacy panel's switches wait for the policy, here one where nothing is asked first
-  if (run.consentEnabled && pathname === "/amplify/v1/visit") { res.setHeader("Content-Type", "application/json"); res.end("{}"); return; }
-  // A folder URL answers with its index.html, as the CDN does
-  const file = path.join(SITE, pathname === "/" ? "index.html" : pathname.endsWith("/") ? pathname + "index.html" : pathname);
-  if (!file.startsWith(SITE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; res.end(); return; }
-  let body = fs.readFileSync(file);
-  const hook = overrides.get(pathname);
-  if (hook) body = await hook(body);
-  if (body === null) { res.statusCode = 404; res.end(); return; }
-  // Only a dev build names the collector, whose notice would lie over these checks. So it is taken out of every page, and put into any page for the checks about it
-  if (path.extname(file) === ".html") body = String(body).replace('<meta name="neon1-amplify" content="/amplify/v1" />', "").replace("<head>", run.consentEnabled ? '<head><meta name="neon1-amplify" content="/amplify/v1" />' : "<head>");
-  res.setHeader("Content-Type", TYPES[path.extname(file)] || "application/octet-stream");
-  res.setHeader("Content-Security-Policy", CSP);
-  res.setHeader("Cache-Control", "no-store");
-  res.end(body);
-});
+// Serves the site with the production policy's shape and each check's own changes, and notes its address
+async function start() {
+  const site = await serve(SITE, {
+    headers: { "content-security-policy": CSP, "cache-control": "no-store" },
+    answer: (at, req) => {
+      requests.push(req.url);
+      // The privacy panel's switches wait for the policy, here one where nothing is asked first
+      return run.consentEnabled && at === "/amplify/v1/visit" ? { type: "application/json", body: "{}" } : null;
+    },
+    edit: async (body, { path: at, html }) => {
+      const hook = overrides.get(at), changed = hook ? await hook(body) : body;
+      if (changed === null || !html) return changed;
+      // Only a dev build names the collector, whose notice would lie over these checks. So it is taken out of every page, and put into any page for the checks about it
+      return String(changed).replace('<meta name="neon1-amplify" content="/amplify/v1" />', "").replace("<head>", run.consentEnabled ? '<head><meta name="neon1-amplify" content="/amplify/v1" />' : "<head>");
+    },
+  });
+  run.origin = site.base;
+  return site.server;
+}
 
 // Runner: each check is a named async function; failures are collected, not thrown past the run
 const checks = [];
@@ -116,4 +109,4 @@ const PHONE = { viewport: { width: 390, height: 780 }, isMobile: true, hasTouch:
 
 const until = (page, fn, arg, timeout = 15000) => page.waitForFunction(fn, arg, { timeout, polling: 100 }).then(() => true, () => false);
 
-module.exports = { MATRIX_STYLE, ONLY, PHONE, SHARD, SITE, check, checks, chromium, expect, hasPage, leaks, open, overrides, pickTool, polled, realErrors, run, seen, server, spot, until, violations };
+module.exports = { MATRIX_STYLE, ONLY, PHONE, SHARD, SITE, check, checks, chromium, expect, hasPage, leaks, open, overrides, pickTool, polled, realErrors, run, seen, spot, start, until, violations };

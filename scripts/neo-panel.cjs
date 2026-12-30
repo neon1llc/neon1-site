@@ -3,13 +3,12 @@
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const http = require("node:http");
 const path = require("node:path");
 const { chromium, webkit, devices } = require("playwright");
+const { serve } = require("./static-server.cjs");
 
 const ROOT = path.resolve(process.env.NEO_SITE_DIR ?? path.join(__dirname, "../.dev-build/site"));
 const OUT = process.env.NEO_EVIDENCE;
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".json": "application/json" };
 const LOOKS = [
   ["sentinel", "light", "providence"],
   ["sentinel", "dark", "desert-of-the-real"],
@@ -25,20 +24,6 @@ const RICH_REPLY = [
   "```",
   "[Internal link](/knowledge/engagement/contact/) and [email](mailto:hello@example.invalid).",
 ].join("\n\n");
-
-// Serve the built site from the worktree so page templates load their real Neo integration.
-function serve() {
-  const server = http.createServer((req, res) => {
-    let file = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://localhost").pathname));
-    if (!file.startsWith(ROOT)) return res.writeHead(403).end();
-    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
-    fs.readFile(file, (err, data) => {
-      if (err) return res.writeHead(404).end("not found");
-      res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream" }).end(data);
-    });
-  });
-  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
-}
 
 // Hold API requests until a test supplies a contract-shaped fixture.
 function stub(page) {
@@ -249,8 +234,7 @@ async function checkPhone(browser, base, results) {
 
 // Run the scripted states with Chromium; a WebKit pass covers the narrow keyboard and Escape path.
 (async () => {
-  const server = await serve();
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const { base, server } = await serve(ROOT);
   const results = [];
   const browser = await chromium.launch();
   await checkOpeners(browser, base, results);

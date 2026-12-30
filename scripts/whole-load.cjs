@@ -3,8 +3,9 @@
 // link, and the screen is sampled every frame: whatever is on it at the first paint must be all that is ever on it,
 // in the same places. Anything that appears, leaves, or moves afterwards fails. What is meant to arrive later is
 // named in LATER below, with its reason. Usage: node scripts/whole-load.cjs [SITE_DIR] (needs Playwright)
-const http = require("http"), fs = require("fs"), path = require("path")
+const fs = require("fs"), path = require("path")
 const { chromium } = require("playwright")
+const { serve } = require("./static-server.cjs")
 
 const root = path.resolve(process.argv[2] || path.join(__dirname, "../src/app/public"))
 // What the edge sends for an unknown address (neon1-aws-core site/functions/site-router.js)
@@ -24,7 +25,6 @@ const marked = (html) => {
   const at = script > 0 && script < end ? script : end
   return at < 0 ? html : html.slice(0, at) + "<i data-html-read hidden></i>" + html.slice(at)
 }
-const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".xml": "text/xml" }
 
 // The first page under a folder, so each generated page type is sampled without naming a document that may move
 const first = (dir) => {
@@ -67,18 +67,7 @@ const SAMPLE = (later) => {
 }
 
 ;(async () => {
-  const server = http.createServer((q, r) => {
-    const url = decodeURIComponent(q.url.split("?")[0])
-    let file = path.join(root, url)
-    if (url.endsWith("/")) file += "index.html"
-    fs.readFile(file, (e, d) => {
-      if (e) { r.writeHead(404, { "content-type": "text/html" }); r.end(url === "/nothing-here" ? marked(NOT_FOUND) : ""); return }
-      const type = MIME[path.extname(file)] || "application/octet-stream"
-      r.writeHead(200, { "content-type": type }); r.end(type === "text/html" ? marked(String(d)) : d)
-    })
-  })
-  await new Promise((ok) => server.listen(0, "127.0.0.1", ok))
-  const base = `http://127.0.0.1:${server.address().port}`
+  const { base, server } = await serve(root, { missing: marked(NOT_FOUND), edit: (body, { html }) => (html ? marked(String(body)) : body) })
   const browser = await chromium.launch()
   const bad = []
   let loads = 0

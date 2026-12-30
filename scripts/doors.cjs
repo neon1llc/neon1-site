@@ -6,27 +6,19 @@
 // Presses doors by mouse, touch size, and keyboard, then reloads, follows a link and comes back, and starts over. Also that all
 // ten steps shut a door, that no answer is stored or sent, that the largest sizes fit a small phone, and that paper gets the tables.
 
-const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const playwright = require("playwright");
+const { serve } = require("./static-server.cjs");
 
 const SITE = path.resolve(process.argv[2] || "src/app/public");
 const PAGE = "/knowledge/guides/security-baseline/";
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
 if (!fs.existsSync(path.join(SITE, PAGE, "index.html")) || !fs.readFileSync(path.join(SITE, PAGE, "index.html"), "utf8").includes('id="which-doors-are-open"')) {
   console.log("doors: this build's guide has no doors, nothing to check");
   process.exit(0);
 }
-
-const server = http.createServer((req, res) => {
-  let file = path.join(SITE, decodeURIComponent(new URL(req.url, "http://x").pathname));
-  if (file.endsWith(path.sep)) file += "index.html";
-  if (!file.startsWith(SITE) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return res.writeHead(404).end();
-  res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream" }).end(fs.readFileSync(file));
-});
 
 async function check(engine, origin) {
   const browser = await playwright[engine].launch();
@@ -128,13 +120,14 @@ async function run(browser, origin) {
   assert.equal(await plain.page.getByRole("heading", { name: "Ransomware" }).isVisible(), true);
 }
 
-server.listen(0, "127.0.0.1", async () => {
+(async () => {
+  const { base, server } = await serve(SITE);
   try {
-    for (const engine of (process.env.ENGINES || "chromium").split(",")) await check(engine, `http://127.0.0.1:${server.address().port}`);
+    for (const engine of (process.env.ENGINES || "chromium").split(",")) await check(engine, base);
   } catch (err) {
     console.error(err);
     process.exitCode = 1;
   }
   server.close();
   server.closeAllConnections();
-});
+})();

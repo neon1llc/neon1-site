@@ -12,28 +12,16 @@
 // process's accumulated GPU time from the system (ioreg), so other apps' work is not in it.
 
 "use strict";
-const http = require("http");
-const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { chromium } = require("playwright");
+const { serve } = require("./static-server.cjs");
 
 const args = process.argv.slice(2), GPU = args.includes("--gpu");
 const SITE = path.resolve(args.find((a) => !a.startsWith("--")) || "src/app/public");
 const SECONDS = +(process.env.SECONDS || (GPU ? 20 : 4)), ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml" };
 const FRAME = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Sign in</title><meta name="viewport" content="width=device-width"><script type="module" src="/shared/site-frame.js"></script></head>
 <body style="margin:0"><n1-frame product="1neon" landing><main data-landing-center style="display:grid;place-items:center;min-height:70vh"><h1>Sign in</h1></main></n1-frame></body></html>`;
-
-const server = http.createServer((req, res) => {
-  const at = decodeURIComponent(new URL(req.url, "http://local").pathname);
-  const send = (type, body, status = 200) => { res.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store" }); res.end(body); };
-  if (at === "/__blank") return send("text/html", "<!doctype html><title>blank</title>");
-  if (at === "/__frame") return send("text/html", FRAME);
-  const file = path.join(SITE, at.endsWith("/") ? at + "index.html" : at);
-  if (!file.startsWith(SITE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return send("text/plain", "", 404);
-  send(TYPES[path.extname(file)] || "application/octet-stream", fs.readFileSync(file));
-});
 
 // In the page, before its own code: the frames asked for, the frames in which each canvas was drawn, timers, and canvases
 const probe = () => {
@@ -85,8 +73,9 @@ const gpuNs = (pids) => {
 const cpuSec = (pids) => execFileSync("ps", ["-o", "time=", "-p", pids.join(",")], { encoding: "utf8" }).trim().split("\n").reduce((a, l) => a + l.trim().split(":").reduce((s, v) => s * 60 + +v, 0), 0);
 
 (async () => {
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const origin = `http://127.0.0.1:${server.address().port}`, rows = [], over = [];
+  const made = { "/__blank": "<!doctype html><title>blank</title>", "/__frame": FRAME };
+  const { base: origin, server } = await serve(SITE, { headers: { "cache-control": "no-store" }, answer: (at) => made[at] && { body: made[at] } });
+  const rows = [], over = [];
   const measure = async ([name, url, look, act, most]) => {
     // A launched server, for its process id: Playwright does not give one for a plain launch
     const host = await chromium.launchServer({ channel: GPU ? "chrome" : undefined, args: ["--mute-audio", ...(GPU ? ["--use-angle=metal", "--enable-gpu-rasterization", "--ignore-gpu-blocklist"] : [])] });

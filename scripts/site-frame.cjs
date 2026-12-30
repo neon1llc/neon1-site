@@ -3,32 +3,22 @@
 // Also: nothing saved means Sentinel light, whatever the device prefers, and the switch and the menu work.
 // Usage: node scripts/site-frame.cjs [site folder]
 const { chromium } = require("playwright");
-const { createServer } = require("node:http");
-const { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } = require("node:fs");
+const { cpSync, mkdtempSync, rmSync } = require("node:fs");
 const { execFileSync } = require("node:child_process");
 const { tmpdir } = require("node:os");
-const { join, extname, normalize } = require("node:path");
+const { join } = require("node:path");
+const { serve } = require("./static-server.cjs");
 
 // A built copy: the desktop size is applied when the site is built (scripts/bundle.mjs)
 const SITE = mkdtempSync(join(tmpdir(), "site-frame-"));
 process.on("exit", () => rmSync(SITE, { recursive: true, force: true }));
 cpSync(process.argv[2] || "src/app/public", SITE, { recursive: true });
 execFileSync(process.execPath, [join(__dirname, "bundle.mjs"), SITE], { stdio: "ignore" });
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".json": "application/json" };
 // A product's page, with a base text size of its own, which must not reach the frame
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>frame</title>
 <link rel="stylesheet" href="/shared/neon1.css"><link rel="stylesheet" href="/shared/pairs.css"><script type="module" src="/shared/site-frame.js"></script>
 <style>html { font-size: 113% !important; } body { margin: 0; background: var(--page); } main { margin: auto; padding: 2rem; }</style></head>
 <body><n1-frame product="bright" landing><main><div data-landing-center>Sign in</div></main></n1-frame></body></html>`;
-
-const server = createServer((req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname));
-  if (path === "/frame-check.html") return res.writeHead(200, { "content-type": "text/html" }).end(PAGE);
-  let file = join(SITE, path);
-  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
-  if (!existsSync(file)) return res.writeHead(404).end();
-  res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" }).end(readFileSync(file));
-});
 
 // Each visible part of the bar and the footer: what it is, where it stands (the footer from its own top), and how it is drawn
 const read = () => {
@@ -44,8 +34,8 @@ const read = () => {
 };
 
 (async () => {
-  await new Promise((up) => server.listen(0, "127.0.0.1", up));
-  const base = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch(), faults = [];
+  const { base, server } = await serve(SITE, { answer: (path) => path === "/frame-check.html" && { body: PAGE } });
+  const browser = await chromium.launch(), faults = [];
   const visit = async (path, { look, phone, wide, dark = false }) => {
     const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: wide ? 2200 : 1440, height: 900 }, isMobile: phone, hasTouch: phone, colorScheme: dark ? "dark" : "light", reducedMotion: "reduce" });
     if (look) await context.addCookies([{ name: "n1_look", value: look, url: base }]);

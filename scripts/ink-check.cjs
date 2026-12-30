@@ -4,8 +4,9 @@
 // It finds those letters in each row's own words, draws the line from their ink, and fails when the ink of an icon, switch, bullet, or X in that row
 // is centered more than LIMIT px off it. Covers the footer, the menu with its portal marks, and the preferences and privacy panels, in Chrome's and Safari's engines, on desktop and phone.
 // Serves src/app/public itself, with the privacy panel switched on. INK_BASE=<url> checks a live site, INK_ENGINE=chromium|webkit one engine, INK_OUT=<dir> saves each row with its line drawn.
-const http = require("http"), fs = require("fs"), path = require("path");
+const fs = require("fs"), path = require("path");
 const { chromium, webkit, devices } = require("playwright");
+const { serve } = require("./static-server.cjs");
 const LIMIT = 0.25; // plus what the engine rounds: a line of text, unlike a drawing, is moved to whole screen pixels, by up to half of one in Chrome and one in Safari
 const { INK_BASE, INK_ENGINE, INK_OUT } = process.env;
 // What is drawn, and the row it shares with its words
@@ -94,13 +95,12 @@ const read = async ({ png, letters, things, clip, scale }) => {
   return { off, drawn: big.toDataURL() };
 };
 
-const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
 (async () => {
   let base = INK_BASE, server;
   if (!base) {
-    const root = path.resolve(__dirname, "../src/app/public");
-    server = http.createServer((q, r) => { let p = path.join(root, decodeURIComponent(q.url.split("?")[0])); if (p.endsWith("/")) p += "index.html"; fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { "content-type": MIME[path.extname(p)] || "application/octet-stream" }); r.end(p.endsWith(".html") && !d.includes('name="neon1-amplify"') ? String(d).replace("</head>", '<meta name="neon1-amplify" content="/amplify/v1" /></head>') : d); } }); });
-    await new Promise((ok) => server.listen(0, "127.0.0.1", ok)); base = "http://127.0.0.1:" + server.address().port + "/";
+    // A dev build names the collector, and so does every page here
+    const site = await serve(path.resolve(__dirname, "../src/app/public"), { edit: (body, { html }) => (html && !body.includes('name="neon1-amplify"') ? String(body).replace("</head>", '<meta name="neon1-amplify" content="/amplify/v1" /></head>') : body) });
+    server = site.server; base = `${site.base}/`;
   }
   if (INK_OUT) fs.mkdirSync(INK_OUT, { recursive: true });
   const phone = { viewport: { width: 390, height: 664 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, desk = (width) => ({ viewport: { width, height: 900 }, deviceScaleFactor: 3 });

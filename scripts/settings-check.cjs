@@ -6,9 +6,9 @@
 //  - text contrast stays AA on a solid ground (the landing's rain is skipped);  - nothing is clipped: a control's label fits it;
 //  - each slider owns its parts: controls (buttons, inputs, the bar's switch and menu) follow Controls, and one on the page goes with its text: up to the larger of the two, and never more than 1.25 times Content; body copy follows Content and not Controls.
 // Usage: node scripts/settings-check.cjs [--theme-only]  (make settings; needs Playwright)
-const http = require("http"), fs = require("fs"), path = require("path");
+const path = require("path");
+const { serve } = require("./static-server.cjs");
 let pw; try { pw = require("playwright"); } catch { console.error("settings: Playwright is not installed"); process.exit(1); }
-const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".xml": "text/xml" };
 const PAGES = ["/", "/knowledge/", "/blog/tax-preparers-are-financial-institutions/"];
 const SC = [50, 100, 150];
 const PAIRS = []; for (const a of SC) for (const b of SC) PAIRS.push([a, b]); // 9 scale pairs
@@ -49,8 +49,7 @@ const PROBE = () => {
 };
 (async () => {
   const root = path.resolve(__dirname, "../src/app/public");
-  const server = http.createServer((q, r) => { let p = path.join(root, decodeURIComponent(q.url.split("?")[0])); if (p.endsWith("/")) p += "index.html"; fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { "content-type": MIME[path.extname(p)] || "application/octet-stream" }); r.end(d); } }); });
-  await new Promise((ok) => server.listen(0, "127.0.0.1", ok)); const base = "http://127.0.0.1:" + server.address().port;
+  const { base, server } = await serve(root);
   const bad = new Map(); const add = (k, v) => { if (!bad.has(k)) bad.set(k, new Set()); bad.get(k).add(v); }; let n = 0;
   for (const [eng, name, opts] of [[pw.chromium, "desktop", { viewport: { width: 1440, height: 900 } }], [pw.webkit, "iphone", { ...pw.devices["iPhone 13"] }]]) {
     const b = await eng.launch();

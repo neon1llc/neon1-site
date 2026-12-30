@@ -5,12 +5,12 @@
 // Needs playwright (NODE_PATH=knowledge/node_modules) and poppler's pdftotext
 const { chromium } = require("playwright");
 const { execFileSync } = require("node:child_process");
-const fs = require("node:fs"), http = require("node:http"), os = require("node:os"), path = require("node:path");
+const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+const { serve } = require("./static-server.cjs");
 
 const [site, blanks] = process.argv.slice(2);
 if (!site || !blanks) { console.error("usage: node scripts/forms-match.cjs <site folder> <blank PDF folder>"); process.exit(2); }
 const NEAR = 0.8, PAGE = 792;
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".woff2": "font/woff2" };
 
 // Every word of a PDF with its page and place, in points
 const words = (file) => {
@@ -40,13 +40,7 @@ const compare = (mine, pdf) => {
 };
 
 (async () => {
-  const server = http.createServer((req, res) => {
-    let file = path.join(site, decodeURIComponent(new URL(req.url, "http://x").pathname));
-    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
-    if (!fs.existsSync(file)) return res.writeHead(404).end();
-    res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream" }).end(fs.readFileSync(file));
-  });
-  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  const { base, server } = await serve(site);
   const docs = ["forms", "templates"].flatMap((kind) => fs.readdirSync(path.join(site, "knowledge", kind), { withFileTypes: true })
     .filter((d) => d.isDirectory()).map((d) => `${kind}/${d.name}`))
     .filter((d) => { const f = path.join(site, "knowledge", d, "index.html"); return fs.existsSync(f) && fs.readFileSync(f, "utf8").includes("data-fill="); });
@@ -59,7 +53,7 @@ const compare = (mine, pdf) => {
       const dir = path.join(blanks, "knowledge", doc), blank = fs.existsSync(dir) && fs.readdirSync(dir).find((f) => f.endsWith(".pdf"));
       if (!blank) { failed++; console.log(`FAIL ${name} ${doc}: no blank PDF in ${dir}`); return; }
       const page = await context.newPage(), file = path.join(tmp, `${name}-${doc.replace("/", "-")}.pdf`);
-      await page.goto(`http://127.0.0.1:${server.address().port}/knowledge/${doc}/`);
+      await page.goto(`${base}/knowledge/${doc}/`);
       await page.waitForSelector(".kc-sheet[data-ready] .kc-editing");
       await page.waitForTimeout(400);
       await page.pdf({ path: file, preferCSSPageSize: true, printBackground: true });

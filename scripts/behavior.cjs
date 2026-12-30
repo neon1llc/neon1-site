@@ -11,7 +11,7 @@
 // WebGL scene (headless Chromium renders it in software, so these are slow and prove lifecycle, not speed).
 
 "use strict";
-const { ONLY, SHARD, checks, chromium, leaks, run, server, violations } = require("./behavior/harness.cjs");
+const { ONLY, SHARD, checks, chromium, leaks, run, start, violations } = require("./behavior/harness.cjs");
 
 // Each file adds its checks to the list as it loads. A shard takes every nth, so the order only decides which shard runs what
 for (const subject of [
@@ -20,8 +20,7 @@ for (const subject of [
 ]) require(`./behavior/${subject}.cjs`);
 
 (async () => {
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  run.origin = `http://127.0.0.1:${server.address().port}`;
+  const server = await start();
   run.browser = await chromium.launch();
   let failed = 0;
   for (const [at, { tag, name, fn }] of checks.entries()) {

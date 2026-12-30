@@ -6,13 +6,13 @@
 //   With no address it checks its own sample, which is the markup a product copies. HEADERS='{"cookie":"…"}' goes with each request (dev's gate).
 
 import { execFileSync } from "node:child_process"
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs"
-import { createServer } from "node:http"
+import { cpSync, mkdtempSync, rmSync } from "node:fs"
 import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
-import { extname, join, normalize } from "node:path"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { edges } from "./login-edges.mjs"
+import { serve } from "./static-server.cjs"
 
 const { chromium } = createRequire(join(process.cwd(), "x.js"))("playwright")
 const [root, ...targets] = process.argv.slice(2)
@@ -40,16 +40,8 @@ const site = mkdtempSync(join(tmpdir(), "login-check-"))
 process.on("exit", () => rmSync(site, { recursive: true, force: true }))
 cpSync(root, site, { recursive: true })
 execFileSync(process.execPath, [fileURLToPath(new URL("bundle.mjs", import.meta.url)), site], { stdio: "ignore" })
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2" }
-const server = createServer((req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname))
-  if (path === "/login.html") return res.writeHead(200, { "content-type": "text/html" }).end(PAGE)
-  const file = join(site, path)
-  if (!existsSync(file) || statSync(file).isDirectory()) return res.writeHead(404).end()
-  res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" }).end(readFileSync(file))
-})
-await new Promise((up) => server.listen(0, "127.0.0.1", up))
-const sample = `http://127.0.0.1:${server.address().port}/login.html`
+const { base, server } = await serve(site, { answer: (path) => path === "/login.html" && { body: PAGE } })
+const sample = `${base}/login.html`
 
 // Each part's place from the box's own corner, its size, and how it is drawn. A height or a top that follows from the words is left out
 function read() {

@@ -7,20 +7,13 @@
 // The stills are one more switch, photographed as it runs, with the last one after it has ended.
 
 "use strict";
-const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const playwright = require("playwright");
+const { serve } = require("./static-server.cjs");
 
 const SITE = path.resolve(process.argv[2] || "src/app/public"), ENGINE = process.env.ENGINE || "chromium", OUT = process.env.OUT;
 const [, W, H, S] = /^(\d+)x(\d+)@(\d+)$/.exec(process.env.SIZE || "1440x900@2").map(Number);
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" };
-const server = http.createServer((req, res) => {
-  const at = decodeURIComponent(new URL(req.url, "http://local").pathname), file = path.join(SITE, at.endsWith("/") ? at + "index.html" : at);
-  const there = file.startsWith(SITE + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile();
-  res.writeHead(there ? 200 : 404, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" }); res.end(there ? fs.readFileSync(file) : "");
-});
-
 // One switch from inside the page: the gaps between frames while the page is in transition, and how long the ripples' filter was on
 const once = () => new Promise((done) => {
   const root = document.documentElement, gaps = [];
@@ -35,8 +28,7 @@ const once = () => new Promise((done) => {
 });
 
 (async () => {
-  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
-  const url = `http://127.0.0.1:${server.address().port}/`;
+  const { base, server } = await serve(SITE), url = `${base}/`;
   const chromium = ENGINE === "chromium" || ENGINE === "chrome";
   const browser = await playwright[ENGINE === "chrome" ? "chromium" : ENGINE].launch({ ...(ENGINE === "chrome" ? { channel: "chrome" } : {}), ...(chromium && process.platform === "darwin" ? { args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] } : {}) });
   try {

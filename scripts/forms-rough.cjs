@@ -11,15 +11,14 @@
 // widens past the screen, and it always answers.
 
 "use strict";
-const fs = require("fs"), http = require("http"), path = require("path");
+const fs = require("fs"), path = require("path");
 
 const SITE = path.resolve(process.argv[2] || "src/app/public");
 const pick = (name, all) => (process.env[name] ? process.env[name].split(",") : all);
 const ENGINES = pick("ENGINES", ["webkit", "firefox", "chromium"]), LANES = Number(process.env.LANES || 4);
 const SIZES = { phone: { width: 390, height: 760 }, desktop: { width: 1280, height: 860 } };
 const pw = require("playwright");
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'";
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".pdf": "application/pdf" };
+const { CSP, serve } = require("./static-server.cjs");
 
 // Every page with a sheet to write on
 const DOCS = ["forms", "templates"].flatMap((kind) => {
@@ -31,15 +30,9 @@ if (!DOCS.length) { console.error(`forms-rough: no forms or templates under ${SI
 // The site as production sends it (scripts and styles asked for again on every visit). The editor is held back for a page whose
 // cookie names a hold, until that hold is let go, so a page can be used while it is still loading
 const holds = new Map();
-const server = http.createServer((req, res) => {
-  const p = decodeURIComponent(new URL(req.url, "http://local").pathname), file = path.join(SITE, p.endsWith("/") ? `${p}index.html` : p);
-  const hold = /tiptap/.test(p) && holds.get(/hold=(\d+)/.exec(req.headers.cookie || "")?.[1]);
-  Promise.resolve(hold && hold.wait).then(() => {
-    if (!file.startsWith(SITE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; res.end(); return; }
-    res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Content-Security-Policy": CSP, "Cache-Control": "no-cache" });
-    res.end(fs.readFileSync(file));
-  });
-});
+const answer = async (path, req) => { if (/tiptap/.test(path)) await holds.get(/hold=(\d+)/.exec(req.headers.cookie || "")?.[1])?.wait; };
+// The address the site is served at, once it is
+let origin = "";
 
 // In the page: counts the frames whose document can't be read, and marks what is drawn when asked to
 const watch = (marks) => {
@@ -61,7 +54,7 @@ const blocked = () => { for (const k of ["localStorage", "sessionStorage"]) Obje
 async function rough(browser, engine, size, doc, step) {
   const phone = size === "phone", problems = [];
   const context = await browser.newContext({ viewport: SIZES[size], hasTouch: phone, ...(phone && engine !== "firefox" && { isMobile: true }) });
-  const page = await context.newPage(), origin = `http://localhost:${server.address().port}`;
+  const page = await context.newPage();
   // (WebKit reports a request cut off by leaving the page as a script error)
   page.on("pageerror", (e) => { if (!/Load failed|due to access control checks/.test(String(e))) problems.push(`script error: ${String(e).slice(0, 160)}`); });
   page.setDefaultTimeout(12000);
@@ -200,7 +193,8 @@ async function rough(browser, engine, size, doc, step) {
 }
 
 (async () => {
-  await new Promise((r) => { server.listen(0, r); });
+  const site = await serve(SITE, { headers: { "content-security-policy": CSP, "cache-control": "no-cache" }, answer });
+  origin = site.base;
   const STEPS = pick("STEPS", ["early", "fast", "reload", "moves", "offline", "blocked", "marked"]), browsers = {}, jobs = [];
   for (const engine of ENGINES) browsers[engine] = await pw[engine].launch();
   for (const doc of DOCS) for (const engine of ENGINES) for (const size of pick("SIZES", Object.keys(SIZES))) for (const step of STEPS) jobs.push([engine, size, doc, step]);

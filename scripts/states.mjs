@@ -7,11 +7,11 @@
 //   [--looks "ink light"] [--map <file>] [--part states|sizes|axe]. A folder with no Knowledge Center or blog is checked without them.
 
 
-import { existsSync, readFile, readFileSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { extname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { serve } from "./static-server.cjs";
 import { changeTrace } from "../tokens/node_modules/@neon1llc/tokens/src/tools/change-trace.mjs";
 import { LOOKS } from "../tokens/node_modules/@neon1llc/tokens/src/tools/state-check.mjs";
 import { sizeWalk } from "../tokens/node_modules/@neon1llc/tokens/src/tools/size-walk.mjs";
@@ -25,15 +25,9 @@ const root = resolve(positionals[0] ?? new URL("../src/app/public", import.meta.
 // One page of each kind: they share their shell, so another of the same kind draws the same controls. A #q= address shows a search's results
 const PAGES = ["/", "/knowledge/", "/knowledge/guides/", "/knowledge/company/about/", "/knowledge/company/whats-new/", "/knowledge/engagement/pricing/", "/knowledge/faq/working-with-neon1/", "/knowledge/case-studies/", "/knowledge/forms/", "/knowledge/templates/", "/blog/", "/blog/timeline/", "/blog/why-neon1/", "/blog/autonomous-engineering-for-the-people/", "/knowledge/#q=backup+zebra", "/knowledge/#q=xylophone", "/blog/#q=tax+documents", "/blog/timeline/#q=tax+documents", "/report-bug/", "/feedback/"]
   .filter((page) => existsSync(join(root, page.split("#")[0], "index.html")) && (!args.only || new RegExp(args.only).test(page)));
-const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".svg": "image/svg+xml", ".json": "application/json", ".woff2": "font/woff2", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg" };
 const WINDOWS = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true }, narrow: { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true } };
 
-const server = createServer((ask, answer) => {
-  const path = decodeURIComponent(ask.url.split("?")[0]);
-  readFile(join(root, path.endsWith("/") ? `${path}index.html` : path), (missing, bytes) => { answer.writeHead(missing ? 404 : 200, { "content-type": TYPES[extname(path) || ".html"] ?? "application/octet-stream" }); answer.end(bytes); });
-});
-await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
-const base = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch();
+const { base, server } = await serve(root), browser = await chromium.launch();
 
 const show = async (window, path, look = LOOKS[0], cookie = `${look.pair}.${look.mode}.100.f`) => {
   const context = await browser.newContext({ ...WINDOWS[window], reducedMotion: "reduce", colorScheme: look.mode, locale: "en-US" });

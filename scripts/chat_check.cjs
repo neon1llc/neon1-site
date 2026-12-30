@@ -7,14 +7,12 @@
 // any live API. Covers both pages that load the window: the site's home page, and a stand-in
 // for 1NEON that mounts it the way the portal does (bottom right, light look).
 
-const http = require("http");
-const fs = require("fs");
 const path = require("path");
 const assert = require("assert/strict");
 const { chromium } = require("playwright");
+const { serve } = require("./static-server.cjs");
 
 const ROOT = path.resolve(__dirname, "../src/app/public");
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".json": "application/json", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ico": "image/x-icon" };
 
 // ---- The conversation contract (neon1-chat app/src/contract.mjs), or the API's own copy ----
 
@@ -34,21 +32,7 @@ function mirror(body) {
 }
 let valid = mirror;
 
-// ---- A static server for the site's files; /chat/api/* is answered by the stub in each page ----
-
-// Static server for the site's public folder on a free loopback port
-function serve() {
-  const server = http.createServer((req, res) => {
-    let file = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname));
-    if (!file.startsWith(ROOT)) return res.writeHead(403).end();
-    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
-    fs.readFile(file, (err, data) => {
-      if (err) return res.writeHead(404).end("not found");
-      res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream" }).end(data);
-    });
-  });
-  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
-}
+// ---- The pages; /chat/api/* is answered by the stub in each ----
 
 // The portal's way of mounting the window, on a bare page with the shared styles
 const PORTAL = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>portal stand-in</title>
@@ -152,8 +136,8 @@ let base;
     valid = (body) => !!contract(body).messages;
     console.log("checking requests against the API's contract module");
   }
-  const server = await serve();
-  base = `http://127.0.0.1:${server.address().port}`;
+  const site = await serve(ROOT), { server } = site;
+  base = site.base;
   const browser = await chromium.launch();
 
   await check("the question field grows with wrapped text and shrinks when cleared on phone and desktop", async () => {

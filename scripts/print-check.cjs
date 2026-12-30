@@ -2,7 +2,8 @@
 // the bar, footer, or a menu is on it, something runs past the sheet, or the screen doesn't get its own look back.
 // Usage: node scripts/print-check.cjs <built site folder> [folder for PDFs]   (NODE_PATH must reach playwright; ONLY=<text> narrows it)
 
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+const { serve } = require('./static-server.cjs');
 const dir = process.argv[2], out = process.argv[3];
 const only = process.env.ONLY;
 const post = fs.readdirSync(path.join(dir, 'blog'), { withFileTypes: true }).find((e) => e.isDirectory())?.name;
@@ -10,7 +11,6 @@ const pages = ['/', '/knowledge/', '/knowledge/company/architecture/', '/knowled
   .filter((p) => !only || p.includes(only));
 if (!pages.length) { console.log(`FAIL: no page matches ${only}`); process.exit(1); }
 const LOOKS = ['sentinel.light', 'sentinel.dark', 'matrix.light', 'matrix.dark', 'harbor.dark', 'ink.dark'];
-const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png' };
 
 // What a sheet of this page would get wrong, read in print
 function wrong() {
@@ -56,13 +56,8 @@ function wrong() {
 // The screen's own look, to compare before and after
 const look = () => { const r = document.documentElement, b = getComputedStyle(document.body); return [r.dataset.pair, r.dataset.pairMode, r.dataset.effects, b.color, b.backgroundColor].join(' '); };
 
-const server = http.createServer((q, r) => {
-  let f = path.join(dir, decodeURIComponent(q.url.split('?')[0]));
-  if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
-  if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
-}).listen(0, '127.0.0.1', async () => {
-  const base = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch();
+(async () => {
+  const { base, server } = await serve(dir), browser = await chromium.launch();
   let failed = 0;
   if (out) fs.mkdirSync(out, { recursive: true });
   await Promise.all(LOOKS.map(async (chosen) => {
@@ -95,4 +90,4 @@ const server = http.createServer((q, r) => {
   await browser.close(); server.close();
   console.log(failed ? `FAIL: ${failed} of ${pages.length * LOOKS.length} printed pages` : `PASS: ${pages.length * LOOKS.length} printed pages`);
   process.exit(failed ? 1 : 0);
-});
+})();

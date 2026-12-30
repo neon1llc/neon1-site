@@ -4,20 +4,12 @@
 // (headings, text under them, cards, lists) changes text size with Content and holds still with Controls. The list is neon1-app-core docs/DESIGN.md
 // "Controls and content: one classification". Usage: node scripts/scale.cjs [site dir]   (default .dev-build/site; run make dev-build first)
 
-const fs = require("fs"), http = require("http"), path = require("path");
+const fs = require("fs"), path = require("path");
+const { serve } = require("./static-server.cjs");
 let pw;
 try { pw = require("playwright"); } catch { console.error("scale: Playwright is not installed"); process.exit(2); }
 
 const SITE = path.resolve(process.argv[2] || ".dev-build/site");
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json" };
-const server = http.createServer((req, res) => {
-  const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
-  const file = path.join(SITE, p === "/" ? "index.html" : p.endsWith("/") ? p + "index.html" : p);
-  if (!file.startsWith(SITE) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; res.end(); return; }
-  res.setHeader("Content-Type", TYPES[path.extname(file)] || "application/octet-stream"); res.setHeader("Cache-Control", "no-store");
-  res.end(fs.readFileSync(file));
-});
-
 const PAGES = ["/", "/knowledge/", "/blog/", "/knowledge/company/"];
 const CONTROLS = { "header.n1-bar": "box", "header .theme-sw": "box", "header button": "box", "main button": "box", "main input": "box" };
 const CONTENT = ["main h1", "main h2", "main h3", "main p", "main li", ".kc-card-title", ".kc-card-summary", "main article p", "main dd"];
@@ -25,8 +17,7 @@ const STATES = [[100, 100], [50, 100], [150, 100], [100, 50], [100, 150]];
 const WINDOWS = [["desktop", 1440, 900, false], ["phone", 375, 812, true]];
 
 (async () => {
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const { base, server } = await serve(SITE, { headers: { "cache-control": "no-store" } });
   const browser = await pw.chromium.launch();
   const fails = [], kinds = new Set();
   for (const [wname, w, h, touch] of WINDOWS) for (const url of PAGES) {

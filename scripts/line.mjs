@@ -4,26 +4,17 @@
 // finds every drawing by itself. scripts/ink-check.cjs reads painted pixels in Safari's engine too, for the rows it names.
 // Usage: node scripts/line.mjs [site folder, default src/app/public]. A folder with no Knowledge Center or blog is checked without them.
 
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { existsSync, readFile } from "node:fs";
-import { extname, join, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { lineRun } from "./line-check.mjs";
+import { serve } from "./static-server.cjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const root = resolve(process.argv[2] ?? new URL("../src/app/public", import.meta.url).pathname);
 const PAGES = ["/", "/knowledge/", "/knowledge/guides/", "/knowledge/company/about/", "/knowledge/faq/working-with-neon1/", "/blog/", "/report-bug/", "/feedback/"].filter((page) => existsSync(join(root, page, "index.html")));
-const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".svg": "image/svg+xml", ".json": "application/json", ".woff2": "font/woff2" };
 
-const server = createServer((ask, answer) => {
-  const path = decodeURIComponent(ask.url.split("?")[0]);
-  readFile(join(root, path.endsWith("/") ? `${path}index.html` : path), (missing, bytes) => {
-    answer.writeHead(missing ? 404 : 200, { "content-type": TYPES[extname(path) || ".html"] ?? "application/octet-stream" });
-    answer.end(bytes);
-  });
-});
-await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
-const base = `http://127.0.0.1:${server.address().port}`;
+const { base, server } = await serve(root);
 const browser = await chromium.launch({ args: ["--force-device-scale-factor=2"] });
 
 const WINDOWS = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 800 }, hasTouch: true } };

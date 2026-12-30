@@ -4,15 +4,14 @@
 //  2. Motion: through a menu open and close, recorded every frame, the logo, bar, mode switch and menu button move by less than 0.5px in any direction
 //     and change no size (the button's label swaps menu/close, so its width is held; before that the switch beside it moved 2px).
 // Four looks (sentinel/matrix, light/dark), Chromium and WebKit. Usage: node scripts/nav-check.cjs   (make nav; needs Playwright)
-const http = require("http"), fs = require("fs"), path = require("path");
+const path = require("path");
+const { serve } = require("./static-server.cjs");
 let pw; try { pw = require("playwright"); } catch { console.error("nav: Playwright is not installed"); process.exit(1); }
 const LIMIT = 0.5;
-const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
 const LOOKS = [["sentinel", "light"], ["sentinel", "dark"], ["matrix", "light"], ["matrix", "dark"]];
 (async () => {
   const root = path.resolve(__dirname, "../src/app/public");
-  const server = http.createServer((q, r) => { let p = path.join(root, decodeURIComponent(q.url.split("?")[0])); if (p.endsWith("/")) p += "index.html"; fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": MIME[path.extname(p)] || "application/octet-stream" }); r.end(d); }); });
-  await new Promise((ok) => server.listen(0, "127.0.0.1", ok)); const base = "http://127.0.0.1:" + server.address().port + "/";
+  const { base: at, server } = await serve(root), base = `${at}/`;
   const bad = []; let n = 0;
   for (const [eng, name] of [[pw.chromium, "chromium"], [pw.webkit, "webkit"]]) {
     const b = await eng.launch();

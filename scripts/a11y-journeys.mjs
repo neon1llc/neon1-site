@@ -8,33 +8,13 @@
 
 
 import { chromium } from "playwright";
-import { createServer } from "node:http";
-import { readFile, stat } from "node:fs/promises";
-import { extname, join, resolve } from "node:path";
+import { serve } from "./static-server.cjs";
 
 
 // A folder argument is a built site to serve; a directory answers with its index page
 const DIR = process.argv.slice(2).find((a, i, all) => !a.startsWith("--") && all[i - 1] !== "--only");
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".pdf": "application/pdf" };
-let server;
-if (DIR) {
-  const root = resolve(DIR);
-  server = createServer(async (req, res) => {
-    let file = join(root, decodeURIComponent(new URL(req.url, "http://x").pathname));
-    try {
-      if (!file.startsWith(root)) throw new Error("outside");
-      if ((await stat(file)).isDirectory()) file = join(file, "index.html");
-      const body = await readFile(file);
-      res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
-      res.end(body);
-    } catch {
-      res.writeHead(404);
-      res.end();
-    }
-  });
-  await new Promise((done) => server.listen(0, "127.0.0.1", done));
-}
-const BASE = server ? `http://127.0.0.1:${server.address().port}` : process.env.BASE ?? "https://dev.neon1.tech";
+const local = DIR ? await serve(DIR) : null;
+const BASE = local?.base ?? process.env.BASE ?? "https://dev.neon1.tech";
 const arg = (name) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : ""; };
 const only = arg("only").split(",").filter(Boolean);
 const verbose = process.argv.includes("--verbose");
@@ -190,7 +170,7 @@ const JOURNEYS = {
   async neo(k) {
     await k.page.route("**/chat/api/**", (route) => route.request().method() === "POST"
       ? route.fulfill({ status: 200, contentType: "text/event-stream", body: 'data: {"type":"delta","text":"A stand-in answer."}\n\ndata: {"type":"done"}\n\n' })
-      : server ? route.fulfill({ json: {} }) : route.continue());
+      : local ? route.fulfill({ json: {} }) : route.continue());
     await k.go("/");
     const launch = k.button("Ask Neo, neon1's assistant");
     await k.press(launch, "Ask Neo");
@@ -226,7 +206,7 @@ for (const [name, run] of Object.entries(JOURNEYS)) {
   await context.close();
 }
 await browser.close();
-server?.close();
+local?.server.close();
 for (const line of failures) console.log(line);
 console.log(`\n${failures.length ? "FAIL" : "PASS"}: ${failures.length} findings`);
 process.exitCode = failures.length ? 1 : 0;

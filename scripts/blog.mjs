@@ -10,8 +10,8 @@
 // make content and never committed: sync rewrites it and the sitemap's blog block; check fails if anything differs.
 
 import { readFileSync } from "node:fs"
-import { join, posix } from "node:path"
-import { load, slugOf, singleH1, keepCodes, classifyLinks, bindExtArrows, staticChecks, labelCells, indexEntry, esc, htmlText, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
+import { join } from "node:path"
+import { load, relink as relinkIn, slugOf, singleH1, keepCodes, classifyLinks, bindExtArrows, staticChecks, labelCells, indexEntry, esc, htmlText, longDate, SITE } from "./knowledge-lib.mjs"
 import { shareOf } from "./blog-share.mjs"
 import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
 
@@ -64,17 +64,7 @@ const bySource = new Map([...knowledge.docs.map((d) => [d.source, d]), ...posts.
 const byId = new Map([...knowledge.docs.map((d) => [d.id, d]), ...posts.map((p) => [p.id, p])])
 
 // A post's relative links (../products/x.md) open that document's page here, or its source on GitHub
-function relink(html, doc, { absolute = false } = {}) {
-  const from = posix.dirname(doc.source)
-  return html.replace(/href="([^"]+)"/g, (whole, href) => {
-    if (/^[a-z]+:/i.test(href) || href.startsWith("#") || href.startsWith("/")) return whole
-    const [path, hash] = href.split("#")
-    const target = posix.normalize(posix.join(from, path))
-    const found = bySource.get(target)
-    const url = found ? (absolute ? SITE : "") + found.url : CORPUS_BLOB + target
-    return `href="${url}${hash ? `#${hash}` : ""}"`
-  })
-}
+const relink = (html, doc, options) => relinkIn(html, doc, { bySource }, options)
 const bodyOf = (p) => keepCodes(labelCells(bindExtArrows(staticChecks(classifyLinks(relink(singleH1(p.html, p.title), p))))))
 // The Summary box's sentences, linked the same way as the text
 const shortOf = (p) => (p.shortHtml ?? []).map((h) => keepCodes(bindExtArrows(classifyLinks(relink(h, p)))))

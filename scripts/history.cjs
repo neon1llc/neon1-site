@@ -10,9 +10,9 @@
 // Env: ENGINES="webkit,chromium" picks engines, LOOKS="sentinel,matrix" picks looks, ONLY="regex" picks cases.
 
 "use strict";
-const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const { serve } = require("./static-server.cjs");
 
 let pw;
 try { pw = require("playwright"); } catch {
@@ -30,18 +30,6 @@ const SHARD = (process.env.SHARD || "").match(/^(\d+)\/(\d+)$/);
 const [shardIndex, shardTotal] = SHARD ? [Number(SHARD[1]), Number(SHARD[2])] : [1, 1];
 if (shardIndex < 1 || shardIndex > shardTotal) throw new Error(`SHARD ${shardIndex}/${shardTotal}: the shard must be between 1 and ${shardTotal}`);
 let seen = 0;
-
-// ---- Server: SITE_DIR on loopback; a directory answers with its index.html ----
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp",
-  ".png": "image/png", ".glb": "model/gltf-binary", ".m4a": "audio/mp4", ".txt": "text/plain", ".xml": "application/xml", ".json": "application/json", ".svg": "image/svg+xml" };
-const server = http.createServer((req, res) => {
-  let p = decodeURIComponent(new URL(req.url, "http://local").pathname);
-  if (p.endsWith("/")) p += "index.html";
-  const file = path.join(SITE, p);
-  if (!file.startsWith(SITE) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end("not found"); return; }
-  res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
-  fs.createReadStream(file).pipe(res);
-});
 
 // ---- Cases ----
 let failed = 0, ran = 0;
@@ -148,8 +136,8 @@ async function forward(page) { await page.goForward({ waitUntil: "load" }).catch
 
 // Serves the site on loopback and runs every selected case in each engine and look
 async function main() {
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  base = `http://127.0.0.1:${server.address().port}`;
+  const site = await serve(SITE);
+  base = site.base;
   for (const e of ENGINES) browsers[e] = await pw[e].launch();
 
   // A knowledge document and a blog post to walk to, found in the built site
@@ -312,7 +300,7 @@ async function main() {
   }
 
   for (const e of ENGINES) await browsers[e].close();
-  server.close();
+  site.server.close();
   if (retried.length) console.log(`\n${retried.length} case${retried.length === 1 ? "" : "s"} passed only on a retry:\n  ${retried.join("\n  ")}\n`);
   console.log(`history: ${ran - failed} of ${ran} passed${failed ? `, ${failed} failed` : ""}`);
   process.exit(failed ? 1 : 0);

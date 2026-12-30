@@ -5,39 +5,29 @@
 // Usage: node scripts/promises.cjs [SITE_DIR]   (needs Playwright and its Chromium)
 
 "use strict";
-const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
 const { chromium } = require("playwright");
+const { CSP, serve } = require("./static-server.cjs");
 
 const SITE = path.resolve(process.argv[2] || "src/app/public");
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp", ".png": "image/png" };
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'";
 const TYPED = "SYNTHETIC-TYPED-41c9";
 // The edge's page: a sentence and four links, which shared/not-found.js frames
 const NOT_FOUND = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>neon1 · not found</title><link rel="stylesheet" href="/shared/neon1.css"><link rel="stylesheet" href="/shared/not-found.css"></head><body><canvas id="rain"></canvas><canvas id="lens"></canvas><main class="nf glass glass-pane"><h1 class="glitch" data-text="404">404</h1><p>There is nothing at this address.<a href="/">Home</a><a href="/knowledge/">Knowledge Center</a><a href="/1NEON/">1NEON</a><a href="/#contact">Contact</a></main><script type="module" src="/shared/not-found.js"></script></body></html>';
 const WRITABLE = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="neon1-amplify" content="/amplify/v1"><title>Saved draft</title><script type="module" src="/js/amplify-consent.js"></script></head><body><main class="kc-sheet fillable"><div contenteditable="true">SYNTHETIC-SAVED-DRAFT-56a1</div></main></body></html>';
 
-const server = http.createServer((req, res) => {
-  const pathname = decodeURIComponent(new URL(req.url, "http://local").pathname);
-  const file = path.join(SITE, pathname.endsWith("/") ? pathname + "index.html" : pathname);
-  const writable = pathname === "/__writable-check__";
-  const missing = !writable && (!file.startsWith(SITE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile());
-  if (missing) res.statusCode = 404;
-  const served = missing || writable ? null : file;
-  let body = missing ? Buffer.from(NOT_FOUND) : writable ? Buffer.from(WRITABLE) : fs.readFileSync(served);
-  // The check names the collector itself, whether or not this build does
-  if (served && path.extname(served) === ".html" && req.url.includes("__untagged")) body = String(body).replace(/<meta name="neon1-amplify"[^>]*>/, "");
-  else if (served && path.extname(served) === ".html") body = String(body).replace(/<meta name="neon1-amplify"[^>]*>/, "").replace("<head>", '<head><meta name="neon1-amplify" content="/amplify/v1">');
-  res.setHeader("Content-Type", TYPES[served ? path.extname(served) : ".html"] || "application/octet-stream");
-  res.setHeader("Content-Security-Policy", CSP);
-  res.end(body);
-});
+// The address the site is served at, once it is
+let origin = "";
+// The check names the collector itself, whether or not this build does
+const named = (body, { html, req }) => {
+  if (!html) return body;
+  const bare = String(body).replace(/<meta name="neon1-amplify"[^>]*>/, "");
+  return req.url.includes("__untagged") ? bare : bare.replace("<head>", '<head><meta name="neon1-amplify" content="/amplify/v1">');
+};
 
 // A page whose collector answers `policy`, with everything it sends kept
 async function visit(browser, policy, stored = {}, at = "/", options = {}) {
-  const origin = `http://127.0.0.1:${server.address().port}`;
   const context = await browser.newContext({ reducedMotion: "reduce", ...(options.context || {}) });
   const sent = [];
   const requests = [];
@@ -87,7 +77,6 @@ function expect(ok, message) {
 
 const checks = {
   "failed-boot-policy-keeps-monitoring-off": async (browser) => {
-    const origin = `http://127.0.0.1:${server.address().port}`;
     const context = await browser.newContext({ reducedMotion: "reduce" });
     const sent = [];
     let started;
@@ -216,7 +205,6 @@ const checks = {
     }
   },
   "without-the-collector-tag-nothing-runs": async (browser) => {
-    const origin = `http://127.0.0.1:${server.address().port}`;
     const context = await browser.newContext({ reducedMotion: "reduce" });
     const page = await context.newPage();
     const errors = [];
@@ -302,7 +290,6 @@ const checks = {
     await context.close();
   },
   "not-found-follows-the-site-switch": async (browser) => {
-    const origin = `http://127.0.0.1:${server.address().port}`;
     const context = await browser.newContext({ reducedMotion: "reduce" });
     const home = fs.readFileSync(path.join(SITE, "index.html"), "utf8").replace(/<meta name="neon1-amplify"[^>]*>/, "");
     await context.route(origin + "/", (route) => route.fulfill({ contentType: "text/html", body: home }));
@@ -564,7 +551,6 @@ const checks = {
   // The delivery network logs the page a request came from, so a search must not travel in it
   "searches-stay-out-of-logs": async (browser) => {
     if (!fs.existsSync(path.join(SITE, "knowledge", "index.html"))) return console.log("   (no Knowledge Center in this build)");
-    const origin = `http://127.0.0.1:${server.address().port}`;
     const context = await browser.newContext();
     const referrers = [];
     context.on("request", (request) => referrers.push({ path: new URL(request.url()).pathname, referrer: request.headers().referer || "" }));
@@ -611,7 +597,9 @@ const checks = {
 };
 
 (async () => {
-  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  const site = await serve(SITE, { headers: { "content-security-policy": CSP }, missing: NOT_FOUND, edit: named,
+    answer: (at) => at === "/__writable-check__" && { body: WRITABLE } });
+  origin = site.base;
   const browser = await chromium.launch();
   let failed = 0;
   for (const [name, run] of Object.entries(checks)) {
@@ -619,6 +607,6 @@ const checks = {
     await Promise.all(browser.contexts().map((context) => context.close()));
   }
   await browser.close();
-  server.close();
+  site.server.close();
   process.exit(failed ? 1 : 0);
 })();
