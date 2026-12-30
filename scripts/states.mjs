@@ -22,8 +22,8 @@ const require = createRequire(import.meta.url), { chromium } = require("playwrig
 const { values: args, positionals } = parseArgs({ allowPositionals: true, options: { only: { type: "string" }, screens: { type: "string", default: "desktop,phone" }, looks: { type: "string" }, lanes: { type: "string", default: "6" }, map: { type: "string" }, since: { type: "string" }, report: { type: "string" }, part: { type: "string" } } });
 const root = resolve(positionals[0] ?? new URL("../src/app/public", import.meta.url).pathname);
 
-// One page of each kind: they share their shell, so another of the same kind draws the same controls. A #q= address shows a search's results
-const PAGES = ["/", "/knowledge/", "/knowledge/guides/", "/knowledge/company/about/", "/knowledge/company/whats-new/", "/knowledge/engagement/pricing/", "/knowledge/faq/working-with-neon1/", "/knowledge/case-studies/", "/knowledge/forms/", "/knowledge/templates/", "/blog/", "/blog/timeline/", "/blog/why-neon1/", "/blog/autonomous-engineering-for-the-people/", "/knowledge/#q=backup+zebra", "/knowledge/#q=xylophone", "/blog/#q=tax+documents", "/blog/timeline/#q=tax+documents", "/report-bug/", "/feedback/"]
+// One page of each kind: they share their shell, so another of the same kind draws the same controls. A form and a template are pages to write on. A #q= address shows a search's results
+const PAGES = ["/", "/knowledge/", "/knowledge/guides/", "/knowledge/company/about/", "/knowledge/company/whats-new/", "/knowledge/engagement/pricing/", "/knowledge/faq/working-with-neon1/", "/knowledge/case-studies/", "/knowledge/forms/", "/knowledge/forms/intake/", "/knowledge/templates/", "/knowledge/templates/proposal/", "/blog/", "/blog/timeline/", "/blog/why-neon1/", "/blog/autonomous-engineering-for-the-people/", "/knowledge/#q=backup+zebra", "/knowledge/#q=xylophone", "/blog/#q=tax+documents", "/blog/timeline/#q=tax+documents", "/report-bug/", "/feedback/"]
   .filter((page) => existsSync(join(root, page.split("#")[0], "index.html")) && (!args.only || new RegExp(args.only).test(page)));
 const WINDOWS = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true }, narrow: { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true } };
 
@@ -45,7 +45,12 @@ if (part("states")) {
   const looks = args.looks ? LOOKS.filter((l) => args.looks.split(",").includes(l.name)) : LOOKS;
   const screens = windows.flatMap((window) => PAGES.map((path) => ({ name: `${window} ${path}`, touch: window === "phone", open: () => show(window, path) })));
   const trace = args.since ? changeTrace({ base: args.since, styles: ["src/app/public"], source: ["src/app/public"] }) : null;
-  const exceptions = [{ rule: "does nothing", at: "dialog.n1-settings", why: "manage cookies opens the consent window, whose script comes from another host, and this run stays on the machine" }];
+  const exceptions = [
+    { rule: "does nothing", at: "dialog.n1-settings", why: "manage cookies opens the consent window, whose script comes from another host, and this run stays on the machine" },
+    { rule: "hard to read", at: "ProseMirror.kc-editing > p > a", why: "a phone shows a whole printed page at once, so its dark green on white is too small for a picture to measure; a press brings the page to print size" },
+    { rule: "hard to read", at: "ProseMirror.kc-editing > p.colophon > a", why: "the same, in the line at a page's foot" },
+    { rule: "zooms an iPhone", at: "textarea.blank.f-inline", why: "js/fill.js makes a blank 16px as it is pressed, held at its printed size (pin)" },
+  ];
   const walked = await stateWalk(screens, { looks, trace, exceptions, report: args.report, hands: +args.lanes, skip: ".skip" });
   if (args.map) writeFileSync(args.map, JSON.stringify(walked.map));
   bad += walked.bad;

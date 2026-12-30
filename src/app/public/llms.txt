@@ -62,7 +62,7 @@ neon1 is the independent engineering and technology consulting practice of neon1
 - [Working with neon1](https://neon1.tech/knowledge/faq/working-with-neon1/): What people ask before they start.
 - [How a project runs](https://neon1.tech/knowledge/engagement/process/): How a neon1 project runs, in four phases: Needs, Execute, Observe, and Normalize.
 - [Ways to engage](https://neon1.tech/knowledge/engagement/ways-to-engage/): Six ways to work with neon1, and when each one fits.
-- [How neon1 prices its work](https://neon1.tech/knowledge/engagement/pricing/): How a price is set, what it includes, when it can change, and how you pay.
+- [How neon1 prices its work](https://neon1.tech/knowledge/engagement/pricing/): What a project costs, what the price includes, when it can change, and how you pay.
 - [Contact](https://neon1.tech/knowledge/engagement/contact/): How to reach neon1, when, and what the first call covers.
 - [Service agreement](https://neon1.tech/knowledge/engagement/service-agreement/): How work is agreed, paid for, accepted, and ended.
 
