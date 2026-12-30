@@ -20,7 +20,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The contact form sends Tutoring as its own topic, now that 1NEON takes it. It used to go as words under something else.
 - DeployOps is no longer among the products, in the Knowledge Center, or on the releases page. Its repository is archived and stays public.
 - A form or template on screen has the same pages as its PDF again, at every text size. Its text had grown past the printed size, so a care plan showed four pages for three and a form could end on an almost empty one.
-- The blog has a timeline: the work since September 2025 with the posts among it, and a link from a project to the post written about it later.
+- The blog has a timeline of its posts, by year and month. Saga keeps the record of the work.
 - A post that isn't published yet shows on dev and stays out of a production build.
 - At large text sizes on a phone, the line that says which section you're in shows the section's whole name, on two lines when it needs them.
 - Small labels on a hovered chip or row stay readable in every theme. A new check puts every button, link, and field through each of its states in all twelve looks, and holds back a change that breaks one.

@@ -12,7 +12,6 @@
 import { readFileSync } from "node:fs"
 import { join, posix } from "node:path"
 import { load, slugOf, singleH1, keepCodes, classifyLinks, bindExtArrows, staticChecks, labelCells, indexEntry, esc, htmlText, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
-import { parseWhen } from "./saga-strip.mjs"
 import { shareOf } from "./blog-share.mjs"
 import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
 
@@ -163,7 +162,7 @@ ${posts.filter((p) => monthOf(dayOf(p)) === m).map(card).join("\n")}
       <section class="kc-shelf" aria-labelledby="blog-posts-h">
         <div class="kc-shelf-head">
           <h2 id="blog-posts-h">Posts</h2>
-          <p class="kc-shelf-desc">Newest first. <a href="${TIMELINE}">See them beside the work</a>, or <a href="${FEED}">follow with RSS</a>.</p>
+          <p class="kc-shelf-desc">Newest first. <a href="${TIMELINE}">See them on a timeline</a>, or <a href="${FEED}">follow with RSS</a>.</p>
         </div>
         <div id="bl-browse">
 ${list}
@@ -185,50 +184,32 @@ ${list}
   })
 }
 
-// The timeline: what neon1 did, from the first release of neon1.tech on, with its posts among it, oldest first. Saga (corpus company-history)
-// is the one place the work is written, so its dated rows are read from there. A post stands on the day it's about, with the
-// day it was written under it, and work a post tells of (the post's `covers` is that row's When) links to it
-const TIMELINE_FROM = 2025 * 12 + 8
-const cellsOf = (row) => [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1])
+// The timeline: every post on its day, oldest first, by year and month. What neon1 built is Saga's (corpus company-history)
 function timelinePage() {
   const saga = byId.get("company-history")
-  if (!saga) throw new Error("blog: the timeline needs company-history (Saga) in the knowledge export")
-  const inner = (html) => bindExtArrows(classifyLinks(relink(html, saga)))
-  const told = (when) => posts.filter((p) => p.data.covers && p.data.covers.replace(/ onward$/, "") === when)
-  const work = [...saga.html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => cellsOf(m[1])).filter((c) => c.length >= 2)
-    .map(([when, what, rec]) => ({ when: plainText(when), what, rec }))
-    // The post itself is on the line, so the row that records it isn't needed
-    .filter((e) => !/href="[^"]*\/blog\//.test(e.rec ?? ""))
-    .map((e) => ({ ...e, ...parseWhen(e.when) }))
-    .filter((e) => (e.to ?? e.from) > TIMELINE_FROM)
-    .map((e) => ({ from: e.from, html: `<li><p class="kc-tl-when">${e.when}</p><p class="kc-tl-what">${inner(e.what)}</p>${e.rec ? `<p class="kc-tl-rec">${inner(e.rec)}</p>` : ""}${told(e.when).map((p) => `<p class="kc-tl-rec">Blog post: <a href="${p.url}">${esc(p.title)}</a></p>`).join("")}</li>` }))
-  const written = posts.map((p) => ({
-    from: parseWhen(longDate(dayOf(p))).from,
-    html: `<li class="is-post"><p class="kc-tl-when"><time datetime="${dayOf(p)}">${longDate(dayOf(p))}</time> · Blog post${p.data.public_on ? "" : ` · ${DRAFT}`}</p><p class="kc-tl-what"><a href="${p.url}">${esc(p.title)}</a></p></li>`,
-  }))
-  const all = [...work, ...written].sort((a, b) => a.from - b.from)
-  const years = [...new Set(all.map((e) => Math.floor(e.from / 12)))]
-  // The months of a year that hold something, each with its heading
-  const monthsOf = (y) => [...new Set(all.map((e) => Math.floor(e.from)))].filter((m) => Math.floor(m / 12) === y)
-  const isoMonth = (m) => `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, "0")}`
-  const main = `${band({ id: "timeline-title", eyebrow: "neon1 · blog", title: "Timeline", lead: "What neon1 was working on, and what it wrote, in order.", after: search.box })}${search.results}
+  if (!saga) throw new Error("blog: the timeline links company-history (Saga), and the knowledge export has none")
+  const line = [...posts].sort((a, b) => dayOf(a).localeCompare(dayOf(b)))
+  const months = [...new Set(line.map((p) => monthOf(dayOf(p))))]
+  const years = [...new Set(months.map((m) => m.slice(0, 4)))]
+  const item = (p) => `            <li class="is-post"><p class="kc-tl-when"><time datetime="${dayOf(p)}">${longDate(dayOf(p))}</time>${p.data.public_on ? "" : ` · ${DRAFT}`}</p><p class="kc-tl-what"><a href="${p.url}">${esc(p.title)}</a></p></li>`
+  const main = `${band({ id: "timeline-title", eyebrow: "neon1 · blog", title: "Timeline", lead: "What neon1 wrote, in order.", after: search.box })}${search.results}
 
     <div class="kc-body">
       <div class="kc-text doc" id="bl-browse">
         <div class="kc-tl-run">
 ${years.map((y) => `          <h2 class="kc-tl-year" id="y${y}">${y}</h2>
-${monthsOf(y).map((m) => `          <h3 class="kc-tl-month" id="t${isoMonth(m)}">${monthName(`${isoMonth(m)}-01`)}</h3>
+${months.filter((m) => m.startsWith(y)).map((m) => `          <h3 class="kc-tl-month" id="t${m}">${monthName(`${m}-01`)}</h3>
           <ol class="kc-timeline">
-${all.filter((e) => Math.floor(e.from) === m).map((e) => `            ${e.html}`).join("\n")}
+${line.filter((p) => monthOf(dayOf(p)) === m).map(item).join("\n")}
           </ol>`).join("\n")}`).join("\n")}
         </div>
         <p><a href="${saga.url}">Saga</a> has the full record since 2024, and <a href="${BLOG}">the blog</a> has every post.</p>
       </div>
-      <p class="kc-colophon">The work and the posts come from ${CORPUS_LINK} and are shared under CC BY-ND 4.0.</p>
+      <p class="kc-colophon">Posts come from ${CORPUS_LINK} and are shared under CC BY-ND 4.0.</p>
     </div>`
   return page({
     title: "Timeline · neon1 blog",
-    description: "What neon1 has worked on since September 2025, with the posts it wrote, in order.",
+    description: "What neon1 has written since September 2025, in order.",
     path: TIMELINE,
     main,
     kind: "index",
