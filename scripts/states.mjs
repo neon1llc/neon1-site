@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 // scripts/states.mjs - Every control on each kind of page, and in what a press opens, in every state and theme, then axe-core on the same pages.
-// The measuring is shared (scripts/state-check.mjs, state-walk.mjs, and change-trace.mjs, copied from @neon1llc/tokens); this opens the pages for it.
+// The measuring is shared and runs from the pinned @neon1llc/tokens (`make states` installs it in tokens/); this opens the pages for it.
 // axe-core reads what the walk can't: names, roles, and how parts belong together (WCAG 2.2 A and AA).
 // Usage: node scripts/states.mjs [site folder, default src/app/public] [--since <commit>] [--only <regex>] [--screens desktop,phone]
 //   [--looks "ink light"] [--map <file>] [--part states|sizes|axe]. A folder with no Knowledge Center or blog is checked without them.
@@ -12,10 +12,10 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { changeTrace } from "./change-trace.mjs";
-import { LOOKS } from "./state-check.mjs";
-import { sizeWalk } from "./size-walk.mjs";
-import { stateWalk } from "./state-walk.mjs";
+import { changeTrace } from "../tokens/node_modules/@neon1llc/tokens/src/tools/change-trace.mjs";
+import { LOOKS } from "../tokens/node_modules/@neon1llc/tokens/src/tools/state-check.mjs";
+import { sizeWalk } from "../tokens/node_modules/@neon1llc/tokens/src/tools/size-walk.mjs";
+import { stateWalk } from "../tokens/node_modules/@neon1llc/tokens/src/tools/state-walk.mjs";
 
 
 const require = createRequire(import.meta.url), { chromium } = require("playwright");
