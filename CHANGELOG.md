@@ -7,6 +7,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The dots behind the landing and the sign-ins move like open water: the peaks stand in different places, at different heights, and move at different paces, new on each visit.
 
 - bright's dots are now the landing's own: the same spacing, size, and strength, from one place.
+- Home: the dots keep clear of the turning words as they do of every other word, following each one as it moves, and the words push the water a little less.
 
 - On a computer, a zoomed product screen pans while the mouse rests near its edge or corner, faster the nearer the edge.
 
