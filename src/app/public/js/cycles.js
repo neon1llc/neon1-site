@@ -49,7 +49,7 @@ function figure(root) {
   root.prepend(key, stage, below);
 
   // held is what was pressed, a step or a word a step covers. at is where the move stands: 0 is four rings, 1 is one loop
-  let held = null, lit = null, width = 0, wide = false, joined = false, at = 0, raf = 0, four = null, one = null, leaves = [], threads = [];
+  let held = null, width = 0, wide = false, joined = false, at = 0, raf = 0, four = null, one = null, leaves = [], threads = [];
   const shared = [...new Set(steps.map((s) => s.word))].filter((w) => homes(w).length > 1), counts = [...new Set(shared.map((w) => homes(w).length))].sort((a, b) => b - a);
   const rest = make("p"), restOne = make("p", "", "Choose a step, or a word around the loop, to see everywhere it runs.");
   rest.append(`Choose a step to see what it asks for. ${counts.map((n) => { const w = shared.filter((x) => homes(x).length === n); return `${and(w)} ${w.length > 1 ? "are" : "is"} in ${n === cycles.length ? "all " : ""}${COUNT[n] ?? n}`; }).join(". ")}.`);
@@ -64,7 +64,7 @@ function figure(root) {
     return lines;
   }
   function show(what) {
-    lit = what; const piece = typeof what === "string" ? what : "", s = piece ? null : what;
+    const piece = typeof what === "string" ? what : "", s = piece ? null : what;
     for (const o of steps) { const same = Boolean(s) && o !== s && o.word === s.word; o.el.classList.toggle("on", o === s); o.el.classList.toggle("same", same || (piece !== "" && o.covers.includes(piece))); o.el.ariaPressed = String(o === held); o.chord?.classList.toggle("on", o === s); o.dot?.classList.toggle("on", o === s || same || (piece !== "" && o.covers.includes(piece))); }
     for (const l of leaves) { l.el.classList.toggle("on", piece ? l.name === piece : l.s === s); l.el.classList.toggle("twin", Boolean(s) && l.s !== s && s.covers.includes(l.name)); }
     for (const t of threads) t.el.classList.toggle("on", piece ? t.name === piece : Boolean(s) && t.ends.includes(s));
