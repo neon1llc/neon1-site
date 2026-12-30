@@ -1,17 +1,19 @@
-// js/cycles-box.js - The one box that explains whatever is pointed at in a post's cycles (js/cycles.js): a cycle, a phase, a word it covers,
-// the way back from a failed check, or what one cycle hands the next. On a computer it floats beside its target, and on a phone it takes
-// the place in the page it is given. Pointing previews it, and pressing keeps it, with links to what it names.
+// js/cycles-box.js - The one box that explains whatever is pointed at in a post's cycles (js/cycles.js): a cycle, a phase, a tool or practice,
+// a part of neon1, the way back from a failed check, or what one cycle hands the next. It has a place of its own under the figure. Pointing previews it, and pressing keeps it, with links to what it names.
 
 const make = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (tag === "button") e.type = "button"; return e; };
 const and = (words) => words.flatMap((w, i) => (i ? [i === words.length - 1 ? (words.length > 2 ? ", and " : " and ") : ", ", w] : [w]));
 
 // What the box says, as paragraphs. kind(what) names the sort of thing, and go(what) chooses another
-export function words(what, { cycles, homes, uses, go }) {
+export function words(what, { cycles, homes, every, brief, seen, go }) {
   const link = (text, to) => { const e = make("button", "cy-link", text); e.onclick = () => go(to); return e; }, line = (...parts) => { const p = make("p"); p.append(...parts); return p; };
   const after = (c) => cycles[(cycles.indexOf(c) + 1) % cycles.length], top = (name, ...path) => { const p = line(...path); p.className = "cy-path"; const b = make("b", "cy-title", name); return [p, b]; };
-  if (typeof what === "string") {
-    const u = uses(what);
-    return [...top(what, "Covered in"), line(...and(u.map((s) => link(`${s.word} (${s.c.name})`, s))), ".")];
+  const list = (things, name, to = (t) => t) => and(things.map((t) => link(name(t), to(t))));
+  if (what.tool) return [...top(what.tool, `${what.kind[0].toUpperCase()}${what.kind.slice(1)}`), line(what.line), line("Used in ", ...list(what.phases, (s) => `${s.word} (${s.c.name})`), "."), line("Used by ", ...(every.includes(what) ? ["every part of neon1"] : list(what.parts, (p) => p.part)), ".")];
+  if (what.part) {
+    // Around the loop its tools are lit, so there a count will do
+    const own = what.tools.filter((t) => !every.includes(t));
+    return [...top(what.part, "Part of neon1"), line(what.line), brief ? line(`Uses ${what.tools.length} of the tools and practices around the loop.`) : line("Uses ", ...list(own, (t) => t.tool), `${own.length > 1 ? "," : ""} and the ${every.length} that every part uses.`)];
   }
   if (what.steps) {
     const theirs = what.steps.filter((s) => s.person).map((s) => s.word);
@@ -23,23 +25,19 @@ export function words(what, { cycles, homes, uses, go }) {
   return [
     ...top(what.word, link(c.name, c), `, phase ${c.steps.indexOf(what) + 1} of ${c.steps.length}`), line(what.does),
     ...(what.person ? [line("A person decides here.")] : []), ...(what.back ? [line(`If it fails, the work goes back to ${what.back}.`)] : []),
-    line("Covers ", ...and(what.covers.map((p) => link(p === "UI/UX" ? p : p.toLowerCase(), p))), "."), ...(others.length ? [line("Also a phase in ", ...and(others.map((o) => link(o.c.name, o))), ".")] : []),
+    line(`Covers ${and(what.covers.map((p) => (p === "UI/UX" ? p : p.toLowerCase()))).join("")}.`), ...(what.tools.length ? [line("Uses ", ...list(what.tools, (t) => t.tool), ".")] : []), ...(others.length && !seen ? [line("Also a phase in ", ...and(others.map((o) => link(o.c.name, o))), ".")] : []),
   ];
 }
 
-// Stands the box beside its target, or just outside the figure level with it, where it covers the least of what is around it and never the target itself.
-// keep is what stands around, each with how much covering it costs
+// Stands the box at a corner or side of the figure, or of as much of it as is on the screen, where it hides the least. It stays where it was when that is
+// as good, so it doesn't jump about. keep is what stands around, each with how much covering it costs, and covering the target costs the most
 export function place(box, stage, target, keep) {
-  const S = stage.getBoundingClientRect(), t = target.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, gap = 10, cx = (t.left + t.right) / 2, cy = (t.top + t.bottom) / 2;
-  const across = [cx - w / 2, t.left, t.right - w], down = [cy - h / 2, t.top, t.bottom - h];
-  const spots = [...across.flatMap((x) => [[x, t.bottom + gap], [x, t.top - gap - h]]), ...down.flatMap((y) => [[t.right + gap, y], [t.left - gap - w, y], [S.right + gap, y], [S.left - gap - w, y]])];
+  const S = stage.getBoundingClientRect(), t = target.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, top = Math.max(S.top, 88), low = Math.max(top, Math.min(S.bottom, innerHeight - 12) - h);
   const shared = (x, y, b) => Math.max(0, Math.min(x + w, b.right) - Math.max(x, b.left)) * Math.max(0, Math.min(y + h, b.bottom) - Math.max(y, b.top));
   let best = null, least = Infinity;
-  for (const [i, [x0, y]] of spots.entries()) {
-    const x = Math.min(document.documentElement.clientWidth - w - 12, Math.max(12, x0));
-    // Off the screen or over its own target costs far more than covering a neighbor
-    const seen = Math.max(0, Math.min(y + h, innerHeight) - Math.max(y, 80)) / h, cost = i + shared(x, y, t) * 100 + (1 - seen) * w * h * 4 + keep.reduce((sum, [b, weight]) => sum + shared(x, y, b) * weight, 0);
-    if (cost < least) { least = cost; best = [x - S.left, y - S.top]; }
+  for (const spot of [[1, 1], [0, 1], [1, 0], [0, 0], [1, 0.5], [0, 0.5]]) {
+    const x = spot[0] ? S.right - w : S.left, y = top + (low - top) * spot[1], cost = (String(spot) === box.dataset.spot ? 0 : 400) + shared(x, y, t) * 100 + keep.reduce((sum, [b, weight]) => sum + shared(x, y, b) * weight, 0);
+    if (cost < least) { least = cost; best = [x - S.left, y - S.top, spot]; }
   }
-  box.style.transform = `translate(${best[0].toFixed(1)}px, ${best[1].toFixed(1)}px)`;
+  box.dataset.spot = best[2]; box.style.transform = `translate(${best[0].toFixed(1)}px, ${best[1].toFixed(1)}px)`;
 }

@@ -1,4 +1,4 @@
-// scripts/behavior/cycles.cjs - A post's cycles figure: square button arrows, centered arrows between rings, and both views.
+// scripts/behavior/cycles.cjs - A post's cycles figure: square button arrows, centered arrows between rings, both views, and all four levels.
 
 "use strict";
 const { PHONE, check, expect, hasPage, open, realErrors } = require("./harness.cjs");
@@ -59,6 +59,16 @@ for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
         const [a, b] = [await target.boundingBox(), await box.boundingBox()];
         expect(b.y >= a.y + a.height - 1 || b.y + b.height <= a.y + 1 || b.x >= a.x + a.width - 1 || b.x + b.width <= a.x + 1, "the box covers what was pressed", { says, a, b });
       }
+      // The other two levels: a phase names its tools, a tool lights the parts of neon1 that use it, and a part lights its tools' phases
+      await phase.click();
+      expect((await box.textContent()).includes("Uses Playwright"), "a phase's box does not name its tools");
+      await box.locator(".cy-link", { hasText: "Vitest" }).click();
+      expect((await box.textContent()).includes("Used by 1NEON"), "a tool's box does not name the parts that use it");
+      const lit = await page.locator(".cy-parts button.on").allTextContents();
+      expect(lit.includes("bright") && !lit.includes("Neo"), "a tool did not light the parts that use it", lit);
+      await page.locator(".cy-parts button", { hasText: /^Neo$/ }).click();
+      expect((await page.locator(".cy-step.via").count()) > 3 && (await box.textContent()).includes("Part of neon1"), "a part did not light the phases whose tools it uses");
+      await page.locator(".cy-name").nth(1).click();
       await box.locator(".cy-link").first().click();
       expect((await box.textContent()).includes("Plan"), "a link in the box did not open what it names");
       await page.keyboard.press("Escape");
