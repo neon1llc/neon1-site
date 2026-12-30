@@ -223,37 +223,31 @@ export function caseFigure(d) {
 
 // ---- Search index ----
 
-// A section's HTML as plain text for searching and snippets
-export function htmlToText(html) {
-  // Buttons, forms, and a diagram's link are controls, not content: a snippet should never read "Print Download"
+// A section's HTML as plain text for searching and previews, one line for each paragraph, list item, or table row, so a result can show
+// the line above and below the one it found
+export function htmlToLines(html) {
+  // Buttons, forms, and a diagram's link are controls, not content: a preview should never read "Print Download"
   const plain = String(html).replace(/<p class="diagram-open">[\s\S]*?<\/p>/g, " ").replace(/<(button|form|script|style|svg)\b[\s\S]*?<\/\1>/gi, " ")
-  return htmlText(plain.replace(/<\/(p|li|h[1-6]|tr|aside|div|blockquote)>/g, " "), " ")
-    .replace(/_{2,}/g, "\u2026")
-    .replace(/[*_`]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
+  // The page's own line breaks mean nothing; the ends of blocks do. Cells of a row are set apart by a middle dot
+  const lines = plain.replace(/\s+/g, " ").replace(/<\/t[dh]>\s*(?=<t[dh]\b)/g, " \u00b7 ").replace(/<\/?(p|li|ul|ol|h[1-6]|tr|table|aside|div|blockquote|figure|figcaption|dt|dd|pre)\b[^>]*>|<br\b[^>]*>/g, "\n")
+  return htmlText(lines).replace(/_{2,}/g, "\u2026").replace(/[*_`]/g, "").split("\n")
+    // A row's empty cells, blanks to fill in, leave no dots behind
+    .map((l) => l.split(" \u00b7 ").map((c) => c.replace(/\s+/g, " ").trim()).filter((c) => c && c !== "\u00b7").join(" \u00b7 ")).filter(Boolean).join("\n")
 }
+export const htmlToText = (html) => htmlToLines(html).replace(/\n/g, " ")
 
 // One small JSON file the browser fetches on first use: for each document its title, summary, shelf, and sections
 // as plain text with the anchor each heading has on the page. Matching, weights, and synonyms live in the
-// browser module, so the file holds only text.
+// browser module (js/search-core.js), so the file holds only text. The blog writes its own the same way (scripts/blog.mjs)
+export const indexEntry = ({ url, title, summary, shelf, type, draft, sections }) => ({
+  u: url, t: title, s: summary, sh: shelf, ty: type, ...(draft ? { dr: 1 } : {}),
+  // [anchor id, heading, text]; the lead has no heading. Citations say where a method comes from, not what a
+  // document is about, so a Sources section stays out of search
+  k: sections.filter((x) => x.heading !== "Sources").flatMap((x) => [...subsections(x)]).filter((x) => x[2] || x[1]),
+})
 export function searchIndex(corpus, home = "") {
   const cards = homeCards(home).map((c) => ({ u: `/#${c.id}`, t: c.title, s: c.text.slice(0, 160), sh: "Home page", ty: "Page", k: [["", "", c.text]] }))
-  return {
-    v: 1,
-    docs: [...cards, ...corpus.docs.map((d) => ({
-      u: d.url,
-      t: d.title,
-      s: d.summary,
-      sh: corpus.manifest.shelves[d.shelf].label,
-      ty: TYPE_LABELS[d.type] ?? d.type,
-      // [anchor id, heading, text]; the lead has no heading. Citations say where a method comes from, not what a
-      // document is about, so a Sources section stays out of search
-      k: d.sections
-        .filter((x) => x.heading !== "Sources")
-        .flatMap((x) => [...subsections(x)]).filter((x) => x[2] || x[1]),
-    }))],
-  }
+  return { v: 2, docs: [...cards, ...corpus.docs.map((d) => indexEntry({ ...d, shelf: corpus.manifest.shelves[d.shelf].label, type: TYPE_LABELS[d.type] ?? d.type }))] }
 }
 
 // The home page's cards, so a search finds them and lands on them (js/land.js). Ids are fixed in index.html or
@@ -278,8 +272,8 @@ export function homeCards(html) {
 // so a result links to the answer and not to the top of a long section
 function* subsections(x) {
   const parts = x.html.split(/<h3 id="([^"]+)"[^>]*>(.*?)<\/h3>/s)
-  yield [x.heading ? x.key : "", x.heading || "", htmlToText(parts[0])]
-  for (let i = 1; i < parts.length; i += 3) yield [parts[i], htmlToText(parts[i + 1]), htmlToText(parts[i + 2])]
+  yield [x.heading ? x.key : "", x.heading || "", htmlToLines(parts[0])]
+  for (let i = 1; i < parts.length; i += 3) yield [parts[i], htmlToText(parts[i + 1]), htmlToLines(parts[i + 2])]
 }
 
 

@@ -6,7 +6,8 @@ const fs = require("fs");
 const path = require("path");
 
 let chromium;
-try { ({ chromium } = require("playwright")); } catch {
+// ENGINE=webkit runs the checks in Safari's engine instead
+try { chromium = require("playwright")[process.env.ENGINE || "chromium"]; } catch {
   console.error("behavior: Playwright is not installed (npm i -g playwright, then npx playwright install chromium)");
   process.exit(2);
 }
