@@ -49,8 +49,11 @@ if (sheet && body && actions) {
   const read = () => { try { const draft = JSON.parse(localStorage.getItem(KEY) ?? "null"); upgrade(draft?.doc); return draft; } catch { return null; } };
 
   // ---- The title block: the title and the day it was filled in are written in place ----
+  // The title is written in a span inside its heading, which stays a heading to a screen reader
+  const h1 = sheet.querySelector(".titles h1"), title = h1 && document.createElement("span");
+  if (title) { title.append(...h1.childNodes); h1.append(title); }
   const head = {
-    title: sheet.querySelector(".titles h1"),
+    title,
     filled: sheet.querySelector(".titles .filled .blank"),
   };
   const headOriginal = Object.fromEntries(Object.entries(head).map(([k, el]) => [k, el?.textContent ?? ""]));

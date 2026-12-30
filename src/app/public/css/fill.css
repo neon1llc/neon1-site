@@ -250,6 +250,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 }
 .kc-sheet .kc-editing.ProseMirror-focused .f-answer.has-focus { background-color: var(--field-on, #fff); }
 .kc-sheet .kc-head-field { cursor: text; border-radius: 2pt; }
+.kc-sheet .titles h1 > .kc-head-field { display: block; }
 /* The day it was filled in reads as writing: in ink, clear of its line */
 .kc-sheet .titles .filled .kc-head-field { min-height: 1.05em; padding: 0 2pt; color: var(--ink); text-align: center; }
 /* Empty, its line sits on the words' baseline as the printed blank's does, not a cursor's depth under it */

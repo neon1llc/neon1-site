@@ -360,7 +360,7 @@ if (hasPage("knowledge/forms/intake/")) {
       const other = await context.newPage();
       await other.goto(run.origin + DATED);
       await ready(other);
-      const [title, date] = [page.locator(".titles h1"), page.locator(".titles .filled .blank")];
+      const [title, date] = [page.locator(".titles h1 > .kc-head-field"), page.locator(".titles .filled .blank")];
       await title.fill("Front desk intake");
       await date.fill("December 24");
       await page.waitForTimeout(500);
