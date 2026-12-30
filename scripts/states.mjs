@@ -49,7 +49,7 @@ if (part("states")) {
     { name: `${window} / while 1NEON is paused`, touch: window === "phone", open: () => show(window, "/", undefined, undefined, true) }]);
   const trace = args.since ? changeTrace({ base: args.since, styles: ["src/app/public"], source: ["src/app/public"] }) : null;
   const exceptions = [
-    { rule: "never seen", at: ".glitch", why: "a shared rule that no page here uses" },
+    { rule: "never seen", at: ".glitch", why: "a shared rule no page here draws: the 404 heading of admin's sign-in gate and the shared style catalog use it" },
     { rule: "does nothing", at: "dialog.n1-settings", why: "manage cookies opens the consent window, whose script comes from another host, and this run stays on the machine" },
     { rule: "hard to read", at: "ProseMirror.kc-editing > p > a", why: "a phone shows a whole printed page at once, so its dark green on white is too small for a picture to measure; a press brings the page to print size" },
     { rule: "hard to read", at: "ProseMirror.kc-editing > p.colophon > a", why: "the same, in the line at a page's foot" },
