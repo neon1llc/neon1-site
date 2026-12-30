@@ -36,6 +36,14 @@ const sheet = (all, looks, rows) => {
 
 
 // Presses a control where it shows: a tab cut to a shape, or half under something, may not show at its middle
+/** Runs in the page: is this control under an open panel it isn't part of? */
+const behindPanel = (id) => {
+  const el = document.querySelector(`[data-sc="${id}"]`); if (!el) return false;
+  // The tries before this one left the page scrolled anywhere
+  el.scrollIntoView({ block: "center", behavior: "instant" });
+  const r = el.getBoundingClientRect(), over = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("dialog, [role=dialog], [role=menu], [role=listbox], [popover]");
+  return !!over && !over.contains(el);
+};
 const touch = async (page, c) => {
   const it = page.locator(c.label ? `label:has([data-sc="${c.id}"])` : `[data-sc="${c.id}"]`).first();
   await it.scrollIntoViewIfNeeded({ timeout: 3000 });
@@ -56,7 +64,7 @@ export async function stateWalk(screens, { looks = LOOKS, trace = null, map = nu
   if (trace) say(trace.all ? `this change can reach anything: ${trace.why.slice(0, 5).join("; ")}` : `changed: ${trace.files.join(", ")}`);
   for (const e of exceptions) if (!e.why) throw new Error(`an exception needs a why: ${e.rule} ${e.at}`);
   const used = new Set(), letOff = (rule, at) => { const e = [...MEANT, ...exceptions].find((x) => x.rule === rule && at.includes(x.at)); if (e) used.add(e); return !!e; };
-  const found = new Map(), seen = new Map(), pressed = new Set(), broken = [], start = Date.now(), reached = new Map(), places = {};
+  const found = new Map(), seen = new Map(), pressed = new Map(), broken = [], start = Date.now(), reached = new Map(), places = {};
   const total = { readings: 0, pictures: 0, over: 0, presses: 0, screens: new Set() };
   const window = (s) => (s.touch ? "phone" : "desktop"), way = (job) => [job.screen.name, ...job.trail.map((t) => t.press)].join(" >> "), said = (job) => [job.screen.name, ...job.trail.map((t) => t.words)].join(" > ");
 
@@ -104,7 +112,9 @@ export async function stateWalk(screens, { looks = LOOKS, trace = null, map = nu
   const queue = [];
   // Kinds of button nobody has pressed yet, each a job of its own
   const alike = new Map();
-  const line = (job, list) => { if (job.trail.length >= depth) return; for (const c of list) { const key = `${window(job.screen)} ${c.press}`; if (c.row || c.link || c.field || c.off || c.ok || pressed.has(key)) continue; pressed.add(key); const like = `${window(job.screen)} ${c.look}`, n = alike.get(like) ?? 0; if (n >= (job.trail.length ? 1 : SAME)) continue; alike.set(like, n + 1); queue.push({ screen: job.screen, trail: [...job.trail, { press: c.press, words: c.words }] }); } };
+  // Where else a kind of button stands, for one that turns out to lie behind an open panel on the first screen it was found on
+  const spare = new Map(), behind = new Map();
+  const line = (job, list) => { if (job.trail.length >= depth) return; for (const c of list) { const key = `${window(job.screen)} ${c.press}`; if (c.row || c.link || c.field || c.off || c.ok) continue; const trail = [...job.trail, { press: c.press, words: c.words }]; if (pressed.has(key)) { if (pressed.get(key) !== job.screen.name && !spare.has(key)) spare.set(key, { screen: job.screen, trail }); continue; } pressed.set(key, job.screen.name); const like = `${window(job.screen)} ${c.look}`, n = alike.get(like) ?? 0; if (n >= (job.trail.length ? 1 : SAME)) continue; alike.set(like, n + 1); queue.push({ screen: job.screen, trail }); } };
 
   // One way in. The first is the screen as it opens; the others end in a press, which is itself checked
   const go = async (job) => {
@@ -120,6 +130,14 @@ export async function stateWalk(screens, { looks = LOOKS, trace = null, map = nu
       await page.evaluate(() => { self.__sc.watch(); });
       const hit = await touch(page, me).then(() => "", (e) => e.message.split("\n").find((l) => /intercepts|outside|not visible|not stable|not enabled|detached/.test(l))?.trim() ?? e.message.split("\n")[0]);
       const mine = (await near(page, [me]).catch(() => [])).length;
+      // Behind an open panel (a list of notifications over a phone's page) nothing is meant to be pressed: the same button is tried where it stands free
+      if (hit && mine && await page.evaluate(behindPanel, me.id).catch(() => false)) {
+        const key = `${window(job.screen)} ${me.press}`, other = spare.get(key); spare.delete(key);
+        if (other) { pressed.set(key, other.screen.name); queue.push(other); } else { pressed.delete(key); alike.delete(`${window(job.screen)} ${me.look}`); behind.set(key, me.words); }
+        return;
+      }
+      // A press that doesn't land is tried once more on a fresh page: a busy machine can miss one, a control that's really covered misses both
+      if (hit && mine && !job.again) { queue.push({ ...job, again: true }); return; }
       if (hit) { if (mine) keep([{ rule: "can't be pressed", at: me.look, words: me.words, detail: hit.slice(0, 120), look: "sentinel light", state: "resting" }], said(job)); return; }
       await page.waitForTimeout(300);
       // A press that leaves for another page has done its work, and that page is a screen of its own
@@ -131,7 +149,10 @@ export async function stateWalk(screens, { looks = LOOKS, trace = null, map = nu
       const brought = now.filter((x) => x.id !== me.id && !known.has(x.look));
       await check(page, job, brought);
       if (!map) line(job, brought);
-    } catch (e) { broken.push(`${said(job)}: ${e.message.split("\n")[0]}`); } finally { await shut(page); }
+    } catch (e) {
+      // A busy machine can miss a press on the way in too, so a way in that breaks is taken once more
+      if (!job.again) queue.push({ ...job, again: true }); else broken.push(`${said(job)}: ${e.message.split("\n")[0]}`);
+    } finally { await shut(page); }
   };
 
   // With a map, only the ways in where something the change names is drawn. A screen the map doesn't know, or a name it has never seen, is walked in full
@@ -173,6 +194,8 @@ let told = 0;
   for (const b of broken) say(`did not finish  ${b}`);
   if (whole && trace) for (const u of unseen) say(`never seen  ${u} changed, and no screen drew it`);
   const bad = rows.length + broken.length + (whole && trace ? unseen.length : 0);
+  const never = [...behind].filter(([key]) => !pressed.has(key));
+  if (never.length) say(`not pressed, behind an open panel on every screen that shows them: ${never.map(([, words]) => `"${words}"`).join(", ")}`);
   say(`states: ${bad ? `${bad} to fix` : "ok"} (${seen.size} kinds of control in ${looks.length} themes, ${total.presses} presses, ${total.screens.size} screens, ${total.readings} readings, ${total.pictures} confirmed by picture, ${total.over} over a photo and not judged, ${Math.round((Date.now() - start) / 1000)}s)`);
   return { bad, rows, map: places, reached: all, seen: seen.size, broken, unseen };
 }

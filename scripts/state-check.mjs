@@ -1,5 +1,5 @@
 // tools/state-check.mjs - Finds every control on the screens it's given, puts each in every state a person can, in every theme, and says which
-// can't be read, move under the pointer, show no focus, or do nothing when pressed.
+// can't be read, move or change shape under the pointer, show no focus, zoom an iPhone, have odd corners, or do nothing when pressed.
 // Nothing is listed by name. A round menu button went solid black in production (December 29, 2026) because its hover rule outranked its pressed
 // look: each state was right alone, and only a press with the pointer still there showed it. So a control is really pressed here, and what the
 // press leaves on the page, or opens, goes through the same states again.
@@ -103,6 +103,18 @@ export function install(CONTROLS) {
   const LOOK = ["color", "backgroundColor", "backgroundImage", "borderTopColor", "borderBottomColor", "borderTopWidth", "outlineStyle", "outlineWidth", "outlineColor", "boxShadow", "textDecorationLine", "textDecorationColor", "opacity", "transform", "filter", "fontWeight"];
   const drawn = (ctl) => { const read = (e, p) => { const s = getComputedStyle(e, p); return LOOK.map((k) => k === "outlineColor" && s.outlineStyle === "none" ? "" : s[k]).join("|"); }; const out = [read(ctl), read(ctl, "::before"), read(ctl, "::after")]; for (let e = ctl.parentElement, i = 0; e && i < 3; e = e.parentElement, i++) out.push(read(e)); for (const c of [...ctl.children].slice(0, 6)) out.push(read(c)); return out.join("\n"); };
 
+  // A drawn box's corners, and the size of what is typed. `odd` is a button or field cornered between square and the products' one size (--r-md):
+  // The site had 4px buttons beside everyone else's 8 (December 29, 2026). A box that follows the corners of the one around it is let be
+  const shape = (el) => {
+    const s = getComputedStyle(el), px = (v) => parseFloat(v) || 0, corner = px(s.borderTopLeftRadius), typed = el.matches("select, textarea, input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color], [type=button], [type=submit])");
+    const boxed = (px(s.borderTopWidth) > 0 && rgba(s.borderTopColor)[3] > 0.1) || rgba(s.backgroundColor)[3] > 0.1, out = { corner: boxed ? corner : null, typed: typed ? px(s.fontSize) : null, odd: null };
+    if (!boxed || !corner || !(typed || el.matches("button, [role=button], .btn")) || s.borderTopLeftRadius.includes("%")) return out;
+    const probe = document.createElement("i"); probe.style.cssText = "position:absolute;visibility:hidden;border-radius:var(--r-md)"; (el.parentElement ?? document.body).append(probe);
+    const one = px(getComputedStyle(probe).borderTopLeftRadius); probe.remove();
+    if (one && corner < one * 0.9 && !(px(getComputedStyle(el.parentElement).borderTopLeftRadius) > corner)) out.odd = one;
+    return out;
+  };
+
   // Where a control lives, the same for every one like it. What it says of itself (pressed, open, current) is part of it, since each is another look
   const NOISE = /^(in|at-once|js-.*)$/;
   const step = (e) => e.tagName.toLowerCase() + (e.id && e.id.length < 16 && !/\d/.test(e.id) ? `#${e.id}` : "") + [...e.classList].filter((c) => !NOISE.test(c) && !/\d{3}/.test(c)).slice(0, 4).map((c) => `.${c}`).join("");
@@ -202,7 +214,7 @@ export function install(CONTROLS) {
       return ids.map((id) => {
         const el = document.querySelector(`[data-sc="${id}"]`); if (!el || !shown(el)) return { id, gone: true };
         const r = el.getBoundingClientRect();
-        return { id, parts: parts(el), has: el.matches(":focus"), drawn: drawn(el), box: [r.left + scrollX, r.top + scrollY, r.width, r.height].map((n) => Math.round(n * 10) / 10) };
+        return { id, parts: parts(el), ...shape(el), has: el.matches(":focus"), drawn: drawn(el), box: [r.left + scrollX, r.top + scrollY, r.width, r.height].map((n) => Math.round(n * 10) / 10) };
       });
     },
     // What a press changes: the page, its address, a dialog, a file, or a message
@@ -282,8 +294,15 @@ export async function judge(page, hand, controls, { looks, touch, after = "", pi
           else if (!c.off && p.ratio < p.need - 0.02) add(p.ratio < 1.5 ? "vanishes" : "hard to read", `${p.said === "its icon" || p.said.startsWith("its ") ? p.said : `"${p.said}"`} at ${p.ratio.toFixed(2)} to 1, needs ${p.need}`, p.ratio, p);
         }
         const key = `${row.id} ${look.name}`;
-        if (!state.on.length) { rest.set(key, row); continue; }
+        if (!state.on.length) {
+          rest.set(key, row);
+          // Safari zooms the whole page in on a field whose words are under 16px
+          if (touch && row.typed && row.typed < 15.9) add("zooms an iPhone", `its words are ${row.typed}px, needs 16`);
+          if (row.odd) add("odd corners", `${row.corner}px, where buttons and fields have ${row.odd}px`);
+          continue;
+        }
         const was = rest.get(key); if (!was || c.off) continue;
+        if (!c.row && was.corner !== null && row.corner !== null && Math.abs(was.corner - row.corner) > 0.5) add("changes shape", `its corners go from ${was.corner}px to ${row.corner}px`);
         const had = was.parts.length, has = row.parts.length;
         if (has < had) add("loses a part", `${had - has} of its ${had} words and icons go`);
         const moved = Math.max(...row.box.map((n, i) => Math.abs(n - was.box[i])));
