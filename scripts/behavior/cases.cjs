@@ -91,6 +91,20 @@ check("browser", "case: on a phone, the menu button closes an open case study an
   } finally { await context.close(); }
 });
 
+// The browser answers a step back a moment later, so a second press before then once stepped back twice, off the site
+check("browser", "back: a second press before the browser answers never leaves the page (case panel, contact form)", async () => {
+  const { page, context } = await open({ reducedMotion: "reduce" });
+  const stays = async (why) => { await page.waitForTimeout(700); expect(page.url().startsWith("http") && await page.locator("#caseLayer").count() === 1, `${why}: left the page for ${page.url()}`); };
+  try {
+    await page.locator("[data-case=dermatology]").click();
+    await page.evaluate(() => { for (let i = 0; i < 2; i++) document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    await stays("Escape twice");
+    expect(!(await caseState(page)).open, "the panel stayed open");
+    await page.evaluate(() => { const s = document.querySelector("#cfold > summary"); s.click(); s.click(); s.click(); });
+    await stays("the contact form's title pressed three times");
+  } finally { await context.close(); }
+});
+
 check("browser", "case: closing settles after repeated input, cancelled animations, and a motion change", async () => {
   const { page, context, errors } = await open({ reducedMotion: "no-preference" });
   try {
