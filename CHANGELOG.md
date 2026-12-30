@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- On a small phone, Neo's tabs no longer reach over each other when they wrap.
 - The blog reads as a line of days: each date once, then that day's posts, with buttons for five topics named by what a reader comes for. A link on a phone keeps the comma after it on its own line.
 - In a post's cycles, every line ends at the step it belongs to, the words under it say what it joins, and a table lists the words the cycles share.
 - A visit's recording keeps its last seconds when the page is left.

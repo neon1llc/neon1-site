@@ -206,6 +206,7 @@ body.case-open .n1chat, body.case-open .n1chat-launch, body.white-rabbit-on .n1c
     content: ""; position: absolute; inset: min(0px, calc((100% - 44px) / 2)); }
   /* A tab is 44 wide by itself (its name, and the underline under it, stay as wide as the word), so the names sit 44 apart at most and nothing overlaps */
   .n1chat .n1chat-tab { min-inline-size: 44px; justify-content: center; }
-  .n1chat-tablist { gap: 0; }
+  /* Each tab reaches past its line above and below, so wrapped tabs keep that much between them */
+  .n1chat-tablist { gap: calc(2 * var(--sp-1)) 0; }
   .n1chat-tools { gap: var(--sp-2); }
 }
