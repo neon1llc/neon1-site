@@ -214,7 +214,7 @@ if (fold && form) {
       window.n1KeepSpot?.();
       history.pushState(null, "", ADDRESS);
       opened = true;
-    } else if (opened) history.back();
+    } else if (opened) { opened = false; history.back(); } // one step back, however fast the second press comes
     else { history.replaceState(history.state, "", "#contact"); match(); }
   });
   addEventListener("popstate", () => { if (location.hash !== ADDRESS) opened = false; match(); });
