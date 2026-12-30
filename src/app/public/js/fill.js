@@ -606,7 +606,9 @@ if (sheet && body && actions) {
       const mine = ++asked;
       unreached.remove();
       try {
-        const res = await fetch(a.getAttribute("href").replace(/[^/]+\.pdf$/, "sheet.json"));
+        // The bar's loading line follows the page's arrival (js/frame.js)
+        const page = fetch(a.getAttribute("href").replace(/[^/]+\.pdf$/, "sheet.json"));
+        const res = await (window.n1Load?.hold(page) ?? page);
         if (!res.ok) throw new Error(String(res.status));
         const { html, title } = await res.json();
         if (mine !== asked) return;

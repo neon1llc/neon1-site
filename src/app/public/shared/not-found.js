@@ -375,7 +375,7 @@ addEventListener("load", () => {
   let loading;
   const load = () => (loading ||= Promise.all(["look", "prefs", "pairs", "gear"].map((m) => import(`/shared/ui/${m}.js`)).concat(import("/shared/ui/settings.js"))).catch(() => { loading = null; }));
   const gear = (e) => e.target.closest?.("[data-n1-settings-open]");
-  document.addEventListener("click", (e) => { const b = gear(e); if (b && !customElements.get("n1-settings")) { e.preventDefault(); load().then(() => customElements.get("n1-settings") && b.click()); } }, true);
+  document.addEventListener("click", (e) => { const b = gear(e); if (b && !customElements.get("n1-settings")) { e.preventDefault(); (window.n1Load?.hold(load()) ?? load()).then(() => customElements.get("n1-settings") && b.click()); } }, true);
   for (const type of ["pointerover", "focusin", "touchstart"]) document.addEventListener(type, (e) => { if (gear(e)) load(); }, { capture: true, passive: true });
   const later = () => (window.requestIdleCallback ? requestIdleCallback(() => document.querySelector("n1-settings") && load(), { timeout: 8000 }) : setTimeout(() => document.querySelector("n1-settings") && load(), 4000));
   if (document.readyState === "complete") later(); else addEventListener("load", later, { once: true });
@@ -447,6 +447,7 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     addEventListener("pageshow", syncRainScreen);
   }
   wireMenu(document, () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat"));
+  wireLoad(document.querySelector(".n1-bar"), import("/shared/ui/load-line.js"));
 }
 function watchCover() {
   const body = document.body.classList;
@@ -471,6 +472,25 @@ function watchCover() {
   return (open) => { menu = open; look(); };
 }
 const menuCover = watchCover();
+async function wireLoad(bar, module) {
+  const { createLoadLine, drawLoadLine } = await module.catch(() => ({}));
+  if (!bar || !createLoadLine) return;
+  const line = window.n1Load ??= createLoadLine();
+  drawLoadLine(bar, line);
+  const GIVE_UP_MS = 10_000;
+  let leaving;
+  addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.composedPath().find((n) => n instanceof HTMLAnchorElement && n.href);
+    if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+    const to = new URL(link.href);
+    if (!/^https?:$/.test(to.protocol) || (to.origin === location.origin && to.pathname === location.pathname && to.search === location.search)) return;
+    line.begin();
+    clearTimeout(leaving);
+    leaving = setTimeout(() => line.drop(), GIVE_UP_MS);
+  });
+  addEventListener("pageshow", (e) => { if (e.persisted) { clearTimeout(leaving); line.drop(); } });
+}
 function wireMenu(scope, behind) {
   const menu = scope.getElementById("menu"), menuBtn = scope.getElementById("menuBtn"), header = scope.querySelector(".n1-bar");
   if (!menu || !menuBtn) return;

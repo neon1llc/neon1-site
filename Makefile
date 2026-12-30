@@ -61,7 +61,7 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: forms-rough scale sizes widths settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check voice check html js links logic frame frame-check login-check doors release bump rollback manifest rehash models budget secrets behavior promises ink states history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
+.PHONY: forms-rough scale sizes widths settings first-load whole-load load-line nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check voice check html js links logic frame frame-check login-check doors release bump rollback manifest rehash models budget secrets behavior promises ink states history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
 
 
 ##@ Checks
@@ -431,6 +431,9 @@ settings: ## Check every page type under Controls x Content scales and every the
 
 first-load: ## Film the first seconds of a load (pill, theme flash, layout shift) in each starting state
 	node scripts/first-load.cjs
+
+load-line: ## Check the bar's loading line shows only for a real wait, in the theme's color, in every look (SITE_DIR; BROWSER=webkit for Safari's engine)
+	node scripts/load-line.cjs $(SITE_DIR)
 
 whole-load: ## Fail if anything appears, leaves, or moves after a page's first paint, with scripts held back (SITE_DIR)
 	node scripts/whole-load.cjs $(SITE_DIR)

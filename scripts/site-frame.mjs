@@ -67,6 +67,7 @@ const LOGIN = ${JSON.stringify(box)};
 ${lean(part("keys"))}
 }
 ${lean(part("cover"))}
+${lean(part("load"))}
 ${lean(part("menu"))}
 ${element}`
 

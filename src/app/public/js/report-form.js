@@ -16,7 +16,9 @@ const NO_NET = "That didn't send. You can also email hello@neon1.tech.";
 export async function post(url, init, ms) {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), ms);
-  try { return await fetch(url, { method: "POST", credentials: "same-origin", ...init, signal: stop.signal }); }
+  // The bar's loading line follows the send (js/frame.js)
+  const sent = fetch(url, { method: "POST", credentials: "same-origin", ...init, signal: stop.signal });
+  try { return await (window.n1Load?.hold(sent) ?? sent); }
   finally { clearTimeout(timer); }
 }
 

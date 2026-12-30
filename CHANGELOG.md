@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- The bar's bottom edge shows a loading line on every page, the landing and the sign-ins included, while something you asked for is on its way: the next page, a form being sent, a search's first results. It takes each theme's color in light and dark, and holds still with reduced motion.
 - bright's dots are now the landing's own: the same spacing, size, and strength, from one place.
 - Home: the dots keep clear of the turning words as they do of every other word, following each one as it moves, and the words push the water a little less.
 

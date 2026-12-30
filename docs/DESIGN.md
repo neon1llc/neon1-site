@@ -262,6 +262,17 @@ Words, logos, and icons that stand straight on a moving background are kept clea
 
 Mark what it should follow with `data-landing-quiet` on a framed page. It is worked out in bands of the page when the words change, and kept, so a frame costs nothing more. Only what shows counts: whatever an `overflow: hidden` or `clip` box around it cuts off is left out, so a closed fold clears nothing for the field inside it. It changes nothing about the words themselves: selecting, zooming, and forced colors work as they did. Prior art: the halo around a map's labels (Mapbox's `text-halo`, tiny-sdf).
 
+### The loading line
+
+The bar's bottom edge is the one place neon1 says "this is on its way". It is the same line on the site's bar (the landing included), the frame around a sign-in, and a portal's top bar: `@neon1llc/ui/load-line` holds what it shows and when, `@neon1llc/tokens` (`shared/neon1.css`) holds its look, and `wireLoad()` in `js/frame.js` puts it on this site's bar and in the frame. Nothing here or in a product draws a second one.
+
+- It shows only for a real wait a visitor asked for: the next page after a link is pressed, and whatever a page hands it with `window.n1Load?.hold(promise)` (the contact and report forms, a search's first read, an example opened in a form, the preferences panel's first opening). What a page fetches unasked never shows it.
+- A wait under 150 ms shows nothing. A longer one grows from the left, creeps a little, and fills when it arrives; a failed one goes back to rest without filling, since the page says what failed. It stops creeping once it has gone as far as it can, so nothing moves on a page left open, and a pressed link that never answers is given up after 10 seconds.
+- Color is the theme's accent (`--load-line-on` to change it), the blend in the themes that have one, and the neon on a bar that stands on the dark landing. The bar keeps its own edge at rest; in a portal the resting line is the bar's line.
+- Reduced motion, by the device or by preferences, shows where things stand and holds still. A screen reader hears a progress bar, and "Loading" once a wait passes a second.
+- It is not reading progress. The Knowledge Center's "On this page" bar keeps that on its own segmented line (`js/knowledge-toc.js`), and the two never share an element.
+- `make load-line` checks all of it in a browser, in the twelve looks on a computer and a phone (`BROWSER=webkit` for Safari's engine).
+
 ### The frame around other products' public pages
 
 A sign-in or public page of 1NEON, bright, admin, or the dev gate stands in `<n1-frame>` (`shared/site-frame.js`): this site's bar, menu, and footer, and with `landing` what is behind the landing's first screen in the look in use, the dot water or Matrix's rain without the rabbit. With no saved look it is Sentinel, light. `scripts/site-frame.mjs` builds the file from `index.html`, `css/`, and `js/frame.js`, so change those and run `make frame`; never copy a part of the bar or footer into a product. `make frame-check` fails when it is stale, and `scripts/site-frame.cjs` compares it with the home page in every theme.

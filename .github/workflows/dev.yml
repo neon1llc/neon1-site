@@ -250,6 +250,11 @@ jobs:
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/whole-load.cjs .dev-build/site
+      - name: loading line check (only for a real wait, in the theme's color, in every look)
+        if: ${{ !cancelled() && matrix.shard == 0 }}
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/load-line.cjs .dev-build/site
 
       - name: scale check (side margins, title order, and what each size setting moves)
         if: ${{ !cancelled() && matrix.shard == 1 }}

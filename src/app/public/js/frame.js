@@ -96,6 +96,7 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     addEventListener("pageshow", syncRainScreen);
   }
   wireMenu(document, () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat"));
+  wireLoad(document.querySelector(".n1-bar"), import("/shared/ui/load-line.js"));
 }
 // shared:cover
 // Whether something covers the page: a modal dialog, the open menu, a case panel, or Neo filling a phone. Moving backgrounds hold their last frame meanwhile
@@ -125,6 +126,36 @@ function watchCover() {
 }
 const menuCover = watchCover();
 // /shared:cover
+// shared:load
+// ---- The loading line on the bar's bottom edge ----
+// One line for every neon1 bar, by shared/ui/load-line.js (drawn as .load-line, with .load-line-say for screen readers). It shows only while something
+// a visitor asked for is on its way: the next page after a link is pressed, and any wait a page hands it with window.n1Load?.hold(promise) (a form sent,
+// a search's first read, a sign-in). A wait under 150 ms shows nothing, and neither does what a page fetches unasked. It is not reading progress:
+// the Knowledge Center's "On this page" bar keeps that on its own line
+async function wireLoad(bar, module) {
+  // A missing or failed module leaves the bar as it was
+  const { createLoadLine, drawLoadLine } = await module.catch(() => ({}));
+  if (!bar || !createLoadLine) return;
+  const line = window.n1Load ??= createLoadLine();
+  drawLoadLine(bar, line);
+  // How long a pressed link may go unanswered before the line gives up: a download, or a move the browser called off, never arrives
+  const GIVE_UP_MS = 10_000;
+  let leaving;
+  addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.composedPath().find((n) => n instanceof HTMLAnchorElement && n.href);
+    if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+    const to = new URL(link.href);
+    // Only another page is a wait: a place on this one is there already, and mail or a phone number opens an app
+    if (!/^https?:$/.test(to.protocol) || (to.origin === location.origin && to.pathname === location.pathname && to.search === location.search)) return;
+    line.begin();
+    clearTimeout(leaving);
+    leaving = setTimeout(() => line.drop(), GIVE_UP_MS);
+  });
+  // Back to a page kept in memory: the move it was waiting on is long over
+  addEventListener("pageshow", (e) => { if (e.persisted) { clearTimeout(leaving); line.drop(); } });
+}
+// /shared:load
 // shared:menu
 // The bar's menu button and the full-screen menu, in the page or in a shadow root (`scope`). `behind` lists what goes inert under it
 function wireMenu(scope, behind) {

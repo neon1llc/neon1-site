@@ -250,6 +250,23 @@
 :root.paused .n1-bar { top: var(--pause-h); padding-top: 0; }
 .n1-inner { max-width: var(--wrap); height: var(--chrome-h, 64px); margin: 0 auto; display: flex; align-items: center; gap: var(--sp-4);
   padding: 0 max(var(--gut), env(safe-area-inset-right)) 0 max(var(--gut), env(safe-area-inset-left)); }
+
+/* The loading line on a bar's bottom edge, the same on every neon1 bar (@neon1llc/ui/load-line; a portal draws it with
+   @neon1llc/portal/load-line). It shows only while something asked for is arriving. Colors are the theme's: --load-line-rest
+   and --load-line-on to change. In a portal's top bar it is the bar's own line at rest, so the bar stops drawing one. The
+   site's bar draws its edge by what is behind it (glass, the rain, a blend), so there the line is unseen at rest */
+.top:has(> .load-line) { box-shadow: none; border-bottom: 0; }
+.load-line { position: absolute; inset: auto 0 0 0; height: 1px; background: var(--load-line-rest, var(--frame-line, var(--line, currentColor))); pointer-events: none; transform-origin: left; }
+.n1-bar > .load-line[data-phase="rest"] { display: none; }
+.load-line:is([data-phase="loading"], [data-phase="filling"]) { height: 3px; background: var(--load-line-on, var(--accent, var(--brand, currentColor))); transform: scaleX(var(--load, 0)); transition: transform .2s ease-out; }
+/* A section starting over empties at once: shrinking back would read as going backwards */
+.load-line[data-phase="rest"] { transition: none; }
+.load-line-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[dir="rtl"] .load-line { transform-origin: right; }
+:is([data-motion="reduce"], [data-motion="off"]) .load-line { transition: none; }
+@media (prefers-reduced-motion: reduce) { .load-line { transition: none !important; } }
+/* Named twice, so it outranks the moving line's color above */
+@media (forced-colors: active) { .load-line.load-line { background: CanvasText; } }
 .n1-logo { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--glass-r); color: light-dark(var(--accent), var(--neon));
   text-decoration: none; font: 700 var(--t-ctl) var(--mono); letter-spacing: .06em; text-shadow: 0 0 8px rgb(var(--neon-rgb) / .45); }
 /* The logo's padding is its hover pill, so the pill hangs outside the page padding and the mark itself sits on the content's left line, as the menu button and 1NEON sit on the right one */

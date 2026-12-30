@@ -134,7 +134,7 @@ html { scroll-behavior: auto; }
 .links .portal svg.bar-b { --ink-w: calc(14px * var(--k, 1)); --ink-h: calc(18px * var(--k, 1)); --ink-at: .624; overflow: visible; }
 .n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a { border-radius: var(--r-md); background: transparent; box-shadow: none; }
 .n1-bar:not(.light) .links .portal:hover { background: rgb(var(--glow-rgb) / .08); }
-.n1-bar:not(.light) { box-shadow: 0 1px 0 rgb(var(--neon-rgb) / .14); background: rgb(var(--void-rgb) / .4); }
+.n1-bar:not(.light) { box-shadow: 0 1px 0 rgb(var(--neon-rgb) / .14); background: rgb(var(--void-rgb) / .4); --load-line-on: var(--neon); }
 .n1-bar.light .n1-logo { color: var(--brand); text-shadow: none; }
 .n1-bar.light .links a:not(.btn) { color: var(--muted-ink); }
 .n1-bar.light .links a:not(.btn):hover { color: var(--brand); }
@@ -582,6 +582,8 @@ html, body, .awake, .awake > main { background: #fff !important; }
 }
 :root[data-rule] :is(.n1-bar, .bar, header.top, .app-bar)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent-blend); pointer-events: none; }
 :where(:root[data-rule]) :where(.n1-bar, .bar, header.top, .app-bar) { position: relative; }
+:root[data-rule] :has(> .load-line:is([data-phase="loading"], [data-phase="filling"]))::after { content: none; }
+:root[data-rule] .load-line:is([data-phase="loading"], [data-phase="filling"]) { background: var(--accent-blend); }
 :root[data-rule] .n1-settings-btn:is(:hover, :focus-visible) { color: transparent; background-image: var(--accent-blend); -webkit-background-clip: text; background-clip: text; }
 :root[data-rule] .n1-settings-btn:is(:hover, :focus-visible) svg { color: var(--accent); }
 

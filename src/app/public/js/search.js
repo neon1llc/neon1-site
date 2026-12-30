@@ -21,6 +21,8 @@ if (box && input && status && found && none && browse) {
       const index = fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
       const ready = Promise.all([import("/js/search-core.js"), index]).then(([module, data]) => { core = module; return core.prepare(data); });
       ready.catch(() => loading.delete(url));
+      // The bar's loading line follows a search's first read (js/frame.js)
+      window.n1Load?.hold(ready);
       loading.set(url, ready);
     }
     return loading.get(url);
