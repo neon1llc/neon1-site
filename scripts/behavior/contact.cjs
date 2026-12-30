@@ -139,6 +139,25 @@ check("browser", "contact: missing fields are named and nothing is sent; a refus
   } finally { await context.close(); }
 });
 
+// With no connection the browser's fetch throws its own words, which differ by browser and end without a full stop
+check("browser", "contact: a send that can't reach the server says so in the site's words, and keeps the draft", async () => {
+  const { page, context, errors } = await open();
+  try {
+    let calls = 0;
+    await page.route("**/1NEON/api/contact", (r) => { calls++; return r.abort("failed"); });
+    await page.locator("#contact").scrollIntoViewIfNeeded();
+    await fillForm(page);
+    await page.locator('#cform [type="submit"]').click();
+    await page.waitForFunction(() => /hello@neon1.tech/.test(document.getElementById("cstatus").textContent));
+    const said = await page.locator("#cstatus").textContent();
+    expect(said === "That didn't send. You can also email hello@neon1.tech.", "the browser's own error reached the visitor", said);
+    const after = await page.evaluate(() => ({ today: document.querySelector("[name=today]").value, disabled: document.querySelector('#cform [type="submit"]').disabled, hidden: document.getElementById("cform").hidden }));
+    expect(after.today.includes(MARK) && !after.disabled && !after.hidden, "the draft or the form was not kept", after);
+    expect(calls === 1, "the message was sent more than once", calls);
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
 // PS-02: a send that never answers ends in an uncertain-outcome message within the deadline, keeps the
 // draft, sends once, and leaves retrying to the visitor. The page clock is faked, so no real wait
 check("browser", "contact: a send that never answers stops waiting, keeps the draft, and sends only once", async () => {
