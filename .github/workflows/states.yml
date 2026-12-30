@@ -54,7 +54,7 @@ jobs:
       - if: steps.base.outputs.drawn == 'yes'
         run: npm ci --prefix knowledge && npx --prefix knowledge playwright install --with-deps chromium
       - if: steps.base.outputs.drawn == 'yes'
-        run: npm install --prefix tokens --userconfig tokens/.npmrc --ignore-scripts --no-package-lock --no-audit --no-fund
+        run: npm install --prefix tokens --userconfig .npmrc --ignore-scripts --no-package-lock --no-audit --no-fund
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # The words come from neon1-corpus, read with this workflow's token: anonymous reads from a shared address are rate limited
