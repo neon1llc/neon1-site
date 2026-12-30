@@ -67,6 +67,26 @@ const leaks = [], violations = [];
 // Whether this build has the page: a site without the Knowledge Center's content skips its checks
 const hasPage = (folder) => fs.existsSync(path.join(SITE, folder, "index.html"));
 
+// In the page: each mark of punctuation, under root, that starts a line apart from what it follows
+const orphans = (root) => {
+  const out = [], walk = document.createTreeWalker(document.querySelector(root), NodeFilter.SHOW_TEXT), r = document.createRange();
+  const box = (node, i) => { r.setStart(node, i); r.setEnd(node, i + 1); return [...r.getClientRects()].find((b) => b.width > 0); };
+  let before = null;
+  for (let node; (node = walk.nextNode());) {
+    const t = node.textContent;
+    if (node.parentElement.closest("svg, [aria-hidden=true], .kc-sr, .sr") || !node.parentElement.getClientRects().length) continue;
+    for (let i = 0; i < t.length; i++) {
+      if (/\s/.test(t[i])) { before = null; continue; }
+      const now = box(node, i);
+      // Only a mark that ends a word: one inside an address or a file name may break with it
+      const next = t[i + 1] ?? walk.currentNode.nextSibling?.textContent?.[0] ?? " ";
+      if (now && before && /[,.;:!?)]/.test(t[i]) && /[\s,.;:!?)]/.test(next) && now.top > before.bottom - 2) out.push(node.parentElement.closest("p, li, td, div")?.textContent.trim().slice(0, 80));
+      before = now || before;
+    }
+  }
+  return out;
+};
+
 // Picks from one of the document toolbar's menus (js/tool-menu.js)
 async function pickTool(page, menu, name) {
   await page.locator(`.kc-tool[title="${menu}"]`).click();
@@ -109,4 +129,4 @@ const PHONE = { viewport: { width: 390, height: 780 }, isMobile: true, hasTouch:
 
 const until = (page, fn, arg, timeout = 15000) => page.waitForFunction(fn, arg, { timeout, polling: 100 }).then(() => true, () => false);
 
-module.exports = { MATRIX_STYLE, ONLY, PHONE, SHARD, SITE, check, checks, chromium, expect, hasPage, leaks, open, overrides, pickTool, polled, realErrors, run, seen, spot, start, until, violations };
+module.exports = { MATRIX_STYLE, ONLY, PHONE, SHARD, SITE, check, checks, chromium, expect, hasPage, leaks, open, orphans, overrides, pickTool, polled, realErrors, run, seen, spot, start, until, violations };
