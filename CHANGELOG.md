@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- On a computer, a zoomed product screen pans while the mouse rests near its edge or corner, faster the nearer the edge.
+
 - Home: services opens with what neon1 does and "Start wherever you are", ahead of the service cards, and ends with links to about, capabilities, and pricing. Craft opens with what its cards show. A closed 1NEON or bright row says what the product is.
 - Coming back to a form or template you wrote on shows your words as they arrive, not the blank page first.
 - Neo's chat sends each earlier reply's signature back with the next question.

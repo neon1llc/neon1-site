@@ -183,18 +183,21 @@ const CSS = `
   .n1-settings[data-sections] { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
   .n1-settings[data-sections] > .n1-settings-foot { padding-bottom: max(var(--sp-2, .5rem), env(safe-area-inset-bottom)); }
 }
-/* Too short for three headers, two bars, and a part worth reading (a phone on its side): the whole panel scrolls instead */
+/* Too short for three headers, two bars, and a part worth reading (a phone on its side): the whole panel scrolls instead,
+   under a title line that stays, so closing is always in reach */
 @media (max-height: 420px) {
-  .n1-settings[data-sections] { height: fit-content; max-height: 100dvh; overflow-y: auto; }
+  .n1-settings[data-sections] { --n1-bar: 48px; height: fit-content; max-height: 100dvh; overflow-y: auto; scroll-padding-block: calc(var(--n1-bar) + 1rem) 1rem; }
+  .n1-settings[data-sections] > .n1-settings-head { flex: none; position: sticky; top: 0; z-index: 3; height: var(--n1-bar); padding-block: 0; align-items: center; background: var(--panel, #fff); }
   .n1-secs { flex: none; grid-template-rows: none !important; }
   .n1-sec:not(.n1-open) { display: none; }
-  .n1-sec > .n1-settings-body { height: auto; }
+  /* The part has nothing of its own to scroll, so a drag on it is the panel's */
+  .n1-sec, .n1-sec > .n1-settings-body { height: auto; overflow: visible; overscroll-behavior: auto; }
 }
 /* With the width to spare the headers stand side by side, and stay as the open part scrolls under them */
 @media (max-height: 420px) and (min-width: 640px) {
-  .n1-settings[data-sections] { width: round(down, min(52rem, 100vw), 2px); scroll-padding-block: 4.5rem 1rem; }
+  .n1-settings[data-sections] { width: round(down, min(52rem, 100vw - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right))), 2px); scroll-padding-block: calc(var(--n1-bar) + 4.5rem) 1rem; }
   .n1-secs { grid-template-columns: repeat(var(--n1-secs), minmax(0, 1fr)); }
-  .n1-secs > h3.n1-sec-t { grid-row: 1; position: sticky; top: 0; z-index: 3; border-top: 0; border-bottom: 1px solid var(--line, rgb(0 0 0 / .14)); box-shadow: none; background: var(--panel, #fff); }
+  .n1-secs > h3.n1-sec-t { grid-row: 1; position: sticky; top: var(--n1-bar); z-index: 3; border-top: 0; border-bottom: 1px solid var(--line, rgb(0 0 0 / .14)); box-shadow: none; background: var(--panel, #fff); }
   .n1-secs:not(:has(.n1-open)) > h3.n1-sec-t { border-bottom: 0; }
   .n1-sec { grid-row: 2; grid-column: 1 / -1; }
   .n1-sec > .n1-settings-body { border-top: 0; }
@@ -222,7 +225,7 @@ let sheet = null;
    Everywhere else the class on <html> does it. It listens only while a panel is open, so the page's own scrolling never waits for it */
 export const holdPage = (dialog) => {
   if (!globalThis.CSS?.supports?.("-webkit-touch-callout", "none")) return;   // CSS here is the panel's own styles
-  const scrolls = (el) => { for (; el && el !== dialog; el = el.parentElement) if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true; return false; };
+  const scrolls = (el) => { for (; el; el = el === dialog ? null : el.parentElement) if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true; return false; };
   const stop = (e) => {
     if (!e.cancelable || e.touches?.length > 1) return;
     if (dialog.contains(e.target) && (e.target.closest?.("input[type=range]") || scrolls(e.target))) return;
@@ -465,6 +468,8 @@ export class N1Settings extends HTMLElement {
   }
   /* Opens one section and closes the others; null closes them all */
   unfold(name) {
+    // Where the whole panel scrolls (a phone on its side), another section starts at its top
+    if (name !== this.unfolded) this.dialog.scrollTop = 0;
     this.unfolded = name;
     const secs = this.dialog.querySelector(".n1-secs");
     if (!secs) return;

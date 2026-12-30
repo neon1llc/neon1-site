@@ -5,6 +5,8 @@
 // copied or moved in the page: the first or last one is parked beside the current one with CSS order (--current),
 // and the scroll position is corrected in the same step so nothing is seen to jump.
 
+import { edgePan } from "/shared/ui/edge-pan.js";
+
 for (const root of document.querySelectorAll(".shots")) wire(root);
 
 function wire(root) {
@@ -111,7 +113,13 @@ function wire(root) {
   view.innerHTML = `<div class="sv-track" tabindex="0" role="region" aria-label="Enlarged screens"></div><button class="chip arrow sv-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <div class="sv-bar"><button class="chip arrow" type="button" data-sv="-1" aria-label="Previous screen"><span class="arr" aria-hidden="true"></span></button><p class="sv-name" aria-live="polite"></p><button class="chip arrow" type="button" data-sv="1" aria-label="Next screen"><span class="arr arr-next" aria-hidden="true"></span></button></div>`;
   const row = view.firstElementChild, label = view.querySelector(".sv-name");
-  let at = 0, pushed = false, opener = null, big = [];
+  let at = 0, pushed = false, opener = null, big = [], stops = [];
+  // A zoomed screen also pans while the mouse rests at its edges, unless motion is off or 1NEON's edge panning is
+  const resting = () => {
+    let off = false;
+    try { off = localStorage.getItem("n1.edge-pan") === "off"; } catch { /* storage blocked */ }
+    return off || how() === "instant";
+  };
 
   // Zooms a large screen between 1x and 4x, keeping the pressed point under the finger
   const zoom = (slide, z, px = slide.clientWidth / 2, py = slide.clientHeight / 2) => {
@@ -140,6 +148,8 @@ function wire(root) {
       return slide;
     }));
     big = [...row.children];
+    stops.forEach((stop) => stop());
+    stops = big.map((slide) => edgePan(slide, { off: resting }));
     if (!view.isConnected) document.body.append(view);
     opener = from;
     view.showModal();
@@ -149,6 +159,8 @@ function wire(root) {
   }
   // Every way out ends here: the row behind moves to the screen last seen, and focus goes back to what opened the view
   view.addEventListener("close", () => {
+    stops.forEach((stop) => stop());
+    stops = [];
     if (pushed) { pushed = false; history.back(); }
     if (slides[at] !== nearest()) jump(at);
     opener?.focus({ preventScroll: true });
