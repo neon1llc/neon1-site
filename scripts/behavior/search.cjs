@@ -81,3 +81,18 @@ check("browser", "search: nothing overflows a phone at the largest text and cont
     } finally { await context.close(); }
   }
 });
+
+// Admin draws a recorded visit from the page's own markup with scripts off, so what the visitor saw can't hang on scripts running
+check("browser", "search: a recorded page shows the box with scripts off, and the page itself hides it there", async () => {
+  if (!hasPage("knowledge")) return console.log("   (no Knowledge Center in this build)");
+  const seen = await open({}, "/knowledge/");
+  const recorded = await seen.page.content();
+  await seen.context.close();
+  const { page, context } = await open({ javaScriptEnabled: false }, "/knowledge/");
+  try {
+    expect(!(await page.locator("#kc-q").isVisible()), "the box shows without its script");
+    await page.route("**/knowledge/", (r) => r.fulfill({ status: 200, contentType: "text/html", body: recorded }));
+    await page.reload({ waitUntil: "load" });
+    expect(await page.locator("#kc-q").isVisible(), "the recorded page has no search box");
+  } finally { await context.close(); }
+});

@@ -375,7 +375,7 @@ body.kc { background: var(--page); }
 .kc-share h2::before { content: none; }
 .kc-share ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .kc-share li[hidden] { display: none; }
-@media (scripting: none) { .kc-share-js { display: none; } }
+@media (scripting: none) { :root:not([data-ctl-scale]) .kc-share-js { display: none; } }
 .kc-share a, .kc-share button { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: max(var(--ctl-floor, 0px), calc(44px * var(--k, 1))); padding: 0 var(--sp-3); border: 1px solid rgb(var(--brand-rgb) / .35);
   border-radius: var(--r-md); background: var(--surface); color: var(--brand); font: 600 var(--t-ctl) var(--sans); text-decoration: none; cursor: pointer; }
 .kc-share a:hover, .kc-share button:hover { border-color: var(--brand); color: var(--brand); }
@@ -472,7 +472,8 @@ body.kc { background: var(--page); }
 .kc-found[hidden], .kc-none[hidden], #kc-browse[hidden] { display: none; }
 /* The words a search result opened at, marked by the browser on the page itself (a text fragment, js/search-core.js toText) */
 ::target-text { background: rgb(var(--brand-rgb) / .22); color: inherit; }
-@media (scripting: none) { .kc-search { display: none; } }
+/* js/theme.js sets the text size on the root, and a recording keeps it: a recorded visit is drawn with scripts off, and still shows what the visitor saw */
+@media (scripting: none) { :root:not([data-ctl-scale]) .kc-search { display: none; } }
 @media (prefers-reduced-motion: reduce) { .kc-find { transition: none; } }
 /* Search results, the no-match note, and the catalog ease in as they swap */
 .kc-found:not([hidden]), .kc-none:not([hidden]) { animation: n1-appear var(--t-base) var(--ease) both; }
