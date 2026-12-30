@@ -209,8 +209,10 @@ body.kc { background: var(--page); }
 .kc-toc-fold > summary span { flex: 1; min-width: 0; margin-left: var(--sp-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right;
   font: var(--t-label) var(--mono); color: var(--muted); }
 .kc-toc-fold { --fold-arrow: var(--brand); }
-/* On the narrowest phone at the largest sizes the count takes two lines instead of losing its word */
-@media (width <= 359px) { :is(.kc-toc-fold, .kc-shelves-fold) > summary span { margin-left: var(--sp-2); font-size: min(var(--t-label), 3.9vw); white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }
+/* Where the line is short for its words (a phone at the largest sizes), the count takes two lines instead of losing its word */
+:is(.kc-toc-fold, .kc-shelves-fold) { container: fold / inline-size; }
+@container fold (max-width: 17.5em) { :is(.kc-toc-fold, .kc-shelves-fold) > summary span { margin-left: var(--sp-2); white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }
+@media (width <= 359px) { :is(.kc-toc-fold, .kc-shelves-fold) > summary span { font-size: min(var(--t-label), 3.9vw); margin-left: var(--sp-2); white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }
 .kc-toc-fold > summary::after { margin-left: var(--sp-2); }
 .kc-toc-fold ol { padding: 0 var(--sp-4) var(--sp-2); }
 .kc-toc-fold[open] ol::before { content: ""; display: block; height: 1.5px; margin-bottom: var(--sp-1); background: var(--brand); }
