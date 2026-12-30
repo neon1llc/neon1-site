@@ -46,7 +46,7 @@ function figure(root) {
   const svg = draw("svg", { class: "cy-lines", "aria-hidden": "true" }), hub = make("div", "cy-hub"), kicker = make("span"), title = make("b"), turn = make("button", "cy-turn"), says = make("span"), box = make("div", "cy-box");
   hub.ariaHidden = "true"; hub.append(kicker, title); turn.append(arrows(), says); stage.append(svg, hub, turn);
   // Pointing or tabbing to a target previews its box, and a press keeps it. While one is kept, pointing at others leaves it be
-  box.id = `cy-box-${document.querySelectorAll(".cy-box").length}`;
+  box.id = `cy-box-${document.querySelectorAll(".cy-box").length}`; box.tabIndex = -1;
   const reads = (el, what, focus = el) => {
     el.addEventListener("click", (e) => { e.stopPropagation(); hold(what()); });
     el.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !held) show(what()); }); el.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !held) show(null); });
@@ -74,25 +74,26 @@ function figure(root) {
   root.prepend(key, stage, row, below);
 
   // held is what was pressed: a cycle, a phase, a tool, a part, an arrow. at is where the move stands: 0 is four rings, 1 is one loop
-  let held = null, width = 0, wide = false, joined = false, at = 0, raf = 0, four = null, one = null, leaves = [], threads = [], rim = [];
+  let held = null, moving = false, width = 0, wide = false, joined = false, at = 0, raf = 0, four = null, one = null, leaves = [], threads = [], rim = [];
   const shared = [...new Set(steps.map((s) => s.word))].filter((w) => homes(w).length > 1), counts = [...new Set(shared.map((w) => homes(w).length))].sort((a, b) => b - a);
   const rest = make("p"), restOne = make("p");
   rest.append(`Choose a phase to see what it does, what it uses, and which parts of neon1 use it. ${counts.map((n) => { const w = shared.filter((x) => homes(x).length === n); return `${and(w)} ${w.length > 1 ? "are" : "is"} in ${n === cycles.length ? "all " : ""}${COUNT[n] ?? n}`; }).join(". ")}.`);
-  const say = (what) => words(what, { cycles, homes, every: tools.filter((t) => t.parts.length === parts.length), brief: joined && wide, seen: wide, go: (to) => { held = to; show(to); target(to)?.focus({ preventScroll: true }); } });
+  const say = (what) => words(what, { cycles, homes, every: tools.filter((t) => t.parts.length === parts.length), brief: joined && wide, seen: wide, go: (to) => { held = to; show(to); const at = target(to); (at instanceof HTMLElement && at.offsetParent ? at : box).focus({ preventScroll: true }); reveal(); } });
   const target = (what) => (what.tool ? leaves.find((l) => l.t === what && l.s === held)?.el ?? leaves.find((l) => l.t === what)?.el : what.part ? (joined && wide ? rim.find((o) => o.p === what)?.el : what.el) : what.fail ? what.chord : what.steps ? what.label : what.hand ? what.hand.pass : what.el);
 
   function show(what) {
     const s = what?.word ? what : what?.fail ?? null, near = (o) => !joined && Boolean(s) && o !== s && o.word === s.word;
     // The path: a phase lights its tools and the parts that use them, a part its tools and their phases, and a tool goes both ways
-    const path = new Set(s ? s.tools : what?.tool ? [what] : what?.part ? what.tools : what?.steps ? what.steps.flatMap((o) => o.tools) : []), via = (o) => (what?.tool || what?.part ? o.tools.some((t) => path.has(t)) : near(o));
-    for (const o of steps) { const lit = o === s || via(o); o.el.classList.toggle("on", o === s); o.el.classList.toggle("same", lit && o !== s && !what.part); o.el.classList.toggle("via", lit && Boolean(what?.part)); o.el.ariaPressed = String(o === held); o.chord?.classList.toggle("on", o === s); o.dot?.classList.toggle("on", lit); }
+    const path = new Set(s ? s.tools : what?.tool ? [what] : what?.part ? what.tools : what?.steps ? what.steps.flatMap((o) => o.tools) : []), via = (o) => (what?.tool || what?.part ? o.tools.some((t) => path.has(t)) : near(o)), whole = joined && Boolean(what?.steps);
+    for (const o of steps) { const lit = o === s || via(o); o.el.classList.toggle("on", o === s); o.el.classList.toggle("same", lit && o !== s && !what.part); o.el.classList.toggle("via", (lit && Boolean(what?.part)) || (whole && o.c === what)); o.el.ariaPressed = String(o === held); o.chord?.classList.toggle("on", o === s); o.dot?.classList.toggle("on", lit); }
     for (const l of leaves) { l.el.classList.toggle("on", path.has(l.t) && (!what.steps || l.s.c === what) && (!s || l.s === s)); l.el.classList.toggle("twin", Boolean(s) && l.s !== s && path.has(l.t)); }
     for (const t of threads) t.el.classList.toggle("on", what?.tool ? t.t === what : Boolean(s) && t.ends.includes(s));
     for (const p of parts) { const lit = p === what || (Boolean(s ?? what?.tool) && [...path].some((t) => t.parts.includes(p))); p.el.ariaPressed = String(p === held); for (const e of [p.el, rim.find((o) => o.p === p)?.el]) e?.classList.toggle("on", lit); }
     for (const c of cycles) { c.label.ariaPressed = String(what === c); c.pass.ariaPressed = String(what === c.hand); c.label.classList.toggle("on", what === c); c.pass.classList.toggle("on", what === c.hand); }
     kicker.textContent = s ? s.c.name : what?.tool ? what.kind[0].toUpperCase() + what.kind.slice(1) : what?.part ? "Part of neon1" : what?.steps ? "Cycle" : "Four cycles"; title.textContent = s ? s.word : what?.tool ?? what?.part ?? what?.name ?? "One loop";
     tie(!joined && wide && what === s ? s : null);
-    explain(what);
+    // Moving the box takes focus out of it, which must not count as leaving it
+    moving = true; explain(what); moving = false;
     if (!wide && !joined && four) { stack(); pose(); }
   }
   // Behind the rings, a light arc from the chosen phase to the same phase in every other cycle
@@ -113,11 +114,13 @@ function figure(root) {
     const seen = box.getBoundingClientRect(); if (!wide || (what.part && at === what.el) || (seen.top > 80 && seen.bottom < innerHeight)) return;
     // Right after its target in the page's order, so the Tab key goes from one into the other
     box.classList.add("afloat"); below.replaceChildren(joined ? restOne : rest); if (at instanceof HTMLButtonElement && at !== what.label) at.after(box); else (what.steps ? what.mid : svg).after(box);
-    place(box, stage, at, [...stage.querySelectorAll(joined ? ".cy-step > span:first-child, .cy-name, .cy-piece, .cy-rim text" : ".cy-step > span:first-child, .cy-mid, .cy-turn, .cy-pass")].filter((e) => e !== at && !e.contains(at)).map((e) => [e.getBoundingClientRect(), e.closest(".on, .same, .twin") ? 12 : !joined && c?.el.contains(e) ? 3 : 1]));
+    place(box, stage, at, [...stage.querySelectorAll(joined ? ".cy-step > span:first-child, .cy-name, .cy-piece, .cy-rim text" : ".cy-step > span:first-child, .cy-mid, .cy-turn, .cy-pass")].filter((e) => e !== at && !e.contains(at)).map((e) => [e.getBoundingClientRect(), e.closest(".on, .same, .twin, .via") ? 12 : !joined && c?.el.contains(e) ? 3 : 1]));
   }
-  const hold = (what) => { held = held === what ? null : what; show(held); };
+  // A press brings its box onto the screen where it opened below it
+  const reveal = () => { const b = box.isConnected && box.getBoundingClientRect(); if (b && (b.bottom > innerHeight || b.top < 80)) box.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" }); };
+  const hold = (what) => { held = held === what ? null : what; show(held); if (held) reveal(); };
   root.addEventListener("keydown", (e) => { if (e.key !== "Escape" || (!held && !box.isConnected)) return; const back = held && box.contains(document.activeElement) ? target(held) : null; held = null; show(null); back?.focus({ preventScroll: true }); });
-  box.addEventListener("click", (e) => e.stopPropagation()); box.addEventListener("focusout", (e) => { if (!held && !box.contains(e.relatedTarget)) show(null); });
+  box.addEventListener("click", (e) => e.stopPropagation()); box.addEventListener("focusout", (e) => { if (!moving && !held && !box.contains(e.relatedTarget)) show(null); });
 
   // --- Apart: the smallest ring on which no two words, and no word and the name in the middle, touch
   function radius(c) {
