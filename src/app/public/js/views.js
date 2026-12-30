@@ -222,7 +222,7 @@
   let y = scrollY, target = scrollY; // rendered and wanted scroll positions
   let settling = null, detenting = false; // detenting: the settle is a detent after a native scroll, which a touch cuts short
   steering = () => !!settling;
-  let lastInput = 0;
+  const lastInput = 0;
 
   // Eases the page toward the target every frame, except while a settle runs
   // The loop stops once the page is at rest, and input wakes it, so a still page costs nothing

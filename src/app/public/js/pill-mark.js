@@ -45,7 +45,8 @@ export const mark = (brand) => {
     return out;
   };
 
-  let from = read(), to = from, aimed = null, left = 0, top = 0, dpr = 1, wide = 0;
+  const from = read();
+  let to = from, aimed = null, left = 0, top = 0, dpr = 1, wide = 0;
   if (!from) return null;
   // The canvas covers the whole way, with room for the glow
   const fit = () => {

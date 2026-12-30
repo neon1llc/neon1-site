@@ -18,6 +18,7 @@ import secrets
 import shutil
 import subprocess
 import sys
+from typing import Any
 
 # Every dev build lives under here; prepare refuses to clear anything else
 DEV_ROOT = ".dev-build"
@@ -38,13 +39,13 @@ DEV_GROUP = "dev-access"
 DEV_CLIENT = "neon1-dev-gate"
 
 
-def name(branch):
+def name(branch) -> str:
     """A branch's preview name: lowercase letters, digits, and single dashes, at most 40 characters."""
     n = re.sub(r"-+", "-", re.sub(r"[^a-z0-9]", "-", branch.lower())).strip("-")
     return n[:40].rstrip("-")
 
 
-def prepare(site_dir, dev_dir, corpus_tag):
+def prepare(site_dir, dev_dir, corpus_tag) -> None:
     """Copy the site into dev_dir so content builds there; a corpus branch's checkout is fetched fresh."""
     target = os.path.realpath(dev_dir)
     if not target.startswith(os.path.realpath(DEV_ROOT) + os.sep):
@@ -71,7 +72,7 @@ def prepare(site_dir, dev_dir, corpus_tag):
         show_drafts(os.path.join(checkout, "tools", "export.mjs"))
 
 
-def measurement(dev_dir):
+def measurement(dev_dir) -> None:
     """Switch the privacy banner on in a build: its pages name the collector at /amplify/v1. Every dev build, and the
     production deploy when the VISIT_COUNTING variable is on. A production build has already merged the banner's script into
     a bundle (scripts/bundle.mjs), so its pages name that bundle instead. No page to tag stops the build: it would
@@ -101,7 +102,7 @@ def measurement(dev_dir):
     print(f"dev-build: {tagged} pages name the visit collector")
 
 
-def show_drafts(export):
+def show_drafts(export) -> None:
     """Let this dev-only checkout's export include status: draft documents beside adopted ones."""
     with open(export, encoding="utf-8") as f:
         code = f.read()
@@ -134,7 +135,7 @@ DEV_LINKS = {
 }
 
 
-def icons(dev_dir):
+def icons(dev_dir) -> None:
     """Put dev's mark at every icon address in the build and point each page at it."""
     source = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "src", "dev-icons")
     for art, names in DEV_ICONS.items():
@@ -160,13 +161,13 @@ def icons(dev_dir):
     print(f"dev-build: dev's mark on {pages} pages")
 
 
-def aws(*args):
+def aws(*args) -> Any:
     """Run an AWS CLI command and return its JSON output, or None when it prints nothing."""
     out = subprocess.run(["aws", *args, "--output", "json"], check=True, text=True, stdout=subprocess.PIPE)
     return json.loads(out.stdout) if out.stdout.strip() else None
 
 
-def put_secret(name, value):
+def put_secret(name, value) -> None:
     """Overwrite one SecureString; the value goes in through a temp file, never the command line."""
     import tempfile
     with tempfile.NamedTemporaryFile("w", delete=True) as f:
@@ -177,7 +178,7 @@ def put_secret(name, value):
             "--value", f"file://{f.name}")
 
 
-def tell(subject, line):
+def tell(subject, line) -> None:
     """Email Pradeep when the dev link or sessions are reset, so it never comes as a surprise. No key goes in it.
     A failed send only warns: the change itself has already happened."""
     import tempfile
@@ -200,7 +201,7 @@ def tell(subject, line):
         print(f"dev: could not email {OWNER}; tell him: {subject}. {line}")
 
 
-def link(site):
+def link(site) -> None:
     """Copy a host's private sign-in link to the clipboard. It reads the key and changes nothing."""
     if site not in LINKS:
         sys.exit("dev-link: SITE is site or admin")
@@ -210,7 +211,7 @@ def link(site):
     print("The private sign-in link is on the clipboard. Save it as a bookmark or in your password manager.")
 
 
-def relink():
+def relink() -> None:
     """Replace dev's link key, only for a leaked link: every saved copy stops working within a minute."""
     put_secret(LINK_PARAM, secrets.token_urlsafe(32))
     link("site")
@@ -218,7 +219,7 @@ def relink():
     tell("Your dev sign-in link was replaced", "The saved dev.neon1.tech sign-in link no longer works. Run make dev-link for the new one and save it over the old.")
 
 
-def signout(store):
+def signout(store) -> None:
     """A new cookie key, in SSM for the sign-in function and in the store for the gate: every device
     is signed out at once (the store within seconds, the sign-in function within a minute)."""
     key = secrets.token_hex(32)
@@ -230,7 +231,7 @@ def signout(store):
     tell("Every device was signed out of dev", "Sign in again with your saved dev.neon1.tech link. The link itself did not change.")
 
 
-def pool():
+def pool() -> tuple[str, str]:
     """The dev pool's id and the gate client's id."""
     pools = aws("cognito-idp", "list-user-pools", "--max-results", "60")["UserPools"]
     pid = next(p["Id"] for p in pools if p["Name"] == DEV_POOL)
@@ -238,13 +239,13 @@ def pool():
     return pid, next(c["ClientId"] for c in clients if c["ClientName"] == DEV_CLIENT)
 
 
-def check_email(email):
+def check_email(email) -> None:
     """A plain address only: it goes into a Cognito filter expression."""
     if not re.fullmatch(r"[^@\s\"'\\]+@[^@\s\"'\\]+\.[^@\s\"'\\]+", email):
         sys.exit(f"dev: {email!r} is not an email address")
 
 
-def allow(email):
+def allow(email) -> None:
     """Let someone sign in to dev: a dev account if they have none (no invite email), then the group."""
     check_email(email)
     pid, _ = pool()
@@ -261,7 +262,7 @@ def allow(email):
     print("Sign in with the private link (make dev-link), then add a passkey in 1NEON dev.")
 
 
-def deny(email):
+def deny(email) -> None:
     """Take someone out of dev-access; their account stays, and make dev-signout ends live sessions."""
     check_email(email)
     pid, _ = pool()
@@ -273,7 +274,7 @@ def deny(email):
     print(f"{email} can no longer sign in to dev.neon1.tech; run make dev-signout to end their sessions now.")
 
 
-def main():
+def main() -> None:
     """Run the subcommand named on the command line."""
     a = sys.argv[1:]
     if a[:1] == ["name"] and len(a) == 2:

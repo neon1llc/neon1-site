@@ -39,7 +39,7 @@ ONLY = {
 }
 
 
-def changed(before, after):
+def changed(before, after) -> list[str] | None:
     """The files changed between two commits, or None when that can't be known."""
     if not before or set(before) == {"0"}:
         return None
@@ -51,7 +51,7 @@ def changed(before, after):
     return files or None
 
 
-def decide(files):
+def decide(files) -> dict:
     """The checks these files need. Anything unnamed, or no list at all, needs everything."""
     full = {"full": True, "behavior": True, "only": "", "shards": [0, 1, 2, 3, 4], "chat": True, "pdf": True}
     if not files:
@@ -79,7 +79,7 @@ def decide(files):
     }
 
 
-def main():
+def main() -> None:
     """Print which checks a change from BEFORE to AFTER needs; a failed map runs everything."""
     before = sys.argv[1] if len(sys.argv) > 1 else ""
     after = sys.argv[2] if len(sys.argv) > 2 else "HEAD"

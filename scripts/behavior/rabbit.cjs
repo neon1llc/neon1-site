@@ -144,7 +144,7 @@ check("gpu", "rabbit: turning on reduced motion mid-scene switches to the still 
     expect(await sceneFrames(page) === 1, "the scene loop is not running");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await until(page, () => document.getElementById("whiteRabbit").dataset.mode === "card");
-    let r = await rabbit(page);
+    const r = await rabbit(page);
     expect(r.mode === "card" && r.canvases === 0 && r.controls === 0, "the scene did not hand over to the card", r);
     expect(!(await sceneFrames(page)), "the scene loop kept running in the card");
     await page.keyboard.press("Escape");
@@ -226,7 +226,7 @@ for (const [when, p] of [["at the start", "0.02"], ["midway", "0.5"], ["at the e
       expect(await until(page, () => !!document.getElementById("whiteRabbit").dataset.progress, null, 90000), "the scene never rendered", await rabbit(page));
       await page.evaluate(() => document.querySelector(".white-rabbit-gl").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
       expect(await until(page, () => document.getElementById("whiteRabbit").dataset.mode === "card"), "no fallback after the context was lost", await rabbit(page));
-      let r = await rabbit(page);
+      const r = await rabbit(page);
       expect(r.canvases === 0 && !(await sceneFrames(page)), "the scene or its loop outlived the fallback", { r, frames: await sceneFrames(page) });
       await page.keyboard.press("Escape");
       expect(await isState(page, "idle"), "Esc did not leave the card", await rabbit(page));

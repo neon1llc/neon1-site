@@ -4,8 +4,8 @@
 # The weights are the wordmark's own (--wm-ne-w, --wm-one-w in shared/neon1.css). Run it after either font file or a weight changes: pip install fonttools brotli, then python3 scripts/pill-glyphs.py
 import json
 import math
-import re
 from pathlib import Path
+import re
 
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.ttLib import TTFont
@@ -18,7 +18,7 @@ CLOSE = 0.0016   # how far, in em, a dropped pair may sit from the line between 
 
 
 # A glyph's closed contours as dense points in em, y down, with the corners kept exactly
-def contours(font, char):
+def contours(font, char) -> list:
     glyphs, em = font.getGlyphSet(), font["head"].unitsPerEm
     pen = DecomposingRecordingPen(glyphs)
     glyphs[font.getBestCmap()[ord(char)]].draw(pen)
@@ -48,12 +48,12 @@ def contours(font, char):
     return out
 
 
-def area(p):
+def area(p) -> float:
     return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1])) / 2
 
 
 # Even samples along the outline, each moved to the nearest true corner when one is closer than half a step
-def even(p, n):
+def even(p, n) -> list:
     ring = p + p[:1]
     run = [0]
     for a, b in zip(ring, ring[1:]):
@@ -75,7 +75,7 @@ def even(p, n):
 
 
 # The shape's own frame (its box as 0..1), so letters of two sizes compare by form; with each point's heading
-def normal(p):
+def normal(p) -> list[tuple[float, float, float, float]]:
     xs, ys = [q[0] for q in p], [q[1] for q in p]
     w, h = max(xs) - min(xs), max(ys) - min(ys)
     n = len(p)
@@ -84,7 +84,7 @@ def normal(p):
 
 
 # The best in-order pairing of two closed outlines (dynamic time warping, tried from several starts)
-def pair(a, b):
+def pair(a, b) -> list:
     na, nb, n = normal(a), normal(b), len(a)
     gap = lambda i, j: sum((u - v) ** 2 for u, v in zip(na[i], nb[j]))
     start = min(range(n), key=lambda j: sum(gap(i, (i + j) % n) for i in range(0, n, 4)))
@@ -111,7 +111,7 @@ def pair(a, b):
 
 
 # Drop pairs the line between their neighbors already covers, in both faces at once
-def thin(p):
+def thin(p) -> list:
     def walk(lo, hi):
         worst, at = 0, None
         for k in range(lo + 1, hi):

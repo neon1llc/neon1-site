@@ -12,7 +12,7 @@
 import pathlib
 import re
 import sys
-
+from typing import Any
 
 # A marked block, with its name and everything between the markers
 BLOCK = re.compile(r"<!-- frame:([\w-]+) -->(.*?)<!-- /frame:\1 -->", re.S)
@@ -20,7 +20,7 @@ SOURCE = "index.html"
 USES_FRAME = 'href="/css/frame.css"'
 
 
-def blocks(text):
+def blocks(text) -> dict:
     """The marked blocks in a page, by name."""
     return {m.group(1): m.group(2) for m in BLOCK.finditer(text)}
 
@@ -29,14 +29,14 @@ def blocks(text):
 LINK = re.compile(r'<a [^>]*?href="([^"]+)"[^>]*>(.*?)</a>', re.S)
 
 
-def links(html):
+def links(html) -> list[tuple[str, str]]:
     """(href, words) for each link; marks inside it (a > or an arrow) are not words."""
     return [(href, re.sub(r"<[^>]+>", "", inner).strip()) for href, inner in LINK.findall(html)]
 BAR = re.compile(r'<ul class="links">(.*?)<!-- frame:actions -->', re.S)
 MENU = re.compile(r'<div class="menu" id="menu" hidden>\s*<ul>(.*?)</ul>', re.S)
 
 
-def menu_problems(home):
+def menu_problems(home) -> list[str]:
     """The phone menu is the bar for small screens, so it must hold every bar link with the same words."""
     bar, menu = BAR.search(home), MENU.search(home)
     if not bar or not menu:
@@ -46,7 +46,7 @@ def menu_problems(home):
             for href, words in links(bar.group(1)) if (href, words) not in have]
 
 
-def main():
+def main() -> None:
     """Copy the bar and footer from the home page into every page (sync), or fail if any differ (check)."""
     if len(sys.argv) != 3 or sys.argv[1] not in ("sync", "check"):
         sys.exit("usage: frame.py sync|check SITE_DIR")

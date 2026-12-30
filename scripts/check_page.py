@@ -11,6 +11,7 @@
 # scripts: inline scripts parse with node --check and JSON-LD parses as JSON.
 
 import functools
+from html.parser import HTMLParser
 import json
 import os
 import re
@@ -18,9 +19,7 @@ import struct
 import subprocess
 import sys
 import tempfile
-from html.parser import HTMLParser
 from urllib.parse import unquote, urlsplit
-
 
 # Paths served by other apps on the same domain, so not files in this site
 OTHER_APPS = ("/1NEON/", "/bright/")
@@ -29,7 +28,7 @@ OTHER_APPS = ("/1NEON/", "/bright/")
 BUILT_AT_DEPLOY = re.compile(r"^/knowledge/.+\.pdf$")
 
 
-def site_root(path):
+def site_root(path) -> str:
     """The site folder: the page's own folder, or the nearest one above it that holds index.html and
     shared/, so a page in a subfolder such as /knowledge/ resolves root-relative paths from the site root."""
     d = os.path.dirname(os.path.abspath(path))
@@ -42,7 +41,7 @@ def site_root(path):
         d = up
 
 
-def local_file(root, ref):
+def local_file(root, ref) -> str:
     """The file a site path names; a folder path names its index.html."""
     local = unquote(urlsplit(ref).path).lstrip("/")
     if local.endswith("/") or local == "":
@@ -86,7 +85,7 @@ class Page(HTMLParser):
         self.scripts = []
         self._script = None
 
-    def handle_starttag(self, tag, attrs):
+    def handle_starttag(self, tag, attrs) -> None:
         """Record the tag's id and any link or asset it references, and start collecting an inline script."""
         attrs = dict(attrs)
         line = self.getpos()[0]
@@ -116,12 +115,12 @@ class Page(HTMLParser):
             kind = (attrs.get("type") or "").lower()
             self._script = [line, kind, []]
 
-    def handle_data(self, data):
+    def handle_data(self, data) -> None:
         """Collect text inside an open script."""
         if self._script is not None:
             self._script[2].append(data)
 
-    def handle_endtag(self, tag):
+    def handle_endtag(self, tag) -> None:
         """Close the script being collected and keep it with its line and kind."""
         if tag == "script" and self._script is not None:
             line, kind, parts = self._script
@@ -129,7 +128,7 @@ class Page(HTMLParser):
             self._script = None
 
 
-def parse(path):
+def parse(path) -> Page:
     """Parse the page and add url() references from inline CSS."""
     with open(path, encoding="utf-8") as f:
         text = f.read()
@@ -141,7 +140,7 @@ def parse(path):
     return page
 
 
-def check_links(path, page):
+def check_links(path, page) -> list:
     """Return problems with anchors and root-relative assets."""
     root = site_root(path)
     problems = []
@@ -168,12 +167,12 @@ def check_links(path, page):
 
 
 @functools.lru_cache(maxsize=None)
-def page_ids(path):
+def page_ids(path) -> set:
     """The ids a page offers, read once however many pages link to it."""
     return parse(path).ids
 
 
-def strip_comments(text, kind):
+def strip_comments(text, kind) -> str:
     """Drop comments, so a path named only in prose isn't taken for a reference."""
     text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
     if kind == "js":
@@ -181,7 +180,7 @@ def strip_comments(text, kind):
     return text
 
 
-def glb_nodes(file):
+def glb_nodes(file) -> list:
     """The node names in a binary glTF file's JSON chunk."""
     with open(file, "rb") as f:
         data = f.read()
@@ -190,7 +189,7 @@ def glb_nodes(file):
     return [n["name"] for n in doc.get("nodes", []) if n.get("name")]
 
 
-def expand(entry, root, source_text):
+def expand(entry, root, source_text) -> list:
     """The files a registered template stands for, from its listed names, the first string argument
     of the named calls in the file that uses it, or the node names in a model."""
     names = list(entry.get("names", []))
@@ -204,7 +203,7 @@ def expand(entry, root, source_text):
     return sorted({head + n + tail for n in names})
 
 
-def check_graph(path, page):
+def check_graph(path, page) -> list:
     """Return assets missing anywhere below the page, following its stylesheets and scripts."""
     root = site_root(path)
     with open(REGISTRY, encoding="utf-8") as f:
@@ -263,7 +262,7 @@ def check_graph(path, page):
     return problems
 
 
-def check_scripts(path, page):
+def check_scripts(path, page) -> list:
     """Return syntax errors in inline JavaScript and JSON-LD."""
     problems = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -294,7 +293,7 @@ def check_scripts(path, page):
     return problems
 
 
-def corpus_hint(path, problems):
+def corpus_hint(path, problems) -> str | None:
     """Say which corpus the pages came from when a page or section it writes is missing: an older corpus is the usual cause."""
     if not any(re.search(r"(missing file|in) /(knowledge|blog)/", p) for p in problems):
         return None
@@ -306,7 +305,7 @@ def corpus_hint(path, problems):
     return f"links: these pages were built from corpus {tag}; if a missing one is newer, build with the corpus branch that holds it (CORPUS_TAG=<branch>)"
 
 
-def main():
+def main() -> None:
     """Run the links or scripts check on one page and exit non-zero on any problem."""
     if len(sys.argv) != 3 or sys.argv[1] not in ("links", "scripts"):
         sys.exit("Usage: check_page.py links|scripts FILE")

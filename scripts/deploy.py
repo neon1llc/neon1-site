@@ -32,6 +32,7 @@ import re
 import subprocess
 import sys
 import time
+from typing import Any
 
 # Shared at the bucket's top rather than per release
 SHARED = ("fonts/", "media/", ".well-known/")
@@ -53,7 +54,7 @@ TYPED = {"standby/_": "image/png"}
 # --- The release's content ---
 
 
-def site_files(root):
+def site_files(root) -> dict:
     """Map keys to MD5 digests, skipping dotfiles the way the sync does, except .well-known."""
     files = {}
     for folder, dirs, names in os.walk(root):
@@ -68,7 +69,7 @@ def site_files(root):
     return files
 
 
-def release_id(root):
+def release_id(root) -> str:
     """Twelve hex digits naming the per-release files' content: the same files, the same release."""
     h = hashlib.sha256()
     for key, digest in sorted(site_files(root).items()):
@@ -80,18 +81,18 @@ def release_id(root):
 # --- AWS calls, through the CLI the workflow already has credentials for ---
 
 
-def aws(*args, capture=True):
+def aws(*args, capture=True) -> Any:
     """Run an aws CLI command; return its parsed JSON output when there is any."""
     out = subprocess.run(["aws", *args], check=True, text=True, stdout=subprocess.PIPE if capture else None)
     return json.loads(out.stdout) if capture and out.stdout.strip() else None
 
 
-def store_arn(store):
+def store_arn(store) -> str:
     """The store's ARN, from its name."""
     return aws("cloudfront", "describe-key-value-store", "--name", store, "--output", "json")["KeyValueStore"]["ARN"]
 
 
-def store_state(store):
+def store_state(store) -> tuple[str, str, str, list, str]:
     """The store's ARN, its ETag (each write must name it), the live release, recent releases, and any hold."""
     arn = store_arn(store)
     etag, keys = store_keys(arn)
@@ -99,7 +100,7 @@ def store_state(store):
     return arn, etag, keys.get("release", ""), history, keys.get("hold", "")
 
 
-def switch(arn, etag, release, history, hold="", held=""):
+def switch(arn, etag, release, history, hold="", held="") -> None:
     """Point the site at a release, in one write with the history that rollback reads and the hold: set when hold
     is given, cleared when one was there (held) and none is given."""
     puts = [{"Key": "release", "Value": release}, {"Key": "history", "Value": ",".join(history)}]
@@ -109,7 +110,7 @@ def switch(arn, etag, release, history, hold="", held=""):
         *drop, "--output", "json")
 
 
-def refuse_if_held(held):
+def refuse_if_held(held) -> None:
     """Stop a watch run, or one that began before the rollback (RUN_STARTED, unix time), from undoing it."""
     if not held:
         return
@@ -121,14 +122,14 @@ def refuse_if_held(held):
     print(f"clearing the hold on release {release}")
 
 
-def folders(bucket):
+def folders(bucket) -> list:
     """Release folders in the bucket, by id."""
     out = aws("s3api", "list-objects-v2", "--bucket", bucket, "--prefix", "releases/", "--delimiter", "/",
               "--query", "CommonPrefixes[].Prefix", "--output", "json") or []
     return [p[len("releases/"):-1] for p in out]
 
 
-def fresh(bucket, rid, minutes=15):
+def fresh(bucket, rid, minutes=15) -> bool:
     """True when a release folder changed in the last few minutes. Dev runs can overlap, so one run's folder
     may be uploaded but not yet switched to (and so not named by any key) while another run cleans up."""
     # Another run may have emptied the folder since it was listed; then there is nothing to keep
@@ -143,7 +144,7 @@ def fresh(bucket, rid, minutes=15):
 # --- Commands ---
 
 
-def put_typed(root, bucket, rid):
+def put_typed(root, bucket, rid) -> None:
     """Upload the extension-less files with the type they need; the sync leaves them out."""
     for rel, ctype in TYPED.items():
         if os.path.exists(os.path.join(root, rel)):
@@ -151,14 +152,14 @@ def put_typed(root, bucket, rid):
                 "--content-type", ctype, "--cache-control", SHORT_CACHE, capture=False)
 
 
-def kept(bucket, prefix):
+def kept(bucket, prefix) -> dict[str, datetime]:
     """File name to when it was written, for everything directly under a prefix."""
     found = aws("s3api", "list-objects-v2", "--bucket", bucket, "--prefix", prefix,
                 "--query", "Contents[].[Key,LastModified]", "--output", "json") or []
     return {k[len(prefix):]: datetime.datetime.fromisoformat(t.replace("Z", "+00:00")) for k, t in found}
 
 
-def carry_styles(root, bucket, rid, live, days):
+def carry_styles(root, bucket, rid, live, days) -> None:
     """Put earlier releases' joined stylesheets in the new release's folder too, so recorded visits still draw."""
     now = datetime.datetime.now(datetime.timezone.utc)
     ours = {f[len("b/"):] for f in site_files(root) if re.fullmatch(r"b/[^/]+\.css", f)}
@@ -186,7 +187,7 @@ def carry_styles(root, bucket, rid, live, days):
     print(f"carried the stylesheets earlier recordings use, for {days} days")
 
 
-def try_carry(*args):
+def try_carry(*args) -> None:
     """Recordings losing their look is no reason to hold a release back, so a failure here only warns."""
     try:
         carry_styles(*args)
@@ -194,7 +195,7 @@ def try_carry(*args):
         print(f"::warning::earlier recordings may lose their styles: {error}")
 
 
-def deploy(root, bucket, store):
+def deploy(root, bucket, store) -> None:
     """Upload the release, switch the store's release key to it, and prune folders outside the kept history."""
     rid = release_id(root)
     arn, etag, live, history, held = store_state(store)
@@ -233,7 +234,7 @@ def deploy(root, bucket, store):
             aws("s3", "rm", f"s3://{bucket}/releases/{old}/", "--recursive", "--only-show-errors", capture=False)
 
 
-def dev_switch(arn, key, rid, first=None, tries=8):
+def dev_switch(arn, key, rid, first=None, tries=8) -> dict | None:
     """Point one dev key at a release. Several runs can finish together (a push to dev and its branch preview
     start at the same moment), and each key value store write must name the store's current ETag, so a run
     that lost the race would fail after uploading everything. Each later try reads the ETag and the keys fresh, writes
@@ -264,14 +265,14 @@ def dev_switch(arn, key, rid, first=None, tries=8):
             time.sleep(1 + random.random() * 3)
 
 
-def store_keys(arn):
+def store_keys(arn) -> tuple[str, dict]:
     """The store's ETag, read before its keys, so a write naming it fails if the keys changed after."""
     etag = aws("cloudfront-keyvaluestore", "describe-key-value-store", "--kvs-arn", arn, "--output", "json")["ETag"]
     items = aws("cloudfront-keyvaluestore", "list-keys", "--kvs-arn", arn, "--page-size", "50", "--output", "json").get("Items", [])
     return etag, {i["Key"]: i["Value"] for i in items}
 
 
-def dev(root, bucket, store, key):
+def dev(root, bucket, store, key) -> None:
     """dev.neon1.tech: the same upload, then one key switches. "release" is the dev branch (with a short
     history for make dev-rollback); "branch:<name>" is a branch preview. No tags, no IndexNow, no verify
     against neon1.tech: dev releases are never releases of the site."""
@@ -312,7 +313,7 @@ def dev(root, bucket, store, key):
             aws("s3", "rm", f"s3://{bucket}/releases/{old}/", "--recursive", "--only-show-errors", capture=False)
 
 
-def dev_drop(bucket, store, key):
+def dev_drop(bucket, store, key) -> None:
     """Forget a branch preview (its folder goes on the next dev deploy)."""
     if not key.startswith("branch:"):
         sys.exit("dev-drop: only branch previews can be dropped")
@@ -322,7 +323,7 @@ def dev_drop(bucket, store, key):
     print(f"dropped {key}")
 
 
-def rollback(bucket, store, target=None, hold=False):
+def rollback(bucket, store, target=None, hold=False) -> None:
     """Point the release key back at target, or at the release before the live one, and hold it there on request."""
     arn, etag, live, history, _ = store_state(store)
     if target is None:
@@ -339,7 +340,7 @@ def rollback(bucket, store, target=None, hold=False):
         print("held: the watch publishes nothing until a new deploy or make resume")
 
 
-def resume(store):
+def resume(store) -> None:
     """Clear a rollback's hold, so the watch publishes again."""
     arn, etag, _, _, held = store_state(store)
     if not held:
@@ -350,7 +351,7 @@ def resume(store):
     print(f"cleared the hold on release {held.split()[0]}; the watch publishes again within 15 minutes")
 
 
-def main():
+def main() -> None:
     """Run the subcommand named on the command line."""
     args = sys.argv[1:]
     if args[:1] == ["id"] and len(args) == 2:

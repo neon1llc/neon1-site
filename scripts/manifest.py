@@ -31,12 +31,12 @@ ORIGINS = ("first-party", "third-party", "unrecorded")
 SOURCE_FIELDS = ("title", "author", "source_url", "exactness", "license")
 
 
-def sha256(path):
+def sha256(path) -> str:
     """Hex SHA-256 of a file's bytes."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def immutable_files(root):
+def immutable_files(root) -> list:
     """Site-relative paths of every deployed file under the immutable folders, skipping dotfiles like the sync."""
     out = []
     for top in IMMUTABLE:
@@ -47,12 +47,12 @@ def immutable_files(root):
     return out
 
 
-def vendored_files(root):
+def vendored_files(root) -> list:
     """Site-relative paths of the vendored files."""
     return sorted({p.relative_to(root).as_posix() for g in VENDORED for p in root.glob(g) if p.is_file()})
 
 
-def provenance(root, manifest):
+def provenance(root, manifest) -> list:
     """Problems with the asset and source records: every file has an asset, every third-party asset a full source."""
     files, assets, sources = manifest.get("files", {}), manifest.get("assets", {}), manifest.get("sources", {})
     problems = []
@@ -100,12 +100,12 @@ def provenance(root, manifest):
     return problems
 
 
-def git(*args, cwd):
+def git(*args, cwd) -> str | None:
     r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
     return r.stdout.strip() if r.returncode == 0 else None
 
 
-def base_commit(cwd):
+def base_commit(cwd) -> str | None:
     """The commit whose immutable files this tree must not rewrite, or None when there is no history to compare."""
     want = os.environ.get("IMMUTABLE_BASE", "").strip()
     if not want or set(want) == {"0"}:   # a push that creates a branch reports an all-zero "before"
@@ -117,7 +117,7 @@ def base_commit(cwd):
     return base
 
 
-def rewritten(root):
+def rewritten(root) -> list:
     """Immutable paths present in the base commit whose bytes differ now. Compares git blob ids, so no checkout is needed."""
     root = root.resolve()
     top = git("rev-parse", "--show-toplevel", cwd=root)
@@ -142,7 +142,7 @@ def rewritten(root):
     return problems
 
 
-def main():
+def main() -> None:
     """Check the site's files against the manifest, or update its hashes."""
     if len(sys.argv) != 4 or sys.argv[1] not in ("check", "update"):
         sys.exit("usage: manifest.py check|update SITE_DIR MANIFEST")

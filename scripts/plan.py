@@ -16,6 +16,7 @@ import re
 import subprocess
 import sys
 import time
+from typing import Any
 import urllib.request
 
 ORG = "https://github.com/neon1llc/"
@@ -27,18 +28,18 @@ TAG = re.compile(r"refs/tags/(v\d+\.\d+\.\d+)$")
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def newest_tag(repo):
+def newest_tag(repo) -> str:
     """The repository's highest vX.Y.Z tag, or "" when it has none or can't be read."""
     out = subprocess.run(["git", "ls-remote", "--tags", "--refs", ORG + repo, "v*"], text=True, capture_output=True)
     tags = [m.group(1) for line in out.stdout.splitlines() if (m := TAG.search(line))]
     return max(tags, key=version_key, default="")
 
 
-def version_key(tag):
+def version_key(tag) -> list[int]:
     return [int(n) for n in tag[1:].split(".")]
 
 
-def api(path):
+def api(path) -> Any:
     """One GitHub API read about the corpus, or None when it can't be read."""
     request = urllib.request.Request(API + path, headers={"Accept": "application/vnd.github+json"})
     if token := os.environ.get("GH_TOKEN"):
@@ -50,7 +51,7 @@ def api(path):
         return None
 
 
-def tag_commit(tag):
+def tag_commit(tag) -> str:
     """The commit a corpus tag names (an annotated tag's peeled line), or ""."""
     out = subprocess.run(["git", "ls-remote", ORG + "neon1-corpus", f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}"],
                          text=True, capture_output=True)
@@ -58,7 +59,7 @@ def tag_commit(tag):
     return refs.get(f"refs/tags/{tag}^{{}}") or refs.get(f"refs/tags/{tag}", "")
 
 
-def corpus_release(read=api, commit_of=tag_commit):
+def corpus_release(read=api, commit_of=tag_commit) -> tuple[str, str]:
     """The highest published corpus release as (tag, commit), or ("", "") when it can't be vouched for."""
     releases = read("releases?per_page=30") or []
     tags = [r["tag_name"] for r in releases if not r["draft"] and not r["prerelease"] and VERSION.fullmatch(r["tag_name"])]
@@ -74,7 +75,7 @@ def corpus_release(read=api, commit_of=tag_commit):
     return tag, commit
 
 
-def live_json(name):
+def live_json(name) -> tuple[dict, bool]:
     """One of the live site's data files. Returns (data, on_standby); data is {} when it can't be read."""
     try:
         with urllib.request.urlopen(SITE + name, timeout=15) as r:
@@ -85,12 +86,12 @@ def live_json(name):
         return {}, False
 
 
-def warn(text):
+def warn(text) -> None:
     """A warning on the run's page, which doesn't fail it."""
     print(f"::warning::{text}", file=sys.stderr)
 
 
-def plan(event, repos, newest, live_corpus, live_pin, standby, corpus_ref=""):
+def plan(event, repos, newest, live_corpus, live_pin, standby, corpus_ref="") -> tuple[str, str, bool]:
     """Returns (corpus_tag, releases_pin, go). newest maps each repository to its newest tag, or "" when unknown; the
     corpus's entry is its newest published release.
     corpus_ref is a branch of neon1-corpus to test with, before it has a release."""
@@ -113,7 +114,7 @@ def plan(event, repos, newest, live_corpus, live_pin, standby, corpus_ref=""):
     return corpus, pin, go
 
 
-def main():
+def main() -> None:
     """Read GitHub and the live site, then print the plan."""
     with open(os.path.join(HERE, "release-repos.txt"), encoding="utf-8") as f:
         repos = f.read().split()

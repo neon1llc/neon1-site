@@ -19,12 +19,12 @@ import sys
 META = re.compile(r'<meta name="version" content="([^"]*)"')
 SITE_ROW = re.compile(r'github\.com/neon1llc/neon1-site"[^\n]*?<p class="state">v(\d+\.\d+\.\d+)')
 FOOTER = re.compile(r"<!-- frame:footer -->.*?>v(\d+\.\d+\.\d+)(?:</span>)?</a>.*?<!-- /frame:footer -->", re.S)
-TOP_ENTRY = re.compile(r"^## v(\S+)\s*$", re.M)
+TOP_ENTRY = re.compile(r"^## v(\S+)(?: - \d{4}-\d\d-\d\d)?\s*$", re.M)
 LITERAL_V = re.compile(r"[?&]v=(\d+\.\d+\.\d+)")
 SOURCES = ("*.html", "css/*.css", "js/*.js", "shared/*.js", "shared/*.css")
 
 
-def bump(root, changelog, version):
+def bump(root, changelog, version) -> None:
     """Write version into every place that names the release, once the changelog's top entry is that version."""
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         sys.exit(f"release: {version!r} isn't X.Y.Z")
@@ -52,7 +52,7 @@ def bump(root, changelog, version):
             swap(f, LITERAL_V)
 
 
-def main():
+def main() -> None:
     """Check that every place naming the release agrees, after an optional --bump."""
     if len(sys.argv) == 5 and sys.argv[1] == "--bump":
         bump(pathlib.Path(sys.argv[3]), pathlib.Path(sys.argv[4]), sys.argv[2])

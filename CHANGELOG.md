@@ -11,7 +11,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Styles left from older versions of the home page are gone. The three steps under contact stay in one column until all three fit in a row, and the Start here links in the Knowledge Center sit farther apart on touch screens.
 - At large text sizes, a post's cycles keep their words apart on a phone. The bar that says which section you're in draws its line at its own foot, and a section link lands below that bar, not under it.
 
-## v0.94.0
+## v0.94.0 - 2026-12-29
 
 - The products section links to bright's walkthrough and its own FAQs.
 - In the Knowledge Center, no word is left alone on the last line under a title or card, and long words in phone tables break with a hyphen.
@@ -34,7 +34,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - On a phone in Firefox, the first press on a form or template writes where it was pressed. Now and then it wrote at the top of the document.
 - In a browser that blocks all site storage, monitoring stays off and no notice shows, since a choice couldn't be kept. Preferences and privacy say settings can't be saved, and a theme picked there lasts until the page is left.
 
-## v0.93.1
+## v0.93.1 - 2026-12-29
 
 - The Knowledge Center's documents are grouped by what you came to do, in nine groups instead of eleven, and no group holds a single document. Every page keeps its address, and links to the old groups open the new ones.
 - On an iPhone in DuckDuckGo with its forced dark mode on, every page keeps its own colors. That browser had repainted half of each page.
@@ -53,7 +53,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The not-found page in Matrix's light mode can be read: like the landing, it is dark wherever the rain falls.
 - The releases page shows the newest releases and moves older ones to their own page.
 
-## v0.93.0
+## v0.93.0 - 2026-12-29
 
 - Visits are recorded and the privacy banner shows again. v0.92.2 shipped without both, because its pages were built without the line that starts them. A build like that now stops.
 - In Matrix, a press on Settings, a link, or a button no longer catches the hidden white rabbit in place of doing what it says.
@@ -115,17 +115,17 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Switching sessions or preferences off holds on every neon1 page: the newest choice wins everywhere, and turning preferences back on restores your look.
 - A rollback holds: the 15-minute watch no longer republishes over it. A new deploy or `make resume` clears the hold.
 - A public repository whose release tag can't be read keeps the version the site already shows, instead of stopping the deploy.
-## v0.92.2
+## v0.92.2 - 2026-12-29
 
 - The dots behind the first screen and every sign-in are drawn by the graphics chip in one call, so they stay smooth on computers where they stuttered, and rest when scrolled past.
 - The dots answer a click or a click and drag, and no longer a mouse passing over. bright draws its own backdrop from the same file.
 - The light and dark switch stays inside the bar on wide windows. Between 1650 and 2150 pixels it was cut off at the edge and sat on the 1NEON button.
 
-## v0.92.1
+## v0.92.1 - 2026-12-28
 
 - Where monitoring is asked first, session recording waits for Allow, even with monitoring allowed under an earlier notice.
 
-## v0.92.0
+## v0.92.0 - 2026-12-28
 
 - Where monitoring is asked first, device details wait for Allow, even with monitoring allowed under an earlier notice.
 - Scripts change the menu and editing toolbar at the same widths as the stylesheets on a desktop.
@@ -214,7 +214,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Matrix light mode is readable again, pages print on white, and a slow connection no longer shows an unstyled page.
 - Booking links use the current calendly.com address.
 
-## v0.91.0
+## v0.91.0 - 2026-12-27
 
 ### Added
 - Privacy settings let visitors switch off visits, activity, source details, and return visits separately.
@@ -225,23 +225,23 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Sources shows off while it waits for your yes, and a choice saved before this notice doesn't cover the finer detail until you press Allow.
 - Monitoring you turned off earlier stays off: the notice then has only its close button.
 
-## v0.90.1
+## v0.90.1 - 2026-12-26
 
 ### Fixed
 - Session recordings stop at the first thing you type, and leave out searches and editable areas.
 - Searches in the Knowledge Center no longer travel to the server logs in the page address.
 
-## v0.90.0
+## v0.90.0 - 2026-12-26
 
 ### Added
 - neon1 now monitors its public pages: device, connection, approximate location, pages, actions, and session recordings, with what you type masked. A notice says so and stays until you close it, returns after six months, and **cookies: manage** at the foot of a page turns all or parts of it off. In the EU, the EEA, the UK, and Switzerland it stays off unless you allow it.
 
-## v0.89.1
+## v0.89.1 - 2026-12-25
 
 ### Fixed
 - Booking links use the current calendly.com address.
 
-## v0.89.0
+## v0.89.0 - 2026-11-25
 
 ### Fixed
 - On the home page, a screen reader's landmark list now includes the introduction at the top.
@@ -258,7 +258,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - What's new and the releases page link each thing they name to it: every version in a day's row, a document's changes from "updated", and in release notes the page, section, decision record, or release named. The build fails on a missing release tag, file, or section, and the links check now covers sections on other pages.
 - dev.neon1.tech signs in from a private link that stays the same, then a passkey or email code. `make dev-link` copies it. `make dev-gate`, which replaced the link on each run, is gone.
 
-## v0.88.0
+## v0.88.0 - 2026-11-25
 
 ### Added
 - What's new reaches back to September 2025, with the 2025 versions of neon1.tech (v0.1.0 to v0.1.2) and the early work on neon1's other public repositories.
@@ -273,17 +273,17 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The landing scrolls like any page and rests where you leave it, with everything shown. A section index at the right edge (a thin line under the bar on phones) shows where you are.
 - The blog's topic label "What's and why's" reads "Notes".
 
-## v0.87.2
+## v0.87.2 - 2026-11-24
 
 ### Changed
 - The old address of Outlining a project now opens the What to write section of How 1NEON accounts work.
 
-## v0.87.1
+## v0.87.1 - 2026-11-24
 
 ### Changed
 - The landing's about says how neon1 began, with free work for people nearby, and drops the line about who you talk to. The process note says what you do in 1NEON, and the call request in 1NEON is "Ask me to email you". The networks service is Networks, devices, and connected systems, and names IoT, sensors, and hardware. Smaller trims: "weighing" for "with attention to" in two service lines, and the contact line for writing first. The copy guide's voice line matches the corpus.
 
-## v0.87.0
+## v0.87.0 - 2026-11-24
 
 ### Added
 - What's new (`/knowledge/company/whats-new/`, linked from the footer's left side): releases and updated documents across neon1 since the relaunch on November 5, 2026, newest day first, each release linked to GitHub. `scripts/whats-new-external.json` lists updates that have no feed, such as profiles elsewhere.
@@ -295,7 +295,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Fixed
 - A release's date on the releases page is the day of the commit its tag names, so versions tagged afterward show when the work was done.
 
-## v0.86.3
+## v0.86.3 - 2026-11-24
 
 ### Changed
 - The landing line reads "I design, build, and modernize software, cloud, AI, and network systems, and the security around them."
@@ -305,18 +305,18 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - An outbound link keeps the space before its last word on phones.
 - Running-text links show in the brand green in Matrix light mode.
 
-## v0.86.2
+## v0.86.2 - 2026-11-23
 
 ### Changed
 - The landing line reads "I help modernize the software, cloud, AI, networks, and security you already run, for what you need now and next."
 - About says the first clients paid nothing, by choice. The cost answer says discovery sets the estimate and unforeseen work or purchases are agreed before they are added.
 
-## v0.86.1
+## v0.86.1 - 2026-11-23
 
 ### Fixed
 - The Knowledge Center's releases page shows the newest 30 releases, not 40, so it stays under the page size limit and the corpus keeps reaching the site.
 
-## v0.86.0
+## v0.86.0 - 2026-11-23
 
 ### Added
 - Neo's window takes tabs from the page that mounts it: Neo stays the first, and 1NEON adds a tab named neon1 beside it for a signed-in person (a person icon and "Replies by email", where Neo has its mark and "Instant answers"), with a count on the tab and the launcher, and the launcher reading "ask Neo or neon1".
@@ -344,7 +344,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - 63 more color literals in the stylesheets (the neon, void, glow, and ink-shadow colors with an alpha) take channel tokens from shared/neon1.css (`--neon-rgb`, `--void-rgb`, `--glow-rgb`, `--ink-shadow-rgb`), written `rgb(var(--neon-rgb) / .4)`. A gradient shifts by at most one level in a channel.
 - The Knowledge Center's flag, warning, example, and diagram colors are named once as tokens, and the Matrix override block is gone. No visual change.
 
-## v0.85.0
+## v0.85.0 - 2026-11-21
 
 ### Fixed
 - A menu link to the section the address already names (written by the page as you read) adds its own history entry, so Back returns to where you pressed it instead of leaving the site.
@@ -398,7 +398,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Closing the phone menu no longer flashes its links: the fade replayed the links' entrance from invisible. The bar's menu look, the scroll lock, and the focus move now wait for the fade's first frame.
 - In the footer's copyright strip, a wrapped line sits 8px from the one above, whichever group it wraps in; the version used to sit closer than the other lines.
 
-## v0.84.0
+## v0.84.0 - 2026-11-20
 
 ### Changed
 - The "send a message" fold opens and closes at half its old speed, and its arrow turns on the same time.
@@ -437,7 +437,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Opening a fold (how to read the evidence, the questions, the code and resources groups) keeps the page where it is, instead of scrolling back to the top of its section.
 - A link inside a service card or a client work card closes the card on the way, so the page it goes to, contact or another page, is never left behind the open card.
 
-## v0.83.0
+## v0.83.0 - 2026-11-19
 
 ### Changed
 - The free first call is 30 minutes, and the home page says it is about your needs, with options afterward in writing.
@@ -454,7 +454,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Sentinel is the default theme family, while light mode stays the default. Explicit theme choices are shared with the 1NEON menu switches. Email and phone links keep their outbound arrow and open their handler directly.
 - Choosing an in-page destination from the mobile menu no longer restarts the menu's close animation.
 
-## v0.82.0
+## v0.82.0 - 2026-11-18
 
 ### Changed
 - Matrix and Sentinel are independent of light and dark mode. The four named looks, saved preferences, and transition behavior carry through the site and portal.
@@ -466,11 +466,11 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Sentinel form fields and topic choices use stronger boundaries in both modes, including the contact, bug, and feedback forms.
 - Bug and feedback forms describe the captured mode as light or dark.
 
-## v0.81.0
+## v0.81.0 - 2026-11-17
 - Switching from dark to awake is slow, like eyes taking the light after the dark: the light page comes up over the dark one in a long ease-out, a little bright at first, then settling, with the glow fading gently. Going dark stays quick. Reduced motion changes at once.
 - Neo's mark is the site logo's eight arcs, drawn finer so they stay distinct at its size.
 
-## v0.80.0
+## v0.80.0 - 2026-11-17
 
 - "report a bug" in the footer becomes "report bug \ feedback": "report" is a plain muted word that leads both, the bug drawing sits before "bug" and the speech bubble before "feedback", each link ends in the outbound arrow, with the same .18em gap, the footer's backslash between them, and the pair's right edge and centering on Neo as before. Neo's panel has the same pair on its last row, with more room above it from the links over it.
 - neon1.tech/feedback is a page of its own for a comment, a complaint, a concern, or a suggestion: what kind, what it is about (the report page's places, filled in from a `?from=` link or the page you came from), what you wrote, and an optional email for a reply. The page you came from, your theme, browser, and window size go with it, and the page says so. It sends to feedback@ through 1NEON's feedback route, and the confirmation shows a reference to quote.
@@ -480,7 +480,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Back, Forward, and reload return to the exact spot on every page: the home page, Knowledge Center documents and index, blog posts, and the report and feedback pages. Each history entry remembers its own scroll. Before, a page opened at a #section could come back at the section instead of where it was left, a phone's toolbar shifting as the next page started could save the wrong spot on the home page, and with reduced motion the home page came back a screen off and stayed blank for a moment.
 - Back also uses one more note kept in the browser tab, never sent anywhere: where each page stood the moment a link on it was pressed. It wins over the address's #section and the browser's own restoring, which iOS browsers can reset or corrupt while leaving a page, so Back returns to where you were even if you scrolled down from the top without ever using a menu link.
 
-## v0.79.0
+## v0.79.0 - 2026-11-16
 
 - The footer's last row has room for Neo's button: it rests at the bottom left of the page's end, as far above the legal line as it is from the screen's bottom, so it never covers footer text at any width. "report a bug" sits in the same row at the bottom right, centered on Neo's button, its right edge on the top bar's rightmost item at every width. The bug mark's gap to the text is the arrow's gap to the text. Neo's own "report a bug" link has the mark too.
 - The contact table separates its choices with the footer's backslash, with room each side, instead of a slash.
@@ -531,12 +531,12 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Dark theme: dropdowns, menus, and other controls now follow the dark theme.
 - The contact form sends the visitor's time zone with the message, so the email to neon1 can show their local time.
 
-## v0.78.2
+## v0.78.2 - 2026-11-16
 
 - In the dark (matrix) theme, Neo's "ask Neo" button no longer glows over the landing's rain; below the rain it still does.
 - Switching to the dark theme, the top-left logo and Neo's button ease up smoothly to full brightness once instead of flickering; links, headings, and the other green parts keep their flicker.
 
-## v0.78.1
+## v0.78.1 - 2026-11-16
 
 - In the dark (matrix) theme below the landing's rain, Neo's "ask Neo" button glows like 1NEON's: the dark ground and the border glow, which a plain shadow had been covering. Over the rain it stays the plain outline.
 - Switching to the dark theme, the top-left logo and Neo's button ease up smoothly to full brightness once instead of flickering; links, headings, and the other green parts keep their flicker.
@@ -544,7 +544,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The contact section's invitation says what a free account holds before anyone signs up: up to 3 projects, kept 30 days after the last change.
 - On a phone, opening Neo or tapping its box no longer moves the page behind it, and the page scrolls normally after Neo closes. iOS scrolls the page when the box takes focus and the keyboard rises; the page now holds its position while Neo is open and starts its own scroll steering fresh when Neo closes.
 
-## v0.78.0
+## v0.78.0 - 2026-11-16
 
 - The cross-fade between pages runs only on a move from one neon1 page to the next. A page opened from outside the site, from an email link or a typed address, shows without it.
 - Back, Forward, and reload return to the exact spot on the home page, however the visitor got there: a menu link, the wheel, the keys, or touch. Each history entry remembers its view and how far into it the page was scrolled. Before, a Back from the Knowledge Center after scrolling without the menu landed at the top, and a section link could show another screen than its address.
@@ -552,31 +552,31 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The home page questions are short: five questions, each showing the first paragraph of its answer, chosen by the FAQ's `home` list in neon1-corpus. "How do I pay?" leaves the home page; the Knowledge Center keeps every question in full.
 - Services: the networks row links to getting ready for a first call instead of costs, and the closing line says every proposal lays out its options and costs before you decide.
 
-## v0.77.5
+## v0.77.5 - 2026-11-16
 
 - In-site links that lead somewhere (the free 1NEON account invitations and the phone menu's links to other pages) end in the light arrow the outbound links have, the same size and stroke at the text's size, turned to point right. The heavy arrow stays on what expands or moves: dropdowns and the case cards' previous and next.
 
-## v0.77.4
+## v0.77.4 - 2026-11-16
 
 - Switching themes is one plain change: the page, its text, and its lines cut over together, and the neon parts flicker as the sign comes on. Before, plain text eased over a beat while the neon parts snapped, so some text lagged behind.
 
-## v0.77.3
+## v0.77.3 - 2026-11-16
 
 - Everything that turns from dark green to matrix green takes the neon flicker: the case-study labels, numbers, and stats, the code-row states, required-field asterisks, the footer wordmark, the Knowledge Center's eyebrow, counts, and contents title, the share buttons, the process timeline's numbers and dots, the dropdown arrows, and the links, headings, and icons in the top bar and phone menu.
 
-## v0.77.2
+## v0.77.2 - 2026-11-16
 
 - The right arrow on the free 1NEON account invitations is the site's own in-site arrow at full size, like the other in-site arrows.
 
-## v0.77.1
+## v0.77.1 - 2026-11-16
 
 - The invitations to start a free 1NEON account (after the case studies, on the services line, and on the contact view) are bold with no underline, like the call link, and end in a right arrow drawn at the size of the northeast arrow.
 
-## v0.77.0
+## v0.77.0 - 2026-11-16
 
 - The free 1NEON account is offered where it fits, with the 15-minute call (now 30 minutes) kept to the contact view, the footer, and the menu. The services line points to a free account for starting before any call, and the line after the case studies offers it beside "tell me what's going on" instead of repeating the call. Both show only while sign-up is open.
 
-## v0.76.0
+## v0.76.0 - 2026-11-16
 
 - The free-account invitations now also show on the private dev site (its sign-up check was refused without the dev cookie). Nothing changes on neon1.tech.
 - Contact: the service area reads "remote across the US, or on site by arrangement. Outside the US, ask", the same as the Knowledge Center.
@@ -589,7 +589,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - "Send me your use case" opens with equal space above and below its label.
 - Client work ends with three next steps: book a call, tell neon1 what's going on, or define your use case in the 1NEON portal.
 
-## v0.75.0
+## v0.75.0 - 2026-11-16
 
 - The site starts light for everyone. Dark is only by choice: the switch picks it and remembers it.
 - Phone menu in three sets: the sections, each with a ">"; then knowledge, blog, and 1NEON portal, each with a right arrow; then book a call alone at the end. A hairline sets off each set. The links stay visible in a screenshot.
@@ -602,7 +602,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A tab left open across a release reloads when you look at it again, so an old page never runs with a newer release's scripts.
 - Faster releases: the site is built once and checked in parallel, and a release runs only the checks its changes need.
 
-## v0.74.0
+## v0.74.0 - 2026-11-15
 
 - Dark theme: the home page below the landing, the Knowledge Center, and the blog come in light or dark. A sun and moon switch picks one and remembers it: on desktop it sits in the page margin right of the bar, which keeps its layout, and on phones beside the menu button; until then the device's setting decides. Contrast meets WCAG AA, there is no white flash on load, and it eases with a fade (instant with reduced motion). The landing is unchanged.
 - Page changes fade through a middle tone instead of cross-fading, so dark pages (Knowledge Center, blog) no longer snap to white. Arriving at a home section no longer flashes the black hero.
@@ -617,11 +617,11 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Every production deploy also rebuilds dev.neon1.tech from the new main.
 - Public code shows neon1-corpus v0.46.0, neon1-1NEON v0.15.0, and neon1-chat v0.2.4.
 
-## v0.73.1
+## v0.73.1 - 2026-11-15
 
 - The releases page moves to /knowledge/company/releases/. At /knowledge/releases/, neon1.tech sent readers to the Knowledge Center's front page, as it does for every one-level folder.
 
-## v0.73.0
+## v0.73.0 - 2026-11-15
 
 - Public code shows neon1-corpus v0.45.1, neon1-aws-infrastructure v0.10.0, neon1-1NEON v0.14.0, neon1-chat v0.2.3, deploy-ops v0.14.3, aws-clip v0.1.4, refmark v0.1.5, and ready-secure-go v0.1.4.
 - The contact view's free-account invitation links the Knowledge Center's "Free 1NEON accounts" guide.
@@ -630,12 +630,12 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The 15-minute watch also deploys when any public repository makes a new release, so the releases page keeps up; /knowledge/releases.json names the tags it was written from.
 - After a verified deploy, the pipeline publishes the version's changelog entry as its GitHub release.
 
-## v0.72.1
+## v0.72.1 - 2026-11-15
 
 - Public code shows neon1-corpus v0.44.0, neon1-aws-infrastructure v0.8.1, neon1-chat v0.2.2, deploy-ops v0.14.2, refmark v0.1.4, aws-clip v0.1.3, ready-secure-go v0.1.3, and the five education repos at their newest tags.
 - While 1NEON's sign-up is open, the home page's start line and the contact view invite visitors to start a free 1NEON account, write down what their project needs, and hear back from neon1. A small script asks 1NEON whether sign-up is open; while it's closed, or without the script, the invitation stays hidden.
 
-## v0.72.0
+## v0.72.0 - 2026-11-15
 
 - Public code shows neon1-corpus v0.43.0 and neon1-1NEON v0.12.0.
 - Case cards: a neon1 or subcontracted engagement shows just its label and year, such as "neon1 subcontracted engagement, 2026" with no role text. The intro line over the cards says "each labeled by kind". The new label wording comes with the next corpus release.
@@ -654,18 +654,18 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Dev: two runs that finish together, like a push to dev and its branch preview, no longer make one fail after uploading. Each retries its one key write against the store's fresh state, and a run that cleans up old releases keeps any folder changed in the last 15 minutes. Dev's fonts and media revalidate every time, as its pages do.
 - Shorter, plainer wording in the README, docs, and home page.
 
-## v0.71.1
+## v0.71.1 - 2026-11-15
 
 - Public code shows neon1-corpus v0.42.1.
 
-## v0.71.0
+## v0.71.0 - 2026-11-15
 
 - Case study cards and Knowledge Center case pages lead with the kind of work, so one can't be mistaken for another: a neon1 engagement, a partner engagement, founder experience, or an independent demonstration, as in "Partner engagement: As neon1, subcontracted by the partner, 2026" or "neon1 engagement, 2025". A role or year the corpus hasn't confirmed reads "not yet confirmed" instead of disappearing. The Knowledge Center's case studies shelf lists neon1 engagements first, then partner work, founder experience, and the fictional bakery proposal as an independent demonstration, each card labeled.
 - Client work: the line above the cards says each one is labeled as a neon1 or a partner engagement, with who did what and what changed, in place of "what was measured before and after". The rail gains a small business, neon1's first client, from the corpus.
 - Public code shows neon1-corpus v0.42.0, neon1-1NEON v0.11.0, and neon1-chat v0.2.1.
 - Services: each line names who it's for ("you run a small business", "you lead a technical team", "your office or home", "your team or group"), opens with the situation that fits, and links where to start: how a workflow project goes, how a cloud project goes, what a first project costs, and how a security session goes.
 
-## v0.70.0
+## v0.70.0 - 2026-11-14
 
 - Links to the five companion guides use their new GitHub names (soc-2-readiness, incident-response-for-small-teams, compliance-basics, phishing-awareness-kit, household-tech-handbook); the old addresses still redirect.
 - The home page's title, description, link previews (Open Graph and Twitter), and structured data describe the small-business workflow work first, then cloud and AI, networks, and security training. The landing screen is unchanged.
@@ -678,7 +678,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Case study cards and Knowledge Center case pages show neon1's role and the years once the corpus confirms them (`role` and `when`); until then the card shows no line and the build lists the cases still waiting. The card's at-a-glance list reads the corpus's renamed fields, and still reads the old ones from earlier corpus releases.
 - The blog and llms.txt say lessons come from neon1's public repositories, not open ones.
 
-## v0.69.0
+## v0.69.0 - 2026-11-14
 
 - The white rabbit's last line is "Thanks for following the rabbit." in place of "go touch grass".
 - Services lead with owner-run businesses, where most of the work is; cloud, networks, and security training follow as shorter "also" lines, and the section links the published typical costs.
@@ -689,35 +689,35 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Knowledge Center: the standards, the charter, How neon1.tech works, and five education product pages left it (neon1-corpus v0.40.0); each old address forwards to the document on GitHub. Technical due diligence points at the architecture, privacy, and security pages.
 - dev.neon1.tech sign-in now takes two things: the secret link only starts a sign-in, and a passkey or email code for an account in the dev-access group finishes it. `make dev-gate` makes a new link without signing devices out, `make dev-signout` signs every device out, and `make dev-allow` / `make dev-deny EMAIL=...` decide who may sign in.
 
-## v0.68.0
+## v0.68.0 - 2026-11-13
 
 - dev.neon1.tech, a private preview of the site: `make dev-push` (or any push to a branch other than main) builds the site in a few seconds and puts it there. The `dev` branch is the dev release; other branches are previews at `dev.neon1.tech/__preview?b=<branch>`. A manual run of the dev workflow can show a neon1-corpus branch, drafts included. Knowledge Center PDFs on dev are copied from neon1.tech rather than printed. Dev deploys are never tagged or announced.
 - `dev-sync` merges main into `dev` after every push to main and rebuilds dev.neon1.tech.
 - The open source list names neon1-aws-infrastructure v0.7.0 and neon1-1NEON v0.8.0, their current releases.
 
-## v0.67.1
+## v0.67.1 - 2026-11-13
 
 ### Fixed
 - The client quote is gone from the home page's case study panel too. It stays on the case study's Knowledge Center page.
 
-## v0.67.0
+## v0.67.0 - 2026-11-13
 
 ### Changed
 - The photo on the home page is half its old size, and the client quote moved off the home page (it stays in the case study).
 - Tighter wording across the home page: services, process, client work, p.r.o.s.e, about, questions, and contact say the same in about a fifth fewer words. The case studies and questions come trimmed from neon1-corpus.
 - The p.r.o.s.e rows show neon1-corpus v0.38.1 (tighter wording, and Ready, Secure, Go, AWS CLIP, and DeployOps at their real versions) and this site at v0.67.0.
 
-## v0.66.2
+## v0.66.2 - 2026-11-12
 
 ### Fixed
 - Scrolling back up a Knowledge Center page, the On this page bar rejoins the page the moment it reaches its place, then shrinks there, so no gap shows above it.
 
-## v0.66.1
+## v0.66.1 - 2026-11-12
 
 ### Removed
 - The plain line and booking button under the slogan. The first screen stays the wordmark and slogan alone, a curiosity to explore; what neon1 does starts one screen down.
 
-## v0.66.0
+## v0.66.0 - 2026-11-12
 
 ### Added
 - The first screen says what neon1 does in one plain line under the slogan, "Cloud, AI, and IT help for small businesses, offices, and homes," with a button to book the free 15-minute call (now 30 minutes).
@@ -727,7 +727,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The page description, link preview, and structured data call neon1 a technology practice, without "one-person".
 - The p.r.o.s.e rows show neon1-corpus v0.36.0, which adds the short versions of the Terms and Security policy, typical first projects on Services, and the client's words in the accounting case study.
 
-## v0.65.1
+## v0.65.1 - 2026-11-12
 
 ### Changed
 - About's second paragraph links to the mission and promise page, which puts the whole promise on one page.
@@ -736,7 +736,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Removed
 - Two stray screenshots at the root of the repository.
 
-## v0.65.0
+## v0.65.0 - 2026-11-12
 
 ### Added
 - The short version: posts and Knowledge Center documents that have one (neon1-corpus v0.35.0, `short`) show it in a box between their facts and their text, with the same outline as 1NEON's Next step. It's a section with its own heading, left out of On this page, and it also leads each RSS item, sits under the facts in the PDF, and becomes the page's `abstract` in its structured data.
@@ -745,7 +745,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Changed
 - The p.r.o.s.e row for neon1-corpus shows v0.35.0.
 
-## v0.64.3
+## v0.64.3 - 2026-11-12
 
 ### Changed
 - The Knowledge Center and blog now build their pages from one set of shared parts instead of two near copies: the page header band, cards, breadcrumbs, the facts list (Published and Updated), "On this page", Read next, the rights line, structured data, and the step that writes or checks each folder and its sitemap block. Their pages read the same as before.
@@ -753,23 +753,23 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Knowledge Center documents' breadcrumbs for search engines start at neon1, like the blog's.
 - make frame-check fails if the home page's phone menu lacks any link from its bar, or words it differently.
 
-## v0.64.2
+## v0.64.2 - 2026-11-12
 
 ### Fixed
 - The Knowledge Center and blog menus now match the home page's word for word, on desktop and phones: "p.r.o.s.e" instead of "tools I'm building", and "1NEON client portal" in the phone menu. Their bar and menu links are read from the home page when the pages are built, so the two can't drift apart again.
 
-## v0.64.1
+## v0.64.1 - 2026-11-12
 
 ### Changed
 - The home page's structured data names neon1.tech and neon1 LLC as other names for neon1, so a search for "neon1" can match the business and the site to the home page.
 - Search results get their own icon: a 192px matrix green mark on the dark ground, listed first, since search engines show one icon to everyone and a light or dark theme can't switch it. Browser tabs still follow the light or dark setting.
 
-## v0.64.0
+## v0.64.0 - 2026-11-12
 
 ### Added
 - Every blog post ends with "Share this post": Copy link, the device's own share sheet where the browser has one, and links to share on LinkedIn, X, Facebook, Bluesky, Threads, Reddit, WhatsApp, or by email. They're plain links to each service's share page, so no outside script runs on neon1.tech and nothing tracks readers. The links work without JavaScript; js/blog-share.js only reveals the two buttons where the browser supports them.
 
-## v0.63.0
+## v0.63.0 - 2026-11-12
 
 ### Changed
 - Corpus releases publish on their own. Every build reads the newest neon1-corpus release instead of a tag pinned in the Makefile, and the deploy workflow checks every 15 minutes whether neon1.tech shows that release; when it doesn't, it runs the usual checks, browser tests, PDF printing, and release switch from main. Site versions and tags only move for site changes. /knowledge/corpus.json names the corpus release that's live, and make verify confirms it.
@@ -781,17 +781,17 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Fixed
 - On phones, scrolling down until "On this page" docks under the top bar and back up again quickly no longer leaves an empty gap above it that grew each time. A scroll back down while the bar is easing back now cancels the undock instead of docking a second time, and one spacer holds its place (Knowledge Center and blog).
 
-## v0.62.2
+## v0.62.2 - 2026-11-12
 
 ### Changed
 - The first blog post tells its opening story directly (neon1-corpus v0.34.2). p.r.o.s.e lists neon1-corpus v0.34.2.
 
-## v0.62.1
+## v0.62.1 - 2026-11-12
 
 ### Changed
 - The first blog post, from neon1-corpus v0.34.1, is rewritten in the blog's own voice: it opens with a short story, ties in this week's IRS IP PIN deadline, and links its facts inline. p.r.o.s.e lists neon1-corpus v0.34.1.
 
-## v0.62.0
+## v0.62.0 - 2026-11-12
 
 ### Added
 - The blog at neon1.tech/blog/: posts written in neon1-corpus, like the Knowledge Center, each on its own page with its published date, topic, and who it's for, plus an RSS feed at /blog/feed.xml (make blog, checked by make blog-check). Each post describes itself to search engines as a BlogPosting with its author and dates, and the index as a Blog. Posts are listed in the sitemap and in /llms.txt.
@@ -802,7 +802,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The Knowledge Center and the blog share one page shell (scripts/page-shell.mjs), so their bars and menus stay the same.
 - Knowledge Center and blog from neon1-corpus v0.34.0; p.r.o.s.e lists neon1-corpus v0.34.0 and neon1-aws-infrastructure v0.5.0.
 
-## v0.61.0
+## v0.61.0 - 2026-11-12
 
 ### Added
 - The p.r.o.s.e training fold lists There Are No Incidents, incident response training for small businesses with a runbook, playbooks, and tabletop exercises, open on GitHub.
@@ -815,7 +815,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Deploys keep the last 5 releases for rollback instead of 10, so older release folders are removed sooner.
 - Knowledge Center from neon1-corpus v0.33.0, with a page for There Are No Incidents; p.r.o.s.e lists neon1-corpus v0.33.0.
 
-## v0.60.1
+## v0.60.1 - 2026-11-12
 
 ### Fixed
 - Knowledge Center from neon1-corpus v0.32.1: dead, moved, and retired source links now point to their current pages, and the measurement standard names DORA's five metrics.
@@ -823,7 +823,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Changed
 - p.r.o.s.e lists neon1-corpus v0.32.1, Ready, Secure, Go v0.1.1, You Have 20 Seconds To Comply v0.1.1, and SOC It 2 Me, Phish Out of Water, and Home Is Where the Smart Is v0.1.2, each with current source links.
 
-## v0.60.0
+## v0.60.0 - 2026-11-12
 
 ### Added
 - The p.r.o.s.e guides fold lists You Have 20 Seconds To Comply, compliance guides by domain from HIPAA and GxP to PCI DSS, privacy, and accessibility, open on GitHub.
@@ -832,7 +832,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Changed
 - p.r.o.s.e lists neon1-corpus at v0.32.0.
 
-## v0.59.0
+## v0.59.0 - 2026-11-12
 
 ### Changed
 - On phones, the menu follows the page's theme: over the light part of the home page and on light pages such as the Knowledge Center, it opens on the light surface with dark green links instead of going dark. Over the rain, it stays dark.
@@ -843,7 +843,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Fixed
 - After leaving the white rabbit's scene in DuckDuckGo on iPhone, the strip under the browser's bottom toolbar no longer keeps a light leftover of the scene: closing the scene asks the browser to repaint the whole window.
 
-## v0.58.0
+## v0.58.0 - 2026-11-12
 
 ### Added
 - p.r.o.s.e has a second half, "Purposeful, repeatable, open-source education", under the engineering one. Its guides fold holds Ready, Secure, Go and Home Is Where the Smart Is, a household tech handbook, and its training fold holds Phish Out of Water, a security awareness session kit, and SOC It 2 Me, SOC 2 readiness training. All four open on GitHub.
@@ -852,22 +852,22 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Changed
 - Each p.r.o.s.e row's arrow sits at the row's end, so the whole row reads as the thing to tap. It still points left when closed and turns down when open.
 
-## v0.57.1
+## v0.57.1 - 2026-11-12
 
 ### Fixed
 - The phone menu's links sit centered between the logo row and the bottom of the screen. They sat a little low, because the first link has no tall letters and the last one has letters that drop below the line.
 
-## v0.57.0
+## v0.57.0 - 2026-11-11
 
 ### Fixed
 - A link's northeast arrow never wraps onto the next line by itself. The arrow is drawn on the link's last word, and that word and the arrow stay together while the rest of a long link wraps as text does. This holds on the home page, in the Knowledge Center, and in Neo's replies.
 
-## v0.56.1
+## v0.56.1 - 2026-11-11
 
 ### Fixed
 - Knowledge Center: architecture diagrams opened on their own now show their colours and labels in every browser, including DuckDuckGo and Safari on phones, and they're narrower and simpler to read on a small screen (neon1-corpus v0.28.1).
 
-## v0.56.0
+## v0.56.0 - 2026-11-11
 
 ### Added
 - Knowledge Center: State registration, neon1 LLC's public record with the New York Department of State, with how to search it and a facts-checked date (neon1-corpus v0.28.0).
@@ -876,12 +876,12 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Changed
 - neon1 is the name used throughout, and the legal name appears only in the copyright line and legal text.
 
-## v0.55.1
+## v0.55.1 - 2026-11-11
 
 ### Fixed
 - Every outbound link's arrow is the same drawn arrow, sized to its text, in the site, the Knowledge Center, and Neo's window. It was a font character, so the footer's monospace links showed a smaller, different arrow.
 
-## v0.55.0
+## v0.55.0 - 2026-12-28
 
 ### Added
 - Knowledge Center: Preview PDF opens a document's PDF in a new tab, in the browser's own viewer, where it can be read, printed, or saved.
@@ -890,19 +890,19 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Figtree is the reading and interface typeface in place of Inter, on the site, the Knowledge Center, 1NEON, and the PDFs. JetBrains Mono stays for the wordmark, navigation, labels, and code.
 - PDFs are set entirely in bundled Figtree and JetBrains Mono, including the running footer, so every printed copy looks the same.
 
-## v0.54.1
+## v0.54.1 - 2026-12-28
 
 ### Changed
 - The tab icon is the neon1 mark on a transparent background, in brand green when the browser is light and matrix green when it's dark (`favicon.svg`). `favicon-awake.svg` and `favicon-matrix.svg` are fixed versions for 1NEON, which follows its own theme. Browsers without SVG icons keep the dark square.
 
-## v0.54.0
+## v0.54.0 - 2026-12-28
 
 ### Changed
 - Opening a fold on the home page (p.r.o.s.e, services, and the rest) eases it open, and the section glides up until its heading sits at the top of the screen, so a long fold reads straight down. Scrolling inside an open fold reads it; the next section waits until the fold is closed or read to its end.
 - On a desktop, the mouse wheel or trackpad needs a deliberate push to change sections, so a small scroll no longer jumps a whole screen.
 - The p.r.o.s.e list shows 1NEON v0.3.0.
 
-## v0.53.0
+## v0.53.0 - 2026-11-11
 
 ### Added
 - Knowledge Center: "On this page" marks the section you're reading as you scroll. On phones and narrower screens, the folded index docks under the top bar once you scroll past it, easing out to the full width and naming the current section, and eases back into place when you scroll above it.
@@ -910,7 +910,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Changed
 - Knowledge Center documents describe neon1's practice and scope plainly, without underselling it (neon1-corpus v0.27.1).
 
-## v0.52.0
+## v0.52.0 - 2026-12-28
 
 ### Added
 - Knowledge Center: Where neon1 learns from, the standards bodies and guides behind neon1's practice, and Sources on every standard (neon1-corpus v0.27.0).
@@ -920,7 +920,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - PDFs follow neon1's letters and proposals: the mark and title as a letterhead, green section bars, green arrows for points, a facts table, and a footer with the slogan and page number. A section that fits on one page moves to the next page instead of splitting, when that wastes little space.
 - Tables use the full width on larger screens, long outside links wrap on phones, and document cards on phones are tighter.
 
-## v0.51.0
+## v0.51.0 - 2026-11-11
 
 ### Added
 - Knowledge Center: How neon1.tech works, a plain walk through every part of the site, 1NEON, Neo, and how a change goes live (neon1-corpus v0.26.0).
@@ -929,19 +929,19 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Every Knowledge Center document and PDF shows when it was published, and when it was last updated if that's later.
 - The p.r.o.s.e rows show the current releases of neon1-corpus, neon1-aws-infrastructure, and neon1-1NEON.
 
-## v0.50.2
+## v0.50.2 - 2026-11-11
 
 ### Fixed
 - Neo's button and the rain controls share one line at the bottom of the screen, 16px from the edges or clear of the iPhone's home indicator and notch, so neither covers the 1NEON sign-in box in Safari, DuckDuckGo, or Chrome on iPhone.
 - On the narrowest phones, the rain controls tighten so they stay clear of "ask Neo" while it shows its label.
 - On light pages, Neo's button has a soft shadow, so it reads as floating over the text instead of hiding it.
 
-## v0.50.1
+## v0.50.1 - 2026-11-11
 
 ### Changed
 - The footer's contact LinkedIn link goes to neon1's company page, which anyone can read without signing in. The owner's profile moves to "elsewhere", and About still links it.
 
-## v0.50.0
+## v0.50.0 - 2026-11-11
 
 ### Added
 - How neon1 is built, in the Knowledge Center: an AWS-style architecture diagram, sequence diagrams for a visit, a Neo question, and a 1NEON sign-in, the deploy pipeline, the corpus's flow, and a project's four layers (neon1-corpus v0.25.0). Each diagram has alt text, opens full size, and shows its Mermaid source.
@@ -949,22 +949,22 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Changed
 - Deploys switch the whole site at once. Each release goes up complete under its own folder, then neon1.tech moves every visitor to it in one step, so a page opened mid-deploy can no longer mix a new page with old scripts and come up blank. No CDN invalidation is needed, the last 10 releases are kept, and `make rollback` switches back in seconds.
 
-## v0.49.5
+## v0.49.5 - 2026-11-11
 
 ### Changed
 - The Knowledge Center's About page uses the same 15-years sentence as the home page (neon1-corpus v0.24.6).
 
-## v0.49.4
+## v0.49.4 - 2026-11-11
 
 ### Changed
 - About says more about where the work comes from: about 15 years of curiosity and passion for technology and automation.
 
-## v0.49.3
+## v0.49.3 - 2026-11-11
 
 ### Changed
 - In neon1 p.r.o.s.e, the business list starts with neon1-corpus, then neon1-aws-infrastructure.
 
-## v0.49.2
+## v0.49.2 - 2026-11-11
 
 ### Changed
 - DeployOps and Ready, Secure, Go are public: their rows link to GitHub with their versions (v0.14.0 and v0.1.0), AWS CLIP shows v0.1.0, and 1NEON shows v0.2.2. The Knowledge Center uses neon1-corpus v0.24.5.
@@ -975,12 +975,12 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A link to a section opened in a new visit lands on the section's top, like the menu, instead of 136px down (72px with reduced motion, as before, now from one offset instead of two).
 - Tab and Shift+Tab show each section as focus enters it and ease the page to the focused control, instead of focusing controls that were still invisible.
 
-## v0.49.1
+## v0.49.1 - 2026-11-11
 
 ### Changed
 - The Knowledge Center and the site's questions use neon1-corpus v0.24.4: the privacy policy says plainly that Amazon Bedrock doesn't keep Neo's questions or use them to train models, and the 1NEON help says the guided walkthrough takes about two minutes.
 
-## v0.49.0
+## v0.49.0 - 2026-11-11
 
 ### Changed
 - On-site work reads the same on the home page and in the Knowledge Center (neon1-corpus v0.24.3).
@@ -998,12 +998,12 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A late answer from Neo no longer pulls focus back from wherever you went meanwhile, and the Enter that confirms an input method's candidate no longer sends the question.
 - Search lists every document it counts, clearing the box by any means clears the address too, and a search index that failed to load tries again on the next keystroke.
 
-## v0.48.1
+## v0.48.1 - 2026-11-11
 
 ### Changed
 - "neon1 p r o s e" is now written "neon1 p.r.o.s.e", in the heading and the menu, and its line reads "Purposeful, repeatable, open-source engineering."
 
-## v0.48.0
+## v0.48.0 - 2026-11-11
 
 ### Changed
 - The white rabbit's walk takes about half the scrolling: about ten quick swipes on a phone, either way. The scroll is spent in proportion to how much the view changes, so the turn to the window, getting up, and the walk over take more of it and the calm glide back from the TV less, and every swipe moves the view about the same amount. The pauses at the window and on the yard still take a real stretch of scrolling.
@@ -1012,26 +1012,26 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Fixed
 - "follow the white rabbit" no longer shows behind a phone's bottom bar after leaving the rabbit, or over the sections below. It is hidden unless it has keyboard focus.
 
-## v0.47.2
+## v0.47.2 - 2026-11-10
 
 ### Changed
 - Versioning and releases (edition 1.2) in the Knowledge Center says how a project that shipped before it was tagged marks its earlier milestones, from neon1-corpus v0.24.2.
 - neon1 prose shows 1NEON at v0.1.1 and the corpus at v0.24.2.
 
-## v0.47.1
+## v0.47.1 - 2026-11-10
 
 ### Changed
 - Versioning and releases (edition 1.1) in the Knowledge Center says how each neon1 repository releases, from neon1-corpus v0.24.1.
 - neon1 prose shows each repository's current release: 1NEON, the chat, and the AWS infrastructure are now tagged at v0.1.0, and the corpus at v0.24.1.
 
-## v0.47.0
+## v0.47.0 - 2026-11-10
 
 ### Changed
 - "tools I'm building" is now "neon1 prose": predictable (or purposeful), repeatable, open-source engineering. It holds two folds, business (the neon1 repositories) and tools (AWS CLIP, DeployOps, and Ready, Secure, Go). Each row has a short description, whether it's public or private, and its release. Public rows open on GitHub in a new tab.
 - "send me your use case" has no underline or gray tap flash on phones, and its arrow sits right beside the words.
 - A rule now sits above the contact view's "where" row.
 
-## v0.46.0
+## v0.46.0 - 2026-11-10
 
 ### Changed
 - The first screen is back to the wordmark and tagline alone.
@@ -1039,12 +1039,12 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The contact form folds under "send me your use case" below the fit list. It asks less: pick any of the four services (or none), add your own words, say what's going on, then name and email. The starter suggestions and their repeated case links are gone.
 - The form's note ends with Morpheus's line: "Remember, all I'm offering is the truth. Nothing more."
 
-## v0.45.1
+## v0.45.1 - 2026-11-10
 
 ### Changed
 - 1NEON help and the terms use the same wording as the portal for signing in, the demos, and option scores, from neon1-corpus v0.23.1.
 
-## v0.45.0
+## v0.45.0 - 2026-11-10
 
 ### Added
 - The first screen says what neon1 does and who it's for, with one button to talk through a project and a note that the first 15 minutes are free.
@@ -1063,7 +1063,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Fixed
 - The contact form stops waiting after 15 seconds, keeps what you wrote, and tells you plainly if it couldn't confirm the send.
 
-## v0.44.0
+## v0.44.0 - 2026-11-10
 
 ### Changed
 - The white rabbit keeps its mystery: no help line and no buttons on screen (no "back to the page", no "start the car"). Esc still leaves, scrolling back up still returns to the page, the car still starts when clicked, and screen readers still hear how to move.
@@ -1072,23 +1072,23 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - No more looking right and left out of the window. After the sash goes up there is a pause, then a slow move straight out through the opening, the same way the window looks, to the square view of the yard, held before the white.
 - The camera's position, direction, and zoom are eased with monotone curves through every beat, so nothing swings past a beat and back, and speed never stops and starts at a beat.
 
-## v0.43.3
+## v0.43.3 - 2026-11-10
 
 ### Changed
 - About ends after its two paragraphs; the link to where the name comes from is gone.
 - More questions uses the site's usual bold link style.
 
-## v0.43.2
+## v0.43.2 - 2026-11-10
 
 ### Changed
 - The top bar is back to its earlier layout: the section links, knowledge, book a call, and 1NEON on wide screens, and the full-screen menu below 1040 pixels. The menu now also lists book a call.
 
-## v0.43.1
+## v0.43.1 - 2026-11-10
 
 ### Fixed
 - The names page now says what the 1 is. From neon1-corpus v0.22.3.
 
-## v0.43.0
+## v0.43.0 - 2026-11-10
 
 ### Changed
 - Plainer writing throughout, following the new Voice section of neon1's writing standard: say it, back it with evidence, and don't pitch. The services, the process, the projects, and the knowledge center's services, about, FAQ, case studies, and guides lose their soft sell. From neon1-corpus v0.22.1.
@@ -1097,7 +1097,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Removed
 - The placeholder page at /faqs. neon1.tech/faqs now redirects to the full questions in the knowledge center.
 
-## v0.42.0
+## v0.42.0 - 2026-11-10
 
 ### Added
 - A contact form. Pick what it's about, start from a common situation if one fits, and send. Messages go straight to neon1's inbox. Each common situation links to the closest case study.
@@ -1115,117 +1115,117 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Fixed
 - Scrolling without pause no longer stalls at the edge of a section. Before, the page waited for the scroll to stop before moving on.
 
-## v0.41.0
+## v0.41.0 - 2026-11-09
 
 - Fewer controls to work out. The rain on the home page keeps only its pause button, and the grid and character switches are gone.
 - Knowledge center documents show one button, Download PDF. The link to each document's source on GitHub moves to the note at the end of the page.
 
-## v0.40.0
+## v0.40.0 - 2026-11-09
 
 - A calmer knowledge center. The Start here row, which repeated six documents shown again below, is gone. Those documents now lead their own shelves instead.
 - Cards drop the label that repeated their shelf's name and show only whether there's a PDF.
 - The six developer standards (Development, Version control, Versioning, Code style, Testing and review, and Documentation) sit in a For developers fold at the end of How neon1 works. A search still finds them and opens the fold. From neon1-corpus v0.21.0.
 
-## v0.39.1
+## v0.39.1 - 2026-11-09
 
 - A calmer home page. The services note and the contact intro are shorter, and the contact list no longer repeats what the process already says about proposals.
 - The home questions skip where, when, and how long, since the contact list right below answers them. Neo and the knowledge center keep the full set.
 - DeployOps no longer shows a version number its tags don't match yet, and the footer note is lowercase like its neighbors.
 
-## v0.39.0
+## v0.39.0 - 2026-11-09
 
 - A shorter knowledge center. Writing and client trust were folded together, Where else to get help is now one table, and the longest standards are trimmed. From neon1-corpus v0.20.0.
 - Every earlier release in this changelog now has its tag.
 
-## v0.38.0
+## v0.38.0 - 2026-11-09
 
 - The How neon1 works shelf now leads with the two main standards, Writing and Development, followed by new standards for version control, versioning and releases, code style, testing and review, and documentation. From neon1-corpus v0.19.0.
 - Each release of the site is now tagged automatically once it's live, so every version in this changelog from here on has a matching tag.
 
-## v0.37.0
+## v0.37.0 - 2026-11-09
 
 - New policy in the knowledge center: How neon1 uses AI. It covers where AI tools help in neon1's own work (research, understanding needs, and reviewing writing and code), what stays neon1's responsibility, and how client information is kept out of them. From neon1-corpus v0.18.0.
 
-## v0.36.3
+## v0.36.3 - 2026-11-09
 
 - Every knowledge center document is now at edition 1.0. From neon1-corpus v0.17.0.
 
-## v0.36.2
+## v0.36.2 - 2026-11-09
 
 - The knowledge center's heading is now "Everything neon1", with a plainer introduction.
 - Documents written for the knowledge center show edition 0.9 until their final review. From neon1-corpus v0.16.0, which also tightens the wording across the new documents and limits the accessibility statement to what has been checked.
 
-## v0.36.1
+## v0.36.1 - 2026-11-09
 
 - Every knowledge center document now shows its edition, written as X.Y (all at 1.0 to start), on its page and in its PDF footer. From neon1-corpus v0.15.0.
 
-## v0.36.0
+## v0.36.0 - 2026-11-09
 
 - The knowledge center now opens with a Start here row of the most useful documents, then two halves: For you (guides, alternatives, templates, forms, and filled-out examples, useful whether or not you hire neon1) and About neon1 (company, services, how neon1 works, questions, case studies, products, and policies). The shelf bar is grouped the same way, and search hides empty halves.
 - From neon1-corpus v0.14.0.
 
-## v0.35.0
+## v0.35.0 - 2026-11-09
 
 - The Alternatives shelf adds an open-source shortlist: the projects neon1 would look at first for automation, business apps, documents, reporting, monitoring, backup, security checks, infrastructure, AI, and planning, with what each is for and what to check first.
 - Where else to get help now quotes only terms read on each provider's own page. From neon1-corpus v0.13.0.
 
-## v0.34.2
+## v0.34.2 - 2026-11-09
 
 - Three use cases join the Guides shelf: one workflow without retyping, a cloud account you can trust, and security awareness for a team or family. Each is labeled as a typical pattern, not a client story. From neon1-corpus v0.12.2.
 
-## v0.34.1
+## v0.34.1 - 2026-11-09
 
 - A glossary joins the Company shelf in the knowledge center: neon1's own names, plus the reliability, security, cloud, and AI terms the documents use. From neon1-corpus v0.12.1.
 
-## v0.34.0
+## v0.34.0 - 2026-11-09
 
 - The knowledge center grows to 60 documents: five more How neon1 works standards (development, design and accessibility, customers, partners, outreach and selling), an accessibility statement, a security disclosure policy, and a new Guides shelf (getting ready for a first call, a family password manager, backups you can trust, before you buy a new tool, and whether you need a business associate agreement).
 - Search also matches each document's section headings, so "restore" or "two-step" finds the right guide.
 - From neon1-corpus v0.12.0.
 
-## v0.33.0
+## v0.33.0 - 2026-11-09
 
 - New: the knowledge center at [neon1.tech/knowledge](https://neon1.tech/knowledge/). Every public neon1 document in one place, on shelves: the charter, how neon1 works, services, questions, case studies, products, alternatives, templates, forms, filled-out examples, and policies. Search filters them as you type, and `/` jumps to the box.
 - Each document has its own page with its edition, when it was first written and last updated, and a branded PDF to download. Forms and templates print with lines to write on and boxes to tick.
 - The pages are written from neon1-corpus v0.11.0, the same source Neo and the home page read, and `make check` fails if they drift from it. PDFs are printed in the deploy job, never committed.
 - The bar, the menu, and the footer link to the knowledge center.
 
-## v0.32.6
+## v0.32.6 - 2026-11-09
 
 - Tapping into Neo's chat box on a phone no longer zooms the page in. The keyboard still comes up and the box moves into view. Pinch to zoom still works.
 
-## v0.32.5
+## v0.32.5 - 2026-11-09
 
 - When Neo asks someone to slow down, the chat window now waits with them: the send button rests for as long as Neo said, and a question typed meanwhile stays in the box instead of being sent and refused.
 
-## v0.32.4
+## v0.32.4 - 2026-11-09
 
 - The case studies and the questions now come from neon1-corpus, the one place neon1's public words are written, so the site, Neo and the knowledge area all say the same thing. The page reads exactly as before.
 
-## v0.32.3
+## v0.32.3 - 2026-11-09
 
 - neon1's security readiness guide is now called Ready, Secure, Go. The security case study and the projects list use the new name.
 
-## v0.32.2
+## v0.32.2 - 2026-11-09
 
 - The start of the scroll no longer feels stuck. The view now starts moving back from the screen within the first few scrolls, instead of holding on the screen for over a screen's height of scrolling.
 - Scrolling while the scene is still loading no longer piles up, so the start can't rush past once it's ready.
 
-## v0.32.1
+## v0.32.1 - 2026-11-09
 
 - A simpler walk. Out of the TV, the view goes straight out and back from the set, drifting a little right and looking at it, until both chairs and the set are in view.
 - Then, still on the floor, it turns left to the window in one smooth motion. The gaze rises slowly: a third of the way by the halfway point, the rest after, ending on the window in the sun and the dust.
 - Getting up stays as it was. Then a slow walk to the window with a quick glance at the car, squaring up to it, and the sash going up.
 - Then the head goes out through the opening: a look straight out, then right and down at the concrete and the greenhouse, then left and a little up to the middle of the lawn, held there before the white and "go touch grass".
 
-## v0.32.0
+## v0.32.0 - 2026-11-09
 
 - Out the window, the yard is in full sun: shade and fallen leaves lie only under and downwind of the street and park trees, so the lawn, the concrete, and the mulch are brighter, and the lawn no longer has leaves across it.
 - Coming back to the tab mid-scene keeps the white rabbit's full picture. The time away no longer counts as a slow frame that lowers its sharpness and turns off its glow.
 - Fonts, images, models, and the recording keep the same bytes at each address for good, and the deploy keeps the older ones, so a page left open from an earlier release still finds its files.
 - The checks catch release numbers that disagree, a changed file at an old address, a shipped asset without its source and license, and baked lighting that no longer matches the room. A measured budget holds the 3D scene's draw calls, triangles, and resources.
 
-## v0.31.0
+## v0.31.0 - 2026-11-09
 
 - The optional pre-call brief can't be sent anywhere: pressing Enter does nothing, even if its script never runs. Its answers stay in the page until you copy or save them.
 - An open case study holds focus: Tab and Shift+Tab stay inside it, Esc closes it, focus goes back to the card you opened, and the menu and chat wait until it's closed.
@@ -1234,18 +1234,18 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The chat window sends one question at a time and keeps its history within what the assistant accepts, closes cleanly every time, and reminds you not to share private details.
 - The footer and both pages show the same version.
 
-## v0.30.3
+## v0.30.3 - 2026-11-09
 
 - The spiky shrub moves to the stone bed's deck end, with the flowers starting just past it. It is fuller, and its outer leaves arch over and down to the plant's foot.
 
-## v0.30.2
+## v0.30.2 - 2026-11-09
 
 - The deck runs left to the left border's soil, in place of the edging that sat between the lawn and the mulch beside it. Its front stairs are centered on the lawn.
 - The peach tree stands in the left border, just past the deck's front-left corner.
 - The stone bed is planted thick, as in the photos: a crowd of marigolds and cosmos at the deck end, then two staggered rows of daylily leaves, mint, bushy plants, flowers, and a rose on up its length.
 - At the bed's far end stands a full, spiky shrub of long, stiff, pointed leaves, like a longer-leafed agave, in one green a little darker than the lawn.
 
-## v0.30.1
+## v0.30.1 - 2026-11-09
 
 - Out of the TV, the view goes straight back as it first did: low on the floor at the screen's height, looking level at the set the whole way, with no rising and no tilting down. It stays low through the turn to the window, then gets up.
 - The yard is back to the layout fitted to the photos after the question-mark fix: the C bed starts just past the deck's front, right of its stairs, with the lawn, concrete, greenhouse, and pear where they were. The deck keeps its true 3.56 m depth (7 spindles, the stairs, then 7 more), and the yard behind it moves in with it.
@@ -1253,17 +1253,17 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Head on at the window, the view is wider, like the phone photo of it. It shows the whole window and looks down through the opening to the lawn, the bed, and the back fence.
 - The leans to each side also see a little wider, with both sides of the frame in view.
 
-## v0.30.0
+## v0.30.0 - 2026-11-09
 
 - The sample project lives in 1NEON now, at /1NEON/example, in the portal's own frame. The old tour page sends visitors there.
 - The home page also links to the 1NEON demo, a working copy of the portal with made-up clients that runs in the browser.
 
-## v0.29.1
+## v0.29.1 - 2026-11-09
 
 - Back from 1NEON to neon1.tech shows the page again. The fade on the way out had stayed on when the browser restored the page.
 - Opening Neo no longer puts the cursor in the question box, so phones keep the keyboard down until you tap in.
 
-## v0.29.0
+## v0.29.0 - 2026-11-09
 
 - The yard is rescaled to the photo from the window. Measured from that photo, the back fence is about 14 m from the house, not 28 m, so everything past the deck pulls 14 m closer: the lawn, the concrete, and the stone bed are all about half as long as before.
 - The deck is centered on the window, as in the photo. The last view, out through the opening, now shows its floor, its front rail, and the front stairs, with the lawn, the bed, the garden, the trees, and the water beyond.
@@ -1272,27 +1272,27 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The leans to each side stand a step back from the window, so both sides of the frame stay in view while they look out to the far trees and the water.
 - The yard is drawn from its own plan, shifted as one piece, so its shapes keep their proportions.
 
-## v0.28.2
+## v0.28.2 - 2026-11-09
 
 - The stone bed is one backward C again, with no straight run that made it read as a question mark. It keeps the C's first shape, starting 1.5 m past the deck's front and ending where it always has.
 - The deck was still there but hidden: at its true 3.56 m it sits right under the window, below the sill. Now the last view, out through the opening, looks down over the deck's railing and front stairs to the yard, the trees, and the water, like the photo from this window. It opens to a wider view there so everything fits.
 - The leans to each side sit farther back and higher, so the frame stays in view while they look out to the far trees and the water.
 
-## v0.28.1
+## v0.28.1 - 2026-11-09
 
 - The lawn is a deeper, living green instead of a dry, sun-bleached one, and the worn path across it is gone.
 - At the window, the leans to each side sit lower and look farther out and up, over the deck and the near concrete, to the far trees and the water, with both sides of the window frame still in view.
 - The deck is sized by its railing: from the far corner, 7 spindles, the right stairs, then 7 spindles back to the house, at 16 cm spacing. That puts it 3.56 m out from the house.
 - The stone bed runs straight from the deck's front before turning into its backward C, and the border by the deck has a few more shrubs.
 
-## v0.28.0
+## v0.28.0 - 2026-11-09
 
 - The sample tour now uses the home page's light bar: the logo, book a call, and 1NEON sit in the same places, and the note that everything is made up sits where the section links are. On phones the note shows as a thin line under the bar, next to the same menu.
 - The tour has the home page's footer, and its layer names follow the site's pattern: the N, E, O, or N in brand green and the rest of the word in ink, with no underline.
 - The tour's step links and end buttons react on hover like the home page's: book a free call lifts with a shadow, the others fill with light green, and "start the tour again" is now a small up arrow like the case-study arrows.
 - One frame for every page: the bar, menu, buttons, light surface, and footer styles live in css/frame.css, and the menu, footer year, and 1NEON fade in js/frame.js. The bar and footer markup is written once in index.html; `make frame` copies it to other pages and `make check` fails if a page drifts.
 
-## v0.27.1
+## v0.27.1 - 2026-11-09
 
 - The stone bed is back to its earlier backward-C shape, starting 1.5 m right of the deck's front stairs, so the concrete on the right is its earlier size again.
 - The deck is back to its earlier size (9.35 m out from the house, 12.8 m across), keeping the new railing, posts, spindles, and boards. It is a darker, cooler brownish burgundy, with 1 cm gaps so each board reads.
@@ -1300,21 +1300,21 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The peach tree stands in the left border just past the deck's front-left corner.
 - The big andromeda in the back-left corner no longer pokes through the stockade.
 
-## v0.27.0
+## v0.27.0 - 2026-11-09
 
 - Services has a short chooser: pick where it hurts and what's going on, and it points to the right service, a similar case study, and a free call. It's plain radio buttons, so it works without scripts, and nothing is saved.
 - Contact shows the fit at a glance: remote from anywhere or on site within about 30 miles, the hours, project sizes, what the first call covers, and what comes after. The FAQ now says on-site work is within about 30 miles.
 - An optional brief under the booking button: three questions, a live preview, and copy or save as text. Nothing typed into it is sent or stored.
 - A new sample tour at /tour.html walks a made-up bakery project through Needs, Execute, Observe, and Normalize in 1NEON, without signing in or touching any real data. Process links to it.
 
-## v0.26.0
+## v0.26.0 - 2026-11-09
 
 - The assistant is now Neo. Its launcher is a round neon1 mark that stretches to "ask Neo", and the window grows up out of it and folds back into it.
 - Neo follows the page: dark over the rain, and light like the header's "book a call" once the page wakes, even while it's open.
 - Replies show typing dots, slide up into place, and use real paragraphs, bullet lists, and site-style links with the northeast arrow.
 - The footer offers book, email, or call, and the greeting says Neo is automated, in place of the old disclaimer.
 
-## v0.25.1
+## v0.25.1 - 2026-11-09
 
 - The case study Previous and Next buttons work with reduced motion turned on, or when the animation library doesn't load, and jump instead of gliding when motion is reduced.
 - The "ask neon1" window scrolls its own conversation with the wheel, trackpad, or touch, without moving the page. On short or zoomed screens the whole window scrolls, so the question box, send, close, and the note under it are always reachable. It steps aside while the menu, a case study, or the white rabbit is open.
@@ -1325,7 +1325,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The social preview's description matches the card.
 - Deploy checks fail when a page download is cut off or incomplete, and an unchanged security.txt no longer counts as a change.
 
-## v0.25.0
+## v0.25.0 - 2026-11-09
 
 - The deck matches the photo from the window: 6 m out from the house and 9 m across, in a deeper brownish burgundy, with 5/4 x 6 boards running left to right in staggered lengths with thin gaps.
 - The deck railing has a wide, flat 2x6 cap, bigger square posts that rise above the cap at the corners and stairs, flush posts of the same size between them, and turned spindles 14 cm apart everywhere. The left side is railed back to the house, the front stairs sit left of center, and the right stairs start 7 spindles in from the front corner.
@@ -1335,7 +1335,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Small plants and small bushes move a little less in the wind.
 - At the window, the leans to each side look further down, over the deck and into the yard.
 
-## v0.24.0
+## v0.24.0 - 2026-11-09
 
 - The white rabbit's ending: squared up at the window with the sash all the way up, the view leans left toward the car to look right and down over the concrete and greenhouse, then right to look left and down over the lawn and the stockade, then glides straight in until the frame is gone and only the yard is ahead. It holds there for a pause of scrolling before the white. The trip down to the grass is gone.
 - The stone bed is tan split-face retaining block in three courses, as in the photos.
@@ -1343,15 +1343,15 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Trees sway a little more, and lean harder in gusts. Leafy bushes rustle in small clumps instead of swaying.
 - The ticking sound that followed the wind is gone.
 
-## v0.23.1
+## v0.23.1 - 2026-11-09
 
 - The "ask neon1" window offers four starting questions, a "new" button to start over, and a line under the question box to book a free call or send an email, so a person is always one click away.
 
-## v0.23.0
+## v0.23.0 - 2026-11-09
 
 - An "ask neon1" button, bottom left, opens a small window that answers questions from this page and neon1's public project pages, and points everything else to a call or hello@neon1.tech. It runs on neon1-chat, at /chat/api on this domain, so the page's strict content security policy is unchanged. Nothing typed into it is stored.
 
-## v0.22.0
+## v0.22.0 - 2026-11-09
 
 - The white rabbit's walk scrolls in a third of the time, 16 screen heights in all.
 - Backing away from the TV is one steady glide across the floor, sitting the whole way, with no dips or pauses.
@@ -1363,11 +1363,11 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The lawn is a fuller, greener, more textured turf, and the concrete is a lighter grey.
 - The stone bed is planted as in the photos: daylily leaves at the house end, cosmos and marigolds crowding the middle, and the bushy plant and a rose out by the trellis.
 
-## v0.21.1
+## v0.21.1 - 2026-11-09
 
 - The stone bed's stones are all grey, each somewhere between a medium dark grey and a darker one, with no light grey or burgundy.
 
-## v0.21.0
+## v0.21.0 - 2026-11-09
 
 - The white rabbit's walk scrolls about 2.6 times longer, 48 screen heights in all.
 - Sitting up from the screen stays close to the set, then four even scoots back.
@@ -1377,61 +1377,61 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - More trees line the cross street and the far side of the back street, and about a third of all trees wear mixed autumn leaves in slightly different hues.
 - Dandelions and fallen leaves on the lawn are round and leaf-shaped instead of square.
 
-## v0.20.6
+## v0.20.6 - 2026-11-09
 
 - The swing frame's diagonal braces join the legs at the bottom and the top bar at the top, two at each end, instead of floating free.
 
-## v0.20.5
+## v0.20.5 - 2026-11-09
 
 - The soil, in the borders and the stone bed, is a darker, richer brown.
 - The left border is covered in red bark mulch, thinning to bare soil in patches and around the base of each plant and the dog house.
 
-## v0.20.4
+## v0.20.4 - 2026-11-09
 
 - Leaves move the most: a fine, quick tremble on top of the crown's slow breathing, and a faint flicker as they turn in the light, stronger in gusts.
 
-## v0.20.3
+## v0.20.3 - 2026-11-09
 
 - Trees no longer sway as a whole: trunks stay still, and the crowns move in patches, each its own way, more at the thin outer and upper twigs. Wind stirs them harder instead of pushing everything one way. Bushes and border plants move the same way.
 
-## v0.20.2
+## v0.20.2 - 2026-11-09
 
 - The pear tree stands centered in its mint circle, with about twice the branches. They jut and turn at angles instead of simply tapering, under a fuller canopy.
 - The steady breeze and creek hiss is gone, so no white noise comes in as the view turns to the window. Only the leaves rustling in gusts and the birds remain outside.
 
-## v0.20.1
+## v0.20.1 - 2026-11-09
 
 - The stone bed's stones vary in length only within 80 to 120 percent of a common size. Their colors vary across the bed in dark burgundy, light grey, and dark grey, with dark green moss grown into many of the joints.
 
-## v0.20.0
+## v0.20.0 - 2026-11-09
 
 - The porch swing is built in 3D instead of drawn on cards, so from any angle its top bar runs parallel to the right fence and its seat faces left. It keeps the black frame with dark rust at the feet and the puffy three-seat leaf-print cushion, and it swings about the bar.
 
-## v0.19.9
+## v0.19.9 - 2026-11-09
 
 - The greenhouse's gable frame bars follow the roof line instead of jutting out in a V above each end.
 
-## v0.19.8
+## v0.19.8 - 2026-11-09
 
 - The porch swing's cushion is thick and puffy, stitched into three seats and three backs, in a cream fabric printed with green and light orange leaves on curling stems.
 
-## v0.19.7
+## v0.19.7 - 2026-11-09
 
 - The porch swing's frame is black, with only a little rust in a much darker orange-brown.
 
-## v0.19.6
+## v0.19.6 - 2026-11-09
 
 - The porch swing is rendered turned around, so the frame and the seat agree and the riders face left, instead of a mirrored image.
 
-## v0.19.5
+## v0.19.5 - 2026-11-09
 
 - The white rabbit loads its art by release version, so browsers holding year-long cached copies pick up the current yard instead of an old one.
 
-## v0.19.4
+## v0.19.4 - 2026-11-09
 
 - The pear tree's mint circle is 15% smaller and sits about 2 feet farther back and 1 foot to the left.
 
-## v0.19.3
+## v0.19.3 - 2026-11-09
 
 - The concrete has more cracks, hairline and branching, plus shallow dents and pitted spots.
 - The porch swing faces left and stands on the concrete in line with the greenhouse and trellis, past the soil square.
@@ -1441,16 +1441,16 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The dog house is half again as wide, with a doorway hung with three plastic flaps, and it faces the yard.
 - The left border runs dog house, huge Japanese andromeda, branchy bush, and tall pink rose.
 
-## v0.19.2
+## v0.19.2 - 2026-11-09
 
 - The chairs' arm upholstery no longer pokes through their wooden side boards.
 
-## v0.19.1
+## v0.19.1 - 2026-11-09
 
 - Out of the TV, you first sit back up straight from being hunched at the screen, then scoot back three times, each a small push with a slight dip and a pause after it.
 - The whole walk takes half again as much scrolling, so every step and pause lasts longer.
 
-## v0.19.0
+## v0.19.0 - 2026-11-09
 
 - The stone bed is 2.3 times as wide and sits further right, leaving more lawn on the left and a walkable gap beside the pear tree.
 - The concrete is one old rough pour, medium dark grey, cracked in places and patched with lighter quick-set cement that has cracked too.
@@ -1459,16 +1459,16 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A square of soil before the greenhouse holds an arched squash trellis, covered in leaves, yellow flowers, and hanging squash.
 - The back garden sits down in its soil.
 
-## v0.18.2
+## v0.18.2 - 2026-11-09
 
 - No two plants in the beds and borders stand the same: each is mirrored or not, leans its own way, and grows a little wider or narrower.
 
-## v0.18.1
+## v0.18.1 - 2026-11-09
 
 - A soil border runs down the left fence too: an old worn dog house in the back corner, then a big Japanese andromeda, a smaller bush on long bare branches, and a tall pink rose nearer the house.
 - The concrete is a shade darker.
 
-## v0.18.0
+## v0.18.0 - 2026-11-09
 
 - The yard runs back further, and its right side is concrete, parted from the lawn by a curving raised bed of mortared stone planted with a bushy plant, flowers, roses, and daylilies.
 - Soil borders run along the right and back fences, where the sunflowers, squash, and cherry tomatoes grow, with a pink crepe myrtle in the back corner.
@@ -1477,64 +1477,64 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The fence is in better repair, with taller 4x4 posts under pyramid caps at the corners and along each run.
 - The deck's front stairs are further left, and the street trees stand outside the yard.
 
-## v0.17.2
+## v0.17.2 - 2026-11-09
 
 - The walk starts hunched at the TV's height and scoots back three times, the view dipping as each push begins and leveling as it carries back, sitting up straighter each time.
 - The room is wider, so the window is farther off from where you sit.
 - The dust stirs more gently in the gusts and more quickly when you move through it.
 - Outside the window, the view holds on the yard for a long look before the white.
 
-## v0.17.1
+## v0.17.1 - 2026-11-09
 
 - The window looks down from a true second story.
 - The deck is on the left now, built heavy and painted deep mahogany: 2x4 floor boards running left to right on a deep rim and 6x6 posts, a railing with a flat 2x4 cap and turned spindles between capped 4x4 posts, a wide flight of stairs down toward the garden, and a second flight off the right side.
 
-## v0.17.0
+## v0.17.0 - 2026-11-09
 
 - The swing set is now a three-seat porch swing on a matte black A-frame, with silver bolts, a little rust, and a one-piece seat-and-back cushion, swaying on its springs.
 - The sunflowers are spread out, and their stalks arc and droop, some hanging their heads.
 - The walk: scooting back from the TV in three shoves until both chairs are in view, turning slowly to the window through a moment of sun in the eyes, a pause, getting up with a dip and tilt, walking over with each step's bob and a glance at the car, squaring up to a window already a little open, a step closer as it opens the rest of the way, and out. The pauses are longer.
 
-## v0.16.2
+## v0.16.2 - 2026-11-09
 
 - The lawn is built from a photographed grass texture, with thicker and thinner clumps, gentle rolls in the ground that catch the sun, softer mowing stripes, and darker grass in the shade of the fence and beds.
 - The garden sits level along the back fence from every angle.
 
-## v0.16.1
+## v0.16.1 - 2026-11-09
 
 - The sunflowers grow in their own raised bed beside the squash and tomatoes.
 
-## v0.16.0
+## v0.16.0 - 2026-11-09
 
 - The yard has edges: a taller white fence around the back and both sides, a neighbor's two-story house past the left fence, and a cross street past the right.
 - A weathered wooden deck sits below the window with railings, a gate left ajar at the top of the steps into the yard, and a second flight down at its end.
 - The garden runs along the back fence: wilting sunflowers, a raised bed with two lattice trellises where squash vines climb, flower, hang long squash, and run on along the fence, and cherry tomatoes in wire cages.
 - The garden sways with the wind, and the swing drifts on its chains.
 
-## v0.15.4
+## v0.15.4 - 2026-11-09
 
 - The yard looks lived in: an old rusted swing set and a late-season sunflower bed, leaning and nodding among weeds, rendered from real models; a fence that sags, leans, weathers, and misses a picket here and there; and a lawn with drier and lusher patches, clover, a worn path, bare earth under the swing, dandelions, and fallen leaves.
 
-## v0.15.3
+## v0.15.3 - 2026-11-09
 
 - The window's sashes no longer clip against the frame at their edges, and below the raised sash the opening is clear to the outside.
 
-## v0.15.2
+## v0.15.2 - 2026-11-09
 
 - The quarry pond is at its true size: about 0.9 by 1.3 km, so the walkway around it runs near 1.85 miles, with the near bank past a strip of park and the wooded far shore a kilometer off.
 
-## v0.15.1
+## v0.15.1 - 2026-11-09
 
 - Past the road is a neighborhood park around an old quarry pond: a skewed loop of water with a stone rim and a gravel walkway around it, trees beyond, a few ducks paddling about, and the sun reflected in the water.
 
-## v0.15.0
+## v0.15.0 - 2026-11-09
 
 - The white rabbit becomes a walk: out of the TV, sitting back, turning in the chair to the window, standing, walking over at an angle to see the car, stepping square to the window, raising the sash with the scroll, and going out through it into the white.
 - Below the second-story window is a lakefront: a fenced lawn with a swing set and sunflowers, autumn trees, a sidewalk, a two-way road, another sidewalk, a pebble shore, and a wide lake with the sun glittering on it, all moving in the same wind.
 - Facing the sun brings a real glare: a hot core, a soft glow, a faint streak, and lens ghosts, in place of the hazy wash.
 - Dust drifts in groups on the room's air, sparkling in the sunbeams: larger and softer up close, finer far off, some as tiny fibres, and stirred by gusts through the open window.
 
-## v0.14.6
+## v0.14.6 - 2026-11-09
 
 - Wide screens no longer stretch the chairs at the sides of the view.
 - The chairs' carved front posts are wider and start at the cushion's edge, centered on the head and leg, in darker, aged walnut.
@@ -1542,21 +1542,21 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The glitch after the catch crackles with electric zaps instead of beeps.
 - Coming back to the browser, the first touch rebuilds the sound if it went quiet.
 
-## v0.14.5
+## v0.14.5 - 2026-11-09
 
 - The number reads (424) 32-neon1, in the brand's lowercase.
 
-## v0.14.4
+## v0.14.4 - 2026-11-09
 
 - Contact invites what's on your mind or an opinion on your operations, with the email and number as links.
 - Links in running text look the same across the site: dark brand green, bold, and an arrow, with no underline.
 - The footer lists the phone number last, after LinkedIn.
 
-## v0.14.3
+## v0.14.3 - 2026-11-09
 
 - Each process step's dot lines up with its green number.
 
-## v0.14.2
+## v0.14.2 - 2026-11-09
 
 - The window's lower sash is raised about 40%, so the opening below it looks straight out at the trees.
 - The glitch sounds play again as soon as the rabbit is caught; the room's sounds still wait for the scroll.
@@ -1564,7 +1564,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The rug is a thin shag that eases down to the floor at its edges, and its strands lie flat and splay under every leg.
 - The TV's glass reflects the window as a soft, curved highlight that moves with the view.
 
-## v0.14.1
+## v0.14.1 - 2026-11-09
 
 - Catching the white rabbit no longer washes the landing brown or pushes the hero down, on phones in either orientation and on desktops.
 - The car's ignition is a third shorter, and its idle no longer loops audibly: it drifts and lopes like a real engine.
@@ -1572,7 +1572,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The trees toss harder when the wind gusts.
 - Each chair's side is one wooden piece with its carved front post, and the rug has a thick, fuzzy pile that dents under every leg.
 
-## v0.14.0
+## v0.14.0 - 2026-11-09
 
 - The white rabbit is a full room: a rendered sky, clouds, and trees moving in the wind past a double-hung sash window, baked light, and photographed leather, walnut, rug, and plaster.
 - A credited 2019 coupe (CC BY 4.0) waits outside in pearl black, with black rims, red calipers, and smoked side markers that glow white at ignition.
@@ -1580,31 +1580,31 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Without motion or WebGL, a silent card opens a window out of the dark as you scroll.
 - The copy no longer says New York outside the footer, and About gives an introduction.
 
-## v0.13.6
+## v0.13.6 - 2026-11-09
 
 - Email goes to hello@neon1.tech, and security reports to security@neon1.tech.
 
-## v0.13.5
+## v0.13.5 - 2026-11-09
 
 - The contact section and footer list neon1's number: (424) 32-NEON1, or (424) 326-3661.
 
-## v0.13.4
+## v0.13.4 - 2026-11-09
 
 - The note under services is down to three short sentences.
 
-## v0.13.3
+## v0.13.3 - 2026-11-09
 
 - Services read lighter: shorter lines in smaller type, with less space between them.
 
-## v0.13.2
+## v0.13.2 - 2026-11-09
 
 - Footer column titles are level-three headings, so the page's heading order has no gaps.
 
-## v0.13.1
+## v0.13.1 - 2026-11-09
 
 - The white rabbit's room: a rounded vintage tube TV with a domed glass screen, knobs, and a grille, on a walnut table between two tufted leather wingback chairs, with brand-green moulding, wainscot walls, and an oak floor with a rug.
 
-## v0.13.0
+## v0.13.0 - 2026-11-09
 
 - Scripts and styles moved out of the page into their own files, so the site can run under a strict Content Security Policy.
 - Footer links to the privacy policy, browser storage notice, and terms, and the footer now says "No ads or trackers" rather than promising no storage at all.
@@ -1615,42 +1615,42 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - robots.txt, sitemap.xml, and a security.txt contact.
 - The accounting case labels its MCP server as next, matching the full case study. The projects section says which projects are public or private, and the about section names who runs neon1.
 
-## v0.12.8
+## v0.12.8 - 2026-11-09
 
 - The rain sizes itself to its own box rather than the window, so an on-screen keyboard or a zoom no longer leaves a dense band of stuck rain.
 
-## v0.12.7
+## v0.12.7 - 2026-11-09
 
 - Glass panes share one roomier padding, used by the landing's wordmark pane and the not-found page, whose pane now magnifies the rain like the landing's.
 - Pinch-zooming no longer scrambles the rain or the hero; they wait until the page is back at normal scale.
 
-## v0.12.6
+## v0.12.6 - 2026-11-09
 
 - Unknown paths get a real not-found page, with a 404 status: the rain behind a glitching 404 and a way home. The glitch is shared with 1NEON.
 
-## v0.12.5
+## v0.12.5 - 2026-11-09
 
 - The rabbit's glitch lets the rain run a little longer before its last stutter.
 
-## v0.12.4
+## v0.12.4 - 2026-11-09
 
 - The four stages are named as actions on what's needed: Needs, Execute, Observe, and Normalize.
 
-## v0.12.3
+## v0.12.3 - 2026-11-09
 
 - Catching the white rabbit now glitches the rain: a hard freeze, a dropped-frame jump with one flicker, and uneven stop-start stutters before it holds still.
 - The rabbit is drawn white, as a white rabbit should be.
 
-## v0.12.2
+## v0.12.2 - 2026-11-09
 
 - Menu links glow in the logo's neon, and the header turns dark with the menu open, even over the light page.
 
-## v0.12.1
+## v0.12.1 - 2026-11-09
 
 - The white rabbit's window: a blue sky with puffy clouds drifting past a visible sun. When the sun is out, warm light shafts stream into the room, a sunlit patch lands on the floor, and dust glints in the beams; when a cloud covers it, the room cools again.
 - The "currently private" note sits to the right of the lock.
 
-## v0.12.0
+## v0.12.0 - 2026-11-09
 
 - The white rabbit: now and then a 🐇 falls in the rain. Catch it, and scrolling pulls you back out of an old TV into a sunlit room, ending on "go touch grass". Scrolling up plays it back into the screen. three.js loads only after a catch, and reduced motion gets a short crossfade instead.
 - Services lead with business workflows and technology for small to medium businesses, then cloud and AI engineering, networks, devices, and spaces, and security awareness and readiness.
@@ -1663,7 +1663,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The hero pane has more room, and the rain is lighter so the content reads first.
 - The rabbit favicon, the typed easter eggs, and the scroll cue are gone.
 
-## v0.11.1
+## v0.11.1 - 2026-11-09
 
 - Open source shows formal names: AWS CLIP, DeployOps, neon1 Ready, and 1NEON. A public project shows the case-study arrow on hover and opens in a new tab; a private one shows a lock that says "currently private" on hover or tap.
 - The case studies intro puts Need, Execution, Observation, and Next on a line of their own.
@@ -1671,14 +1671,14 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Nav items stay on one line with centered text, and fold into the menu below 960px wide.
 - In landscape on notched phones, the header and page run edge to edge, with content kept clear of the notch.
 
-## v0.11.0
+## v0.11.0 - 2026-11-09
 
 - A 1NEON button in the top bar, and in the phone menu, opens the client portal at neon1.tech/1NEON.
 - The rain, its glass lens, its controls, the fonts, and the brand colors now live in `shared/`, so 1NEON uses the same files as the site instead of copies.
 - Rain settings (grid or free, characters, and pause) carry over between the site and 1NEON.
 - A paused rain keeps the glass panes in step while scrolling.
 
-## v0.10.1
+## v0.10.1 - 2026-11-09
 
 - Rain words only form from a drop that has fallen from the top, so they read as part of the rain.
 - Case-study cards are a little wider, with one-line titles and result lines, even spacing, and dividers that line up across cards.
@@ -1693,7 +1693,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The hero pane has equal space above the wordmark and below the slogan.
 - Scrolling back up into a tall view (like services) lands with its last lines fully on screen, not hidden by the header offset.
 
-## v0.10.0
+## v0.10.0 - 2026-11-09
 
 - "work" is now "case studies": six cards, adding a grade-school community project. Each card shows Need, Execution, Observation, and Next as four short lines, keeps its result line, and opens its full case study from a brand-green ↗ in its corner, or a click anywhere on the card. The open panel closes with ↙ in the same corner.
 - A case study opens by growing out of its card into a panel over the page and shrinks back into the card when closed (×, Esc, or a click outside). The page stays where it was.
@@ -1701,19 +1701,19 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Scroll resistance between views is cut in half.
 - Opening the site with a section link lands on that view in every browser, even if fonts load late.
 
-## v0.9.3
+## v0.9.3 - 2026-11-06
 
 - How it works has five steps: Listen, Propose, Decide, Build, Hand over. Proposals give a few options with a fixed price, effort, and what each gets you, and the hand-over includes checking results.
 - Pricing in questions, services, and about follows the same options-based approach.
 - 1NEON: "1 portal. Needs. Execution. Observation. Next."
 
-## v0.9.2
+## v0.9.2 - 2026-11-06
 
 - On touch screens each view leaves room at its end for browser toolbars that sit over the page (DuckDuckGo, Safari), so the last lines aren't hidden.
 - Touch scrolling follows the finger directly, which removes the stutter in Chrome on phones.
 - Resistance between views is about 20% softer again.
 
-## v0.9.1
+## v0.9.1 - 2026-11-06
 
 - Every list of three or more uses a comma before the final "and" or "or".
 - Views size themselves to the browser's visible height, so they end at the bottom edge in Safari, DuckDuckGo, Chrome and Firefox, on desktop and phone. Text no longer enlarges in phone landscape.
@@ -1722,7 +1722,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Rain characters: katakana, numbers, symbols, emoji, faces, mixed. Every glyph is centered in its cell, and emoji are sized to match the text.
 - Contact: the email link sits at the end of the sentence. Footer links are lowercase.
 
-## v0.9.0
+## v0.9.0 - 2026-11-06
 
 - Every view starts right under the header. Views that fit are centered between the header and the bottom of the screen; taller ones scroll from their top. The landing view no longer scrolls a little into the next one, and the work view fits a laptop screen.
 - Section links and links opened from another page land exactly on their view.
@@ -1734,7 +1734,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - "why neon1" is now "about": how it started, what it stands for, and the slogan.
 - Hours in questions match the booking calendar.
 
-## v0.8.0
+## v0.8.0 - 2026-11-05
 
 - Scrolling moves one view at a time. At the edge of a view the page resists, giving a little per scroll, then settles into the next view, fast at first and slowing as it lands. Views taller than the screen scroll normally until their edge. Works with mouse, trackpad, touch, keyboard and the header links, all at the same speed.
 - First arrival at a view: the heading fades in, then each piece fades and rises into place in order, once. Later visits fade the whole view in and out with the scroll.
@@ -1742,14 +1742,14 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Contact links go to neon1llc@gmail.com until the neon1.tech mailboxes are live.
 - Section headings are in the brand green. The prompt mark is its own chevron, one x-height tall, so its point lines up with the middle of the lowercase letters.
 
-## v0.7.0
+## v0.7.0 - 2026-11-05
 
 - Each section is a view. The first time you reach one, its heading slides in from the direction you scrolled from, then its main pieces follow one by one. After that, views fade with scroll position and hold their fade when you stop.
 - On larger screens, scrolling settles at the start of each view (proximity snapping, so long views still scroll freely).
 - Motion (motion.dev, MIT, v11.18.2) is self-hosted in /js. Without JavaScript, or with reduced motion, everything shows at once with no snapping.
 - Work grows to five cards, three over two: the three client projects, security talks, and small home and family jobs, with a short intro line.
 
-## v0.6.0
+## v0.6.0 - 2026-11-09
 
 - Header links are back top right. The header is fixed, clear over the rain, and turns frosted light once the page below the hero takes over. On phones the links fold into a menu.
 - Greener glow (#6CFFA8 over #00E676) in place of the lime cast.
@@ -1764,14 +1764,14 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A questions section: on site and remote work, hours, project length, pricing, training, and what's out of scope.
 - The story now includes how neon1 started, at a grade school.
 
-## v0.5.0
+## v0.5.0 - 2026-11-05
 
 - Hero is only the wordmark, "1 is glad to be of service." and a falling scroll cue.
 - Navigation collapses into one "menu" button with a full-screen menu (Esc closes, focus returns). The header is invisible over the hero.
 - One dark-mode neon (#7CFF9E) for the wordmark, mark, buttons and cue.
 - Services say who each tier is for. The free call and fixed quote move to the contact band.
 
-## v0.4.0
+## v0.4.0 - 2026-11-05
 
 - Two-mode palette: Matrix dark for the hero, very light grey (#F2F4F2) with document green (#035704) and logo green (#327641) for the rest.
 - The wordmark bridges both: Matrix glow on dark, document green with a faint Matrix halo on light (nav and footer).
@@ -1779,18 +1779,18 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Services and open source are now a rate sheet of ruled rows instead of identical cards.
 - Footer copy and labels tidied.
 
-## v0.3.1
+## v0.3.1 - 2026-11-05
 
 - Wordmark and tagline return to the v0.1.0 style: system monospace, wide tracking, soft double glow.
 
-## v0.3.0
+## v0.3.0 - 2026-11-05
 
 - Waking up: below the hero, the page fades from the Matrix into a light surface; rain, its controls and the header follow.
 - Rain words in five glow colors: Matrix/movie easter eggs (white), neon1 names and slogans (green), tech stack (cyan), offerings (amber), values (violet).
 - Grid / free toggle: snapped rows or columns falling at their own speeds.
 - Browser console greeting.
 
-## v0.2.1
+## v0.2.1 - 2026-11-05
 
 - Self-hosted Inter (text) and JetBrains Mono (headings), both SIL OFL.
 - Matrix code palette (#0D0208, #003B00, #008F11, #00FF41).
@@ -1798,7 +1798,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - One button system (primary, ghost, chip); "get in touch" in the nav.
 - Brand mark in the nav, full footer with contact, links and version.
 
-## v0.2.0
+## v0.2.0 - 2026-11-05
 
 - New single-page layout: services with rate tiers, how we work, open source, why neon1, contact.
 - Lighter Matrix rain with a pause control and reduced-motion support.

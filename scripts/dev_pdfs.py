@@ -18,7 +18,7 @@ LIVE = "https://neon1.tech"
 LINK = re.compile(r'href="(/knowledge/[^"#?]+\.pdf)"')
 
 
-def linked_pdfs(root):
+def linked_pdfs(root) -> list:
     """Every /knowledge/...pdf path a built knowledge page links to."""
     found = set()
     for folder, _, names in os.walk(os.path.join(root, "knowledge")):
@@ -37,13 +37,13 @@ MOVED = {
 }
 
 
-def former(path):
+def former(path) -> list[str]:
     """The live address a moved document's PDF had before the move, if this path is one."""
     m = re.match(r"/knowledge/engagement/([a-z-]+)/(neon1-[a-z-]+\.pdf)$", path)
     return [f"/knowledge/{MOVED[m.group(1)]}/{m.group(2)}"] if m and m.group(1) in MOVED else []
 
 
-def fetch(root, path):
+def fetch(root, path) -> str | None:
     """Copy one PDF from the live site; return the path when it isn't there."""
     out = os.path.join(root, path.lstrip("/"))
     if os.path.exists(out):
@@ -64,7 +64,7 @@ def fetch(root, path):
     return None
 
 
-def main():
+def main() -> None:
     """Copy each linked PDF from neon1.tech into the dev build instead of printing it."""
     if len(sys.argv) != 2:
         sys.exit("usage: dev_pdfs.py SITE_DIR")

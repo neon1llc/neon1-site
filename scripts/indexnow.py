@@ -21,7 +21,7 @@ ENDPOINT = "https://api.indexnow.org/indexnow"
 RECENT_DAYS = 2
 
 
-def main():
+def main() -> None:
     """Send the home page and recently changed pages to IndexNow, or only list them with --dry-run."""
     if len(sys.argv) < 2:
         sys.exit("usage: indexnow.py SITE_DIR [--dry-run]")

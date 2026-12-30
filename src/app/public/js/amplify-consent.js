@@ -94,7 +94,7 @@ function initialize() {
   let queue = [];
   let timers = [];
   let stops = [];
-  let recordingEnds = [];
+  const recordingEnds = [];
 
   // ---- What's remembered ----
   // The same answers live in a cookie the server sets, which Safari doesn't delete after a week away as it does

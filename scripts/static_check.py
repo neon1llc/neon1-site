@@ -37,7 +37,7 @@ MOVED = '<title>Moved · neon1</title>'
 CSS_SKIP = re.compile(r"/\*.*?\*/|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'", re.S)
 
 
-def unpaired_brace(css):
+def unpaired_brace(css) -> int | None:
     """The line of the first brace with no partner, or None."""
     css = CSS_SKIP.sub(lambda m: "\n" * m.group(0).count("\n"), css)
     opened = []
@@ -52,7 +52,7 @@ def unpaired_brace(css):
     return opened[-1] if opened else None
 
 
-def check_json_ld(page, html, problems):
+def check_json_ld(page, html, problems) -> int:
     """Check built structured data before a deploy can publish it."""
     scripts = JSON_LD.findall(html)
     moved = 'http-equiv="refresh"' in html and MOVED in html
@@ -79,7 +79,7 @@ def check_json_ld(page, html, problems):
     return len(scripts)
 
 
-def main():
+def main() -> None:
     """Run every static check on a built site and exit non-zero on any problem."""
     if len(sys.argv) != 2:
         sys.exit("usage: static_check.py SITE_DIR")
