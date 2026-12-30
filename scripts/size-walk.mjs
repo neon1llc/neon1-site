@@ -214,7 +214,7 @@ export async function sizeWalk(screens, { sizes = SIZES, lanes = 5, exceptions =
   };
   const run = async (jobs) => { await Promise.all(Array.from({ length: lanes }, async () => { for (let j; (j = jobs.shift());) await visit(...j); })); };
   const keep = (f, screen, size) => {
-    const let_off = exceptions.find((e) => e.rule === f.rule && f.at.includes(e.at)); if (let_off) { used.add(let_off); return; }
+    const letOff = exceptions.find((e) => e.rule === f.rule && f.at.includes(e.at)); if (letOff) { used.add(letOff); return; }
     const key = `${f.rule} ${f.at}`, was = found.get(key) ?? { ...f, sizes: new Map(), on: new Map() };
     was.sizes.set(name(size), size); if (!was.on.has(screen.name)) was.on.set(screen.name, { screen, size, detail: f.detail, where: f.where }); found.set(key, was);
   };
