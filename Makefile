@@ -97,7 +97,7 @@ links: ## Check in-page anchors and root-relative asset paths
 # site one way at a time to prove the links check catches each break
 logic: ## Check the white rabbit's scene lifetime, and that the links check fails on broken fixtures
 	@command -v node >/dev/null 2>&1 || { echo "logic: install Node.js"; exit 1; }
-	@node scripts/rabbit_lifecycle.cjs $(SITE_DIR)
+	@node scripts/rabbit-lifecycle.cjs $(SITE_DIR)
 	@python3 scripts/test_check_page.py
 	@python3 scripts/test_change_map.py
 	@python3 scripts/test_measurement.py
@@ -224,7 +224,7 @@ budget: ## Fail if the deployed files outside the knowledge center and blog exce
 
 # Drives headless Chromium against a loopback copy of the site, so it needs Playwright and its browser.
 # It stays out of check, which needs neither; CI's check job installs them and runs it, with
-# scripts/chat_check.cjs, before the deploy job may start
+# scripts/chat-check.cjs, before the deploy job may start
 behavior: ## Check the contact form, case studies, case links, and white rabbit in a real browser
 	@command -v node >/dev/null 2>&1 || { echo "behavior: install Node.js"; exit 1; }
 	node scripts/behavior.cjs $(SITE_DIR)

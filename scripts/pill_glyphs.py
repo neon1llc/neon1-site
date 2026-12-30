@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# scripts/pill-glyphs.py - Write the wordmark's letters for the pill's morph (src/app/public/js/pill-mark.js) from the two faces it is set in.
+# scripts/pill_glyphs.py - Write the wordmark's letters for the pill's morph (src/app/public/js/pill-mark.js) from the two faces it is set in.
 # Every point on a Figtree letter is paired with a point on the JetBrains Mono one, so halfway between the pairs is a clean letter halfway between the faces.
-# The weights are the wordmark's own (--wm-ne-w, --wm-one-w in shared/neon1.css). Run it after either font file or a weight changes: pip install fonttools brotli, then python3 scripts/pill-glyphs.py
+# The weights are the wordmark's own (--wm-ne-w, --wm-one-w in shared/neon1.css). Run it after either font file or a weight changes: pip install fonttools brotli, then python3 scripts/pill_glyphs.py
 import json
 import math
 from pathlib import Path

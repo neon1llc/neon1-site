@@ -1,5 +1,5 @@
-// scripts/chat_check.cjs - Browser checks for the shared chat window (src/app/public/shared/chat.js).
-// Usage: node scripts/chat_check.cjs   (set CHAT_REPO=/path/to/neon1-chat to check every request
+// scripts/chat-check.cjs - Browser checks for the shared chat window (src/app/public/shared/chat.js).
+// Usage: node scripts/chat-check.cjs   (set CHAT_REPO=/path/to/neon1-chat to check every request
 //        against the API's own contract module instead of the copy below)
 //
 // Runs headless Chromium against a local static server. The chat API is a stub inside the test:

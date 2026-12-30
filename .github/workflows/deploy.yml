@@ -457,7 +457,7 @@ jobs:
       - name: Chat window checks
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
-        run: node scripts/chat_check.cjs
+        run: node scripts/chat-check.cjs
 
   # Merges main into dev and rebuilds dev.neon1.tech, in parallel with the deploy job and on the same checks. A
   # schedule run that found a new corpus release comes here too, since dev must show the release production does.
