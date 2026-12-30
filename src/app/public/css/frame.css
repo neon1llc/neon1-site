@@ -443,7 +443,8 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
   /* The Start here cards keep their lines close: the tap area reaches halfway to the next line instead of adding height */
   .kc-path li > a { position: relative; }
   .kc-path li > a::after { content: ""; position: absolute; inset: -6px -4px; }
-  .kc-shelf-desc a { display: inline-block; padding-block: 12px; margin-block: -12px; }
+  /* Padding on an inline link adds to its target and not to the line. An inline-block here let a line break come between a link and its comma */
+  .kc-shelf-desc a { padding-block: 12px; }
   .kc-ask a, .diagram-open a { display: inline-block; padding-block: max(0px, calc((44px - 1lh) / 2)); margin-block: min(0px, calc((1lh - 44px) / 2)); }
 }
 

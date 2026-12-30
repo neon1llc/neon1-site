@@ -14,8 +14,22 @@ function figure(root) {
   const uses = (word) => steps.flatMap((s, i) => (s.pieces.includes(word) ? [i] : []));
 
   const stage = make("div", "cy-stage"), svg = draw("svg", { role: "group", "aria-label": `The loop: ${and(cycles.map((c) => c.name))}` }), hub = make("button", "cy-hub");
-  const kicker = make("span", "cy-kicker"), title = make("b"), does = make("span", "cy-does"), icon = make("i"), under = make("div", "cy-under"), chips = make("div", "cy-chips"), said = make("p");
-  hub.append(kicker, title, does, icon); under.append(said, chips); stage.append(svg, hub); root.prepend(stage, under);
+  const kicker = make("span", "cy-kicker"), title = make("b"), does = make("span", "cy-does"), icon = make("i"), under = make("div", "cy-under"), chips = make("div", "cy-chips"), said = make("p"), links = make("p", "cy-links");
+  hub.append(kicker, title, does, icon); under.append(said, chips, links); stage.append(svg, hub); root.prepend(make("p", "cy-key", "Each line joins two steps that use the same word."), stage, under);
+
+  // The words that run through more than one cycle, with the steps that use each, the widest-reaching first
+  const reach = (word) => new Set(uses(word).map((i) => steps[i].c)).size, common = [...new Set(steps.flatMap((s) => s.pieces))].filter((w) => reach(w) > 1).sort((a, b) => reach(b) - reach(a));
+  const shared = make("div", "cy-shared"), head = make("div", "cy-row cy-head"), rows = make("ul");
+  head.ariaHidden = "true"; head.append(make("span"), ...cycles.map((c) => make("span", "", c.name)));
+  for (const w of common) {
+    const li = make("li"), b = make("button", "cy-row"); b.dataset.word = w;
+    const where = make("span", "cy-in"); b.append(make("b", "", w), where); where.append(...cycles.map((c, k) => make("span", "", uses(w).filter((i) => steps[i].c === k).map((i) => steps[i].word).join(", "))));
+    b.onclick = () => { hold(w); stage.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" }); };
+    b.onpointerenter = (e) => e.pointerType === "mouse" && look({ word: w }); b.onpointerleave = () => { if (peek) look(null); };
+    li.append(b); rows.append(li);
+  }
+  shared.append(make("p", "cy-title", "Words the cycles share"), head, rows);
+  if (common.length) under.after(shared);
 
   // cur is the step the light is on, word a piece being looked at, run whether the light travels by itself
   let cur = 0, word = null, peek = null, run = !still(), g = null, nodes = [], bead = null, seen = false, raf = 0, t0 = 0, width = 0;
@@ -70,29 +84,42 @@ function figure(root) {
       name.onclick = () => take(steps.findIndex((s) => s.c === k));
       a += gap;
     });
-    // One thread for each pair of places a word stands, bent toward the middle the farther apart they are
+    // One thread for each pair of steps that use a word, from mark to mark, bent toward the middle the farther apart they are
     for (const name of new Set(nodes.map((n) => n.name))) {
-      const at = nodes.filter((n) => n.name === name);
-      at.forEach((n, j) => { const o = at[(j + 1) % at.length]; if (at.length < 2 || (at.length === 2 && j)) return; let d = Math.abs(n.a - o.a); d = Math.min(d, TAU - d); const m = Math.atan2(Math.sin(n.a) + Math.sin(o.a), Math.cos(n.a) + Math.cos(o.a)), el = draw("path", { class: "cy-thread", d: `M${xy(r, n.a)}Q${xy(r * (1 - d / Math.PI) * 0.9, m)} ${xy(r, o.a)}` }); threads.append(el); (g.threads ??= []).push({ name, el }); });
+      const at = uses(name).map((i) => steps[i].a);
+      at.forEach((from, j) => { const to = at[(j + 1) % at.length]; if (at.length < 2 || (at.length === 2 && j)) return; let d = Math.abs(from - to); d = Math.min(d, TAU - d); const m = Math.atan2(Math.sin(from) + Math.sin(to), Math.cos(from) + Math.cos(to)), el = draw("path", { class: "cy-thread", d: `M${xy(r, from)}Q${xy(r * (1 - d / Math.PI) * 0.9, m)} ${xy(r, to)}` }); threads.append(el); (g.threads ??= []).push({ name, el }); });
     }
     bead = draw("circle", { class: "cy-bead", r: wide ? 7 : 6 }); arcs.append(bead);
     steps.forEach((s, i) => { s.el.onclick = () => take(i); s.el.onfocus = () => { if (s.el.matches(":focus-visible")) take(i); }; if (wide) { s.el.onpointerenter = (e) => e.pointerType === "mouse" && look({ step: i }); } });
     if (wide) for (const n of nodes) { n.el.onclick = () => hold(n.name); n.el.onfocus = () => { if (n.el.matches(":focus-visible")) hold(n.name, true); }; n.el.onpointerenter = (e) => e.pointerType === "mouse" && look({ word: n.name }); }
     // The middle's own words shrink to stay inside their circle
     let hk = 1; const chord = (inner - 6) * 2; for (const s of steps) { title.textContent = s.word; does.textContent = s.does; stage.style.setProperty("--cy-hub-k", hk); while (hk > 0.4 && Math.hypot(Math.max(title.offsetWidth, does.offsetWidth), hub.scrollHeight > hub.clientHeight ? chord : icon.offsetTop + 12 - kicker.offsetTop) > chord * 1.04) stage.style.setProperty("--cy-hub-k", (hk -= 0.04).toFixed(2)); }
+    // Room for the longest text, so the page under the figure never moves as the light travels
+    const keep = [cur, word, peek]; under.style.minHeight = ""; let tall = 0; word = peek = null;
+    steps.forEach((s, i) => { cur = i; show(); tall = Math.max(tall, under.offsetHeight); });
+    [cur, word, peek] = keep; under.style.minHeight = `${tall}px`;
     show(); place();
   }
 
   const place = (k = 0) => { const s = steps[cur], n = steps[(cur + 1) % steps.length], to = n.a + (cur + 1 === steps.length ? TAU : 0), [x, y] = pt(g.r, s.a + (to - s.a) * k); bead.setAttribute("cx", x); bead.setAttribute("cy", y); };
   function show() {
     const w = peek ? peek.word : word, i = peek?.step ?? cur, s = steps[i], at = w ? uses(w) : [i], names = w ? [w] : s.pieces;
-    steps.forEach((t, n) => { t.el.classList.toggle("on", at.includes(n)); t.el.setAttribute("tabindex", n === cur ? 0 : -1); if (!w && n === i) t.el.setAttribute("aria-current", "step"); else t.el.removeAttribute("aria-current"); });
+    const ends = w ? at : names.flatMap(uses);
+    steps.forEach((t, n) => { t.el.classList.toggle("on", at.includes(n)); t.el.classList.toggle("end", ends.includes(n)); t.el.setAttribute("tabindex", n === cur ? 0 : -1); if (!w && n === i) t.el.setAttribute("aria-current", "step"); else t.el.removeAttribute("aria-current"); });
     for (const n of nodes) { n.el.classList.toggle("on", w ? n.name === w : n.i === i); n.el.classList.toggle("twin", !w && n.i !== i && names.includes(n.name)); }
     for (const t of g.threads ?? []) t.el.classList.toggle("on", names.includes(t.name));
     cycles.forEach((c, k) => { const on = at.some((n) => steps[n].c === k); c.arc.classList.toggle("on", on); c.el.classList.toggle("on", on); });
+    bead.classList.toggle("off", Boolean(word));
     const where = and(at.map((n) => steps[n].word));
-    kicker.textContent = w ? "Found in" : cycles[s.c].name; title.textContent = w ? (g.wide ? w : `${at.length} step${at.length > 1 ? "s" : ""}`) : s.word; does.textContent = w ? `${where}.` : s.does; said.textContent = w ? `${where}.` : s.does;
+    kicker.textContent = w ? "Found in" : cycles[s.c].name; title.textContent = w ? (g.wide ? w : `${at.length} step${at.length > 1 ? "s" : ""}`) : s.word; does.textContent = w ? `${where}.` : s.does;
     if (!g.wide && !(w && chips.dataset.of === String(cur))) { chips.dataset.of = cur; chips.replaceChildren(...steps[cur].pieces.map((name) => { const b = make("button", "", name); b.onclick = () => hold(name); return b; })); }
+    // What the lit lines mean, in words
+    const others = names.map((n) => [n, uses(n).filter((o) => o !== i).map((o) => steps[o].word)]).filter(([, o]) => o.length);
+    const says = w ? [make("b", "", w), at.length > 1 ? ` joins ${and(at.map((n) => `${steps[n].word} (${cycles[steps[n].c].name})`))}.` : ` is only in ${where}.`]
+      : others.length ? others.flatMap(([n, o], j) => [j ? " " : "", make("b", "", n), ` is also in ${and(o)}.`]) : [`No other step uses ${s.word}'s words.`];
+    // On a phone the first line gives what the step does, or what a pressed word joins
+    said.replaceChildren(...(w && !g.wide ? says : [s.does])); links.replaceChildren(...(w && !g.wide ? [] : says));
+    for (const b of rows.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.word === w);
     for (const b of chips.children) b.setAttribute("aria-pressed", b.textContent === w);
     hub.setAttribute("aria-label", run ? "Pause the loop" : "Play the loop"); hub.classList.toggle("run", run);
   }

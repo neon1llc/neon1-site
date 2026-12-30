@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- The blog reads as a line of days: each date once, then that day's posts, with buttons for five topics named by what a reader comes for. A link on a phone keeps the comma after it on its own line.
+- In a post's cycles, every line ends at the step it belongs to, the words under it say what it joins, and a table lists the words the cycles share.
 - A visit's recording keeps its last seconds when the page is left.
 - The fold under a post's cycles, "Every step in words", has the same arrow as every other fold. At large text on a phone, the bar that says which section you're in shows more of a long name, and W-2 no longer breaks at its hyphen.
 - The dots behind the landing run under the email, schedule, and portal row again. The box to say what you need, closed until the words reach "you", was being cleared for as if it showed.

@@ -6,14 +6,14 @@
 // BLOG_EXPORT is the corpus's blog bundle (tools/export.mjs --target blog) from CORPUS_TAG, the newest corpus
 // release unless the Makefile is told otherwise; KNOWLEDGE_EXPORT is its knowledge bundle, so a post's links to
 // other corpus documents open their Knowledge Center pages. Every post becomes /blog/<slug>/index.html, newest
-// first on /blog/index.html, with an RSS feed at /blog/feed.xml. Like the Knowledge Center, the folder is built by
+// first by day on /blog/index.html, with an RSS feed at /blog/feed.xml. Like the Knowledge Center, the folder is built by
 // make content and never committed: sync rewrites it and the sitemap's blog block; check fails if anything differs.
 
 import { readFileSync } from "node:fs"
 import { join, posix } from "node:path"
 import { load, slugOf, singleH1, keepCodes, classifyLinks, bindExtArrows, staticChecks, labelCells, esc, htmlText, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
 import { parseWhen } from "./saga-strip.mjs"
-import { homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
+import { homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
 const [mode, siteDir, blogExport, knowledgeExport] = process.argv.slice(2)
@@ -33,12 +33,16 @@ const frame = homeFrame(readFileSync(join(siteDir, "index.html"), "utf8"))
 // The day a post is dated by: the day it went public (public_on), or the day it was written until then
 const dayOf = (d) => d.data.public_on ?? d.data.created
 
-// The three kinds of post (neon1-corpus schema, post.topic), as a reader would name them
+// What a reader comes for (neon1-corpus schema, post.topic), in the order the index offers them. A post from a corpus release that
+// named its topics another way shows none
 const TOPICS = {
-  questions: "Local questions",
-  "whats-and-whys": "Notes",
-  lessons: "From the repos",
+  office: "Small offices",
+  hiring: "Hiring tech help",
+  ai: "AI",
+  community: "Community",
+  websites: "Websites",
 }
+const topicOf = (p) => TOPICS[p.data.topic]
 
 // Posts newest first, each with its address; ties keep the corpus's order
 const manifest = JSON.parse(readFileSync(join(blogExport, "manifest.json"), "utf8"))
@@ -47,10 +51,6 @@ const posts = manifest.files
   .filter((d) => d.type === "post")
   .map((d) => ({ ...d, slug: slugOf(d.id, "blog"), url: `${BLOG}${slugOf(d.id, "blog")}/` }))
   .sort((a, b) => dayOf(b).localeCompare(dayOf(a)))
-for (const p of posts) if (!TOPICS[p.data.topic]) {
-  console.error(`blog: ${p.id} has topic "${p.data.topic}", which the blog doesn't label`)
-  process.exit(1)
-}
 
 // Every page a post can link to: other posts, and the Knowledge Center's documents
 const knowledge = load(knowledgeExport)
@@ -107,13 +107,14 @@ const posting = (p) => ({
 const feedLink = `\n  <link rel="alternate" type="application/rss+xml" title="neon1 blog" href="${FEED}" />`
 // Only a post with a cycles figure loads its script and styles
 const cycles = (opts) => opts.main.includes('<div class="cy">')
+const index = (opts) => opts.kind === "index"
 // A blog page in the shared frame, with the feed linked
 const page = (opts) => page_(frame, {
   ...opts,
   current: "blog",
   generator: "scripts/blog.mjs from neon1-corpus. Edit the corpus, then run make blog",
-  styles: ["/css/knowledge.css", "/shared/doc.css", ...(cycles(opts) ? ["/css/cycles.css"] : [])],
-  scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/blog-share.js", ...(cycles(opts) ? ["/js/cycles.js"] : [])],
+  styles: ["/css/knowledge.css", "/shared/doc.css", ...(index(opts) ? ["/css/blog.css"] : []), ...(cycles(opts) ? ["/css/cycles.css"] : [])],
+  scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/blog-share.js", ...(opts.path === BLOG ? ["/js/blog-topics.js"] : []), ...(cycles(opts) ? ["/js/cycles.js"] : [])],
   head: feedLink,
 })
 
@@ -130,39 +131,57 @@ const factsOf = (p) => [
   ["By", '<a href="/knowledge/company/about/">neon1</a>', true],
   ...datesOf(p),
   ["Read", `${minutesOf(p)} min`],
-  ["Topic", TOPICS[p.data.topic]],
+  topicOf(p) ? ["Topic", topicOf(p)] : null,
   p.data.audience ? ["For", p.data.audience] : null,
 ].filter(Boolean)
 
-// A post as a card on the index: its date and kind, title, and summary
-const card = (p) => cardOf({
-  url: p.url, title: p.title, summary: p.summary,
-  kicker: `${p.data.public_on ? "" : "Written "}<time datetime="${dayOf(p)}">${longDate(dayOf(p))}</time> · ${esc(TOPICS[p.data.topic])}`,
-})
+// The blog's one line about itself, for its page, its search result, and its feed
+const ABOUT = "Plain answers for small offices, families, and anyone hiring or building technology."
+// A day's posts stand together on the index, so a date is written once and always the same way
+const DRAFT = '<span class="bl-draft">Draft</span>'
+const entry = (p) => `            <li class="bl-post"${topicOf(p) ? ` data-topic="${p.data.topic}"` : ""}>
+              <h3><a href="${p.url}">${esc(p.title)}</a></h3>
+              <p>${keepCodes(esc(p.summary))}</p>
+              <p class="bl-meta">${[topicOf(p), `${minutesOf(p)} min read`].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}${p.data.public_on ? "" : DRAFT}</p>
+            </li>`
+// The topics as buttons, once there are enough posts to need them. They need the script, so they stay hidden without it
+const ENOUGH = 8
+function topicsNav() {
+  const counts = Object.entries(TOPICS).map(([key, label]) => [key, label, posts.filter((p) => p.data.topic === key).length]).filter(([, , n]) => n)
+  if (posts.length < ENOUGH || counts.length < 2) return ""
+  return `
+      <div class="bl-topics" role="group" aria-label="Show posts about" hidden>
+${[["", "Everything", posts.length], ...counts].map(([key, label, n]) => `        <button type="button" data-ctl data-topic="${key}" aria-pressed="${!key}">${label} <span>${n}</span></button>`).join("\n")}
+      </div>
+      <p class="kc-sr" role="status" id="bl-said"></p>`
+}
 
-// The blog's index: every post as a card, newest first
+// The blog's index: a line of days, newest first, with each day's posts beside it
 function indexPage() {
+  const days = [...new Set(posts.map(dayOf))]
   const list = posts.length
-    ? `      <ul class="kc-cards">
-${posts.map(card).join("\n")}
-      </ul>`
+    ? `      <ol class="bl-days">
+${days.map((day) => `        <li class="bl-day">
+          <h2><time datetime="${day}">${longDate(day)}</time></h2>
+          <ul>
+${posts.filter((p) => dayOf(p) === day).map(entry).join("\n")}
+          </ul>
+        </li>`).join("\n")}
+      </ol>`
     : "      <p>No posts yet.</p>"
-  const main = `${band({ id: "blog-title", eyebrow: "neon1 · blog", title: "Blog", lead: "Answers for local businesses in plain words, how neon1 works, and lessons from its public repositories." })}
+  const main = `${band({ id: "blog-title", eyebrow: "neon1 · blog", title: "Blog", lead: ABOUT })}
 
-    <div class="kc-body">
-      <section class="kc-shelf" aria-labelledby="blog-posts-h">
-        <div class="kc-shelf-head">
-          <h2 id="blog-posts-h">Posts</h2>
-          <p class="kc-shelf-desc">Newest first. <a href="${TIMELINE}">See them beside the work</a>, or <a href="${FEED}">follow with RSS</a>.</p>
-        </div>
+    <div class="kc-body bl">
+      <div id="bl-browse">${topicsNav()}
 ${list}
-      </section>
+      </div>
 
+      <p class="bl-more"><a href="${TIMELINE}">See the posts beside the work they came from</a><br /><a href="${FEED}">Follow with RSS</a></p>
       <p class="kc-colophon">Posts come from ${CORPUS_LINK} and are shared under CC BY-ND 4.0.</p>
     </div>`
   return page({
     title: "Blog · neon1",
-    description: "Answers for local businesses in plain words, how neon1 works, and lessons from neon1's public repositories.",
+    description: ABOUT,
     path: BLOG,
     main,
     kind: "index",
@@ -192,7 +211,7 @@ function timelinePage() {
     .map((e) => ({ from: e.from, html: `<li><p class="kc-tl-when">${e.when}</p><p class="kc-tl-what">${inner(e.what)}</p>${e.rec ? `<p class="kc-tl-rec">${inner(e.rec)}</p>` : ""}${told(e.when).map((p) => `<p class="kc-tl-rec">Written about later: <a href="${p.url}">${esc(p.title)}</a>, ${longDate(dayOf(p))}</p>`).join("")}</li>` }))
   const written = posts.map((p) => ({
     from: parseWhen(longDate(dayOf(p))).from,
-    html: `<li class="is-post"><p class="kc-tl-when"><time datetime="${dayOf(p)}">${longDate(dayOf(p))}</time> · ${p.data.public_on ? "Blog post" : "Post written"}</p><p class="kc-tl-what"><a href="${p.url}">${esc(p.title)}</a></p>${p.data.covers ? `<p class="kc-tl-rec">Work from ${esc(p.data.covers)}</p>` : ""}</li>`,
+    html: `<li class="is-post"><p class="kc-tl-when"><time datetime="${dayOf(p)}">${longDate(dayOf(p))}</time> · Blog post${p.data.public_on ? "" : ` · ${DRAFT}`}</p><p class="kc-tl-what"><a href="${p.url}">${esc(p.title)}</a></p>${p.data.covers ? `<p class="kc-tl-rec">Work from ${esc(p.data.covers)}</p>` : ""}</li>`,
   }))
   const all = [...work, ...written].sort((a, b) => a.from - b.from)
   const years = [...new Set(all.map((e) => Math.floor(e.from / 12)))]
@@ -271,7 +290,7 @@ function postPage(p) {
   const kicker = (d) => (d.type === "post" ? "Blog" : knowledge.manifest.shelves[d.shelf]?.label ?? "Knowledge center")
   const next = [...related, ...more].map((d) => ({ url: d.url, kicker: kicker(d), title: d.title }))
   const main = docMain({
-    crumbs: [["Blog", BLOG], [TOPICS[p.data.topic]]],
+    crumbs: [["Blog", BLOG], [topicOf(p) ?? "Post"]],
     title: p.title, summary: p.summary, facts: factsOf(p), short: shortOf(p), sections: p.sections, body, after: shareOf(p), next, from: "blog",
     colophon: `${rights(p.source)} <a href="${FEED}">Follow with RSS</a>.`,
   })
@@ -284,7 +303,7 @@ function postPage(p) {
       isPartOf: BLOG_ID,
       license: LICENSE,
       image: OG_IMAGE,
-      articleSection: TOPICS[p.data.topic],
+      ...(topicOf(p) ? { articleSection: topicOf(p) } : {}),
       ...(p.data.audience ? { audience: { "@type": "Audience", audienceType: p.data.audience } } : {}),
     },
     crumbs([["Blog", `${SITE}${BLOG}`], [p.title]]),
@@ -317,7 +336,7 @@ function feed() {
     <title>neon1 blog</title>
     <link>${SITE}${BLOG}</link>
     <atom:link href="${SITE}${FEED}" rel="self" type="application/rss+xml" />
-    <description>Answers for local businesses in plain words, how neon1 works, and lessons from neon1's public repositories.</description>
+    <description>${ABOUT}</description>
     <language>en-us</language>
     <copyright>© neon1 LLC. CC BY-ND 4.0.</copyright>${latest ? `
     <lastBuildDate>${rfc822(latest)}</lastBuildDate>` : ""}
@@ -326,8 +345,8 @@ ${posts.map((p) => `    <item>
       <link>${SITE}${p.url}</link>
       <guid isPermaLink="true">${SITE}${p.url}</guid>${p.data.public_on ? `
       <pubDate>${rfc822(p.data.public_on)}</pubDate>` : ""}
-      <category>${xml(TOPICS[p.data.topic])}</category>
-      <description>${xml(p.summary)}</description>
+${topicOf(p) ? `      <category>${xml(topicOf(p))}</category>
+` : ""}      <description>${xml(p.summary)}</description>
       <content:encoded><![CDATA[${feedBody(p)}]]></content:encoded>
     </item>`).join("\n")}
   </channel>

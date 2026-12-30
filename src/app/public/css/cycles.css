@@ -2,7 +2,7 @@
    js/cycles.js draws it from the list in the page, which stays for print, screen readers, and no script. */
 .cy { --cy-on: var(--accent); margin: var(--sp-5) 0; }
 :where(.cy) button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-.cy-stage { position: relative; }
+.cy-stage { position: relative; scroll-margin-block: calc(var(--chrome-h, 64px) + 72px) var(--sp-5); }
 .cy-stage svg { display: block; width: 100%; height: 100%; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .cy-stage :is(text, circle, path) { transition: fill var(--t-base) var(--ease), stroke var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
 .cy-arc { fill: none; stroke: var(--cy-on); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .38; }
@@ -10,17 +10,18 @@
 .cy-spoke, .cy-leaf, .cy-name { cursor: pointer; outline: none; }
 .cy-wedge { fill: transparent; }
 .cy-dot { fill: var(--page); stroke: var(--cy-on); stroke-width: 2; }
-.cy-spoke.on .cy-dot { fill: var(--cy-on); }
+.cy-spoke:is(.on, .end) .cy-dot { fill: var(--cy-on); }
+.cy-spoke.end .cy-step { fill: var(--cy-on); }
 .cy-bead { fill: var(--cy-on); pointer-events: none; }
 .cy-bead.cy-bead { transition: none; }
+.cy-bead.off { display: none; }
 .cy-step { font-size: calc(var(--t-ctl) * var(--cy-step-k, 1)); font-weight: 500; fill: var(--text); paint-order: stroke; stroke: var(--page); stroke-width: 4px; stroke-linejoin: round; }
 .cy-spoke.on .cy-step, .cy-spoke:hover .cy-step { fill: var(--cy-on); }
 .cy-spoke.on .cy-step { font-weight: 700; }
 .cy-piece { font-size: calc(var(--t-label) * var(--cy-piece-k, 1)); fill: var(--muted); }
-.cy-leaf.twin .cy-piece { fill: var(--text); }
-.cy-leaf:is(.on, :hover) .cy-piece { fill: var(--cy-on); font-weight: 600; }
+.cy-leaf:is(.on, .twin, :hover) .cy-piece { fill: var(--cy-on); font-weight: 600; }
 .cy-tick { fill: none; stroke: var(--muted); stroke-width: 1; opacity: .4; }
-.cy-leaf:is(.on, :hover) .cy-tick { stroke: var(--cy-on); opacity: 1; }
+.cy-leaf:is(.on, .twin, :hover) .cy-tick { stroke: var(--cy-on); opacity: 1; }
 .cy-speck { fill: var(--muted); opacity: .6; }
 .cy-speck:is(.on, .twin) { fill: var(--cy-on); opacity: 1; }
 .cy-thread { fill: none; stroke: var(--cy-on); stroke-width: 1; opacity: .16; }
@@ -38,12 +39,33 @@
 .cy-hub i { width: 0; height: 12px; margin-top: var(--sp-2); border-left: 10px solid var(--muted); border-block: 6px solid transparent; box-sizing: border-box; }
 .cy-hub.run i { width: 10px; border-block: 0; border-inline: 3px solid var(--muted); }
 .cy-hub:hover i { border-left-color: var(--cy-on); } .cy-hub.run:hover i { border-inline-color: var(--cy-on); }
-.cy-under { min-height: 9.5rem; margin-top: var(--sp-4); text-align: center; }
-.wide + .cy-under { display: none; }
-.cy .cy-under p { min-height: 2lh; margin: 0 auto var(--sp-3); font-size: var(--t-body); line-height: 1.5; text-wrap: balance; }
+.cy-under { box-sizing: border-box; margin-top: var(--sp-4); text-align: center; }
+.wide + .cy-under > :is(p:first-child, .cy-chips) { display: none; }
+.cy .cy-under p { max-width: 60ch; margin: 0 auto var(--sp-3); font-size: var(--t-body); line-height: 1.5; text-wrap: balance; }
 .cy-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
 .cy-chips button { min-height: 44px; padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); font-size: var(--t-label); }
 .cy-chips button[aria-pressed="true"] { border-color: var(--cy-on); color: var(--cy-on); }
+.cy .cy-under .cy-links { margin-top: var(--sp-4); font-size: var(--t-note); }
+.cy-links b { color: var(--cy-on); }
+.cy .cy-key { margin: 0 auto var(--sp-4); text-align: center; font-size: var(--t-label); color: var(--muted); }
+/* The words that run through several cycles, a column to a cycle where there is room and the step names in a line where there isn't */
+.cy-shared { container-type: inline-size; margin-top: var(--sp-6); }
+.cy .cy-title { margin: 0 0 var(--sp-2); max-width: none; font-size: var(--t-item); font-weight: 700; }
+.cy .cy-shared ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.cy .cy-shared li { max-width: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
+.cy-row { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 11fr); column-gap: var(--sp-3); align-items: baseline; width: 100%; box-sizing: border-box; font-size: var(--t-ctl); line-height: 1.4; text-align: left; }
+.cy button.cy-row { min-height: 44px; padding: var(--sp-2) 0; align-content: center; }
+.cy-row b { font-weight: 600; }
+.cy-in span:not(:empty):has(~ span:not(:empty))::after { content: ", "; }
+.cy-row span { color: var(--muted); }
+.cy button.cy-row:hover b, .cy button.cy-row[aria-pressed="true"] :is(b, span) { color: var(--cy-on); }
+.cy-head { display: none; }
+@container (width >= 560px) {
+  .cy-row { grid-template-columns: minmax(0, 3fr) repeat(4, minmax(0, 2fr)); }
+  .cy-in { display: contents; }
+  .cy-in span:not(:empty):has(~ span:not(:empty))::after { content: none; }
+  .cy-head { display: grid; padding-bottom: var(--sp-2); font-size: var(--t-label); }
+}
 /* The same words as a list */
 .cy-list { margin-top: var(--sp-4); font-size: var(--t-body); }
 .cy-list summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); cursor: pointer; }
@@ -51,4 +73,4 @@
 .cy .cy-list [data-cycle] { margin: 0 0 var(--sp-5); }
 .cy-covers { display: block; font-size: var(--t-label); color: var(--muted); }
 .cy :is(button, summary):focus-visible { outline: 2px solid var(--cy-on); outline-offset: 2px; }
-@media print { .cy-stage, .cy-under { display: none; } }
+@media print { .cy-key, .cy-stage, .cy-under, .cy-shared { display: none; } }
