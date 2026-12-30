@@ -230,7 +230,7 @@ let base;
     assert.equal(await sendDisabled(page), true, "the newer question still owns Send");
     assert.ok(!(await logText(page)).includes("taking too long"));
     await api.reply(old, { reply: "Old synthetic answer" });
-    await api.reply(newer, { reply: "Newer synthetic answer" });
+    await api.reply(newer, { reply: "Newer synthetic answer", sig: "synthetic-sig" });
     await page.waitForFunction(() => document.querySelector(".n1chat-log").textContent.includes("Newer synthetic answer"));
     assert.ok(!(await logText(page)).includes("Old synthetic answer"));
     assert.equal(await sendDisabled(page), false);
@@ -238,6 +238,7 @@ let base;
     const follow = await api.next(3);
     assert.deepEqual(follow.body.messages.map((m) => m.role), ["user", "assistant", "user"]);
     assert.equal(follow.body.messages[0].content, "Newer synthetic question");
+    assert.equal(follow.body.messages[1].sig, "synthetic-sig", "the reply's signature goes back with it");
     await ctx.close();
   });
 

@@ -851,7 +851,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (res?.ok && typeof data.reply === "string" && data.reply.trim()) {
       say(data.reply, "bot");
       // Only an answered question joins the history, with its answer kept within the contract
-      history.splice(0, history.length, ...messages, { role: "assistant", content: clip(data.reply.trim(), LIMITS.chars) });
+      history.splice(0, history.length, ...messages, { role: "assistant", content: clip(data.reply.trim(), LIMITS.chars), ...(data.sig && { sig: data.sig }) });
     } else {
       // The history itself was refused, so it goes; the question waits in the box to send again,
       // unless the visitor has already started typing another
