@@ -8,7 +8,7 @@ const { check, expect, open, polled, seen } = require("./harness.cjs");
 check("browser", "services: the 1NEON account invitation is in the page from the start, and leaves only when sign-up is closed", async () => {
   const { page, context } = await open({ javaScriptEnabled: false });
   try {
-    expect((await page.locator("#services .lead.intro").textContent()).replace(/\s+/g, " ").trim() === "Start with a 1NEON account or a first call.", "the services line is not whole without scripts", await page.locator("#services .lead.intro").textContent());
+    expect((await page.locator("#services .lead.intro").textContent()).replace(/\s+/g, " ").trim() === "Software, cloud, and security engineering, with a written scope and price before work starts. The first step is a first call or a 1NEON account.", "the services line is not whole without scripts", await page.locator("#services .lead.intro").textContent());
   } finally { await context.close(); }
   for (const [answer, shown] of [['{"open":false}', false], ['{"open":true}', true], [null, true]]) {
     const { page: p, context: c } = await open();
