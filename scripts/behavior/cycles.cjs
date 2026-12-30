@@ -16,13 +16,15 @@ const square = () => {
   const all = [...boxes, ...ends], x = Math.max(...all.map((b) => b.right)) - Math.min(...all.map((b) => b.left)), y = Math.max(...all.map((b) => b.bottom)) - Math.min(...all.map((b) => b.top));
   return [x, y].map((n) => Math.round(n * 10) / 10);
 };
-// In the page: what is open before and after each arrow between two rings, counting a word that stands in its way
+// In the page: what is open before and after each arrow between two rings, line and head together, counting a word that stands in its way
 const gaps = () => {
   const stage = document.querySelector(".cy-stage"), lines = [...stage.querySelectorAll(".cy-lines .cy-line")].map((e) => e.getBoundingClientRect());
   const words = [...stage.querySelectorAll(".cy-ring")].map((e) => [...e.querySelectorAll(".cy-step > span:first-child")].map((s) => s.getBoundingClientRect()));
+  // AI's way back round the outside of a ring counts where it crosses the arrow's path
+  const outs = [...stage.querySelectorAll(".cy-of")].map((g) => [...g.querySelectorAll(".cy-chord .cy-back:not([transform])")].flatMap((e) => { const m = e.getScreenCTM(), n = e.getTotalLength(); return Array.from({ length: 81 }, (_, i) => { const q = e.getPointAtLength((n * i) / 80); return { x: q.x * m.a + m.e, y: q.y * m.d + m.f }; }); }));
   return [...stage.querySelectorAll(".cy-go")].map((go, k) => {
-    const a = go.getBoundingClientRect(), flat = a.width > a.height, [lo, hi] = flat ? ["left", "right"] : ["top", "bottom"], mid = (b) => (b[lo] + b[hi]) / 2, pair = [k, (k + 1) % lines.length].sort((i, j) => mid(lines[i]) - mid(lines[j]));
-    const edge = (i, side, pick) => pick(lines[i][side], ...words[i].filter((b) => (flat ? b.bottom > a.top && b.top < a.bottom : b.right > a.left && b.left < a.right)).map((b) => b[side]));
+    const a = go.parentNode.getBoundingClientRect(), flat = a.width > a.height, [lo, hi] = flat ? ["left", "right"] : ["top", "bottom"], mid = (b) => (b[lo] + b[hi]) / 2, pair = [k, (k + 1) % lines.length].sort((i, j) => mid(lines[i]) - mid(lines[j]));
+    const edge = (i, side, pick) => pick(lines[i][side], ...words[i].filter((b) => (flat ? b.bottom > a.top && b.top < a.bottom : b.right > a.left && b.left < a.right)).map((b) => b[side]), ...outs[i].filter((q) => (flat ? q.y > a.top - 2 && q.y < a.bottom + 2 : q.x > a.left - 2 && q.x < a.right + 2)).map((q) => (flat ? q.x : q.y)));
     return [a[lo] - edge(pair[0], hi, Math.max), edge(pair[1], lo, Math.min) - a[hi]].map((n) => Math.round(n * 10) / 10);
   });
 };
@@ -74,14 +76,24 @@ for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       expect(wide <= 0, "the figure widens the page", wide);
       // One box: a press keeps it, clear of what was pressed, a link in it moves to another target, and Escape closes it
-      const phase = page.locator(".cy-step", { hasText: /^Test$/ }).first(), box = page.locator(".cy-box");
-      for (const [target, says] of [[phase, "phase 7 of 10"], [page.locator(".cy-pass").first(), "What is handed over"], [page.locator(".cy-name").nth(1), "Cycle 2 of 4"]]) {
+      const phase = page.locator(".cy-step", { hasText: /^Test,/ }).first(), box = page.locator(".cy-box");
+      for (const [target, says] of [[phase, "phase 8 of 11"], [page.locator(".cy-pass").first(), "What is handed over"], [page.locator(".cy-name").nth(1), "Cycle 2 of 4"]]) {
+        // To the middle of the screen as drawn, which for a word on a ring is not where its box in the page is
+        await target.evaluate((e) => { const r = e.getBoundingClientRect(); scrollBy(0, r.top + r.height / 2 - innerHeight / 2); });
+        const before = await page.evaluate(() => scrollY);
         await target.click();
+        // A phone lifts what was pressed clear of its box when it must, and eases there
+        await page.waitForTimeout(500);
         expect((await box.count()) === 1 && (await box.textContent()).includes(says), "the box does not explain what was pressed", says);
         const [a, b] = [await target.boundingBox(), await box.boundingBox()];
+        // The page stays where it was: what was pressed is still on the screen, and nothing moved by more than a box's height
+        const moved = (await page.evaluate(() => scrollY)) - before, tall = await page.evaluate(() => innerHeight);
+        expect(Math.abs(moved) <= b.height && a.y >= 0 && a.y + a.height <= tall && b.y >= 0 && b.y + b.height <= tall + 1, "choosing moved the page away from the figure", { says, moved, a, b });
         expect(b.y >= a.y + a.height - 1 || b.y + b.height <= a.y + 1 || b.x >= a.x + a.width - 1 || b.x + b.width <= a.x + 1, "the box covers what was pressed", { says, a, b });
       }
       // The other two levels: a phase names its tools, a tool lights the parts of neon1 that use it, and a part lights its tools' phases
+      // A kept box may stand over a word in another ring, so it is closed before the next press
+      await page.keyboard.press("Escape");
       await phase.click();
       expect((await box.textContent()).includes("Uses Playwright"), "a phase's box does not name its tools");
       await box.locator(".cy-link", { hasText: "Vitest" }).click();
@@ -95,6 +107,28 @@ for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
       expect((await box.textContent()).includes("Plan"), "a link in the box did not open what it names");
       await page.keyboard.press("Escape");
       expect(!(await box.count()), "Escape did not close the box");
+      // Its own button closes it and gives the keyboard back to what was chosen, and so does a press outside the figure
+      // The pointer waits off the figure, or what it rests on would open again as the box closes
+      await page.mouse.move(1, 1);
+      await phase.focus();
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Tab");
+      await box.locator(".cy-close").focus();
+      await page.keyboard.press("Enter");
+      expect(!(await box.count()) && (await phase.evaluate((e) => e === document.activeElement)), "the box's button did not close it and return to the phase");
+      await phase.click();
+      await page.locator("h1").first().dispatchEvent("click");
+      expect(!(await box.count()), "a press outside the figure did not close the box");
+      // Who moves the work: the three lines differ in shape, every phase has a way back, and the phases a person has a hand in say so
+      const lines = await page.evaluate(() => {
+        const look = (q) => { const e = document.querySelector(q), cs = e && getComputedStyle(e); return cs ? `${cs.strokeDasharray} ${cs.strokeLinecap}` : null; };
+        return { ai: look(".cy-key .cy-w-ai"), person: look(".cy-ways .cy-w-person"), both: look(".cy-ways .cy-w-both"), keys: document.querySelectorAll(".cy-key .cy-way").length, back: document.querySelectorAll(".cy-marks .cy-sent").length, steps: document.querySelectorAll('[data-step][data-moves="ai"]').length, said: [...document.querySelectorAll(".cy-step.cy-person, .cy-step.cy-both")].every((e) => /person/.test(e.textContent)), under: ["ai", "person", "both"].map((who) => { const e = document.querySelector(`.cy-step.cy-${who} > span`); return e ? getComputedStyle(e, "::after").backgroundImage + getComputedStyle(e, "::after").backgroundColor : who; }) };
+      });
+      expect(lines.person && lines.both && new Set([lines.ai, lines.person, lines.both]).size === 3 && lines.keys >= 3, "the three lines for who moves the work are not three shapes with a key", lines);
+      expect(lines.back >= lines.steps * 0.75 && lines.said && new Set(lines.under).size === 3, "a stretch AI moves has no dotted one for a person beside it, or the words don't show who does them in three shapes", lines);
+      await page.locator(".cy-step.cy-both").first().click();
+      expect(/together/.test(await box.textContent()) && /or send it back to/.test(await box.textContent()), "a phase's box does not say whose it is and how a person steers it");
+      await page.keyboard.press("Escape");
       expect(!realErrors(errors).length, "the page raised an error", errors);
     } finally { await context.close(); }
   });
@@ -113,7 +147,7 @@ check("browser", "cycles: no line in the box starts with punctuation at phone wi
       await page.waitForTimeout(300);
       for (let i = 0; i < await rows.count(); i++) {
         await rows.nth(i).dispatchEvent("click");
-        bad.push(...(await page.evaluate(orphans, ".cy")).map((line) => `${width}: ${line}`));
+        bad.push(...(await page.evaluate(orphans, ".cy-box")).map((line) => `${width}: ${line}`));
         await rows.nth(i).dispatchEvent("click");
       }
     }
