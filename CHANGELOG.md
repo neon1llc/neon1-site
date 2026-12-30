@@ -10,6 +10,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The blog has a search, and the Knowledge Center's is rebuilt as the same one. Any mix of words finds the pages that hold them close together first. Each result shows the matching line with the one above and below it, opens at that line, and offers the page's other good places. Typos, other endings, and phrases in quotes work. When no page has every word, it shows the closest and says what each lacks.
 - What someone searches for stays in the browser: it rides after the # in the address, which is never sent, not in `?q=`. Older `?q=` links still work.
 - The blog and its timeline have month headings, and each post has its own day. The feed, sitemap, and structured data give the day each post last changed.
+- The blog's cards are one width in every month, and the search box's hint shows whole at the largest text on a phone.
 - A link on a phone keeps the comma after it on its own line.
 - In a post's cycles, every line ends at the step it belongs to, the words under it say what it joins, and a table lists the words the cycles share.
 - A visit's recording keeps its last seconds when the page is left.

@@ -141,7 +141,7 @@ const card = (p) => cardOf({
 })
 // The search box, on the index and on the timeline; its results take the place of #bl-browse
 const search = searchBox({
-  label: "Search the blog", hint: 'Try "tax documents" or "MFA"', index: `${BLOG}search-index.json`, browse: "bl-browse",
+  label: "Search the blog", hint: 'Try "backup" or "MFA"', index: `${BLOG}search-index.json`, browse: "bl-browse",
   empty: "No post about that yet", terms: ["MFA", "tax season", "AI"],
   help: `<a href="/#contact">Contact</a> reaches neon1.`,
   other: { index: "/knowledge/search-index.json", name: "the knowledge center" },
