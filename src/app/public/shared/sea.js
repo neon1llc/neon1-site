@@ -14,7 +14,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
 
   const pool = water({ live: () => raf }), field = lattice(cv, pool);
 
-  let W = 0, H = 0, dpr = 1, gap = 24;
+  let W = 0, H = 0, dpr = 1;
 
   // The stylesheet puts the two tokens on the canvas (its color and its outline color), so a theme's own values and light-dark() are worked out by the browser. They are read back as
   // sRGB numbers off a one-pixel canvas, whatever color syntax they came in
@@ -37,7 +37,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     W = w; H = h; dpr = d;
     cv.style.width = W + "px"; cv.style.height = H + "px";
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
-    ({ gap } = field.fit(W, H, dpr));
+    field.fit(W, H, dpr);
     return true;
   };
 
