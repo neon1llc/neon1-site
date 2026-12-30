@@ -17,6 +17,7 @@ MAP=(
   "tokens:src/tools/line-check.mjs:scripts/line-check.mjs"
   "tokens:src/tools/state-check.mjs:scripts/state-check.mjs"
   "tokens:src/tools/state-walk.mjs:scripts/state-walk.mjs"
+  "tokens:src/tools/size-walk.mjs:scripts/size-walk.mjs"
   "tokens:src/tools/change-trace.mjs:scripts/change-trace.mjs"
   "tokens:src/tools/pins-check.mjs:scripts/pins-check.mjs"
   "tokens:src/tools/widths-check.mjs:scripts/widths-check.mjs"

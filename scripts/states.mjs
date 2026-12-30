@@ -4,7 +4,7 @@
 // The measuring is shared (scripts/state-check.mjs, state-walk.mjs, and change-trace.mjs, copied from @neon1llc/tokens); this opens the pages for it.
 // axe-core reads what the walk can't: names, roles, and how parts belong together (WCAG 2.2 A and AA).
 // Usage: node scripts/states.mjs [site folder, default src/app/public] [--since <commit>] [--only <regex>] [--screens desktop,phone]
-//   [--looks "ink light"] [--map <file>] [--part states|axe]. A folder with no Knowledge Center or blog is checked without them.
+//   [--looks "ink light"] [--map <file>] [--part states|sizes|axe]. A folder with no Knowledge Center or blog is checked without them.
 
 
 import { existsSync, readFile, readFileSync, writeFileSync } from "node:fs";
@@ -14,6 +14,7 @@ import { extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { changeTrace } from "./change-trace.mjs";
 import { LOOKS } from "./state-check.mjs";
+import { sizeWalk } from "./size-walk.mjs";
 import { stateWalk } from "./state-walk.mjs";
 
 
@@ -25,7 +26,7 @@ const root = resolve(positionals[0] ?? new URL("../src/app/public", import.meta.
 const PAGES = ["/", "/knowledge/", "/knowledge/guides/", "/knowledge/company/about/", "/knowledge/company/whats-new/", "/knowledge/engagement/pricing/", "/knowledge/faq/working-with-neon1/", "/knowledge/case-studies/", "/knowledge/forms/", "/knowledge/templates/", "/blog/", "/blog/timeline/", "/blog/why-neon1/", "/blog/autonomous-engineering-for-the-people/", "/report-bug/", "/feedback/"]
   .filter((page) => existsSync(join(root, page, "index.html")) && (!args.only || new RegExp(args.only).test(page)));
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".svg": "image/svg+xml", ".json": "application/json", ".woff2": "font/woff2", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg" };
-const WINDOWS = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true } };
+const WINDOWS = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true }, narrow: { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true } };
 
 const server = createServer((ask, answer) => {
   const path = decodeURIComponent(ask.url.split("?")[0]);
@@ -34,18 +35,19 @@ const server = createServer((ask, answer) => {
 await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
 const base = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch();
 
-const show = async (window, path, look = LOOKS[0]) => {
+const show = async (window, path, look = LOOKS[0], cookie = `${look.pair}.${look.mode}.100.f`) => {
   const context = await browser.newContext({ ...WINDOWS[window], reducedMotion: "reduce", colorScheme: look.mode, locale: "en-US" });
   // Nothing leaves this machine
   await context.route((url) => url.hostname !== "127.0.0.1", (route) => route.abort());
-  await context.addCookies([{ name: "n1_look", value: `${look.pair}.${look.mode}.100.f`, url: base }]);
+  await context.addCookies([{ name: "n1_look", value: cookie, url: base }]);
   const page = await context.newPage(); await page.goto(base + path); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(600);
   return page;
 };
 const windows = args.screens.split(",");
 let bad = 0;
 
-if (args.part !== "axe") {
+const part = (name) => !args.part || args.part === name;
+if (part("states")) {
   const looks = args.looks ? LOOKS.filter((l) => args.looks.split(",").includes(l.name)) : LOOKS;
   const screens = windows.flatMap((window) => PAGES.map((path) => ({ name: `${window} ${path}`, touch: window === "phone", open: () => show(window, path) })));
   const trace = args.since ? changeTrace({ base: args.since, styles: ["src/app/public"], source: ["src/app/public"] }) : null;
@@ -55,7 +57,13 @@ if (args.part !== "axe") {
   bad += walked.bad;
 }
 
-if (args.part !== "states") {
+// Controls and Content at 50% and 150%, on the narrowest phone and a computer, top to end
+if (part("sizes")) {
+  const screens = ["narrow", "desktop"].flatMap((window) => PAGES.map((path) => ({ name: `${window} ${path}`, open: (cookie) => show(window, path, LOOKS[0], cookie) })));
+  bad += (await sizeWalk(screens, { lanes: +args.lanes, skip: ".skip" })).bad;
+}
+
+if (part("axe")) {
   const axe = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8"), found = new Map();
   // Two looks: the lightest and the darkest. Contrast in every theme is the walk's
   const jobs = windows.flatMap((window) => PAGES.flatMap((path) => LOOKS.filter((l) => ["sentinel light", "matrix dark"].includes(l.name)).map((look) => [window, path, look]))), all = jobs.length;
