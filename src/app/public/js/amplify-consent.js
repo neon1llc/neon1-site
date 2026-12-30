@@ -67,7 +67,7 @@ function initialize() {
   // A page you can write in puts a saved draft back into its text, headings, and contents list, so it counts as typed
   // from the start: never recorded, and its events carry no words from the page
   const writable = () => !!document.querySelector('.kc-sheet.fillable, [contenteditable]:not([contenteditable="false"])');
-  const hasTyped = () => typed || writable() || read(sessionStorage, typedKey) === "1" || new URLSearchParams(location.search).has("q");
+  const hasTyped = () => typed || writable() || read(sessionStorage, typedKey) === "1" || new URLSearchParams(location.search).has("q") || location.hash.startsWith("#q=");
   const writes = (el) => el?.isContentEditable || el?.tagName === "TEXTAREA" || (el?.tagName === "INPUT" && !/^(button|checkbox|color|image|radio|range|reset|submit)$/.test(el.type));
   // Caught on the window before the page reacts, so nothing that shows the words is recorded
   for (const name of ["beforeinput", "compositionstart", "paste", "drop", "input"]) {

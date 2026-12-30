@@ -23,5 +23,4 @@ if (group) {
     said.textContent = `${n} ${n === 1 ? "post" : "posts"}`;
   });
   show(new URLSearchParams(location.search).get("topic") ?? "");
-  group.hidden = false;
 }

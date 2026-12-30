@@ -21,7 +21,7 @@ import { load, caseFigure, keepCodes, pageBody, labelCells, relink, classifyLink
 import { gather, releasesBody, olderBody, releasesSections, releasesLd, pinOf, RELEASES_URL, OLDER_URL } from "./releases-lib.mjs"
 import { linkIndex, checkGithubLinks } from "./release-links.mjs"
 import { releaseItems, docItems, externalItems, feedBody, whatsNewLd, monthLabel, WHATS_NEW_URL } from "./whats-new-lib.mjs"
-import { homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, sitemapWith, syncFolder } from "./page-shell.mjs"
+import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
 // BLOG_EXPORT, the corpus's blog bundle, adds the blog's posts to llms.txt, which this script writes whole
@@ -62,7 +62,7 @@ const page = ({ extraScripts = [], extraStyles = [], ...opts }) => page_(frame, 
   current: "knowledge",
   generator: "scripts/knowledge.mjs from neon1-corpus. Edit the corpus, then run make knowledge",
   styles: ["/css/knowledge.css", "/shared/doc.css", ...extraStyles],
-  scripts: ["/js/fold.js", "/js/knowledge.js", "/js/knowledge-toc.js", "/js/knowledge-groups.js", ...extraScripts],
+  scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/knowledge-groups.js", ...extraScripts],
 })
 
 
@@ -187,28 +187,13 @@ ${g.shelves.map(shelfSection).join("\n\n")}
     .map((g) => `        <li class="kc-nav-group"><a href="#${g.key}" data-group>${esc(g.label)}${countMark(g)}</a></li>
 ${g.shelves.map((s) => `        <li><a href="#${s.key}">${esc(s.label)}${shelfMark(s)}</a></li>`).join("\n")}`)
     .join("\n")
-  const main = `${band({ id: "kc-title", eyebrow: "neon1", title: "Knowledge center", lead: "Guides, policies, and answers.", after: `
-        <form class="kc-search" role="search" action="${BASE}" method="get">
-          <label for="kc-q">Search the knowledge center</label>
-          <input id="kc-q" name="q" type="search" placeholder="Try &quot;backup&quot; or &quot;passkey&quot;" autocomplete="off" />
-          <p class="kc-results" id="kc-results" role="status" aria-live="polite" aria-atomic="true"></p>
-        </form>` })}
-
-    <section class="kc-none" id="kc-none" aria-label="No results" hidden>
-      <h2>No page for that yet</h2>
-      <p>Try one of these.</p>
-      <ul>
-        <li><a href="${BASE}?q=backups" data-term="backups">backups</a></li>
-        <li><a href="${BASE}?q=phishing" data-term="phishing">phishing</a></li>
-        <li><a href="${BASE}?q=proposal" data-term="proposal">proposal</a></li>
-        <li><a href="${BASE}?q=privacy" data-term="privacy">privacy</a></li>
-      </ul>
-      <p><a href="${BASE}faq/1neon-help/">1NEON help</a> covers portal questions. <a href="/#contact">Contact</a> reaches neon1.</p>
-    </section>
-
-    <section class="kc-found" id="kc-found" aria-label="Search results" hidden>
-      <div id="kc-found-list"></div>
-    </section>
+  const search = searchBox({
+    label: "Search the knowledge center", hint: 'Try "backup" or "passkey"', index: `${BASE}search-index.json`, browse: "kc-browse",
+    empty: "No page for that yet", terms: ["backups", "phishing", "proposal", "privacy"],
+    help: `<a href="${BASE}faq/1neon-help/">1NEON help</a> covers portal questions. <a href="/#contact">Contact</a> reaches neon1.`,
+    other: { index: "/blog/search-index.json", name: "the blog" },
+  })
+  const main = `${band({ id: "kc-title", eyebrow: "neon1", title: "Knowledge center", lead: "Guides, policies, and answers.", after: search.box })}${search.results}
 
     <div id="kc-browse">
 ${pathsSection()}
@@ -243,8 +228,9 @@ ${groups}
     path: BASE,
     main,
     kind: "index",
-    // Search text stays out of same-origin request referrers
+    // An old ?q= address keeps its words out of same-origin request referrers
     referrer: "strict-origin",
+    extraScripts: ["/js/search.js"],
     ld: [
       { "@type": "CollectionPage", "@id": `${SITE}${BASE}#page`, url: `${SITE}${BASE}`, name: "neon1 knowledge center", inLanguage: "en-US", isPartOf: WEBSITE, publisher: ORG, about: ORG },
       crumbs([["Knowledge center"]]),

@@ -45,6 +45,8 @@ body.kc { background: var(--page); }
 .kc-search input { width: 100%; min-height: calc(var(--ctl-h) + var(--sp-2)); font-size: max(var(--fs-input-min, 0px), var(--t-ctl)); padding: 0 var(--sp-4); border-radius: var(--r-md); border: 1px solid light-dark(rgba(255, 255, 255, .55), rgb(var(--neon-rgb) / .55));
   background: light-dark(#fff, rgb(var(--void-rgb) / .6)); color: light-dark(#12241a, var(--m-ink)); font: var(--t-input) var(--sans); }
 .kc-search input::placeholder { color: light-dark(#5f7567, var(--m-faint)); }
+/* The browser's own clear button is a blue cross; this one takes the field's color */
+.kc-search input::-webkit-search-cancel-button { appearance: none; width: 1em; height: 1em; margin-left: var(--sp-2); background: currentColor; opacity: .65; cursor: pointer; clip-path: polygon(12% 4%, 50% 42%, 88% 4%, 96% 12%, 58% 50%, 96% 88%, 88% 96%, 50% 58%, 12% 96%, 4% 88%, 42% 50%, 4% 12%); }
 .kc-search input:focus { outline: calc(2px * var(--dark, 0)) solid light-dark(transparent, var(--neon)); outline-offset: calc(2px * var(--dark, 0)); border-color: light-dark(#fff, var(--neon)); box-shadow: 0 0 0 3px light-dark(rgba(255, 255, 255, .35), rgb(var(--neon-rgb) / .2)); }
 .kc-results { min-height: 1.4em; margin: var(--sp-2) 0 0; font: var(--t-label) var(--mono); color: var(--band-soft); }
 
@@ -422,22 +424,54 @@ body.kc { background: var(--page); }
 
 /* ---- Search results and the empty state ---- */
 .kc-found, .kc-none { max-width: var(--wrap); margin: 0 auto; padding: var(--sp-6) var(--gut) var(--sp-7); }
-.kc-hits { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.kc-finds { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
 /* Search result groups: best matches, pages that mention the search, pages with only some of its words */
-.kc-rgroup + .kc-rgroup { margin-top: var(--sp-5); }
+.kc-rgroup + .kc-rgroup, .kc-other { margin-top: var(--sp-6); }
 /* Suggestions above weak results: one gap between them, not two sections' worth */
-.kc-none:not([hidden]):has(+ .kc-found:not([hidden])) { padding-bottom: var(--sp-2); }
-.kc-rgroup-title { margin: 0 0 var(--sp-3); font: var(--t-label) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.kc-hit a { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-4) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
-  text-decoration: none; color: inherit; }
-.kc-hit a:hover { border-color: rgb(var(--brand-rgb) / .45); }
-.kc-hit-where { font: var(--t-label) var(--mono); letter-spacing: .04em; color: var(--mark); }
-.kc-hit mark { background: rgba(0, 184, 79, .22); color: inherit; border-radius: var(--r-xs); }
+.kc-none:not([hidden]):has(+ .kc-found:not([hidden])) { padding-bottom: 0; }
+.kc-none:not([hidden]) + .kc-found { padding-top: 0; }
+.kc-none:not([hidden]) + .kc-found .kc-other { margin-top: var(--sp-1); }
+.kc-rgroup-title { margin: 0 0 var(--sp-3); font: 600 var(--t-ctl) var(--sans); color: var(--muted); }
+/* A result: its title, where the match is, then the matching line with the one above and below it, quieter. The whole card opens the title's link */
+.kc-find { position: relative; max-width: 52rem; padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--lift-1); transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.kc-find:hover { border-color: rgb(var(--brand-rgb) / .45); box-shadow: var(--lift-2); }
+.kc-find :is(h3, h4) { margin: 0; font: 650 var(--t-item)/1.3 var(--sans); text-wrap: balance; }
+.kc-find :is(h3, h4) a { color: var(--ink); text-decoration: none; }
+.kc-find :is(h3, h4) a::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-md); }
+.kc-find :is(h3, h4) a:focus-visible { outline: none; }
+.kc-find :is(h3, h4) a:focus-visible::after { outline: 2px solid var(--brand); outline-offset: 2px; }
+.kc-find-where { margin: var(--sp-1) 0 0; font-size: var(--t-label); line-height: 1.5; color: var(--muted); }
+.kc-find-where > span + span::before { content: "·"; margin-inline: var(--sp-2); }
+.kc-find-where .kc-find-draft::before { color: var(--muted); font-weight: 400; }
+.kc-find-where .kc-find-draft { color: var(--brand); font-weight: 600; }
+.kc-pass { margin: var(--sp-3) 0 0; padding-left: var(--sp-3); border-left: 2px solid rgb(var(--brand-rgb) / .35); font-size: var(--t-body); line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.kc-pass span { display: block; white-space: pre-line; }
+.kc-pass .kc-near { font-size: var(--t-note); color: var(--muted); }
+.kc-pass span + span { margin-top: var(--sp-1); }
+.kc-found mark { border-radius: var(--r-xs); background: rgb(var(--brand-rgb) / .2); color: var(--ink); font-weight: 600; }
+/* The page's other good passages, closed until asked for; above the card's own link so they can be pressed */
+.kc-places { position: relative; z-index: 1; width: fit-content; max-width: 100%; margin: var(--sp-2) 0 calc(var(--sp-2) * -1); }
+.kc-places > summary { min-height: max(var(--ctl-floor, 0px), calc(44px * var(--k, 1))); font: 500 var(--t-ctl) var(--sans); color: var(--brand); }
+.kc-places > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: var(--r-xs); }
+.kc-places ul { list-style: none; margin: 0; padding: 0 0 var(--sp-2); display: grid; gap: var(--sp-1); }
+.kc-places li a { display: block; padding: var(--sp-2) 0; color: inherit; text-decoration: none; }
+.kc-places li b { display: block; font: 600 var(--t-ctl)/1.4 var(--sans); color: var(--brand); }
+.kc-places li a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.kc-places .kc-pass { display: block; margin-top: var(--sp-1); }
+.kc-found .kc-more { display: inline-flex; align-items: center; min-height: max(var(--ctl-floor, 0px), calc(44px * var(--k, 1))); margin-top: var(--sp-4); padding: 0 var(--sp-4); border: 1px solid rgb(var(--brand-rgb) / .35); border-radius: var(--r-md); background: var(--surface); color: var(--brand); font: 600 var(--t-ctl) var(--sans); cursor: pointer; }
+.kc-found .kc-more:hover { border-color: var(--brand); }
+.kc-other > h2 { margin: 0 0 var(--sp-4); font: 700 var(--t-group) var(--sans); color: var(--brand); }
+.kc-other > p { margin: 0; color: var(--muted); font-size: var(--t-body); }
 .kc-none h2 { margin: 0 0 var(--sp-2); font: 700 var(--t-group) var(--sans); color: var(--brand); }
 .kc-none ul { display: flex; flex-wrap: wrap; gap: var(--sp-2); list-style: none; margin: var(--sp-3) 0; padding: 0; }
-.kc-none li a { display: inline-block; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--brand); text-decoration: none; }
+.kc-none button { min-height: max(var(--ctl-floor, 0px), calc(44px * var(--k, 1))); padding: 0 var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--brand); font: 500 var(--t-ctl) var(--sans); cursor: pointer; }
+.kc-none button:hover { border-color: var(--brand); }
 .kc-none a { color: var(--brand); }
 .kc-found[hidden], .kc-none[hidden], #kc-browse[hidden] { display: none; }
+/* The words a search result opened at, marked by the browser on the page itself (a text fragment, js/search-core.js toText) */
+::target-text { background: rgb(var(--brand-rgb) / .22); color: inherit; }
+@media (scripting: none) { .kc-search { display: none; } }
+@media (prefers-reduced-motion: reduce) { .kc-find { transition: none; } }
 /* Search results, the no-match note, and the catalog ease in as they swap */
 .kc-found:not([hidden]), .kc-none:not([hidden]) { animation: n1-appear var(--t-base) var(--ease) both; }
 

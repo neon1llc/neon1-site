@@ -16,7 +16,7 @@ const { ONLY, SHARD, checks, chromium, leaks, run, server, violations } = requir
 // Each file adds its checks to the list as it loads. A shard takes every nth, so the order only decides which shard runs what
 for (const subject of [
   "contact", "services", "screens", "words", "dots", "looks", "pill", "bar", "links", "privacy", "cases", "history",
-  "loading", "rabbit", "form-pages", "form-writing",
+  "loading", "search", "rabbit", "form-pages", "form-writing",
 ]) require(`./behavior/${subject}.cjs`);
 
 (async () => {
