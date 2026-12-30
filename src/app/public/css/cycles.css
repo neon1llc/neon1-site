@@ -85,7 +85,15 @@
 .cy .cy-list [data-cycle] { margin: 0 0 var(--sp-5); }
 .cy-covers { display: block; font-size: var(--t-label); color: var(--muted); }
 .cy :is(button, summary):focus-visible { outline: 2px solid var(--cy-on); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .cy-lines .cy-line { stroke-dashoffset: 0; transition: none; } .cy-turn path { transition: none; } }
+/* Once, after the rings are drawn, the arrows reach in to show that they can */
+@keyframes cy-reach { 50% { stroke-dashoffset: -3px; } }
+@keyframes cy-point { 50% { transform: translateX(3px); } }
+@keyframes cy-point-down { 50% { transform: translateY(3px); } }
+.cy-turn.hint:not(.out) .cy-stem { animation: cy-reach .7s var(--ease) 1.4s 2; }
+.cy-turn.hint:not(.out) .cy-in { animation: cy-point .7s var(--ease) 1.4s 2; }
+.cy-turn.hint:not(.out) .cy-stack .cy-in { animation-name: cy-point-down; }
+@media (prefers-reduced-motion: reduce) { .cy-lines .cy-line { stroke-dashoffset: 0; transition: none; } .cy-turn path { transition: none; } .cy-turn.hint:not(.out) path { animation: none; } }
 :root[data-motion="off"] .cy-lines .cy-line { stroke-dashoffset: 0; transition: none; }
 :root[data-motion="off"] .cy-turn path { transition: none; }
+:root[data-motion="off"] .cy-turn.hint:not(.out) path { animation: none; }
 @media print { .cy-key, .cy-stage, .cy > .cy-say { display: none; } }

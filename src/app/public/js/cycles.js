@@ -49,7 +49,7 @@ function figure(root) {
   root.prepend(key, stage, below);
 
   // held is what was pressed, a step or a word a step covers. at is where the move stands: 0 is four rings, 1 is one loop
-  let held = null, lit = null, width = 0, wide = false, joined = false, at = 0, raf = 0, four = null, one = null, leaves = [], threads = [];
+  let held = null, width = 0, wide = false, joined = false, at = 0, raf = 0, four = null, one = null, leaves = [], threads = [];
   const shared = [...new Set(steps.map((s) => s.word))].filter((w) => homes(w).length > 1), counts = [...new Set(shared.map((w) => homes(w).length))].sort((a, b) => b - a);
   const rest = make("p"), restOne = make("p", "", "Choose a step, or a word around the loop, to see everywhere it runs.");
   rest.append(`Choose a step to see what it asks for. ${counts.map((n) => { const w = shared.filter((x) => homes(x).length === n); return `${and(w)} ${w.length > 1 ? "are" : "is"} in ${n === cycles.length ? "all " : ""}${COUNT[n] ?? n}`; }).join(". ")}.`);
@@ -64,7 +64,7 @@ function figure(root) {
     return lines;
   }
   function show(what) {
-    lit = what; const piece = typeof what === "string" ? what : "", s = piece ? null : what;
+    const piece = typeof what === "string" ? what : "", s = piece ? null : what;
     for (const o of steps) { const same = Boolean(s) && o !== s && o.word === s.word; o.el.classList.toggle("on", o === s); o.el.classList.toggle("same", same || (piece !== "" && o.covers.includes(piece))); o.el.ariaPressed = String(o === held); o.chord?.classList.toggle("on", o === s); o.dot?.classList.toggle("on", o === s || same || (piece !== "" && o.covers.includes(piece))); }
     for (const l of leaves) { l.el.classList.toggle("on", piece ? l.name === piece : l.s === s); l.el.classList.toggle("twin", Boolean(s) && l.s !== s && s.covers.includes(l.name)); }
     for (const t of threads) t.el.classList.toggle("on", piece ? t.name === piece : Boolean(s) && t.ends.includes(s));
@@ -180,6 +180,8 @@ function figure(root) {
   // view has fades out before the move or in after it
   function pose() {
     const away = 1 - part(at, 0, 0.2), come = part(at, 0.72, 1), all = ease(part(at, 0.1, 0.8)), h = mix(four.h, one.h, all);
+    // Words quiet down while the rings cross, so the eye follows the lines and never reads two at once
+    const quiet = Math.min(part(at, 0.12, 0.35), 1 - part(at, 0.55, 0.78));
     stage.style.height = `${h.toFixed(1)}px`; svg.setAttribute("viewBox", `0 0 ${width} ${h.toFixed(1)}`);
     cycles.forEach((c, k) => {
       const f = four.fit[k], late = [0, 0.03, 0.07, 0.03][k] ?? 0, go = ease(part(at, 0.1 + late, 0.7 + late)), n = c.steps.length, spot = (a) => [one.x + one.r * Math.sin(a), one.y - one.r * Math.cos(a)];
@@ -192,12 +194,12 @@ function figure(root) {
       c.steps.forEach((s, i) => {
         const { turn: deg } = spoke((s.a + TAU) % TAU), [x, y] = on(mix(i / n, (s.a - c.from) / (c.to - c.from), go), go * (10 + (s.el.offsetWidth * one.k) / 2));
         const lean = deg > 180 ? deg - 360 : deg;
-        s.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${(lean * go).toFixed(2)}deg) scale(${size.toFixed(3)})`;
+        s.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${(lean * go).toFixed(2)}deg) scale(${size.toFixed(3)})`; s.el.style.opacity = quiet ? 1 - 0.8 * quiet : "";
       });
       // The name goes with its ring and stands along the inside of its stretch
       const low = Math.cos(m) < 0, q = one.inner + 13, slant = (((m * DEG + (low ? 180 : 0)) + 540) % 360) - 180, nk = Math.min(0.8, ((one.inner + 13) * (c.to - c.from) * 0.92) / c.label.offsetWidth);
       c.mid.style.transform = `translate(${mix(f.x, one.x + q * Math.sin(m), go).toFixed(1)}px, ${mix(f.y, one.y - q * Math.cos(m), go).toFixed(1)}px) translate(-50%, -50%) rotate(${(slant * go).toFixed(2)}deg)`;
-      c.label.style.transform = `translateY(${(((c.mid.offsetHeight - c.label.offsetHeight) / 2) * go).toFixed(1)}px) scale(${mix(1, nk, go).toFixed(3)})`; c.label.style.opacity = one.named ? 1 : 1 - go; c.asks.style.opacity = away; c.say.style.opacity = away;
+      c.label.style.transform = `translateY(${(((c.mid.offsetHeight - c.label.offsetHeight) / 2) * go).toFixed(1)}px) scale(${mix(1, nk, go).toFixed(3)})`; c.label.style.opacity = (one.named ? 1 : 1 - go) * (1 - quiet); c.asks.style.opacity = away; c.say.style.opacity = away;
       c.marks.setAttribute("transform", `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)})`); c.marks.style.opacity = away;
       if (c.next) {
         const [x, y, deg] = wide ? [[four.cx, f.y, 0], [f.x, four.cy, 90], [four.cx, f.y, 180], [f.x, four.cy, 270]][k] : [f.x, f.ny, 90];
