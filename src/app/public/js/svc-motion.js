@@ -62,6 +62,8 @@ function wheel(grid, cards) {
   const hide = () => cards.forEach((c) => fire(c, "reset"));
   const played = new Set();
   let front = -2, dwell = 0, onScreen = false, io = null, pend = [], free = 0;
+  // A card turned out of sight, or the whole wheel scrolled away, draws again when it is back
+  const forget = (i) => { if (played.delete(i)) fire(cards[i], "reset"); };
   const watch = () => {
     if (mode !== "wheel") return;
     let f = 0;
@@ -72,14 +74,26 @@ function wheel(grid, cards) {
     dwell = setTimeout(() => { if (mode === "wheel" && front === f && onScreen) { played.add(f); fire(cards[f], "play"); } }, 200);
   };
   const quiet = () => { clearTimeout(dwell); front = -2; io?.disconnect(); io = null; pend = []; };
-  new IntersectionObserver((h) => { onScreen = h[h.length - 1].isIntersecting; front = -2; watch(); }, { threshold: 0.3 }).observe(grid);
-  // The list: each card plays as 40% of it shows, in order from the top, a beat apart
+  new IntersectionObserver((h) => {
+    const hit = h[h.length - 1];
+    onScreen = hit.isIntersecting && hit.intersectionRatio >= 0.29; front = -2;
+    if (!hit.isIntersecting && mode === "wheel") { clearTimeout(dwell); cards.forEach((_, i) => forget(i)); }
+    watch();
+  }, { threshold: [0, 0.3] }).observe(grid);
+  // The list: each card plays as 40% of it shows, in order from the top, a beat apart, and again after it has left the screen
   const flush = () => {
     pend.sort((a, b) => a - b);
     for (const i of pend.splice(0)) { const now = performance.now(), t = Math.max(now, free); free = t + 140; setTimeout(() => { if (mode === "list") fire(cards[i], "play"); }, t - now); }
   };
   const sequence = () => {
-    io = new IntersectionObserver((hits) => { for (const h of hits) if (h.isIntersecting) { io.unobserve(h.target); pend.push(cards.indexOf(h.target)); } flush(); }, { threshold: 0.4 });
+    const gone = new Set(cards); // unrolled, every card is still to be drawn
+    io = new IntersectionObserver((hits) => {
+      for (const h of hits) {
+        if (!h.isIntersecting) { if (!gone.has(h.target)) { gone.add(h.target); fire(h.target, "reset"); } }
+        else if (h.intersectionRatio >= 0.39 && gone.delete(h.target)) pend.push(cards.indexOf(h.target));
+      }
+      flush();
+    }, { threshold: [0, 0.4] });
     cards.forEach((c) => io.observe(c));
   };
 
@@ -97,6 +111,7 @@ function wheel(grid, cards) {
     cards.forEach((card, i) => {
       const d = at(i), p = pose(d);
       put(card, p);
+      if (p.o < 0.01) forget(i);
       card.style.visibility = p.o < 0.01 ? "hidden" : "";
       card.style.zIndex = String(Math.round(100 * Math.cos(d * RAD)));
     });

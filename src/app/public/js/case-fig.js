@@ -1,6 +1,8 @@
-// src/app/public/js/case-fig.js - Plays each client case's figure once, the first time its card is seen (css/frame.css, docs/DESIGN.md).
+// src/app/public/js/case-fig.js - Plays each client case's figure each time its card comes into view (js/replay.js, css/frame.css, docs/DESIGN.md).
 // Bars fill, before then after. Several systems that became one merge into its name. Blocks that moved into one place drop into it and a
 // ring closes around them. The markup is always the finished figure, so without this script or with less motion it is simply complete.
+
+import { onReturn } from "/js/replay.js";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 // Figures jump to their end state under reduced motion or with the site's motion off
@@ -90,8 +92,13 @@ function finish(fig) {
   fig.dataset.fig = "in";
 }
 
-// Plays a figure's gather or merge once; a figure with neither just shows its end state
+// The run a figure is on: a newer one, or the card leaving, ends it
+const runs = new WeakMap();
+const end = (fig) => { runs.get(fig)?.(); runs.delete(fig); };
+
+// Plays a figure's gather or merge; a figure with neither just shows its end state, its bars filling from the stylesheet
 async function play(fig) {
+  end(fig);
   const run = fig.querySelector(".fig-ring") ? gather : fig.dataset.merge !== undefined ? merge : null;
   if (!run) { fig.dataset.fig = "in"; return; }
   if (still()) { finish(fig); return; }
@@ -101,17 +108,36 @@ async function play(fig) {
   const watch = new ResizeObserver(() => { if (fig.clientWidth !== width) stop(); });
   watch.observe(fig);
   reduce.addEventListener("change", stop);
+  runs.set(fig, stop);
   fig.dataset.fig = "play";
   try { await run(fig, () => on && fig.isConnected); } finally { stop(); watch.disconnect(); reduce.removeEventListener("change", stop); }
 }
 
+// Back to the start, ready to play again; only ever called while the card is out of view
+function rest(fig) {
+  end(fig);
+  if (still()) return;
+  finish(fig);
+  fig.dataset.fig = "";
+}
+
 // The card may still be fading in (css/site.css .reveal-on), so a figure waits for that
 if ("IntersectionObserver" in window && !still()) {
-  const seen = new IntersectionObserver((all) => all.forEach((e) => {
-    if (!e.isIntersecting) return;
-    seen.unobserve(e.target);
-    const card = e.target.closest(".case"), t0 = performance.now();
-    (function look() { if (+getComputedStyle(card).opacity >= .95 || performance.now() - t0 > 3000) document.fonts.ready.then(() => play(e.target)); else requestAnimationFrame(look); })();
-  }), { threshold: .6 });
-  document.querySelectorAll(".case .case-fig").forEach((f) => { f.dataset.fig = ""; seen.observe(f); });
+  document.querySelectorAll(".case .case-fig").forEach((fig) => {
+    const card = fig.closest(".case");
+    let turn = 0; // a card that leaves while its figure is still waiting doesn't play it
+    fig.dataset.fig = "";
+    onReturn(card, fig, {
+      armed: true,
+      arm: () => { turn++; rest(fig); },
+      play: () => {
+        const mine = ++turn, t0 = performance.now();
+        (function look() {
+          if (mine !== turn) return;
+          if (+getComputedStyle(card).opacity >= .95 || performance.now() - t0 > 3000) document.fonts.ready.then(() => mine === turn && play(fig));
+          else requestAnimationFrame(look);
+        })();
+      },
+    });
+  });
 }

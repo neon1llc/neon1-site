@@ -51,6 +51,11 @@ for (const [label, options] of [["wide", {}], ["phone", { viewport: { width: 390
     const { page, context, errors } = await open({ reducedMotion: "no-preference", ...options }, "/#services");
     try {
       await page.waitForTimeout(1500);
+      // "Start wherever you are" stands above the cards, so on a phone they start below the screen. A key press says someone is here:
+      // until then js/land.js keeps the page on #services
+      await page.keyboard.press("Shift");
+      await page.locator("[data-case=service-workflow]").evaluate((b) => b.scrollIntoView({ block: "center", behavior: "instant" }));
+      await page.waitForTimeout(800);
       // On a phone's wheel a card off to the side comes to the front on the first tap and opens on the next
       const tapOpen = async () => { if (label === "phone") { const spot = await page.evaluate(seen, "#service-workflow"); await page.mouse.click(spot.x, spot.y); } else await page.locator("[data-case=service-workflow]").click(); await page.waitForTimeout(700); if (!(await caseState(page)).open) { await page.locator("[data-case=service-workflow]").click(); await page.waitForTimeout(700); } };
       await tapOpen();

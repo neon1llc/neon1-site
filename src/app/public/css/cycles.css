@@ -1,18 +1,22 @@
 /* css/cycles.css - A post's cycles in two views: four rings in a chain, or the same words joined in one loop with what each step covers. A
-   filled step is a person's decision. js/cycles.js draws it from the list in the page, which stays for print, screen readers, and no script. */
+   filled phase is a person's decision. Every arrow has one weight and one head. js/cycles.js draws it from the list in the page, which stays for print, screen readers, and no script. */
 .cy { --cy-on: var(--accent); margin: var(--sp-5) 0; }
 :where(.cy) button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .cy-stage { position: relative; row-gap: var(--sp-7); }
-.cy-stage > :is(svg, .cy-hub, .cy-turn), .cy-ring > * { position: absolute; top: 0; left: 0; }
+.cy-stage > :is(svg, .cy-hub, .cy-turn, .cy-box), .cy-ring > * { position: absolute; top: 0; left: 0; }
 .cy-lines { width: 100%; height: 100%; overflow: visible; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
 .cy-line, .cy-tip, .cy-back, .cy-go { fill: none; stroke: var(--cy-on); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.cy-lines .cy-line { opacity: .4; stroke-dasharray: 1; stroke-dashoffset: 1; stroke-linecap: butt; }
+.cy-lines .cy-line { stroke-dasharray: 1; stroke-dashoffset: 1; stroke-linecap: butt; }
 .cy-lines .cy-line.seen, .joined .cy-lines .cy-line { stroke-dashoffset: 0; transition: stroke-dashoffset 1.4s var(--ease); }
-.cy-back { stroke: var(--warn, var(--muted)); }
-.cy-back:not(.cy-tip) { stroke-dasharray: 5 5; }
-.cy-chord { opacity: .75; }
-.cy-chord.on { opacity: 1; }
-.cy-chord.on .cy-back { stroke-width: 3; }
+/* The way back after a failed check stays quiet until its phase is chosen */
+.cy-chord, .cy-key .cy-back { opacity: .45; }
+.cy-chord { transition: opacity var(--t-fast) var(--ease); }
+.cy-chord:is(.on, :hover) { opacity: 1; }
+.cy-hit { fill: none; stroke: transparent; stroke-width: 28; pointer-events: stroke; cursor: pointer; }
+.joined .cy-marks { display: none; }
+/* Lit only while a phase is chosen: the same phase in the other cycles */
+.cy-tie { fill: none; stroke: var(--cy-on); stroke-width: 2; opacity: .3; animation: cy-in var(--t-base) var(--ease); }
+@keyframes cy-in { from { opacity: 0; } }
 .cy-again { font-size: var(--t-label); font-weight: 600; fill: var(--cy-on); }
 /* The word covers the ring behind it, and the whole 44px box answers to a finger */
 .cy .cy-step { display: grid; place-items: center; height: 44px; padding: 0; white-space: nowrap; font-size: calc(var(--t-ctl) * var(--cy-k, 1)); font-weight: 500; line-height: 1; }
@@ -23,8 +27,27 @@
 .cy-step:is(:hover, .on, .same):not(.cy-person) { color: var(--cy-on); }
 .cy-step:is(.on, .same) > span:first-child { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--cy-on); }
 .cy-mid { display: grid; justify-items: center; width: max-content; text-align: center; pointer-events: none; }
-.cy-mid b { font-size: calc(var(--t-item) * var(--cy-k, 1)); line-height: 1.25; color: var(--cy-on); }
+.cy-mid .cy-name { position: relative; padding: 0; font-weight: 700; pointer-events: auto; font-size: calc(var(--t-item) * var(--cy-k, 1)); line-height: 1.25; color: var(--cy-on); }
 .cy-mid span { max-width: 9.4em; font-size: calc(var(--t-label) * var(--cy-k, 1)); line-height: 1.3; color: var(--muted); text-wrap: balance; }
+:is(.cy-name, .cy-link)::after { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; translate: 0 -50%; }
+.cy-name:is(:hover, .on) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* Over the arrow between two rings, whose words only a phone's last one shows */
+.cy .cy-pass { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: var(--t-label); font-weight: 600; color: var(--cy-on); }
+.cy-pass > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cy-stage:not(.wide) .cy-ring:last-child .cy-pass { border-radius: var(--r-md); padding: 0 var(--sp-3); }
+.cy-stage:not(.wide) .cy-ring:last-child .cy-pass > span { position: static; width: auto; height: auto; clip-path: none; }
+.cy-pass:is(:hover, .on) { background: rgb(var(--ink-rgb) / .07); }
+.joined .cy-pass { visibility: hidden; }
+/* The box that explains what is pointed at or pressed */
+.cy-box { box-sizing: border-box; text-align: center; }
+.cy-box.afloat { width: 19rem; max-width: 100%; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--lift-2); text-align: start; z-index: 2; pointer-events: none; animation: cy-in var(--t-fast) var(--ease); }
+.cy-box.afloat.kept { border-color: var(--cy-on); pointer-events: auto; }
+.cy .cy-box.cy-box p { max-width: 60ch; margin: 0 auto var(--sp-2); font-size: var(--t-note); line-height: 1.5; color: var(--ink); text-wrap: pretty; }
+.cy .cy-box.cy-box p:last-child { margin-bottom: 0; }
+.cy .cy-box.cy-box .cy-path { margin-bottom: 0; font-size: var(--t-label); color: var(--muted); }
+.cy-say.holds { position: sticky; bottom: var(--sp-3); z-index: 2; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--cy-on); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--lift-2); }
+.cy-title { display: block; margin-bottom: var(--sp-1); font-size: var(--t-item); line-height: 1.3; color: var(--cy-on); }
+.cy .cy-link { position: relative; padding: 0; color: var(--cy-on); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 /* The joined loop: a mark to a step, what it covers outside, and lines between the steps that share a word */
 .cy-lines :is(.cy-dot, .cy-thread, .cy-piece, .cy-tick) { transition: fill var(--t-fast) var(--ease), stroke var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
 .cy-dot { fill: var(--page); stroke: var(--cy-on); stroke-width: 2; }
@@ -46,20 +69,22 @@
 /* The way between the two views. The arrows point in to join the rings and out to part them */
 .cy .cy-turn { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-3); white-space: nowrap; font-size: var(--t-ctl); font-weight: 600; line-height: 1; color: var(--cy-on); z-index: 1; }
 .wide .cy-turn { flex-direction: column; gap: var(--sp-1); padding: var(--sp-1); font-size: var(--t-label); }
-.cy-turn svg { flex: none; width: 28px; height: 28px; overflow: visible; }
-.wide .cy-turn svg { width: 56px; height: 56px; }
+.cy-turn svg { flex: none; width: 30px; height: 30px; }
+.wide .cy-turn svg { width: 52px; height: 52px; }
 .wide .cy-stack, .cy-stage:not(.wide) .cy-corners { display: none; }
-.cy-turn path { fill: none; stroke: currentColor; stroke-width: 3.6; transition: stroke-dashoffset var(--t-base) var(--ease), transform var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
-.cy-stage:not(.wide) .cy-turn path { stroke-width: 5; }
-.cy-turn.out .cy-stem { stroke-dashoffset: -3px; }
+.cy-turn path { fill: none; stroke: currentColor; stroke-width: calc(2px / var(--cy-shrink, 1)); stroke-linecap: round; stroke-linejoin: round; transition: stroke-dasharray var(--t-base) var(--ease), stroke-dashoffset var(--t-base) var(--ease), transform var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
+.cy-arrow { transition: transform var(--t-base) var(--ease); }
+.cy-turn .cy-stem { stroke-dasharray: var(--in) 99px; stroke-dashoffset: -3px; }
+.cy-turn.out .cy-stem { stroke-dasharray: var(--out) 99px; }
+.cy-turn.out .cy-corners .cy-arrow { transform: translateX(5px); }
 .cy-turn.out .cy-in, .cy-turn:not(.out) .cy-out { opacity: 0; }
-.cy-turn:not(.out):focus-visible .cy-stem { stroke-dashoffset: -3px; }
+.cy-turn:not(.out):focus-visible .cy-stem { stroke-dashoffset: -6px; }
 .cy-turn.out:focus-visible .cy-stem { stroke-dashoffset: 0; }
 .cy-turn:focus-visible .cy-in { transform: translateX(3px); }
 .cy-turn:focus-visible .cy-stack .cy-in { transform: translateY(3px); }
 .cy-turn:focus-visible .cy-out { transform: translateY(-3px); }
 @media (hover: hover) {
-  .cy-turn:not(.out):hover .cy-stem { stroke-dashoffset: -3px; }
+  .cy-turn:not(.out):hover .cy-stem { stroke-dashoffset: -6px; }
   .cy-turn.out:hover .cy-stem { stroke-dashoffset: 0; }
   .cy-turn:hover .cy-in { transform: translateX(3px); }
   .cy-turn:hover .cy-stack .cy-in { transform: translateY(3px); }
@@ -86,14 +111,15 @@
 .cy-covers { display: block; font-size: var(--t-label); color: var(--muted); }
 .cy :is(button, summary):focus-visible { outline: 2px solid var(--cy-on); outline-offset: 2px; }
 /* Once, after the rings are drawn, the arrows reach in to show that they can */
-@keyframes cy-reach { 50% { stroke-dashoffset: -3px; } }
+@keyframes cy-reach { 50% { stroke-dashoffset: -6px; } }
 @keyframes cy-point { 50% { transform: translateX(3px); } }
 @keyframes cy-point-down { 50% { transform: translateY(3px); } }
 .cy-turn.hint:not(.out) .cy-stem { animation: cy-reach .7s var(--ease) 1.4s 2; }
 .cy-turn.hint:not(.out) .cy-in { animation: cy-point .7s var(--ease) 1.4s 2; }
 .cy-turn.hint:not(.out) .cy-stack .cy-in { animation-name: cy-point-down; }
-@media (prefers-reduced-motion: reduce) { .cy-lines .cy-line { stroke-dashoffset: 0; transition: none; } .cy-turn path { transition: none; } .cy-turn.hint:not(.out) path { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cy-lines .cy-line { stroke-dashoffset: 0; transition: none; } .cy-tie, .cy-box.afloat { animation: none; } .cy-turn :is(path, .cy-arrow) { transition: none; } .cy-turn.hint:not(.out) path { animation: none; } }
 :root[data-motion="off"] .cy-lines .cy-line { stroke-dashoffset: 0; transition: none; }
-:root[data-motion="off"] .cy-turn path { transition: none; }
+:root[data-motion="off"] :is(.cy-tie, .cy-box.afloat) { animation: none; }
+:root[data-motion="off"] .cy-turn :is(path, .cy-arrow) { transition: none; }
 :root[data-motion="off"] .cy-turn.hint:not(.out) path { animation: none; }
 @media print { .cy-key, .cy-stage, .cy > .cy-say { display: none; } }
