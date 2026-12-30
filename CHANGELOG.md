@@ -4,7 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
-- The cycles figure in the post on autonomous engineering shows a person's part in every cycle: a line under each word for who does it and a line between words for who moves the work on (solid for AI, dots for a person, dashes for both), a person's dotted line beside each of AI's arrows, and AI's own way back round the outside. The rings are larger. Choosing something no longer scrolls the page away from the figure: its details stay beside it, or along the bottom of a phone's screen, with a close button. "The whole map in words" is centered and grouped.
+- The cycles figure in the post on autonomous engineering shows a person's part in every cycle: a line under each word for who does it and a line between words for who moves the work on (solid for AI, dots for a person, dashes for both), a person's dotted line beside each of AI's arrows, and AI's own way back round the outside. The rings are larger. Choosing something no longer scrolls the page away from the figure: its details stay along the bottom of the screen, clear of the ring it belongs to and of the monitoring notice, with a close button. "The whole map in words" is centered and grouped.
 - bright's dots are now the landing's own: the same spacing, size, and strength, from one place.
 - Home: the dots keep clear of the turning words as they do of every other word, following each one as it moves, and the words push the water a little less.
 

@@ -5,7 +5,7 @@
 // into one loop, with the tools and practices of each phase around it, the parts of neon1 along its rim, and a line between the phases that use
 // the same one. Choosing anything lights its path through all four levels. The button in the middle moves between the views.
 
-import { place, words } from "./cycles-box.js";
+import { words } from "./cycles-box.js";
 
 const NS = "http://www.w3.org/2000/svg", TAU = Math.PI * 2, DEG = 360 / TAU, MOVE = 1300;
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
@@ -14,9 +14,9 @@ const draw = (tag, attrs = {}, text = "") => { const e = document.createElementN
 const and = (words) => words.join(", ").replace(/, ([^,]*)$/, words.length > 2 ? ", and $1" : " and $1");
 const COUNT = ["", "one", "two", "three", "four", "five", "six"];
 // Every arrow in the figure ends in this head: neon1's 45 degree arms, HEAD long each way, with the point at x, y
-const HEAD = 5, GO = 12, WING = `M-${HEAD} -${HEAD}L0 0L-${HEAD} ${HEAD}`, SMALL = "M-3 -3L0 0L-3 3", IN = 9, OUT = 20, ROOM = 36, DOT = 7, DASH = 13;
+const HEAD = 5, GO = 12, WING = `M-${HEAD} -${HEAD}L0 0L-${HEAD} ${HEAD}`, SMALL = "M-3 -3L0 0L-3 3", IN = 9, OUT = 26, ROOM = 36, DOT = 7, DASH = 13;
 // A dotted or dashed line is measured so that it starts and ends on a whole dot or dash
-const whole = (len, who) => (who === "both" ? Math.max(1, Math.round((len + 5) / DASH)) * DASH - 5 : Math.max(2, Math.round(len / DOT)) * DOT);
+const whole = (len, who) => (who === "both" ? Math.max(1, Math.round((len + 5) / DASH)) * DASH - 5 : Math.max(3, Math.round(len / DOT)) * DOT);
 const head = (x, y, turn) => ({ transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn.toFixed(1)})`, d: WING });
 // Where a stretch of the whole move stands, from 0 to 1, and the same eased at both ends
 const part = (t, from, to) => Math.min(1, Math.max(0, (t - from) / (to - from))), ease = (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2), mix = (a, b, k) => a + (b - a) * k;
@@ -52,7 +52,7 @@ function figure(root) {
   // Pointing or tabbing to a target previews its box, and a press keeps it. While one is kept, pointing at others leaves it be
   box.id = `cy-box-${document.querySelectorAll(".cy-box").length}`; box.tabIndex = -1;
   const reads = (el, what, focus = el) => {
-    el.addEventListener("click", (e) => { e.stopPropagation(); hold(what()); });
+    el.addEventListener("click", (e) => { e.stopPropagation(); hold(what()); if (held && !e.detail) box.focus({ preventScroll: true }); });
     // A box that closes uncovers what stood under it, which must not open because the pointer happens to rest there
     el.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !held && performance.now() - shutAt > 400) show(what()); }); el.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !held) show(null); });
     focus?.addEventListener("focus", () => { if (!held && !closing && focus.matches(":focus-visible")) show(what()); }); focus?.addEventListener("blur", (e) => { if (!held && !box.contains(e.relatedTarget)) show(null); });
@@ -114,36 +114,31 @@ function figure(root) {
     const spot = (o) => { const f = four.fit[cycles.indexOf(o.c)], [x, y] = f.spots[o.c.steps.indexOf(o)]; return [f.x + x, f.y + y]; }, f1 = (q) => q.map((n) => n.toFixed(1)).join(" "), A = spot(s);
     for (const o of homes(s.word)) if (o !== s) { const B = spot(o); layers.ties.append(draw("path", { class: "cy-tie", d: `M${f1(A)}Q${f1([(A[0] + B[0]) / 4 + four.cx / 2, (A[1] + B[1]) / 4 + four.cy / 2])} ${f1(B)}` })); }
   }
-  // The box leaves the page where it is. On a computer it has a place of its own under the figure, and where that is off the screen it takes the corner
-  // of the figure that hides the least of the path. On a phone it is pinned along the bottom of the screen, or under the bars when what was
-  // chosen is down there. Kept, it has a button that closes it. It never leaves the figure's own width
+  // The box leaves the page where it is. It is pinned along the bottom of the screen, above the monitoring notice when that is up, or under
+  // the bars when what was chosen is down there: across the figure's width on a computer, in two columns, and across the screen on a phone.
+  // The chat's launcher stands on top of it. Kept, it has a button that closes it
   const shut = make("button", "cy-close"), cross = draw("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" }); cross.append(draw("path", { d: "M3 3L13 13M13 3L3 13" })); shut.ariaLabel = "Close"; shut.append(cross);
-  // A phone's box stands over everything else on the screen, so it is kept beside the page and not inside it
   const out = make("div", "cy cy-over");
   const lift = (by) => { const root = document.body.style; if (root.getPropertyValue("--n1chat-bottom") !== by) by ? root.setProperty("--n1chat-bottom", by) : root.removeProperty("--n1chat-bottom"); };
   function explain(what) {
     const at = what && target(what), c = what && (what.fail ?? what).c;
     document.querySelector(`[aria-describedby="${box.id}"]`)?.removeAttribute("aria-describedby");
-    box.classList.remove("afloat", "sheet", "up"); box.style.transform = ""; box.classList.toggle("kept", Boolean(held)); box.replaceChildren(...(what ? [...say(what), shut] : []));
-    below.replaceChildren(what && wide ? box : joined ? restOne : rest); if (!what || wide) lift(""); if (!what) { box.remove(); return; }
+    box.classList.remove("sheet", "up", "dock"); box.classList.toggle("kept", Boolean(held)); box.replaceChildren(...(what ? [...say(what), shut] : []));
+    if (!what) { lift(""); box.remove(); return; }
     if (at instanceof HTMLElement) at.setAttribute("aria-describedby", box.id);
-    if (!wide) {
-      box.classList.add("sheet"); out.append(box); if (!out.isConnected) document.body.append(out);
-      const t = at?.getBoundingClientRect(), bars = Math.max(0, ...[...document.querySelectorAll(".n1-bar, .kc-toc.docked")].map((e) => e.getBoundingClientRect().bottom)), h = box.offsetHeight;
-      box.style.setProperty("--cy-top", `${bars.toFixed(0)}px`);
-      // Whichever end of the screen hides less of what was chosen, and the bottom when neither hides any
-      const hid = (from, to) => (t ? Math.max(0, Math.min(t.bottom, to) - Math.max(t.top, from)) : 0);
-      const low = hid(innerHeight - h, innerHeight), high = hid(bars, bars + h); box.classList.toggle("up", low > 0 && !high);
-      // Along the bottom, the chat's launcher stands on top of the box, as it does over any bar fixed there
-      lift(box.classList.contains("up") ? "" : `${h + 12}px`);
-      // Where either end would hide it, the page moves only as far as lifts it clear of the box, and only for a press
-      if (low && high && held) scrollBy({ top: t.bottom - (innerHeight - h) + 12, behavior: still() ? "auto" : "smooth" });
-      return;
-    }
-    const seen = box.getBoundingClientRect(); if ((what.part && at === what.el) || (seen.top > 80 && seen.bottom < innerHeight)) return;
-    // Right after its target in the page's order, so the Tab key goes from one into the other
-    box.classList.add("afloat"); below.replaceChildren(joined ? restOne : rest); if (at instanceof HTMLButtonElement && at !== what.label) at.after(box); else (what.steps ? what.mid : svg).after(box);
-    place(box, stage, at, [...stage.querySelectorAll(joined ? ".cy-step > span:first-child, .cy-name, .cy-piece, .cy-rim text" : ".cy-step > span:first-child, .cy-mid, .cy-turn, .cy-pass")].filter((e) => e !== at && !e.contains(at)).map((e) => [e.getBoundingClientRect(), e.closest(".on, .same, .twin, .via") ? 12 : !joined && c?.el.contains(e) ? 3 : 1]));
+    box.classList.add("sheet"); box.classList.toggle("dock", wide); out.append(box); if (!out.isConnected) document.body.append(out);
+    const S = stage.getBoundingClientRect(), notice = document.querySelector(".amplify-banner:not([hidden])"), floor = notice ? Math.min(innerHeight, notice.getBoundingClientRect().top) : innerHeight;
+    box.style.setProperty("--cy-left", `${S.left.toFixed(0)}px`); box.style.setProperty("--cy-width", `${S.width.toFixed(0)}px`);
+    const bars = Math.max(0, ...[...document.querySelectorAll(".n1-bar, .kc-toc.docked")].map((e) => e.getBoundingClientRect().bottom)), h = box.offsetHeight;
+    box.style.setProperty("--cy-top", `${bars.toFixed(0)}px`);
+    // What must stay in sight: the whole ring of what was chosen where the screen has room for it beside the box, and otherwise the thing itself
+    const f = c && !joined ? four.fit[cycles.indexOf(c)] : null, ring = f && f.h + 16 <= floor - h - bars ? { top: S.top + f.y - f.h / 2, bottom: S.top + f.y + f.h / 2 } : null, t = ring ?? at?.getBoundingClientRect();
+    // Whichever end of the screen hides less of it, and the bottom when neither hides any
+    const hid = (from, to) => (t ? Math.max(0, Math.min(t.bottom, to) - Math.max(t.top, from)) : 0);
+    const low = hid(floor - h, floor), high = hid(bars, bars + h); box.classList.toggle("up", low > 0 && !high);
+    lift(box.classList.contains("up") ? "" : `${h + 12}px`);
+    // Where either end would hide it, the page moves only as far as lifts it clear of the box, and only for a press
+    if (low && high && held) scrollBy({ top: t.bottom - (floor - h) + 12, behavior: still() ? "auto" : "smooth" });
   }
   const hold = (what) => { held = held === what ? null : what; show(held); };
   // Closing gives the keyboard back to what was chosen, when it was in the box or on its button
@@ -305,15 +300,8 @@ function figure(root) {
       four.h = h; four.cx = x0 + left + gap / 2; four.cy = y0 + top + gap / 2; one.lift = 0; one.y = h / 2; one.h = h; between();
     } else { stack(); one.lift = 14; one.y = turn.offsetHeight + gap / 2 + one.lift + one.size / 2; one.h = one.y + one.size / 2 + one.lift; }
     apart(layers.marks); stage.classList.remove("sizing");
-    // Room for the longest text, so the page under the figure never moves
-    room();
+    below.replaceChildren(joined ? restOne : rest);
     show(held); pose();
-  }
-
-  function room() {
-    let tall = 0; below.style.minHeight = "";
-    for (const o of wide || joined ? [...steps, ...parts] : [rest]) { if (o === rest) below.replaceChildren(rest); else { box.classList.remove("afloat"); box.replaceChildren(...say(o)); below.replaceChildren(box); } tall = Math.max(tall, below.offsetHeight); }
-    below.style.minHeight = tall ? `${tall}px` : "";
   }
 
   // Every mark at one moment of the move. The rings unroll into the loop one after another, each word riding its own ring, and what only one
@@ -339,8 +327,8 @@ function figure(root) {
       }
       const size = mix(1, one.k, go);
       c.steps.forEach((s, i) => {
-        const { turn: deg } = spoke((s.a + TAU) % TAU), [x, y] = on(mix(i / n, (s.a - c.from) / (c.to - c.from), go), go * (10 + (s.el.offsetWidth * one.k) / 2));
-        const lean = deg > 180 ? deg - 360 : deg;
+        const { turn: deg, left } = spoke((s.a + TAU) % TAU), [x, y] = on(mix(i / n, (s.a - c.from) / (c.to - c.from), go), go * (10 + (s.el.offsetWidth * one.k) / 2));
+        const lean = deg > 180 ? deg - 360 : deg; s.el.classList.toggle("cy-flip", left && go > 0.5);
         s.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${(lean * go).toFixed(2)}deg) scale(${size.toFixed(3)})`; s.el.style.opacity = quiet ? 1 - 0.8 * quiet : "";
       });
       // The name goes with its ring to the corner beside its stretch of the loop, level and outside every line
@@ -363,7 +351,7 @@ function figure(root) {
   }
   function label() { says.textContent = wide ? (joined ? "Separate" : "Combine") : joined ? "Separate into four" : "Combine into one loop"; turn.classList.toggle("out", joined); turn.firstChild.setAttribute("viewBox", wide ? "-26 -26 52 52" : "-15 -15 30 30"); }
   turn.onclick = () => {
-    joined = !joined; held = null; label(); if (!wide) room(); show(null);
+    joined = !joined; held = null; label(); below.replaceChildren(joined ? restOne : rest); show(null);
     cancelAnimationFrame(raf); if (still()) { at = joined ? 1 : 0; pose(); return; }
     let last = 0;
     const tick = (now) => { if (last) at = Math.min(1, Math.max(0, at + ((joined ? 1 : -1) * Math.min(40, now - last)) / MOVE)); last = now; pose(); if (at !== (joined ? 1 : 0)) raf = requestAnimationFrame(tick); };

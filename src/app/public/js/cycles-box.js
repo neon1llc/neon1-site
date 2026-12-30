@@ -34,17 +34,3 @@ export function words(what, { cycles, homes, every, brief, seen, small, more, go
     ...(others.length && !seen && !small ? [row("Also in", ...and(others.map((o) => link(o.c.name, o))), ".")] : []), ...(small ? [line(link("More in the whole map in words", { more: what }))] : []),
   ];
 }
-
-// Stands the box at a corner or side of the figure, or of as much of it as is on the screen, where it hides the least. It stays where it was when that is
-// as good, so it doesn't jump about. keep is what stands around, each with how much covering it costs, and covering the target costs the most
-export function place(box, stage, target, keep) {
-  const S = stage.getBoundingClientRect(), t = target.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, top = Math.max(S.top, 88), low = Math.max(top, Math.min(S.bottom, innerHeight - 12) - h);
-  const shared = (x, y, b) => Math.max(0, Math.min(x + w, b.right) - Math.max(x, b.left)) * Math.max(0, Math.min(y + h, b.bottom) - Math.max(y, b.top));
-  let best = null, least = Infinity;
-  for (const spot of [[1, 1], [0, 1], [1, 0], [0, 0], [1, 0.5], [0, 0.5]]) {
-    // On the left the box may stand out into the page's empty margin, clear of the launcher in the corner, so it covers less of the figure
-    const out = !spot[0] && S.left - 12 > w / 3, x = spot[0] ? S.right - w : out ? Math.max(12, S.left - w - 12) : S.left, y = top + (low - (out && spot[1] === 1 ? 76 : 0) - top) * spot[1], cost = (String(spot) === box.dataset.spot ? 0 : 400) + shared(x, y, t) * 100 + keep.reduce((sum, [b, weight]) => sum + shared(x, y, b) * weight, 0);
-    if (cost < least) { least = cost; best = [x - S.left, y - S.top, spot]; }
-  }
-  box.dataset.spot = best[2]; box.style.transform = `translate(${best[0].toFixed(1)}px, ${best[1].toFixed(1)}px)`;
-}

@@ -38,6 +38,8 @@
 .cy-step > span:first-child::after { content: ""; position: absolute; inset: auto var(--sp-1) 0; height: 2px; background: var(--cy-on); }
 .cy-person > span:first-child::after { height: 3px; background: radial-gradient(circle, var(--cy-on) 0 1.4px, transparent 1.6px) 0 50% / 7px 3px round no-repeat; }
 .cy-both > span:first-child::after { right: calc(var(--sp-1) - 2.5px); background: linear-gradient(90deg, transparent 19%, var(--cy-on) 19% 81%, transparent 81%) 0 0 / 13px 2px round no-repeat; }
+/* Round the loop the words on the left read the other way, so their line moves to the other edge and every line stands on the same side of its word */
+.cy-flip > span:first-child::after { top: 0; bottom: auto; }
 .cy-step:is(:hover, .on, .same, .via) { color: var(--cy-on); }
 .cy-step:is(.on, .same) > span:first-child { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--cy-on); }
 .cy-mid { display: grid; justify-items: center; width: max-content; text-align: center; pointer-events: none; }
@@ -54,9 +56,8 @@
 .joined .cy-pass { visibility: hidden; }
 /* The box that explains what is pointed at or pressed */
 .cy-box { box-sizing: border-box; text-align: center; }
-.cy-say > .cy-box { position: relative; max-width: 64ch; margin-inline: auto; }
 .cy-box.kept .cy-path { padding-inline: var(--sp-6); }
-.cy-box.kept:is(.afloat, .sheet) .cy-path { padding-inline: 0 var(--sp-6); }
+.cy-box.kept.sheet .cy-path { padding-inline: 0 var(--sp-6); }
 .cy .cy-close { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--muted); border-radius: var(--r-md); }
 .cy-box:not(.kept) .cy-close { display: none; }
 .cy-close svg { width: 14px; height: 14px; }
@@ -64,11 +65,14 @@
 .cy-close:hover { color: var(--cy-on); }
 .cy-label { margin-inline-end: var(--sp-1); font-size: var(--t-label); font-weight: 600; color: var(--muted); }
 /* On a phone the box is pinned along the bottom of the screen, or under the bars, so the figure stays where it is */
-.cy-box.sheet { position: fixed; inset: auto 0 0; z-index: 9; max-height: 46vh; max-height: 46svh; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-3) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom)); border-top: 1px solid var(--cy-on); border-radius: var(--r-md) var(--r-md) 0 0; background: var(--surface); box-shadow: var(--lift-2); text-align: start; animation: cy-in var(--t-fast) var(--ease); }
+.cy-box.sheet { position: fixed; inset: auto 0 var(--amplify-bar, 0px); z-index: 9; max-height: 46vh; max-height: 46svh; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-3) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom)); border-top: 1px solid var(--cy-on); border-radius: var(--r-md) var(--r-md) 0 0; background: var(--surface); box-shadow: var(--lift-2); text-align: start; animation: cy-in var(--t-fast) var(--ease); }
 .cy-box.sheet.up { inset: var(--cy-top, 0) 0 auto; padding-bottom: var(--sp-3); border-top: 0; border-bottom: 1px solid var(--cy-on); border-radius: 0 0 var(--r-md) var(--r-md); }
 .cy .cy-box.sheet p { margin-inline: 0; margin-bottom: var(--sp-1); }
-.cy-box.afloat { width: 18rem; max-width: 100%; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--lift-2); text-align: start; z-index: 2; pointer-events: none; animation: cy-in var(--t-fast) var(--ease); }
-.cy-box.afloat.kept { border-color: var(--cy-on); pointer-events: auto; }
+/* On a computer it spans the figure, in two columns so it stays low, and a preview lets the pointer through */
+.cy-box.dock { right: auto; left: var(--cy-left, 0); width: var(--cy-width, 100%); max-height: 38vh; padding: var(--sp-3) var(--sp-5) var(--sp-4); border: 1px solid var(--cy-on); border-bottom: 0; column-count: 2; column-gap: var(--sp-6); }
+.cy-box.dock.up { right: auto; left: var(--cy-left, 0); border: 1px solid var(--cy-on); border-top: 0; }
+.cy-box.dock:not(.kept) { border-color: var(--line); pointer-events: none; }
+.cy-box.dock :is(p, .cy-title) { break-inside: avoid; }
 .cy .cy-box.cy-box p { max-width: 60ch; margin: 0 auto var(--sp-2); font-size: var(--t-note); line-height: 1.5; color: var(--ink); text-wrap: pretty; }
 .cy .cy-box.cy-box p:last-child { margin-bottom: 0; }
 .cy .cy-box.cy-box .cy-path { margin-bottom: 0; font-size: var(--t-label); color: var(--muted); }
@@ -169,10 +173,10 @@
 .cy-turn.hint:not(.out) .cy-stem { animation: cy-reach .7s var(--ease) 1.4s 2; }
 .cy-turn.hint:not(.out) .cy-in { animation: cy-point .7s var(--ease) 1.4s 2; }
 .cy-turn.hint:not(.out) .cy-stack .cy-in { animation-name: cy-point-down; }
-@media (prefers-reduced-motion: reduce) { .cy-lines .cy-line { stroke-dashoffset: 0; transition: none; } .cy-ways.cy-ways { opacity: 1; transition: none; } .cy-tie, .cy-box:is(.afloat, .sheet) { animation: none; } .cy-turn :is(path, .cy-arrow) { transition: none; } .cy-turn.hint:not(.out) path { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cy-lines .cy-line { stroke-dashoffset: 0; transition: none; } .cy-ways.cy-ways { opacity: 1; transition: none; } .cy-tie, .cy-box.sheet { animation: none; } .cy-turn :is(path, .cy-arrow) { transition: none; } .cy-turn.hint:not(.out) path { animation: none; } }
 :root[data-motion="off"] .cy-lines .cy-line { stroke-dashoffset: 0; transition: none; }
 :root[data-motion="off"] .cy-ways.cy-ways { opacity: 1; transition: none; }
-:root[data-motion="off"] :is(.cy-tie, .cy-box:is(.afloat, .sheet)) { animation: none; }
+:root[data-motion="off"] :is(.cy-tie, .cy-box.sheet) { animation: none; }
 :root[data-motion="off"] .cy-turn :is(path, .cy-arrow) { transition: none; }
 :root[data-motion="off"] .cy-turn.hint:not(.out) path { animation: none; }
 @media print { .cy-key, .cy-stage, .cy-parts, .cy > .cy-say, .cy-box.sheet { display: none; } }
