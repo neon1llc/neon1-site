@@ -114,7 +114,7 @@ const page = (opts) => page_(frame, {
   current: "blog",
   generator: "scripts/blog.mjs from neon1-corpus. Edit the corpus, then run make blog",
   styles: ["/css/knowledge.css", "/shared/doc.css", ...(index(opts) ? ["/css/blog.css"] : []), ...(cycles(opts) ? ["/css/cycles.css"] : [])],
-  scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/blog-share.js", ...(opts.path === BLOG ? ["/js/blog-topics.js", "/js/search.js"] : []), ...(cycles(opts) ? ["/js/cycles.js"] : [])],
+  scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/blog-share.js", ...(opts.path === BLOG ? ["/js/blog-topics.js"] : []), ...([BLOG, TIMELINE].includes(opts.path) ? ["/js/search.js"] : []), ...(cycles(opts) ? ["/js/cycles.js"] : [])],
   head: feedLink,
 })
 
@@ -144,6 +144,14 @@ const entry = (p) => `            <li class="bl-post"${topicOf(p) ? ` data-topic
               <p>${keepCodes(esc(p.summary))}</p>
               <p class="bl-meta">${[topicOf(p), `${minutesOf(p)} min read`].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}${p.data.public_on ? "" : DRAFT}</p>
             </li>`
+// The search box, on the index and on the timeline; its results take the place of #bl-browse
+const search = searchBox({
+  label: "Search the blog", hint: 'Try "tax documents" or "MFA"', index: `${BLOG}search-index.json`, browse: "bl-browse",
+  empty: "No post about that yet", terms: ["MFA", "tax season", "AI"],
+  help: `<a href="/#contact">Contact</a> reaches neon1.`,
+  other: { index: "/knowledge/search-index.json", name: "the knowledge center" },
+})
+
 // The topics as buttons, once there are enough posts to need them. They need the script, so blog.css leaves them out without it
 const ENOUGH = 8
 function topicsNav() {
@@ -169,12 +177,6 @@ ${posts.filter((p) => dayOf(p) === day).map(entry).join("\n")}
         </li>`).join("\n")}
       </ol>`
     : "      <p>No posts yet.</p>"
-  const search = searchBox({
-    label: "Search the blog", hint: 'Try "tax documents" or "MFA"', index: `${BLOG}search-index.json`, browse: "bl-browse",
-    empty: "No post about that yet", terms: ["MFA", "tax season", "AI"],
-    help: `<a href="/#contact">Contact</a> reaches neon1.`,
-    other: { index: "/knowledge/search-index.json", name: "the knowledge center" },
-  })
   const main = `${band({ id: "blog-title", eyebrow: "neon1 · blog", title: "Blog", lead: ABOUT, after: search.box })}${search.results}
 
     <div class="kc-body bl">
@@ -221,10 +223,10 @@ function timelinePage() {
   }))
   const all = [...work, ...written].sort((a, b) => a.from - b.from)
   const years = [...new Set(all.map((e) => Math.floor(e.from / 12)))]
-  const main = `${band({ id: "timeline-title", eyebrow: "neon1 · blog", title: "Timeline", lead: "What neon1 was working on, and what it wrote, in order." })}
+  const main = `${band({ id: "timeline-title", eyebrow: "neon1 · blog", title: "Timeline", lead: "What neon1 was working on, and what it wrote, in order.", after: search.box })}${search.results}
 
     <div class="kc-body">
-      <div class="kc-text doc">
+      <div class="kc-text doc" id="bl-browse">
         <div class="kc-tl-run">
 ${years.map((y) => `          <h2 class="kc-tl-year" id="y${y}">${y}</h2>
           <ol class="kc-timeline">
