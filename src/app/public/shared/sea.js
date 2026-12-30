@@ -138,7 +138,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
 //   draw(t, how)        a frame at `t` seconds. how.near(x, y), from 0 to 1, makes dots stronger and a little larger (the landing's middle word); without it every dot is as strong
 //                       as the landing's are a third of a window from that word, so a page of them has the landing's weight; how.tone(x, y, e, near) picks a dot's
 //                       color from colors() by its place, its height `e` from -1 to 1, and its nearness; how.calm lists boxes [left, top, right, bottom, share] where dots are fainter
-const LATTICE = { radius: 1.55, touch: 1.3, rest: .2, near: .34, even: .45, crest: .7, rise: .75, light: .1, strengths: 16, most: .8 };
+const LATTICE = { radius: 1.55, touch: 1.3, rest: .2, near: .34, even: .65, crest: .7, rise: .75, light: .1, strengths: 16, most: .8 };
 export function lattice(cv, pool) {
   const pen = dots(cv), coarse = matchMedia("(pointer: coarse)").matches, L = LATTICE, AL = L.strengths;
   let W = 0, H = 0, dpr = 1, gap = 24, cols = 0, rows = 0, padX = 0;
