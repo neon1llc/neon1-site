@@ -7,7 +7,8 @@
 // Usage: node scripts/forms-rough.cjs [SITE_DIR]   (needs Playwright and the engines asked for)
 //        ENGINES=webkit,firefox,chromium  SIZES=phone,desktop  DOCS=proposal,intake  STEPS=reload,offline  LANES=4
 //
-// Through all of it: the document's words are never out of sight, nothing written is lost, no script fails, the page never
+// Through all of it: the document's words are never out of sight (but for the second at most that a saved draft takes to
+// arrive, js/sheet-fit.js), nothing written is lost, no script fails, the page never
 // widens past the screen, and it always answers.
 
 "use strict";
@@ -40,7 +41,11 @@ const watch = (marks) => {
   const look = () => {
     const doc = document.querySelector(".kc-sheet[data-fill] > .doc");
     if (doc && document.querySelector("footer") && !doc.closest("[hidden]")) {
-      const why = doc.textContent.length < 400 ? "no words" : getComputedStyle(doc).visibility !== "visible" ? "hidden" : doc.getBoundingClientRect().height < 100 ? "no height" : "";
+      const sheet = doc.parentElement, coming = sheet.classList.contains("kc-draft-coming") && !("ready" in sheet.dataset);
+      // A saved draft's words may wait for the editor, for the second sheet-fit.js allows and a frame or two over
+      if (coming) window.__since ??= performance.now();
+      const hidden = getComputedStyle(doc).visibility !== "visible" && !(coming && performance.now() - window.__since < 1200);
+      const why = doc.textContent.length < 400 ? "no words" : hidden ? "hidden" : doc.getBoundingClientRect().height < 100 ? "no height" : "";
       if (why) window.__blank.push(why);
     }
     requestAnimationFrame(look);
