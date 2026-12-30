@@ -3,7 +3,7 @@
 "use strict";
 const { PHONE, check, expect, hasPage, open, polled, realErrors } = require("./harness.cjs");
 
-const WHERE = [["/knowledge/", "#kc-browse", "backup"], ["/blog/", "#bl-browse", "tax"]];
+const WHERE = [["/knowledge/", "#kc-browse", "backup"], ["/blog/", "#bl-browse", "tax"], ["/blog/timeline/", "#bl-browse", "tax"]];
 const ready = () => document.querySelectorAll("#kc-found .kc-find").length > 0;
 const active = (page) => page.evaluate(() => document.activeElement.id || document.activeElement.textContent);
 
