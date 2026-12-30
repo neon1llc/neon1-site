@@ -460,6 +460,9 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .prod-row { position: relative; }
 .prod-row > .fold.group:last-of-type { border-bottom: 0; }
 .prod-ghost { visibility: hidden; padding-right: var(--sp-3); }
+/* What a product is, in two or three words beside its name while its row is closed; the open row says it in full */
+.prod-tag { font: 400 var(--t-note)/1.4 var(--sans); color: var(--muted-ink); transition: opacity var(--t-open) ease; }
+.fold[open] > summary .prod-tag { opacity: 0; }
 .prod-name { position: absolute; z-index: 2; top: 1px; left: calc(2.25rem * var(--k, 1)); padding: var(--sp-4) var(--sp-3) var(--sp-4) 0; font: 600 var(--t-item)/1.4 var(--sans); color: var(--brand); }
 .prod-name:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-xs); }
 .prod-body { padding-bottom: var(--sp-5); }
@@ -630,7 +633,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* Start wherever you are: four situations, each a small drawing of the same three parts and the usual first engagement from it.
    Gray is what the visitor has, green is what the work adds; both are drawn at rest, so nothing waits on a script. The idea is Softeq's
    "we take over at any development phase"; the content is neon1's own ways to engage; the joined stops are GOV.UK's step by step navigation. */
-.start { --start-bg: var(--paper); --start-have: color-mix(in srgb, var(--ink) 55%, var(--start-bg)); /* opaque, so a line meeting a block does not double up */ --art-w: calc(96px * var(--k, 1)); --art-h: calc(var(--art-w) * 56 / 96); margin-top: var(--sp-6); }
+.start { --start-bg: var(--paper); --start-have: color-mix(in srgb, var(--ink) 55%, var(--start-bg)); /* opaque, so a line meeting a block does not double up */ --art-w: calc(96px * var(--k, 1)); --art-h: calc(var(--art-w) * 56 / 96); margin-bottom: var(--sp-6); }
 .start h3 { margin: 0 0 var(--sp-4); font-size: var(--t-group); }
 .start-list { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-5); margin: 0; padding: 0; list-style: none; }
 .stop { position: relative; min-width: 0; }
