@@ -144,13 +144,13 @@ const entry = (p) => `            <li class="bl-post"${topicOf(p) ? ` data-topic
               <p>${keepCodes(esc(p.summary))}</p>
               <p class="bl-meta">${[topicOf(p), `${minutesOf(p)} min read`].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}${p.data.public_on ? "" : DRAFT}</p>
             </li>`
-// The topics as buttons, once there are enough posts to need them. They need the script, so they stay hidden without it
+// The topics as buttons, once there are enough posts to need them. They need the script, so blog.css leaves them out without it
 const ENOUGH = 8
 function topicsNav() {
   const counts = Object.entries(TOPICS).map(([key, label]) => [key, label, posts.filter((p) => p.data.topic === key).length]).filter(([, , n]) => n)
   if (posts.length < ENOUGH || counts.length < 2) return ""
   return `
-      <div class="bl-topics" role="group" aria-label="Show posts about" hidden>
+      <div class="bl-topics" role="group" aria-label="Show posts about">
 ${[["", "Everything", posts.length], ...counts].map(([key, label, n]) => `        <button type="button" data-ctl data-topic="${key}" aria-pressed="${!key}">${label} <span>${n}</span></button>`).join("\n")}
       </div>
       <p class="kc-sr" role="status" id="bl-said"></p>`
