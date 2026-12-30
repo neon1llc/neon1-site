@@ -334,6 +334,8 @@ def rollback(bucket, store, target=None, hold=False) -> None:
         target = older[0]
     if target not in folders(bucket):
         sys.exit(f"rollback: releases/{target}/ is not in the bucket")
+    # Everything newer than the target leaves the history, so a later rollback can't return to the release this one leaves
+    history = history[history.index(target):] if target in history else [target] + [h for h in history if h != live]
     switch(arn, etag, target, history, hold=f"{target} {int(time.time())}" if hold else "")
     print(f"release {target} is live (was {live or 'none'})")
     if hold:

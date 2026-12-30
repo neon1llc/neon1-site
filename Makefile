@@ -453,7 +453,7 @@ print: ## Print one page of each kind from six looks: white paper, readable text
 	node scripts/print-check.cjs $(SITE_DIR)
 
 states: ## Check every control in every state and theme, then axe-core on each kind of page (SINCE=dev keeps it to what a change reaches)
-	@[ -d tokens/node_modules/@neon1llc/tokens ] || NODE_AUTH_TOKEN="$${NODE_AUTH_TOKEN:-$$(gh auth token)}" npm install --prefix tokens --userconfig tokens/.npmrc --ignore-scripts --no-package-lock --no-audit --no-fund
+	@[ -d tokens/node_modules/@neon1llc/tokens ] || NODE_AUTH_TOKEN="$${NODE_AUTH_TOKEN:-$$(gh auth token)}" npm install --prefix tokens --userconfig .npmrc --ignore-scripts --no-package-lock --no-audit --no-fund
 	node scripts/states.mjs $(SITE_DIR) $(if $(SINCE),--since $(SINCE))
 
 ink: ## Check that everything drawn beside lowercase words sits on the cut line (docs/DESIGN.md), within 0.25px
