@@ -30,10 +30,11 @@ function figure(root) {
     stage.style.setProperty("--cy-step-k", 1); stage.style.setProperty("--cy-piece-k", 1); stage.style.setProperty("--cy-name-k", 1);
     const weight = (s) => (wide ? s.pieces.length + 0.5 : 1), total = steps.reduce((t, s) => t + weight(s), 0), gap = wide ? 0.075 : 0.09, unit = (TAU - gap * cycles.length) / total;
     // Large text shrinks only as far as the room between two spokes, or between the ring and the middle, asks for
-    let [pw, ph] = longest("cy-piece", steps.flatMap((s) => s.pieces)), [sw, sh] = longest("cy-step on", steps.map((s) => s.word)), pk = 1, sk = 1;
+    const [pw, ph] = longest("cy-piece", steps.flatMap((s) => s.pieces)), [sw, sh] = longest("cy-step on", steps.map((s) => s.word));
+    let pk = 1;
     if (wide) { pk = Math.min(1, (w * 0.2) / pw); while (pk > 0.5 && (w / 2 - pw * pk - 16) * unit < ph * pk * 1.12) pk -= 0.02; }
     const r = wide ? w / 2 - pw * pk - 18 : w / 2 - 12, inner = r * (wide ? 0.5 : 0.39), named = w >= 310;
-    sk = Math.min(1, (r - 14 - inner - (named ? 20 : 2)) / sw); if (!wide) while (sk > 0.5 && (r * 0.62) * unit < sh * sk * 1.05) sk -= 0.02;
+    let sk = Math.min(1, (r - 14 - inner - (named ? 20 : 2)) / sw); if (!wide) while (sk > 0.5 && (r * 0.62) * unit < sh * sk * 1.05) sk -= 0.02;
     const nameK = Math.min(1, ...cycles.map((c, k) => { const probe = draw("text", { class: "cy-name" }, c.name); svg.append(probe); const n = probe.getComputedTextLength(); probe.remove(); return ((inner + 8) * (steps.filter((s) => s.c === k).reduce((t, s) => t + weight(s), 0) * unit) * 0.96) / n; }));
     stage.style.setProperty("--cy-piece-k", pk.toFixed(2)); stage.style.setProperty("--cy-step-k", sk.toFixed(2)); stage.style.setProperty("--cy-name-k", nameK.toFixed(2));
     const h = w; g = { x: w / 2, y: h / 2, r, inner, wide };
