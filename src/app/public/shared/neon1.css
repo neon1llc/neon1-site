@@ -497,8 +497,8 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
   .legal :is(.policies, .owner) a { position: relative; }
   .legal :is(.policies, .owner) a::after { content: ""; position: absolute; top: 50%; left: -4px; right: -4px; height: max(100%, 44px); translate: 0 -50%; }
   /* A group that wraps keeps its lines far enough apart that one line's press area never lies on the next's words */
-  .legal :is(.whats-new, .policies, .owner, .report-links) { row-gap: max(12px, 44px - 1lh); }
-  .legal .report-links { box-sizing: border-box; padding-block: max(0px, (44px - 1lh) / 2); }
+  .legal :is(.whats-new, .policies, .owner, .report-links) { row-gap: max(var(--sp-3), var(--hit) - 1lh); }
+  .legal .report-links { box-sizing: border-box; padding-block: max(0px, (var(--hit) - 1lh) / 2); }
 }
 /* On a phone it folds into one column. The reports take the last row, as tall as Neo's launcher and level with it, and keep clear of it */
 @media (width <= 700px) {
