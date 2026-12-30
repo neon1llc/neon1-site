@@ -26,4 +26,4 @@ jobs:
           persist-credentials: false
       - uses: neon1llc/.github/shared-packages@df7a79ad54cbff9798ae893d7df62f436b150cfc # main, 2026-12-29
         with:
-          checks: tokens.yml dev.yml
+          checks: tokens.yml dev.yml states.yml
