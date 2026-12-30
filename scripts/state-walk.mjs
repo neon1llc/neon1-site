@@ -26,9 +26,12 @@ const shut = async (page) => { await page?.unrouteAll({ behavior: "ignoreErrors"
 
 
 // Every control a change reaches, one row each, in every theme
-const sheet = (all, looks) => {
+const sheet = (all, looks, rows) => {
   const safe = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>What this change reaches</title><style>body{font:14px/1.5 system-ui;margin:24px;background:#fff;color:#111}section{margin:0 0 32px}h2{font-size:16px;margin:0}p{margin:4px 0 12px;color:#555}div{display:flex;flex-wrap:wrap;gap:12px}figure{margin:0}img{display:block;border:1px solid #ddd}figcaption{font-size:11px;color:#555}</style><h1>What this change reaches: ${all.length} kinds of control</h1>${all.map((c) => `<section><h2>${safe(c.words || c.look)}</h2><p>${safe(c.window)}${c.after && `, ${safe(c.after)}`} on ${safe([...c.on].join("; "))}<br><code>${safe(c.look)}</code></p>${["resting", "hovered", "held down"].map((state) => `<div>${looks.map((l) => (c.pictures ?? []).find((p) => p.look === l.name && p.state === state)).filter(Boolean).map((p) => `<figure><img alt="" src="data:image/png;base64,${p.png}"><figcaption>${p.look}, ${p.state}</figcaption></figure>`).join("")}</div>`).join("")}</section>`).join("")}`;
+  // What failed leads the page, each with what is wrong with it
+  const wrong = (c) => rows.filter((f) => f.at === c.look), badly = (c) => wrong(c).reduce((n, f) => n + f.in.size, 0), shown = [...all].sort((a, b) => badly(b) - badly(a));
+  const places = (on) => (on.length < 4 ? safe(on.join("; ")) : `${safe(on[0])} <details><summary>and ${on.length - 1} more places</summary>${safe(on.slice(1).join("; "))}</details>`);
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>What this change reaches</title><style>body{font:14px/1.5 system-ui;margin:24px;background:#fff;color:#111}section{margin:0 0 32px}h2{font-size:16px;margin:0}p{margin:4px 0 12px;color:#555}div{display:flex;flex-wrap:wrap;gap:12px}figure{margin:0}img{display:block;border:1px solid #ddd}figcaption{font-size:11px;color:#555}.bad{color:#b00020;font-weight:600}</style><h1>What this change reaches: ${all.length} kinds of control</h1>${all.some((c) => c.pictures?.length) ? "" : "<p>The change can reach everything, so this lists the controls without a picture of each.</p>"}${rows.length ? `<p class="bad">${rows.length} to fix</p>` : "<p>Nothing to fix</p>"}${shown.map((c) => `<section><h2>${safe(c.words || c.look)}</h2><p>${safe(c.window)}${c.after && `, ${safe(c.after)}`} on ${places([...c.on])}<br><code>${safe(c.look)}</code></p>${wrong(c).map((f) => `<p class="bad">${safe(f.rule)}: ${safe(f.detail)} (${safe(f.look)}, ${safe(f.state)}${f.in.size > 1 ? `, and ${f.in.size - 1} more` : ""})</p>`).join("")}${["resting", "hovered", "held down"].map((state) => `<div>${looks.map((l) => (c.pictures ?? []).find((p) => p.look === l.name && p.state === state)).filter(Boolean).map((p) => `<figure><img alt="" src="data:image/png;base64,${p.png}"><figcaption>${p.look}, ${p.state}</figcaption></figure>`).join("")}</div>`).join("")}</section>`).join("")}`;
 };
 
 
@@ -163,9 +166,9 @@ let told = 0;
   for (const m of whole ? missed.filter((s) => !ruled(s)) : []) say(`not drawn here  ${m}, named in ${trace.from[m].join(", ")}`);
   const all = [...reached.values()].sort((a, b) => b.on.size - a.on.size);
   if (trace && !trace.all) { say(`this change reaches ${all.length} kinds of control:`); for (const c of all) say(`  ${c.window}${c.after && `, ${c.after}`}  "${c.words}"  ${c.look}\n      on ${[...c.on].slice(0, 4).join("; ")}${c.on.size > 4 ? `; and ${c.on.size - 4} more` : ""}`); }
-  if (report && all.length) writeFileSync(report, sheet(all, looks));
   if (!seen.size && !trace) broken.push("no control was found on any screen");
   const rows = [...found.values()].sort((a, b) => (a.worst ?? 9) - (b.worst ?? 9));
+  if (report && all.length) writeFileSync(report, sheet(all, looks, rows));
   for (const f of rows) say(`${f.rule}  "${f.words}": ${f.detail}\n    ${f.at}\n    ${f.look}, ${f.state}${f.in.size > 1 ? `, and ${f.in.size - 1} more` : ""}\n    ${f.where}`);
   for (const b of broken) say(`did not finish  ${b}`);
   if (whole && trace) for (const u of unseen) say(`never seen  ${u} changed, and no screen drew it`);
