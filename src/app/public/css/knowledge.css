@@ -634,13 +634,14 @@ body.kc { background: var(--page); }
 }
 
 /* Questions and versions under their section in On this page: one level, shown for the section being read (js/knowledge-toc.js
-   marks it .is-open and sets [data-nest]; without the script they stay listed in full) */
+   marks it .is-open). js/theme.js sets [data-pair] before the first paint, so the lists never show whole and then fold;
+   without scripts they stay listed in full */
 .kc-toc-sub { list-style: none; margin: 0 0 var(--sp-1); padding: 0 0 0 calc(22px * var(--k, 1) + var(--sp-1)); }
 .kc-toc-sub a { display: block; padding: var(--sp-2) 0; font-size: var(--t-label); line-height: 1.4; }
 .kc-toc-sub a::before { content: none; }
 .kc-toc-sub li { padding-left: 0; }
 .kc-toc-side .kc-toc-sub li::before, .kc-toc-side .kc-toc-sub li::after { content: none; }
-.kc-toc[data-nest] li:not(.is-open) > .kc-toc-sub { display: none; }
+:root[data-pair] .kc-toc li:not(.is-open) > .kc-toc-sub { display: none; }
 @media print { .kc-toc-sub { display: none; } }
 /* On a touch screen every link in the contents and in the shelves takes a full target, its words in the middle */
 @media (pointer: coarse) { :is(.kc-toc, .kc-toc-sub, .kc-shelves) a { min-height: var(--hit); box-sizing: border-box; padding-block: calc((var(--hit) - 1.4em) / 2); } }

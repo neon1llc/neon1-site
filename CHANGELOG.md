@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- A long Knowledge Center page or post draws "On this page" folded from the first paint, so the list no longer jumps as the page finishes loading.
 - A recorded visit to the Knowledge Center or the blog shows the search box and share buttons the visitor saw. Recordings are drawn with scripts off, which had hidden them.
 - Turning off "Connect this browser" ends the visit in progress and starts a new one, so nothing after it joins the connected visit.
 - The blank agreement's PDF carries the edition and date of its own words, from the corpus. Its words had changed under edition 2.2; it is now 2.3.

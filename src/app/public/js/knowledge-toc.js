@@ -18,8 +18,6 @@ const ids = [...new Set(links.map(hashOf))];
 const subIds = [...new Set(subLinks.map(hashOf))];
 const heads = [];
 const subHeads = [];
-// With the script, only the section being read lists its questions; the lists stay whole without it
-for (const nav of document.querySelectorAll(".kc-toc")) if (nav.querySelector(".kc-toc-sub")) nav.dataset.nest = "";
 // A form or template written on the page (js/fill.js) redraws its text, headings included, so there the list is made
 // from the headings the page has now: one its writer added, renamed, moved, or took out is so here too
 const rows = new Map(lists.map((ol) => [ol, new Map([...ol.children].map((li) => [hashOf(li.firstElementChild), li]))]));
