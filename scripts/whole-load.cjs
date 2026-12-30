@@ -22,7 +22,8 @@ const LATER = [
 // machine can paint a half-read file, which is not the first paint this check is about, so sampling starts at the mark.
 const marked = (html) => {
   const body = html.indexOf("<body"), script = html.indexOf("<script", body), end = html.indexOf("</main>", body)
-  const at = script > 0 && script < end ? script : end
+  // A form's sheet scripts, partway up, are not held (below), so its mark is at the end of main
+  const at = script > 0 && script < end && !/sheet(-fit)?\.js/.test(html.slice(script, html.indexOf(">", script))) ? script : end
   return at < 0 ? html : html.slice(0, at) + "<i data-html-read hidden></i>" + html.slice(at)
 }
 
@@ -35,7 +36,7 @@ const first = (dir) => {
   return name ? `/${dir}/${name}/` : null
 }
 // A long document, whose "On this page" list has sections under sections
-const PAGES = ["/nothing-here", "/", "/knowledge/", "/knowledge/releases/", "/knowledge/company/architecture/", first("knowledge"), "/blog/", first("blog")]
+const PAGES = ["/knowledge/forms/intake/", "/knowledge/templates/proposal/", "/nothing-here", "/", "/knowledge/", "/knowledge/releases/", "/knowledge/company/architecture/", first("knowledge"), "/blog/", first("blog")]
   .filter((u) => u && (u === "/nothing-here" || fs.existsSync(path.join(root, u.endsWith("/") ? u + "index.html" : u))))
 const STATES = [{ id: "first-visit" }, { id: "saved-dark", look: ["sentinel", "dark"] }, { id: "saved-matrix", look: ["matrix", "dark"] }]
 
@@ -46,11 +47,21 @@ const SAMPLE = (later) => {
     const now = new Set()
     for (const el of document.body?.querySelectorAll("*") ?? []) {
       const text = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(" ").replace(/\s+/g, " ").trim()
-      if (!text && !/^(img|svg|input|select|textarea|button|video|iframe)$/i.test(el.tagName)) continue
+      // (a form's blank has no words; in a table cell the editor makes the whole cell the field)
+      const blank = el.matches(".kc-sheet .blank") && !el.closest("td")
+      if (!text && !blank && !/^(img|svg|input|select|textarea|button|video|iframe)$/i.test(el.tagName)) continue
       if (el.closest(skip) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
-      const r = el.getBoundingClientRect()
+      // The words' own box, not the element's: what moves is what's read, whichever element the editor wraps it in
+      let r = el.getBoundingClientRect()
+      // (a box too small to see is a screen reader's words, not on the page)
+      if (text && r.width >= 2 && r.height >= 2 && !/^(input|select|textarea|button)$/i.test(el.tagName)) {
+        const boxes = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).flatMap((n) => { const range = document.createRange(); range.selectNodeContents(n); return [...range.getClientRects()] })
+        if (boxes.length) r = new DOMRect(...(([x, y, right, bottom]) => [x, y, right - x, bottom - y])([Math.min(...boxes.map((b) => b.left)), Math.min(...boxes.map((b) => b.top)), Math.max(...boxes.map((b) => b.right)), Math.max(...boxes.map((b) => b.bottom))]))
+      }
       if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) continue
-      now.add(`${el.tagName.toLowerCase()} "${text.slice(0, 32)}" at ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}`)
+      // (text is told by its words and box: the editor draws a paragraph where the page had a span)
+      // (of words, not the width: an editable line counts the space it wrapped at, and a re-wrap shows in the places below)
+      now.add(blank ? `blank at ${Math.round(r.x)} ${Math.round(r.width)} wide` : `${text ? "text" : el.tagName.toLowerCase()} "${text.slice(0, 32)}" at ${Math.round(r.x)},${Math.round(r.y)} ${text ? "" : `${Math.round(r.width)}x`}${Math.round(r.height)}`)
     }
     return now
   }
@@ -81,12 +92,18 @@ const SAMPLE = (later) => {
     const page = await context.newPage()
     await page.route("**/*", async (route) => {
       // Fonts are preloaded and not held: a late web font still swaps in, which this check does not cover
-      if (!["document", "stylesheet", "font"].includes(route.request().resourceType())) await new Promise((ok) => setTimeout(ok, 700))
+      // A form's two sheet scripts are not held either: the parser stops for them and the built page preloads them
+      // ahead of its stylesheet (scripts/bundle.mjs), so they are there for the first paint
+      if (!["document", "stylesheet", "font"].includes(route.request().resourceType()) && !/\/js\/sheet(-fit)?\.js$/.test(route.request().url())) await new Promise((ok) => setTimeout(ok, 700))
       route.continue().catch(() => {})
     })
     await page.goto(base + url, { waitUntil: "commit" })
     await page.waitForTimeout(6000)
     const found = await page.evaluate(() => ({ painted: !!window.__whole.first, changes: [...window.__whole.changes] }))
+    // A thing that goes and comes back within 2px, saying the same, is a rounding of where it sits, not a move
+    const near = (a, b) => { const [ka, na] = [a.replace(/-?\d+/g, "#"), a.match(/-?\d+/g)], [kb, nb] = [b.replace(/-?\d+/g, "#"), b.match(/-?\d+/g)]; return ka.slice(2) === kb.slice(2) && na?.every((n, i) => Math.abs(n - nb[i]) <= 2) }
+    const all = found.changes.map(([s]) => s)
+    found.changes = found.changes.filter(([s]) => !all.some((o) => o[0] !== s[0] && near(s, o)))
     const tag = `${url} ${state.id} ${width}`
     loads++
     if (!found.painted) bad.push(`${tag}: nothing was ever shown`)

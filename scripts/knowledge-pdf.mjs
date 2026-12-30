@@ -68,7 +68,7 @@ const pageCount = (buf) => (buf.toString("latin1").match(/\/Type\s*\/Page(?![s\w
 
 // Forms and templates break where their pages do on the site: js/sheet.js cuts both, so what someone writes on is the
 // page this prints. It runs here as a plain script, since a page opened from a file can't import modules
-const SHEET = `(() => {${readFileSync(join(root, "src", "app", "public", "js", "sheet.js"), "utf8").replace(/^export /gm, "")}; window.sheetBreaks = breaks; })()`
+const SHEET = `${readFileSync(join(root, "src", "app", "public", "js", "sheet.js"), "utf8")}; window.sheetBreaks = window.n1Sheet.breaks;`
 // Lays the body out at the printed width with the page's margins, as js/sheet.js measures it, then starts a sheet of
 // paper at each block it names
 const asOnSite = () => {

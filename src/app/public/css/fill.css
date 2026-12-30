@@ -89,10 +89,20 @@
 .ProseMirror-focused .ProseMirror-gapcursor { display: block; }
 img.ProseMirror-separator { display: inline !important; width: 0 !important; height: 0 !important; margin: 0 !important; border: 0 !important; }
 .ProseMirror-hideselection *::selection { background: transparent; }
+/* Before the editor arrives the printed lines and blanks already carry the washes it gives them (below), so nothing
+   lights up after the first paint */
+@media screen {
+  .kc-sheet[data-fill] span.f-line:not(.f-filled, .f-answer) { background-color: var(--field, rgb(255 255 255 / .5)); }
+  .kc-sheet[data-fill] span.f-line + span.f-line:not(.f-filled, .f-answer) { box-shadow: 0 -4pt 0 var(--field, rgb(255 255 255 / .5)); }
+  .kc-sheet[data-fill] span.blank:not(.kc-head-field, td > span), .kc-sheet[data-fill] td:has(> span.blank:only-child) { background-color: rgb(36 111 56 / .05); }
+  .kc-sheet[data-fill] :is(li.task, .callout) span.blank { background-color: rgb(255 255 255 / .5); }
+}
 /* A part selected whole, which the next Backspace or Delete takes out (js/doc-blocks.js) */
 @media screen { .kc-sheet .kc-editing .ProseMirror-selectednode { outline: 2px solid var(--brand); outline-offset: 2px; background-color: rgb(36 111 56 / .14); } }
 
 /* A long address or link wraps in its answer, and never widens a signer's column */
+/* A value the document already holds takes the box the editor's paragraph will, so nothing changes under it */
+.kc-sheet[data-fill] .f-filled > span { display: block; }
 .kc-sheet .kc-editing .f-answer { overflow-wrap: anywhere; }
 .kc-sheet .kc-editing .sign-blocks { grid-template-columns: repeat(auto-fit, minmax(0, calc(50% - 14pt))); }
 /* A field's answer is written on its printed lines: one line per row of writing, as many as the field prints */

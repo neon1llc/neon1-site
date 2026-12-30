@@ -346,6 +346,7 @@ function docPage(d) {
           <a class="btn btn-primary" href="${d.pdf}" download>${ICON_DOWN}Download PDF</a>
           <div class="kc-actions-quiet">${examplesOf(d).map((e) => `
             <a class="btn btn-ghost kc-example" href="${e.pdf}" target="_blank" rel="noopener">${esc(exampleLabel(d, e))}<span class="kc-sr"> (fictional, opens in a new tab)</span></a>`).join("")}
+            <button type="button" class="btn btn-ghost kc-view" hidden></button>
           </div>
         </div>` : `
         <div class="kc-actions">${d.pdf ? `

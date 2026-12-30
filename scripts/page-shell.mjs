@@ -275,6 +275,7 @@ ${factsPanel(facts)}`}${actions}${t.fold}
       </header>
 ${sheet ? `
       <div class="kc-sheet-wrap">${sheet}</div>
+      <script src="/js/sheet.js"></script>
       <script src="/js/sheet-fit.js"></script>` : `
       <div class="kc-text doc">
 ${body}

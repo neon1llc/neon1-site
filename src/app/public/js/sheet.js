@@ -15,8 +15,12 @@
 // a block moves is the caller's: js/fill.js moves the editor's blocks through its decorations, everything else gets a
 // class and a CSS variable here.
 
+//
+// A plain script, not a module, so js/sheet-fit.js can cut the pages before the first paint; it leaves window.n1Sheet
+// for that, for the editor, and for the PDF script
+(() => {
 const IN = 96;
-export const PAGE = { w: 8.5 * IN, h: 11 * IN, top: 0.65 * IN, side: 0.75 * IN, bottom: 0.85 * IN };
+const PAGE = { w: 8.5 * IN, h: 11 * IN, top: 0.65 * IN, side: 0.75 * IN, bottom: 0.85 * IN };
 const BODY = PAGE.h - PAGE.top - PAGE.bottom;
 // Between pages on the screen: one ruled line of an answer (css/fill.css --row), so its lines and its page breaks fall
 // the same with the gaps as without them, on paper
@@ -84,7 +88,7 @@ function lineTops(el) {
   return tops;
 }
 // The place in a paragraph's text where its line n starts, as { node, offset }: the first letter on that line
-export function lineStart(el, n) {
+function lineStart(el, n) {
   const y = lineTops(el)[n], range = document.createRange(), walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const under = (node, at) => {
     range.setStart(node, at);
@@ -215,7 +219,7 @@ function snugged(sheet, gap) {
 }
 
 // Where a sheet laid out at the printed size breaks: the blocks that start each new page (scripts/knowledge-pdf.mjs)
-export const breaks = (sheet) => [...snugged(sheet, 0).pushes.keys()];
+const breaks = (sheet) => [...snugged(sheet, 0).pushes.keys()];
 
 // The pages: a white Letter page each behind the text, and over it the margins at its head and at its foot, with the
 // running footer
@@ -292,7 +296,7 @@ function drawHeads(sheet, pushes) {
 }
 
 // The space between two lines of a paragraph that goes on on the next page
-export function gapLine(px) {
+function gapLine(px) {
   const el = document.createElement("span");
   el.className = "kc-gap";
   el.contentEditable = "false";
@@ -317,7 +321,7 @@ const moveByClass = (sheet) => (pushes, gaps) => {
 };
 
 // A frame narrower than this is a phone's: its pages are too small to write on as they are
-export const PHONE = 600;
+const PHONE = 600;
 
 // How tall each sheet's writing was when it was last laid out
 const heights = new WeakMap();
@@ -326,7 +330,7 @@ const heights = new WeakMap();
 // that changed anything; it is asked while the sheet is drawn without any, so it can find a gap's place (lineStart).
 // flow shows one column of large text instead of pages. quick keeps the snug setting as it is, for the frames while
 // someone types: trying both settings lays the whole document out twice more
-export function paginate(sheet, { move, flow = false, quick = false, gap = sheet.closest(".kc-printing") ? 0 : GAP } = {}) {
+function paginate(sheet, { move, flow = false, quick = false, gap = sheet.closest(".kc-printing") ? 0 : GAP } = {}) {
   const apply = move ?? moveByClass(sheet);
   sheet.parentElement.classList.toggle("kc-flow", flow);
   if (flow) {
@@ -373,7 +377,7 @@ function settle(sheet, { pushes, gaps }, gap, apply) {
 }
 
 // Fits the sheet to its frame's width, never larger than print size, or to the scale asked for
-export function fit(sheet, scale) {
+function fit(sheet, scale) {
   const wrap = sheet.parentElement;
   if (wrap.classList.contains("kc-flow")) {
     sheet.style.setProperty("--fit", "1");
@@ -385,3 +389,14 @@ export function fit(sheet, scale) {
   wrap.style.height = `${sheet.offsetHeight * scale}px`;
   return scale;
 }
+
+// Takes the space back out, so the editor reads the document as the page sent it
+function unpage(sheet) {
+  moveByClass(sheet)(new Map(), []);
+  // (and no empty attribute left behind: a draft is matched to its edition by the page's own markup)
+  for (const el of sheet.querySelectorAll('.doc [class=""], .doc [style=""]')) for (const name of ["class", "style"]) if (el.getAttribute(name) === "") el.removeAttribute(name);
+  delete sheet.dataset.moved;
+}
+
+window.n1Sheet = { PAGE, PHONE, breaks, fit, gapLine, lineStart, paginate, unpage };
+})();

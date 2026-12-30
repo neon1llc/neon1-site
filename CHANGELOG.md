@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- A form or template first appears as it stays: its pages cut, its toolbar and buttons in place, and its fields shaded, so nothing shifts when the editor arrives.
 - A long Knowledge Center page or post draws "On this page" folded from the first paint, so the list no longer jumps as the page finishes loading.
 - On a form or template you fill in, its title stays a heading to a screen reader while you can still edit it.
 - A recorded visit to the Knowledge Center or the blog shows the search box and share buttons the visitor saw. Recordings are drawn with scripts off, which had hidden them.

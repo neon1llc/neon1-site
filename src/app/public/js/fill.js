@@ -18,8 +18,9 @@ import { goPlace, writable } from "./doc-places.js";
 import { GoingOn, HeadingIds, PlainPaste, Removing, add, canAdd, headAt, partAt, removePart, setHeading } from "./doc-blocks.js";
 import { toolMenu } from "./tool-menu.js";
 import { makeStage } from "./sheet-stage.js";
-import { paginate, fit, lineStart, gapLine, PHONE } from "./sheet.js";
 
+// The pages are cut by js/sheet.js, and were first cut before the first paint (js/sheet-fit.js)
+const { paginate, fit, lineStart, gapLine, unpage, PHONE } = window.n1Sheet;
 const sheet = document.querySelector(".kc-sheet[data-fill]");
 const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
 const body = sheet?.querySelector(":scope > .doc");
@@ -42,6 +43,11 @@ const today = () => new Date().toLocaleDateString("en-US", { month: "long", day:
 if (sheet && body && actions) {
   const docId = sheet.dataset.fill;
   const KEY = `neon1.fill.${docId}`;
+  // Someone already reading keeps their place: the heading nearest the top of the screen stays there while the pages are cut (layout, below)
+  const HEADS = "h1, h2, h3, h4";
+  let held = scrollY > 0 ? [...sheet.querySelectorAll(HEADS)].map((h, n) => ({ n, top: h.getBoundingClientRect().top })).sort((a, b) => Math.abs(a.top - 120) - Math.abs(b.top - 120))[0] : null;
+  // (measured on the pages as they stand, before the editor reads the document without them)
+  unpage(sheet);
   const original = fromPage(body);
   // Which edition of the document a draft was written on, so one from an earlier edition is moved, not shown as it was
   let rev = 0;
@@ -50,8 +56,8 @@ if (sheet && body && actions) {
 
   // ---- The title block: the title and the day it was filled in are written in place ----
   // The title is written in a span inside its heading, which stays a heading to a screen reader
-  const h1 = sheet.querySelector(".titles h1"), title = h1 && document.createElement("span");
-  if (title) { title.append(...h1.childNodes); h1.append(title); }
+  // (js/sheet-fit.js has put it there already)
+  const title = sheet.querySelector(".titles h1 > .kc-title");
   const head = {
     title,
     filled: sheet.querySelector(".titles .filled .blank"),
@@ -115,9 +121,6 @@ if (sheet && body && actions) {
     return true;
   };
 
-  // Someone already reading keeps their place: the heading nearest the top of the screen stays there while the pages are cut (layout, below)
-  const HEADS = "h1, h2, h3, h4";
-  let held = scrollY > 0 ? [...sheet.querySelectorAll(HEADS)].map((h, n) => ({ n, top: h.getBoundingClientRect().top })).sort((a, b) => Math.abs(a.top - 120) - Math.abs(b.top - 120))[0] : null;
   body.replaceChildren();
   // The line being typed stays clear of what is fixed over the page: the top bar and the docked index or toolbar above,
   // and on narrower screens the toolbar at the foot. Read at each scroll, since a zoom or a turn of the phone changes them
@@ -278,7 +281,7 @@ if (sheet && body && actions) {
     if (c.top - above < room.top || c.bottom - above > tall - room.bottom) scrollBy({ top: c.top - above - (room.top + tall - room.bottom) / 2, behavior: "instant" });
   };
   // On a phone the document is written on held close, in a frame of its own under the toolbar (js/sheet-stage.js)
-  const dock = make("div", { className: "kc-dock" });
+  const dock = document.querySelector(".kc-dock") ?? make("div", { className: "kc-dock" });
   // Once it has been, the whole page keeps a short toolbar while the document is on the screen (writing(), below)
   let rests = false, near = true;
   const stage = makeStage({
@@ -350,45 +353,7 @@ if (sheet && body && actions) {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) follow(); });
 
   // ---- The toolbar: what a word processor offers that a form needs ----
-  const P = {
-    undo: "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
-    redo: "m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3",
-    bold: "M7 5h6a3.5 3.5 0 0 1 0 7H7zm0 7h7a3.5 3.5 0 0 1 0 7H7z",
-    italic: "M10 5h8M6 19h8M14 5l-4 14",
-    link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
-    h: "M6 5v14M18 5v14M6 12h12",
-    // The two list menus carry the plain icons every editor has; inside, each style's icon is its own marker
-    bullets: "M10 6h10M10 12h10M10 18h10M4.5 6h.01M4.5 12h.01M4.5 18h.01",
-    numbers: "M10 6h10M10 12h10M10 18h10M4 4h1v4M4 10.5a1 1 0 0 1 2 .5L4 14h2M4 16h2l-1 1.5a1 1 0 1 1-1 1.5",
-    curves: "M10 6h10M10 12h10M10 18h10M3.5 4.5H5a2 2 0 0 1 2 2V8M3.5 10.5H5a2 2 0 0 1 2 2V14M3.5 16.5H5a2 2 0 0 1 2 2V20",
-    steps: "M12 6h8M12 18h8M8.5 6a2.75 2.75 0 1 1-5.5 0a2.75 2.75 0 1 1 5.5 0M8.5 18a2.75 2.75 0 1 1-5.5 0a2.75 2.75 0 1 1 5.5 0M5.75 8.75v6.5",
-    task: "M4 5h5v5H4zM13 7.5h7M4 14l2 2 3.5-3.5M13 16.5h7",
-    numbered: "M3.5 7.5 5.5 6v12M10.5 6v12M20 6v12M10.5 12H20",
-    plus: "M12 5v14M5 12h14",
-    sub: "M7 8v11M17 8v11M7 13.5h10",
-    small: "M8.5 11v8M15.5 11v8M8.5 15h7",
-    quote: "M5 5v14M10 8h10M10 12h10M10 16h6",
-    line: "M3 12h18",
-    beside: "M3 7h8v10H3zM15 12h6M18 9v6",
-    long: "M4 4h6M4 8h16v12H4zM7 12.5h10M7 16h7",
-    blank: "M3 8h4M17 8h4M3 17h3M8.5 17h7M18 17h3",
-    choice: "M3 9h6v6H3zM15 9h6v6h-6zM4.5 12l1.2 1.2L8 10.7",
-    signatures: "M3 19h18M5 15c2-6 4-9 5.5-8S9 15 11 15s2-4 3.5-4 .5 3 2 3H19",
-    figures: "M4 5h6M4 10h4M14 5h6M14 10h4M4 15h6M4 19h4M14 15h6M14 19h4",
-    note: "M4 5h16v14H4zM8 10h8M8 14h5",
-    warning: "M12 4 21 19H3zM12 10v4M12 16.5h.01",
-    danger: "M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 1 1 0-17M12 8v5M12 16h.01",
-    trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
-    field: "M4 6h6M4 11h16v5H4z",
-    lineAdd: "M20 5v6a3 3 0 0 1-3 3H5M9 10l-4 4 4 4",
-    table: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14M15 5v14",
-    rowAdd: "M3 4h18v9H3zM3 8.5h18M12 16v5M9.5 18.5h5",
-    colAdd: "M3 3h9v18H3zM7.5 3v18M16 12h5M18.5 9.5v5",
-    rowDel: "M3 4h18v9H3zM3 8.5h18M9.5 18.5h5",
-    colDel: "M3 3h9v18H3zM7.5 3v18M16 12h5",
-    zoomIn: "M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13M15.5 15.5 20 20M10.5 7.5v6M7.5 10.5h6",
-    zoomOut: "M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13M15.5 15.5 20 20M7.5 10.5h6",
-  };
+  const P = window.n1Icons;
   // A menu is one button that opens over the toolbar (js/tool-menu.js): the bullets, the numbers, everything else a
   // document can hold, and in a table its rows and columns
   const counts = !!sheet.querySelector(".fam-form");
@@ -433,8 +398,10 @@ if (sheet && body && actions) {
     } },
   ];
   const docked = matchMedia("(max-width: 1139px)");
-  const bar = make("div", { className: "kc-tools", role: "toolbar" });
+  const bar = dock.querySelector(".kc-tools") ?? make("div", { className: "kc-tools", role: "toolbar" });
   bar.setAttribute("aria-label", "Formatting");
+  const drawn = [...bar.children];
+  bar.replaceChildren();
   const buttons = [];
   dock.append(bar);
   // A press never takes the cursor out of the document, or a phone's keyboard away
@@ -442,7 +409,7 @@ if (sheet && body && actions) {
   const menu = toolMenu({ dock, bar, below: () => !docked.matches, back: () => editor.view.focus() });
   for (const t of tools) {
     if (t === "|") { bar.append(make("span", { className: "kc-tools-sep" })); continue; }
-    const b = make("button", { type: "button", className: "kc-tool", title: t.label, innerHTML: icon(P[t.id]) });
+    const b = drawn.find((el) => el.dataset.tool === t.id) ?? make("button", { type: "button", className: "kc-tool", title: t.label, innerHTML: icon(P[t.id]) });
     b.setAttribute("aria-label", t.label);
     if (t.on) b.setAttribute("aria-pressed", "false");
     if (t.menu) menu.on(b, t.label, MENUS[t.menu].map(([name, items]) => [name, items.map((i) => ({ ...i, icon: icon(P[i.id]) }))]));
@@ -461,6 +428,8 @@ if (sheet && body && actions) {
   });
   const lensSep = make("span", { className: "kc-tools-sep" });
   bar.prepend(lens, lensSep);
+  // Remove waits for the cursor to be put somewhere: until then there's nothing someone chose to take out
+  let entered = false;
   const syncTools = ({ transaction: tr } = {}) => {
     const inTable = editor.isActive("table"), here = partAt(editor.state);
     for (const [b, t] of buttons) {
@@ -470,7 +439,7 @@ if (sheet && body && actions) {
       if (t.can) b.disabled = !t.can();
       // Names what it takes out: the part the cursor is in. (A table's is in its own menu)
       if (t.part) {
-        b.hidden = !here || inTable && here.name !== "blank";
+        b.hidden = !entered || !here || inTable && here.name !== "blank";
         if (here) { b.title = `Remove the ${here.name}`; b.setAttribute("aria-label", b.title); }
       }
     }
@@ -478,6 +447,7 @@ if (sheet && body && actions) {
     if (tr?.docChanged || tr?.selectionSet) menu.close();
   };
   editor.on("transaction", syncTools);
+  editor.on("focus", () => { entered = true; syncTools(); });
   wrap.before(dock);
   syncTools();
   // On narrower screens the toolbar waits at the foot of the screen while writing, above the keyboard if one is open
@@ -516,9 +486,10 @@ if (sheet && body && actions) {
   const status = make("p", { className: "kc-sr", role: "status" });
   status.setAttribute("aria-live", "polite");
   for (const a of examples) a.querySelector(".kc-sr")?.remove();
-  quiet.append(clear);
+  clear.hidden = true;
+  quiet.insertBefore(clear, quiet.querySelector(".kc-view"));
   // A phone can have the document as one column of large text instead, and remembers it
-  const view = make("button", { type: "button", className: "btn btn-ghost kc-view" });
+  const view = quiet.querySelector(".kc-view") ?? make("button", { type: "button", className: "btn btn-ghost kc-view" });
   view.addEventListener("click", () => {
     column = !column;
     try { const look = window.neon1Display?.() ?? localStorage; if (column) look.setItem(VIEW, "column"); else look.removeItem(VIEW); } catch { /* this visit only */ }
@@ -534,6 +505,10 @@ if (sheet && body && actions) {
     if (lens.title !== size) { lens.title = size; lens.setAttribute("aria-label", size); lens.innerHTML = icon(P[stage.on ? "zoomOut" : "zoomIn"]); }
     writing();
   };
+  // The editor's own blocks take their pages at once, so no frame shows them without
+  paginate(sheet, { flow: column && phone(), move });
+  fit(sheet);
+  syncView();
   layout();
   document.fonts?.ready.then(layout);
   actions.after(status);
