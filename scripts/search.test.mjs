@@ -120,7 +120,7 @@ test("each question a visitor might type opens the page that answers it", { skip
 
 test("the blog's search holds the posts its page lists and no others, with the same ones marked as drafts", { skip: !built }, () => {
   const html = readFileSync(join(site, "blog", "index.html"), "utf8")
-  const listed = html.split('<li class="bl-post"').slice(1).map((li) => [li.match(/href="(\/blog\/[^"]+)"/)[1], li.includes("bl-draft")])
+  const listed = html.split('<li class="kc-card">').slice(1).map((li) => [li.match(/href="(\/blog\/[^"]+)"/)[1], li.includes("bl-draft")])
   assert.ok(listed.length)
   assert.deepEqual(indexes.blog.docs.map((d) => [d.u, Boolean(d.dr)]).sort(), listed.sort())
 })

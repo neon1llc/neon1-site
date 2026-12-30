@@ -583,7 +583,7 @@ neon1 is the independent engineering and technology consulting practice of neon1
 - [Home page](${SITE}/): services, client work (craft), products, articles, and contact
 - [About neon1](${SITE}${BASE}company/about/): who runs neon1, with links to its history, capabilities, and registration
 - [Knowledge center](${SITE}${BASE}): every public document below, most with a PDF to download
-${blogPosts.length ? `- [Blog](${SITE}/blog/): plain answers for small offices, families, and anyone hiring or building technology ([RSS](${SITE}/blog/feed.xml))\n` : ""}- Source for these documents: https://github.com/neon1llc/neon1-corpus (CC BY-ND 4.0)
+${blogPosts.length ? `- [Blog](${SITE}/blog/): posts on local businesses' questions, the whats and whys of neon1, and lessons from its public repositories ([RSS](${SITE}/blog/feed.xml))\n` : ""}- Source for these documents: https://github.com/neon1llc/neon1-corpus (CC BY-ND 4.0)
 ${llmsShelves}${llmsBlog}`
 
 // Write or check the folder, PDFs left alone since the deploy job writes those. The search index is the one file

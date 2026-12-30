@@ -14,7 +14,7 @@ import { join, posix } from "node:path"
 import { load, slugOf, singleH1, keepCodes, classifyLinks, bindExtArrows, staticChecks, labelCells, indexEntry, esc, htmlText, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
 import { parseWhen } from "./saga-strip.mjs"
 import { shareOf } from "./blog-share.mjs"
-import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
+import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
 const [mode, siteDir, blogExport, knowledgeExport] = process.argv.slice(2)
@@ -31,16 +31,14 @@ const frame = homeFrame(readFileSync(join(siteDir, "index.html"), "utf8"))
 
 // ---- The posts ----
 
-// The day a post stands on: the day it's about (about_on, named by about), one post to a day. It's always shown with what happened
-// that day, so it never reads as the day the post was written or published: writtenLine and the facts say those. A post from a corpus
-// release without it stands on its publication day
+// The day a post stands on: the day it's about (about_on, named by about), one post to a day. The facts under its title give the days it was
+// written and published, and its last line says it looks back. A post from a corpus release without about_on stands on its publication day
 const publicDay = (d) => d.data.public_on ?? d.data.created
 const dayOf = (d) => d.data.about_on ?? publicDay(d)
 // When it was really written. A post about an earlier day says that it looks back
 const writtenLine = ({ data: d }) => (d.about_on ? `${d.created > d.about_on ? "Looking back, written" : "Written"} ${longDate(d.created)}` : "")
 const monthOf = (iso) => iso.slice(0, 7)
 const monthName = (iso) => longDate(iso).replace(/ \d+,/, "")
-const monthDay = (iso) => longDate(iso).replace(/, \d{4}$/, "")
 
 // What a reader comes for (neon1-corpus schema, post.topic), in the order the index offers them. A post from a corpus release that
 // named its topics another way shows none
@@ -126,14 +124,14 @@ const page = (opts) => page_(frame, {
   current: "blog",
   generator: "scripts/blog.mjs from neon1-corpus. Edit the corpus, then run make blog",
   styles: ["/css/knowledge.css", "/shared/doc.css", ...(index(opts) ? ["/css/blog.css"] : []), ...(cycles(opts) ? ["/css/cycles.css"] : [])],
-  scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/blog-share.js", ...(opts.path === BLOG ? ["/js/blog-topics.js"] : []), ...([BLOG, TIMELINE].includes(opts.path) ? ["/js/search.js"] : []), ...(cycles(opts) ? ["/js/cycles.js"] : [])],
+  scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/blog-share.js", ...([BLOG, TIMELINE].includes(opts.path) ? ["/js/search.js"] : []), ...(cycles(opts) ? ["/js/cycles.js"] : [])],
   head: feedLink,
 })
 
-// When a post was written (writtenLine says it above the title), went public, and last changed. A day it shares with the next one isn't repeated, and
+// When a post was written, went public, and last changed. A day it shares with the next one isn't repeated, and
 // Published appears only once the post really is public
 const datesOf = ({ data: d }) => [
-  !d.about_on && d.created !== d.public_on ? ["Written", longDate(d.created)] : null,
+  d.created !== d.public_on ? ["Written", longDate(d.created)] : null,
   ...dateFacts(d.public_on, d.updated).filter(([label]) => label !== "Updated" || d.updated !== publicDay({ data: d })),
   d.covers ? ["Work from", d.covers] : null,
 ].filter(Boolean)
@@ -147,20 +145,14 @@ const factsOf = (p) => [
   p.data.audience ? ["For", p.data.audience] : null,
 ].filter(Boolean)
 
-// The blog's one line about itself, for its page, its search result, and its feed
-const ABOUT = "Plain answers for small offices, families, and anyone hiring or building technology."
-// How the posts are ordered, said once at the top of the index and the timeline
-const ORDER = "Each post stands beside the day it's about, and says when it was written."
+// The blog's one line about itself, for its search result and its feed
+const ABOUT = "Answers for local businesses in plain words, how neon1 works, and lessons from neon1's public repositories."
 const DRAFT = '<span class="bl-draft">Draft</span>'
-// One post on the index: its day and what happened then, beside the post
-const entry = (p) => `            <li class="bl-post"${topicOf(p) ? ` data-topic="${p.data.topic}"` : ""}>
-              <p class="bl-when"><time datetime="${dayOf(p)}">${monthDay(dayOf(p))}</time>${p.data.about ? `<span>${keepCodes(esc(p.data.about))}</span>` : ""}</p>
-              <div>
-                <h3><a href="${p.url}">${esc(p.title)}</a></h3>
-                <p>${keepCodes(esc(p.summary))}</p>
-                <p class="bl-meta">${[topicOf(p), `${minutesOf(p)} min read`].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}${p.data.public_on ? "" : DRAFT}</p>
-              </div>
-            </li>`
+// A post as a card on the index: its date and kind, title, and summary. Dev marks the ones not published yet
+const card = (p) => cardOf({
+  url: p.url, title: p.title, summary: p.summary,
+  kicker: [`<time datetime="${dayOf(p)}">${longDate(dayOf(p))}</time>`, topicOf(p) && esc(topicOf(p))].filter(Boolean).join(" · ") + (p.data.public_on ? "" : `&nbsp;· ${DRAFT}`),
+})
 // The search box, on the index and on the timeline; its results take the place of #bl-browse
 const search = searchBox({
   label: "Search the blog", hint: 'Try "tax documents" or "MFA"', index: `${BLOG}search-index.json`, browse: "bl-browse",
@@ -169,39 +161,28 @@ const search = searchBox({
   other: { index: "/knowledge/search-index.json", name: "the knowledge center" },
 })
 
-// The topics as buttons, once there are enough posts to need them. They need the script, so blog.css leaves them out without it
-const ENOUGH = 8
-function topicsNav() {
-  const counts = Object.entries(TOPICS).map(([key, label]) => [key, label, posts.filter((p) => p.data.topic === key).length]).filter(([, , n]) => n)
-  if (posts.length < ENOUGH || counts.length < 2) return ""
-  return `
-      <div class="bl-topics" role="group" aria-label="Show posts about">
-${[["", "Everything", posts.length], ...counts].map(([key, label, n]) => `        <button type="button" data-ctl data-topic="${key}" aria-pressed="${!key}">${label} <span>${n}</span></button>`).join("\n")}
-      </div>
-      <p class="kc-sr" role="status" id="bl-said"></p>`
-}
-
-// The blog's index: months, newest first, each with its posts by day
+// The blog's index: every post as a card, newest first, by month
 function indexPage() {
   const months = [...new Set(posts.map((p) => monthOf(dayOf(p))))]
   const list = posts.length
-    ? `      <div class="bl-months">
-${months.map((m) => `        <section class="bl-month" aria-labelledby="m${m}">
-          <h2 id="m${m}">${monthName(`${m}-01`)}</h2>
-          <ol>
-${posts.filter((p) => monthOf(dayOf(p)) === m).map(entry).join("\n")}
-          </ol>
-        </section>`).join("\n")}
-      </div>`
-    : "      <p>No posts yet.</p>"
-  const main = `${band({ id: "blog-title", eyebrow: "neon1 · blog", title: "Blog", lead: posts.some((p) => p.data.about_on) ? `${ABOUT} ${ORDER}` : ABOUT, after: search.box })}${search.results}
+    ? months.map((m) => `          <h3 class="bl-month" id="m${m}">${monthName(`${m}-01`)}</h3>
+          <ul class="kc-cards">
+${posts.filter((p) => monthOf(dayOf(p)) === m).map(card).join("\n")}
+          </ul>`).join("\n")
+    : "          <p>No posts yet.</p>"
+  const main = `${band({ id: "blog-title", eyebrow: "neon1 · blog", title: "Blog", lead: "Answers for local businesses in plain words, how neon1 works, and lessons from its public repositories.", after: search.box })}${search.results}
 
-    <div class="kc-body bl">
-      <div id="bl-browse">${topicsNav()}
+    <div class="kc-body">
+      <section class="kc-shelf" aria-labelledby="blog-posts-h">
+        <div class="kc-shelf-head">
+          <h2 id="blog-posts-h">Posts</h2>
+          <p class="kc-shelf-desc">Newest first. <a href="${TIMELINE}">See them beside the work</a>, or <a href="${FEED}">follow with RSS</a>.</p>
+        </div>
+        <div id="bl-browse">
 ${list}
-      </div>
+        </div>
+      </section>
 
-      <p class="bl-more"><a href="${TIMELINE}">See the posts beside the work they came from</a><br /><a href="${FEED}">Follow with RSS</a></p>
       <p class="kc-colophon">Posts come from ${CORPUS_LINK} and are shared under CC BY-ND 4.0.</p>
     </div>`
   return page({
@@ -236,14 +217,14 @@ function timelinePage() {
     .map((e) => ({ from: e.from, html: `<li><p class="kc-tl-when">${e.when}</p><p class="kc-tl-what">${inner(e.what)}</p>${e.rec ? `<p class="kc-tl-rec">${inner(e.rec)}</p>` : ""}${told(e.when).map((p) => `<p class="kc-tl-rec">Written about later: <a href="${p.url}">${esc(p.title)}</a></p>`).join("")}</li>` }))
   const written = posts.map((p) => ({
     from: parseWhen(longDate(dayOf(p))).from,
-    html: `<li class="is-post"><p class="kc-tl-when"><time datetime="${dayOf(p)}">${longDate(dayOf(p))}</time>${p.data.about ? ` · ${keepCodes(esc(p.data.about))}` : ""}</p><p class="kc-tl-what"><a href="${p.url}">${esc(p.title)}</a></p><p class="kc-tl-rec">${["Blog post", writtenLine(p), p.data.covers ? `work from ${esc(p.data.covers)}` : "", p.data.public_on ? "" : DRAFT].filter(Boolean).join(" · ")}</p></li>`,
+    html: `<li class="is-post"><p class="kc-tl-when"><time datetime="${dayOf(p)}">${longDate(dayOf(p))}</time> · Blog post${p.data.public_on ? "" : ` · ${DRAFT}`}</p><p class="kc-tl-what"><a href="${p.url}">${esc(p.title)}</a></p>${p.data.covers ? `<p class="kc-tl-rec">Work from ${esc(p.data.covers)}</p>` : ""}</li>`,
   }))
   const all = [...work, ...written].sort((a, b) => a.from - b.from)
   const years = [...new Set(all.map((e) => Math.floor(e.from / 12)))]
   // The months of a year that hold something, each with its heading
   const monthsOf = (y) => [...new Set(all.map((e) => Math.floor(e.from)))].filter((m) => Math.floor(m / 12) === y)
   const isoMonth = (m) => `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, "0")}`
-  const main = `${band({ id: "timeline-title", eyebrow: "neon1 · blog", title: "Timeline", lead: "What neon1 was working on, and what it has written, by month. Each post stands beside the day it's about, and says when it was written.", after: search.box })}${search.results}
+  const main = `${band({ id: "timeline-title", eyebrow: "neon1 · blog", title: "Timeline", lead: "What neon1 was working on, and what it wrote, in order.", after: search.box })}${search.results}
 
     <div class="kc-body">
       <div class="kc-text doc" id="bl-browse">
@@ -271,6 +252,10 @@ ${all.filter((e) => Math.floor(e.from) === m).map((e) => `            ${e.html}`
   })
 }
 
+// The last line of a post set on an earlier day than it was written: that day, what happened, and when it was written
+const lookingBack = (p) => (p.data.about_on && p.data.about_on !== p.data.created
+  ? `\n      <p class="kc-about"><time datetime="${p.data.about_on}">${longDate(p.data.about_on)}</time>: ${keepCodes(esc(p.data.about))}. ${writtenLine(p)}.</p>` : "")
+
 // One post's page, with its share links and what to read next
 function postPage(p) {
   const body = bodyOf(p)
@@ -281,8 +266,7 @@ function postPage(p) {
   const next = [...related, ...more].map((d) => ({ url: d.url, kicker: kicker(d), title: d.title }))
   const main = docMain({
     crumbs: [["Blog", BLOG], [topicOf(p) ?? "Post"]],
-    flag: p.data.about_on ? `<p class="kc-about"><time datetime="${p.data.about_on}">${longDate(p.data.about_on)}</time> · ${keepCodes(esc(p.data.about))}<small>${writtenLine(p)}</small></p>\n        ` : "",
-    title: p.title, summary: p.summary, facts: factsOf(p), short: shortOf(p), sections: p.sections, body, after: shareOf(p), next, from: "blog",
+    title: p.title, summary: p.summary, facts: factsOf(p), short: shortOf(p), sections: p.sections, body, after: lookingBack(p) + shareOf(p), next, from: "blog",
     colophon: `${rights(p.source)} <a href="${FEED}">Follow with RSS</a>.`,
   })
   const ld = [
@@ -351,13 +335,13 @@ ${topicOf(p) ? `      <category>${xml(topicOf(p))}</category>
 
 const want = new Map([["blog/index.html", indexPage()], ["blog/feed.xml", feed()], ["blog/timeline/index.html", timelinePage()]])
 for (const p of posts) want.set(`${p.url.slice(1)}index.html`, postPage(p))
-// The day a post is about stands above its text, so it's the first line searched: "Data Privacy Day" finds the post beside it
+// The day a post is about is searched ahead of its text: "Data Privacy Day" finds the post beside it
 const withDay = ({ data, sections: [lead, ...rest] }) => [{ ...lead, html: `${data.about ? `<p>${esc(data.about)}</p>` : ""}${lead.html}` }, ...rest]
 // The search index holds the same posts as the page and nothing else: a release's bundle has no drafts (neon1-corpus tools/export.mjs), and
 // dev's drafts say so in the results
 want.set("blog/search-index.json", JSON.stringify({ v: 2, docs: posts.map((p) => ({
   ...indexEntry({ url: p.url, title: p.title, summary: p.summary, shelf: topicOf(p) ?? "Blog", type: "Post", draft: !p.data.public_on, sections: withDay(p) }),
-  on: p.data.about_on ? writtenLine(p).replace(/^Looking back, w/, "W") : longDate(dayOf(p)),
+  on: longDate(dayOf(p)),
 })) }) + "\n")
 
 // The sitemap lists the blog between its <!-- blog --> markers, each post with its updated date
