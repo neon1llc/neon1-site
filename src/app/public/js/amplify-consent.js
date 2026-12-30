@@ -866,6 +866,34 @@ function initialize() {
   }
 
   // ---- Session recording ----
+  // A gzip file that stores its bytes unpacked, made at once: CompressionStream only answers later, after a leaving
+  // page is gone, and the last seconds of a recording went with it
+  function storedGzip(bytes) {
+    const blocks = Math.ceil(bytes.length / 65535);
+    const out = new Uint8Array(18 + bytes.length + blocks * 5);
+    const view = new DataView(out.buffer);
+    out.set([31, 139, 8, 0, 0, 0, 0, 0, 0, 3]);
+    let at = 10;
+    for (let from = 0; from < bytes.length; from += 65535) {
+      const part = bytes.subarray(from, from + 65535);
+      out[at] = from + 65535 >= bytes.length ? 1 : 0;
+      view.setUint16(at + 1, part.length, true);
+      view.setUint16(at + 3, part.length ^ 0xffff, true);
+      out.set(part, at + 5);
+      at += 5 + part.length;
+    }
+    let crc = -1;
+    for (const byte of bytes) { crc ^= byte; for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1)); }
+    view.setUint32(at, ~crc >>> 0, true);
+    view.setUint32(at + 4, bytes.length >>> 0, true);
+    return out;
+  }
+  const base64 = (bytes) => {
+    let text = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(text);
+  };
+
   async function record() {
     if (typeof CompressionStream !== "function" || hasTyped()) return;
     const { record: rrweb } = await import("/js/vendor/rrweb-record-2.4.2.min.js");
@@ -875,7 +903,7 @@ function initialize() {
     let events = [];
     let size = 0;
     let chain = Promise.resolve();
-    const ship = () => {
+    const ship = (leaving = false) => {
       if (!events.length || !active) return;
       const batch = events;
       events = [];
@@ -883,12 +911,15 @@ function initialize() {
       const seq = Number(read(sessionStorage, seqKey) || 0);
       write(sessionStorage, seqKey, String(seq + 1));
       const context = base();
+      if (leaving) {
+        // A leaving page's requests may carry about 64 KB between them
+        const data = base64(storedGzip(new TextEncoder().encode(JSON.stringify(batch))));
+        if (data.length < 60_000) return void send("replay", { ...context, seq, data }, true);
+      }
       chain = chain.then(async () => {
         const stream = new Response(JSON.stringify(batch)).body.pipeThrough(new CompressionStream("gzip"));
         const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
-        let text = "";
-        for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-        const data = btoa(text);
+        const data = base64(bytes);
         if (data.length < 250_000) await send("replay", { ...context, seq, data }, data.length < 50_000 && document.visibilityState === "hidden");
       }).catch(() => { /* a lost chunk is only a gap in the recording */ });
     };
@@ -898,7 +929,8 @@ function initialize() {
         if (event.data?.href) event.data.href = event.data.href.split("?")[0];
         events.push(event);
         size += JSON.stringify(event).length;
-        if (size > 200_000) ship();
+        // Small enough that what is still waiting when the page is left fits in the request that outlives it
+        if (size > 30_000) ship();
       },
       maskAllInputs: true,
       blockSelector: hidden + ', [data-amplify-ui], canvas, video, [contenteditable]:not([contenteditable="false"])',
@@ -906,12 +938,13 @@ function initialize() {
       inlineStylesheet: false,
       sampling: { mousemove: 100, scroll: 200, input: "last" },
     });
-    const timer = setInterval(ship, 8000);
-    const away = () => { if (document.visibilityState === "hidden") ship(); };
+    const timer = setInterval(() => ship(), 8000);
+    const leave = () => ship(true);
+    const away = () => { if (document.visibilityState === "hidden") leave(); };
     document.addEventListener("visibilitychange", away);
-    addEventListener("pagehide", ship);
-    setTimeout(ship, 1500);
-    const end = () => { ship(); halt = null; stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", away); removeEventListener("pagehide", ship); return chain; };
+    addEventListener("pagehide", leave);
+    setTimeout(() => ship(), 1500);
+    const end = () => { ship(); halt = null; stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", away); removeEventListener("pagehide", leave); return chain; };
     // What was recorded before the typing is kept
     halt = () => { ship(); end(); };
     recordingEnds.push(end);

@@ -456,6 +456,56 @@ const checks = {
     expect(sent.some((s) => s.path === "replay"), "nothing was recorded to check");
     expect(!words(sent).includes(TYPED) && !words(sent).includes(TYPED.slice(0, 8)), "typed text left the page");
   },
+  // Every kind of field, a page that shows the words back, the pages that follow, and a search in the address
+  "typed-text-never-recorded-in-any-field": async (browser) => {
+    const kinds = ["textarea", "editable", "email", "password", "search", "shadow", "autofill"];
+    for (const kind of kinds) {
+      const { page, context, sent } = await visit(browser, { askFirst: false, askRecord: false });
+      await page.evaluate((kind) => {
+        const echo = document.createElement("p");
+        const host = document.createElement("div");
+        const field = document.createElement(kind === "textarea" ? "textarea" : kind === "editable" ? "div" : "input");
+        field.id = "probe";
+        if (kind === "editable") field.contentEditable = "true";
+        else if (field.tagName === "INPUT") field.type = ["email", "password", "search"].includes(kind) ? kind : "text";
+        if (kind === "shadow") host.attachShadow({ mode: "open" }).append(field);
+        else host.append(field);
+        document.body.prepend(host, echo);
+        host.addEventListener("input", () => { echo.textContent = field.value ?? field.textContent; });
+      }, kind);
+      await page.waitForTimeout(1800);
+      // A password manager or the browser fills a field without any keys
+      if (kind === "autofill") await page.locator("#probe").fill(TYPED);
+      else await page.locator("#probe").pressSequentially(TYPED);
+      await page.waitForTimeout(500);
+      await flush(page);
+      await page.reload();
+      await page.waitForTimeout(1800);
+      await flush(page);
+      expect(sent.some((s) => s.path === "replay"), `${kind}: nothing was recorded to check`);
+      expect(!words(sent).includes(TYPED.slice(0, 8)), `${kind}: typed text left the page`);
+      await context.close();
+    }
+    const searched = await visit(browser, { askFirst: false, askRecord: false }, {}, `/?q=${TYPED}`);
+    await flush(searched.page);
+    expect(!words(searched.sent).includes(TYPED.slice(0, 8)), "a search in the address left the page");
+    expect(!searched.sent.some((s) => s.path === "replay"), "a page holding a search was recorded");
+  },
+  // A leaving page is gone before anything asynchronous finishes, so its last chunk must be asked for at once
+  "the-end-of-a-recording-is-sent-on-leaving": async (browser) => {
+    const { page } = await visit(browser, { askFirst: false, askRecord: false });
+    await page.evaluate(() => { const mark = document.createElement("p"); mark.textContent = "SYNTHETIC-LAST-WORDS-7d20"; document.body.prepend(mark); });
+    await page.waitForTimeout(100);
+    const last = await page.evaluate(() => {
+      const asked = [], real = window.fetch;
+      window.fetch = (url, init) => { asked.push({ url: String(url), init }); return real(url, init); };
+      dispatchEvent(new Event("pagehide"));
+      window.fetch = real;
+      return asked.filter((each) => each.url.endsWith("replay")).map((each) => ({ keepalive: each.init.keepalive, data: JSON.parse(each.init.body).data }));
+    });
+    expect(last.length === 1 && last[0].keepalive, "leaving did not send the last chunk at once");
+    expect(zlib.gunzipSync(Buffer.from(last[0].data, "base64")).toString().includes("SYNTHETIC-LAST-WORDS-7d20"), "what happened just before leaving was lost");
+  },
   "saved-drafts-in-writable-pages-never-recorded": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, "/__writable-check__", { waitMs: 1800 });
     await flush(page);
