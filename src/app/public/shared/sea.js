@@ -41,24 +41,23 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     return true;
   };
 
-  // Where things are, read once a frame: the middle word's center, the strip's height, and the words that the dots stay faint under so they read
-  // cleanly: the small text most, the strip's own band (its letters, without the box's room above and below) less
-  let wx = 0, wy = 0, wh = 0, ox = 0, oy = 0, calm = [], stood = "";
-  const written = shape();
+  // Where things are, read once a frame: the middle word's center, the strip's height, and where each turning word is
+  let wx = 0, wy = 0, wh = 0, ox = 0, oy = 0, stood = "";
+  const written = shape(), turning = strip ? stamps() : null;
   const place = () => {
     const o = cv.getBoundingClientRect(), r = (strip ?? center())?.getBoundingClientRect() ?? o;
     ox = o.left; oy = o.top;
     wx = r.left + r.width / 2 - o.left; wy = r.top + r.height / 2 - o.top; wh = r.height;
     const list = [...words()], now = list.map((el) => { const b = el.getBoundingClientRect(); return [b.left - ox, b.top - oy, b.width, b.height].map(Math.round); }).join("|") + [W, H, document.fonts.status];
     if (now !== stood) { stood = now; written.look(list); const m = written.lay(ox + scrollX, oy + down(), W, H); if (m) field.mask(m); }
-    calm = [];
-    if (strip) calm.push([r.left - o.left, wy - wh * .3, r.right - o.left, wy + wh * .3, .5]);
+    // The turning words keep the dots clear of their letters as everything else does, each by a stamp of its own shape that goes where the word goes
+    if (turning) field.stamps(turning.at(strip.querySelectorAll(".pf-t"), strip, ox, oy));
   };
 
   // A frame: the dots are stronger, larger, and greener toward the middle word
   const draw = (now) => {
     const R2 = (Math.max(W, H) * .3) ** 2;
-    field.draw(now / 1000, { near: (x, y) => { const dx = x - wx, dy = (y - wy) * 1.25; return R2 / (R2 + dx * dx + dy * dy); }, tone: (x, y, e, near) => Math.round(near ** .7 * (LV - 1)), calm });
+    field.draw(now / 1000, { near: (x, y) => { const dx = x - wx, dy = (y - wy) * 1.25; return R2 / (R2 + dx * dx + dy * dy); }, tone: (x, y, e, near) => Math.round(near ** .7 * (LV - 1)) });
   };
 
   // Running: steps at a fixed rate from an accumulator (at most four a frame, so a stalled tab does not race to catch up); a phone draws 30 frames a second,
@@ -85,7 +84,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     drawn = now;
     draw(clock);
   };
-  const free = () => { cv.width = cv.height = 0; written.free(); };
+  const free = () => { cv.width = cv.height = 0; written.free(); turning?.free(); };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; last = 0; acc = 0; pool.drop(); };
   const run = () => {
     stop(); clearTimeout(away);
@@ -135,10 +134,11 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
 //   fit(w, h, dpr, row) lays the lattice over w by h pixels and fits the water to it; `row` is the row of a longer page it starts at. Gives { gap, cols, rows, padX }
 //   colors(inks)        the colors a dot can take, each [red, green, blue]; the first is a dot at rest
 //   mask(canvas)        keeps the dots out from under what is on it (shape() below)
+//   stamps(list)        keeps them out from under words that move (stamps() below), set again as they move
 //   draw(t, how)        a frame at `t` seconds. how.near(x, y), from 0 to 1, makes dots stronger and a little larger (the landing's middle word); without it every dot is as strong
 //                       as the landing's are a third of a window from that word, so a page of them has the landing's weight; how.tone(x, y, e, near) picks a dot's
-//                       color from colors() by its place, its height `e` from -1 to 1, and its nearness; how.calm lists boxes [left, top, right, bottom, share] where dots are fainter
-const LATTICE = { radius: 1.55, touch: 1.3, rest: .2, near: .34, even: .45, crest: .7, rise: .75, light: .1, strengths: 16, most: .8 };
+//                       color from colors() by its place, its height `e` from -1 to 1, and its nearness
+const LATTICE = { radius: 1.55, touch: 1.3, rest: .2, near: .34, even: .65, crest: .7, rise: .75, light: .1, strengths: 16, most: .8 };
 export function lattice(cv, pool) {
   const pen = dots(cv), coarse = matchMedia("(pointer: coarse)").matches, L = LATTICE, AL = L.strengths;
   let W = 0, H = 0, dpr = 1, gap = 24, cols = 0, rows = 0, padX = 0;
@@ -147,7 +147,7 @@ export function lattice(cv, pool) {
     return (parseFloat(getComputedStyle(cv).columnGap) || 24) * (width < 720 ? .75 : 1);
   };
   return {
-    spacing, mask: (canvas) => pen.mask(canvas),
+    spacing, mask: (canvas) => pen.mask(canvas), stamps: (list) => pen.stamps(list),
     fit(w, h, d, row = 0) {
       W = w; H = h; dpr = d; gap = spacing(W);
       cols = Math.floor(W / gap) + 1; rows = Math.floor(H / gap) + 1; padX = (W - (cols - 1) * gap) / 2;
@@ -157,15 +157,14 @@ export function lattice(cv, pool) {
     // Each color in sixteen strengths, so a frame works out no new colors
     colors(inks) { pen.colors(inks.flatMap((c) => Array.from({ length: AL }, (_, j) => [...c, L.most * (j + 1) / AL]))); },
     // Each dot reads the water under it plus the swell, and grows and brightens on a crest (a little more on the side facing the light)
-    draw(t, { near = null, tone = null, calm = [] } = {}) {
+    draw(t, { near = null, tone = null } = {}) {
       const r0 = coarse ? L.touch : L.radius, heights = pool.heights(t);
       pen.start(W, H, dpr, cols * rows);
       for (let j = 0; j < rows; j++) {
         const y = (j + .5) * gap;
         for (let i = 0; i < cols; i++) {
           const x = i * gap + padX, e = Math.tanh(heights[j * cols + i]), slope = Math.tanh(2 * pool.slope(i, j)), by = near ? near(x, y) : L.even;
-          let a = (L.rest + L.near * by) * (1 + L.crest * e) + L.light * Math.max(0, slope);
-          for (const b of calm) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) { a *= b[4]; break; }
+          const a = (L.rest + L.near * by) * (1 + L.crest * e) + L.light * Math.max(0, slope);
           pen.dot(x, y, r0 * (1 + L.rise * e) * (1 + .25 * by), (tone ? tone(x, y, e, by) : 0) * AL + Math.max(0, Math.min(AL - 1, Math.round(a / L.most * AL) - 1)));
         }
       }
@@ -185,13 +184,19 @@ export function dots(cv) {
   `varying vec4 color; varying float rad;
     void main() { gl_FragColor = color * clamp(rad + .5 - length(gl_PointCoord - .5) * (2. * rad + 2.), 0., 1.); }`, ["dot", "ink"]);
   const pen = page ? onChip(page) : onCanvas(cv);
-  let words = null, sx = 1, sy = 1;
+  let words = null, sx = 1, sy = 1, moving = [];
   return {
     ...pen,
     mask(canvas) { words = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height); },
+    // Words that move: each a stamp from stamps().at(), set again whenever they have moved
+    stamps(list) { moving = list; },
     start(w, h, d, most) { if (words) { sx = words.width / w; sy = words.height / h; } pen.start(w, h, d, most); },
     dot(x, y, r, color) {
-      const left = words ? 1 - (words.data[4 * (Math.min(words.height - 1, Math.max(0, y * sy | 0)) * words.width + Math.min(words.width - 1, Math.max(0, x * sx | 0))) + 3] || 0) / 255 : 1;
+      let left = words ? 1 - (words.data[4 * (Math.min(words.height - 1, Math.max(0, y * sy | 0)) * words.width + Math.min(words.width - 1, Math.max(0, x * sx | 0))) + 3] || 0) / 255 : 1;
+      for (const m of moving) {
+        const u = (x - m.x) * m.k | 0, v = (y - m.y) * m.k | 0; if (u < 0 || v < 0 || u >= m.w || v >= m.h || x < m.left || x > m.right) continue;
+        left = Math.min(left, 1 - m.a[v * m.w + u] / 255);
+      }
       if (left > .5) pen.dot(x, y, r * left, color); // less than half a dot reads as a stray period
     },
   };
@@ -269,7 +274,7 @@ export function water({ live = () => true } = {}) {
   // Tuning: wave speed (grid cells a step, squared, under the 0.5 stability bound), how much of its motion the water keeps a step, and how fast its level evens out
   const C2 = .35, KEEP = .982, LEVEL = 1e-4;
   // How strong each thing is that moves it: a moving row's push, a pressed mouse's or finger's wake, a tap's ring, and the swell
-  const FORCE = { push: .1, wake: .085, tap: 3, swell: .4 };
+  const FORCE = { push: .07, wake: .085, tap: 3, swell: .4 };
   // The swell: crossing waves of different length, heading and speed, so peaks build and fall where they meet. Lengths in dot spacings, speed in radians a second
   const SEA = [[9, .3, .55, .5], [6.5, 2.2, .8, .35], [14, -1.1, .38, .45], [4.3, 1.4, 1.05, .2]].map(([len, dir, w, a], i) => ({ kx: Math.cos(dir) * 2 * Math.PI / len, ky: Math.sin(dir) * 2 * Math.PI / len, w, a, p: i * 1.7 }));
   let cols = 0, rows = 0, gap = 1, padX = 0, W = 0, H = 0, row = 0, sw = 0, sh = 0, cur = null, prev = null, nxt = null, quiet = true, sum = new Float32Array(0);
@@ -496,13 +501,8 @@ export function shape({ room = SHAPE.room, join = SHAPE.join, soft = SHAPE.soft 
       if (!b.cut) { draw[b.kind](b); continue; }
       pg.save(); pg.beginPath(); pg.rect(b.x, b.y, b.w, b.h); pg.clip(); draw[b.kind](b); pg.restore();
     }
-    const img = pg.getImageData(0, 0, w, h), px = img.data, d = new Float32Array(w * h), far = reach * s + .5;
-    for (let i = 0; i < d.length; i++) { const a = px[4 * i + 3]; d[i] = a ? Math.max(0, .5 - a / 255) ** 2 : FAR; }
-    distance(d, w, h);
-    for (let i = 0; i < d.length; i++) { const a = far - Math.sqrt(d[i]); d[i] = a >= 1 ? FAR : Math.max(0, a - .5) ** 2; }
-    distance(d, w, h);
-    for (let i = 0; i < d.length; i++) px[4 * i + 3] = 255 * Math.max(0, Math.min(1, .5 + (Math.sqrt(d[i]) / s - join) / (2 * soft)));
-    fill(px, w, h, 2 * (SHAPE.hole * s) ** 2);
+    const img = pg.getImageData(0, 0, w, h), px = img.data;
+    grow(px, w, h, s, reach, join, soft);
     const [c, cg] = sheet(), cut = Math.round(pad * s); c.width = w; c.height = Math.round(band * s);
     cg.putImageData(img, 0, -cut, 0, cut, w, c.height);
     return { c, left };
@@ -568,6 +568,55 @@ function fill(px, w, h, most) {
 
 // How far, squared, each spot is from the nearest one that starts at 0, in place: down the columns, then along the rows
 const FAR = 1e12;
+// What is drawn in `px` (w by h, at `s` of the page's size), grown by `reach` and taken back in by `join`, with holes filled: the shape's own step, for a band of the page and for one word
+function grow(px, w, h, s, reach, join, soft) {
+  const d = new Float32Array(w * h), far = reach * s + .5;
+  for (let i = 0; i < d.length; i++) { const a = px[4 * i + 3]; d[i] = a ? Math.max(0, .5 - a / 255) ** 2 : FAR; }
+  distance(d, w, h);
+  for (let i = 0; i < d.length; i++) { const a = far - Math.sqrt(d[i]); d[i] = a >= 1 ? FAR : Math.max(0, a - .5) ** 2; }
+  distance(d, w, h);
+  for (let i = 0; i < d.length; i++) px[4 * i + 3] = 255 * Math.max(0, Math.min(1, .5 + (Math.sqrt(d[i]) / s - join) / (2 * soft)));
+  fill(px, w, h, 2 * (SHAPE.hole * s) ** 2);
+}
+
+// The shape of words that move, change size, and fade (the landing's turning words): each word's shape is made once, at its full size, as a stamp, and a frame only says where each
+// stamp is and how large. So the clearing follows a word exactly and costs a frame a few numbers, where shape() above would be made again every frame.
+//   at(elements)   the stamps for the words in sight, for dots().stamps(): each element holds one line of text and may be scaled, moved, and faded by its own style. `inside` is the
+//                  box that cuts them off (the strip). The faint words to the sides are cleared as the middle one is, up to the strip's ends, where they fade to nothing
+export function stamps({ room = SHAPE.room, join = SHAPE.join, soft = SHAPE.soft } = {}) {
+  const s = SHAPE.scale, reach = room + join, pad = Math.ceil((reach + soft + 2) * s) / s, made = new Map();
+  const cv = document.createElement("canvas"), g = cv.getContext("2d", { willReadFrequently: true });
+  const make = (el) => {
+    const v = getComputedStyle(el), font = `${v.fontStyle} ${v.fontWeight} ${v.fontSize} ${v.fontFamily}`, gap = v.letterSpacing === "normal" ? "0px" : v.letterSpacing, text = el.textContent, key = text + font + gap + document.fonts.status;
+    let m = made.get(key); if (m) return m;
+    // The word's own box before its style scales it, and where its letters start in it
+    const node = el.firstChild, range = document.createRange(); range.selectNodeContents(node);
+    const e = el.getBoundingClientRect(), r = range.getBoundingClientRect(), k = e.width / el.offsetWidth || 1, wide = r.width / k, tall = r.height / k;
+    g.font = font; const fm = g.measureText("x"), up = fm.fontBoundingBoxAscent, line = up + fm.fontBoundingBoxDescent, fit = Math.abs(tall / line - 1) > .06 ? tall / line : 1;
+    const w = Math.ceil((wide + 2 * pad) * s), h = Math.ceil((tall + 2 * pad) * s);
+    cv.width = w; cv.height = h; g.setTransform(s, 0, 0, s, pad * s, pad * s); g.font = font; if ("letterSpacing" in g) g.letterSpacing = gap;
+    g.save(); g.translate(0, up * fit); g.scale(fit, fit); g.fillText(text, 0, 0); g.restore();
+    const img = g.getImageData(0, 0, w, h); grow(img.data, w, h, s, reach, join, soft);
+    const a = new Uint8Array(w * h); for (let i = 0; i < a.length; i++) a[i] = img.data[4 * i + 3];
+    made.set(key, m = { a, w, h, dx: (r.left - e.left) / k - pad, dy: (r.top - e.top) / k - pad });
+    if (made.size > 64) made.delete(made.keys().next().value);
+    return m;
+  };
+  return {
+    at(elements, inside, ox, oy) {
+      const box = inside.getBoundingClientRect(), list = [], edge = box.width * .04; // the strip's ends, where its words fade to nothing and the dots stand
+      for (const el of elements) {
+        const e = el.getBoundingClientRect(); if (e.right < box.left + edge || e.left > box.right - edge || !e.width) continue;
+        const m = make(el), k = e.width / el.offsetWidth || 1;
+        // In pixels of the canvas: where the stamp starts, how many of its pixels make one of the canvas's, and the part of the strip it may show in
+        list.push({ ...m, x: e.left + m.dx * k - ox, y: e.top + m.dy * k - oy, k: s / k, left: box.left + edge - ox, right: box.right - edge - ox });
+      }
+      return list;
+    },
+    free() { made.clear(); cv.width = cv.height = 0; },
+  };
+}
+
 function distance(d, w, h) {
   const most = Math.max(w, h), f = new Float64Array(most), v = new Uint16Array(most), z = new Float64Array(most + 1);
   const pass = (from, step, n) => {
