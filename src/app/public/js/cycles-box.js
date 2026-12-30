@@ -4,20 +4,9 @@
 const make = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (tag === "button") e.type = "button"; return e; };
 const and = (words) => words.flatMap((w, i) => (i ? [i === words.length - 1 ? (words.length > 2 ? ", and " : " and ") : ", ", w] : [w]));
 
-// A link is a button, and a line may break after it, even before its comma. So the two are tied, and a long name still wraps inside its button
-const tied = (parts) => {
-  const out = [];
-  for (let part of parts) {
-    const mark = typeof part === "string" && out.at(-1)?.tagName === "BUTTON" && part.match(/^[,.;:!?)]+/)?.[0];
-    if (mark) { const pair = make("span", "cy-tied"); pair.append(out.pop(), mark); out.push(pair); part = part.slice(mark.length); }
-    out.push(part);
-  }
-  return out;
-};
-
 // What the box says, as paragraphs. kind(what) names the sort of thing, and go(what) chooses another
 export function words(what, { cycles, homes, every, brief, seen, go }) {
-  const link = (text, to) => { const e = make("button", "cy-link", text); e.onclick = () => go(to); return e; }, line = (...parts) => { const p = make("p"); p.append(...tied(parts)); return p; };
+  const link = (text, to) => { const e = make("button", "cy-link", text); e.onclick = () => go(to); return e; }, line = (...parts) => { const p = make("p"); p.append(...parts); return p; };
   const after = (c) => cycles[(cycles.indexOf(c) + 1) % cycles.length], top = (name, ...path) => { const p = line(...path); p.className = "cy-path"; const b = make("b", "cy-title", name); return [p, b]; };
   const list = (things, name, to = (t) => t) => and(things.map((t) => link(name(t), to(t))));
   if (what.tool) return [...top(what.tool, `${what.kind[0].toUpperCase()}${what.kind.slice(1)}`), line(what.line), line("Used in ", ...list(what.phases, (s) => `${s.word} (${s.c.name})`), "."), line("Used by ", ...(every.includes(what) ? ["every part of neon1"] : list(what.parts, (p) => p.part)), ".")];
