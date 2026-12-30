@@ -3,7 +3,7 @@
 name: tokens
 on:
   pull_request:
-    paths: ["tokens/**", "scripts/tokens.sh", "src/app/public/shared/neon1.css"]
+    paths: ["tokens/**", "scripts/*.mjs", "scripts/tokens.sh", "src/app/public/shared/**"]
   push:
     branches: [dev]
   workflow_dispatch:

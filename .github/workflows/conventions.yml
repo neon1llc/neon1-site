@@ -24,7 +24,7 @@ jobs:
         with:
           persist-credentials: false
       # The rules and their settings live in neon1llc/.github, conventions/
-      - uses: neon1llc/.github/conventions@835bcced3489c593c154c6e153047d396f83dea0 # v0.4.0
+      - uses: neon1llc/.github/conventions@75653bde120bc3d3b5bcff99402d457574e289c2 # v0.5.0
         with:
           strict: "true"
       # A rename or removal can't leave a script naming something that's gone (neon1llc/.github, refs/)
