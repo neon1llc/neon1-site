@@ -25,6 +25,7 @@ neon1 is the independent engineering and technology consulting practice of neon1
 
 - [Before you buy a new tool](https://neon1.tech/knowledge/guides/before-you-buy/): Ten questions to ask before adding software to your business.
 - [Ways to get technology work done](https://neon1.tech/knowledge/landscape/where-else-to-get-help/): What each option suits, and what it usually charges.
+- [How to change IT providers](https://neon1.tech/knowledge/guides/changing-it-providers/): How a small office moves to a new IT provider without losing its email, files, or domain.
 - [Do you need a business associate agreement?](https://neon1.tech/knowledge/guides/do-you-need-a-baa/): For health practices: when a vendor needs a BAA, and what to check before you sign one.
 - [Using AI tools at work](https://neon1.tech/knowledge/guides/ai-at-work/): Safe habits for a small team using ChatGPT, Claude, Copilot, or Gemini.
 - [Keep cloud bills from surprising you](https://neon1.tech/knowledge/guides/cloud-bills/): Budgets, alerts, and a monthly check that catch runaway cloud and AI spend before the invoice does, on AWS, Azure, or Google Cloud.
@@ -112,7 +113,19 @@ neon1 is the independent engineering and technology consulting practice of neon1
 
 ## Blog
 
+- [AI will change how we live, ready or not](https://neon1.tech/blog/ai-will-change-how-we-live/): What AI already does for people, what should worry you, and what to ask for while there's time. (2026-12-29)
 - [Autonomous engineering for the people](https://neon1.tech/blog/autonomous-engineering-for-the-people/): How neon1 works with AI, and an opinion on what is worth charging for. (2026-12-29)
-- [Turning on multi-factor authentication in a small office](https://neon1.tech/blog/mfa-in-a-small-office/): Which accounts to protect first, and how to roll out MFA without locking anyone out. (2026-12-22)
-- [Why neon1 exists](https://neon1.tech/blog/why-neon1/): What neon1 is for, and what working with it is like. (2026-11-15)
+- [How should clients send you their tax documents?](https://neon1.tech/blog/how-clients-should-send-tax-documents/): One safe way to collect W-2s and IDs, and a message to send clients before the season starts. (2026-12-29)
+- [Practice a scam call with someone you love](https://neon1.tech/blog/practice-scam-calls-with-an-older-relative/): Half an hour of rehearsal, on the phone and at the front door, for you and an older relative. (2026-12-29)
+- [Your office server runs Windows Server 2016. What now?](https://neon1.tech/blog/your-office-server-runs-windows-server-2016/): Microsoft's regular updates end on January 12, 2027, and there are four ways forward. (2026-12-29)
+- [Turning on multi-factor authentication in a small office](https://neon1.tech/blog/mfa-in-a-small-office/): Which accounts to protect first, and how to roll out MFA without locking anyone out. (2026-12-28)
+- [Four checks before you automate a task](https://neon1.tech/blog/before-you-automate-a-task/): What to settle before software or AI takes over a job someone does by hand today. (2026-12-08)
+- [Seven questions to ask before you hire a technology consultant](https://neon1.tech/blog/questions-before-you-hire-a-technology-consultant/): What to get in writing before you sign, and what a good answer looks like, for a consultant of any size. (2026-12-08)
+- [You don't have to be the expert to start a tech meetup](https://neon1.tech/blog/start-a-tech-meetup/): How to run a first session for your neighbors, and where to visit one in New York City first. (2026-12-08)
+- [Why neon1 exists](https://neon1.tech/blog/why-neon1/): For the problems that sit between two systems, where nobody is looking. (2026-11-15)
+- [How to make a website run only its own code](https://neon1.tech/blog/a-strict-security-policy-on-a-small-site/): One response header limits whose code runs on your pages. What it blocks, what it costs, and a bug it caused. (2026-11-12)
+- [Ask for three sizes of the same job](https://neon1.tech/blog/ask-for-three-sizes-of-the-job/): A single price hides the choices inside it. Three sizes let you see them. (2026-11-12)
+- [Does your dental office's IT person need to sign a BAA?](https://neon1.tech/blog/does-your-it-person-need-a-baa/): Who needs a business associate agreement, what to ask before anyone logs in, and what the new HIPAA rule changes. (2026-11-12)
+- [How to update a whole website at once](https://neon1.tech/blog/switching-a-whole-website-at-once/): A page that went blank during a deploy, why it happened, and a switch that prevents it. (2026-11-12)
 - [Tax preparers are financial institutions to the FTC](https://neon1.tech/blog/tax-preparers-are-financial-institutions/): What the FTC Safeguards Rule asks of a small tax or accounting office, and what to get done before tax season. (2026-11-12)
+- [What should stay secret in a small business?](https://neon1.tech/blog/what-should-stay-secret/): A rule from 1883 makes the list short, and shows what you gain by publishing the rest. (2026-11-12)

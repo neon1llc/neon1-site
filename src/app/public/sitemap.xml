@@ -13,7 +13,7 @@
   <url><loc>https://neon1.tech/knowledge/company/about/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/company/architecture/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/company/history/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/company/monitoring/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/company/monitoring/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/company/registration/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/engagement/capabilities/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/engagement/contact/</loc><lastmod>2026-12-29</lastmod></url>
@@ -21,13 +21,14 @@
   <url><loc>https://neon1.tech/knowledge/engagement/pricing/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/engagement/process/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/engagement/service-agreement/</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/engagement/ways-to-engage/</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/standards/ai-quality/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/engagement/ways-to-engage/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/standards/ai-quality/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/guides/ai-at-work/</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/guides/backups-you-can-trust/</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/guides/before-you-buy/</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/guides/changing-it-providers/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/guides/cloud-bills/</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/guides/do-you-need-a-baa/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/guides/do-you-need-a-baa/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/guides/email-authentication/</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/guides/first-hour/</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/guides/free-accounts/</loc><lastmod>2026-12-29</lastmod></url>
@@ -58,11 +59,11 @@
   <url><loc>https://neon1.tech/knowledge/case-studies/neon1-sign-in/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/case-studies/neon1-visit-monitoring/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/case-studies/neon1-recovery/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/products/1neon/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/products/1neon/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/products/aws-clip/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/products/bright/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/products/ready-secure-go/</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/landscape/where-else-to-get-help/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/landscape/where-else-to-get-help/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/templates/baa-request/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/templates/business-associate-agreement/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/templates/care-plan/</loc><lastmod>2026-12-28</lastmod></url>
@@ -86,9 +87,22 @@
   <!-- /knowledge -->
   <!-- blog -->
   <url><loc>https://neon1.tech/blog/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/blog/timeline/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/blog/ai-will-change-how-we-live/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/blog/autonomous-engineering-for-the-people/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/blog/how-clients-should-send-tax-documents/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/blog/practice-scam-calls-with-an-older-relative/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/blog/your-office-server-runs-windows-server-2016/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/blog/mfa-in-a-small-office/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://neon1.tech/blog/before-you-automate-a-task/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/blog/questions-before-you-hire-a-technology-consultant/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/blog/start-a-tech-meetup/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/blog/why-neon1/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/blog/a-strict-security-policy-on-a-small-site/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/blog/ask-for-three-sizes-of-the-job/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/blog/does-your-it-person-need-a-baa/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/blog/switching-a-whole-website-at-once/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/blog/tax-preparers-are-financial-institutions/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://neon1.tech/blog/what-should-stay-secret/</loc><lastmod>2026-12-29</lastmod></url>
   <!-- /blog -->
 </urlset>

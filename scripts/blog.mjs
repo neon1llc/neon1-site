@@ -12,6 +12,7 @@
 import { readFileSync } from "node:fs"
 import { join, posix } from "node:path"
 import { load, slugOf, singleH1, classifyLinks, bindExtArrows, staticChecks, labelCells, esc, htmlText, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
+import { parseWhen } from "./saga-strip.mjs"
 import { homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
@@ -23,15 +24,14 @@ if (!["sync", "check"].includes(mode) || !siteDir || !blogExport || !knowledgeEx
 
 const BLOG = "/blog/"
 const FEED = `${BLOG}feed.xml`
+const TIMELINE = `${BLOG}timeline/`
 const frame = homeFrame(readFileSync(join(siteDir, "index.html"), "utf8"))
 
 
 // ---- The posts ----
 
-// What a post's first date (the corpus's created) is called: "Published" or "Written". "Written" also tells search
-// engines when the post was written (dateCreated) instead of published, and leaves the date out of the feed, since
-// RSS dates mean publication
-const FIRST_DATE = "Published"
+// The day a post is dated by: the day it went public (public_on), or the day it was written until then
+const dayOf = (d) => d.data.public_on ?? d.data.created
 
 // The three kinds of post (neon1-corpus schema, post.topic), as a reader would name them
 const TOPICS = {
@@ -46,7 +46,7 @@ const posts = manifest.files
   .map((entry) => JSON.parse(readFileSync(join(blogExport, entry.json), "utf8")))
   .filter((d) => d.type === "post")
   .map((d) => ({ ...d, slug: slugOf(d.id, "blog"), url: `${BLOG}${slugOf(d.id, "blog")}/` }))
-  .sort((a, b) => b.data.created.localeCompare(a.data.created))
+  .sort((a, b) => dayOf(b).localeCompare(dayOf(a)))
 for (const p of posts) if (!TOPICS[p.data.topic]) {
   console.error(`blog: ${p.id} has topic "${p.data.topic}", which the blog doesn't label`)
   process.exit(1)
@@ -93,7 +93,8 @@ const posting = (p) => ({
   url: `${SITE}${p.url}`,
   headline: p.title,
   description: p.summary,
-  [FIRST_DATE === "Published" ? "datePublished" : "dateCreated"]: p.data.created,
+  dateCreated: p.data.created,
+  ...(p.data.public_on ? { datePublished: p.data.public_on } : {}),
   dateModified: p.data.updated,
   author: ORG,
   ...(p.shortHtml?.length ? { abstract: p.shortHtml.map((h) => plainText(h.replace(/\s*<a href="#[^"]*">[^<]*<\/a>\.?/g, ""))).join(" ") } : {}),
@@ -116,11 +117,18 @@ const page = (opts) => page_(frame, {
   head: feedLink,
 })
 
-// The facts under a post's title: who wrote it, when, how long it takes, what kind, and who it's for. Updated
-// shows only once it has changed
+// When a post was written, went public, and last changed. A day it shares with the next one isn't repeated, and
+// Published appears only once the post really is public
+const datesOf = ({ data: d }) => [
+  d.created !== d.public_on ? ["Written", longDate(d.created)] : null,
+  ...dateFacts(d.public_on, d.updated).filter(([label]) => label !== "Updated" || d.updated !== dayOf({ data: d })),
+  d.covers ? ["Work from", d.covers] : null,
+].filter(Boolean)
+
+// The facts under a post's title: who wrote it, when, how long it takes, what kind, and who it's for
 const factsOf = (p) => [
   ["By", '<a href="/knowledge/company/about/">neon1</a>', true],
-  ...dateFacts(p.data.created, p.data.updated, FIRST_DATE),
+  ...datesOf(p),
   ["Read", `${minutesOf(p)} min`],
   ["Topic", TOPICS[p.data.topic]],
   p.data.audience ? ["For", p.data.audience] : null,
@@ -129,7 +137,7 @@ const factsOf = (p) => [
 // A post as a card on the index: its date and kind, title, and summary
 const card = (p) => cardOf({
   url: p.url, title: p.title, summary: p.summary,
-  kicker: `<time datetime="${p.data.created}">${longDate(p.data.created)}</time> · ${esc(TOPICS[p.data.topic])}`,
+  kicker: `${p.data.public_on ? "" : "Written "}<time datetime="${dayOf(p)}">${longDate(dayOf(p))}</time> · ${esc(TOPICS[p.data.topic])}`,
 })
 
 // The blog's index: every post as a card, newest first
@@ -145,7 +153,7 @@ ${posts.map(card).join("\n")}
       <section class="kc-shelf" aria-labelledby="blog-posts-h">
         <div class="kc-shelf-head">
           <h2 id="blog-posts-h">Posts</h2>
-          <p class="kc-shelf-desc">Newest first. <a href="${FEED}">Follow with RSS</a>.</p>
+          <p class="kc-shelf-desc">Newest first. <a href="${TIMELINE}">See them beside the work</a>, or <a href="${FEED}">follow with RSS</a>.</p>
         </div>
 ${list}
       </section>
@@ -161,6 +169,56 @@ ${list}
     ld: [
       { "@type": "Blog", ...BLOG_ID, url: `${SITE}${BLOG}`, name: "neon1 blog", inLanguage: "en-US", isPartOf: WEBSITE, publisher: ORG, author: ORG, blogPost: posts.map(posting) },
       crumbs([["Blog"]]),
+    ],
+  })
+}
+
+// The timeline: what neon1 did, from the first release of neon1.tech on, with its posts among it, oldest first. Saga (corpus company-history)
+// is the one place the work is written, so its dated rows are read from there. A post stands on its own day, and work a later post
+// tells of (the post's `covers` is that row's When) links to it with the post's date, so nothing reads as written before it was
+const TIMELINE_FROM = 2025 * 12 + 8
+const cellsOf = (row) => [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1])
+function timelinePage() {
+  const saga = byId.get("company-history")
+  if (!saga) throw new Error("blog: the timeline needs company-history (Saga) in the knowledge export")
+  const inner = (html) => bindExtArrows(classifyLinks(relink(html, saga)))
+  const told = (when) => posts.filter((p) => p.data.covers && p.data.covers.replace(/ onward$/, "") === when)
+  const work = [...saga.html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => cellsOf(m[1])).filter((c) => c.length >= 2)
+    .map(([when, what, rec]) => ({ when: plainText(when), what, rec }))
+    // The post itself is on the line, so the row that records it isn't needed
+    .filter((e) => !/href="[^"]*\/blog\//.test(e.rec ?? ""))
+    .map((e) => ({ ...e, ...parseWhen(e.when) }))
+    .filter((e) => (e.to ?? e.from) > TIMELINE_FROM)
+    .map((e) => ({ from: e.from, html: `<li><p class="kc-tl-when">${e.when}</p><p class="kc-tl-what">${inner(e.what)}</p>${e.rec ? `<p class="kc-tl-rec">${inner(e.rec)}</p>` : ""}${told(e.when).map((p) => `<p class="kc-tl-rec">Written about later: <a href="${p.url}">${esc(p.title)}</a>, ${longDate(dayOf(p))}</p>`).join("")}</li>` }))
+  const written = posts.map((p) => ({
+    from: parseWhen(longDate(dayOf(p))).from,
+    html: `<li class="is-post"><p class="kc-tl-when"><time datetime="${dayOf(p)}">${longDate(dayOf(p))}</time> · ${p.data.public_on ? "Blog post" : "Post written"}</p><p class="kc-tl-what"><a href="${p.url}">${esc(p.title)}</a></p>${p.data.covers ? `<p class="kc-tl-rec">Work from ${esc(p.data.covers)}</p>` : ""}</li>`,
+  }))
+  const all = [...work, ...written].sort((a, b) => a.from - b.from)
+  const years = [...new Set(all.map((e) => Math.floor(e.from / 12)))]
+  const main = `${band({ id: "timeline-title", eyebrow: "neon1 · blog", title: "Timeline", lead: "What neon1 was working on, and what it wrote, in order." })}
+
+    <div class="kc-body">
+      <div class="kc-text doc">
+        <div class="kc-tl-run">
+${years.map((y) => `          <h2 class="kc-tl-year" id="y${y}">${y}</h2>
+          <ol class="kc-timeline">
+${all.filter((e) => Math.floor(e.from / 12) === y).map((e) => `            ${e.html}`).join("\n")}
+          </ol>`).join("\n")}
+        </div>
+        <p><a href="${saga.url}">Saga</a> has the full record since 2024, and <a href="${BLOG}">the blog</a> has every post.</p>
+      </div>
+      <p class="kc-colophon">The work and the posts come from ${CORPUS_LINK} and are shared under CC BY-ND 4.0.</p>
+    </div>`
+  return page({
+    title: "Timeline · neon1 blog",
+    description: "What neon1 has worked on since September 2025, with the posts it wrote, in order.",
+    path: TIMELINE,
+    main,
+    kind: "index",
+    ld: [
+      { "@type": "CollectionPage", "@id": `${SITE}${TIMELINE}#page`, url: `${SITE}${TIMELINE}`, name: "neon1 blog timeline", inLanguage: "en-US", isPartOf: BLOG_ID, publisher: ORG },
+      crumbs([["Blog", `${SITE}${BLOG}`], ["Timeline"]]),
     ],
   })
 }
@@ -251,7 +309,7 @@ const rfc822 = (iso) => {
 const feedShort = (p) => shortBox((p.shortHtml ?? []).map((h) => classifyLinks(relink(h, p, { absolute: true })).replace(/href="#/g, `href="${SITE}${p.url}#`)))
 const feedBody = (p) => (feedShort(p) + classifyLinks(relink(singleH1(p.html, p.title), p, { absolute: true }))).replace(/\]\]>/g, "]]&gt;")
 function feed() {
-  const latest = posts[0]?.data.created
+  const latest = posts.find((p) => p.data.public_on)?.data.public_on
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!-- ${FEED} - Generated by scripts/blog.mjs from neon1-corpus. Edit the corpus, then run make blog. -->
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
@@ -266,8 +324,8 @@ function feed() {
 ${posts.map((p) => `    <item>
       <title>${xml(p.title)}</title>
       <link>${SITE}${p.url}</link>
-      <guid isPermaLink="true">${SITE}${p.url}</guid>${FIRST_DATE === "Published" ? `
-      <pubDate>${rfc822(p.data.created)}</pubDate>` : ""}
+      <guid isPermaLink="true">${SITE}${p.url}</guid>${p.data.public_on ? `
+      <pubDate>${rfc822(p.data.public_on)}</pubDate>` : ""}
       <category>${xml(TOPICS[p.data.topic])}</category>
       <description>${xml(p.summary)}</description>
       <content:encoded><![CDATA[${feedBody(p)}]]></content:encoded>
@@ -280,14 +338,14 @@ ${posts.map((p) => `    <item>
 
 // ---- Writing or checking ----
 
-const want = new Map([["blog/index.html", indexPage()], ["blog/feed.xml", feed()]])
+const want = new Map([["blog/index.html", indexPage()], ["blog/feed.xml", feed()], ["blog/timeline/index.html", timelinePage()]])
 for (const p of posts) want.set(`${p.url.slice(1)}index.html`, postPage(p))
 
 // The sitemap lists the blog between its <!-- blog --> markers, each post with its updated date
 const sitemapFile = join(siteDir, "sitemap.xml")
 const sitemapNow = readFileSync(sitemapFile, "utf8")
 const lastmod = posts.map((p) => p.data.updated).sort().at(-1)
-const sitemapWant = sitemapWith(sitemapNow, "blog", [[`${SITE}${BLOG}`, lastmod], ...posts.map((p) => [`${SITE}${p.url}`, p.data.updated])])
+const sitemapWant = sitemapWith(sitemapNow, "blog", [[`${SITE}${BLOG}`, lastmod], [`${SITE}${TIMELINE}`, lastmod], ...posts.map((p) => [`${SITE}${p.url}`, p.data.updated])])
 
 syncFolder({
   name: "blog", mode, siteDir, folder: "blog", want,

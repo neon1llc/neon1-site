@@ -542,6 +542,8 @@ body.kc { background: var(--page); }
 .kc-text .kc-tl-rec { font-size: var(--t-note); color: var(--muted-ink); }
 /* The day the company was formed is the one bold entry: a larger dot marks it on the line */
 .kc-text .kc-timeline li:has(.kc-tl-what strong)::after { left: calc(var(--tl-x) - 7px); top: 4px; width: 13px; height: 13px; }
+/* The blog's timeline: a post is an open mark among the filled marks of the work */
+.kc-text .kc-timeline li.is-post::after { background: var(--paper); box-shadow: inset 0 0 0 2px var(--brand), 0 0 0 4px var(--paper); }
 /* An entry a mark of the strip points at is the one lit; it clears the bar when it is jumped to */
 .kc-text .kc-timeline li { scroll-margin-top: calc(var(--chrome-h, 64px) + var(--sp-4)); }
 .kc-text .kc-timeline li:target .kc-tl-what { margin-inline: calc(var(--sp-2) * -1); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-xs); background: rgb(var(--brand-rgb) / .12); }
