@@ -3,7 +3,7 @@
 // scripts/drill.cjs - Checks "Try the first hour" on the first-hour guide (js/drill.js) in a real browser.
 // Usage: node scripts/drill.cjs SITE_DIR   (make drill; make behavior runs it too; ENGINES=chromium,webkit narrows or widens it)
 //
-// Plays a morning by mouse and by keyboard, with a move that costs time, then reloads, follows a link and comes back, and
+// Plays a morning by mouse and by keyboard, with a move that costs time and one made too early, then reloads, follows a link and comes back, and
 // starts over. Also that all six steps are the guide's move somewhere, that no answer is stored or sent, that the largest
 // sizes fit a small phone, and that paper gets the tables.
 
@@ -42,10 +42,12 @@ async function run(browser, origin) {
   const move = (page, words) => page.locator(".drill-panel:visible .drill-move", { hasText: words });
   const time = (page) => page.locator(".drill-panel:visible .drill-time").textContent();
   const counts = (page) => page.locator(".drill .doors-count").allTextContents();
+  // The card ignores a press for a moment after it changes, so a double tap can't answer the next question
+  const next = async (page, how = () => page.locator(".drill-next").click()) => { await how(); await page.waitForTimeout(450); };
 
   // A move that isn't the guide's costs twenty minutes and can't be made twice; the guide's move gives its reason
   const { page, sent, context } = await open({});
-  assert.deepEqual(await counts(page), Array(4).fill("4 moments"));
+  assert.deepEqual(await counts(page), Array(4).fill("0 of 4"));
   assert.equal(await time(page), "9:05 AM");
   await move(page, "Email the supplier").click();
   assert.equal(await time(page), "9:25 AM", "the tempting move takes twenty minutes");
@@ -53,32 +55,43 @@ async function run(browser, origin) {
   await move(page, "Email the supplier").click({ force: true });
   assert.equal(await time(page), "9:25 AM", "a move made once isn't made again");
   await move(page, "Start a note").click();
-  assert.equal(await time(page), "9:45 AM", "a step that comes later costs the same");
-  assert.match(await page.locator(".drill-why").textContent(), /step 3 of the guide/);
+  assert.equal(await time(page), "9:25 AM", "a step of the guide made too early costs nothing");
+  assert.match(await page.locator(".drill-why").textContent(), /step 3 of the guide, and it's coming/);
+  assert.equal(await page.locator(".drill-said").evaluate((el) => el.previousElementSibling.textContent), "Start a note.", "the reason sits under the move it answers");
   await move(page, "fraud line").click();
   assert.match(await page.locator(".drill-why").textContent(), /^Step 1 of the guide\. A bank/);
   assert.equal(await page.evaluate(() => document.activeElement.className), "btn btn-primary drill-next", "focus lands on Next");
 
   // The rest by keyboard, on the guide's moves
-  await page.keyboard.press("Enter");
-  assert.equal(await time(page), "9:55 AM", "the next moment starts forty minutes behind its own time");
+  await next(page, () => page.keyboard.press("Enter"));
+  assert.equal(await time(page), "9:35 AM", "the next moment starts twenty minutes behind its own time");
   assert.equal(await page.evaluate(() => document.activeElement.className), "drill-sees", "focus lands on what you see");
-  for (const words of ["Start a note with", "From another device", "Call your IT help"]) {
+  // Two quick presses of Next move on by one moment, and answer nothing in the one that arrives
+  await move(page, "Start a note with").click();
+  await page.locator(".drill-next").dblclick();
+  await page.waitForTimeout(450);
+  assert.equal((await counts(page))[0], "2 of 4");
+  assert.equal(await page.locator(".drill-panel:visible .drill-move[aria-disabled=true]").count(), 0);
+  for (const words of ["From another device", "Call your IT help"]) {
     await move(page, words).focus();
     await page.keyboard.press("Space");
-    await page.keyboard.press("Enter");
+    await next(page, () => page.keyboard.press("Enter"));
   }
   assert.deepEqual((await counts(page))[0], "Done");
-  assert.deepEqual(await page.locator(".drill-panel:visible .drill-at").allTextContents(), ["9:45 AM", "9:55 AM", "10:05 AM", "10:20 AM"]);
-  assert.match(await page.locator(".drill-sum").textContent(), /40 minutes after the guide/);
+  assert.deepEqual(await page.locator(".drill-panel:visible .drill-at").allTextContents(), ["9:25 AM", "9:35 AM", "9:45 AM", "10:00 AM"]);
+  assert.deepEqual(await page.locator(".drill-panel:visible .drill-late").allTextContents(), ['20 minutes went on "Email the supplier to sort it out"'], "only the moment that cost time says so");
+  assert.match(await page.locator(".drill-sum").textContent(), /^20 minutes later than the guide\.$/);
   assert.equal(await page.getByRole("button", { name: "Copy my hour" }).isVisible(), true);
+  assert.equal(await page.getByRole("button", { name: "Next: A ransom note" }).isVisible(), true, "the end offers the next morning");
 
   // The mornings by arrow keys, round the end and back
   await page.locator(".drill [role=tab]").first().focus();
   await page.keyboard.press("ArrowLeft");
   assert.equal(await page.locator(".drill [role=tab][aria-selected=true]").getAttribute("id"), "someone-in-a-mailbox");
   assert.equal(await page.getByRole("button", { name: "Copy my hour" }).isVisible(), false, "a morning not played has nothing to copy");
-  await page.keyboard.press("Home");
+  await page.reload();
+  assert.equal(await page.locator(".drill [role=tab][aria-selected=true]").getAttribute("id"), "someone-in-a-mailbox", "a reload keeps the morning in view");
+  await page.locator(".drill [role=tab]").first().click();
 
   // Reload, a link within the page then reload, and another page and Back
   const kept = await counts(page);
@@ -96,7 +109,7 @@ async function run(browser, origin) {
 
   // Start over clears the morning in view, and focus lands on its tab
   await page.getByRole("button", { name: "Start over" }).click();
-  assert.deepEqual(await counts(page), Array(4).fill("4 moments"));
+  assert.deepEqual(await counts(page), Array(4).fill("0 of 4"));
   assert.equal(await page.evaluate(() => document.activeElement.getAttribute("role")), "tab");
 
   // Every one of the guide's steps is the guide's move in some moment, and every moment can be finished on time
@@ -111,7 +124,7 @@ async function run(browser, origin) {
       }
       const why = await page.locator(".drill-panel:visible .drill-why").textContent();
       used.add(Number(/^Step (\d+)/.exec(why)?.[1] ?? assert.fail(`no move was the guide's: ${why} ${await page.evaluate(() => JSON.stringify(history.state.drill))}`)));
-      await page.locator(".drill-next").click();
+      await next(page);
     }
   }
   assert.equal(used.size, steps, `every step of the guide is practiced (${[...used].sort()})`);
@@ -153,7 +166,7 @@ async function run(browser, origin) {
   await fits();
   for (const words of ["fraud line", "Start a note with", "From another device", "Call your IT help"]) {
     await move(small.page, words).click();
-    await small.page.locator(".drill-next").click();
+    await next(small.page);
   }
   await fits();
   await small.context.close();

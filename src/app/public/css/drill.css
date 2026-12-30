@@ -2,7 +2,10 @@
    are the doors' (css/doors.css); this file adds the clock, the moment, its moves, and the hour at the end. A move that cost
    time takes the warning color, the guide's move the brand's, and each says which it is in words. */
 
-.drill-panel { margin-top: var(--sp-4); }
+/* A new moment starts just under the site's bars (the page's own scroll padding and the docked index), and what changes fades in */
+.drill-panel { margin-top: var(--sp-4); scroll-margin-top: calc(max(28px, 44px * var(--ctl-frame, 1)) + var(--sp-3)); }
+.drill-panel > *, .drill-said { animation: drill-in var(--t-base) var(--ease); }
+@keyframes drill-in { from { opacity: 0; } }
 
 /* The clock beside what you see, and above it once the words would have less than twelve letters' width or so */
 .drill-now { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-4); align-items: flex-start; }
@@ -29,24 +32,25 @@
 .drill-move[aria-disabled="true"] { cursor: default; color: var(--muted-ink); }
 .drill-move[aria-disabled="true"]:not(.is-late, .is-guide):hover { border-color: var(--line); }
 .drill-move.is-late { border-color: var(--kc-warn-line); color: var(--ink); background: color-mix(in srgb, var(--kc-warn-line) 12%, transparent); }
+.drill-move.is-soon { border-style: dashed; color: var(--ink); }
 .drill-move.is-guide { border-color: var(--brand); color: var(--brand); background: rgb(var(--brand-rgb) / .08); }
 
 .kc-text .drill .drill-gone { color: var(--kc-warn-ink); }
-.drill-said:not(:empty) { margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+/* What a move led to sits under that move, set in from its left edge */
+.drill-said:not(:empty) { padding: var(--sp-1) 0 var(--sp-3) min(var(--sp-3), 4cqi); }
 .kc-text .drill .drill-why { font-size: var(--t-body); }
 .drill-why strong { color: var(--ink); }
-.drill-next { margin-top: var(--sp-3); }
+.drill-next, .drill-more { margin-top: var(--sp-3); }
 
 /* The hour: the time each step was reached in its own column, so the times read down as one line */
 .kc-text .drill ol.drill-hour { display: grid; gap: var(--sp-2); margin: var(--sp-2) 0 var(--sp-3); padding: 0; list-style: none; }
 .kc-text .drill .drill-hour li { display: grid; grid-template-columns: 5.5em 1fr; gap: var(--sp-3); margin: 0; padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
 .drill-at { font: 600 var(--t-label)/1.6 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
 .drill-did { display: flex; flex-direction: column; gap: var(--sp-0); min-width: 0; overflow-wrap: anywhere; font-size: var(--t-body); }
-.drill-late { font: 400 var(--t-label) var(--mono); color: var(--brand); }
-.drill-late.is-late { color: var(--kc-warn-ink); }
+.drill-late { font: 400 var(--t-label)/1.5 var(--mono); color: var(--kc-warn-ink); }
 .kc-text .drill .drill-sum { font-size: var(--t-body); color: var(--ink); }
 
-@media (prefers-reduced-motion: reduce) { .drill-hand-h, .drill-hand-m { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .drill-hand-h, .drill-hand-m { transition: none; } .drill-panel > *, .drill-said { animation: none; } }
 @media (forced-colors: active) {
   .drill-face line, .drill-face circle { stroke: CanvasText; }
   .drill-move.is-guide, .drill-move.is-late { border-color: Highlight; }

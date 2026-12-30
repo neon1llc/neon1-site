@@ -1,7 +1,7 @@
 // src/app/public/js/drill.js - "Try the first hour" on the first-hour guide (/knowledge/guides/first-hour/).
 // The corpus writes the section as one table per morning: when, what you see, the guide's step, and the tempting move. This
-// script turns each row into a moment to answer. A move that isn't the guide's costs twenty minutes on the clock, so the end
-// shows when each step was reached beside when the guide reaches it. There is no countdown and no score.
+// script turns each row into a moment to answer. The tempting move costs twenty minutes on the clock, and a step of the guide
+// taken too early costs nothing and is told "not yet". The end shows where the time went. No countdown and no score.
 // Without scripts, and on paper, the tables stay as written. The box and its tabs are the doors' (css/doors.css).
 //
 // The answers say how an office would act under pressure, so nothing is stored or sent: they ride on this tab's history entry,
@@ -9,7 +9,8 @@
 // recordings and click records.
 
 const heading = document.getElementById("try-the-first-hour");
-const COST = 20; // minutes a move that isn't the guide's takes
+const COST = 20; // minutes the tempting move takes
+const QUIET = 400; // ms after the card changes in which a second tap is taken for the first
 
 const make = (tag, props = {}, ...kids) => {
   const el = Object.assign(document.createElement(tag), props);
@@ -33,7 +34,6 @@ const minutes = (clock) => {
   return h === undefined ? NaN : (Number(h) % 12 + (half === "PM" ? 12 : 0)) * 60 + Number(m);
 };
 const clock = (min) => `${(Math.floor(min / 60) + 11) % 12 + 1}:${String(min % 60).padStart(2, "0")} ${min % 1440 < 720 ? "AM" : "PM"}`;
-const late = (min) => (min ? `${min} minutes late` : "on time");
 
 // The guide's steps by number, from its own list
 function readSteps() {
@@ -79,15 +79,16 @@ function start() {
   const kept = history.state?.drill;
   const fits = Array.isArray(kept) && kept.length === mornings.length && kept.every((k, i) => k.picks?.length === mornings[i].moments.length);
   const state = fits ? kept : blank();
-  const save = () => history.replaceState({ ...history.state, drill: state }, "");
+  const shown = () => parts.findIndex((p) => !p.panel.hidden);
+  const save = () => history.replaceState({ ...history.state, drill: state, drillOn: shown() }, "");
 
   const status = make("p", { className: "kc-sr", role: "status" });
   const tabs = make("div", { className: "doors-tabs", role: "tablist" });
   tabs.setAttribute("aria-labelledby", heading.id);
 
   // Minutes lost before moment i, and within it so far
-  const lostBefore = (mi, i) => state[mi].picks.slice(0, i).join("").replace(/r/g, "").length * COST;
-  const lostAt = (mi, i) => state[mi].picks[i].replace(/r/g, "").length * COST;
+  const lostBefore = (mi, i) => state[mi].picks.slice(0, i).join("").replace(/[^t]/g, "").length * COST;
+  const lostAt = (mi, i) => state[mi].picks[i].replace(/[^t]/g, "").length * COST;
   const done = (mi) => state[mi].at >= mornings[mi].moments.length;
 
   for (const el of source) el.removeAttribute("id");
@@ -97,7 +98,7 @@ function start() {
     const panel = make("div", { id: `${morning.id}-drill`, className: "drill-panel", role: "tabpanel" });
     panel.setAttribute("aria-labelledby", morning.id);
     tab.setAttribute("aria-controls", panel.id);
-    tab.addEventListener("click", () => show(mi));
+    tab.addEventListener("click", () => { show(mi); save(); });
     return { tab, count, panel };
   });
 
@@ -127,11 +128,18 @@ function start() {
     });
   }
 
+  // A tap that lands just after the card changed was meant for what was there before
+  let quietUntil = 0;
   function draw(mi, focus) {
     const morning = mornings[mi], part = parts[mi], { at } = state[mi];
-    part.count.textContent = done(mi) ? "Done" : at || state[mi].picks[0] ? `${at + 1} of ${morning.moments.length}` : `${morning.moments.length} moments`;
+    part.count.textContent = done(mi) ? "Done" : `${at} of ${morning.moments.length}`;
+    // The card never gets shorter under a finger: what follows it on the page stays where it was
+    part.panel.style.minHeight = focus ? `${part.panel.offsetHeight}px` : "";
     part.panel.replaceChildren(...(done(mi) ? hour(mi) : moment(mi, at)));
-    if (focus) part.panel.querySelector("[tabindex='-1']")?.focus();
+    if (!focus) return;
+    quietUntil = performance.now() + QUIET;
+    part.panel.querySelector("[tabindex='-1']")?.focus({ preventScroll: true });
+    part.panel.scrollIntoView({ block: "start" });
   }
 
   // One moment: the clock, what you see, the moves, and what the last move led to
@@ -142,18 +150,22 @@ function start() {
     const said = make("div", { className: "drill-said" });
     const ask = make("p", { className: "drill-ask", textContent: "What do you do first?" });
     const next = make("button", { type: "button", className: "btn btn-primary drill-next", textContent: i + 1 < morning.moments.length ? "Next moment" : "See your first hour" });
-    next.addEventListener("click", () => { state[mi].at = i + 1; save(); draw(mi, true); status.textContent = ""; });
+    next.addEventListener("click", () => { state[mi].at = i + 1; save(); draw(mi, true); actions(); status.textContent = ""; });
 
     const tell = (c) => {
       const right = c.key === "r";
-      const lead = right ? `Step ${m.step} of the guide.` : c.key === "l" ? `That's step ${c.step} of the guide. It comes later this morning.` : c.says;
-      const rest = right ? m.why : c.key === "l" ? "" : m.cost;
+      const soon = c.key === "l";
+      const label = right ? "The guide's move" : soon ? "Not yet" : `${COST} minutes gone`;
+      const lead = right ? `Step ${m.step} of the guide.` : soon ? `That's step ${c.step} of the guide, and it's coming.` : "";
+      const rest = right ? m.why : soon ? "Something else comes first here. No time lost." : m.cost;
       said.replaceChildren(
-        make("p", { className: `doors-label${right ? "" : " drill-gone"}`, textContent: right ? "The guide's move" : `${COST} minutes gone` }),
-        make("p", { className: "drill-why" }, make("strong", { textContent: lead }), rest ? ` ${rest}` : ""),
+        make("p", { className: `doors-label${right || soon ? "" : " drill-gone"}`, textContent: label }),
+        make("p", { className: "drill-why" }, ...(lead ? [make("strong", { textContent: lead }), " "] : []), rest),
         ...(right ? [next] : []));
-      ask.textContent = right ? "What do you do first?" : `It is now ${clock(now())}. What do you do?`;
-      return `${right ? "The guide's move." : `${COST} minutes gone. It is now ${clock(now())}.`} ${lead} ${rest}`;
+      // The reason sits under the move it answers, so it's in view wherever the card is on the screen
+      buttons.find((b) => b.key === c.key).button.after(said);
+      ask.textContent = right || soon ? "What do you do first?" : `It is now ${clock(now())}. What do you do?`;
+      return `${label}. ${lead} ${rest}`;
     };
 
     const buttons = choices(morning, i, steps, mi + i).map((c) => {
@@ -165,8 +177,8 @@ function start() {
         mark();
         turn(dial, now());
         status.textContent = tell(c);
-        parts[mi].count.textContent = `${i + 1} of ${morning.moments.length}`;
-        if (c.key === "r") next.focus();
+        if (c.key === "r") next.focus({ preventScroll: true });
+        said.scrollIntoView({ block: "nearest" });
       });
       return { ...c, button };
     });
@@ -176,7 +188,8 @@ function start() {
       for (const { key, button } of buttons) {
         const tried = made.includes(key);
         button.classList.toggle("is-guide", tried && key === "r");
-        button.classList.toggle("is-late", tried && key !== "r");
+        button.classList.toggle("is-late", tried && key === "t");
+        button.classList.toggle("is-soon", tried && key === "l");
         button.setAttribute("aria-disabled", String(tried || made.endsWith("r")));
       }
     };
@@ -188,37 +201,39 @@ function start() {
       make("div", { className: "drill-now" }, dial, make("div", {}, make("p", { className: "doors-label", textContent: `Moment ${i + 1} of ${morning.moments.length}` }), sees)),
       ask,
       make("div", { className: "drill-moves" }, ...buttons.map((b) => b.button)),
-      said,
     ];
   }
 
-  // The hour as it went: when each step was reached, and how far behind the guide
-  const rows = (mi) => mornings[mi].moments.map((m, i) => ({ ...m, lost: lostBefore(mi, i) + lostAt(mi, i) }));
+  // The hour as it went: when each step was reached, and at which moments the time went
+  const rows = (mi) => mornings[mi].moments.map((m, i) => ({ ...m, at: m.when + lostBefore(mi, i) + lostAt(mi, i), lost: lostAt(mi, i) }));
+  const total = (mi) => lostBefore(mi, mornings[mi].moments.length);
+  const went = (r) => `${r.lost} minutes went on "${r.tempting.replace(/\.$/, "")}"`;
+  const sum = (mi) => (total(mi) ? `${total(mi)} minutes later than the guide.` : "Every step at the guide's time.");
   function hour(mi) {
-    const lost = rows(mi).at(-1).lost;
+    const to = mornings.findIndex((_, at) => !done(at));
     const list = make("ol", { className: "drill-hour" }, ...rows(mi).map((r) => make("li", {},
-      make("span", { className: "drill-at", textContent: clock(r.when + r.lost) }),
-      make("span", { className: "drill-did" }, make("span", { textContent: r.move }), make("span", { className: `drill-late${r.lost ? " is-late" : ""}`, textContent: `Step ${r.step}, ${late(r.lost)}` })))));
-    const sum = lost
-      ? `You reached the last step ${lost} minutes after the guide does. The moves that cost the time are the ones worth a second look.`
-      : "Every step at the guide's time.";
+      make("span", { className: "drill-at", textContent: clock(r.at) }),
+      make("span", { className: "drill-did" }, make("span", { textContent: r.move }), ...(r.lost ? [make("span", { className: "drill-late", textContent: went(r) })] : [])))));
+    const more = make("button", { type: "button", className: "btn btn-primary drill-more", textContent: to < 0 ? "" : `Next: ${mornings[to].name}` });
+    more.addEventListener("click", () => { show(to); save(); draw(to, true); actions(); });
     return [
       make("p", { className: "doors-label", tabIndex: -1, textContent: "Your first hour" }),
       list,
-      make("p", { className: "drill-sum", textContent: sum }),
-      make("p", { className: "doors-how" }, "A real morning also needs the numbers. ", make("a", { href: "#who-to-call", textContent: "Fill in who to call" }), "."),
+      make("p", { className: "drill-sum", textContent: sum(mi) }),
+      make("p", { className: "doors-how" }, "A real one also needs the numbers. ", make("a", { href: "#who-to-call", textContent: "Fill in who to call" }), "."),
+      ...(to < 0 ? [] : [more]),
     ];
   }
 
   // The hour as plain text, for an email or a staff meeting
   const asText = (mi) => [
     `My first hour: ${mornings[mi].name} (${location.origin}${location.pathname}#${mornings[mi].id})`, "",
-    ...rows(mi).map((r) => `${clock(r.when + r.lost)}  ${r.move} (step ${r.step}, ${late(r.lost)})`),
+    ...rows(mi).map((r) => `${clock(r.at)}  ${r.move}${r.lost ? ` (${went(r)})` : ""}`), "",
+    sum(mi),
   ].join("\n");
 
   const copy = make("button", { type: "button", className: "btn btn-outline", textContent: "Copy my hour" });
   const clear = make("button", { type: "button", className: "btn btn-outline", textContent: "Start over" });
-  const shown = () => parts.findIndex((p) => !p.panel.hidden);
   const actions = () => {
     copy.hidden = !done(shown());
     clear.hidden = !state[shown()].picks.join("");
@@ -236,7 +251,7 @@ function start() {
     const mi = shown();
     state[mi] = blank()[mi];
     save();
-    draw(mi);
+    for (const at of mornings.keys()) if (at === mi || done(at)) draw(at); // a finished morning names the next one to try
     actions();
     status.textContent = `${mornings[mi].name}: back to the first moment`;
     parts[mi].tab.focus(); // the button pressed is gone
@@ -249,6 +264,7 @@ function start() {
     e.preventDefault();
     const i = (to + parts.length) % parts.length;
     show(i);
+    save();
     actions();
     parts[i].tab.focus();
   });
@@ -258,11 +274,13 @@ function start() {
 
   tabs.append(...parts.map((p) => p.tab));
   const box = make("div", { className: "doors drill" },
-    make("p", { className: "doors-ask", textContent: "Pick a morning. The clock moves only when you choose. Your answers stay in this tab." }),
+    make("p", { className: "doors-ask", textContent: "The clock moves only when you choose. Your answers stay in this tab." }),
     tabs, ...parts.map((p) => p.panel), make("div", { className: "doors-actions" }, copy, clear), status);
   box.dataset.private = "";
+  box.addEventListener("click", (e) => { if (performance.now() < quietUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
   box.addEventListener("click", actions);
-  show(Math.max(0, fromAddress()));
+  const on = history.state?.drillOn;
+  show(fromAddress() >= 0 ? fromAddress() : on >= 0 && on < mornings.length ? on : 0);
   mornings.forEach((_, mi) => draw(mi));
   actions();
   source[0].before(box);

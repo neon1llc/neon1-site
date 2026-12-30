@@ -4,7 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
-- The Knowledge Center's first-hour guide has a drill: pick one of four mornings and make the calls by the clock. A move that isn't the guide's costs twenty minutes, and the end shows when you reached each step. The answers stay in the tab.
+- The Knowledge Center's first-hour guide has a drill: pick one of four mornings and make the calls by the clock. A tempting move costs twenty minutes, and the end shows where the time went. The answers stay in the tab.
 - bright's dots are now the landing's own: the same spacing, size, and strength, from one place.
 - Home: the dots keep clear of the turning words as they do of every other word, following each one as it moves, and the words push the water a little less.
 
