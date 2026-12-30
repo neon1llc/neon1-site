@@ -196,12 +196,14 @@ function clip(text, max) {
   let sentence = -1, space = -1;
   for (let i = room; i > 0; i--) {
     if (!free(i)) continue;
-    if (sentence < 0 && /[.!?]/.test(text[i - 1]) && (i === text.length || /\s/.test(text[i]))) sentence = i;
+    // Chinese puts no space after a sentence
+    if (sentence < 0 && (/[。！？]/.test(text[i - 1]) || (/[.!?]/.test(text[i - 1]) && (i === text.length || /\s/.test(text[i]))))) sentence = i;
     if (space < 0 && /\s/.test(text[i])) space = i;
     if (sentence >= 0) break;
   }
   if (sentence >= room / 2) return text.slice(0, sentence).trimEnd();
-  let cut = space > 0 ? space : room;
+  // A space far back, as in Chinese or before one long word, would throw most of the text away
+  let cut = space >= room / 2 ? space : (spans.find(([a, b]) => room > a && room < b)?.[0] ?? room);
   if (/[\uD800-\uDBFF]/.test(text[cut - 1] ?? "")) cut--;
   return `${text.slice(0, cut).trimEnd()}…`;
 }
