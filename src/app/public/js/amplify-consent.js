@@ -149,7 +149,7 @@ function initialize() {
   const why = "neon1 monitors and records activity across its website and related services to protect users, maintain the security and integrity of our systems, and improve your experience.";
 
   // Raise when the notice changes materially, so a closed bar shows again
-  const version = "4";
+  const version = "5";
   const SIX_MONTHS = 182 * 24 * 60 * 60 * 1000;
   // Closed stays closed for six months, stored as the version and when; a settings choice is kept apart and never resets
   const closedLately = () => {
@@ -639,6 +639,8 @@ function initialize() {
 
   const wanted = () => {
     const choice = read(localStorage, choiceKey);
+    // A yes given on the public pages never covered the portal, so where one is asked for, 1NEON is left alone
+    if (PORTAL && (askFirst || askRecord)) return false;
     return !blocked && policyReady && choice !== "off" && (!askFirst || choice === "on");
   };
   function choose(value) {
@@ -1052,7 +1054,7 @@ function initialize() {
     keep();   // each visit puts the cookie's end date off again
     if (dialog.open) show();   // opened from a link before the answer came
     if (wanted()) start();
-    showNotice();
+    if (!(PORTAL && (askFirst || askRecord))) showNotice();
   }
   void boot();
 }

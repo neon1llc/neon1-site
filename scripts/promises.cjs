@@ -550,6 +550,15 @@ const checks = {
     expect(!all.includes("SYNTHETIC-"), "something of the client's left the page: " + (all.match(/.{0,80}SYNTHETIC-.{0,40}/) || [""])[0]);
     expect(await page.locator(".amplify-settings").count() === 0 || !(await page.locator(".amplify-settings[open]").count()), "the public settings panel opened in 1NEON");
   },
+  "1neon-is-left-alone-where-a-yes-is-asked": async (browser) => {
+    for (const policy of [{ askFirst: true, askRecord: true }, { askFirst: false, askRecord: true }]) {
+      const { page, sent, context } = await visit(browser, policy, { "neon1.privacy": "on", "neon1.privacy.ok": "1" }, "/1NEON/o/a/people");
+      await page.mouse.click(20, 20);
+      await flush(page);
+      expect(!sent.some((s) => s.path === "visit" || s.path === "replay"), "1NEON was monitored where a yes is asked for");
+      await context.close();
+    }
+  },
   // A leaving page is gone before anything asynchronous finishes, so its last chunk must be asked for at once
   "the-end-of-a-recording-is-sent-on-leaving": async (browser) => {
     const { page } = await visit(browser, { askFirst: false, askRecord: false });
