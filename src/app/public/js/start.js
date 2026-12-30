@@ -1,6 +1,8 @@
-// src/app/public/js/start.js - Draws the green part of each "Start wherever you are" picture and each service card's drawing: once as it first
-// shows, then again on hover or focus. The pictures are complete without this; it only hides the green before the first draw when it can play it
+// src/app/public/js/start.js - Draws the green part of each "Start wherever you are" picture, once as it first shows, and of each service card's
+// drawing each time its card comes into view (js/replay.js), then again on hover or focus. The pictures are complete without this; it only hides the green before the first draw when it can play it
 // (motion allowed, picture below the fold). The four stops draw one at a time, in order; service cards draw as each shows.
+import { onReturn } from "/js/replay.js";
+
 const root = document.documentElement;
 // Restarts a drawing from the start (a stop, a service card, or a drawing alone in an opened card); the forced layout lets the animation run again
 const play = (s) => { s.classList.remove("wait", "draw", "done"); void s.getBoundingClientRect(); s.classList.add("draw"); [...s.querySelectorAll(".add")].pop()?.addEventListener("animationend", () => s.classList.add("done"), { once: true }); };
@@ -20,6 +22,19 @@ const drawIn = (stops, serial) => {
     s.addEventListener("svc:show", () => s.classList.remove("wait", "draw"));
   });
   if (!still()) stops.forEach((s) => { if (s.closest("[data-svc-live]")) s.classList.add("wait"); }); // the wheel's cards start plain-hidden; it draws them
+  // Service cards play on every return; one that is on screen as the page opens is left as it is until it has gone
+  if (!serial) {
+    stops.forEach((s) => {
+      let due = 0, shown = false;
+      const skip = () => still() || s.closest("[data-svc-live]"); // the wheel plays its own
+      onReturn(s, s.querySelector(".svc-art"), {
+        arm: () => { clearTimeout(due); if (!skip()) { s.classList.remove("draw", "done"); s.classList.add("wait"); } },
+        // The first time, after the card's own fade-in (views.js, about 450ms)
+        play: () => { due = setTimeout(() => { if (!skip()) play(s); shown = true; }, shown ? 150 : 450); },
+      });
+    });
+    return;
+  }
   if (still() || stops[0].getBoundingClientRect().top < innerHeight) return;
   stops.forEach((s) => s.classList.add("wait"));
   // The block's own fade-in (views.js) runs about 450ms after it shows, so the drawing starts after it
@@ -40,8 +55,7 @@ const drawIn = (stops, serial) => {
   const seen = new IntersectionObserver((hits) => hits.forEach((h) => {
     if (!h.isIntersecting) return;
     seen.unobserve(h.target);
-    if (h.target.closest("[data-svc-live]")) return; // the wheel plays its own
-    setTimeout(() => { if (!serial) { play(h.target); return; } queue.push(h.target); if (!busy) next(); }, 450);
+    setTimeout(() => { queue.push(h.target); if (!busy) next(); }, 450);
   }), { threshold: 0.4 });
   stops.forEach((s) => seen.observe(s));
 };
