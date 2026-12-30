@@ -12,30 +12,24 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   hero.prepend(cv);
   const root = document.documentElement, reduceQ = matchMedia("(prefers-reduced-motion: reduce)"), coarse = matchMedia("(pointer: coarse)").matches;
 
-  const pool = water({ live: () => raf }), pen = dots(cv);
+  const pool = water({ live: () => raf }), field = lattice(cv, pool);
 
-  let W = 0, H = 0, dpr = 1, gap = 24, padX = 0, cols = 0, rows = 0;
+  let W = 0, H = 0, dpr = 1;
 
   // The stylesheet puts the two tokens on the canvas (its color and its outline color), so a theme's own values and light-dark() are worked out by the browser. They are read back as
   // sRGB numbers off a one-pixel canvas, whatever color syntax they came in
   const probe = document.createElement("canvas"); probe.width = probe.height = 1;
   const pc = probe.getContext("2d", { willReadFrequently: true });
   const rgb = (v) => { pc.clearRect(0, 0, 1, 1); pc.fillStyle = v; pc.fillRect(0, 0, 1, 1); return [...pc.getImageData(0, 0, 1, 1).data].slice(0, 3); };
-  // Eight steps from the page's muted ink to its green, each with sixteen strengths: the dots pick from these, so a frame works out no new colors
-  const LV = 8, AL = 16, AMAX = .8;
+  // Eight steps from the page's muted ink to its green: a dot takes the one for how near the middle word it is
+  const LV = 8;
   const paint = () => {
     const cs = getComputedStyle(cv), ink = rgb(cs.outlineColor), green = rgb(cs.color);
-    const list = [];
-    for (let i = 0; i < LV; i++) {
-      const t = i / (LV - 1), c = ink.map((v, k) => Math.round(v + (green[k] - v) * t));
-      for (let j = 0; j < AL; j++) list.push([...c, AMAX * (j + 1) / AL]);
-    }
-    pen.colors(list);
+    field.colors(Array.from({ length: LV }, (_, i) => ink.map((v, k) => Math.round(v + (green[k] - v) * i / (LV - 1)))));
   };
 
-  // The lattice and the pool are as wide as the window (the hero stops at the page's width, so the canvas reaches past it on both sides) and as tall as the hero. Dots sit one --dot-gap
-  // apart, three quarters of it on a phone; the water has half that spacing and a cell of margin all round for the mirrored edge. A new size keeps the water already there, so
-  // the box opening under the line or a phone's toolbar does not blank it
+  // The lattice and the pool are as wide as the window (the hero stops at the page's width, so the canvas reaches past it on both sides) and as tall as the hero. A new size keeps the
+  // water already there, so the box opening under the line or a phone's toolbar does not blank it
   const size = () => {
     const r = hero.getBoundingClientRect(), w = root.clientWidth, h = Math.round(r.height), d = Math.min(2, devicePixelRatio || 1);
     cv.style.left = -r.left + "px";
@@ -43,10 +37,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     W = w; H = h; dpr = d;
     cv.style.width = W + "px"; cv.style.height = H + "px";
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
-    cv.style.columnGap = "var(--dot-gap, var(--sp-5-0))"; // read back in pixels, whatever unit the token is in
-    gap = (parseFloat(getComputedStyle(cv).columnGap) || 24) * (W < 720 ? .75 : 1);
-    cols = Math.floor(W / gap) + 1; rows = Math.floor(H / gap) + 1; padX = (W - (cols - 1) * gap) / 2;
-    pool.fit({ cols, rows, gap, padX, W, H });
+    field.fit(W, H, dpr);
     return true;
   };
 
@@ -59,28 +50,15 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     ox = o.left; oy = o.top;
     wx = r.left + r.width / 2 - o.left; wy = r.top + r.height / 2 - o.top; wh = r.height;
     const list = [...words()], now = list.map((el) => { const b = el.getBoundingClientRect(); return [b.left - ox, b.top - oy, b.width, b.height].map(Math.round); }).join("|") + [W, H, document.fonts.status];
-    if (now !== stood) { stood = now; written.look(list); const m = written.lay(ox + scrollX, oy + down(), W, H); if (m) pen.mask(m); }
+    if (now !== stood) { stood = now; written.look(list); const m = written.lay(ox + scrollX, oy + down(), W, H); if (m) field.mask(m); }
     calm = [];
     if (strip) calm.push([r.left - o.left, wy - wh * .3, r.right - o.left, wy + wh * .3, .5]);
   };
 
-  // A frame: each dot reads the water under it plus the swell, grows and brightens on a crest (a little more on the side facing the light), and greens toward the middle word
+  // A frame: the dots are stronger, larger, and greener toward the middle word
   const draw = (now) => {
-    const R2 = (Math.max(W, H) * .3) ** 2, t = now / 1000, r0 = coarse ? 1.3 : 1.55;
-    pen.start(W, H, dpr, cols * rows);
-    const heights = pool.heights(t);
-    for (let j = 0; j < rows; j++) {
-      const y = (j + .5) * gap;
-      for (let i = 0; i < cols; i++) {
-        const x = i * gap + padX, e = Math.tanh(heights[j * cols + i]), slope = Math.tanh(2 * pool.slope(i, j));
-        const dx = x - wx, dy = (y - wy) * 1.25, near = R2 / (R2 + dx * dx + dy * dy);
-        let a = (.2 + .34 * near) * (1 + .7 * e) + .1 * Math.max(0, slope);
-        for (const b of calm) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) { a *= b[4]; break; }
-        const ai = Math.max(0, Math.min(AL - 1, Math.round(a / AMAX * AL) - 1)), li = Math.round(near ** .7 * (LV - 1));
-        pen.dot(x, y, r0 * (1 + .75 * e) * (1 + .25 * near), li * AL + ai);
-      }
-    }
-    pen.end();
+    const R2 = (Math.max(W, H) * .3) ** 2;
+    field.draw(now / 1000, { near: (x, y) => { const dx = x - wx, dy = (y - wy) * 1.25; return R2 / (R2 + dx * dx + dy * dy); }, tone: (x, y, e, near) => Math.round(near ** .7 * (LV - 1)), calm });
   };
 
   // Running: steps at a fixed rate from an accumulator (at most four a frame, so a stalled tab does not race to catch up); a phone draws 30 frames a second,
@@ -151,7 +129,53 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   return { stop() { stop(); clearTimeout(away); clearTimeout(later); gone.abort(); pool.stop(); eyes.forEach((o) => o.disconnect()); free(); cv.remove(); } };
 }
 
-// Draws a frame of dots on a canvas, for anything that draws them: sea() above, and bright's backdrop. Give it colors([[red, green, blue, strength], ...]) once, then for each frame start() with the
+// The lattice of dots on water, for every surface that has one: sea() above, and bright's backdrop (neon1-bright apps/web/src/ui/backdrop.tsx). It alone says how far apart the dots
+// are, how big one is, and how strong, and it reads the water under each, so a dot is the same dot on every product; nothing that uses it sets a spacing, a radius, or a strength.
+//   spacing(width)      how far apart the dots are at that width: --dot-gap, three quarters of it under 720px
+//   fit(w, h, dpr, row) lays the lattice over w by h pixels and fits the water to it; `row` is the row of a longer page it starts at. Gives { gap, cols, rows, padX }
+//   colors(inks)        the colors a dot can take, each [red, green, blue]; the first is a dot at rest
+//   mask(canvas)        keeps the dots out from under what is on it (shape() below)
+//   draw(t, how)        a frame at `t` seconds. how.near(x, y), from 0 to 1, makes dots stronger and a little larger (the landing's middle word); without it every dot is as strong
+//                       as the landing's are a third of a window from that word, so a page of them has the landing's weight; how.tone(x, y, e, near) picks a dot's
+//                       color from colors() by its place, its height `e` from -1 to 1, and its nearness; how.calm lists boxes [left, top, right, bottom, share] where dots are fainter
+const LATTICE = { radius: 1.55, touch: 1.3, rest: .2, near: .34, even: .45, crest: .7, rise: .75, light: .1, strengths: 16, most: .8 };
+export function lattice(cv, pool) {
+  const pen = dots(cv), coarse = matchMedia("(pointer: coarse)").matches, L = LATTICE, AL = L.strengths;
+  let W = 0, H = 0, dpr = 1, gap = 24, cols = 0, rows = 0, padX = 0;
+  const spacing = (width) => {
+    cv.style.columnGap = "var(--dot-gap, var(--sp-5-0, 1.5rem))"; // read back in pixels, whatever unit the token is in
+    return (parseFloat(getComputedStyle(cv).columnGap) || 24) * (width < 720 ? .75 : 1);
+  };
+  return {
+    spacing, mask: (canvas) => pen.mask(canvas),
+    fit(w, h, d, row = 0) {
+      W = w; H = h; dpr = d; gap = spacing(W);
+      cols = Math.floor(W / gap) + 1; rows = Math.floor(H / gap) + 1; padX = (W - (cols - 1) * gap) / 2;
+      pool.fit({ cols, rows, gap, padX, W, H, row });
+      return { gap, cols, rows, padX };
+    },
+    // Each color in sixteen strengths, so a frame works out no new colors
+    colors(inks) { pen.colors(inks.flatMap((c) => Array.from({ length: AL }, (_, j) => [...c, L.most * (j + 1) / AL]))); },
+    // Each dot reads the water under it plus the swell, and grows and brightens on a crest (a little more on the side facing the light)
+    draw(t, { near = null, tone = null, calm = [] } = {}) {
+      const r0 = coarse ? L.touch : L.radius, heights = pool.heights(t);
+      pen.start(W, H, dpr, cols * rows);
+      for (let j = 0; j < rows; j++) {
+        const y = (j + .5) * gap;
+        for (let i = 0; i < cols; i++) {
+          const x = i * gap + padX, e = Math.tanh(heights[j * cols + i]), slope = Math.tanh(2 * pool.slope(i, j)), by = near ? near(x, y) : L.even;
+          let a = (L.rest + L.near * by) * (1 + L.crest * e) + L.light * Math.max(0, slope);
+          for (const b of calm) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) { a *= b[4]; break; }
+          pen.dot(x, y, r0 * (1 + L.rise * e) * (1 + .25 * by), (tone ? tone(x, y, e, by) : 0) * AL + Math.max(0, Math.min(AL - 1, Math.round(a / L.most * AL) - 1)));
+        }
+      }
+      pen.end();
+    },
+  };
+}
+
+// Draws a frame of dots on a canvas, for lattice() above and nothing else. It is exported only for the bright release that is live now, which loads this file and still draws its own
+// dots; take the export away once bright's release that draws through lattice() is live. Give it colors([[red, green, blue, strength], ...]) once, then for each frame start() with the
 // size and how many dots, dot(x, y, radius, color) for each, and end(). mask(canvas) keeps them out from under what is on it, stretched to fit: a dot there shrinks away whole, so none is ever cut in half. The graphics chip draws them all in one call. As circles on a plain canvas the same frame held an Intel MacBook Pro to
 // 8 frames a second, since the browser cuts every circle into triangles first; that is still how they are drawn where there is no WebGL, or only a slow software one
 export function dots(cv) {
