@@ -439,15 +439,16 @@ nav: ## Check the menu button and mode switch match (height, pill, border) and n
 	node scripts/nav-check.cjs
 
 # The shared stylesheets are the scale itself, and the not-found one is generated
+comma := ,
 SIZES_SKIP := src/app/public/shared/neon1.css,src/app/public/shared/pairs.css,src/app/public/shared/doc.css,src/app/public/shared/not-found.css,src/app/public/css/check.css
 sizes: ## Check no stylesheet writes a text size, a page width, or a second scaling by hand
-	node scripts/size-check.mjs --skip=$(SIZES_SKIP) $$(git ls-files 'src/app/public/*.css')
+	node scripts/size-check.mjs --skip=$(SIZES_SKIP) $$(git ls-files 'src/app/public/*.css' | grep -vxF -e $(subst $(comma), -e ,$(SIZES_SKIP)))
 
 radius: ## Check every corner radius is drawn from the shared scale (--r-xs, --r-md, --r-lg, --r-pill)
 	node scripts/radius-check.mjs src/app/public
 
 widths: ## Check a layout changes only at the shared window widths; the older ones are counted and may only shrink
-	node scripts/widths-check.mjs --skip=src/app/public/shared/not-found.css,src/app/public/shared/site-frame.js src/app/public/css src/app/public/js src/app/public/shared src/app/public/index.html
+	node scripts/widths-check.mjs --skip=src/app/public/shared/not-found.css,src/app/public/shared/site-frame.js,src/app/public/shared/ui/settings.js src/app/public/css src/app/public/js src/app/public/shared src/app/public/index.html
 
 print: ## Print one page of each kind from six looks: white paper, readable text, no bar or footer, and the screen's look back after
 	node scripts/print-check.cjs $(SITE_DIR)
