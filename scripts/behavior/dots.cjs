@@ -77,6 +77,37 @@ check("browser", "home: no dot touches a letter over the pool, and the room arou
   }
 });
 
+// Nothing that doesn't show is cleared for: the closed box to say what you need stands under the links, clipped to no height, and once cleared a blank block there. And a row of links
+// that wraps at a large text size keeps each word's tap area to itself
+check("browser", "home: the dots run under the links, where the box to say what you need is still closed, and a wrapped row of links takes each press on its own word", async () => {
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    const { page, context, errors } = await open({ viewport: { width, height }, reducedMotion: "no-preference" });
+    try {
+      await page.addInitScript(dotsKept, true);
+      await page.reload({ waitUntil: "load" });
+      await page.waitForSelector(".hero-sea.on");
+      await page.waitForTimeout(1500);
+      const got = await page.evaluate(() => {
+        const c = document.querySelector(".hero-sea"), r = c.getBoundingClientRect(), d = window.dotsAlpha(), k = c.width / r.width, row = document.querySelector(".pitch-links").getBoundingClientRect();
+        const inked = (top) => { let n = 0; for (let y = Math.round((top - r.top) * k); y < Math.round((top - r.top + 36) * k); y++) for (let x = Math.round((row.left - r.left) * k); x < Math.round((row.left - r.left + 260) * k); x++) if (d[y * c.width + x] > 8) n++; return n; };
+        return { under: inked(row.bottom + 14), clear: inked(row.bottom + 110), open: document.querySelector(".pitch-ask-wrap").classList.contains("is-open") };
+      });
+      expect(!got.open && got.clear > 0 && got.under > got.clear * .6, `${width}: a patch under the links is bare`, got);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+  for (const content of ["130", "150", "200"]) {
+    const { page, context, errors } = await open({ viewport: { width: 320, height: 800 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+    try {
+      await page.evaluate((c) => { document.cookie = `n1_look=sentinel.light.100.f.c${c}; Path=/`; }, content);
+      await page.reload({ waitUntil: "load" });
+      const got = await page.evaluate(() => [...document.querySelectorAll(".pitch-links a")].map((a) => { const b = a.getBoundingClientRect(), x = b.left + b.width / 2; return [b.top + 1, b.top + b.height / 2, b.bottom - 1].every((y) => document.elementFromPoint(x, y)?.closest("a") === a); }));
+      expect(got.length === 3 && got.every(Boolean), `320 at text ${content}: a press on one link lands on another`, got);
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
+});
+
 // The dots have two drawings (shared/sea.js, dots()): both must put the same picture on the page
 check("gpu", "home: the graphics chip and the plain canvas draw the same dots, in light and dark", async () => {
   for (const colorScheme of ["light", "dark"]) {

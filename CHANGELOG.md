@@ -5,6 +5,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 - The fold under a post's cycles, "Every step in words", has the same arrow as every other fold. At large text on a phone, the bar that says which section you're in shows more of a long name, and W-2 no longer breaks at its hyphen.
+- The dots behind the landing run under the email, schedule, and portal row again. The box to say what you need, closed until the words reach "you", was being cleared for as if it showed.
+- At large text sizes on a small phone, where that row wraps, a press on email no longer lands on portal.
 - `LICENSE` is the exact license text, and `NOTICE` says what each license covers. No terms changed. Names and logos, and security reports, follow neon1's [shared pages](https://github.com/neon1llc/.github).
 - The contact form sends Tutoring as its own topic, now that 1NEON takes it. It used to go as words under something else.
 - DeployOps is no longer among the products, in the Knowledge Center, or on the releases page. Its repository is archived and stays public.

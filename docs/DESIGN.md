@@ -258,7 +258,7 @@ Words, logos, and icons that stand straight on a moving background are kept clea
 - Matrix's rain is covered by its own flat ground color in that shape (`clearing()`), behind the words. Its edge fades over 12px, since a hard one would slice the rain's own letters.
 - bright's contour lines end at it, and its dots use it as the site's do, with more room since they are larger.
 
-Mark what it should follow with `data-landing-quiet` on a framed page. It is worked out in bands of the page when the words change, and kept, so a frame costs nothing more. It changes nothing about the words themselves: selecting, zooming, and forced colors work as they did. Prior art: the halo around a map's labels (Mapbox's `text-halo`, tiny-sdf).
+Mark what it should follow with `data-landing-quiet` on a framed page. It is worked out in bands of the page when the words change, and kept, so a frame costs nothing more. Only what shows counts: whatever an `overflow: hidden` or `clip` box around it cuts off is left out, so a closed fold clears nothing for the field inside it. It changes nothing about the words themselves: selecting, zooming, and forced colors work as they did. Prior art: the halo around a map's labels (Mapbox's `text-halo`, tiny-sdf).
 
 ### The frame around other products' public pages
 

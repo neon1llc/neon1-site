@@ -376,7 +376,31 @@ export function shape({ room = SHAPE.room, join = SHAPE.join, soft = SHAPE.soft 
   const look = (elements, skip = "script, style") => {
     const range = document.createRange(), found = [], X = scrollX, Y = scrollY, styles = new Map();
     const style = (el) => { let c = styles.get(el); if (!c) { const v = getComputedStyle(el); styles.set(el, c = { font: `${v.fontStyle} ${v.fontWeight} ${v.fontSize} ${v.fontFamily}`, gap: v.letterSpacing === "normal" ? "0px" : v.letterSpacing, turn: v.textTransform, line: v.textDecorationLine.includes("underline") ? parseFloat(v.fontSize) * .25 : 0 }); } return c; };
-    const add = (b, kind, node, more) => { if (kind === "line" || (b.width > 1 && b.height > 1)) found.push({ x: b.left + X, y: b.top + Y, w: b.width, h: b.height, kind, node, more }); };
+    // What a box around it cuts off isn't on the page: a closed fold is no height at all, yet the field in it keeps its own, and would clear a blank block under the fold.
+    // Only hidden and clip count, since what a scroller holds comes into view. An absolute box is cut only from its containing block up
+    const cuts = new Map(), OPEN = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity };
+    const cutBy = (el) => {
+      if (!el || el === document.body || el === document.documentElement) return OPEN;
+      let c = cuts.get(el); if (c) return c;
+      const v = getComputedStyle(el), x = /hidden|clip/.test(v.overflowX), y = /hidden|clip/.test(v.overflowY), r = (x || y) && el.getBoundingClientRect();
+      c = { ...within(el) };
+      if (x) { c.left = Math.max(c.left, r.left); c.right = Math.min(c.right, r.right); }
+      if (y) { c.top = Math.max(c.top, r.top); c.bottom = Math.min(c.bottom, r.bottom); }
+      cuts.set(el, c); return c;
+    };
+    const within = (el) => {
+      let up = el.parentElement; const at = getComputedStyle(el).position;
+      if (at === "fixed") return OPEN;
+      if (at === "absolute") while (up && getComputedStyle(up).position === "static") up = up.parentElement;
+      return cutBy(up);
+    };
+    const add = (b, kind, node, more) => {
+      if (kind !== "line" && !(b.width > 1 && b.height > 1)) return;
+      const c = node.nodeType === 3 ? cutBy(node.parentElement) : within(node);
+      const left = Math.max(b.left, c.left), top = Math.max(b.top, c.top), w = Math.min(b.right, c.right) - left, h = Math.min(b.bottom, c.bottom) - top, cut = w < b.width || h < b.height;
+      if (cut && !(w > 1 && h > 1)) return;
+      found.push({ x: left + X, y: top + Y, w, h, kind, node, more, cut });
+    };
     for (const root of elements) {
       if (!seen(root)) continue;
       const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, (n) => n.nodeType === 1 && (n.matches(skip) || (n.localName === "canvas" && n.closest("[aria-hidden=true]")) || unseen(n) || !seen(n)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
@@ -438,7 +462,10 @@ export function shape({ room = SHAPE.room, join = SHAPE.join, soft = SHAPE.soft 
     const left = Math.max(-pad, Math.floor((Math.min(...near.map((b) => b.x)) - pad) * s) / s), right = Math.min(wide + pad, Math.max(...near.map((b) => b.x + b.w)) + pad);
     const w = Math.ceil((right - left) * s), h = Math.ceil((band + 2 * pad) * s); if (w < 2) return null;
     pen.width = w; pen.height = h; pg.setTransform(s, 0, 0, s, -left * s, -top * s); pg.lineJoin = pg.lineCap = "round";
-    for (const b of near) draw[b.kind](b);
+    for (const b of near) {
+      if (!b.cut) { draw[b.kind](b); continue; }
+      pg.save(); pg.beginPath(); pg.rect(b.x, b.y, b.w, b.h); pg.clip(); draw[b.kind](b); pg.restore();
+    }
     const img = pg.getImageData(0, 0, w, h), px = img.data, d = new Float32Array(w * h), far = reach * s + .5;
     for (let i = 0; i < d.length; i++) { const a = px[4 * i + 3]; d[i] = a ? Math.max(0, .5 - a / 255) ** 2 : FAR; }
     distance(d, w, h);
