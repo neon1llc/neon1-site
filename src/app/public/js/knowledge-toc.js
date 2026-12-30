@@ -162,7 +162,6 @@ function dock() {
   spacer.style.margin = `${marginTop} 0 ${marginBottom}`;
   fold.before(spacer);
   fold.classList.add("docked");
-  fold.style.setProperty("--dock-top", `${bar?.getBoundingClientRect().bottom ?? 0}px`);
   fold.style.setProperty("--from-left", `${r.left}px`);
   fold.style.setProperty("--from-right", `${innerWidth - r.right}px`);
   if (reduce.matches) return fold.classList.add("wide");
@@ -200,7 +199,10 @@ function place() {
   const top = (spacer.isConnected ? spacer : fold).getBoundingClientRect().top;
   if (!docked) {
     if (shown && top <= edge) { docked = true; dock(); redraw(); }
-  } else if (!shown || top > edge) {
+  } else if (shown && top <= edge) {
+    // The sizes can change while it is held (the preferences panel), and its place in the page changes with them
+    if (!fold.open) spacer.style.height = `${fold.offsetHeight}px`;
+  } else {
     docked = false;
     undock();
     redraw();

@@ -213,7 +213,7 @@ ${g.shelves.map((s) => `        <li><a href="#${s.key}">${esc(s.label)}${shelfMa
     <div id="kc-browse">
 ${pathsSection()}
 
-    <nav class="kc-shelves" aria-label="On this page">
+    <nav class="kc-shelves" aria-label="On this page" data-ctl-scope>
       <div class="kc-shelves-in">
       <details class="n1-fold kc-shelves-fold">
         <summary>On this page <span>${corpus.shelves.length} sections</span></summary>

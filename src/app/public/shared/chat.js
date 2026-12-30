@@ -596,6 +596,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // box under it. A field within 8px of the button's resting place tucks it at once; it returns once the place has been
   // clear for 200ms, so fields passing under during a scroll do not make it flicker
   const FIELDS = "input, textarea, select, [contenteditable]";
+  // A document's share buttons span the line the button rests on, and are used as a field is
+  const KEEP = `${FIELDS}, .kc-share :is(a, button)`;
   // On a phone turned sideways the button is a seventh of the screen's height, so a link or a button under it counts too.
   // Cards and other tall links do not: the button covers a corner of those, not their words
   const SIDEWAYS = 480, SMALL = 64;
@@ -637,11 +639,11 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     const box = restingBox();
     const sideways = phone.matches && innerHeight < SIDEWAYS;
     const app = sideways && inApp();
-    const over = box && [...document.querySelectorAll([FIELDS, sideways && "a[href], button"].filter(Boolean).join(", "))].some((f) => {
+    const over = box && [...document.querySelectorAll([KEEP, sideways && "a[href], button"].filter(Boolean).join(", "))].some((f) => {
       const r = f.getBoundingClientRect();
       if (r.left >= box.r || r.right <= box.l || r.top >= box.b || r.bottom <= box.t) return false;
-      if (f === launcher || (!f.matches(FIELDS) && r.height > SMALL)) return false;
-      if (app && !f.matches(FIELDS) && room(f) >= r.bottom - box.t) return false;
+      if (f === launcher || (!f.matches(KEEP) && r.height > SMALL)) return false;
+      if (app && !f.matches(KEEP) && room(f) >= r.bottom - box.t) return false;
       return visibleField(f);
     });
     // A field can also leave without a sign of it (a card above it grows as the page loads), so while the button is away it looks again

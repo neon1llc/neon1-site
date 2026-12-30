@@ -143,7 +143,7 @@ html { scroll-behavior: auto; }
 .menu a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
 .n1-bar.light .btn-ghost { color: var(--brand); border-color: var(--brand); }
 .n1-bar.light .links .portal { color: var(--brand); border-color: var(--ctl-line); }
-.theme-sw, .menu-btn { --sw-h: round(calc(28px * var(--ctl-k, 1)), 2px); }
+.theme-sw, .menu-btn { --sw-h: max(20px, round(calc(28px * var(--ctl-k, 1)), 2px)); }
 .theme-sw { --sw-w: calc(var(--sw-h) * 13 / 7); --sw-pad: calc(var(--sw-h) / 14);
   display: inline-block; position: relative; flex: none; width: var(--sw-w); height: var(--sw-h); margin-left: 12px; padding: 0; border-radius: var(--r-pill); cursor: pointer;
   background: var(--surface); border: 1px solid var(--ctl-line); color: var(--muted-ink);

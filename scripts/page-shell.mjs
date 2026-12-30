@@ -205,7 +205,7 @@ ${links}
       </ol>
     </nav>`,
     fold: `
-        <details class="n1-fold kc-toc kc-toc-fold">
+        <details class="n1-fold kc-toc kc-toc-fold" data-ctl-scope>
           <summary>On this page <span>${heads.length} sections</span></summary>
           <ol>
 ${links}

@@ -170,7 +170,7 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 @media (hover: hover) { .case:hover .open svg { transform: translate(2px, -2px); } .case-close:hover svg { transform: translate(-2px, 2px); } }
 
 /* Case study layer below the header; the page behind it stops scrolling */
-.case-layer { position: fixed; inset: var(--chrome-h, 64px) 0 var(--amplify-bar, 0px); z-index: 9; }
+.case-layer { position: fixed; inset: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) 0 var(--amplify-bar, 0px); z-index: 9; }
 .case-layer[hidden] { display: none; }
 html.case-lock { overflow: hidden; }
 .case-scrim { position: absolute; inset: 0; background: rgb(var(--page-rgb) / .9); }
