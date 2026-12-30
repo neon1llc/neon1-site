@@ -1,8 +1,9 @@
 // src/app/public/js/amplify-consent.js - Visitor monitoring on public pages, and its notice and setting.
 // Nothing loads unless the page names the /amplify/v1 endpoint in its neon1-amplify meta tag. It's on by default,
 // except where the law asks first (the server says where), and off after a saved "off".
-// Typed text is never read: recordings mask every input and stop for the rest of the visit at the first keystroke, since
-// pages show typed words back (a search's "no match" line, its address), and events carry no field values.
+// Typed text is never read: recordings mask every input, and events carry no field values. Pages show typed words back (a
+// search's "no match" line, its address), so from the first keystroke a recording keeps only pointer, scrolling, and
+// window size, and later pages in the tab are recorded with every word on them hidden.
 
 import { encodeKeeps, reconcileKeeps, storageBlocked } from "/shared/ui/privacy-state.js";
 
@@ -902,10 +903,27 @@ function initialize() {
     return btoa(text);
   };
 
+  // What rrweb reports about movement alone: pointer, presses, scrolling, window size, and touch. None carries text
+  const MOTION = new Set([1, 2, 3, 4, 6]);
+  // Where a recording hides words, what an element says about itself can hold them too. The page's own look stays
+  const SPOKEN = /^(value|title|alt|placeholder|label|content|download|aria-(label|description|valuetext|roledescription|placeholder)|data-.*)$/;
+  function unsaid(node) {
+    if (!node || typeof node !== "object") return;
+    const { attributes, tagName } = node;
+    if (attributes) for (const [name, value] of Object.entries(attributes)) {
+      if (SPOKEN.test(name) && !(name.startsWith("data-") && /^(html|body)$/.test(tagName))) delete attributes[name];
+      else if (/^(href|xlink:href|src|action|formaction|srcset|poster|ping)$/.test(name) && typeof value === "string" && tagName !== "use") attributes[name] = value.split(/[?#]/)[0];
+    }
+    for (const child of Object.values(node)) unsaid(child);
+  }
+
   async function record() {
-    if (typeof CompressionStream !== "function" || hasTyped()) return;
+    // A page you can write in is left out whole
+    if (typeof CompressionStream !== "function" || writable()) return;
     const { record: rrweb } = await import("/js/vendor/rrweb-record-2.4.2.min.js");
-    if (!active || hasTyped()) return;
+    if (!active || writable()) return;
+    const wordless = hasTyped();
+    let still = false;   // typed on this page: movement only from here
     // With statistics off the visit is still named, so its recording can be found, and marked to stay out of the counts
     if (!has("pages")) void send("visit", { ...base(), events: [], device: about() });
     let events = [];
@@ -934,13 +952,16 @@ function initialize() {
     const stopRecording = rrweb({
       emit(event) {
         // The page's address goes without its query
-        if (event.data?.href) event.data.href = event.data.href.split("?")[0];
+        if (event.data?.href) event.data.href = event.data.href.split(wordless ? /[?#]/ : "?")[0];
+        if (still && !(event.type === 3 && MOTION.has(event.data.source))) return;
+        if (wordless) unsaid(event.data);
         events.push(event);
         size += JSON.stringify(event).length;
         // Small enough that what is still waiting when the page is left fits in the request that outlives it
         if (size > 30_000) ship();
       },
       maskAllInputs: true,
+      ...(wordless && { maskTextSelector: "body, title" }),
       blockSelector: hidden + ', [data-amplify-ui], canvas, video, [contenteditable]:not([contenteditable="false"])',
       slimDOMOptions: "all",
       inlineStylesheet: false,
@@ -953,8 +974,8 @@ function initialize() {
     addEventListener("pagehide", leave);
     setTimeout(() => ship(), 1500);
     const end = () => { ship(); halt = null; stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", away); removeEventListener("pagehide", leave); return chain; };
-    // What was recorded before the typing is kept
-    halt = () => { ship(); end(); };
+    // What was recorded before the typing is sent as it was
+    halt = () => { if (still) return; ship(); still = true; };
     recordingEnds.push(end);
   }
 

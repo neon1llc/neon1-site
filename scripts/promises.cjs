@@ -476,7 +476,36 @@ const checks = {
     const searched = await visit(browser, { askFirst: false, askRecord: false }, {}, `/?q=${TYPED}`);
     await flush(searched.page);
     expect(!words(searched.sent).includes(TYPED.slice(0, 8)), "a search in the address left the page");
-    expect(!searched.sent.some((s) => s.path === "replay"), "a page holding a search was recorded");
+    expect(searched.sent.some((s) => s.path === "replay"), "a page holding a search was not recorded");
+  },
+  // Recording goes on after typing: movement on that page, and later pages with their words hidden
+  "recording-goes-on-without-words-after-typing": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
+    await page.evaluate(() => { const field = document.createElement("input"); field.id = "probe"; document.body.prepend(field); });
+    await page.locator("#probe").pressSequentially(TYPED);
+    await page.waitForTimeout(500);
+    const after = sent.length;
+    await page.evaluate(() => { const echo = document.createElement("p"); echo.textContent = "SYNTHETIC-ECHO-2b8f"; echo.title = "SYNTHETIC-TITLE-5e1a"; document.body.prepend(echo); });
+    await page.mouse.move(100, 100);
+    await page.mouse.move(300, 300);
+    await page.waitForTimeout(600);
+    await flush(page);
+    const events = (from) => sent.slice(from).filter((s) => s.path === "replay").flatMap((s) => JSON.parse(zlib.gunzipSync(Buffer.from(s.body.data, "base64")).toString()));
+    const later = words(sent.slice(after));
+    expect(events(after).some((e) => e.type === 3 && e.data.source === 1), "movement stopped being recorded after typing");
+    expect(!later.includes("SYNTHETIC-ECHO") && !later.includes("SYNTHETIC-TITLE"), "what the page showed after typing was recorded");
+    const next = sent.length;
+    await page.goto(origin + "/#SYNTHETIC-HASH-90cd", { waitUntil: "load" });
+    await page.reload();
+    await page.waitForTimeout(2500);
+    await flush(page);
+    // Longer than any class or address, so finding one means the page's own words left
+    const lines = await page.evaluate(() => [...document.querySelectorAll("p, li, h2, h3")].map((n) => n.firstChild?.nodeType === 3 ? n.firstChild.textContent.trim() : "").filter((text) => text.split(" ").length > 3));
+    const shown = words(sent.slice(next).filter((s) => s.path === "replay"));
+    expect(events(next).some((e) => e.type === 2), "the next page was not recorded");
+    const kept = lines.filter((line) => shown.includes(line));
+    expect(lines.length && !kept.length, "the next page's words were recorded: " + kept.slice(0, 3).join(" | "));
+    expect(!shown.includes("SYNTHETIC-HASH") && !/"(aria-label|title|alt|placeholder)":/.test(shown), "a label or address kept words");
   },
   // A leaving page is gone before anything asynchronous finishes, so its last chunk must be asked for at once
   "the-end-of-a-recording-is-sent-on-leaving": async (browser) => {
