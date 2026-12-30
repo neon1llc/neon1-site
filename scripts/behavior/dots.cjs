@@ -103,7 +103,7 @@ check("browser", "home: no dot touches a turning word while the words turn, and 
       await page.addInitScript(dotsKept, true);
       await page.reload({ waitUntil: "load" });
       await page.waitForSelector(".hero-sea.on");
-      let letters = 0, touching = 0, beside = 0, places = new Set();
+      const places = new Set(); let letters = 0, touching = 0, beside = 0;
       for (let n = 0; n < 6; n++) {
         await page.waitForTimeout(450);
         const got = await page.evaluate(async () => {
