@@ -53,6 +53,7 @@ if (part("states")) {
     { rule: "does nothing", at: "dialog.n1-settings", why: "manage cookies opens the consent window, whose script comes from another host, and this run stays on the machine" },
     { rule: "hard to read", at: "ProseMirror.kc-editing > p > a", why: "a phone shows a whole printed page at once, so its dark green on white is too small for a picture to measure; a press brings the page to print size" },
     { rule: "hard to read", at: "ProseMirror.kc-editing > p.colophon > a", why: "the same, in the line at a page's foot" },
+    { rule: "never seen", at: ".kc-sheet.kc-draft-coming", why: "worn for at most a second while a saved draft is on its way, before the editor this walk waits for; scripts/whole-load.cjs holds it" },
     { rule: "never seen", at: ".kc-sheet span.f-line", why: "drawn only until the editor arrives (css/fill.css), and this walk waits for it; scripts/whole-load.cjs holds the first paint" },
     { rule: "never seen", at: ".kc-sheet span.blank", why: "drawn only until the editor arrives (css/fill.css), and this walk waits for it; scripts/whole-load.cjs holds the first paint" },
     { rule: "never seen", at: ".kc-sheet li.task span.blank", why: "drawn only until the editor arrives (css/fill.css), and this walk waits for it; scripts/whole-load.cjs holds the first paint" },

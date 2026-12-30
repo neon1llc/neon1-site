@@ -110,6 +110,36 @@ const SAMPLE = (later) => {
     else if (found.changes.length) bad.push(`${tag}: ${found.changes.length} changes after first paint\n    ${found.changes.slice(0, 6).map(([s, t]) => `${t}ms ${s}`).join("\n    ")}`)
     await context.close()
   }
+  // Someone coming back to a form they wrote on never sees the blank page first: its words wait for the editor
+  for (const url of PAGES.filter((u) => /\/(forms|templates)\//.test(u))) for (const [width, height] of [[393, 800], [1440, 900]]) {
+    const context = await browser.newContext({ viewport: { width, height } })
+    const page = await context.newPage()
+    await page.goto(base + url)
+    await page.waitForSelector(".kc-sheet[data-ready]", { state: "attached" })
+    await page.click(".kc-sheet .kc-title")
+    await page.keyboard.type("Mine ")
+    await page.waitForFunction(() => Object.keys(localStorage).some((k) => k.startsWith("neon1.fill.") && k !== "neon1.fill.view"))
+    await context.addInitScript(() => {
+      window.__early = 0
+      const tick = () => {
+        const sheet = document.querySelector(".kc-sheet")
+        const words = sheet?.querySelector(".titles h1")
+        if (words && !("ready" in sheet.dataset) && words.checkVisibility({ visibilityProperty: true, opacityProperty: true })) window.__early++
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+    await page.route("**/*.js", async (route) => {
+      if (!/\/js\/sheet(-fit)?\.js$/.test(route.request().url())) await new Promise((ok) => setTimeout(ok, 150))
+      route.continue().catch(() => {})
+    })
+    await page.reload()
+    await page.waitForSelector(".kc-sheet[data-ready]", { state: "attached" })
+    const found = await page.evaluate(() => ({ early: window.__early, mine: document.querySelector(".kc-sheet .kc-title").textContent.includes("Mine") }))
+    loads++
+    if (found.early || !found.mine) bad.push(`${url} returning ${width}: ${found.mine ? `the blank page showed for ${found.early} frames before the draft` : "the draft did not come back"}`)
+    await context.close()
+  }
   await browser.close()
   server.close()
   console.log(bad.length ? `whole-load: ${bad.length} of ${loads} loads came in pieces\n  ${bad.join("\n  ")}` : `whole-load: ${loads} loads arrived whole`)

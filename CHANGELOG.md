@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Coming back to a form or template you wrote on shows your words as they arrive, not the blank page first.
 - Neo's chat sends each earlier reply's signature back with the next question.
 - In preferences, the "use these preferences only on site" switch stands level with its words.
 - A form or template first appears as it stays: its pages cut, its toolbar and buttons in place, and its fields shaded, so nothing shifts when the editor arrives.
