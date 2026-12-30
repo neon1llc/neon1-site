@@ -102,6 +102,7 @@ logic: ## Check the white rabbit's scene lifetime, and that the links check fail
 	@python3 scripts/test_change_map.py
 	@python3 scripts/test_measurement.py
 	@python3 scripts/test_release_plan.py
+	@python3 scripts/test_unreleased.py
 	@node --test scripts/knowledge.test.mjs scripts/search.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/prefs.test.mjs scripts/privacy-state.test.mjs scripts/scale.test.cjs scripts/pause-banner.test.mjs scripts/bundle.test.mjs scripts/sent-line.test.mjs scripts/device-privacy.test.mjs scripts/voice.test.mjs
 
 # The bar and footer markup lives once, in index.html; other pages get copies

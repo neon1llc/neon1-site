@@ -2,7 +2,7 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.89.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## Unreleased
+## v0.95.0 - 2026-12-30
 
 - The dots behind the landing and the sign-ins move like open water: the peaks stand in different places, at different heights, and move at different paces, new on each visit.
 
@@ -46,6 +46,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A post can draw the cycles its work runs in as one loop, with every step and what it covers in view. A light walks the loop, and pointing at a word shows everywhere else it is used.
 - Styles left from older versions of the home page are gone. The three steps under contact stay in one column until all three fit in a row, and the Start here links in the Knowledge Center sit farther apart on touch screens.
 - At large text sizes, the bar that says which section you're in draws its line at its own foot, and a section link lands below that bar, not under it.
+- A production deploy takes two runs started by hand: one builds, checks, and prints an approval, and one ships those same files. A push to main publishes nothing.
 
 ## v0.94.0 - 2026-12-29
 
