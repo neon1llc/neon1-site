@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Monitoring notes that Neo was opened, asked, and answered, never what was said. Inside 1NEON it keeps screens, presses, and a recording with every word, name, image, and record ID left out.
 - Monitoring counts searches of the Knowledge Center and blog, and how many pages matched. The words are not sent.
 - A session recording goes on after someone types: pointer and scrolling on that page, and later pages with every word hidden. What is typed is still never recorded.
 

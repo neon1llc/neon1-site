@@ -514,6 +514,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   function open(show) {
     // Already there, or already on the way out; otherwise any animation still running ends now
     if (folding ? !show : show === !panel.hidden) return;
+    if (show) noted("opened");
     finish?.();
     launcher.setAttribute("aria-expanded", String(show));
 
@@ -748,6 +749,9 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     ask(input.value.trim());
   });
 
+  // For the visit record (js/amplify-consent.js): that something happened, never what was said
+  function noted(step) { document.dispatchEvent(new CustomEvent("n1:neo", { detail: { step } })); }
+
   // Each message slides up into place; the log keeps the newest in view
   function say(text, who) {
     const msg = el("div", `n1chat-msg n1chat-${who} n1chat-in`);
@@ -798,6 +802,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     fitInput(); // an inline height from typing would otherwise stay on the empty box
     chips.hidden = true;
     say(q, "you");
+    noted("asked");
     const messages = fit(history, q);
 
     // This request owns the controls until it settles, "new" cancels it, or its deadline passes
@@ -850,6 +855,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
 
     if (res?.ok && typeof data.reply === "string" && data.reply.trim()) {
       say(data.reply, "bot");
+      noted("answered");
       // Only an answered question joins the history, with its answer kept within the contract
       history.splice(0, history.length, ...messages, { role: "assistant", content: clip(data.reply.trim(), LIMITS.chars), ...(data.sig && { sig: data.sig }) });
     } else {
