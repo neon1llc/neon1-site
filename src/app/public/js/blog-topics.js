@@ -2,14 +2,14 @@
 
 const group = document.querySelector(".bl-topics"), said = document.getElementById("bl-said");
 if (group) {
-  const buttons = [...group.querySelectorAll("button")], days = [...document.querySelectorAll(".bl-day")];
+  const buttons = [...group.querySelectorAll("button")], months = [...document.querySelectorAll(".bl-month")];
   const show = (topic) => {
     const known = buttons.some((b) => b.dataset.topic === topic) ? topic : "";
     for (const b of buttons) b.setAttribute("aria-pressed", b.dataset.topic === known);
-    for (const day of days) {
-      const posts = [...day.querySelectorAll(".bl-post")];
+    for (const month of months) {
+      const posts = [...month.querySelectorAll(".bl-post")];
       for (const p of posts) p.hidden = Boolean(known) && p.dataset.topic !== known;
-      day.hidden = posts.every((p) => p.hidden);
+      month.hidden = posts.every((p) => p.hidden);
     }
     return known;
   };
