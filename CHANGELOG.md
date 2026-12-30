@@ -14,6 +14,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - In a post's cycles, every line ends at the step it belongs to, the words under it say what it joins, and a table lists the words the cycles share.
 - A visit's recording keeps its last seconds when the page is left.
 - The fold under a post's cycles, "Every step in words", has the same arrow as every other fold. At large text on a phone, the bar that says which section you're in shows more of a long name, and W-2 no longer breaks at its hyphen.
+- Dots, rain, and contours stay clear of the right words on an iPhone page whose body scrolls. After a change on a scrolled page, they were cleared somewhere else.
 - The dots behind the landing run under the email, schedule, and portal row again. The box to say what you need, closed until the words reach "you", was being cleared for as if it showed.
 - At large text sizes on a small phone, where that row wraps, a press on email no longer lands on portal.
 - `LICENSE` is the exact license text, and `NOTICE` says what each license covers. No terms changed. Names and logos, and security reports, follow neon1's [shared pages](https://github.com/neon1llc/.github).
