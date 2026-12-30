@@ -7,7 +7,7 @@ import { join, dirname } from "node:path"
 import { tmpdir } from "node:os"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
-import { keepCodes, TASK_PATHS, singleH1, classifyLinks, classifyPdfLinks, catalogFacts, labelCells, keepFields, fillNote, FILL_NOTE, load, htmlToText, homeCards, searchIndex, pdfSections } from "./knowledge-lib.mjs"
+import { keepCodes, TASK_PATHS, singleH1, classifyLinks, classifyPdfLinks, catalogFacts, labelCells, keepFields, fillNote, FILL_NOTE, load, htmlToText, homeCards, searchIndex, pdfSections, postDay } from "./knowledge-lib.mjs"
 import { parseWhen, place, sagaStrip } from "./saga-strip.mjs"
 import { prepare, search } from "../src/app/public/js/search-core.js"
 import { stem, SYNONYMS, normalize } from "../src/app/public/js/search-words.js"
@@ -519,4 +519,29 @@ test("the blank agreement prints with the edition its words carry in the corpus"
   assert.deepEqual({ edition, updated }, { edition: "9.1", updated: "2026-12-29" })
   // A corpus release from before the page named one
   assert.equal(print({}).edition, "2.2")
+})
+
+test("the home page's articles give a post the day the blog gives it, and a guide its first publish date", () => {
+  assert.equal(postDay({ about_on: "2025-09-07", public_on: "2026-11-15", created: "2026-11-12" }), "2025-09-07")
+  assert.equal(postDay({ public_on: "2026-11-15", created: "2026-11-12" }), "2026-11-15")
+  assert.equal(postDay({ created: "2026-11-12" }), "2026-11-12")
+  // The generator itself, on a home page that holds only empty blocks
+  const root = mkdtempSync(join(tmpdir(), "home-test-"))
+  const bundle = (name, docs) => {
+    const dir = join(root, name)
+    mkdirSync(dir)
+    for (const d of docs) writeFileSync(join(dir, `${d.id}.json`), JSON.stringify(d))
+    writeFileSync(join(dir, "manifest.json"), JSON.stringify({ digest: "sha256:test", files: docs.map((d) => ({ id: d.id, json: `${d.id}.json`, source: d.source, title: d.title, type: d.type })) }))
+    return dir
+  }
+  const post = { id: "blog-why", type: "post", title: "Why", source: "corpus/blog/why.md", data: { status: "adopted", landing_read: 1, about_on: "2025-09-07", public_on: "2026-11-15", created: "2026-11-12" } }
+  const guide = { id: "guides-buy", type: "guide", title: "Buy", source: "corpus/guides/buy.md", data: { status: "adopted", landing_read: 2, created: "2025-09-10", updated: "2026-12-30" } }
+  const blocks = ["case-studies", "fit", "other-work", "quote", "repos-tools", "repos-guides", "repos-site", "articles", "steps", "services"]
+  mkdirSync(join(root, "site"))
+  writeFileSync(join(root, "site", "index.html"), blocks.map((b) => `<!-- corpus:${b} generated -->\nold\n<!-- /corpus:${b} -->`).join("\n"))
+  const run = spawnSync(process.execPath, [join(here, "corpus.mjs"), "sync", join(root, "site"), bundle("site-export", []), bundle("blog", [post]), bundle("knowledge", [guide])], { encoding: "utf8" })
+  assert.equal(run.status, 0, run.stderr)
+  const home = readFileSync(join(root, "site", "index.html"), "utf8")
+  assert.match(home, /<a href="\/blog\/why\/">Why<\/a>.*<time datetime="2025-09-07">September 7, 2025<\/time>/)
+  assert.match(home, /<a href="\/knowledge\/guides\/buy\/">Buy<\/a>.*<time datetime="2025-09-10">September 10, 2025<\/time>/)
 })

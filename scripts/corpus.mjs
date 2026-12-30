@@ -12,7 +12,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { bindExtArrows, classifyLinks, caseFigure, longDate } from "./knowledge-lib.mjs"
+import { bindExtArrows, classifyLinks, caseFigure, longDate, postDay } from "./knowledge-lib.mjs"
 
 
 const [mode, siteDir, exportDir, blogDir, knowledgeDir] = process.argv.slice(2)
@@ -215,7 +215,7 @@ const BLOCKS = {
   "repos-guides": () => repoRows("guides"),
   "repos-site": () => repoRows("site"),
   // Articles: the posts and guides the corpus places here (landing_read), in that order, each a row like other work's, with its
-  // type and first publish date.
+  // type and its day: a guide's first publish date, and the day a post stands on in the blog (postDay), so the two lists agree.
   // Without the blog and knowledge exports (an older Makefile), or from a release that places none, the committed rows stay
   articles: () => {
     const bundle = (dir) => (dir && existsSync(join(dir, "manifest.json")) ? JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")).files.map((f) => ({ ...f, doc: JSON.parse(readFileSync(join(dir, f.json), "utf8")) })) : null)
@@ -224,7 +224,8 @@ const BLOCKS = {
     const all = new Map([...posts, ...kc].filter((f) => f.doc.data.landing_read && f.doc.data.status === "adopted").map((f) => [f.source, f]))
     return [...all.values()].sort((a, b) => a.doc.data.landing_read - b.doc.data.landing_read).map((f) => {
       const blog = f.source.startsWith("corpus/blog/"), to = f.source.replace(/^corpus\//, "").replace(/\.md$/, "")
-      return `          <li class="o-row"><a href="${blog ? "/" : "/knowledge/"}${to}/">${esc(f.title)}</a><span class="o-meta"><span class="lic">${blog ? "Blog" : "Guide"}</span> • <time datetime="${f.doc.data.created}">${longDate(f.doc.data.created)}</time></span></li>`
+      const day = blog ? postDay(f.doc.data) : f.doc.data.created
+      return `          <li class="o-row"><a href="${blog ? "/" : "/knowledge/"}${to}/">${esc(f.title)}</a><span class="o-meta"><span class="lic">${blog ? "Blog" : "Guide"}</span> • <time datetime="${day}">${longDate(day)}</time></span></li>`
     }).join("\n") || null
   },
   // A client's words, beside the cases: the first client case study carrying a quote approved in writing, linked to its page

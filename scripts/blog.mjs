@@ -11,7 +11,7 @@
 
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { load, relink as relinkIn, slugOf, singleH1, keepCodes, classifyLinks, bindExtArrows, staticChecks, labelCells, indexEntry, esc, htmlText, longDate, SITE } from "./knowledge-lib.mjs"
+import { load, relink as relinkIn, slugOf, singleH1, keepCodes, classifyLinks, bindExtArrows, staticChecks, labelCells, indexEntry, esc, htmlText, longDate, postDay, SITE } from "./knowledge-lib.mjs"
 import { shareOf } from "./blog-share.mjs"
 import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
 
@@ -30,10 +30,8 @@ const frame = homeFrame(readFileSync(join(siteDir, "index.html"), "utf8"))
 
 // ---- The posts ----
 
-// The day a post stands on: the day it's about (about_on), one post to a day. A post from a corpus release without it stands on its
-// publication day. The feed, sitemap, and structured data give only the day each last changed
-const publicDay = (d) => d.data.public_on ?? d.data.created
-const dayOf = (d) => d.data.about_on ?? publicDay(d)
+// The day a post stands on (postDay, scripts/knowledge-lib.mjs). The feed, sitemap, and structured data give only the day each last changed
+const dayOf = (d) => postDay(d.data)
 const monthOf = (iso) => iso.slice(0, 7)
 const monthName = (iso) => longDate(iso).replace(/ \d+,/, "")
 

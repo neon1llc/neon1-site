@@ -183,7 +183,9 @@ if (fold && form) {
       done.focus();
     } catch (err) {
       // The typed draft is never cleared on a failure or a timeout, so nothing has to be written twice
-      status.textContent = stop.signal.aborted ? UNSURE : err.fields ? "A field above needs another look." : `${err.message || "That didn't send."} You can also email hello@neon1.tech.`;
+      // A request that never reached the server throws the browser's own words ("Failed to fetch", "Load failed"): those are not shown
+      const said = err instanceof TypeError ? "" : err.message;
+      status.textContent = stop.signal.aborted ? UNSURE : err.fields ? "A field above needs another look." : `${said || "That didn't send."} You can also email hello@neon1.tech.`;
       status.className = "cstatus err";
     } finally {
       pending = false;
