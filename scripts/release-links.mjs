@@ -147,7 +147,7 @@ export function linkEntry(html, index) {
     }
     s = s.replace(/\bADR-\d+\b/g, (id) => (index.records.has(id) && !used.has(index.records.get(id)) ? hold(index.records.get(id), id) : id))
     // "neon1-corpus v0.52.9" opens that release
-    s = s.replace(/\b(neon1-[A-Za-z0-9-]+|refmark|deploy-ops|aws-clip) (v\d+\.\d+\.\d+)\b/g, (whole, repo, tag) => {
+    s = s.replace(/\b(neon1-[A-Za-z0-9-]+|refmark|aws-clip) (v\d+\.\d+\.\d+)\b/g, (whole, repo, tag) => {
       const url = `${GH}${repo}/releases/tag/${tag}`
       return index.tags.get(repo)?.has(tag) && !used.has(url) ? hold(url, whole) : whole
     })

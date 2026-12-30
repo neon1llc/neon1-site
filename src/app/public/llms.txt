@@ -88,7 +88,6 @@ neon1 is the independent engineering and technology consulting practice of neon1
 - [bright](https://neon1.tech/knowledge/products/bright/): neon1's place to learn and be tutored, for any age.
 - [bright help](https://neon1.tech/knowledge/faq/bright-help/): Short answers about courses, accounts, families, and tutoring in bright.
 - [AWS CLIP](https://neon1.tech/knowledge/products/aws-clip/): Account guards and approval checks around the AWS CLI, for people with several AWS profiles.
-- [DeployOps](https://neon1.tech/knowledge/products/deploy-ops/): Deploy pipelines with checks, approvals, and rollback.
 - [Ready, Secure, Go](https://neon1.tech/knowledge/products/ready-secure-go/): Security readiness for every space, in plain language.
 
 ## The practice

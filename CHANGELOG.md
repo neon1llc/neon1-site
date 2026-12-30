@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- DeployOps is no longer among the products, in the Knowledge Center, or on the releases page. Its repository is archived and stays public.
 - A form or template on screen has the same pages as its PDF again, at every text size. Its text had grown past the printed size, so a care plan showed four pages for three and a form could end on an almost empty one.
 - The blog can call a post's first date Published or Written, with one setting that the page, the feed, and search data all follow.
 - At large text sizes on a phone, the line that says which section you're in shows the section's whole name, on two lines when it needs them.

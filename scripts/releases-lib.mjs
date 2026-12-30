@@ -19,7 +19,6 @@ export const PRODUCTS = [
   ["neon1-corpus", "Knowledge Center documents"],
   ["neon1-aws-core", "neon1's AWS infrastructure"],
   ["refmark", "Refmark"],
-  ["deploy-ops", "DeployOps"],
   ["aws-clip", "AWS CLIP"],
   ["ready-secure-go", "Ready Secure Go"],
   ["soc-2-readiness", "SOC 2 readiness"],
