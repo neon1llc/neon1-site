@@ -59,7 +59,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     ox = o.left; oy = o.top;
     wx = r.left + r.width / 2 - o.left; wy = r.top + r.height / 2 - o.top; wh = r.height;
     const list = [...words()], now = list.map((el) => { const b = el.getBoundingClientRect(); return [b.left - ox, b.top - oy, b.width, b.height].map(Math.round); }).join("|") + [W, H, document.fonts.status];
-    if (now !== stood) { stood = now; written.look(list); const m = written.lay(ox + scrollX, oy + scrollY, W, H); if (m) pen.mask(m); }
+    if (now !== stood) { stood = now; written.look(list); const m = written.lay(ox + scrollX, oy + down(), W, H); if (m) pen.mask(m); }
     calm = [];
     if (strip) calm.push([r.left - o.left, wy - wh * .3, r.right - o.left, wy + wh * .3, .5]);
   };
@@ -357,6 +357,9 @@ export function water({ live = () => true } = {}) {
   };
 }
 
+// How far down the page is. Where an iPhone's body scrolls in place of the window (html.body-scrolls, shared/ui/scroll.js), scrollY stays 0
+const down = () => document.documentElement.classList.contains("body-scrolls") ? document.body.scrollTop : scrollY;
+
 // The shape of what is written on a background, for anything that moves behind words: every letter, logo, and icon with the same room around it, and that room run together between letters, words, and lines, with
 // no box. Map labels do the same with a halo (Mapbox's text-halo). shape() gives it as a mask for dots() and chip() above, solid where the background should be out:
 //   look(elements, skip) notes what is written in them, wherever the page is scrolled to, but not in what matches `skip` (what stays put as the page scrolls); call it again when the words or their places change. True when something did
@@ -377,7 +380,7 @@ export function shape({ room = SHAPE.room, join = SHAPE.join, soft = SHAPE.soft 
 
   // What is written: each piece's box on the page, and how to draw it there. Words are only split up once their band is drawn
   const look = (elements, skip = "script, style") => {
-    const range = document.createRange(), found = [], X = scrollX, Y = scrollY, styles = new Map();
+    const range = document.createRange(), found = [], X = scrollX, Y = down(), styles = new Map();
     const style = (el) => { let c = styles.get(el); if (!c) { const v = getComputedStyle(el); styles.set(el, c = { font: `${v.fontStyle} ${v.fontWeight} ${v.fontSize} ${v.fontFamily}`, gap: v.letterSpacing === "normal" ? "0px" : v.letterSpacing, turn: v.textTransform, line: v.textDecorationLine.includes("underline") ? parseFloat(v.fontSize) * .25 : 0 }); } return c; };
     // What a box around it cuts off isn't on the page: a closed fold is no height at all, yet the field in it keeps its own, and would clear a blank block under the fold.
     // Only hidden and clip count, since what a scroller holds comes into view. An absolute box is cut only from its containing block up
@@ -440,7 +443,7 @@ export function shape({ room = SHAPE.room, join = SHAPE.join, soft = SHAPE.soft 
         if ((rects.length > 1 || (gap !== "0px" && !("letterSpacing" in pg))) && to - from > 1) { for (let i = from; i < to; i++) put(i, i + 1); return; }
         const b = rects[0], k = Math.abs(b.height / tall - 1) > .06 ? b.height / tall : 1; let t = node.data.slice(from, to);
         if (turn === "uppercase") t = t.toUpperCase(); else if (turn === "lowercase") t = t.toLowerCase(); else if (turn === "capitalize") t = t[0].toUpperCase() + t.slice(1);
-        pg.save(); pg.translate(b.left + scrollX, b.top + scrollY + up * k); pg.scale(k, k); pg.fillText(t, 0, 0); if (line) pg.fillRect(0, line, b.width / k, 2); pg.restore();
+        pg.save(); pg.translate(b.left + scrollX, b.top + down() + up * k); pg.scale(k, k); pg.fillText(t, 0, 0); if (line) pg.fillRect(0, line, b.width / k, 2); pg.restore();
       };
       for (const word of node.data.matchAll(/\S+/g)) put(word.index, word.index + word[0].length);
     },
@@ -451,7 +454,7 @@ export function shape({ room = SHAPE.room, join = SHAPE.join, soft = SHAPE.soft 
       else if (node.localName === "rect") path.rect(n("x"), n("y"), n("width"), n("height"));
       else if (node.localName === "line") { path.moveTo(n("x1"), n("y1")); path.lineTo(n("x2"), n("y2")); }
       else if (/^poly/.test(node.localName)) { const p = (node.getAttribute("points") ?? "").trim().split(/[\s,]+/).map(Number); for (let i = 0; i + 1 < p.length; i += 2) path.lineTo(p[i], p[i + 1]); if (node.localName === "polygon") path.closePath(); }
-      pg.save(); pg.translate(scrollX, scrollY); pg.transform(at.a, at.b, at.c, at.d, at.e, at.f);
+      pg.save(); pg.translate(scrollX, down()); pg.transform(at.a, at.b, at.c, at.d, at.e, at.f);
       if (wide) { pg.lineWidth = wide; pg.stroke(path); } if (cs.fill !== "none") pg.fill(path);
       pg.restore();
     },
@@ -513,7 +516,7 @@ export function clearing({ hero, quiet, color, shown = () => true }) {
     const list = [...quiet()]; for (const el of list) if (!watched.has(el)) { watched.add(el); sizes.observe(el); }
     const r = hero.getBoundingClientRect(), w = document.documentElement.clientWidth, h = Math.round(r.height);
     Object.assign(cv.style, { display: "block", left: -r.left + "px", width: w + "px", height: h + "px" });
-    const news = written.look(list), m = written.lay(scrollX, r.top + scrollY, w, h);
+    const news = written.look(list), m = written.lay(scrollX, r.top + down(), w, h);
     if (!m && !news && cv.width) return;
     if (m) { cv.width = m.width; cv.height = m.height; g.drawImage(m, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = color; g.fillRect(0, 0, cv.width, cv.height); }
   };
