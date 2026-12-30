@@ -7,7 +7,7 @@ import { join, dirname } from "node:path"
 import { tmpdir } from "node:os"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
-import { TASK_PATHS, singleH1, classifyLinks, classifyPdfLinks, catalogFacts, labelCells, keepFields, fillNote, FILL_NOTE, load, htmlToText, homeCards, searchIndex } from "./knowledge-lib.mjs"
+import { keepCodes, TASK_PATHS, singleH1, classifyLinks, classifyPdfLinks, catalogFacts, labelCells, keepFields, fillNote, FILL_NOTE, load, htmlToText, homeCards, searchIndex } from "./knowledge-lib.mjs"
 import { parseWhen, place, sagaStrip } from "./saga-strip.mjs"
 import { prepare, search, stem, SYNONYMS, normalize } from "../src/app/public/js/knowledge-search-core.js"
 
@@ -504,4 +504,9 @@ test("every card the search names on the home page exists there and has a title"
   assert.equal(new Set(cards.map((c) => c.id)).size, cards.length)
   const hit = search(prepare(searchIndex({ docs: [], manifest: { shelves: {} } }, home)), "refmark").results[0]
   assert.equal(hit.url, "/#repo-refmark")
+})
+
+test("a form's short name stays on one line, and tags and drawings are left alone", () => {
+  assert.equal(keepCodes('<a href="/W-2">W-2s and a well-1 pump</a>'), '<a href="/W-2"><span class="kc-code">W-2s</span> and a well-1 pump</a>')
+  assert.equal(keepCodes("<svg><text>W-2</text></svg><pre>W-2</pre>"), "<svg><text>W-2</text></svg><pre>W-2</pre>")
 })

@@ -4,7 +4,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, statSync, existsSync } from "node:fs"
 import { join, dirname, relative } from "node:path"
-import { esc, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
+import { esc, keepCodes, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
 
 
 // Everything a page needs from index.html: its release number, its frame blocks, and its bar and menu links.
@@ -163,7 +163,7 @@ export const card = ({ url, kicker = "", title, summary, tags = [] }) => `      
           <a href="${url}">${kicker ? `
             <span class="kc-kicker">${kicker}</span>` : ""}
             <span class="kc-card-title">${esc(title)}</span>
-            <span class="kc-card-summary">${esc(summary)}</span>${tags.length ? `
+            <span class="kc-card-summary">${keepCodes(esc(summary))}</span>${tags.length ? `
             <span class="kc-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</span>` : ""}
           </a>
         </li>`
@@ -245,7 +245,7 @@ export function docMain({ crumbs: trail, flag = "", title, summary, figure = "",
       <header class="kc-doc-head">
         <nav class="kc-crumbs" aria-label="Breadcrumb">${trailHtml}</nav>${sheet ? "" : `
         ${flag}<h1>${esc(title)}</h1>
-        <p class="kc-summary">${esc(summary)}</p>${shortBox(short)}${figure}
+        <p class="kc-summary">${keepCodes(esc(summary))}</p>${shortBox(short)}${figure}
 ${factsPanel(facts)}`}${actions}${t.fold}
       </header>
 ${sheet ? `

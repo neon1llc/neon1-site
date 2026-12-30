@@ -219,6 +219,9 @@ body.kc { background: var(--page); }
 /* Where the line is short for its words (a phone at the largest sizes), the count takes two lines instead of losing its word */
 :is(.kc-toc-fold, .kc-shelves-fold) { container: fold / inline-size; }
 @container fold (max-width: 17.5em) { :is(.kc-toc-fold, .kc-shelves-fold) > summary span { margin-left: var(--sp-2); white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }
+.kc-code { white-space: nowrap; } /* W-2: never "W-" at the end of a line */
+/* Docked, the span names the section too, and a long name fits its two lines at a slightly smaller size */
+@container fold (max-width: 20em) { .docked > summary span { font-size: min(var(--t-label), 4cqi); } }
 @media (width <= 359px) { :is(.kc-toc-fold, .kc-shelves-fold) > summary span { font-size: min(var(--t-label), 3.9vw); margin-left: var(--sp-2); white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }
 .kc-toc-fold > summary::after { margin-left: var(--sp-2); }
 .kc-toc-fold ol { position: relative; padding: 0 var(--sp-4) var(--sp-2); }

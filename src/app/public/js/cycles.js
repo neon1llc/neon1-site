@@ -134,4 +134,4 @@ function figure(root) {
   new MutationObserver(() => { if (still()) run = false; build(); wake(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["style", "data-motion"] });
   document.fonts?.ready.then(build);
 }
-for (const root of document.querySelectorAll(".cy")) { root.querySelector("details").open = false; figure(root); }
+for (const root of document.querySelectorAll(".cy")) { const list = root.querySelector("details"); list.open = false; list.classList.add("n1-fold", "n1-more"); figure(root); }

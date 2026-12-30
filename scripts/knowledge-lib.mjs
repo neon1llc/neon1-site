@@ -155,9 +155,14 @@ export function staticChecks(html) {
   return html.replace(/<input type="checkbox"( checked)?>/g, (whole, on) => `<input type="checkbox"${on ?? ""} disabled>`)
 }
 
+// A form's short name (W-2, W-12s) stays on one line: a browser may otherwise end the line at its hyphen
+export function keepCodes(html) {
+  return html.replace(/<(svg|pre|script|style)\b[\s\S]*?<\/\1>|<[^>]*>|\b[A-Z]{1,3}-\d{1,3}[a-z]?\b/g, (part) => (part[0] === "<" ? part : `<span class="kc-code">${part}</span>`))
+}
+
 // A document's body as the page shows it: one H1, form fields, site links, classified links, kept arrows, and labeled cells
 export function pageBody(doc, corpus) {
-  return labelCells(bindExtArrows(staticChecks(classifyLinks(relink(formFields(singleH1(doc.html, doc.title)), doc, corpus)))))
+  return keepCodes(labelCells(bindExtArrows(staticChecks(classifyLinks(relink(formFields(singleH1(doc.html, doc.title)), doc, corpus))))))
 }
 
 // A table of three or more columns stacks each row on a phone (css/knowledge.css): the first cell is the row's title and every other

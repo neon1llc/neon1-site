@@ -17,7 +17,7 @@ import { place, sagaStrip } from "./saga-strip.mjs"
 import { sheetBody, letterLogo, kindOf, footText, INITIALED } from "./doc-page.mjs"
 import { sheetCss } from "./sheet-css.mjs"
 import { join } from "node:path"
-import { load, caseFigure, pageBody, labelCells, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, OLD_SHELVES, PDF_SECTIONS, searchIndex, esc, htmlText, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
+import { load, caseFigure, keepCodes, pageBody, labelCells, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, OLD_SHELVES, PDF_SECTIONS, searchIndex, esc, htmlText, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
 import { gather, releasesBody, olderBody, releasesSections, releasesLd, pinOf, RELEASES_URL, OLDER_URL } from "./releases-lib.mjs"
 import { linkIndex, checkGithubLinks } from "./release-links.mjs"
 import { releaseItems, docItems, externalItems, feedBody, whatsNewLd, monthLabel, WHATS_NEW_URL } from "./whats-new-lib.mjs"
@@ -351,7 +351,7 @@ function docPage(d) {
   // A case study whose last line gives no way to start ends on one
   if (d.type === "case-study" && !endsWithLink(body)) body += '\n<p class="kc-ask"><a href="/#contact">Ask about something similar</a></p>'
   // The Summary box, linked the same way as the text
-  const short = (d.shortHtml ?? []).map((h) => bindExtArrows(classifyLinks(relink(h, d, corpus))))
+  const short = (d.shortHtml ?? []).map((h) => keepCodes(bindExtArrows(classifyLinks(relink(h, d, corpus)))))
   // The actions row also draws the line under the header, so it stays even when a document has no PDF
   // A form or template arrives with the actions its editor keeps (js/fill.js): Download PDF, which saves the blank
   // until the editor takes it over, and its examples set quiet beside it
