@@ -138,7 +138,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
 //   draw(t, how)        a frame at `t` seconds. how.near(x, y), from 0 to 1, makes dots stronger and a little larger (the landing's middle word); without it every dot is as strong
 //                       as the landing's are a third of a window from that word, so a page of them has the landing's weight; how.tone(x, y, e, near) picks a dot's
 //                       color from colors() by its place, its height `e` from -1 to 1, and its nearness; how.calm lists boxes [left, top, right, bottom, share] where dots are fainter
-const LATTICE = { radius: 1.55, touch: 1.3, rest: .2, near: .34, even: .45, crest: .7, rise: .75, light: .1, strengths: 16, most: .8 };
+const LATTICE = { radius: 1.55, touch: 1.3, rest: .2, near: .34, even: .65, crest: .7, rise: .75, light: .1, strengths: 16, most: .8 };
 export function lattice(cv, pool) {
   const pen = dots(cv), coarse = matchMedia("(pointer: coarse)").matches, L = LATTICE, AL = L.strengths;
   let W = 0, H = 0, dpr = 1, gap = 24, cols = 0, rows = 0, padX = 0;
@@ -270,7 +270,7 @@ export function water({ live = () => true, seed = Math.random() * 2 ** 32 } = {}
   // Tuning: wave speed (grid cells a step, squared, under the 0.5 stability bound), how much of its motion the water keeps a step, and how fast its level evens out
   const C2 = .35, KEEP = .982, LEVEL = 1e-4;
   // How strong each thing is that moves it: a moving row's push, a pressed mouse's or finger's wake, a tap's ring, and the swell
-  const FORCE = { push: .1, wake: .085, tap: 3, swell: .32 };
+  const FORCE = { push: .1, wake: .085, tap: 3, swell: .275 };
   // The swell is a rough sea seen from above, made new on each visit: SWELL.waves trains of waves that come from every side, spread evenly round the whole circle, each with its own
   // length (in dot spacings) and start. Waves that meet from all sides don't make bands: they make separate peaks and hollows that rise, merge, split, and sink, and no heading rules
   // (a field of waves from every direction is the standard picture of a confused sea, and of M. V. Berry's random waves). A wave's pace follows its length the way deep water's does
@@ -281,7 +281,7 @@ export function water({ live = () => true, seed = Math.random() * 2 ** 32 } = {}
   // narrower and higher than a trough is deep, as on real water (`peak` bends the height that way and leaves its average alone).
   // Prior art: sums of sines for open water (Fournier and Reeves; Tessendorf's "Simulating Ocean Water" for the dispersion and wave groups) and Ken Perlin's lattice noise with his
   // fifth-degree fade; no code is taken from them
-  const SWELL = { waves: 13, short: 3.2, long: 17, pace: .66, patch: 9, turn: .07, every: 3, weather: 26, change: .03, calm: .4, rough: 1.5, peak: .7, top: .75 };
+  const SWELL = { waves: 13, short: 4, long: 20, pace: .66, patch: 10, turn: .07, every: 3, weather: 15, change: .04, calm: .45, rough: 1.8, peak: .9, top: .9, long_first: .9 };
   const rnd = dice(seed), TAU = 2 * Math.PI, turn0 = rnd() * TAU, salt = rnd() * 2 ** 32 | 0;
   // Which slice of the circle each length heads into: shuffled, so the long waves don't all come from one side
   const slice = Array.from({ length: SWELL.waves }, (_, i) => i);
@@ -289,7 +289,7 @@ export function water({ live = () => true, seed = Math.random() * 2 ** 32 } = {}
   const SEA = slice.map((at, i) => {
     const len = SWELL.short * (SWELL.long / SWELL.short) ** ((i + rnd()) / SWELL.waves), dir = turn0 + TAU * (at + .15 + .7 * rnd()) / SWELL.waves;
     const k = TAU / len, w = SWELL.pace * Math.sqrt(k), ux = Math.cos(dir), uy = Math.sin(dir), run = w / k / 2 / SWELL.patch;
-    return { kx: ux * k, ky: uy * k, w, a: len ** .25, p: rnd() * TAU, ox: rnd() * 512, oy: rnd() * 512, oz: rnd() * 512, rx: ux * run, ry: uy * run };
+    return { kx: ux * k, ky: uy * k, w, a: len ** SWELL.long_first, p: rnd() * TAU, ox: rnd() * 512, oy: rnd() * 512, oz: rnd() * 512, rx: ux * run, ry: uy * run };
   });
   { const all = Math.hypot(...SEA.map((w) => w.a)); for (const w of SEA) w.a /= all; }
   // Smooth noise from 0 to 1 at a point in space and time: a number for every corner of a lattice of cubes, blended by Perlin's fade
