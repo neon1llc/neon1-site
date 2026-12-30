@@ -225,7 +225,8 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
    belongs to the light bar only: over the landing's rain it fades out and leaves the tab order but keeps its place,
    so the links never jump as the bar turns light. Without JavaScript it is hidden, since it could do nothing. */
 /* The mode switch scales with the controls setting like the logo: --sw-h is its height, every other measure a proportion of it */
-.theme-sw, .menu-btn { --sw-h: round(calc(28px * var(--ctl-k, 1)), 2px); }
+/* Never shorter than the word "menu" at its smallest text, or the word hangs out of its button */
+.theme-sw, .menu-btn { --sw-h: max(20px, round(calc(28px * var(--ctl-k, 1)), 2px)); }
 .theme-sw { --sw-w: calc(var(--sw-h) * 13 / 7); --sw-pad: calc(var(--sw-h) / 14);
   display: inline-block; position: relative; flex: none; width: var(--sw-w); height: var(--sw-h); margin-left: 12px; padding: 0; border-radius: var(--r-pill); cursor: pointer;
   background: var(--surface); border: 1px solid var(--ctl-line); color: var(--muted-ink);
