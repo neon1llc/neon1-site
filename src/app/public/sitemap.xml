@@ -8,8 +8,8 @@
   <!-- /1NEON/example is left out until it is pre-rendered with its own content; the canonical 1NEON help is /knowledge/faq/1neon-help/, listed below -->
   <!-- knowledge -->
   <url><loc>https://neon1.tech/knowledge/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/company/releases/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/company/whats-new/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/company/releases/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/company/whats-new/</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/company/about/</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/company/architecture/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/company/history/</loc><lastmod>2026-12-29</lastmod></url>
@@ -78,7 +78,7 @@
   <url><loc>https://neon1.tech/knowledge/forms/service-and-recovery-profile/</loc><lastmod>2026-11-15</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/policies/accessibility/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/policies/ai-use/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://neon1.tech/knowledge/policies/cookies/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/knowledge/policies/cookies/</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/policies/privacy-1neon/</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/policies/privacy-bright/</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://neon1.tech/knowledge/policies/privacy/</loc><lastmod>2026-12-29</lastmod></url>
@@ -86,35 +86,11 @@
   <url><loc>https://neon1.tech/knowledge/policies/terms/</loc><lastmod>2026-12-28</lastmod></url>
   <!-- /knowledge -->
   <!-- blog -->
-  <url><loc>https://neon1.tech/blog/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://neon1.tech/blog/timeline/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://neon1.tech/blog/when-a-public-website-shuts-you-out/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://neon1.tech/blog/get-some-of-the-stars-back/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://neon1.tech/blog/farm-tools-for-a-small-garden/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://neon1.tech/blog/keep-your-whole-tax-refund/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://neon1.tech/blog/what-school-apps-know-about-your-child/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/how-clients-should-send-tax-documents/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/your-office-server-runs-windows-server-2016/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/blog/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://neon1.tech/blog/timeline/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/blog/autonomous-engineering-for-the-people/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/ai-will-change-how-we-live/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/ask-for-three-sizes-of-the-job/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/a-strict-security-policy-on-a-small-site/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/switching-a-whole-website-at-once/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/does-your-it-person-need-a-baa/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/blog/tax-preparers-are-financial-institutions/</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://neon1.tech/blog/what-the-space-station-gave-us/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/before-you-automate-a-task/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/test-your-backup-in-half-an-hour/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/ai-for-homework/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/a-school-laptop-needs-internet/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/can-a-blind-patient-book-with-you/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/practice-scam-calls-with-an-older-relative/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/blog/mfa-in-a-small-office/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/how-much-water-and-power-ai-uses/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/what-should-stay-secret/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/questions-before-you-hire-a-technology-consultant/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/start-a-tech-meetup/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://neon1.tech/blog/what-to-do-with-an-old-computer/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://neon1.tech/blog/why-neon1/</loc><lastmod>2026-12-29</lastmod></url>
   <!-- /blog -->
 </urlset>
