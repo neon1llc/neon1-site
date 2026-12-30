@@ -11,6 +11,7 @@ const count = () => {
   new MutationObserver((list) => {
     for (const m of list) {
       const t = m.target;
+      if (t.classList?.contains("stop") && m.attributeName === "class" && t.classList.contains("draw") && !/\bdraw\b/.test(m.oldValue || "")) add("stop" + [...t.parentElement.children].indexOf(t));
       if (t.classList?.contains("case-fig") && m.attributeName === "data-fig" && ["in", "play"].includes(t.dataset.fig) && m.oldValue === "") add(t.closest(".case").id);
       if (t.classList?.contains("svc") && m.attributeName === "class" && t.classList.contains("draw") && !/\bdraw\b/.test(m.oldValue || "")) add(t.id);
     }
@@ -41,6 +42,12 @@ for (const [label, options] of [["wide", { viewport: { width: 1280, height: 900 
         await show(page, `#${first}`); await reaches(page, first, 3);
         const state = await page.evaluate(() => [...document.querySelectorAll(".case-fig")].map((f) => f.dataset.fig));
         expect(state[0] === "in", "the figure did not end finished", state);
+      }
+      // Every stop under "Start wherever you are" draws, in order, and again after the page has been elsewhere
+      const stops = await page.locator(".start-list .stop").count();
+      for (const round of [1, 2]) {
+        await show(page, "footer", "end"); await page.waitForTimeout(600);
+        for (let i = 0; i < stops; i++) { await show(page, `.start-list .stop:nth-child(${i + 1}) .stop-art`); await reaches(page, "stop" + i, round); }
       }
       // Service drawings: the wide grid, or the phone's wheel
       const svc = await page.evaluate(() => document.querySelector(".svc-grid .svc:has(.svc-art)").id);
