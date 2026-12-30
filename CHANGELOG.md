@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- The site can be put back to its previous release from GitHub in seconds: a `rollback` workflow started by hand moves the pointer and holds it, with no build, check, or download in front of it. Before, that took the Mac, or a rebuild of an older tag.
 - bright's dots are now the landing's own: the same spacing, size, and strength, from one place.
 - Home: the dots keep clear of the turning words as they do of every other word, following each one as it moves, and the words push the water a little less.
 
