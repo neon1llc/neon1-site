@@ -225,6 +225,14 @@ jobs:
       - name: Install the checks' packages
         run: npm ci --prefix knowledge
 
+      - name: search check in Safari's engine
+        if: ${{ !cancelled() && matrix.shard == 2 }}
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+          ENGINE: webkit
+          ONLY: ^search
+        run: node scripts/behavior.cjs .dev-build/site
+
       - name: make behavior (shard ${{ matrix.shard }} of 3)
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
@@ -248,14 +256,6 @@ jobs:
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/scale-check.mjs .dev-build/site
-
-      - name: search check in Safari's engine
-        if: ${{ !cancelled() && matrix.shard == 2 }}
-        env:
-          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
-          ENGINE: webkit
-          ONLY: ^search
-        run: node scripts/behavior.cjs .dev-build/site
 
       - name: doors check (the security baseline's four attacks, three engines)
         if: ${{ !cancelled() && matrix.shard == 2 }}
