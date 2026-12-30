@@ -6,8 +6,13 @@ The source of neon1.tech, the website of neon1 LLC (DBA neon1).
 Required credit on every copy: "© neon1 LLC (neon1.tech)"
 
 Content (the site's written copy and case studies in src/app/public/) is under CC BY-ND 4.0, see LICENSE.
+You may copy and share it word for word, including commercially. You may not share altered versions.
 Code (the site code: HTML structure, CSS, JavaScript, scripts and build files) is under FSL-1.1-ALv2, see LICENSE-CODE. Each release
 becomes Apache-2.0 two years after it's published.
-Names, logos and brand marks are reserved, see TRADEMARK.md.
+The photographs and photo-based textures of the white rabbit's room and yard are
+reserved and not covered by either license. Third-party models, textures, fonts
+and libraries keep their own licenses, listed in src/app/asset-manifest.json
+and the CREDITS files in src/app/public/media/white-rabbit/.
+Names, logos, and brand marks are reserved, see https://github.com/neon1llc/.github/blob/main/TRADEMARK.md
 
 Keep this file with every copy.

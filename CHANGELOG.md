@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- `LICENSE` is the exact license text, and `NOTICE` says what each license covers. No terms changed. Names and logos, and security reports, follow neon1's [shared pages](https://github.com/neon1llc/.github).
 - The contact form sends Tutoring as its own topic, now that 1NEON takes it. It used to go as words under something else.
 - DeployOps is no longer among the products, in the Knowledge Center, or on the releases page. Its repository is archived and stays public.
 - A form or template on screen has the same pages as its PDF again, at every text size. Its text had grown past the printed size, so a care plan showed four pages for three and a form could end on an almost empty one.
