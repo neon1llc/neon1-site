@@ -51,10 +51,10 @@ function figure(root) {
 
   // The smallest ring on which no two words, and no word and the name in the middle, touch
   function radius(c) {
-    const n = c.steps.length, H = matchMedia("(pointer: coarse)").matches ? 44 : 34, size = c.steps.map((s) => s.el.offsetWidth), mw = c.mid.offsetWidth / 2 + 2, mh = c.mid.offsetHeight / 2;
+    const n = c.steps.length, H = matchMedia("(pointer: coarse)").matches ? 44 : 34, size = c.steps.map((s) => s.el.offsetWidth), mw = c.mid.offsetWidth / 2 + 4, mh = (c.mid.offsetHeight + c.steps[0].el.firstChild.offsetHeight) / 2 + 3;
     for (let r = 72; ; r += 2) {
       const at = c.steps.map((_, i) => [r * Math.sin((i / n) * TAU), -r * Math.cos((i / n) * TAU)]);
-      if (r > 400 || at.every(([x, y], i) => { const j = (i + 1) % n, [u, v] = at[j]; return (Math.abs(x - u) >= (size[i] + size[j]) / 2 + 6 || Math.abs(y - v) >= H) && (Math.abs(x) >= size[i] / 2 + mw || Math.abs(y) >= 14 + mh); })) return { r, at, w: 2 * Math.max(...at.map(([x], i) => Math.abs(x) + size[i] / 2)), h: 2 * r + H };
+      if (r > 400 || at.every(([x, y], i) => { const j = (i + 1) % n, [u, v] = at[j]; return (Math.abs(x - u) >= (size[i] + size[j]) / 2 + 6 || Math.abs(y - v) >= H) && (Math.abs(x) >= size[i] / 2 + mw || Math.abs(y) >= mh); })) return { r, at, w: 2 * Math.max(...at.map(([x], i) => Math.abs(x) + size[i] / 2)), h: 2 * r + H };
     }
   }
   function build() {

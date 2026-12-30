@@ -23,9 +23,9 @@
 .cy-person > span:first-child, .cy-mark { background: var(--cy-on); color: var(--accent-ink); }
 .cy-step:is(:hover, .on, .same):not(.cy-person) { color: var(--cy-on); }
 .cy-step:is(.on, .same) > span:first-child { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--cy-on); }
-.cy-mid { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; width: max-content; max-width: 7.6rem; text-align: center; }
+.cy-mid { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; width: max-content; text-align: center; }
 .cy-mid b { font-size: calc(var(--t-item) * var(--cy-k, 1)); line-height: 1.25; color: var(--cy-on); }
-.cy-mid span { font-size: calc(var(--t-label) * var(--cy-k, 1)); line-height: 1.3; color: var(--muted); text-wrap: balance; }
+.cy-mid span { max-width: 9.4em; font-size: calc(var(--t-label) * var(--cy-k, 1)); line-height: 1.3; color: var(--muted); text-wrap: balance; }
 /* The way to the next ring stands in the gap between the two */
 .cy-next { position: absolute; top: 100%; left: 50%; display: flex; align-items: center; justify-content: center; gap: var(--sp-2); height: var(--sp-7); transform: translateX(-50%); white-space: nowrap; font-size: var(--t-label); font-weight: 600; color: var(--cy-on); }
 .cy-next svg { flex: none; width: 28px; height: 28px; }
