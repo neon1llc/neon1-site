@@ -55,7 +55,7 @@ check("browser", "home: the dots behind the hero cover the window, move, rest of
 
 // An iPhone saving power gives a page 30 frames a second. The dots are drawn in every one of those: half of them would be a stutter
 check("browser", "home: on a phone that gives 30 frames a second, the dots are drawn in all of them", async () => {
-  const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const { page, context } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "no-preference" });
   try {
     await page.addInitScript(() => {
       const list = new Map(); let id = 0; window.ticks = 0; window.drawn = 0;
