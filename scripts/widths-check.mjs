@@ -26,12 +26,16 @@ export function offList(line) {
 function main(args) {
   const BASE = join(process.cwd(), "scripts/widths-baseline.json");
   const SKIP = /(^|\/)(node_modules|dist|build|\.git|coverage)(\/|$)/;
-  const files = (p) => { if (SKIP.test(p)) return []; return statSync(p).isDirectory() ? readdirSync(p).flatMap((n) => files(join(p, n))) : [".css", ".tsx", ".ts", ".jsx", ".js", ".html"].includes(extname(p)) ? [p] : []; };
   const skip = (args.find((a) => a.startsWith("--skip=")) ?? "--skip=").slice(7).split(",").filter(Boolean);
+  const files = (p) => { if (SKIP.test(p) || skip.some((s) => relative(process.cwd(), p).startsWith(s))) return []; return statSync(p).isDirectory() ? readdirSync(p).flatMap((n) => files(join(p, n))) : [".css", ".tsx", ".ts", ".jsx", ".js", ".html"].includes(extname(p)) ? [p] : []; };
   const found = [];
-  for (const root of args.filter((a) => !a.startsWith("--"))) for (const f of files(root)) {
+  const places = args.filter((a) => !a.startsWith("--"));
+  // A folder that moved, or a wrong name, has no faults in it either, so a place with nothing to read fails
+  const none = places.filter((p) => !files(p).length);
+  if (none.length || !places.length) { console.error(`widths: nothing was read in ${none.join(", ") || "any folder: name one"}, so nothing was checked`); return 1; }
+  const read = places.flatMap(files);
+  for (const f of read) {
     const rel = relative(process.cwd(), f);
-    if (skip.some((s) => rel.startsWith(s))) continue;
     readFileSync(f, "utf8").split("\n").forEach((line, i) => { for (const said of offList(line)) found.push({ key: `${rel}|${said}`, at: `${rel}:${i + 1}`, said }); });
   }
   const counts = new Map(); for (const x of found) counts.set(x.key, (counts.get(x.key) ?? 0) + 1);
@@ -40,7 +44,7 @@ function main(args) {
   const bad = found.filter((x) => { const n = (seen.get(x.key) ?? 0) + 1; seen.set(x.key, n); return n > (base[x.key] ?? 0); });
   const fixed = Object.keys(base).filter((k) => (counts.get(k) ?? 0) < base[k]).length;
   if (bad.length) { console.error(`widths: ${bad.length} not on the list (width <= ${WIDTHS.join(", ")}, or width >= one more):`); for (const x of bad.slice(0, 40)) console.error(`  ${x.at}  ${x.said}`); return 1; }
-  console.log(`widths: ok (${found.length} still to move${fixed ? `; ${fixed} baseline entries shrank, run with --update` : ""})`);
+  console.log(`widths: ok (${read.length} files read, ${found.length} still to move${fixed ? `; ${fixed} baseline entries shrank, run with --update` : ""})`);
   return 0;
 }
 

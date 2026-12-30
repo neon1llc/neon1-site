@@ -43,7 +43,8 @@ check("browser", "the shipped privacy module imports, migrates, and reconciles e
       await independent.page.locator("dialog[open] #ap-return").waitFor();
       const returns = independent.page.locator("#ap-return");
       expect(await returns.isEnabled(), "the returns switch was locked by essential choices");
-      await returns.uncheck();
+      // Pressed on the drawn switch, as a visitor does: the input under it takes no press of its own
+      await independent.page.locator("label.amplify-switch:has(#ap-return)").click();
       const got = await independent.page.evaluate(() => ({ skip: localStorage.getItem("neon1.privacy.skip"), visitor: localStorage.getItem("neon1.visitor") }));
       expect(got.skip.includes("return") && got.visitor === null, "turning off returns did not save the independent choice", got);
       expect(!independent.errors.length, "the shipped consent module raised a page error", independent.errors);

@@ -4,16 +4,16 @@
 // Components read roles, never a theme's name; structure, layout and behavior never change by theme. The one place a name may
 // appear is the tokens package (generated pairs.css) and the opt-in effects layer, which reads data-effects, not the theme.
 //
-//   node scripts/theme-lint.mjs check     fail if any file names a theme more often than its baseline, or a new file does
-//   node scripts/theme-lint.mjs update    write the baseline (only ever lower it: fix a reference, then update)
-//   node scripts/theme-lint.mjs list      print every reference
-// Config: theme-lint.json beside this script's repo root: { "roots": ["src"], "ignore": ["generated or synced paths"] }.
+// Run from the repo's root:
+//   node node_modules/@neon1llc/ui/src/theme-lint.mjs check     fail if any file names a theme more often than its baseline, or a new file does
+//   node node_modules/@neon1llc/ui/src/theme-lint.mjs update    write the baseline (only ever lower it: fix a reference, then update)
+//   node node_modules/@neon1llc/ui/src/theme-lint.mjs list      print every reference
+// Config: theme-lint.json there: { "roots": ["src"], "ignore": ["generated or synced paths"] }.
 // The baseline (theme-lint.baseline.json) is a ratchet: the count per file may fall, never rise.
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
-import { join, relative, resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, relative } from "node:path";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = process.cwd();
 const cfg = JSON.parse(readFileSync(join(root, "theme-lint.json"), "utf8"));
 const BASE = join(root, "theme-lint.baseline.json");
 const EXT = /\.(css|js|mjs|cjs|ts|tsx|html)$/;
@@ -28,9 +28,14 @@ function* walk(dir) {
     if (st.isDirectory()) yield* walk(p); else if (EXT.test(name) && !/\.min\./.test(name) && !/\.(test|spec)\./.test(name)) yield p;
   }
 }
+let read = 0;
 export function scan() {
   const out = {};
-  for (const r of cfg.roots) { const d = join(root, r); if (!existsSync(d)) continue; for (const f of walk(d)) { const n = (readFileSync(f, "utf8").match(NAME) || []).length; if (n) out[relative(root, f)] = n; } }
+  for (const r of cfg.roots) { const d = join(root, r), files = existsSync(d) ? [...walk(d)] : [];
+    // A folder that moved, or a wrong name, has no faults in it either
+    if (!files.length) { console.error(`theme-lint: nothing was read in ${r}, so nothing was checked`); process.exit(1); }
+    read += files.length;
+    for (const f of files) { const n = (readFileSync(f, "utf8").match(NAME) || []).length; if (n) out[relative(root, f)] = n; } }
   return out;
 }
 const mode = process.argv[2] || "check", now = scan();
@@ -44,4 +49,4 @@ if (bad.length) {
   process.exit(1);
 }
 const total = Object.values(now).reduce((a, b) => a + b, 0), was = Object.values(base).reduce((a, b) => a + b, 0);
-console.log(`theme-lint: ok (${total} references, baseline ${was})${total < was ? "; lower it with: node scripts/theme-lint.mjs update" : ""}`);
+console.log(`theme-lint: ok (${read} files read, ${total} references, baseline ${was})${total < was ? "; lower it with: theme-lint.mjs update" : ""}`);

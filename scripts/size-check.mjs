@@ -37,7 +37,12 @@ export function sizes(text) {
 }
 
 if (import.meta.main ?? process.argv[1]?.endsWith("size-check.mjs")) {
-  const found = args.filter((a) => !a.startsWith("--")).flatMap((r) => files(r)).flatMap((f) => { const rel = relative(process.cwd(), f); return sizes(readFileSync(f, "utf8")).map((x) => ({ ...x, at: `${rel}:${x.line}`, key: `${rel}|${x.value}` })); });
+  const places = args.filter((a) => !a.startsWith("--"));
+  // A folder that moved, or a wrong name, has no faults in it either, so a place with nothing to read fails
+  const none = places.filter((p) => !files(p).length);
+  if (none.length || !places.length) { console.error(`sizes: nothing was read in ${none.join(", ") || "any folder: name one"}, so nothing was checked`); process.exit(1); }
+  const read = places.flatMap(files);
+  const found = read.flatMap((f) => { const rel = relative(process.cwd(), f); return sizes(readFileSync(f, "utf8")).map((x) => ({ ...x, at: `${rel}:${x.line}`, key: `${rel}|${x.value}` })); });
   const counts = {}; for (const x of found) counts[x.key] = (counts[x.key] ?? 0) + 1;
   if (update) { writeFileSync(BASE, JSON.stringify(Object.fromEntries(Object.entries(counts).sort()), null, 1) + "\n"); console.log(`sizes: baseline of ${found.length} still to move`); process.exit(0); }
   const base = existsSync(BASE) ? JSON.parse(readFileSync(BASE, "utf8")) : {}, seen = {};
@@ -45,5 +50,5 @@ if (import.meta.main ?? process.argv[1]?.endsWith("size-check.mjs")) {
   for (const x of bad.slice(0, 40)) console.error(`  ${x.at}  ${x.rule}: ${x.value}`);
   if (bad.length) { console.error(`sizes: ${bad.length} written by hand; use a role (--t-*), --wrap, or --k`); process.exit(1); }
   const less = Object.entries(base).reduce((n, [k, v]) => n + Math.max(0, v - (counts[k] ?? 0)), 0);
-  console.log(`sizes: ok (${found.length} still to move${less ? `; ${less} fewer than the baseline, run with --update` : ""})`);
+  console.log(`sizes: ok (${read.length} files read, ${found.length} still to move${less ? `; ${less} fewer than the baseline, run with --update` : ""})`);
 }
