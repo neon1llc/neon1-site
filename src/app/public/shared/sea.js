@@ -271,18 +271,23 @@ export function water({ live = () => true, seed = Math.random() * 2 ** 32 } = {}
   const C2 = .35, KEEP = .982, LEVEL = 1e-4;
   // How strong each thing is that moves it: a moving row's push, a pressed mouse's or finger's wake, a tap's ring, and the swell
   const FORCE = { push: .1, wake: .085, tap: 3, swell: .34 };
-  // The swell is open water seen from above, made new on each visit: SWELL.waves trains of waves, most running with one wind and every third across it, each with its own length (in dot
-  // spacings), heading, and start. A wave's pace follows its length the way deep water's does (the rate is `pace` times the square root of the wavenumber), so a long wave outruns a short one
-  // and the pattern never comes round again. Each train is strong in some places and all but flat in others: slow noise, `patch` spacings across, that rides along at the train's group speed
-  // (half a crest's) and changes shape at `turn` a second. So where the peaks stand, how high they are, and how fast that part of the water moves all differ from place to place and
-  // moment to moment, while the whole keeps one average pace. Prior art: sums of sines for open water (Fournier and Reeves; Tessendorf's "Simulating Ocean Water" for the dispersion and
-  // wave groups) and Ken Perlin's lattice noise with his fifth-degree fade; no code is taken from them
-  const SWELL = { waves: 6, short: 5, long: 18, pace: .66, spread: .55, patch: 12, turn: .045, every: 3 };
-  const rnd = dice(seed), TAU = 2 * Math.PI, wind = rnd() * TAU, salt = rnd() * 2 ** 32 | 0;
-  const SEA = Array.from({ length: SWELL.waves }, (_, i) => {
-    const len = SWELL.short * (SWELL.long / SWELL.short) ** ((i + rnd()) / SWELL.waves), dir = i % 3 === 2 ? rnd() * TAU : wind + (rnd() + rnd() - 1) * SWELL.spread;
+  // The swell is a rough sea seen from above, made new on each visit: SWELL.waves trains of waves that come from every side, spread evenly round the whole circle, each with its own
+  // length (in dot spacings) and start. Waves that meet from all sides don't make bands: they make separate peaks and hollows that rise, merge, split, and sink, and no heading rules
+  // (a field of waves from every direction is the standard picture of a confused sea, and of M. V. Berry's random waves). A wave's pace follows its length the way deep water's does
+  // (the rate is `pace` times the square root of the wavenumber), so the trains slide through each other at different speeds and the pattern never comes round again. Each train is
+  // strong in some places and all but flat in others: slow noise, `patch` spacings across, that rides along at the train's group speed (half a crest's) and changes shape at `turn` a
+  // second. So where the peaks stand, how high they are, and how fast that part of the water moves all differ from place to place and moment to moment, with no drift one way.
+  // Prior art: sums of sines for open water (Fournier and Reeves; Tessendorf's "Simulating Ocean Water" for the dispersion and wave groups) and Ken Perlin's lattice noise with his
+  // fifth-degree fade; no code is taken from them
+  const SWELL = { waves: 11, short: 4.5, long: 15, pace: .66, patch: 9, turn: .07, every: 3 };
+  const rnd = dice(seed), TAU = 2 * Math.PI, turn0 = rnd() * TAU, salt = rnd() * 2 ** 32 | 0;
+  // Which slice of the circle each length heads into: shuffled, so the long waves don't all come from one side
+  const slice = Array.from({ length: SWELL.waves }, (_, i) => i);
+  for (let i = slice.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [slice[i], slice[j]] = [slice[j], slice[i]]; }
+  const SEA = slice.map((at, i) => {
+    const len = SWELL.short * (SWELL.long / SWELL.short) ** ((i + rnd()) / SWELL.waves), dir = turn0 + TAU * (at + .15 + .7 * rnd()) / SWELL.waves;
     const k = TAU / len, w = SWELL.pace * Math.sqrt(k), ux = Math.cos(dir), uy = Math.sin(dir), run = w / k / 2 / SWELL.patch;
-    return { kx: ux * k, ky: uy * k, w, a: Math.sqrt(len), p: rnd() * TAU, ox: rnd() * 512, oy: rnd() * 512, oz: rnd() * 512, rx: ux * run, ry: uy * run };
+    return { kx: ux * k, ky: uy * k, w, a: len ** .25, p: rnd() * TAU, ox: rnd() * 512, oy: rnd() * 512, oz: rnd() * 512, rx: ux * run, ry: uy * run };
   });
   { const all = Math.hypot(...SEA.map((w) => w.a)); for (const w of SEA) w.a /= all; }
   // Smooth noise from 0 to 1 at a point in space and time: a number for every corner of a lattice of cubes, blended by Perlin's fade
