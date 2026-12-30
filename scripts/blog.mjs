@@ -351,10 +351,12 @@ ${topicOf(p) ? `      <category>${xml(topicOf(p))}</category>
 
 const want = new Map([["blog/index.html", indexPage()], ["blog/feed.xml", feed()], ["blog/timeline/index.html", timelinePage()]])
 for (const p of posts) want.set(`${p.url.slice(1)}index.html`, postPage(p))
+// The day a post is about stands above its text, so it's the first line searched: "Data Privacy Day" finds the post beside it
+const withDay = ({ data, sections: [lead, ...rest] }) => [{ ...lead, html: `${data.about ? `<p>${esc(data.about)}</p>` : ""}${lead.html}` }, ...rest]
 // The search index holds the same posts as the page and nothing else: a release's bundle has no drafts (neon1-corpus tools/export.mjs), and
 // dev's drafts say so in the results
 want.set("blog/search-index.json", JSON.stringify({ v: 2, docs: posts.map((p) => ({
-  ...indexEntry({ url: p.url, title: p.title, summary: p.summary, shelf: topicOf(p) ?? "Blog", type: "Post", draft: !p.data.public_on, sections: p.sections }),
+  ...indexEntry({ url: p.url, title: p.title, summary: p.summary, shelf: topicOf(p) ?? "Blog", type: "Post", draft: !p.data.public_on, sections: withDay(p) }),
   on: p.data.about_on ? writtenLine(p).replace(/^Looking back, w/, "W") : longDate(dayOf(p)),
 })) }) + "\n")
 

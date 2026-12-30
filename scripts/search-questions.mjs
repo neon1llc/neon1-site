@@ -60,5 +60,7 @@ export const QUESTIONS = [
   { where: "kc", kind: "some words missing", q: "backup zebra", first: ["guides/backups-you-can-trust"], relaxed: true },
   { where: "blog", kind: "some words missing", q: "server giraffe 2016", first: ["your-office-server-runs-windows-server-2016"], relaxed: true },
   { where: "kc", kind: "nothing found", q: "xylophone", none: true },
+  { where: "blog", kind: "the day a post is about", q: "safer internet day", first: ["what-school-apps-know-about-your-child"] },
+  { where: "blog", kind: "the day a post is about", q: "world password day", first: ["mfa-in-a-small-office"] },
   { where: "blog", kind: "nothing found", q: "qqzzx", none: true },
 ]
