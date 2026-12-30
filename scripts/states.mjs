@@ -29,10 +29,12 @@ const WINDOWS = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { 
 
 const { base, server } = await serve(root), browser = await chromium.launch();
 
-const show = async (window, path, look = LOOKS[0], cookie = `${look.pair}.${look.mode}.100.f`) => {
+const show = async (window, path, look = LOOKS[0], cookie = `${look.pair}.${look.mode}.100.f`, paused = false) => {
   const context = await browser.newContext({ ...WINDOWS[window], reducedMotion: "reduce", colorScheme: look.mode, locale: "en-US" });
   // Nothing leaves this machine
   await context.route((url) => url.hostname !== "127.0.0.1", (route) => route.abort());
+  // 1NEON's pause, answered as the portal answers it, so the notice and the room it takes are drawn
+  if (paused) await context.route("**/1NEON/api/status", (route) => route.fulfill({ json: { pause: { at: new Date().toISOString(), note: "1NEON is read only for now." } } }));
   await context.addCookies([{ name: "n1_look", value: cookie, url: base }]);
   const page = await context.newPage(); await page.goto(base + path); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(600);
   return page;
@@ -43,9 +45,11 @@ let bad = 0;
 const part = (name) => !args.part || args.part === name;
 if (part("states")) {
   const looks = args.looks ? LOOKS.filter((l) => args.looks.split(",").includes(l.name)) : LOOKS;
-  const screens = windows.flatMap((window) => PAGES.map((path) => ({ name: `${window} ${path}`, touch: window === "phone", open: () => show(window, path) })));
+  const screens = windows.flatMap((window) => [...PAGES.map((path) => ({ name: `${window} ${path}`, touch: window === "phone", open: () => show(window, path) })),
+    { name: `${window} / while 1NEON is paused`, touch: window === "phone", open: () => show(window, "/", undefined, undefined, true) }]);
   const trace = args.since ? changeTrace({ base: args.since, styles: ["src/app/public"], source: ["src/app/public"] }) : null;
   const exceptions = [
+    { rule: "never seen", at: ".glitch", why: "a shared rule that no page here uses" },
     { rule: "does nothing", at: "dialog.n1-settings", why: "manage cookies opens the consent window, whose script comes from another host, and this run stays on the machine" },
     { rule: "hard to read", at: "ProseMirror.kc-editing > p > a", why: "a phone shows a whole printed page at once, so its dark green on white is too small for a picture to measure; a press brings the page to print size" },
     { rule: "hard to read", at: "ProseMirror.kc-editing > p.colophon > a", why: "the same, in the line at a page's foot" },
