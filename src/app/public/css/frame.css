@@ -204,9 +204,9 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* Over the rain: clear glass, so the rain's lens shows through every item in the bar */
 .n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a { border-radius: var(--r-md); background: transparent; box-shadow: none; }
 .n1-bar:not(.light) .links .portal:hover { background: rgb(var(--glow-rgb) / .08); }
-/* The bar itself is the glass pane (js/page.js), so its lower edge gets the same thin line the light bar has, and a light dark tint keeps the links readable over the magnified rain */
 /* The loading line (shared/neon1.css) takes the theme's accent. A bar that is not light stands on the dark landing in either mode, where the accent of a
    light mode would be dark on dark, so there the line is the neon */
+/* The bar itself is the glass pane (js/page.js), so its lower edge gets the same thin line the light bar has, and a light dark tint keeps the links readable over the magnified rain */
 .n1-bar:not(.light) { box-shadow: 0 1px 0 rgb(var(--neon-rgb) / .14); background: rgb(var(--void-rgb) / .4); --load-line-on: var(--neon); }
 /* Over the light page: grey links that turn brand green, and brand-green buttons */
 .n1-bar.light .n1-logo { color: var(--brand); text-shadow: none; }
