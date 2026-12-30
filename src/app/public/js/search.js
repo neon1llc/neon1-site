@@ -93,6 +93,21 @@ if (box && input && status && found && none && browse) {
     return `${read}${phrase}${count(n, NOUN)}`;
   }
 
+  // A search is counted once, when the typing has settled or a result is pressed: how many pages matched, never the words
+  let counted = "", unsent = null, settling = 0;
+  function tally(q, matches) {
+    clearTimeout(settling);
+    unsent = q === counted ? null : () => {
+      clearTimeout(settling);
+      counted = q;
+      unsent = null;
+      document.dispatchEvent(new CustomEvent("n1:searched", { detail: { found: matches } }));
+    };
+    if (unsent) settling = setTimeout(unsent, 1500);
+  }
+  found.addEventListener("click", () => unsent?.(), true);
+  addEventListener("pagehide", () => unsent?.());
+
   // Searches the box's words and shows the results; a newer keystroke's run wins (token)
   async function run({ keepAddress = false } = {}) {
     const q = input.value.trim(), mine = ++token;
@@ -110,6 +125,7 @@ if (box && input && status && found && none && browse) {
     // When no page holds every word, the suggestions show too, above the pages with only some of the words
     none.hidden = res.results.length > 0;
     say(summary(res, q));
+    tally(q, res.total);
     remember(q);
     await other(q, mine);
   }
@@ -140,7 +156,7 @@ if (box && input && status && found && none && browse) {
   }
 
   // The full list again
-  function close() { say(""); found.hidden = none.hidden = true; browse.hidden = false; }
+  function close() { say(""); clearTimeout(settling); unsent = null; found.hidden = none.hidden = true; browse.hidden = false; }
 
   // ---- The address ----
   // The search rides after the #, so a reload, Back, or a shared link finds it again and no server ever sees it. An older ?q= address is moved

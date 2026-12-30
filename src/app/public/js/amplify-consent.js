@@ -754,6 +754,8 @@ function initialize() {
       if (range > 0) depth = Math.max(depth, Math.min(100, Math.round(scrollY / range * 100)));
       while (depth >= mark + 25) { mark += 25; emit("scroll", { depth: mark }); }
     }, { passive: true });
+    // A search of the Knowledge Center or blog (js/search.js): that there was one, and how many pages matched
+    listen(document, "n1:searched", (event) => emit("search", { found: event.detail.found }));
     // A control's own name, never what a field holds
     // After typing, a control's words may be the visitor's own, so only its kind is kept
     const nameOf = (target) => short(hasTyped() ? target.tagName?.toLowerCase()

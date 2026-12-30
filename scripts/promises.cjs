@@ -507,6 +507,18 @@ const checks = {
     expect(lines.length && !kept.length, "the next page's words were recorded: " + kept.slice(0, 3).join(" | "));
     expect(!shown.includes("SYNTHETIC-HASH") && !/"(aria-label|title|alt|placeholder)":/.test(shown), "a label or address kept words");
   },
+  // A search is counted by how many pages matched, and the words stay in the browser
+  "searches-are-counted-without-their-words": async (browser) => {
+    if (!built("knowledge")) return console.log("   (no Knowledge Center in this build)");
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, "/knowledge/");
+    await page.locator('input[type="search"]').first().pressSequentially("backup");
+    await page.waitForTimeout(2500);
+    await flush(page);
+    const searches = sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events).filter((e) => e.type === "search");
+    expect(searches.length === 1 && Number.isInteger(searches[0].found), `expected one counted search, saw ${JSON.stringify(searches)}`);
+    expect(Object.keys(searches[0]).sort().join() === "at,found,path,type", "a search carried more than its count");
+    expect(!words(sent).includes("backup\""), "the searched word left the page");
+  },
   // A leaving page is gone before anything asynchronous finishes, so its last chunk must be asked for at once
   "the-end-of-a-recording-is-sent-on-leaving": async (browser) => {
     const { page } = await visit(browser, { askFirst: false, askRecord: false });
