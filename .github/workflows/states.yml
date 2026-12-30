@@ -25,7 +25,8 @@ permissions:
 
 concurrency:
   group: states-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # On dev the run that started finishes, and of the pushes that come meanwhile only the newest waits. So dev gets a result however often it is pushed to
+  cancel-in-progress: ${{ github.ref != 'refs/heads/dev' }}
 
 jobs:
   states:
