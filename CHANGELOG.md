@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- A visit's recording keeps its last seconds when the page is left.
 - The fold under a post's cycles, "Every step in words", has the same arrow as every other fold. At large text on a phone, the bar that says which section you're in shows more of a long name, and W-2 no longer breaks at its hyphen.
 - The dots behind the landing run under the email, schedule, and portal row again. The box to say what you need, closed until the words reach "you", was being cleared for as if it showed.
 - At large text sizes on a small phone, where that row wraps, a press on email no longer lands on portal.
