@@ -49,6 +49,18 @@ for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
       expect(open2.length === (where === "phone" ? 3 : 4) && open2.every(([a, b]) => a > 4 && Math.abs(a - b) <= 2), "an arrow between two rings is not centered", open2);
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       expect(wide <= 0, "the figure widens the page", wide);
+      // One box: a press keeps it, clear of what was pressed, a link in it moves to another target, and Escape closes it
+      const phase = page.locator(".cy-step", { hasText: /^Test$/ }).first(), box = page.locator(".cy-box");
+      for (const [target, says] of [[phase, "phase 7 of 10"], [page.locator(".cy-pass").first(), "What is handed over"], [page.locator(".cy-name").nth(1), "Cycle 2 of 4"]]) {
+        await target.click();
+        expect((await box.count()) === 1 && (await box.textContent()).includes(says), "the box does not explain what was pressed", says);
+        const [a, b] = [await target.boundingBox(), await box.boundingBox()];
+        expect(b.y >= a.y + a.height - 1 || b.y + b.height <= a.y + 1 || b.x >= a.x + a.width - 1 || b.x + b.width <= a.x + 1, "the box covers what was pressed", { says, a, b });
+      }
+      await box.locator(".cy-link").first().click();
+      expect((await box.textContent()).includes("Plan"), "a link in the box did not open what it names");
+      await page.keyboard.press("Escape");
+      expect(!(await box.count()), "Escape did not close the box");
       expect(!realErrors(errors).length, "the page raised an error", errors);
     } finally { await context.close(); }
   });
