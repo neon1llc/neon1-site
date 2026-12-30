@@ -45,6 +45,7 @@
 .cy .cy-box.cy-box p { max-width: 60ch; margin: 0 auto var(--sp-2); font-size: var(--t-note); line-height: 1.5; color: var(--ink); text-wrap: pretty; }
 .cy .cy-box.cy-box p:last-child { margin-bottom: 0; }
 .cy .cy-box.cy-box .cy-path { margin-bottom: 0; font-size: var(--t-label); color: var(--muted); }
+.cy-say.holds { position: sticky; bottom: var(--sp-3); z-index: 2; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--cy-on); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--lift-2); }
 .cy-title { display: block; margin-bottom: var(--sp-1); font-size: var(--t-item); line-height: 1.3; color: var(--cy-on); }
 .cy .cy-link { position: relative; padding: 0; color: var(--cy-on); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 /* The joined loop: a mark to a step, what it covers outside, and lines between the steps that share a word */

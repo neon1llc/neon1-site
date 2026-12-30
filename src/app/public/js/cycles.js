@@ -91,15 +91,20 @@ function figure(root) {
     const spot = (o) => { const f = four.fit[cycles.indexOf(o.c)], [x, y] = f.spots[o.c.steps.indexOf(o)]; return [f.x + x, f.y + y]; }, f1 = (q) => q.map((n) => n.toFixed(1)).join(" "), A = spot(s);
     for (const o of homes(s.word)) if (o !== s) { const B = spot(o); layers.ties.append(draw("path", { class: "cy-tie", d: `M${f1(A)}Q${f1([(A[0] + B[0]) / 4 + four.cx / 2, (A[1] + B[1]) / 4 + four.cy / 2])} ${f1(B)}` })); }
   }
-  // Puts the box where it belongs: afloat beside its target, or on a phone in the page under the ring, the arrow, or the loop
+  // Puts the box where it belongs: afloat where the page has room beside the figure, else under it, or on a phone under the ring or arrow pressed
+  const beside = () => wide && document.documentElement.clientWidth - stage.getBoundingClientRect().right > 330;
   function explain(what) {
-    const at = what && target(what), home = !what ? null : wide ? stage : joined ? below : what.steps ? what.say : what.hand ? what.hand.after : (what.fail ?? what).c.say;
+    const at = what && target(what), afloat = beside(), home = !what ? null : afloat ? stage : wide || joined ? below : what.steps ? what.say : what.hand ? what.hand.after : (what.fail ?? what).c.say;
     document.querySelector(`[aria-describedby="${box.id}"]`)?.removeAttribute("aria-describedby");
-    box.classList.toggle("afloat", wide); box.classList.toggle("kept", Boolean(held)); box.replaceChildren(...(what ? say(what) : []));
-    below.replaceChildren(joined && !wide && what ? box : joined ? restOne : rest);
-    if (!home) { box.remove(); return; }
+    box.classList.toggle("afloat", afloat); box.classList.toggle("kept", Boolean(held)); box.replaceChildren(...(what ? say(what) : []));
+    below.replaceChildren(home === below ? box : joined ? restOne : rest);
+    below.classList.remove("holds"); if (!home) { box.remove(); return; }
     if (at instanceof HTMLElement) at.setAttribute("aria-describedby", box.id);
-    if (!wide) { box.style.transform = ""; home.append(box); return; }
+    if (!afloat) { box.style.transform = ""; if (home !== below) home.append(box);
+      // Under a tall figure it holds to the foot of the screen, unless that would cover what was pressed
+      below.classList.toggle("holds", wide && home === below); if (wide && at.getBoundingClientRect().bottom > below.getBoundingClientRect().top) below.classList.remove("holds");
+      return;
+    }
     const mine = joined ? null : (what.steps ? what : what.hand ?? (what.fail ?? what).c)?.el;
     // Right after its target in the page's order, so the Tab key goes from one into the other
     if (at instanceof HTMLButtonElement && at !== what.label) at.after(box); else (what.steps ? what.mid : svg).after(box);
@@ -227,7 +232,7 @@ function figure(root) {
   }
 
   function room() {
-    let tall = 0; const all = wide ? [rest, restOne] : joined ? steps : []; below.style.minHeight = "";
+    let tall = 0; const all = beside() ? [rest, restOne] : wide || joined ? steps : []; below.style.minHeight = "";
     for (const o of all) { if (o.word) { box.replaceChildren(...say(o)); below.replaceChildren(box); } else below.replaceChildren(o); tall = Math.max(tall, below.offsetHeight); }
     below.style.minHeight = tall ? `${tall}px` : "";
   }

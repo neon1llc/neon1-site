@@ -27,16 +27,16 @@ export function words(what, { cycles, homes, uses, go }) {
   ];
 }
 
-// Stands the box beside its target, inside the figure, where it covers the least of what is around it and never the target itself.
+// Stands the box beside its target, or just outside the figure level with it, where it covers the least of what is around it and never the target itself.
 // keep is what stands around, each with how much covering it costs
 export function place(box, stage, target, keep) {
   const S = stage.getBoundingClientRect(), t = target.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, gap = 10, cx = (t.left + t.right) / 2, cy = (t.top + t.bottom) / 2;
   const across = [cx - w / 2, t.left, t.right - w], down = [cy - h / 2, t.top, t.bottom - h];
-  const spots = [...across.flatMap((x) => [[x, t.bottom + gap], [x, t.top - gap - h]]), ...down.flatMap((y) => [[t.right + gap, y], [t.left - gap - w, y]])];
+  const spots = [...across.flatMap((x) => [[x, t.bottom + gap], [x, t.top - gap - h]]), ...down.flatMap((y) => [[t.right + gap, y], [t.left - gap - w, y], [S.right + gap, y], [S.left - gap - w, y]])];
   const shared = (x, y, b) => Math.max(0, Math.min(x + w, b.right) - Math.max(x, b.left)) * Math.max(0, Math.min(y + h, b.bottom) - Math.max(y, b.top));
   let best = null, least = Infinity;
   for (const [i, [x0, y]] of spots.entries()) {
-    const x = Math.min(S.right - w, Math.max(S.left, x0));
+    const x = Math.min(document.documentElement.clientWidth - w - 12, Math.max(12, x0));
     // Off the screen or over its own target costs far more than covering a neighbor
     const seen = Math.max(0, Math.min(y + h, innerHeight) - Math.max(y, 80)) / h, cost = i + shared(x, y, t) * 100 + (1 - seen) * w * h * 4 + keep.reduce((sum, [b, weight]) => sum + shared(x, y, b) * weight, 0);
     if (cost < least) { least = cost; best = [x - S.left, y - S.top]; }
