@@ -1,69 +1,54 @@
-/* css/cycles.css - The cycles figure: a ring of steps that turns to its branches, everything a cycle covers, and what the cycles share.
+/* css/cycles.css - A post's cycles as one loop: its steps on the ring, what each covers around it, and threads between the places a word repeats.
    js/cycles.js draws it from the list in the page, which stays for print, screen readers, and no script. */
 .cy { --cy-on: var(--accent); margin: var(--sp-5) 0; }
-.cy-tabs { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 :where(.cy) button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-.cy-tabs button { flex: 1 1 auto; min-height: 44px; padding: 0 var(--sp-3); font-size: var(--t-ctl); font-weight: 600; color: var(--text); background: var(--surface);
-  border: 1px solid var(--line); border-radius: var(--r-md); transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
-.cy-tabs button:hover { border-color: var(--cy-on); }
-.cy-tabs button[aria-pressed="true"] { background: var(--cy-on); border-color: var(--cy-on); color: var(--accent-ink); }
-.cy .cy-say { max-width: none; position: sticky; top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); z-index: 2; min-height: 2lh; margin: var(--sp-3) 0; padding: var(--sp-1) 0; background: var(--page); text-align: center; font-size: var(--t-body); line-height: 1.5; color: var(--muted); text-wrap: balance; }
-/* Below a post's "On this page" bar where that one stays at the top */
-:root:has(.kc-toc-fold.docked) .cy .cy-say { top: calc(var(--chrome-h, 64px) + max(var(--ctl-floor, 0px), 44px * var(--k, 1)) + 2px + env(safe-area-inset-top)); }
-.cy-say b { color: var(--text); }
-.cy-stage { position: relative; overflow: clip; transition: height var(--t-slow) var(--ease); }
-.cy-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.cy-stage :is(button, .cy-piece) { position: absolute; left: 0; top: 0; white-space: nowrap; }
-:where(.cy) :is(path, circle) { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.cy-arc { stroke: var(--cy-on); stroke-width: 1.75; opacity: .55; transition: opacity var(--t-base) var(--ease); }
-.cy-link { stroke: var(--muted); stroke-width: 1.25; opacity: .28; transition: opacity var(--t-base) var(--ease), stroke var(--t-base) var(--ease); }
-.cy-link.on { stroke: var(--cy-on); stroke-width: 1.75; opacity: 1; }
-.cy-lap { fill: var(--cy-on); }
-.cy-step, .cy-piece { min-height: 44px; padding: 0 var(--sp-1); border-radius: var(--r-md); color: var(--text); transition: color var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
-.cy-step { font-size: calc(var(--t-ctl) * var(--cy-fit, 1)); font-weight: 500; }
-.cy-step::after { content: ""; position: absolute; inset: 0 calc(50% - 22px); } /* a short word is still 44px to press */
-.cy-step.first, .cy-step.on { font-weight: 700; }
-.cy-step.on, .cy-step:hover, .cy-piece.on, .cy-piece:hover { color: var(--cy-on); }
-.cy-hub { display: grid; place-content: center; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--lift-1); text-align: center;
-  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-base) var(--ease); }
-.cy-hub:hover, .cy-hub[aria-expanded="true"] { border-color: var(--cy-on); box-shadow: var(--lift-2); }
-.cy-hub b { font-size: calc(var(--t-body) * var(--cy-hub-fit, 1)); color: var(--cy-on); }
-.cy-hub span { font-size: calc(var(--t-label) * var(--cy-hub-fit, 1)); color: var(--muted); }
-.cy-piece { font-size: var(--t-label); }
-.cy-piece.in { animation: cy-in var(--t-slow) var(--ease) backwards; animation-delay: calc(var(--i) * 35ms); }
-.cy-stage span.cy-piece { display: flex; align-items: center; pointer-events: none; }
-.cy-map .cy-piece { min-height: 24px; }
-.cy-map .cy-step { background: linear-gradient(var(--page), var(--page)) center / 100% 20px no-repeat; }
-.cy .dim { opacity: .45; }
-.cy-map .cy-step.dim { opacity: 1; color: color-mix(in srgb, var(--text) 45%, var(--page)); }
-@keyframes cy-in { from { opacity: 0; } }
-.cy-pile { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
-.cy-pile .cy-piece { position: static; min-height: 44px; padding: 0 var(--sp-3); border: 1px solid var(--line); background: var(--surface); }
-.cy-pile .cy-piece.on { border-color: var(--cy-on); }
-/* What the cycles share: four small rings over rows of dots */
-.cy-shared { --cy-name: minmax(0, 1.5fr); }
-.cy-heads, .cy-row { display: grid; grid-template-columns: var(--cy-name) repeat(4, minmax(0, 1fr)); align-items: center; }
-.cy-heads { padding: 0 var(--sp-2); }
-.cy-heads > * { grid-row: 1; }
-.cy-heads div { text-align: center; font-size: var(--t-label); color: var(--muted); }
-.cy-heads svg { display: block; width: min(100%, 76px); margin: 0 auto var(--sp-1); }
-.cy-seg { stroke: var(--line); stroke-width: 7; stroke-linecap: butt; transition: stroke var(--t-base) var(--ease); }
-.cy-seg.on { stroke: var(--cy-on); }
-.cy-group { margin: var(--sp-4) 0 var(--sp-1); padding: 0 var(--sp-2); font-size: var(--t-label); font-weight: 600; color: var(--muted); }
-.cy-row { position: relative; width: 100%; min-height: 44px; padding: 0 var(--sp-2); border-radius: var(--r-md); text-align: left; font-size: var(--t-ctl); }
-.cy-row:hover, .cy-row[aria-pressed="true"] { background: color-mix(in srgb, var(--cy-on) 10%, transparent); }
-.cy-row[aria-pressed="true"] { font-weight: 700; }
-.cy-cell { position: relative; display: grid; place-items: center; align-self: stretch; }
-.cy-cell::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
-.cy-cell.has::before { width: 13px; height: 13px; background: var(--cy-on); z-index: 1; }
-.cy-cell.run::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: var(--cy-on); opacity: .45; }
-.cy-cell.run.from::after { left: 50%; } .cy-cell.run.to::after { right: 50%; }
+.cy-stage { position: relative; }
+.cy-stage svg { display: block; width: 100%; height: 100%; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.cy-stage :is(text, circle, path) { transition: fill var(--t-base) var(--ease), stroke var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
+.cy-arc { fill: none; stroke: var(--cy-on); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .38; }
+.cy-arc.on { opacity: 1; stroke-width: 3; }
+.cy-spoke, .cy-leaf, .cy-name { cursor: pointer; outline: none; }
+.cy-wedge { fill: transparent; }
+.cy-dot { fill: var(--page); stroke: var(--cy-on); stroke-width: 2; }
+.cy-spoke.on .cy-dot { fill: var(--cy-on); }
+.cy-bead { fill: var(--cy-on); pointer-events: none; }
+.cy-bead.cy-bead { transition: none; }
+.cy-step { font-size: calc(var(--t-ctl) * var(--cy-step-k, 1)); font-weight: 500; fill: var(--text); paint-order: stroke; stroke: var(--page); stroke-width: 4px; stroke-linejoin: round; }
+.cy-spoke.on .cy-step, .cy-spoke:hover .cy-step { fill: var(--cy-on); }
+.cy-spoke.on .cy-step { font-weight: 700; }
+.cy-piece { font-size: calc(var(--t-label) * var(--cy-piece-k, 1)); fill: var(--muted); }
+.cy-leaf.twin .cy-piece { fill: var(--text); }
+.cy-leaf:is(.on, :hover) .cy-piece { fill: var(--cy-on); font-weight: 600; }
+.cy-tick { fill: none; stroke: var(--muted); stroke-width: 1; opacity: .4; }
+.cy-leaf:is(.on, :hover) .cy-tick { stroke: var(--cy-on); opacity: 1; }
+.cy-speck { fill: var(--muted); opacity: .6; }
+.cy-speck:is(.on, .twin) { fill: var(--cy-on); opacity: 1; }
+.cy-thread { fill: none; stroke: var(--cy-on); stroke-width: 1; opacity: .16; }
+.cy-thread.on { stroke-width: 1.75; opacity: .9; }
+.cy-name { font-size: calc(var(--t-label) * var(--cy-name-k, 1)); font-weight: 700; fill: var(--muted); }
+.cy-name.on { fill: var(--cy-on); }
+.cy :is(.cy-spoke, .cy-leaf):focus-visible text { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.cy .cy-hub { position: absolute; transform: translate(-50%, -50%); display: grid; place-content: center; justify-items: center; padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: 50%; background: var(--surface); box-shadow: var(--lift-1); text-align: center; transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-base) var(--ease); }
+.cy .cy-hub:hover { border-color: var(--cy-on); box-shadow: var(--lift-2); }
+.cy-kicker { font-size: calc(var(--t-label) * var(--cy-hub-k, 1)); color: var(--muted); }
+.cy-hub b { font-size: calc(var(--t-item) * var(--cy-hub-k, 1)); line-height: 1.25; color: var(--cy-on); text-wrap: balance; }
+.cy-does { display: none; margin-top: var(--sp-1); font-size: calc(var(--t-label) * var(--cy-hub-k, 1)); line-height: 1.4; color: var(--text); text-wrap: balance; }
+.wide .cy-does { display: block; }
+/* Pause while the light runs, play while it waits */
+.cy-hub i { width: 0; height: 12px; margin-top: var(--sp-2); border-left: 10px solid var(--muted); border-block: 6px solid transparent; box-sizing: border-box; }
+.cy-hub.run i { width: 10px; border-block: 0; border-inline: 3px solid var(--muted); }
+.cy-hub:hover i { border-left-color: var(--cy-on); } .cy-hub.run:hover i { border-inline-color: var(--cy-on); }
+.cy-under { min-height: 9.5rem; margin-top: var(--sp-4); text-align: center; }
+.wide + .cy-under { display: none; }
+.cy .cy-under p { min-height: 2lh; margin: 0 auto var(--sp-3); font-size: var(--t-body); line-height: 1.5; text-wrap: balance; }
+.cy-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
+.cy-chips button { min-height: 44px; padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); font-size: var(--t-label); }
+.cy-chips button[aria-pressed="true"] { border-color: var(--cy-on); color: var(--cy-on); }
+/* The same words as a list */
 .cy-list { margin-top: var(--sp-4); font-size: var(--t-body); }
 .cy-list summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); cursor: pointer; }
+.cy .cy-list ul { padding: 0; list-style: none; }
+.cy .cy-list [data-cycle] { margin: 0 0 var(--sp-5); }
+.cy-covers { display: block; font-size: var(--t-label); color: var(--muted); }
 .cy :is(button, summary):focus-visible { outline: 2px solid var(--cy-on); outline-offset: 2px; }
-@media (width < 360px) { .cy-step { font-size: calc(var(--t-label) * var(--cy-fit, 1)); } }
-/* On a phone the four names stand on two lines, every other one lower, so none touches the next */
-@media (width < 600px) { .cy-shared { --cy-name: minmax(0, .9fr); } .cy-shared .cy-row { padding: 0 var(--sp-1); font-size: var(--t-label); } .cy-heads { padding: 0 var(--sp-1); } .cy-say { min-height: 3lh; } .cy-heads { align-items: start; } .cy-heads div { display: grid; grid-template-columns: 100%; justify-items: center; white-space: nowrap; } .cy-heads div:nth-child(odd) svg { margin-bottom: calc(var(--sp-1) + 1lh); } .cy-tabs button { flex-basis: 30%; padding: 0 var(--sp-1); } }
-@media (prefers-reduced-motion: reduce) { .cy-piece.in { animation: none; } }
-:root[data-motion="off"] .cy-piece.in { animation: none; }
-@media print { .cy-tabs, .cy-stage, .cy-say, .cy-shared { display: none; } }
+@media print { .cy-stage, .cy-under { display: none; } }

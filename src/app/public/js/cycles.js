@@ -1,162 +1,137 @@
-// js/cycles.js - Draws the cycles figure (css/cycles.css) from the list inside it. A step turns the ring to face its branches, the center opens
-// everything the cycle covers, and Shared lights where one word is used across the cycles. The list is the only source: nothing is written twice.
+// js/cycles.js - Draws a post's cycles (css/cycles.css) as one loop, from the list inside the figure. A light runs from step to step until
+// someone takes over. Around the loop stands what each step covers, and a word used in several places is joined across the middle.
 
-const NS = "http://www.w3.org/2000/svg", TAU = Math.PI * 2;
+const NS = "http://www.w3.org/2000/svg", TAU = Math.PI * 2, DEG = 180 / Math.PI, STAY = 3600;
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
 const make = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (tag === "button") e.type = "button"; return e; };
-const draw = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-const put = (e, x, y) => (e.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`);
-const ease = (t) => 1 - (1 - t) ** 3;
+const draw = (tag, attrs = {}, text = "") => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; return e; };
+const and = (words) => words.join(", ").replace(/, ([^,]*)$/, words.length > 2 ? ", and $1" : " and $1");
 
-// The words as the page's list holds them
-const read = (root) => [...root.querySelectorAll("[data-cycle]")].map((c) => ({
-  name: c.querySelector("[data-name]").textContent, line: c.querySelector("[data-line]").textContent,
-  steps: [...c.querySelectorAll("[data-step]")].map((s) => ({ word: s.querySelector("[data-word]").textContent, does: s.querySelector("[data-does]").textContent, pieces: [...s.querySelectorAll("[data-piece]")].map((p) => p.textContent) })),
-}));
-
+let figures = 0;
 function figure(root) {
-  const cycles = read(root), tabs = make("div", "cy-tabs"), body = make("div"), say = make("p", "cy-say");
-  tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Cycles"); say.setAttribute("aria-live", "polite");
-  root.prepend(tabs, say, body);
-  let clean = () => {};
-  const tell = (lead, rest = "") => { say.replaceChildren(make("b", "", lead), ` ${rest}`); };
+  const id = `cy${++figures}`, cycles = [...root.querySelectorAll("[data-cycle]")].map((c) => ({ name: c.querySelector("[data-name]").textContent, line: c.querySelector("[data-line]").textContent }));
+  const steps = [...root.querySelectorAll("[data-cycle]")].flatMap((c, k) => [...c.querySelectorAll("[data-step]")].map((s) => ({ c: k, word: s.querySelector("[data-word]").textContent, does: s.querySelector("[data-does]").textContent, pieces: [...s.querySelectorAll("[data-piece]")].map((p) => p.textContent) })));
+  const uses = (word) => steps.flatMap((s, i) => (s.pieces.includes(word) ? [i] : []));
 
-  function ring(cycle) {
-    const stage = make("div", "cy-stage"), svg = draw("svg", { "aria-hidden": "true" }), pile = make("div", "cy-pile"), hub = make("button", "cy-hub"), n = cycle.steps.length;
-    hub.append(make("b", "", cycle.name), make("span", "", "show all")); hub.setAttribute("aria-expanded", "false");
-    const steps = cycle.steps.map((s, i) => { const b = make("button", `cy-step${i ? "" : " first"}`, s.word); b.setAttribute("aria-expanded", "false"); return b; });
-    stage.append(svg, hub, ...steps); body.replaceChildren(stage, pile);
-    // open is a step's number, "all", or null; at is where the drawing stands now, which every frame moves toward where it should
-    const coarse = matchMedia("(pointer: coarse)").matches;
-    let spread = true, open = null, at = null, raf = 0, lap = 0, pieces = [], lit = null, wide = true;
-    // Large text on a phone: the words keep the largest size at which no two meet, whichever way the ring is turned, and the center's stay inside it
-    const fit = (w, most) => {
-      stage.style.removeProperty("--cy-fit"); stage.style.removeProperty("--cy-hub-fit");
-      const wide = steps.map((s) => s.offsetWidth), tall = parseFloat(getComputedStyle(steps[0]).fontSize) * 1.15, turns = [0, ...steps.map((_, i) => TAU / 2 - (i * TAU) / n)];
-      const reach = (k) => Math.min(most, w / 2 - (Math.max(...wide) * k) / 2);
-      const meet = (k) => turns.some((t) => steps.some((_, i) => { const j = (i + 1) % n, a = t + (i * TAU) / n, b = t + (j * TAU) / n, r = reach(k); return Math.abs(Math.sin(a) - Math.sin(b)) * r < ((wide[i] + wide[j]) * k) / 2 && Math.abs(Math.cos(a) - Math.cos(b)) * r < tall * k; }));
-      let k = 1; while (k > 0.5 && meet(k)) k -= 0.02;
-      if (k < 1) stage.style.setProperty("--cy-fit", k.toFixed(2));
-      const room = Math.min(reach(k) * 1.02, 132) * 0.8 / hub.firstChild.offsetWidth; if (room < 1) stage.style.setProperty("--cy-hub-fit", room.toFixed(2));
-    };
-    const size = () => {
-      const w = stage.clientWidth; wide = w >= 560; spread = wide && !coarse; fit(w, wide ? 158 : 150);
-      const half = Math.max(...steps.map((s) => s.offsetWidth)) / 2, r = Math.min(wide ? 158 : 150, w / 2 - half);
-      const rows = spread ? Math.ceil(new Set(cycle.steps.flatMap((s) => s.pieces)).size / 2) : 0, under = typeof open === "number" && !wide ? cycle.steps[open].pieces.length * 44 + 28 : 0;
-      const h = Math.max(2 * r + 56, open === "all" ? rows * 24 + 16 : 0) + under;
-      const turn = typeof open === "number" ? (wide ? TAU / 4 : TAU / 2) - (open * TAU) / n : 0;
-      return { w, h, x: typeof open === "number" && wide ? half + r : w / 2, y: (h - under) / 2, r: open === "all" && spread ? Math.min(r, 132) : r, turn };
-    };
-    const spot = (i, g = at) => { const a = g.turn + (i * TAU) / n; return [g.x + g.r * Math.sin(a), g.y - g.r * Math.cos(a), a]; };
-    const paint = () => {
-      const g = at; svg.replaceChildren();
-      steps.forEach((s, i) => { const [x, y] = spot(i); put(s, x, y); });
-      const d = Math.min(g.r * 1.02, 132); hub.style.width = hub.style.height = `${d}px`; put(hub, g.x, g.y);
-      // Each arrow runs along the ring from the edge of one word to the edge of the next
-      const inside = (i, a) => { const [x, y] = spot(i), px = g.x + g.r * Math.sin(a), py = g.y - g.r * Math.cos(a); return Math.abs(px - x) < steps[i].offsetWidth / 2 + 3 && Math.abs(py - y) < 15; };
-      steps.forEach((_, i) => {
-        const j = (i + 1) % n; let a = spot(i)[2], b = a + TAU / n;
-        while (inside(i, a) && a < b) a += 0.01; while (inside(j, b) && b > a) b -= 0.01;
-        if ((b - a) * g.r < 9) return;
-        const p = (t, r = g.r) => `${g.x + r * Math.sin(t)} ${g.y - r * Math.cos(t)}`, k = 5 / g.r;
-        svg.append(draw("path", { class: "cy-arc", d: `M${p(a)}A${g.r} ${g.r} 0 0 1 ${p(b)}M${p(b - k, g.r - 4.5)}L${p(b)}L${p(b - k, g.r + 4.5)}` }));
-      });
-      for (const q of pieces) if (!q.off) for (const i of q.steps) {
-        const [x, y] = spot(i), left = q.x < g.x, sx = open === "all" ? x + ((left ? -1 : 1) * steps[i].offsetWidth) / 2 : wide ? x + steps[i].offsetWidth / 2 + 4 : x, sy = open === "all" || wide ? y : y + 16;
-        const path = open === "all" || wide ? `M${sx} ${sy}C${(sx + q.x) / 2} ${sy} ${(sx + q.x) / 2} ${q.y} ${q.x} ${q.y}` : `M${sx} ${sy}V${sy + 8}Q${sx} ${sy + 16} ${sx - 8} ${sy + 16}H${q.x - 6}Q${q.x - 14} ${sy + 16} ${q.x - 14} ${sy + 24}V${q.y - 8}Q${q.x - 14} ${q.y} ${q.x - 6} ${q.y}H${q.x}`;
-        const line = draw("path", { class: "cy-link", d: path }); if (typeof open === "number" || lit === q.name || lit === i) line.classList.add("on"); svg.append(line);
-      }
-      if (lap) { const a = g.turn + lap * TAU; svg.append(draw("circle", { class: "cy-lap", r: 4.5, cx: g.x + g.r * Math.sin(a), cy: g.y - g.r * Math.cos(a) })); }
-    };
-    function light() {
-      const on = (q) => lit === q.name || q.steps.includes(lit);
-      for (const q of pieces) { q.el.classList.toggle("on", lit !== null && on(q)); q.el.classList.toggle("dim", lit !== null && !on(q)); if (open === "all") q.el.setAttribute("aria-pressed", lit === q.name); }
-      steps.forEach((s, i) => { const yes = lit === i || (typeof lit === "string" && pieces.some((q) => q.name === lit && q.steps.includes(i))); s.classList.toggle("on", open === i || yes); s.classList.toggle("dim", open === "all" && lit !== null && !yes); });
-    }
-    function words() {
-      if (typeof open === "number") return tell(`${cycle.steps[open].word}.`, cycle.steps[open].does);
-      if (typeof lit === "number") return tell(`${cycle.steps[lit].word}.`, cycle.steps[lit].does);
-      if (lit !== null) return tell(`${lit}:`, pieces.find((q) => q.name === lit).steps.map((i) => cycle.steps[i].word.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1") + ".");
-      tell(cycle.line, open === "all" ? "Press a word to see what it connects to." : "Press a step, or the center for everything.");
-    }
-    // Everything that a step or the whole cycle covers, set in place at once; only the ring travels
-    function branch(g) {
-      for (const q of pieces) q.el.remove(); pieces = []; pile.replaceChildren();
-      stage.classList.toggle("cy-map", open === "all");
-      if (open === null) return;
-      const names = open === "all" ? [...new Set(cycle.steps.flatMap((s) => s.pieces))] : cycle.steps[open].pieces;
-      pieces = names.map((name) => ({ name, el: make(open === "all" ? "button" : "span", "cy-piece in", name), steps: open === "all" ? cycle.steps.flatMap((s, i) => (s.pieces.includes(name) ? [i] : [])) : [open] }));
-      if (open === "all" && !spread) { pile.append(...pieces.map((q) => q.el)); pieces.forEach((q, i) => { q.off = true; q.el.style.setProperty("--i", i / 2); }); }
-      else if (open === "all") {
-        // Each piece sits on the side of the ring its steps are on, at about their height, so the lines cross as little as they can
-        const mean = (q, k) => q.steps.reduce((t, i) => t + spot(i, g)[k], 0) / q.steps.length, by = [...pieces].sort((a, b) => mean(a, 0) - mean(b, 0)), cut = Math.ceil(by.length / 2);
-        [by.slice(0, cut), by.slice(cut)].forEach((side, right) => side.sort((a, b) => mean(a, 1) - mean(b, 1)).forEach((q, k) => {
-          stage.append(q.el); const w = q.el.offsetWidth; q.y = g.h / 2 + (k - (side.length - 1) / 2) * 24; q.x = right ? g.w - Math.max(w, 118) : Math.max(w, 118); q.el.style.setProperty("--i", k); put(q.el, right ? q.x + w / 2 : q.x - w / 2, q.y);
-        }));
-      } else pieces.forEach((q, k) => {
-        stage.append(q.el); const w = q.el.offsetWidth, [sx, sy] = spot(open, g);
-        if (wide) { q.x = sx + steps[open].offsetWidth / 2 + 78; q.y = g.y + (k - (pieces.length - 1) / 2) * 44; } else { q.x = g.w / 2 - 50; q.y = sy + 62 + k * 44; }
-        q.el.style.setProperty("--i", k + 5); put(q.el, q.x + w / 2, q.y);
-      });
-      if (open === "all") for (const q of pieces) { q.el.onclick = () => { lit = lit === q.name ? null : q.name; light(); words(); paint(); }; }
-    }
-    function go(move = true) {
-      const to = size(), from = at ?? to; lit = null; lap = 0; stage.style.height = `${to.h}px`; branch(to);
-      hub.setAttribute("aria-expanded", open === "all"); hub.lastChild.textContent = open === null ? "show all" : "close";
-      steps.forEach((s, i) => s.setAttribute("aria-expanded", open === i)); stage.classList.toggle("cy-spread", open === "all" && spread);
-      light(); words(); cancelAnimationFrame(raf);
-      // The short way around
-      const turn = ((((to.turn - from.turn) % TAU) + TAU * 1.5) % TAU) - TAU / 2, t0 = performance.now(), ms = move && !still() ? 620 : 0;
-      const tick = (now) => {
-        const k = ms ? Math.min(1, Math.max(0, now - t0) / ms) : 1, e = ease(k), mix = (a, b) => a + (b - a) * e;
-        at = { w: to.w, h: to.h, x: mix(from.x, to.x), y: mix(from.y, to.y), r: mix(from.r, to.r), turn: from.turn + turn * e }; paint();
-        if (k < 1) raf = requestAnimationFrame(tick);
-      };
-      tick(t0);
-    }
-    const choose = (what) => { open = open === what || (what === "all" && open !== null) ? null : what; go(); };
-    hub.onclick = () => choose("all");
-    steps.forEach((s, i) => (s.onclick = () => { if (open !== "all") return choose(i); lit = lit === i ? null : i; light(); words(); paint(); }));
-    stage.onkeydown = (e) => { if (e.key === "Escape" && open !== null) { const back = typeof open === "number" ? steps[open] : hub; open = null; go(); back.focus(); } };
-    let width = 0; const watch = new ResizeObserver(() => { if (stage.clientWidth !== width) { width = stage.clientWidth; go(false); } }); watch.observe(stage);
-    // One lap the first time it's seen, to show which way it goes
-    const seen = new IntersectionObserver(([e]) => { if (!e.isIntersecting || still()) return; seen.disconnect(); const t0 = performance.now(); const run = (now) => { if (open !== null || !stage.isConnected) return; lap = Math.max(0, now - t0) / 4200; if (lap >= 1) lap = 0; paint(); if (lap || now - t0 < 50) raf = requestAnimationFrame(run); }; raf = requestAnimationFrame(run); }, { threshold: 0.6 });
-    seen.observe(stage);
-    document.fonts?.ready.then(() => stage.isConnected && open === null && !lap && go(false));
-    clean = () => { cancelAnimationFrame(raf); watch.disconnect(); seen.disconnect(); };
-  }
+  const stage = make("div", "cy-stage"), svg = draw("svg", { role: "group", "aria-label": `The loop: ${and(cycles.map((c) => c.name))}` }), hub = make("button", "cy-hub");
+  const kicker = make("span", "cy-kicker"), title = make("b"), does = make("span", "cy-does"), icon = make("i"), under = make("div", "cy-under"), chips = make("div", "cy-chips"), said = make("p");
+  hub.append(kicker, title, does, icon); under.append(said, chips); stage.append(svg, hub); root.prepend(stage, under);
 
-  function shared() {
-    const box = make("div", "cy-shared"), heads = make("div", "cy-heads"), segs = []; heads.append(make("span"));
+  // cur is the step the light is on, word a piece being looked at, run whether the light travels by itself
+  let cur = 0, word = null, peek = null, run = !still(), g = null, nodes = [], bead = null, seen = false, raf = 0, t0 = 0, width = 0;
+  const pt = (r, a) => [g.x + r * Math.sin(a), g.y - r * Math.cos(a)], xy = (r, a) => pt(r, a).map((v) => v.toFixed(1)).join(" ");
+  // Words stand along the spokes, turned on the left half so none is upside down
+  const spoke = (r, a, inward) => { const left = a % TAU > Math.PI, [x, y] = pt(r, a); return { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(a * DEG + (left ? 90 : -90)).toFixed(2)})`, "text-anchor": left === inward ? "start" : "end", dy: ".35em" }; };
+
+  function build() {
+    const w = stage.clientWidth, wide = w >= 560; if (!w) return;
+    stage.classList.toggle("wide", wide); svg.replaceChildren(); nodes = [];
+    const longest = (cls, words) => { const probe = draw("text", { class: cls }); svg.append(probe); const n = Math.max(...words.map((t) => { probe.textContent = t; return probe.getComputedTextLength(); })); const px = parseFloat(getComputedStyle(probe).fontSize); probe.remove(); return [n, px]; };
+    stage.style.setProperty("--cy-step-k", 1); stage.style.setProperty("--cy-piece-k", 1); stage.style.setProperty("--cy-name-k", 1);
+    const weight = (s) => (wide ? s.pieces.length + 0.5 : 1), total = steps.reduce((t, s) => t + weight(s), 0), gap = wide ? 0.075 : 0.09, unit = (TAU - gap * cycles.length) / total;
+    // Large text shrinks only as far as the room between two spokes, or between the ring and the middle, asks for
+    let [pw, ph] = longest("cy-piece", steps.flatMap((s) => s.pieces)), [sw, sh] = longest("cy-step on", steps.map((s) => s.word)), pk = 1, sk = 1;
+    if (wide) { pk = Math.min(1, (w * 0.2) / pw); while (pk > 0.5 && (w / 2 - pw * pk - 16) * unit < ph * pk * 1.12) pk -= 0.02; }
+    const r = wide ? w / 2 - pw * pk - 18 : w / 2 - 12, inner = r * (wide ? 0.5 : 0.39), named = w >= 310;
+    sk = Math.min(1, (r - 14 - inner - (named ? 20 : 2)) / sw); if (!wide) while (sk > 0.5 && (r * 0.62) * unit < sh * sk * 1.05) sk -= 0.02;
+    const nameK = Math.min(1, ...cycles.map((c, k) => { const probe = draw("text", { class: "cy-name" }, c.name); svg.append(probe); const n = probe.getComputedTextLength(); probe.remove(); return ((inner + 8) * (steps.filter((s) => s.c === k).reduce((t, s) => t + weight(s), 0) * unit) * 0.96) / n; }));
+    stage.style.setProperty("--cy-piece-k", pk.toFixed(2)); stage.style.setProperty("--cy-step-k", sk.toFixed(2)); stage.style.setProperty("--cy-name-k", nameK.toFixed(2));
+    const h = w; g = { x: w / 2, y: h / 2, r, inner, wide };
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`); stage.style.height = `${h}px`; hub.style.width = hub.style.height = `${(inner - 6) * 2}px`; hub.style.left = `${w / 2}px`; hub.style.top = `${h / 2}px`;
+
+    const threads = draw("g"), arcs = draw("g"), spokes = draw("g"), defs = draw("defs"); svg.append(defs, threads, arcs, spokes);
+    let a = gap / 2;
     cycles.forEach((c, k) => {
-      const d = make("div"), svg = draw("svg", { viewBox: "0 0 80 80", "aria-hidden": "true" }), n = c.steps.length;
-      c.steps.forEach((s, i) => { const p = (a) => `${40 + 33 * Math.sin(a)} ${40 - 33 * Math.cos(a)}`, m = (i * TAU) / n, h = TAU / n / 2 - 0.06, e = draw("path", { class: "cy-seg", d: `M${p(m - h)}A33 33 0 0 1 ${p(m + h)}` }); segs.push({ k, s, e }); svg.append(e); });
-      d.append(svg, c.name); heads.append(d);
+      const from = a;
+      steps.forEach((s, i) => {
+        if (s.c !== k) return;
+        const span = weight(s) * unit, mid = a + span / 2; s.a = mid; s.from = a; s.to = a + span; a += span;
+        const el = draw("g", { class: "cy-spoke", role: "button", tabindex: -1, "aria-label": `${c.name}, ${s.word}: ${s.does}` });
+        // The whole wedge answers to a finger, not only the letters
+        const wedge = draw("path", { class: "cy-wedge", d: `M${xy(inner + 18, s.from)}L${xy(r + 4, s.from)}A${r + 4} ${r + 4} 0 0 1 ${xy(r + 4, s.to)}L${xy(inner + 18, s.to)}Z` });
+        el.append(wedge, draw("circle", { class: "cy-dot", r: wide ? 4 : 3, cx: pt(r, mid)[0], cy: pt(r, mid)[1] }), draw("text", { class: "cy-step", ...spoke(r - 11, mid, true) }, s.word));
+        s.el = el; spokes.append(el);
+        s.pieces.forEach((name, j) => {
+          const pa = mid + (j - (s.pieces.length - 1) / 2) * (wide ? unit : 0.045), item = { name, i, a: pa };
+          if (wide) {
+            const p = draw("g", { class: "cy-leaf", role: "button", tabindex: -1, "aria-label": `${name}, in ${and(uses(name).map((n) => steps[n].word))}` }), t = draw("text", { class: "cy-piece" }, name);
+            p.append(draw("path", { class: "cy-tick", d: `M${xy(r + 5, mid)}Q${xy(r + 9, mid)} ${xy(r + 13, pa)}` }), t); item.el = p; item.text = t; spokes.append(p); item.set = (d) => { for (const [key, v] of Object.entries(spoke(r + 16, pa + d, false))) t.setAttribute(key, v); }; item.set(0);
+          } else { const [cx, cy] = pt(r + 7, pa); item.el = draw("circle", { class: "cy-leaf cy-speck", r: 1.6, cx, cy }); spokes.append(item.el); }
+          nodes.push(item);
+        });
+      });
+      // The cycle's own stretch of the loop, ending in an arrow that hands over to the next
+      const tip = a - 0.004, back = 6 / r;
+      c.arc = draw("path", { class: "cy-arc", d: `M${xy(r, from)}A${r} ${r} 0 ${tip - from > Math.PI ? 1 : 0} 1 ${xy(r, tip)}M${xy(r - 5, tip - back)}L${xy(r, tip)}L${xy(r + 5, tip - back)}` }); arcs.append(c.arc);
+      const m = (from + a) / 2, low = m > Math.PI / 2 && m < Math.PI * 1.5, nr = inner + 8, [p, q] = low ? [a, from] : [from, a];
+      defs.append(draw("path", { id: `${id}-${k}`, d: `M${xy(nr, p)}A${nr} ${nr} 0 ${a - from > Math.PI ? 1 : 0} ${low ? 0 : 1} ${xy(nr, q)}` }));
+      const name = draw("text", { class: "cy-name", dy: ".35em" }), along = draw("textPath", { href: `#${id}-${k}`, startOffset: "50%", "text-anchor": "middle" }, c.name); name.append(along); c.el = name; if (named) spokes.append(name);
+      name.onclick = () => take(steps.findIndex((s) => s.c === k));
+      a += gap;
     });
-    const rows = [], hint = () => tell("The same words run through every cycle.", "Press one to see where.");
-    const group = (title, of) => {
-      const uses = new Map(); cycles.forEach((c, k) => c.steps.forEach((s) => of(s).forEach((w) => uses.set(w, (uses.get(w) ?? new Set()).add(k)))));
-      const list = [...uses].filter(([, u]) => u.size > (title.startsWith("Steps") ? 1 : 2)).sort((a, b) => b[1].size - a[1].size);
-      box.append(make("p", "cy-group", title));
-      for (const [word, u] of list) {
-        const row = make("button", "cy-row"), ks = [...u]; row.append(make("span", "", word));
-        cycles.forEach((_, k) => { const c = make("span", `cy-cell${u.has(k) ? " has" : ""}`); if (k >= Math.min(...ks) && k <= Math.max(...ks)) c.classList.add("run", ...(k === Math.min(...ks) ? ["from"] : []), ...(k === Math.max(...ks) ? ["to"] : [])); row.append(c); });
-        row.setAttribute("aria-pressed", "false"); row.setAttribute("aria-label", `${word}: ${ks.map((k) => cycles[k].name).join(", ")}`);
-        row.onclick = () => {
-          const on = row.getAttribute("aria-pressed") !== "true"; for (const r of rows) r.setAttribute("aria-pressed", r === row && on);
-          for (const g of segs) g.e.classList.toggle("on", on && of(g.s).includes(word));
-          if (!on) return hint();
-          tell(`${word}.`, title.startsWith("Steps") ? `A step in ${ks.map((k) => cycles[k].name.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1")}.` : ks.map((k) => `${cycles[k].name}: ${cycles[k].steps.filter((s) => of(s).includes(word)).map((s) => s.word.toLowerCase()).join(", ")}`).join(". ") + ".");
-        };
-        rows.push(row); box.append(row);
-      }
-    };
-    box.append(heads); group("Steps in two or more", (s) => [s.word]); group("Covered in three or more", (s) => s.pieces);
-    body.replaceChildren(box); hint(); clean = () => {};
+    // One thread for each pair of places a word stands, bent toward the middle the farther apart they are
+    for (const name of new Set(nodes.map((n) => n.name))) {
+      const at = nodes.filter((n) => n.name === name);
+      at.forEach((n, j) => { const o = at[(j + 1) % at.length]; if (at.length < 2 || (at.length === 2 && j)) return; let d = Math.abs(n.a - o.a); d = Math.min(d, TAU - d); const m = Math.atan2(Math.sin(n.a) + Math.sin(o.a), Math.cos(n.a) + Math.cos(o.a)), el = draw("path", { class: "cy-thread", d: `M${xy(r, n.a)}Q${xy(r * (1 - d / Math.PI) * 0.9, m)} ${xy(r, o.a)}` }); threads.append(el); (g.threads ??= []).push({ name, el }); });
+    }
+    bead = draw("circle", { class: "cy-bead", r: wide ? 7 : 6 }); arcs.append(bead);
+    steps.forEach((s, i) => { s.el.onclick = () => take(i); s.el.onfocus = () => { if (s.el.matches(":focus-visible")) take(i); }; if (wide) { s.el.onpointerenter = (e) => e.pointerType === "mouse" && look({ step: i }); } });
+    if (wide) for (const n of nodes) { n.el.onclick = () => hold(n.name); n.el.onfocus = () => { if (n.el.matches(":focus-visible")) hold(n.name, true); }; n.el.onpointerenter = (e) => e.pointerType === "mouse" && look({ word: n.name }); }
+    // The middle's own words shrink to stay inside their circle
+    let hk = 1; const chord = (inner - 6) * 2; for (const s of steps) { title.textContent = s.word; does.textContent = s.does; stage.style.setProperty("--cy-hub-k", hk); while (hk > 0.4 && Math.hypot(Math.max(title.offsetWidth, does.offsetWidth), hub.scrollHeight > hub.clientHeight ? chord : icon.offsetTop + 12 - kicker.offsetTop) > chord * 1.04) stage.style.setProperty("--cy-hub-k", (hk -= 0.04).toFixed(2)); }
+    show(); place();
   }
 
-  const views = [...cycles.map((c) => [c.name, () => ring(c)]), ["Shared", shared]];
-  const buttons = views.map(([name, show]) => { const b = make("button", "", name); b.onclick = () => { clean(); for (const o of buttons) o.setAttribute("aria-pressed", o === b); show(); }; return b; });
-  tabs.append(...buttons); buttons[0].click();
+  const place = (k = 0) => { const s = steps[cur], n = steps[(cur + 1) % steps.length], to = n.a + (cur + 1 === steps.length ? TAU : 0), [x, y] = pt(g.r, s.a + (to - s.a) * k); bead.setAttribute("cx", x); bead.setAttribute("cy", y); };
+  function show() {
+    const w = peek ? peek.word : word, i = peek?.step ?? cur, s = steps[i], at = w ? uses(w) : [i], names = w ? [w] : s.pieces;
+    steps.forEach((t, n) => { t.el.classList.toggle("on", at.includes(n)); t.el.setAttribute("tabindex", n === cur ? 0 : -1); if (!w && n === i) t.el.setAttribute("aria-current", "step"); else t.el.removeAttribute("aria-current"); });
+    for (const n of nodes) { n.el.classList.toggle("on", w ? n.name === w : n.i === i); n.el.classList.toggle("twin", !w && n.i !== i && names.includes(n.name)); }
+    for (const t of g.threads ?? []) t.el.classList.toggle("on", names.includes(t.name));
+    cycles.forEach((c, k) => { const on = at.some((n) => steps[n].c === k); c.arc.classList.toggle("on", on); c.el.classList.toggle("on", on); });
+    const where = and(at.map((n) => steps[n].word));
+    kicker.textContent = w ? "Found in" : cycles[s.c].name; title.textContent = w ? (g.wide ? w : `${at.length} step${at.length > 1 ? "s" : ""}`) : s.word; does.textContent = w ? `${where}.` : s.does; said.textContent = w ? `${where}.` : s.does;
+    if (!g.wide && !(w && chips.dataset.of === String(cur))) { chips.dataset.of = cur; chips.replaceChildren(...steps[cur].pieces.map((name) => { const b = make("button", "", name); b.onclick = () => hold(name); return b; })); }
+    for (const b of chips.children) b.setAttribute("aria-pressed", b.textContent === w);
+    hub.setAttribute("aria-label", run ? "Pause the loop" : "Play the loop"); hub.classList.toggle("run", run);
+  }
+  const pause = () => { run = false; peek = null; };
+  const take = (i) => { pause(); cur = i; word = null; show(); place(); };
+  const hold = (name, keep = false) => { pause(); word = word === name && !keep ? null : name; show(); place(); };
+  const look = (what) => { peek = what; show(); };
+
+  function tick(now) {
+    raf = 0; if (!seen || !g || still()) return;
+    if (run && !peek) {
+      if (!t0) t0 = now; let k = (now - t0) / STAY;
+      if (k >= 1) { t0 = now; k = 0; cur = (cur + 1) % steps.length; show(); }
+      // The light rests on a step, then moves to the next in the last third
+      const m = Math.max(0, (k - 0.68) / 0.32); place(m * m * (3 - 2 * m));
+    } else t0 = 0;
+    // Each word sways a little on its own beat
+    if (g.wide) nodes.forEach((n, j) => { if ((j + Math.round(now / 16)) % 3 === 0) n.set(Math.sin(now / 1900 + j * 1.7) * 0.0055); });
+    raf = requestAnimationFrame(tick);
+  }
+  const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
+
+  hub.onclick = () => { run = !run; word = peek = null; t0 = 0; show(); place(); if (still() && run) take((cur + 1) % steps.length); wake(); };
+  stage.onpointerleave = () => { if (peek) look(null); };
+  hub.onpointerenter = () => { if (peek) look(null); };
+  // On a phone the loop turns like a dial: slide around it and the step under the finger lights
+  let slide = false;
+  svg.onpointerdown = (e) => { slide = e.pointerType !== "mouse"; };
+  svg.onpointermove = (e) => { if (!slide) return; const b = svg.getBoundingClientRect(), x = e.clientX - b.left - g.x, y = e.clientY - b.top - g.y, a = (Math.atan2(x, -y) + TAU) % TAU; if (Math.hypot(x, y) < g.inner) return; const i = steps.findIndex((s) => a >= s.from && a < s.to); if (i >= 0 && i !== cur) take(i); };
+  svg.onpointerup = svg.onpointercancel = () => (slide = false);
+  stage.onkeydown = (e) => {
+    const n = steps.length, leaf = nodes.findIndex((o) => o.el === document.activeElement), go = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (document.activeElement === hub && !go) return;
+    if (leaf >= 0) { if (e.key === "Escape" || e.key === "ArrowDown") { e.preventDefault(); cur = nodes[leaf].i; steps[cur].el.focus(); take(cur); } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); nodes[(leaf + go + nodes.length) % nodes.length].el.focus(); } else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hold(nodes[leaf].name); } return; }
+    if (e.key === "ArrowUp" && g.wide) { e.preventDefault(); nodes.find((o) => o.i === cur).el.focus(); } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); take((cur + go + n) % n); steps[cur].el.focus(); }
+  };
+  new ResizeObserver(() => { if (stage.clientWidth !== width) { width = stage.clientWidth; build(); } }).observe(stage);
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); }, { threshold: 0.2 }).observe(stage);
+  // The site's text size and motion switches
+  new MutationObserver(() => { if (still()) run = false; build(); wake(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["style", "data-motion"] });
+  document.fonts?.ready.then(build);
 }
 for (const root of document.querySelectorAll(".cy")) { root.querySelector("details").open = false; figure(root); }
