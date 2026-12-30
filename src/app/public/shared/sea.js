@@ -83,10 +83,10 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     pen.end();
   };
 
-  // Running: steps at a fixed rate from an accumulator (at most four a frame, so a stalled tab does not race to catch up); a phone draws every other frame,
-  // which halves its work and is plenty for water this slow
+  // Running: steps at a fixed rate from an accumulator (at most four a frame, so a stalled tab does not race to catch up); a phone draws 30 frames a second,
+  // which halves its work and is plenty for water this slow. That is a time, not every other frame: an iPhone saving power gives a page only 30, and half of those would stutter
   // The swell keeps its own time, which stops with the drawing, so it goes on from where it held
-  let lastLeft = strip?.scrollLeft ?? 0, raf = 0, acc = 0, last = 0, seen = true, odd = false, on = false, clock = performance.now(), away = 0;
+  let lastLeft = strip?.scrollLeft ?? 0, raf = 0, acc = 0, last = 0, seen = true, drawn = 0, on = false, clock = performance.now(), away = 0;
   const still = () => reduceQ.matches || root.dataset.motion === "off";
   const shown = () => getComputedStyle(cv).display !== "none" && W > 0 && H > 0;
   const loop = (now) => {
@@ -103,7 +103,8 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
       pool.stir(n, ox, oy, v);
       for (let i = 0; i < n; i++) { if (v) pool.push(wx, wy, wh, v); pool.step(); }
     } else return;
-    if (coarse && (odd = !odd)) return;
+    if (coarse && now - drawn < 25) return;
+    drawn = now;
     draw(clock);
   };
   const free = () => { cv.width = cv.height = 0; written.free(); };
@@ -247,15 +248,17 @@ export function water({ live = () => true } = {}) {
   const FORCE = { push: .1, wake: .085, tap: 3, swell: .4 };
   // The swell: crossing waves of different length, heading and speed, so peaks build and fall where they meet. Lengths in dot spacings, speed in radians a second
   const SEA = [[9, .3, .55, .5], [6.5, 2.2, .8, .35], [14, -1.1, .38, .45], [4.3, 1.4, 1.05, .2]].map(([len, dir, w, a], i) => ({ kx: Math.cos(dir) * 2 * Math.PI / len, ky: Math.sin(dir) * 2 * Math.PI / len, w, a, p: i * 1.7 }));
-  let cols = 0, rows = 0, gap = 1, padX = 0, W = 0, H = 0, sw = 0, sh = 0, cur = null, prev = null, nxt = null, quiet = true, sum = new Float32Array(0);
+  let cols = 0, rows = 0, gap = 1, padX = 0, W = 0, H = 0, row = 0, sw = 0, sh = 0, cur = null, prev = null, nxt = null, quiet = true, sum = new Float32Array(0);
 
-  // The water has half the lattice's spacing and a cell of margin all round for the mirrored edge. A new size keeps the water already there
+  // The water has half the lattice's spacing and a cell of margin all round for the mirrored edge. A new size keeps the water already there. `row` says which row of a longer page the
+  // lattice starts at (bright's covers the window and some way past it): when that changes, the water and the swell keep their places on the page
   const fit = (to) => {
-    ({ cols, rows, gap, padX, W, H } = to);
+    const down = 2 * ((to.row ?? 0) - row);
+    ({ cols, rows, gap, padX, W, H, row = 0 } = to);
     const ow = sw, oh = sh, oc = cur, op = prev;
     sw = 2 * cols + 2; sh = 2 * rows + 2; sum = new Float32Array(cols * rows);
     cur = new Float32Array(sw * sh); prev = new Float32Array(sw * sh); nxt = new Float32Array(sw * sh);
-    if (oc) for (let y = 0; y < Math.min(oh, sh); y++) for (let x = 0; x < Math.min(ow, sw); x++) { cur[y * sw + x] = oc[y * ow + x]; prev[y * sw + x] = op[y * ow + x]; }
+    if (oc) for (let y = Math.max(0, -down); y < Math.min(oh - down, sh); y++) for (let x = 0; x < Math.min(ow, sw); x++) { cur[y * sw + x] = oc[(y + down) * ow + x]; prev[y * sw + x] = op[(y + down) * ow + x]; }
   };
   const level = () => { cur?.fill(0); prev?.fill(0); quiet = true; };
 
@@ -280,10 +283,10 @@ export function water({ live = () => true } = {}) {
   const heights = (t) => {
     const col = SEA.map((w) => Array.from({ length: cols }, (_, i) => [w.a * Math.sin(w.kx * i - w.w * t + w.p), w.a * Math.cos(w.kx * i - w.w * t + w.p)]));
     for (let j = 0, n = 0; j < rows; j++) {
-      const row = SEA.map((w) => [Math.cos(w.ky * j), Math.sin(w.ky * j)]);
+      const at = SEA.map((w) => [Math.cos(w.ky * (row + j)), Math.sin(w.ky * (row + j))]);
       for (let i = 0; i < cols; i++, n++) {
         let s = 0;
-        for (let q = 0; q < row.length; q++) s += col[q][i][0] * row[q][0] + col[q][i][1] * row[q][1];
+        for (let q = 0; q < at.length; q++) s += col[q][i][0] * at[q][0] + col[q][i][1] * at[q][1];
         sum[n] = cur[(2 * j + 1) * sw + 2 * i + 1] + FORCE.swell * s;
       }
     }
