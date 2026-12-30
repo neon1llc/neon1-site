@@ -84,7 +84,8 @@ export function differ(old, now) {
 /** The shared packages whose version a change moves, as [{ name, before, now }], each a folder of files. `before` is empty when the old one can't be had */
 function moved(root, was, is) {
   const pins = (text) => { try { const p = JSON.parse(text); return { ...p.dependencies, ...p.devDependencies }; } catch { return {}; } }, out = new Map();
-  const manifests = ["package.json", "tokens/package.json", ...["apps", "packages"].flatMap((d) => (existsSync(join(root, d)) ? readdirSync(join(root, d)).map((n) => `${d}/${n}/package.json`) : []))];
+  // The pins in tokens/ are for copies kept in the repository, and those are compared as files of its own
+  const manifests = ["package.json", ...["apps", "packages"].flatMap((d) => (existsSync(join(root, d)) ? readdirSync(join(root, d)).map((n) => `${d}/${n}/package.json`) : []))];
   for (const f of manifests) { const a = pins(was(f)), b = pins(is(f)); for (const name of Object.keys(b)) if (name.startsWith("@neon1llc/") && a[name] !== b[name]) out.set(name, a[name]); }
   return [...out].map(([name, version]) => {
     const now = join(root, "node_modules", name); let before = "";

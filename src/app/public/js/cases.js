@@ -34,6 +34,7 @@
   // closed -> open -> closing -> closed; closing can be cut short by a new open
   let card = null, opener = null, state = "closed", closeId = 0, backstop = 0, saved = [];
   let pushed = false; // the open panel's history entry was added in this visit, so closing steps back out of it
+  let leaving = false; // that step back was asked for and hasn't happened yet
 
   // Transform that makes the panel sit exactly over the card
   function fromCard() {
@@ -175,6 +176,7 @@
   const key = (cardId) => cardId.replace(/^case-/, "");
   // Opens or closes the panel to match the current entry
   function sync() {
+    leaving = false;
     const id = wanted();
     if (id && (state !== "open" || !card || card.id !== id)) {
       open(key(id), null, { quiet: true });
@@ -184,10 +186,11 @@
   // The close button, the scrim, and Esc: step back out of an entry this visit added, so Back and Close agree. An entry that was
   // there on arrival (an address, a reload) closes in place with the hash dropped, since stepping back would leave the page
   function dismiss() {
-    if (state !== "open") return;
+    if (state !== "open" || leaving) return; // a second Esc before the browser answers would step back once more, off the page
     if (pushed && history.state && card && history.state.card === card.id) {
+      leaving = true;
       history.back();
-      setTimeout(() => { if (state === "open") close(); }, 400); // a browser that never answers
+      setTimeout(() => { if (!leaving) return; leaving = false; if (state === "open") close(); }, 400); // a browser that never answers
       return;
     }
     if (location.hash) history.replaceState({ ...history.state, card: undefined }, "", location.pathname + location.search);

@@ -28,6 +28,11 @@ const frame = homeFrame(readFileSync(join(siteDir, "index.html"), "utf8"))
 
 // ---- The posts ----
 
+// What a post's first date (the corpus's created) is called: "Published" or "Written". "Written" also tells search
+// engines when the post was written (dateCreated) instead of published, and leaves the date out of the feed, since
+// RSS dates mean publication
+const FIRST_DATE = "Published"
+
 // The three kinds of post (neon1-corpus schema, post.topic), as a reader would name them
 const TOPICS = {
   questions: "Local questions",
@@ -88,7 +93,7 @@ const posting = (p) => ({
   url: `${SITE}${p.url}`,
   headline: p.title,
   description: p.summary,
-  datePublished: p.data.created,
+  [FIRST_DATE === "Published" ? "datePublished" : "dateCreated"]: p.data.created,
   dateModified: p.data.updated,
   author: ORG,
   ...(p.shortHtml?.length ? { abstract: p.shortHtml.map((h) => plainText(h.replace(/\s*<a href="#[^"]*">[^<]*<\/a>\.?/g, ""))).join(" ") } : {}),
@@ -115,7 +120,7 @@ const page = (opts) => page_(frame, {
 // shows only once it has changed
 const factsOf = (p) => [
   ["By", '<a href="/knowledge/company/about/">neon1</a>', true],
-  ...dateFacts(p.data.created, p.data.updated),
+  ...dateFacts(p.data.created, p.data.updated, FIRST_DATE),
   ["Read", `${minutesOf(p)} min`],
   ["Topic", TOPICS[p.data.topic]],
   p.data.audience ? ["For", p.data.audience] : null,
@@ -261,8 +266,8 @@ function feed() {
 ${posts.map((p) => `    <item>
       <title>${xml(p.title)}</title>
       <link>${SITE}${p.url}</link>
-      <guid isPermaLink="true">${SITE}${p.url}</guid>
-      <pubDate>${rfc822(p.data.created)}</pubDate>
+      <guid isPermaLink="true">${SITE}${p.url}</guid>${FIRST_DATE === "Published" ? `
+      <pubDate>${rfc822(p.data.created)}</pubDate>` : ""}
       <category>${xml(TOPICS[p.data.topic])}</category>
       <description>${xml(p.summary)}</description>
       <content:encoded><![CDATA[${feedBody(p)}]]></content:encoded>

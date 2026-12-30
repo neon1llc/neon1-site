@@ -464,7 +464,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .fig-bar { display: block; flex: none; height: var(--fig-bar); min-width: 3px; border-radius: var(--r-xs); background: rgb(var(--ink-rgb) / .22); }
 .fig-row.is-after .fig-bar { background: var(--brand); }
 /* A block is never narrower than its longest word, and grows by a line when its words need two (large text on a small screen) */
-.fig-block { flex: 1 1 0; min-width: min-content; display: grid; place-items: center; box-sizing: border-box; min-height: var(--fig-block); padding: 0 var(--sp-1); border: 1px solid rgb(var(--ink-rgb) / .45); border-radius: var(--r-xs);
+.fig-block { flex: 1 1 0; min-width: min-content; display: grid; place-items: center; box-sizing: border-box; min-height: var(--fig-block); padding: var(--sp-0) var(--sp-1); border: 1px solid rgb(var(--ink-rgb) / .45); border-radius: var(--r-xs);
   font-size: var(--t-label); line-height: 1.15; color: var(--muted); text-align: center; text-wrap: balance; overflow-wrap: normal; }
 /* Blocks that still cannot share a line take the next one, so no word is broken or cut */
 .fig-track.is-words { flex-wrap: wrap; }
@@ -480,7 +480,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* A ring around the after blocks says they are one place now (the corpus's figure_link), and a dashed line leads from it to a word. The ring is as tall as a block, so its blocks are shorter */
 .fig-ring { position: relative; flex: 1 1 0; min-width: min-content; display: flex; gap: var(--sp-1); box-sizing: border-box; min-height: var(--fig-block); padding: var(--sp-1); }
 .fig-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--brand); stroke-width: 1.5; pointer-events: none; }
-.fig-row.is-after .fig-ring .fig-block { flex-basis: auto; min-height: 0; border-color: transparent; border-radius: var(--r-pill); background: rgb(var(--brand-rgb) / .14); }
+.fig-row.is-after .fig-ring .fig-block { flex-basis: auto; min-height: 0; padding-block: 0; border-color: transparent; border-radius: var(--r-pill); background: rgb(var(--brand-rgb) / .14); }
 .fig-link { flex: none; display: flex; align-items: center; height: var(--fig-block); margin-left: calc(-1 * var(--sp-1)); font-size: var(--t-label); line-height: 1; color: var(--ink); white-space: nowrap; }
 .fig-link::before { content: ""; width: var(--sp-5); margin-right: var(--sp-1); border-top: 1.5px dashed var(--brand); }
 /* Until its turn, the after row of a figure that merges or gathers waits empty; js/case-fig.js plays it and leaves it as it stands. With less motion nothing waits */
