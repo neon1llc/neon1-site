@@ -33,9 +33,8 @@
 /* The word covers the ring behind it, and the whole 44px box answers to a finger */
 .cy .cy-step { display: grid; place-items: center; height: 44px; padding: 0; white-space: nowrap; font-size: calc(var(--t-ctl) * var(--cy-k, 1)); font-weight: 500; line-height: 1; }
 .joined .cy-step { height: 28px; }
-.cy-step > span:first-child { padding: var(--sp-1); border-radius: var(--r-md); background: var(--page); transition: color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.cy-step > span:first-child { position: relative; padding: var(--sp-1); border-radius: var(--r-md); background: var(--page); transition: color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
 /* Under each word, who does that phase, in the same three shapes as the lines between them */
-.cy-step > span:first-child { position: relative; }
 .cy-step > span:first-child::after { content: ""; position: absolute; inset: auto var(--sp-1) 0; height: 2px; background: var(--cy-on); }
 .cy-person > span:first-child::after { height: 3px; background: radial-gradient(circle, var(--cy-on) 0 1.4px, transparent 1.6px) 0 50% / 7px 3px round no-repeat; }
 .cy-both > span:first-child::after { right: calc(var(--sp-1) - 2.5px); background: linear-gradient(90deg, transparent 19%, var(--cy-on) 19% 81%, transparent 81%) 0 0 / 13px 2px round no-repeat; }
@@ -65,7 +64,7 @@
 .cy-close:hover { color: var(--cy-on); }
 .cy-label { margin-inline-end: var(--sp-1); font-size: var(--t-label); font-weight: 600; color: var(--muted); }
 /* On a phone the box is pinned along the bottom of the screen, or under the bars, so the figure stays where it is */
-.cy-box.sheet { position: fixed; inset: auto 0 0; z-index: 11; max-height: 46vh; max-height: 46svh; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-3) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom)); border-top: 1px solid var(--cy-on); border-radius: var(--r-md) var(--r-md) 0 0; background: var(--surface); box-shadow: var(--lift-2); text-align: start; animation: cy-in var(--t-fast) var(--ease); }
+.cy-box.sheet { position: fixed; inset: auto 0 0; z-index: 9; max-height: 46vh; max-height: 46svh; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-3) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom)); border-top: 1px solid var(--cy-on); border-radius: var(--r-md) var(--r-md) 0 0; background: var(--surface); box-shadow: var(--lift-2); text-align: start; animation: cy-in var(--t-fast) var(--ease); }
 .cy-box.sheet.up { inset: var(--cy-top, 0) 0 auto; padding-bottom: var(--sp-3); border-top: 0; border-bottom: 1px solid var(--cy-on); border-radius: 0 0 var(--r-md) var(--r-md); }
 .cy .cy-box.sheet p { margin-inline: 0; margin-bottom: var(--sp-1); }
 .cy-box.afloat { width: 18rem; max-width: 100%; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--lift-2); text-align: start; z-index: 2; pointer-events: none; animation: cy-in var(--t-fast) var(--ease); }

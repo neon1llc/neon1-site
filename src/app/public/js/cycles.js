@@ -120,11 +120,12 @@ function figure(root) {
   const shut = make("button", "cy-close"), cross = draw("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" }); cross.append(draw("path", { d: "M3 3L13 13M13 3L3 13" })); shut.ariaLabel = "Close"; shut.append(cross);
   // A phone's box stands over everything else on the screen, so it is kept beside the page and not inside it
   const out = make("div", "cy cy-over");
+  const lift = (by) => { const root = document.body.style; if (root.getPropertyValue("--n1chat-bottom") !== by) by ? root.setProperty("--n1chat-bottom", by) : root.removeProperty("--n1chat-bottom"); };
   function explain(what) {
     const at = what && target(what), c = what && (what.fail ?? what).c;
     document.querySelector(`[aria-describedby="${box.id}"]`)?.removeAttribute("aria-describedby");
     box.classList.remove("afloat", "sheet", "up"); box.style.transform = ""; box.classList.toggle("kept", Boolean(held)); box.replaceChildren(...(what ? [...say(what), shut] : []));
-    below.replaceChildren(what && wide ? box : joined ? restOne : rest); if (!what) { box.remove(); return; }
+    below.replaceChildren(what && wide ? box : joined ? restOne : rest); if (!what || wide) lift(""); if (!what) { box.remove(); return; }
     if (at instanceof HTMLElement) at.setAttribute("aria-describedby", box.id);
     if (!wide) {
       box.classList.add("sheet"); out.append(box); if (!out.isConnected) document.body.append(out);
@@ -133,6 +134,8 @@ function figure(root) {
       // Whichever end of the screen hides less of what was chosen, and the bottom when neither hides any
       const hid = (from, to) => (t ? Math.max(0, Math.min(t.bottom, to) - Math.max(t.top, from)) : 0);
       const low = hid(innerHeight - h, innerHeight), high = hid(bars, bars + h); box.classList.toggle("up", low > 0 && !high);
+      // Along the bottom, the chat's launcher stands on top of the box, as it does over any bar fixed there
+      lift(box.classList.contains("up") ? "" : `${h + 12}px`);
       // Where either end would hide it, the page moves only as far as lifts it clear of the box, and only for a press
       if (low && high && held) scrollBy({ top: t.bottom - (innerHeight - h) + 12, behavior: still() ? "auto" : "smooth" });
       return;
