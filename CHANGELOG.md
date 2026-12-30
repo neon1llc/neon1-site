@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- bright's dots are now the landing's own: the same spacing, size, and strength, from one place.
+
 - On a computer, a zoomed product screen pans while the mouse rests near its edge or corner, faster the nearer the edge.
 
 - Home: the drawings on the service cards and under "Start wherever you are", and the figures on the craft cards play again when you scroll back to them, down the page or along a row.
