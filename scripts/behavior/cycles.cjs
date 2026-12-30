@@ -1,0 +1,55 @@
+// scripts/behavior/cycles.cjs - A post's cycles figure: square button arrows, centered arrows between rings, and both views.
+
+"use strict";
+const { PHONE, check, expect, hasPage, open, realErrors } = require("./harness.cjs");
+
+const POST = "/blog/autonomous-engineering-for-the-people/";
+
+// In the page: the width and height of the button's arrows as drawn, line ends included
+const square = () => {
+  const boxes = [...document.querySelectorAll(".cy-turn svg path")].filter((p) => p.getClientRects().length && getComputedStyle(p).opacity !== "0" && !p.matches(".cy-stem")).map((p) => p.getBoundingClientRect());
+  // Lines run past what shows, so each one's two showing ends are found along it
+  const ends = [...document.querySelectorAll(".cy-turn .cy-stem")].filter((p) => p.getClientRects().length).flatMap((p) => {
+    const cs = getComputedStyle(p), from = -parseFloat(cs.strokeDashoffset), long = Number(getComputedStyle(p).getPropertyValue(document.querySelector(".cy-turn").matches(".out") ? "--out" : "--in").replace("px", ""));
+    return [from, from + long].map((d) => { const at = p.getPointAtLength(d), m = p.getScreenCTM(); return { left: at.x * m.a + m.e, right: at.x * m.a + m.e, top: at.y * m.d + m.f, bottom: at.y * m.d + m.f }; });
+  });
+  const all = [...boxes, ...ends], x = Math.max(...all.map((b) => b.right)) - Math.min(...all.map((b) => b.left)), y = Math.max(...all.map((b) => b.bottom)) - Math.min(...all.map((b) => b.top));
+  return [x, y].map((n) => Math.round(n * 10) / 10);
+};
+// In the page: what is open before and after each arrow between two rings, counting a word that stands in its way
+const gaps = () => {
+  const stage = document.querySelector(".cy-stage"), lines = [...stage.querySelectorAll(".cy-lines .cy-line")].map((e) => e.getBoundingClientRect());
+  const words = [...stage.querySelectorAll(".cy-ring")].map((e) => [...e.querySelectorAll(".cy-step > span:first-child")].map((s) => s.getBoundingClientRect()));
+  return [...stage.querySelectorAll(".cy-go")].map((go, k) => {
+    const a = go.getBoundingClientRect(), flat = a.width > a.height, [lo, hi] = flat ? ["left", "right"] : ["top", "bottom"], mid = (b) => (b[lo] + b[hi]) / 2, pair = [k, (k + 1) % lines.length].sort((i, j) => mid(lines[i]) - mid(lines[j]));
+    const edge = (i, side, pick) => pick(lines[i][side], ...words[i].filter((b) => (flat ? b.bottom > a.top && b.top < a.bottom : b.right > a.left && b.left < a.right)).map((b) => b[side]));
+    return [a[lo] - edge(pair[0], hi, Math.max), edge(pair[1], lo, Math.min) - a[hi]].map((n) => Math.round(n * 10) / 10);
+  });
+};
+
+for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
+  check("browser", `cycles: arrows are square and centered, and the four rings join into one loop and part again (${where})`, async () => {
+    if (!hasPage(POST)) return;
+    const { page, context, errors } = await open({ ...options, until: "load" }, POST);
+    try {
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(300);
+      const turn = page.locator(".cy-turn"), one = page.locator(".cy.cy-one");
+      for (const joined of [false, true]) {
+        if (joined) await turn.click();
+        // Off the button, since pointing at it moves the arrows
+        await page.mouse.move(1, 1);
+        await page.waitForTimeout(400);
+        expect((await one.count()) === Number(joined), "the button did not change the view", joined);
+        const [w, h] = await page.evaluate(square);
+        expect(w > 10 && Math.abs(w - h) <= 0.5, "the button's arrows are not a square", [w, h]);
+      }
+      await turn.click();
+      const open2 = await page.evaluate(gaps);
+      expect(open2.length === (where === "phone" ? 3 : 4) && open2.every(([a, b]) => a > 4 && Math.abs(a - b) <= 2), "an arrow between two rings is not centered", open2);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(wide <= 0, "the figure widens the page", wide);
+      expect(!realErrors(errors).length, "the page raised an error", errors);
+    } finally { await context.close(); }
+  });
+}
