@@ -29,6 +29,8 @@ for (const [url, list, word] of WHERE) {
       expect(first !== "kc-q", "the down arrow didn't reach the first result");
       await page.keyboard.press("ArrowUp");
       expect(await active(page) === "kc-q", "the up arrow didn't return to the box");
+      await page.keyboard.press("Enter");
+      await polled(page, (first) => document.activeElement.textContent === first, first);
       // The other index's results join on request
       await page.locator(".kc-other .kc-more").click();
       await polled(page, () => !!document.querySelector(".kc-other h2"));

@@ -168,7 +168,13 @@ if (box && input && status && found && none && browse) {
   // ---- Keys and presses ----
   input.addEventListener("input", () => run());
   input.addEventListener("focus", () => { load(box.dataset.index).catch(() => {}); }, { once: true });
-  box.addEventListener("submit", (e) => { e.preventDefault(); run(); });
+  // Enter steps onto the first result, which also puts a phone's keyboard away; Enter again opens it
+  box.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = input.value;
+    await run();
+    if (input.value === q && document.activeElement === input && !found.hidden) found.querySelector(".kc-find a")?.focus();
+  });
   for (const b of none.querySelectorAll("[data-term]")) b.addEventListener("click", () => { input.value = b.dataset.term; input.focus(); run(); });
 
   // From the box, the arrow keys step through the results, and Escape clears the search
