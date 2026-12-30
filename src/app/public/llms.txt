@@ -113,6 +113,10 @@ neon1 is the independent engineering and technology consulting practice of neon1
 
 ## Blog
 
+- [Farm tools for a garden the size of a parking space](https://neon1.tech/blog/farm-tools-for-a-small-garden/): The most useful farm technology for a small plot is information, and most of it is already public. (2026-12-30)
+- [How to get some of the stars back](https://neon1.tech/blog/get-some-of-the-stars-back/): Light pollution is one kind you can undo in an evening, starting with your own front door. (2026-12-30)
+- [Keep your whole tax refund](https://neon1.tech/blog/keep-your-whole-tax-refund/): Why a refund can take until mid-February, what a faster one really costs, and where to file without a fee. (2026-12-30)
+- [What to do when a public website shuts you out](https://neon1.tech/blog/when-a-public-website-shuts-you-out/): Schools, libraries, and city offices owe everyone a way in. Here's how to ask for it, and what to send. (2026-12-30)
 - [A school laptop needs internet to be useful](https://neon1.tech/blog/a-school-laptop-needs-internet/): How a New York City family can get a student online at home, in the order worth trying. (2026-12-29)
 - [How to use AI for homework without losing the learning](https://neon1.tech/blog/ai-for-homework/): What a study of nearly 1,000 students found, and four house rules that follow from it. (2026-12-29)
 - [AI will change how we live, ready or not](https://neon1.tech/blog/ai-will-change-how-we-live/): What AI already does for people, what should worry you, and what to ask for while there's time. (2026-12-29)
