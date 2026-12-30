@@ -150,7 +150,8 @@ body { transition: background-color .4s; }
    (a.ext) is never underlined and moves its arrow instead. This holds in every look and mode, so nothing below restates it per theme */
 a { color: var(--glow); text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
-:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; border-radius: var(--r-md); }
+:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+:where(:focus-visible) { border-radius: var(--r-md); } /* only for what has no corners of its own: focus never reshapes a control */
 /* Focus rings take the color that reads on the surface they sit on: brand green on the light bar and the
  * white case panel, neon on the dark menu (and the bar while the menu is open over a light page) */
 .n1-bar.light :focus-visible, .case-panel :focus-visible { outline-color: var(--brand); }
@@ -164,8 +165,8 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
   font: 500 var(--t-note) var(--mono); color: var(--void); background: var(--neon); text-decoration: none; }
 .skip:focus { transform: none; }
 
-/* ---- Buttons: one system, 44px tall with small corners (primary, ghost, and the round chip) ---- */
-.btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: max(var(--ctl-floor, 0px), calc(44px * var(--k, 1))); padding: 0 var(--sp-5); border: 1px solid var(--glow); border-radius: var(--r-xs);
+/* ---- Buttons: one system, 44px tall with the corners every control has (primary, ghost, and the round chip) ---- */
+.btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: max(var(--ctl-floor, 0px), calc(44px * var(--k, 1))); padding: 0 var(--sp-5); border: 1px solid var(--glow); border-radius: var(--r-md);
   font: 500 var(--t-ctl) var(--mono); letter-spacing: .02em; text-decoration: none; cursor: pointer; transition: box-shadow .25s, background .25s, color .25s; }
 .btn-primary { background: var(--deep); border-color: var(--deep); color: #00FF41; }
 .btn-primary:hover { box-shadow: 0 0 30px rgb(var(--glow-rgb) / .5); }
