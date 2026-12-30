@@ -27,6 +27,22 @@ const gaps = () => {
   });
 };
 
+// In the page: presses every cycle, phase, tool, and part, and names each whose whole path did not light. What should light is read from the list
+// under the figure: a phase's tools and their parts, a tool's phases and parts, a part's tools' phases, and a cycle's phases and their tools' parts
+const paths = () => {
+  const text = (e, q) => [...e.querySelectorAll(q)].map((n) => n.textContent), every = text(document, "[data-part] > [data-name]"), press = (e) => e.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  const tools = Object.fromEntries([...document.querySelectorAll("[data-tool]")].map((t) => [text(t, "[data-name]")[0], t.querySelector("[data-every]") ? every : text(t, "[data-in]")]));
+  const steps = [...document.querySelectorAll("[data-step]")].map((s, i) => ({ uses: text(s, "[data-uses]"), el: document.querySelectorAll(".cy-step")[i], cycle: [...document.querySelectorAll("[data-cycle]")].indexOf(s.closest("[data-cycle]")) }));
+  const rows = [...document.querySelectorAll(".cy-parts button")], lit = () => rows.filter((b) => b.matches(".on")).map((b) => b.textContent).sort().join(), of = (uses) => [...new Set(uses.flatMap((u) => tools[u]))].sort().join();
+  const leaves = [...document.querySelectorAll(".cy-leaf")].filter((l) => l.querySelector("text")), bad = [], try1 = (name, target, right) => { press(target); if (!right()) bad.push(name); press(target); };
+  const through = (uses, cls) => steps.every((o) => o.el.matches(cls) === o.uses.some((u) => uses.includes(u)));
+  for (const s of steps) try1(`phase ${s.el.textContent}`, s.el, () => s.el.matches(".on") && lit() === of(s.uses) && (!leaves.length || s.uses.every((u) => leaves.some((l) => l.matches(".on") && l.textContent === u))));
+  for (const l of leaves) try1(`tool ${l.textContent}`, l, () => l.matches(".on") && lit() === of([l.textContent]) && through([l.textContent], ".same, .on"));
+  rows.forEach((b) => try1(`part ${b.textContent}`, b, () => lit() === b.textContent && through(Object.keys(tools).filter((t) => tools[t].includes(b.textContent)), ".via")));
+  document.querySelectorAll(".cy-name").forEach((n, k) => { const own = steps.filter((s) => s.cycle === k); try1(`cycle ${n.textContent}`, n, () => n.matches(".on") && steps.every((s) => s.el.matches(".via") === (s.cycle === k)) && lit() === of(own.flatMap((s) => s.uses))); });
+  return { tried: steps.length + leaves.length + rows.length + 4, bad };
+};
+
 for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
   check("browser", `cycles: arrows are square and centered, and the four rings join into one loop and part again (${where})`, async () => {
     if (!hasPage(POST)) return;
@@ -46,7 +62,13 @@ for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
         const [w, h] = await page.evaluate(square);
         expect(w > 10 && Math.abs(w - h) <= 0.5, "the button's arrows are not a square", [w, h]);
       }
+      // Joined, then apart again: everything that can be chosen lights its whole path
+      const whole = [await page.evaluate(paths)];
       await turn.click();
+      await page.mouse.move(1, 1);
+      await page.waitForTimeout(400);
+      whole.push(await page.evaluate(paths));
+      expect(whole.every((w) => w.tried > 30 && !w.bad.length), "something chosen did not light its whole path", whole);
       const open2 = await page.evaluate(gaps);
       expect(open2.length === (where === "phone" ? 3 : 4) && open2.every(([a, b]) => a > 4 && Math.abs(a - b) <= 2), "an arrow between two rings is not centered", open2);
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
