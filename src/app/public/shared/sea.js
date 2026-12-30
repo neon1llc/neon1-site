@@ -1,5 +1,5 @@
-// src/app/public/shared/sea.js - Sentinel's landing sits on a dot lattice that behaves like a shallow rectangular pool seen from above. A slow swell of a few crossing waves
-// keeps the dots rising and falling; when the words of "engineering for" move (on their own, a swipe, a drag, a wheel, a key), the strip pushes the water the way it moves, so a
+// src/app/public/shared/sea.js - Sentinel's landing sits on a dot lattice that behaves like a shallow rectangular pool seen from above. A slow swell, new on each visit, whose
+// peaks stand in different places, at different heights, and move at different paces (water() below), keeps the dots rising and falling; when the words of "engineering for" move (on their own, a swipe, a drag, a wheel, a key), the strip pushes the water the way it moves, so a
 // wave runs out left or right, weakens as it goes, and comes back off the pool's edges. A finger, or a mouse with its button held, leaves a smaller wake as it moves, and a click or tap a ring; a pointer only passing over does nothing. Dots grow and brighten on a crest and turn greener toward the middle word, never opaque.
 // The water is a damped 2D wave equation on a grid twice as fine as the dots (the two-buffer height field of Hugo Elias's water and jQuery Ripples), with mirrored edges so waves
 // reflect. Steps run at a fixed 60 per second; the last frame holds off screen, in a hidden tab, and while something covers the page (js/frame.js, shared:cover). Under the Matrix look, or half a
@@ -263,16 +263,40 @@ function onCanvas(cv) {
 }
 
 // The water itself, for anything that draws it: sea() above, and bright's backdrop (neon1-bright apps/web/src/ui/backdrop.tsx). Fit it to a lattice, then on each frame stir() it with the
-// steps that are due, step() it that many times, and read heights() and slope(). `live` says whether it is being drawn, so a press while it rests is not saved up for later
+// steps that are due, step() it that many times, and read heights() and slope(). `live` says whether it is being drawn, so a press while it rests is not saved up for later. `seed` fixes
+// the swell, which is otherwise new on every visit (a test gives one)
 export const WATER_STEP = 1000 / 60;
-export function water({ live = () => true } = {}) {
+export function water({ live = () => true, seed = Math.random() * 2 ** 32 } = {}) {
   // Tuning: wave speed (grid cells a step, squared, under the 0.5 stability bound), how much of its motion the water keeps a step, and how fast its level evens out
   const C2 = .35, KEEP = .982, LEVEL = 1e-4;
   // How strong each thing is that moves it: a moving row's push, a pressed mouse's or finger's wake, a tap's ring, and the swell
-  const FORCE = { push: .1, wake: .085, tap: 3, swell: .4 };
-  // The swell: crossing waves of different length, heading and speed, so peaks build and fall where they meet. Lengths in dot spacings, speed in radians a second
-  const SEA = [[9, .3, .55, .5], [6.5, 2.2, .8, .35], [14, -1.1, .38, .45], [4.3, 1.4, 1.05, .2]].map(([len, dir, w, a], i) => ({ kx: Math.cos(dir) * 2 * Math.PI / len, ky: Math.sin(dir) * 2 * Math.PI / len, w, a, p: i * 1.7 }));
+  const FORCE = { push: .1, wake: .085, tap: 3, swell: .34 };
+  // The swell is open water seen from above, made new on each visit: SWELL.waves trains of waves, most running with one wind and every third across it, each with its own length (in dot
+  // spacings), heading, and start. A wave's pace follows its length the way deep water's does (the rate is `pace` times the square root of the wavenumber), so a long wave outruns a short one
+  // and the pattern never comes round again. Each train is strong in some places and all but flat in others: slow noise, `patch` spacings across, that rides along at the train's group speed
+  // (half a crest's) and changes shape at `turn` a second. So where the peaks stand, how high they are, and how fast that part of the water moves all differ from place to place and
+  // moment to moment, while the whole keeps one average pace. Prior art: sums of sines for open water (Fournier and Reeves; Tessendorf's "Simulating Ocean Water" for the dispersion and
+  // wave groups) and Ken Perlin's lattice noise with his fifth-degree fade; no code is taken from them
+  const SWELL = { waves: 6, short: 5, long: 18, pace: .66, spread: .55, patch: 12, turn: .045, every: 3 };
+  const rnd = dice(seed), TAU = 2 * Math.PI, wind = rnd() * TAU, salt = rnd() * 2 ** 32 | 0;
+  const SEA = Array.from({ length: SWELL.waves }, (_, i) => {
+    const len = SWELL.short * (SWELL.long / SWELL.short) ** ((i + rnd()) / SWELL.waves), dir = i % 3 === 2 ? rnd() * TAU : wind + (rnd() + rnd() - 1) * SWELL.spread;
+    const k = TAU / len, w = SWELL.pace * Math.sqrt(k), ux = Math.cos(dir), uy = Math.sin(dir), run = w / k / 2 / SWELL.patch;
+    return { kx: ux * k, ky: uy * k, w, a: Math.sqrt(len), p: rnd() * TAU, ox: rnd() * 512, oy: rnd() * 512, oz: rnd() * 512, rx: ux * run, ry: uy * run };
+  });
+  { const all = Math.hypot(...SEA.map((w) => w.a)); for (const w of SEA) w.a /= all; }
+  // Smooth noise from 0 to 1 at a point in space and time: a number for every corner of a lattice of cubes, blended by Perlin's fade
+  const corner = (x, y, z) => { let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ Math.imul(z, 0x9e3779b1) ^ salt; h = Math.imul(h ^ h >>> 15, 0x85ebca6b); h = Math.imul(h ^ h >>> 13, 0xc2b2ae35); return ((h ^ h >>> 16) >>> 0) / 2 ** 32; };
+  const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10), mix = (a, b, t) => a + (b - a) * t;
+  const noise = (x, y, z) => {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), u = fade(x - xi), v = fade(y - yi), t = fade(z - zi);
+    return mix(mix(mix(corner(xi, yi, zi), corner(xi + 1, yi, zi), u), mix(corner(xi, yi + 1, zi), corner(xi + 1, yi + 1, zi), u), v),
+      mix(mix(corner(xi, yi, zi + 1), corner(xi + 1, yi, zi + 1), u), mix(corner(xi, yi + 1, zi + 1), corner(xi + 1, yi + 1, zi + 1), u), v), t);
+  };
+  // How strong a train is at a place, from nothing to SWELL_TOP: flat over about a third of the water, full over another third
+  const SWELL_TOP = 1.7, strength = (n) => { const t = Math.min(1, Math.max(0, (n - .32) / .36)); return SWELL_TOP * t * t * (3 - 2 * t); };
   let cols = 0, rows = 0, gap = 1, padX = 0, W = 0, H = 0, row = 0, sw = 0, sh = 0, cur = null, prev = null, nxt = null, quiet = true, sum = new Float32Array(0);
+  let gw = 0, gh = 0, patch = [], across = new Float32Array(0);
 
   // The water has half the lattice's spacing and a cell of margin all round for the mirrored edge. A new size keeps the water already there. `row` says which row of a longer page the
   // lattice starts at (bright's covers the window and some way past it): when that changes, the water and the swell keep their places on the page
@@ -281,6 +305,7 @@ export function water({ live = () => true } = {}) {
     ({ cols, rows, gap, padX, W, H, row = 0 } = to);
     const ow = sw, oh = sh, oc = cur, op = prev;
     sw = 2 * cols + 2; sh = 2 * rows + 2; sum = new Float32Array(cols * rows);
+    gw = Math.ceil((cols - 1) / SWELL.every) + 2; gh = Math.ceil((rows - 1) / SWELL.every) + 2; patch = SEA.map(() => new Float32Array(gw * gh)); across = new Float32Array(SEA.length * gw);
     cur = new Float32Array(sw * sh); prev = new Float32Array(sw * sh); nxt = new Float32Array(sw * sh);
     if (oc) for (let y = Math.max(0, -down); y < Math.min(oh - down, sh); y++) for (let x = 0; x < Math.min(ow, sw); x++) { cur[y * sw + x] = oc[(y + down) * ow + x]; prev[y * sw + x] = op[(y + down) * ow + x]; }
   };
@@ -303,14 +328,20 @@ export function water({ live = () => true } = {}) {
   };
 
   // The height at every dot, row by row: the water plus the swell at `t` seconds. Each swell wave splits into a part by column and a part by row (the sine of a sum), so a dot costs two
-  // products a wave, not a sine
+  // products a wave, not a sine. A train's strength is worked out at every third dot each way and read between them, which the eye can't tell from the noise itself
   const heights = (t) => {
-    const col = SEA.map((w) => Array.from({ length: cols }, (_, i) => [w.a * Math.sin(w.kx * i - w.w * t + w.p), w.a * Math.cos(w.kx * i - w.w * t + w.p)]));
+    const G = SWELL.every, col = SEA.map((w) => Array.from({ length: cols }, (_, i) => [w.a * Math.sin(w.kx * i - w.w * t + w.p), w.a * Math.cos(w.kx * i - w.w * t + w.p)]));
+    SEA.forEach((w, q) => {
+      const z = w.oz + t * SWELL.turn, dx = w.ox - w.rx * t, dy = w.oy - w.ry * t + row / SWELL.patch;
+      for (let y = 0, n = 0; y < gh; y++) for (let x = 0; x < gw; x++) patch[q][n++] = strength(noise(x * G / SWELL.patch + dx, y * G / SWELL.patch + dy, z));
+    });
     for (let j = 0, n = 0; j < rows; j++) {
-      const at = SEA.map((w) => [Math.cos(w.ky * (row + j)), Math.sin(w.ky * (row + j))]);
+      const at = SEA.map((w) => [Math.cos(w.ky * (row + j)), Math.sin(w.ky * (row + j))]), gy = j / G | 0, ty = j / G - gy;
+      for (let q = 0; q < at.length; q++) for (let x = 0, k = gy * gw; x < gw; x++, k++) across[q * gw + x] = patch[q][k] + (patch[q][k + gw] - patch[q][k]) * ty;
       for (let i = 0; i < cols; i++, n++) {
+        const gx = i / G | 0, tx = i / G - gx;
         let s = 0;
-        for (let q = 0; q < at.length; q++) s += col[q][i][0] * at[q][0] + col[q][i][1] * at[q][1];
+        for (let q = 0; q < at.length; q++) { const k = q * gw + gx; s += (across[k] + (across[k + 1] - across[k]) * tx) * (col[q][i][0] * at[q][0] + col[q][i][1] * at[q][1]); }
         sum[n] = cur[(2 * j + 1) * sw + 2 * i + 1] + FORCE.swell * s;
       }
     }
@@ -380,6 +411,9 @@ export function water({ live = () => true } = {}) {
     stop() { gone.abort(); },
   };
 }
+
+// Random numbers from 0 to 1 that a seed fixes (mulberry32)
+const dice = (seed) => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 2 ** 32; };
 
 // How far down the page is. Where an iPhone's body scrolls in place of the window (html.body-scrolls, shared/ui/scroll.js), scrollY stays 0
 const down = () => document.documentElement.classList.contains("body-scrolls") ? document.body.scrollTop : scrollY;
