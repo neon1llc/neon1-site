@@ -291,7 +291,8 @@ function figure(root) {
   svg.onpointermove = (e) => { if (!("down" in svg.dataset)) return; const s = under(e); if (s && s !== held) { slide = true; held = s; show(s); } };
   svg.onpointerup = svg.onpointercancel = () => delete svg.dataset.down;
 
-  new ResizeObserver(() => { if (stage.clientWidth !== width) build(); }).observe(stage);
+  // Building changes the stage's height, so it waits for the next frame: Safari reports a resize answered inside its own observer as an error
+  new ResizeObserver(() => requestAnimationFrame(() => { if (stage.clientWidth !== width) build(); })).observe(stage);
   // Each ring draws itself once, clockwise from the top, as it comes into view, and the button's arrows reach in once after them
   const watch = new IntersectionObserver((seen) => { for (const e of seen) if (e.isIntersecting) { const c = cycles.find((o) => o.mid === e.target); if (c) c.path.classList.add("seen"); else turn.classList.add("hint"); watch.unobserve(e.target); } }, { threshold: 0.35 });
   for (const c of cycles) watch.observe(c.mid); watch.observe(turn);

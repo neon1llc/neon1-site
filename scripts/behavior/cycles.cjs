@@ -32,6 +32,8 @@ for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
     if (!hasPage(POST)) return;
     const { page, context, errors } = await open({ ...options, until: "load" }, POST);
     try {
+      // A build from a corpus released before the figure has the post without it
+      if (!(await page.locator(".cy").count())) return;
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(300);
       const turn = page.locator(".cy-turn"), one = page.locator(".cy.cy-one");
