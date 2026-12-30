@@ -158,6 +158,31 @@ export const band = ({ id, eyebrow, title, lead = "", after = "" }) => `    <sec
       </div>
     </section>`
 
+// The search the Knowledge Center and the blog share (js/search.js, with js/search-core.js doing the finding). `box` goes in the band and
+// `results` right after it. index: this page's search-index.json; browse: the id of what the results take the place of; terms: searches to
+// offer when nothing is found, which a release must be able to answer; other: the other index, offered at the end of the results.
+// The form never submits (method="dialog" outside a dialog does nothing), so what is typed can't reach a server's logs
+export const searchBox = ({ label, hint, index, browse, terms, empty, help, other }) => ({
+  box: `
+        <form class="kc-search" role="search" method="dialog" data-index="${index}" data-browse="${browse}" data-other="${other.index}" data-other-name="${esc(other.name)}">
+          <label for="kc-q">${esc(label)}</label>
+          <input id="kc-q" type="search" placeholder="${esc(hint)}" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" />
+          <p class="kc-results" id="kc-results" role="status" aria-live="polite" aria-atomic="true"></p>
+        </form>`,
+  results: `
+
+    <section class="kc-none" id="kc-none" aria-label="No results" hidden>
+      <h2>${esc(empty)}</h2>
+      <p>Try one of these.</p>
+      <ul>
+${terms.map((t) => `        <li><button type="button" data-term="${esc(t)}">${esc(t)}</button></li>`).join("\n")}
+      </ul>
+      <p>${help}</p>
+    </section>
+
+    <section class="kc-found" id="kc-found" aria-label="Search results" hidden></section>`,
+})
+
 // A card on an index: an optional kicker above the title, the summary, and optional tags under it
 export const card = ({ url, kicker = "", title, summary, tags = [] }) => `        <li class="kc-card">
           <a href="${url}">${kicker ? `

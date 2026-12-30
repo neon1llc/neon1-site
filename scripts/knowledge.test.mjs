@@ -9,7 +9,8 @@ import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { keepCodes, TASK_PATHS, singleH1, classifyLinks, classifyPdfLinks, catalogFacts, labelCells, keepFields, fillNote, FILL_NOTE, load, htmlToText, homeCards, searchIndex } from "./knowledge-lib.mjs"
 import { parseWhen, place, sagaStrip } from "./saga-strip.mjs"
-import { prepare, search, stem, SYNONYMS, normalize } from "../src/app/public/js/knowledge-search-core.js"
+import { prepare, search } from "../src/app/public/js/search-core.js"
+import { stem, SYNONYMS, normalize } from "../src/app/public/js/search-words.js"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const SHELVES = { guides: { label: "Guides", description: "How-tos.", group: "resources" }, faq: { label: "Questions", description: "Answers.", group: "resources" } }
@@ -177,7 +178,7 @@ test("the listed queries return relevant documents from the built index", () => 
   // Title and heading matches outrank a body mention, and a heading match links to its section
   const res = search(prepare(JSON.parse(read(f, "knowledge/search-index.json"))), "ransomware").results
   assert.equal(res[0].url, "/knowledge/guides/backups-you-can-trust/#ransom")
-  assert.ok(res[0].snippet.some((p) => p.hit))
+  assert.ok(res[0].places[0].heading.some((p) => p.hit) || res[0].places[0].match.some((p) => p.hit))
   // A query of only common words ("how") still searches, so titles that begin with it come up first
   const how = search(prepare(JSON.parse(read(f, "knowledge/search-index.json"))), "how").results
   assert.ok(how.length > 0, "how finds nothing")

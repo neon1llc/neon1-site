@@ -11,9 +11,9 @@
 
 import { readFileSync } from "node:fs"
 import { join, posix } from "node:path"
-import { load, slugOf, singleH1, keepCodes, classifyLinks, bindExtArrows, staticChecks, labelCells, esc, htmlText, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
+import { load, slugOf, singleH1, keepCodes, classifyLinks, bindExtArrows, staticChecks, labelCells, indexEntry, esc, htmlText, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
 import { parseWhen } from "./saga-strip.mjs"
-import { homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
+import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
 const [mode, siteDir, blogExport, knowledgeExport] = process.argv.slice(2)
@@ -114,7 +114,7 @@ const page = (opts) => page_(frame, {
   current: "blog",
   generator: "scripts/blog.mjs from neon1-corpus. Edit the corpus, then run make blog",
   styles: ["/css/knowledge.css", "/shared/doc.css", ...(index(opts) ? ["/css/blog.css"] : []), ...(cycles(opts) ? ["/css/cycles.css"] : [])],
-  scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/blog-share.js", ...(opts.path === BLOG ? ["/js/blog-topics.js"] : []), ...(cycles(opts) ? ["/js/cycles.js"] : [])],
+  scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/blog-share.js", ...(opts.path === BLOG ? ["/js/blog-topics.js", "/js/search.js"] : []), ...(cycles(opts) ? ["/js/cycles.js"] : [])],
   head: feedLink,
 })
 
@@ -144,13 +144,13 @@ const entry = (p) => `            <li class="bl-post"${topicOf(p) ? ` data-topic
               <p>${keepCodes(esc(p.summary))}</p>
               <p class="bl-meta">${[topicOf(p), `${minutesOf(p)} min read`].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}${p.data.public_on ? "" : DRAFT}</p>
             </li>`
-// The topics as buttons, once there are enough posts to need them. They need the script, so they stay hidden without it
+// The topics as buttons, once there are enough posts to need them. They need the script, so blog.css leaves them out without it
 const ENOUGH = 8
 function topicsNav() {
   const counts = Object.entries(TOPICS).map(([key, label]) => [key, label, posts.filter((p) => p.data.topic === key).length]).filter(([, , n]) => n)
   if (posts.length < ENOUGH || counts.length < 2) return ""
   return `
-      <div class="bl-topics" role="group" aria-label="Show posts about" hidden>
+      <div class="bl-topics" role="group" aria-label="Show posts about">
 ${[["", "Everything", posts.length], ...counts].map(([key, label, n]) => `        <button type="button" data-ctl data-topic="${key}" aria-pressed="${!key}">${label} <span>${n}</span></button>`).join("\n")}
       </div>
       <p class="kc-sr" role="status" id="bl-said"></p>`
@@ -169,7 +169,13 @@ ${posts.filter((p) => dayOf(p) === day).map(entry).join("\n")}
         </li>`).join("\n")}
       </ol>`
     : "      <p>No posts yet.</p>"
-  const main = `${band({ id: "blog-title", eyebrow: "neon1 · blog", title: "Blog", lead: ABOUT })}
+  const search = searchBox({
+    label: "Search the blog", hint: 'Try "tax documents" or "MFA"', index: `${BLOG}search-index.json`, browse: "bl-browse",
+    empty: "No post about that yet", terms: ["MFA", "tax season", "AI"],
+    help: `<a href="/#contact">Contact</a> reaches neon1.`,
+    other: { index: "/knowledge/search-index.json", name: "the knowledge center" },
+  })
+  const main = `${band({ id: "blog-title", eyebrow: "neon1 · blog", title: "Blog", lead: ABOUT, after: search.box })}${search.results}
 
     <div class="kc-body bl">
       <div id="bl-browse">${topicsNav()}
@@ -359,6 +365,12 @@ ${topicOf(p) ? `      <category>${xml(topicOf(p))}</category>
 
 const want = new Map([["blog/index.html", indexPage()], ["blog/feed.xml", feed()], ["blog/timeline/index.html", timelinePage()]])
 for (const p of posts) want.set(`${p.url.slice(1)}index.html`, postPage(p))
+// The search index holds the same posts as the page and nothing else: a release's bundle has no drafts (neon1-corpus tools/export.mjs), and
+// dev's drafts say so in the results
+want.set("blog/search-index.json", JSON.stringify({ v: 2, docs: posts.map((p) => ({
+  ...indexEntry({ url: p.url, title: p.title, summary: p.summary, shelf: topicOf(p) ?? "Blog", type: "Post", draft: !p.data.public_on, sections: p.sections }),
+  on: longDate(dayOf(p)),
+})) }) + "\n")
 
 // The sitemap lists the blog between its <!-- blog --> markers, each post with its updated date
 const sitemapFile = join(siteDir, "sitemap.xml")
@@ -369,6 +381,6 @@ const sitemapWant = sitemapWith(sitemapNow, "blog", [[`${SITE}${BLOG}`, lastmod]
 syncFolder({
   name: "blog", mode, siteDir, folder: "blog", want,
   extras: [{ file: sitemapFile, now: sitemapNow, want: sitemapWant, label: "sitemap.xml blog block" }],
-  limit: (path) => (path.endsWith(".xml") ? Infinity : 120 * 1024),
+  limit: (path) => (/\.(xml|json)$/.test(path) ? Infinity : 120 * 1024),
   hint: "run make blog to rewrite the blog from the corpus",
 })

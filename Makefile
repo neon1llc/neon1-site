@@ -16,8 +16,9 @@ PORT         ?= 8000
 # 69 KB is the session recorder (js/vendor/rrweb-record), fetched only when monitoring runs
 # 12.5 MB since the white rabbit scene gained baked light and a 3D garden, about 7 MB of it fetched only on that walk
 # 64 KB more since web-vitals, fetched only when monitoring runs, and the security baseline's doors, on that page only
+# 128 KB more since the blog's search: its index (about 77 KB, 30 sent, only when someone searches) and the search itself
 # Dev and the release check the same limit
-BUDGET_KB    ?= 12672
+BUDGET_KB    ?= 12800
 # The key value store whose "release" key names the live release folder (neon1-aws-core site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes
@@ -101,7 +102,7 @@ logic: ## Check the white rabbit's scene lifetime, and that the links check fail
 	@python3 scripts/test_change_map.py
 	@python3 scripts/test_measurement.py
 	@python3 scripts/test_release_plan.py
-	@node --test scripts/knowledge.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/prefs.test.mjs scripts/privacy-state.test.mjs scripts/scale.test.cjs scripts/pause-banner.test.mjs scripts/bundle.test.mjs scripts/sent-line.test.mjs scripts/device-privacy.test.mjs scripts/voice.test.mjs
+	@node --test scripts/knowledge.test.mjs scripts/search.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/prefs.test.mjs scripts/privacy-state.test.mjs scripts/scale.test.cjs scripts/pause-banner.test.mjs scripts/bundle.test.mjs scripts/sent-line.test.mjs scripts/device-privacy.test.mjs scripts/voice.test.mjs
 
 # The bar and footer markup lives once, in index.html; other pages get copies
 voice: ## Fail when a page outside About names the owner or speaks as "I"

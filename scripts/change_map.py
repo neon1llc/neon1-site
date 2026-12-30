@@ -26,6 +26,8 @@ KC = re.compile(r"^(src/app/public/(knowledge|blog)/.*|src/app/public/css/knowle
 RABBIT = re.compile(r"^(src/app/public/js/white-rabbit[\w-]*\.js|scripts/three/.*|scripts/rabbit_lifecycle\.cjs|scripts/perf[\w.-]*|src/app/public/media/.*\.glb)$")
 # The contact form and its scripts
 CONTACT = re.compile(r"^(src/app/public/js/contact\.js|src/app/public/shared/mail/.*)$")
+# The search the Knowledge Center and the blog share
+SEARCH = re.compile(r"^(src/app/public/js/search(-core|-words)?\.js|scripts/search[\w-]*\.(test\.)?mjs|scripts/behavior/search\.cjs)$")
 # Case studies
 CASES = re.compile(r"^src/app/public/js/cases\.js$")
 # The chat window, which has its own checks
@@ -36,6 +38,7 @@ ONLY = {
     "rabbit": "rabbit",
     "contact": "contact|AS-03|AS-09",
     "cases": "case",
+    "search": "^search",
 }
 
 
@@ -66,6 +69,8 @@ def decide(files) -> dict:
             groups.add("rabbit")
         elif CONTACT.match(f):
             groups.add("contact")
+        elif SEARCH.match(f):
+            groups.add("search")
         elif CASES.match(f):
             groups.add("cases")
         elif CHAT.match(f):

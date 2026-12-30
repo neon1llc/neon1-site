@@ -5,6 +5,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 - On a small phone, Neo's tabs no longer reach over each other when they wrap.
+- The blog has a search, and the Knowledge Center's is rebuilt as the same one. Any mix of words finds the pages that hold them close together first. Each result shows the matching line with the one above and below it, opens at that line, and offers the page's other good places. Typos, other endings, and phrases in quotes work. When no page has every word, it shows the closest and says what each lacks.
+- What someone searches for stays in the browser: it rides after the # in the address, which is never sent, not in `?q=`. Older `?q=` links still work.
 - The blog reads as a line of days: each date once, then that day's posts, with buttons for five topics named by what a reader comes for. A link on a phone keeps the comma after it on its own line.
 - In a post's cycles, every line ends at the step it belongs to, the words under it say what it joins, and a table lists the words the cycles share.
 - A visit's recording keeps its last seconds when the page is left.

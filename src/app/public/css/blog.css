@@ -1,7 +1,7 @@
 /* css/blog.css - The blog's index: a line of days, newest first, each day's posts beside it (scripts/blog.mjs), and the topic buttons (js/blog-topics.js). */
 .bl { --bl-x: 5px; --bl-in: var(--sp-6); }
 .bl-topics { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-top: var(--sp-6); }
-.bl-topics[hidden] { display: none; }
+@media (scripting: none) { .bl-topics { display: none; } }
 .bl-topics button { min-height: max(var(--ctl-floor, 0px), calc(44px * var(--k, 1))); padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 500 var(--t-ctl) var(--sans); cursor: pointer; transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
 .bl-topics button span { color: var(--muted-ink); }
 .bl-topics button:hover { border-color: var(--brand); }
