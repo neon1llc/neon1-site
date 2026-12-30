@@ -243,10 +243,11 @@
 .n1-bar { position: fixed; left: 0; right: 0; top: 0; height: var(--chrome-h, 64px); z-index: 8; }
 /* Home-screen apps draw under the status bar; keep the bar's content below it */
 .n1-bar { padding-top: env(safe-area-inset-top); box-sizing: content-box; }
-/* 1NEON pause notice: fixed above the fixed bar; frame.js sets --pause-h */
-.pause-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 9; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); justify-content: center; padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: var(--t-label); line-height: 1.4; text-align: center; }
+/* 1NEON pause notice: fixed above the fixed bar; frame.js sets --pause-h. In a home-screen app it takes the status bar's room, so the bar
+   under it doesn't again */
+.pause-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 9; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); justify-content: center; padding: calc(var(--sp-2) + env(safe-area-inset-top)) var(--sp-4) var(--sp-2); border-bottom: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: var(--t-label); line-height: 1.4; text-align: center; }
 :root.paused body { padding-top: var(--pause-h); }
-:root.paused .n1-bar { top: var(--pause-h); }
+:root.paused .n1-bar { top: var(--pause-h); padding-top: 0; }
 .n1-inner { max-width: var(--wrap); height: var(--chrome-h, 64px); margin: 0 auto; display: flex; align-items: center; gap: var(--sp-4);
   padding: 0 max(var(--gut), env(safe-area-inset-right)) 0 max(var(--gut), env(safe-area-inset-left)); }
 .n1-logo { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--glass-r); color: light-dark(var(--accent), var(--neon));
@@ -271,6 +272,7 @@
 /* Glitch: two offset copies of a word, neon and white, torn into slices in short bursts, as if the
    signal dropped; the word itself stays put and readable. Still under reduced motion */
 .glitch { position: relative; display: inline-block; }
+:root[data-motion="off"] .glitch::before, :root[data-motion="off"] .glitch::after { animation: none; opacity: 0; }
 .glitch::before, .glitch::after { content: attr(data-text); position: absolute; inset: 0; pointer-events: none; opacity: 0; }
 .glitch::before { color: var(--neon); text-shadow: -2px 0 rgb(var(--neon-rgb) / .7); animation: n1-tear-a 3.2s steps(1) infinite; }
 .glitch::after { color: #e9ffee; text-shadow: 2px 0 rgba(233, 255, 238, .6); animation: n1-tear-b 3.2s steps(1) infinite; }

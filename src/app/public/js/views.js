@@ -429,7 +429,8 @@
       const r = el.getBoundingClientRect(), top = r.top + scrollY;
       if (top + r.height > range(i)[0] + innerHeight) spot = top - (innerHeight - r.height) / 2;
     }
-    goTo(i, spot === undefined ? { link: true } : { link: true, y: spot });
+    // Already there: a settle of no distance would never finish (as in popstate below)
+    if (Math.abs(scrollY - (spot ?? range(i)[0])) > 2) goTo(i, spot === undefined ? { link: true } : { link: true, y: spot });
     // Keyboard focus follows the view, so the next Tab continues inside it (AS-02), from a contact link in a service
     // panel too (RC-C1); the logo keeps its own
     if (a.dataset.view !== "top") window.n1focus?.(id);

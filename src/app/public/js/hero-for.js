@@ -219,7 +219,7 @@
     stopAuto(); stopGlide(); clearTimeout(resume); clearTimeout(timer);
     held = false; landed = false; typed = 0; drag = null;
     wrap.classList.remove("is-open"); line.classList.remove("landed");
-    input.value = ""; if (document.activeElement === input) input.blur();
+    if (document.activeElement === input) input.blur();
     fit();
     if (reduced()) { go(N + last, false); landed = true; open(); }
     else { go(N, false); look(); begin(1200); }
@@ -244,7 +244,7 @@
     const text = input.value.trim();
     const link = document.querySelector('a[data-view="contact"]');
     const msg = document.querySelector('#cform textarea[name="today"]');
-    if (text && msg) { msg.value = text; msg.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (text && msg) { const had = msg.value.trimEnd(); msg.value = !had ? text : had.includes(text) ? had : `${had}\n${text}`; msg.dispatchEvent(new Event("input", { bubbles: true })); }
     if (link) link.click(); else location.hash = "#contact";
     // The section link took one step in history. The form's own open adds another, so it opens without one: the address is replaced
     // with the form's, the page is told, and the one Back that follows returns to the hero

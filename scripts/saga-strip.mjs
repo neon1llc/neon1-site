@@ -89,7 +89,8 @@ export function sagaStrip(placed, { origin, end, alt }) {
     ticks.push(`<path class="kc-mo-tick" d="M${x} ${H - 1}v${year ? -4 : -2}"/>`)
   }
   const shapes = [...marks].sort((a, b) => a.x0 - b.x0).map((m) => {
-    const label = esc(`${m.when.replace(/<[^>]+>/g, "")} · ${m.what.replace(/<[^>]+>/g, "")}`)
+    const plain = (html) => html.replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|#39);/g, (_, e) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" })[e])
+    const label = esc(`${plain(m.when)} · ${plain(m.what)}`)
     const y = cy(m.lane)
     const era = m.mark ? "is-mark" : m.x0 < formed.x0 ? "is-before" : "is-after"
     const body = m.x1 === null

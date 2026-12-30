@@ -37,7 +37,10 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
   {
     const mine = document.querySelector('meta[name="version"]')?.content;
     let asked = 0;
-    const busy = () => [...document.querySelectorAll("textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button])")].some((f) => f.value)
+    // Words typed into an editable page (a form or template being filled in) count too
+    let wrote = false;
+    addEventListener("input", (e) => { if (e.target.isContentEditable) wrote = true; }, true);
+    const busy = () => wrote || [...document.querySelectorAll("textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button])")].some((f) => f.value)
       || document.querySelector(".case-layer:not([hidden])") || document.body.classList.contains("white-rabbit-on") || document.body.classList.contains("white-rabbit-cover");
     const check = async () => {
       if (!mine || document.hidden || Date.now() - asked < 30000) return;

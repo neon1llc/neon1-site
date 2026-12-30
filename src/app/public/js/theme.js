@@ -118,7 +118,7 @@
 
   // ---- Applying it: the attributes the CSS keys on, the switch's state, the browser bar's color ----
   // What is on screen now (the look, its family, and its mode); the page itself carries only the pair attributes
-  let shownLook = null, shownStyle = null, shownTheme = null;
+  let shownLook = null, shownStyle = null, shownTheme = null, shownPair = null;
   // The home page's two screenshots of a screen (light and dark): the one for the mode in use is shown, the other hidden
   const shots = () => { if (document.querySelectorAll) document.querySelectorAll(".portal-shot img").forEach((i) => { i.hidden = i.classList.contains("ps-dark") !== (dark(shownLook) && !paper); }); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", shots);
@@ -127,6 +127,7 @@
     const biz = look === "providence" || look === "desert-of-the-real";
     shownStyle = biz ? "sentinel" : "matrix";
     shownLook = look;
+    shownPair = rec().theme;
     shownTheme = dark(look) ? "matrix" : "awake";
     document.querySelectorAll(".theme-sw").forEach((b) => {
       b.setAttribute("aria-checked", String(dark(look)));
@@ -207,14 +208,17 @@
     // Matrix going light: the colors switch inside the dawn, so it starts from the dark page. Switched before, the "old" picture was
     // already light, and the logo's and Neo's glow snapped off instead of fading
     if (matrix && shownTheme === "matrix") { dawning = next; dawn(() => { dawning = null; if (current === revision) { extras(); apply(wantedLook()); } }); return; }
-    extras();
-    if (shownLook === next) { if (PAIRS.includes(rec().theme)) apply(next); return; }
+    // Sentinel to Matrix changes the colors inside its transition (below), so the old picture is still the light page
+    const dusk = shownStyle === "sentinel" && (next === "awake" || next === "plugged") && !root.dataset.pill && !still.matches && root.dataset.motion !== "off" && typeof document.startViewTransition === "function";
+    if (!dusk) extras();
+    // Themes that share a look (Sentinel and the four pairs) still need the bar tint and the announcement
+    if (shownLook === next) { if (PAIRS.includes(rec().theme) || shownPair !== rec().theme) apply(next); return; }
     // Sentinel to Matrix: the light page goes down to the dark and the rain page comes up out of it. The browser's own fade between the two
     // let the light page show through the dark one as a grey haze, with the rain's glass area darker than the rest
-    if (shownStyle === "sentinel" && (next === "awake" || next === "plugged") && !root.dataset.pill && !still.matches && root.dataset.motion !== "off" && typeof document.startViewTransition === "function") {
+    if (dusk) {
       root.classList.add("dusk-vt");
       const done = () => root.classList.remove("dusk-vt");
-      try { const vt = document.startViewTransition(() => { if (current === revision) apply(wantedLook()); }); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); apply(next); }
+      try { const vt = document.startViewTransition(() => { if (current === revision) { extras(); apply(wantedLook()); } }); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); extras(); apply(next); }
       return;
     }
     if (next === "providence" || next === "desert-of-the-real" || shownStyle === "sentinel") { apply(next); return; }

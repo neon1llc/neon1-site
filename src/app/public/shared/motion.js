@@ -21,9 +21,12 @@ const gapOf = (el) => {
 
 // Shows or hides `el` (the hidden attribute) by growing it open or shrinking it shut, fading as it goes.
 // Calling it again mid-move reverses from where it is. Resolves when the move ends.
+const clipped = new WeakMap();
 export async function reveal(el, show) {
   if (!el) return;
   el.getAnimations().forEach((a) => a.cancel());
+  // A move cut short gives back the overflow it borrowed
+  if (clipped.has(el)) { el.style.overflow = clipped.get(el); clipped.delete(el); }
   if (still()) { el.hidden = !show; return; }
   if (show === !el.hidden) return;
   const gap = gapOf(el);
@@ -32,11 +35,13 @@ export async function reveal(el, show) {
   const closed = { height: "0px", opacity: 0, marginTop: `${-gap}px`, paddingTop: "0px", paddingBottom: "0px" };
   const open = { height: `${h}px`, opacity: 1, marginTop: "0px" };
   const keep = el.style.overflow;
+  clipped.set(el, keep);
   el.style.overflow = "hidden";
   const run = el.animate(show ? [closed, open] : [open, closed], { duration: T.base, easing: EASE, fill: "both" });
   try { await run.finished; } catch { return; } // cancelled by a newer call
   run.cancel();
   el.style.overflow = keep;
+  clipped.delete(el);
   if (!show) el.hidden = true;
 }
 

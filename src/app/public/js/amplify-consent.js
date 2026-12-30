@@ -703,6 +703,7 @@ function initialize() {
 
   // ---- What's watched ----
   let timed = false;   // this page's largest paint is sent once
+  let viewed = null;   // the visit whose page view has gone: watching restarts often, a visit is counted once
   // How quickly the page answers a press, and how far it shifts (GoogleChrome/web-vitals). The library
   // reports for as long as the page lives, so it is asked once; what it says is kept only while visits are counted
   let vitals = false;
@@ -735,7 +736,9 @@ function initialize() {
     listen(window, "focus", resume);
     let depth = 0;
     let mark = 0;
-    emit("view", { ...(!hasTyped() && { title: short(document.title, 160) }) });
+    const visit = id(sessionStorage, sessionKey);
+    if (viewed !== visit) emit("view", { ...(!hasTyped() && { title: short(document.title, 160) }) });
+    viewed = visit;
     measureVitals();
     // Load speed as a person meets it: when the largest thing on the screen was painted. A browser that can't say
     // sends nothing

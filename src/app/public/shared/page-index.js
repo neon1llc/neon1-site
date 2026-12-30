@@ -86,7 +86,7 @@ export function pageIndex(items, { end, top, label = "On this page", min = 3, sc
     if (href) a.href = href;
     else {
       a.type = "button";
-      a.addEventListener("click", () => el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+      a.addEventListener("click", () => el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off" ? "auto" : "smooth" }));
     }
     make("span", "pi-name", a).textContent = name;
     return { a, fill: make("i", "", make("span", "pi-stroke", a)) };

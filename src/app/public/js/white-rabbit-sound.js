@@ -232,7 +232,7 @@ export function createSound(ctx) {
     for (let i = 0; i < n; i++) d[i] /= peak;
     return buf;
   }
-  let engine = null, starter = null, v8 = null, v8Load = null, closed = false;
+  let engine = null, starter = null, v8 = null, v8Load = null, closed = false, stops = 0;
 
   // Fetches and decodes the recording once; a failure leaves the synthesized engine in its place
   function loadV8() {
@@ -314,8 +314,9 @@ export function createSound(ctx) {
     // Straight to idle, for a sound rebuilt while the engine runs: the recording's idle, or the synthesized one
     if (kind === "idle") {
       loadV8();
+      const asked = stops;
       v8Load.then(() => {
-        if (engine || closed) return;
+        if (engine || closed || asked !== stops) return;
         if (!v8) { car("fire"); return; }
         const idle = idler(now());
         idle.g.gain.setValueAtTime(0, now()); idle.g.gain.linearRampToValueAtTime(0.42, now() + 0.6);
@@ -347,6 +348,7 @@ export function createSound(ctx) {
         },
       };
     } else if (kind === "stop") {
+      stops += 1;
       stopStarter();
       if (engine) { engine.stop(t); engine = null; }
     }
