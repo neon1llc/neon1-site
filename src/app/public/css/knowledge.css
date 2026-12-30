@@ -12,7 +12,7 @@
 body.kc { background: var(--page); }
 .kc-page { background: var(--paper); min-height: 100vh; }
 .kc main { padding-top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); }
-.kc :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: var(--r-xs); }
+.kc :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 /* The dark parts of a knowledge page (the phone menu, the band, and the dark bar) take the neon ring */
 .kc .menu :focus-visible, .kc .n1-bar:not(.light) :focus-visible { outline-color: var(--neon); }
 :root .kc .kc-band :focus-visible { outline-color: light-dark(#fff, var(--neon)); }
@@ -363,7 +363,7 @@ body.kc { background: var(--page); }
 .kc-share li[hidden] { display: none; }
 @media (scripting: none) { .kc-share-js { display: none; } }
 .kc-share a, .kc-share button { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: max(var(--ctl-floor, 0px), calc(44px * var(--k, 1))); padding: 0 var(--sp-3); border: 1px solid rgb(var(--brand-rgb) / .35);
-  border-radius: var(--r-xs); background: var(--surface); color: var(--brand); font: 600 var(--t-ctl) var(--sans); text-decoration: none; cursor: pointer; }
+  border-radius: var(--r-md); background: var(--surface); color: var(--brand); font: 600 var(--t-ctl) var(--sans); text-decoration: none; cursor: pointer; }
 .kc-share a:hover, .kc-share button:hover { border-color: var(--brand); color: var(--brand); }
 .kc-share a:focus-visible, .kc-share button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .kc-share .kc-share-btn svg { margin-left: -3px; }
@@ -542,6 +542,8 @@ body.kc { background: var(--page); }
 .kc-text .kc-tl-rec { font-size: var(--t-note); color: var(--muted-ink); }
 /* The day the company was formed is the one bold entry: a larger dot marks it on the line */
 .kc-text .kc-timeline li:has(.kc-tl-what strong)::after { left: calc(var(--tl-x) - 7px); top: 4px; width: 13px; height: 13px; }
+/* The blog's timeline: a post is an open mark among the filled marks of the work */
+.kc-text .kc-timeline li.is-post::after { background: var(--paper); box-shadow: inset 0 0 0 2px var(--brand), 0 0 0 4px var(--paper); }
 /* An entry a mark of the strip points at is the one lit; it clears the bar when it is jumped to */
 .kc-text .kc-timeline li { scroll-margin-top: calc(var(--chrome-h, 64px) + var(--sp-4)); }
 .kc-text .kc-timeline li:target .kc-tl-what { margin-inline: calc(var(--sp-2) * -1); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-xs); background: rgb(var(--brand-rgb) / .12); }

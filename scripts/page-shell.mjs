@@ -169,8 +169,8 @@ export const card = ({ url, kicker = "", title, summary, tags = [] }) => `      
         </li>`
 
 // When a document or post appeared, and when it last changed. Updated shows only once it differs
-export const dateFacts = (created, updated, label = "Published") => [
-  created ? [label, longDate(created)] : null,
+export const dateFacts = (created, updated) => [
+  created ? ["Published", longDate(created)] : null,
   !created || created !== updated ? ["Updated", longDate(updated)] : null,
 ].filter(Boolean)
 

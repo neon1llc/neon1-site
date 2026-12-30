@@ -90,7 +90,8 @@ html.arriving body { opacity: 0; }
 body { transition: background-color .4s; }
 a { color: var(--glow); text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
-:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; border-radius: var(--r-md); }
+:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+:where(:focus-visible) { border-radius: var(--r-md); }
 .n1-bar.light :focus-visible { outline-color: var(--brand); }
 .menu :focus-visible, .n1-bar.light.menu-open :focus-visible { outline-color: var(--neon); }
 .n1-bar.light ~ .menu :focus-visible { outline-color: var(--brand); }
@@ -103,7 +104,7 @@ html { scroll-behavior: auto; }
 .skip { position: fixed; left: 12px; top: 12px; transform: translateY(-300%); z-index: 30; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-xs);
   font: 500 var(--t-note) var(--mono); color: var(--void); background: var(--neon); text-decoration: none; }
 .skip:focus { transform: none; }
-.btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: max(var(--ctl-floor, 0px), calc(44px * var(--k, 1))); padding: 0 var(--sp-5); border: 1px solid var(--glow); border-radius: var(--r-xs);
+.btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: max(var(--ctl-floor, 0px), calc(44px * var(--k, 1))); padding: 0 var(--sp-5); border: 1px solid var(--glow); border-radius: var(--r-md);
   font: 500 var(--t-ctl) var(--mono); letter-spacing: .02em; text-decoration: none; cursor: pointer; transition: box-shadow .25s, background .25s, color .25s; }
 .btn-ghost { background: transparent; color: var(--neon); border-color: var(--neon); }
 .btn-ghost:hover { background: rgb(var(--glow-rgb) / .08); }

@@ -577,14 +577,16 @@ const llmsShelves = corpus.shelves.map((s) => {
   if (!docs.length) return ""
   return `\n## ${s.label}\n\n${docs.map((d) => `- [${d.title}](${SITE}${d.url}): ${d.summary}${d.data.fictional ? " (fictional example)" : ""}`).join("\n")}\n`
 }).join("")
-// The blog's posts, newest first, each at /blog/<slug>/ (scripts/blog.mjs writes the pages)
+// The blog's posts, newest first, each at /blog/<slug>/ (scripts/blog.mjs writes the pages). A post is dated by the
+// day it went public, or the day it was written until then
+const postDay = (d) => d.data.public_on ?? d.data.created
 const blogPosts = blogDir
   ? JSON.parse(readFileSync(join(blogDir, "manifest.json"), "utf8")).files
     .map((f) => JSON.parse(readFileSync(join(blogDir, f.json), "utf8"))).filter((d) => d.type === "post")
-    .sort((a, b) => b.data.created.localeCompare(a.data.created))
+    .sort((a, b) => postDay(b).localeCompare(postDay(a)))
   : []
 const llmsBlog = blogPosts.length
-  ? `\n## Blog\n\n${blogPosts.map((d) => `- [${d.title}](${SITE}/blog/${slugOf(d.id, "blog")}/): ${d.summary} (${d.data.created})`).join("\n")}\n`
+  ? `\n## Blog\n\n${blogPosts.map((d) => `- [${d.title}](${SITE}/blog/${slugOf(d.id, "blog")}/): ${d.summary} (${postDay(d)})`).join("\n")}\n`
   : ""
 const llmsWant = `# neon1
 

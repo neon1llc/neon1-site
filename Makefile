@@ -40,6 +40,8 @@ ifeq ($(origin CORPUS_TAG),undefined)
 CORPUS_TAG   := $(shell git ls-remote --tags --refs --sort=-v:refname $(CORPUS_REPO) 'v*' 2>/dev/null | sed -n 's|.*refs/tags/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$$|\1|p' | head -1)
 endif
 CORPUS_DIR   ?= .corpus/$(CORPUS_TAG)
+# A corpus release leaves out posts that aren't published yet; a dev build from a branch shows them
+DRAFTS        = $(if $(filter v%,$(CORPUS_TAG)),,--drafts)
 # A release tag never moves, so its copy is kept; a branch does, so its copy under .corpus/ is fetched again.
 # A CORPUS_DIR given from outside is someone's checkout and is never touched
 CORPUS_MOVES  = $(if $(filter file,$(origin CORPUS_DIR)),$(if $(filter v%,$(CORPUS_TAG)),,yes))
@@ -128,7 +130,7 @@ corpus-export:
 	@test -n "$(CORPUS_TAG)" || { echo "corpus: couldn't find a neon1-corpus release; set CORPUS_TAG=vX.Y.Z"; exit 1; }
 	@test -d $(CORPUS_DIR)/tools -a -z "$(CORPUS_MOVES)" || { git init -q $(CORPUS_DIR) && git -C $(CORPUS_DIR) fetch -q --depth 1 $(CORPUS_REPO) $(or $(CORPUS_COMMIT),$(CORPUS_TAG)) && git -C $(CORPUS_DIR) checkout -q FETCH_HEAD; }
 	@test -z "$(CORPUS_COMMIT)" || test "$$(git -C $(CORPUS_DIR) rev-parse HEAD)" = "$(CORPUS_COMMIT)" || { echo "corpus: $(CORPUS_DIR) is not at $(CORPUS_COMMIT)"; exit 1; }
-	@node $(CORPUS_DIR)/tools/export.mjs --target site --out "$(abspath .corpus/export)" >/dev/null
+	@node $(CORPUS_DIR)/tools/export.mjs --target site $(DRAFTS) --out "$(abspath .corpus/export)" >/dev/null
 
 corpus: corpus-export blog-export knowledge-export ## Rewrite the blocks index.html takes from CORPUS_TAG (cases, services, products, articles, steps, contact facts)
 	@node scripts/corpus.mjs sync $(SITE_DIR) .corpus/export/site .corpus/export/blog .corpus/export/knowledge
@@ -139,7 +141,7 @@ corpus-check: corpus-export blog-export knowledge-export ## Fail if a block inde
 
 # The knowledge center: every corpus document the knowledge bundle holds, as a page under /knowledge/
 knowledge-export: corpus-export
-	@node $(CORPUS_DIR)/tools/export.mjs --target knowledge --out "$(abspath .corpus/export)" >/dev/null
+	@node $(CORPUS_DIR)/tools/export.mjs --target knowledge $(DRAFTS) --out "$(abspath .corpus/export)" >/dev/null
 
 # The releases page (/knowledge/releases/) reads every public repository's changelog at its newest release tag.
 # RELEASES_PIN (repo@tag,...) fixes the tags, as the deploy job does (scripts/releases.sh)
@@ -159,7 +161,7 @@ knowledge-check: knowledge-export blog-export releases-export ## Fail if the kno
 # The blog: every post the blog bundle holds, as a page under /blog/, with an RSS feed. Links to other corpus
 # documents open their knowledge center pages, so it reads the knowledge bundle too
 blog-export: corpus-export
-	@node $(CORPUS_DIR)/tools/export.mjs --target blog --out "$(abspath .corpus/export)" >/dev/null
+	@node $(CORPUS_DIR)/tools/export.mjs --target blog $(DRAFTS) --out "$(abspath .corpus/export)" >/dev/null
 
 blog: blog-export knowledge-export ## Rewrite the blog under /blog/ from CORPUS_TAG
 	@node scripts/blog.mjs sync $(SITE_DIR) .corpus/export/blog .corpus/export/knowledge
