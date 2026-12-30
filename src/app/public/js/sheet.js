@@ -15,9 +15,7 @@
 // a block moves is the caller's: js/fill.js moves the editor's blocks through its decorations, everything else gets a
 // class and a CSS variable here.
 
-//
-// A plain script, not a module, so js/sheet-fit.js can cut the pages before the first paint; it leaves window.n1Sheet
-// for that, for the editor, and for the PDF script
+// A plain script, so js/sheet-fit.js can cut the pages before the first paint. Everything goes out on window.n1Sheet
 (() => {
 const IN = 96;
 const PAGE = { w: 8.5 * IN, h: 11 * IN, top: 0.65 * IN, side: 0.75 * IN, bottom: 0.85 * IN };
@@ -390,10 +388,10 @@ function fit(sheet, scale) {
   return scale;
 }
 
-// Takes the space back out, so the editor reads the document as the page sent it
+// Takes the space out again, so the editor reads the document as sent
 function unpage(sheet) {
   moveByClass(sheet)(new Map(), []);
-  // (and no empty attribute left behind: a draft is matched to its edition by the page's own markup)
+  // (no empty attribute left: a draft is matched to its edition by this markup)
   for (const el of sheet.querySelectorAll('.doc [class=""], .doc [style=""]')) for (const name of ["class", "style"]) if (el.getAttribute(name) === "") el.removeAttribute(name);
   delete sheet.dataset.moved;
 }

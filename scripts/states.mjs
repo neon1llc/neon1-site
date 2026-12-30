@@ -53,6 +53,15 @@ if (part("states")) {
     { rule: "does nothing", at: "dialog.n1-settings", why: "manage cookies opens the consent window, whose script comes from another host, and this run stays on the machine" },
     { rule: "hard to read", at: "ProseMirror.kc-editing > p > a", why: "a phone shows a whole printed page at once, so its dark green on white is too small for a picture to measure; a press brings the page to print size" },
     { rule: "hard to read", at: "ProseMirror.kc-editing > p.colophon > a", why: "the same, in the line at a page's foot" },
+    { rule: "never seen", at: ".kc-sheet span.f-line", why: "drawn only until the editor arrives (css/fill.css), and this walk waits for it; scripts/whole-load.cjs holds the first paint" },
+    { rule: "never seen", at: ".kc-sheet span.blank", why: "drawn only until the editor arrives (css/fill.css), and this walk waits for it; scripts/whole-load.cjs holds the first paint" },
+    { rule: "never seen", at: ".kc-sheet li.task span.blank", why: "drawn only until the editor arrives (css/fill.css), and this walk waits for it; scripts/whole-load.cjs holds the first paint" },
+    { rule: "never seen", at: ".kc-sheet .callout span.blank", why: "drawn only until the editor arrives (css/fill.css), and this walk waits for it; scripts/whole-load.cjs holds the first paint" },
+    { rule: "never seen", at: ".kc-sheet .f-filled > span", why: "drawn only until the editor arrives (css/fill.css), and this walk waits for it; scripts/whole-load.cjs holds the first paint" },
+    { rule: "never seen", at: ".kc-sheet .titles .filled .kc-head-field", why: "a wash on a blank or a title that no page this walk opens has (care plan, decision review, a filled-in date)" },
+    { rule: "never seen", at: ".kc-sheet li.task textarea.blank", why: "a wash on a blank or a title that no page this walk opens has (care plan, decision review, a filled-in date)" },
+    { rule: "never seen", at: ".kc-sheet .callout textarea.blank", why: "a wash on a blank or a title that no page this walk opens has (care plan, decision review, a filled-in date)" },
+    { rule: "never seen", at: ".kc-sheet .callout p.line", why: "a wash on a blank or a title that no page this walk opens has (care plan, decision review, a filled-in date)" },
     { rule: "zooms an iPhone", at: "textarea.blank.f-inline", why: "js/fill.js makes a blank 16px as it is pressed, held at its printed size (pin)" },
   ];
   const walked = await stateWalk(screens, { looks, trace, exceptions, report: args.report, hands: +args.lanes, skip: ".skip" });
