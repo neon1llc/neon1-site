@@ -94,34 +94,46 @@ check("browser", "home: no dot touches a letter over the pool, and the room arou
   }
 });
 
-// The turning words move, change size, and fade, so each carries a stamp of its own shape (shared/sea.js, stamps()): no dot within 4px of a word that is plain to read, at any
-// moment of its turn, and no box cleared around them either
-check("browser", "home: no dot touches a turning word while the words turn, and the room around them follows their shape", async () => {
-  for (const [width, height] of [[390, 844], [1440, 900]]) {
-    const { page, context, errors } = await open({ viewport: { width, height }, reducedMotion: "no-preference" });
+// The turning words move, change size, and fade, so each carries a stamp of its own shape (shared/sea.js, stamps()): no dot within 3px of a word at any moment of its turn, nor
+// at the strip's faded ends, and no box cleared around them either. A phone moves the strip ahead of what the page has drawn (found on an iPhone, where dots touched the letters in
+// the fast middle of a turn), so the dots are read first and the words a frame later, through the fastest part of a turn
+check("browser", "home: no dot touches a turning word while the words turn, read a frame late at their fastest, and the room around them follows their shape", async () => {
+  for (const [width, height, phone] of [[390, 844, true], [1440, 900, false]]) {
+    const { page, context, errors } = await open({ viewport: { width, height }, reducedMotion: "no-preference", hasTouch: phone, isMobile: phone });
     try {
       await page.addInitScript(dotsKept, true);
       await page.reload({ waitUntil: "load" });
       await page.waitForSelector(".hero-sea.on");
-      const places = new Set(); let letters = 0, touching = 0, beside = 0;
-      for (let n = 0; n < 6; n++) {
-        await page.waitForTimeout(450);
+      await page.waitForTimeout(600);
+      const sum = { letters: 0, touching: 0, beside: 0, fastest: 0 };
+      for (let turn = 0; turn < 3; turn++) {
+        await page.focus("#pfStrip"); await page.keyboard.press("ArrowRight");
         const got = await page.evaluate(async () => {
-          const { shape } = await import("/shared/sea.js"), cv = document.querySelector(".hero-sea"), strip = document.getElementById("pfStrip").getBoundingClientRect();
-          // One frame's worth: the words as they stand now, and the dots drawn for them
-          await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)));
-          const r = cv.getBoundingClientRect(), dots = window.dotsAlpha();
-          const words = [...document.querySelectorAll("#pfStrip .pf-t")].filter((e) => { const b = e.getBoundingClientRect(); return (e.style.opacity === "" || +e.style.opacity >= .5) && b.left > strip.left + 12 && b.right < strip.right - 12; });
-          const near = (room, join) => { const s = shape({ room, join }); s.look(words); const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height; const g = c.getContext("2d"); g.drawImage(s.lay(r.left + scrollX, r.top + scrollY, r.width, r.height), 0, 0, c.width, c.height); return g.getImageData(0, 0, c.width, c.height).data.filter((v, i) => i % 4 === 3); };
-          const close = near(4, 1), around = near(40, 1); let letters = 0, touching = 0, beside = 0;
-          for (let i = 0; i < dots.length; i++) { if (close[i] > 250) { letters++; if (dots[i] > 8) touching++; } else if (around[i] > 250 && dots[i] > 8) beside++; }
-          return { letters, touching, beside, at: words.map((e) => Math.round(e.getBoundingClientRect().left)).join() };
+          const { shape } = await import("/shared/sea.js"), cv = document.querySelector(".hero-sea"), strip = document.getElementById("pfStrip"), frame = () => new Promise((f) => requestAnimationFrame(f));
+          const all = [...strip.querySelectorAll(".pf-t")];
+          const near = (words, r, room, join) => { const s = shape({ room, join }); s.look(words); const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height; const g = c.getContext("2d"); g.drawImage(s.lay(r.left + scrollX, r.top + scrollY, r.width, r.height), 0, 0, c.width, c.height); return g.getImageData(0, 0, c.width, c.height).data.filter((v, i) => i % 4 === 3); };
+          const sum = { letters: 0, touching: 0, beside: 0, fastest: 0 }, seen = [];
+          // The turn as it runs: each frame's dots, and where the strip had got to a frame later. Nothing slow happens meanwhile, so the turn runs at its real speed
+          for (let n = 0; n < 26; n++) { await frame(); const dots = window.dotsAlpha(), was = strip.scrollLeft; await frame(); seen.push([dots, strip.scrollLeft]); sum.fastest = Math.max(sum.fastest, Math.abs(strip.scrollLeft - was)); }
+          // Then each of those moments again, held still: the words put back where they were, against the dots drawn for the frame before
+          const back = strip.scrollLeft; strip.style.scrollSnapType = "none";
+          for (const [dots, left] of seen) {
+            strip.scrollLeft = left; await frame(); await frame();
+            const box = strip.getBoundingClientRect(), r = cv.getBoundingClientRect();
+            // Every word that shows at all, the faint ones at the ends too; what the strip cuts off is not on the page
+            const words = all.filter((e) => { const b = e.getBoundingClientRect(); return b.right > box.left && b.left < box.right; });
+            const close = near(words, r, 3, 1), around = near(words, r, 40, 1), from = Math.round((box.left - r.left + 2) * cv.width / r.width), to = Math.round((box.right - r.left - 2) * cv.width / r.width);
+            for (let i = 0; i < dots.length; i++) { const x = i % cv.width; if (x < from || x > to) continue; if (close[i] > 250) { sum.letters++; if (dots[i] > 8) sum.touching++; } else if (around[i] > 250 && dots[i] > 8) sum.beside++; }
+          }
+          strip.scrollLeft = back; await frame(); strip.style.scrollSnapType = "";
+          return sum;
         });
-        letters += got.letters; touching += got.touching; beside += got.beside; places.add(got.at);
+        for (const k of ["letters", "touching", "beside"]) sum[k] += got[k]; sum.fastest = Math.max(sum.fastest, got.fastest);
+        await page.waitForTimeout(500);
       }
-      expect(letters > 3000 && !touching, `${width}: dots touch the turning words`, { letters, touching });
-      expect(beside > 300, `${width}: a wide patch around the turning words is bare`, { beside });
-      expect(places.size > 1, `${width}: the words never turned, so nothing was proven of a moving word`, [...places]);
+      expect(sum.letters > 3000 && !sum.touching, `${width}: dots touch the turning words`, sum);
+      expect(sum.beside > 300, `${width}: a wide patch around the turning words is bare`, sum);
+      expect(sum.fastest > 20, `${width}: the words never moved fast, so nothing was proven of a moving word`, sum);
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
   }

@@ -6,6 +6,8 @@
 // minute into a hidden tab, the canvas gives its memory back, and it is drawn again before it shows. Reduced motion and the site's motion setting draw it once, still
 // The landing (js/hero-sea.js) and every sign-in page (shared/site-frame.js) draw it from here. `hero` is the box it covers, `strip` the row of moving words, `center` the element
 // the dots turn greener toward where there is no strip, and `quiet` the elements whose words, logos, and icons the dots stay clear of, by their shape
+const RIM = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+const AHEAD = { phone: 80, mouse: 45, gain: 2 }; // milliseconds from reading where a turning word is to the frame being seen: two frames, and two more on a phone, which draws every other one
 export function sea({ hero, strip = null, center = () => null, quiet: words = () => [] }) {
   const cv = document.createElement("canvas");
   cv.className = "hero-sea"; cv.setAttribute("aria-hidden", "true");
@@ -44,6 +46,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   // Where things are, read once a frame: the middle word's center, the strip's height, and where each turning word is
   let wx = 0, wy = 0, wh = 0, ox = 0, oy = 0, stood = "";
   const written = shape(), turning = strip ? stamps() : null;
+  let turned = [strip?.scrollLeft ?? 0, 0, 0];
   const place = () => {
     const o = cv.getBoundingClientRect(), r = (strip ?? center())?.getBoundingClientRect() ?? o;
     ox = o.left; oy = o.top;
@@ -51,7 +54,15 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     const list = [...words()], now = list.map((el) => { const b = el.getBoundingClientRect(); return [b.left - ox, b.top - oy, b.width, b.height].map(Math.round); }).join("|") + [W, H, document.fonts.status];
     if (now !== stood) { stood = now; written.look(list); const m = written.lay(ox + scrollX, oy + down(), W, H); if (m) field.mask(m); }
     // The turning words keep the dots clear of their letters as everything else does, each by a stamp of its own shape that goes where the word goes
-    if (turning) field.stamps(turning.at(strip.querySelectorAll(".pf-t"), strip, ox, oy));
+    // A browser moves the strip before the page hears of it, and a phone draws every other frame, so a clearing drawn where a word is stands behind it by the time it shows. Each
+    // one reaches ahead by how far its word goes in that time, and is exact again once the word is still
+    if (turning) {
+      const t = performance.now(), at = strip.scrollLeft, d = at - turned[0], ms = t - turned[1];
+      const speed = ms > 0 && ms < 200 && Math.abs(d) < strip.clientWidth / 2 ? -d / ms : 0, gain = speed * turned[2] >= 0 && Math.abs(speed) > Math.abs(turned[2]) ? speed - turned[2] : 0;
+      turned = [at, t, speed];
+      // A turn doubles its speed from one frame to the next as it starts, so what it has just gained counts again
+      field.stamps(turning.at(strip.querySelectorAll(".pf-t"), strip, ox, oy, (speed + AHEAD.gain * gain) * (coarse ? AHEAD.phone : AHEAD.mouse)));
+    }
   };
 
   // A frame: the dots are stronger, larger, and greener toward the middle word
@@ -194,8 +205,14 @@ export function dots(cv) {
     dot(x, y, r, color) {
       let left = words ? 1 - (words.data[4 * (Math.min(words.height - 1, Math.max(0, y * sy | 0)) * words.width + Math.min(words.width - 1, Math.max(0, x * sx | 0))) + 3] || 0) / 255 : 1;
       for (const m of moving) {
-        const u = (x - m.x) * m.k | 0, v = (y - m.y) * m.k | 0; if (u < 0 || v < 0 || u >= m.w || v >= m.h || x < m.left || x > m.right) continue;
-        left = Math.min(left, 1 - m.a[v * m.w + u] / 255);
+        const v = (y - m.y) * m.k, h = r * m.k; if (v < -h || v >= m.h + h || x < m.left || x > m.right) continue;
+        // Under the word where it is, or anywhere it will be on its way to where it is going. A stamp shrinks with its word, room and all, and a dot on a crest is larger, so it is
+        // the dot's rim that stays out of the room, not only its middle
+        const n = Math.min(40, Math.ceil(Math.abs(m.lead) / 6));
+        for (let i = 0; i <= n; i++) {
+          const u = (x - m.x - (n ? m.lead * i / n : 0)) * m.k;
+          for (const [du, dv] of RIM) { const a = u + du * h | 0, b = v + dv * h | 0; if (a >= 0 && a < m.w && b >= 0 && b < m.h) left = Math.min(left, 1 - m.a[b * m.w + a] / 255); }
+        }
       }
       if (left > .5) pen.dot(x, y, r * left, color); // less than half a dot reads as a stray period
     },
@@ -581,8 +598,8 @@ function grow(px, w, h, s, reach, join, soft) {
 
 // The shape of words that move, change size, and fade (the landing's turning words): each word's shape is made once, at its full size, as a stamp, and a frame only says where each
 // stamp is and how large. So the clearing follows a word exactly and costs a frame a few numbers, where shape() above would be made again every frame.
-//   at(elements)   the stamps for the words in sight, for dots().stamps(): each element holds one line of text and may be scaled, moved, and faded by its own style. `inside` is the
-//                  box that cuts them off (the strip). The faint words to the sides are cleared as the middle one is, up to the strip's ends, where they fade to nothing
+//   at(elements)   `lead` is how far, in pixels and signed, the words will have gone by the time the frame shows; the stamps for the words in sight, for dots().stamps(): each element holds one line of text and may be scaled, moved, and faded by its own style. `inside` is the
+//                  box that cuts them off (the strip). The faint words to the sides are cleared as the middle one is, to the strip's very ends
 export function stamps({ room = SHAPE.room, join = SHAPE.join, soft = SHAPE.soft } = {}) {
   const s = SHAPE.scale, reach = room + join, pad = Math.ceil((reach + soft + 2) * s) / s, made = new Map();
   const cv = document.createElement("canvas"), g = cv.getContext("2d", { willReadFrequently: true });
@@ -603,13 +620,13 @@ export function stamps({ room = SHAPE.room, join = SHAPE.join, soft = SHAPE.soft
     return m;
   };
   return {
-    at(elements, inside, ox, oy) {
-      const box = inside.getBoundingClientRect(), list = [], edge = box.width * .04; // the strip's ends, where its words fade to nothing and the dots stand
+    at(elements, inside, ox, oy, lead = 0) {
+      const box = inside.getBoundingClientRect(), list = [];
       for (const el of elements) {
-        const e = el.getBoundingClientRect(); if (e.right < box.left + edge || e.left > box.right - edge || !e.width) continue;
+        const e = el.getBoundingClientRect(); if (e.right < box.left || e.left > box.right || !e.width) continue;
         const m = make(el), k = e.width / el.offsetWidth || 1;
         // In pixels of the canvas: where the stamp starts, how many of its pixels make one of the canvas's, and the part of the strip it may show in
-        list.push({ ...m, x: e.left + m.dx * k - ox, y: e.top + m.dy * k - oy, k: s / k, left: box.left + edge - ox, right: box.right - edge - ox });
+        list.push({ ...m, x: e.left + m.dx * k - ox, y: e.top + m.dy * k - oy, k: s / k, lead, left: box.left - ox, right: box.right - ox });
       }
       return list;
     },
