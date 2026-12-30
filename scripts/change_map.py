@@ -23,7 +23,7 @@ DOCS = re.compile(r"^(README\.md|CHANGELOG\.md|LICENSE.*|\.gitignore|docs/.*|.*\
 KC = re.compile(r"^(src/app/public/(knowledge|blog)/.*|src/app/public/css/knowledge\.css|src/app/public/js/(knowledge[\w-]*|blog-share)\.js"
                 r"|scripts/(knowledge[\w-]*\.(mjs|test\.mjs)|blog\.mjs|page-shell\.mjs|releases[\w-]*\.(mjs|sh)|dev_pdfs\.py)|knowledge/.*)$")
 # The white rabbit: its scene, models, and lifetime checks
-RABBIT = re.compile(r"^(src/app/public/js/white-rabbit[\w-]*\.js|scripts/three/.*|scripts/rabbit_lifecycle\.cjs|scripts/perf[\w.-]*|src/app/public/media/.*\.glb)$")
+RABBIT = re.compile(r"^(src/app/public/js/white-rabbit[\w-]*\.js|scripts/three/.*|scripts/rabbit-lifecycle\.cjs|scripts/perf[\w.-]*|src/app/public/media/.*\.glb)$")
 # The contact form and its scripts
 CONTACT = re.compile(r"^(src/app/public/js/contact\.js|src/app/public/shared/mail/.*)$")
 # The search the Knowledge Center and the blog share
@@ -31,7 +31,7 @@ SEARCH = re.compile(r"^(src/app/public/js/search(-core|-words)?\.js|scripts/sear
 # Case studies
 CASES = re.compile(r"^src/app/public/js/cases\.js$")
 # The chat window, which has its own checks
-CHAT = re.compile(r"^(src/app/public/shared/chat\.(js|css)|scripts/chat_check\.cjs)$")
+CHAT = re.compile(r"^(src/app/public/shared/chat\.(js|css)|scripts/chat-check\.cjs)$")
 
 # What each group runs: a regex over the check names in scripts/behavior/, or None for none
 ONLY = {

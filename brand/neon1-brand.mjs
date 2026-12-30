@@ -170,7 +170,7 @@ function place(ink, layout, size) {
 }
 
 // The neon glow: brand.json's halos as stacked blurs, scaled to the margin and capped at 4x
-function glowFilter(margin, unit) {
+function glowFilter(margin) {
   const k = Math.min(margin / 51, 4);
   return `<defs><filter id="glow" filterUnits="userSpaceOnUse" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">` +
     SPEC.glow.halos.map(([sd, c, o], i) => `<feGaussianBlur in="SourceAlpha" stdDeviation="${r4(sd * k)}" result="b${i}"/><feFlood flood-color="${c}" flood-opacity="${o}"/><feComposite in2="b${i}" operator="in" result="c${i}"/>`).join("") +

@@ -261,7 +261,7 @@ const Blank = Node.create({
     value: { default: "", parseHTML: (el) => el.dataset.value ?? "", renderHTML: (a) => ({ "data-value": a.value }) },
   }),
   parseHTML: () => [{ tag: "span.blank", priority: 60 }],
-  renderHTML: ({ node, HTMLAttributes }) => ["span", mergeAttributes(HTMLAttributes, { class: "blank" })],
+  renderHTML: ({ HTMLAttributes }) => ["span", mergeAttributes(HTMLAttributes, { class: "blank" })],
   addNodeView: () => ({ node, getPos, editor }) => {
     // A text area, since a one-line input cuts off what is longer than its line: it widens with the writing up to its
     // cell or paragraph, then takes more lines

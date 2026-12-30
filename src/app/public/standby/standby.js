@@ -7,7 +7,6 @@
   const coarse = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
   const rand = function (a, b) { return a + Math.random() * (b - a); };
   // The eighth tube's brightness, 0 to 1; the hall's light by the mark follows it
-  let lvl = reduce ? 0.36 : 1;
 
 
   // --- The mark's size ---
@@ -429,7 +428,6 @@
 
   // One brightness for the tube, its pool of light, and the glow it lends the rest
   function level(v) {
-    lvl = v;
     tube.style.opacity = v;
     // One tube of eight: the hall's light from the sign drops by that much, a little more on what is nearest it
     if (lightCv) lightCv.style.opacity = tintCv.style.opacity = 0.84 + 0.16 * v;

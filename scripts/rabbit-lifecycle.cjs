@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-// scripts/rabbit_lifecycle.cjs - Lifetime checks for the white rabbit's controller, without a browser.
-// Usage: node scripts/rabbit_lifecycle.cjs [SITE_DIR]   (part of make logic)
+// scripts/rabbit-lifecycle.cjs - Lifetime checks for the white rabbit's controller, without a browser.
+// Usage: node scripts/rabbit-lifecycle.cjs [SITE_DIR]   (part of make logic)
 //
 // Runs the real js/white-rabbit.js in a small stub of the page whose imports, timers, and animation
 // frames the test steps by hand, so the two lifetime faults found in review replay exactly:
@@ -19,7 +19,7 @@ const SITE = path.resolve(process.argv[2] || "src/app/public");
 const ANCHOR = "return { ready };";
 const source = fs.readFileSync(path.join(SITE, "js/white-rabbit.js"), "utf8");
 if (!source.includes(ANCHOR) || !source.includes("export function whiteRabbit")) {
-  console.error(`rabbit_lifecycle: js/white-rabbit.js no longer ends with "${ANCHOR}"; update this check with it`);
+  console.error(`rabbit-lifecycle: js/white-rabbit.js no longer ends with "${ANCHOR}"; update this check with it`);
   process.exit(1);
 }
 const code = source
@@ -115,6 +115,6 @@ const report = (name, ok, detail) => { if (!ok) failed++; console.log(`${ok ? "o
       egg.audit.mode === "scene" && egg.audit.state === "caught", { mode: egg.audit.mode, state: egg.audit.state });
   }
 
-  console.log(failed ? `rabbit_lifecycle: ${failed} failed` : "rabbit_lifecycle: all checks passed");
+  console.log(failed ? `rabbit-lifecycle: ${failed} failed` : "rabbit-lifecycle: all checks passed");
   process.exit(failed ? 1 : 0);
 })();
