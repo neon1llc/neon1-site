@@ -14,8 +14,8 @@ function figure(root) {
   const uses = (word) => steps.flatMap((s, i) => (s.pieces.includes(word) ? [i] : []));
 
   const stage = make("div", "cy-stage"), svg = draw("svg", { role: "group", "aria-label": `The loop: ${and(cycles.map((c) => c.name))}` }), hub = make("button", "cy-hub");
-  const kicker = make("span", "cy-kicker"), title = make("b"), does = make("span", "cy-does"), icon = make("i"), under = make("div", "cy-under"), chips = make("div", "cy-chips"), said = make("p"), links = make("p", "cy-links");
-  hub.append(kicker, title, does, icon); under.append(said, chips, links); stage.append(svg, hub); root.prepend(make("p", "cy-key", "Each line joins two steps that use the same word."), stage, under);
+  const kicker = make("span", "cy-kicker"), title = make("b"), does = make("span", "cy-does"), icon = make("i"), act = make("span", "kc-sr"), under = make("div", "cy-under"), chips = make("div", "cy-chips"), said = make("p"), links = make("p", "cy-links");
+  hub.append(kicker, " ", title, " ", does, " ", icon, act); under.append(said, chips, links); stage.append(svg, hub); root.prepend(make("p", "cy-key", "Each line joins two steps that use the same word."), stage, under);
 
   // The words that run through more than one cycle, with the steps that use each, the widest-reaching first
   const reach = (word) => new Set(uses(word).map((i) => steps[i].c)).size, common = [...new Set(steps.flatMap((s) => s.pieces))].filter((w) => reach(w) > 1).sort((a, b) => reach(b) - reach(a));
@@ -121,7 +121,7 @@ function figure(root) {
     said.replaceChildren(...(w && !g.wide ? says : [s.does])); links.replaceChildren(...(w && !g.wide ? [] : says));
     for (const b of rows.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.word === w);
     for (const b of chips.children) b.setAttribute("aria-pressed", b.textContent === w);
-    hub.setAttribute("aria-label", run ? "Pause the loop" : "Play the loop"); hub.classList.toggle("run", run);
+    act.textContent = run ? "Pause the loop" : "Play the loop"; hub.classList.toggle("run", run);
   }
   const pause = () => { run = false; peek = null; };
   const take = (i) => { pause(); cur = i; word = null; show(); place(); };
