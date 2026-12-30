@@ -88,6 +88,10 @@ export function longDate(iso) {
   return y && m && d ? `${MONTHS[m - 1]} ${d}, ${y}` : String(iso ?? "")
 }
 
+// The day a post stands on, wherever it is listed (the blog, its timeline, the home page's articles): the day it's about (about_on),
+// one post to a day. A post from a corpus release without it stands on its publication day
+export const postDay = (data) => data.about_on ?? data.public_on ?? data.created
+
 // The label for a document's type, as a reader would say it
 export const TYPE_LABELS = {
   page: "Page", standard: "Standard", guide: "Guide", policy: "Policy", template: "Template", form: "Form",
