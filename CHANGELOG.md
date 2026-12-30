@@ -5,6 +5,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## Unreleased
 
 - Neo's chat sends each earlier reply's signature back with the next question.
+- In preferences, the "use these preferences only on site" switch stands level with its words.
 - A form or template first appears as it stays: its pages cut, its toolbar and buttons in place, and its fields shaded, so nothing shifts when the editor arrives.
 - A long Knowledge Center page or post draws "On this page" folded from the first paint, so the list no longer jumps as the page finishes loading.
 - On a form or template you fill in, its title stays a heading to a screen reader while you can still edit it.
