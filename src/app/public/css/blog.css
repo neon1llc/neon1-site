@@ -1,4 +1,7 @@
 /* css/blog.css - The blog's month headings and its Draft mark (scripts/blog.mjs). The cards and the timeline are css/knowledge.css. */
 .kc-shelf h3.bl-month { margin: var(--sp-6) 0 var(--sp-3); font: 700 var(--t-body)/1.3 var(--sans); color: var(--ink); }
 .kc-shelf h3.bl-month:first-child { margin-top: 0; }
+/* Months stack, so a card is as wide in one as in the next, however many each holds */
+.bl-month + .kc-cards { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+.bl-month + .kc-cards > li:only-child { max-width: none; }
 .bl-draft { white-space: nowrap; }

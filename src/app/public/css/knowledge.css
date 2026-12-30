@@ -45,6 +45,8 @@ body.kc { background: var(--page); }
 .kc-search input { width: 100%; min-height: calc(var(--ctl-h) + var(--sp-2)); font-size: max(var(--fs-input-min, 0px), var(--t-ctl)); padding: 0 var(--sp-4); border-radius: var(--r-md); border: 1px solid light-dark(rgba(255, 255, 255, .55), rgb(var(--neon-rgb) / .55));
   background: light-dark(#fff, rgb(var(--void-rgb) / .6)); color: light-dark(#12241a, var(--m-ink)); font: var(--t-input) var(--sans); }
 .kc-search input::placeholder { color: light-dark(#5f7567, var(--m-faint)); }
+.kc-search input:placeholder-shown { text-overflow: ellipsis; }
+.kc-search input:placeholder-shown::-webkit-search-cancel-button { display: none; } /* an empty field gives its hint that room */
 /* The browser's own clear button is a blue cross; this one takes the field's color */
 .kc-search input::-webkit-search-cancel-button { appearance: none; width: 1em; height: 1em; margin-left: var(--sp-2); background: currentColor; opacity: .65; cursor: pointer; clip-path: polygon(12% 4%, 50% 42%, 88% 4%, 96% 12%, 58% 50%, 96% 88%, 88% 96%, 50% 58%, 12% 96%, 4% 88%, 42% 50%, 4% 12%); }
 .kc-search input:focus { outline: calc(2px * var(--dark, 0)) solid light-dark(transparent, var(--neon)); outline-offset: calc(2px * var(--dark, 0)); border-color: light-dark(#fff, var(--neon)); box-shadow: 0 0 0 3px light-dark(rgba(255, 255, 255, .35), rgb(var(--neon-rgb) / .2)); }
