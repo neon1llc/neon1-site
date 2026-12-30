@@ -496,7 +496,7 @@ const RETIRED = {
   "guides/outline-a-project": "/knowledge/guides/free-accounts/#what-to-write",
   // Merged into another page, 2026-12-15 (corpus redesign/kc): each old address opens the section the text moved to
   "case-studies/where-neon1-started": "/knowledge/company/history/#where-neon1-started",
-  "engagement/publishing-client-work": "/knowledge/faq/working-with-neon1/#publishing-client-work",
+  "engagement/publishing-client-work": "/knowledge/faq/working-with-neon1/#will-you-publish-our-project",
   "guides/first-call": "/knowledge/engagement/contact/#getting-ready-for-a-first-call",
   "guides/use-case-security-awareness": "/knowledge/guides/use-case-security-readiness/#security-awareness",
   "forms/tool-decision": "/knowledge/templates/decision-review/#tool-and-architecture-decision",
