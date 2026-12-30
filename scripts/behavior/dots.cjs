@@ -264,7 +264,7 @@ check("browser", "chaos: waves survive a rotation and a cache restore mid-wave, 
 });
 
 // The swell (water() in shared/sea.js): new on each visit, the same for one seed, never past what a dot can show, and uneven from place to place
-check("browser", "home: the swell is new on each visit, repeats for one seed, stays under its cap, and stands higher in some places than others", async () => {
+check("browser", "home: the swell is new on each visit, repeats for one seed, stays under its cap, has rough and calm places, no ruling heading, no drift, and crests higher than its troughs are deep", async () => {
   const { page, context, errors } = await open({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   try {
     const got = await page.evaluate(async () => {
@@ -276,13 +276,24 @@ check("browser", "home: the swell is new on each visit, repeats for one seed, st
       const parts = new Array(12).fill(0); let top = 0, mean = 0, n = 0;
       for (let t = 0; t < 60; t += 2) at(a, t).forEach((v, i) => { const x = i % 60, y = i / 60 | 0, h = Math.abs(Math.tanh(v)); parts[(y / 14 | 0) * 4 + (x / 15 | 0)] += h; top = Math.max(top, h); mean += h; n++; });
       const first = at(a, 0), alike = (t) => { const now = at(a, t); let s = 0, q = 0, r = 0; first.forEach((v, i) => { s += v * now[i]; q += v * v; r += now[i] * now[i]; }); return s / Math.sqrt(q * r); };
+      // Whether one heading rules, and whether the whole slides one way: how much steeper the water is across its steepest heading than along it (bands give 8 or more, waves from every
+      // side nearly 1), and how fast the pattern moves on average, in dot spacings a second
+      let xx = 0, yy = 0, xy = 0, mx = 0, my = 0, up = 0, down = 0;
+      for (let t = 0; t < 90; t += 1.5) {
+        const now = at(a, t), soon = at(a, t + .4);
+        for (let j = 1; j < 39; j++) for (let i = 1; i < 59; i++) { const k = j * 60 + i, gx = (now[k + 1] - now[k - 1]) / 2, gy = (now[k + 60] - now[k - 60]) / 2, ht = (soon[k] - now[k]) / .4; xx += gx * gx; yy += gy * gy; xy += gx * gy; mx -= ht * gx; my -= ht * gy; }
+        for (const v of now) { up = Math.max(up, v); down = Math.min(down, v); }
+      }
+      const half = (xx + yy) / 2, root = Math.sqrt(half * half - (xx * yy - xy * xy)), ruled = (half + root) / (half - root), drift = Math.hypot(mx, my) / (xx + yy);
       for (const p of [a, b, c, d, e]) p.stop();
-      return { repeats: same(at(a, 3), at(b, 3)), seeded: !same(at(a, 3), at(c, 3)), fresh: !same(at(d, 3), at(e, 3)), top, mean: mean / n, uneven: Math.max(...parts) / Math.min(...parts), again: Math.max(...[40, 80, 120, 160, 200, 240].map(alike)) };
+      return { repeats: same(at(a, 3), at(b, 3)), seeded: !same(at(a, 3), at(c, 3)), fresh: !same(at(d, 3), at(e, 3)), top, mean: mean / n, uneven: Math.max(...parts) / Math.min(...parts), again: Math.max(...[40, 80, 120, 160, 200, 240].map(alike)), ruled, drift, up, down };
     });
     expect(got.repeats && got.seeded && got.fresh, "the swell is not fixed by its seed, or not new without one", got);
     expect(got.top < .93 && got.mean > .1 && got.mean < .26, "the swell overwhelms, or is too flat to see", got);
     expect(got.uneven > 1.25, "the swell is as strong in every part of the water", got);
     expect(got.again < .6, "the swell comes round to where it started", got);
+    expect(got.ruled < 2.5 && got.drift < .3, "the swell runs in bands one way, or slides across the page", got);
+    expect(got.up > -1.5 * got.down, "a crest is no higher than a trough is deep", got);
     expect(!errors.length, "page errors", errors);
   } finally { await context.close(); }
 });

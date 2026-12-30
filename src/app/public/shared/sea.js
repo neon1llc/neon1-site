@@ -270,16 +270,18 @@ export function water({ live = () => true, seed = Math.random() * 2 ** 32 } = {}
   // Tuning: wave speed (grid cells a step, squared, under the 0.5 stability bound), how much of its motion the water keeps a step, and how fast its level evens out
   const C2 = .35, KEEP = .982, LEVEL = 1e-4;
   // How strong each thing is that moves it: a moving row's push, a pressed mouse's or finger's wake, a tap's ring, and the swell
-  const FORCE = { push: .1, wake: .085, tap: 3, swell: .34 };
+  const FORCE = { push: .1, wake: .085, tap: 3, swell: .32 };
   // The swell is a rough sea seen from above, made new on each visit: SWELL.waves trains of waves that come from every side, spread evenly round the whole circle, each with its own
   // length (in dot spacings) and start. Waves that meet from all sides don't make bands: they make separate peaks and hollows that rise, merge, split, and sink, and no heading rules
   // (a field of waves from every direction is the standard picture of a confused sea, and of M. V. Berry's random waves). A wave's pace follows its length the way deep water's does
   // (the rate is `pace` times the square root of the wavenumber), so the trains slide through each other at different speeds and the pattern never comes round again. Each train is
   // strong in some places and all but flat in others: slow noise, `patch` spacings across, that rides along at the train's group speed (half a crest's) and changes shape at `turn` a
   // second. So where the peaks stand, how high they are, and how fast that part of the water moves all differ from place to place and moment to moment, with no drift one way.
+  // Over all of it lies the weather: slower, wider noise (`weather` spacings across) that takes a part of the water from `calm`, a fine even chop, to `rough`, and back. And a crest is
+  // narrower and higher than a trough is deep, as on real water (`peak` bends the height that way and leaves its average alone).
   // Prior art: sums of sines for open water (Fournier and Reeves; Tessendorf's "Simulating Ocean Water" for the dispersion and wave groups) and Ken Perlin's lattice noise with his
   // fifth-degree fade; no code is taken from them
-  const SWELL = { waves: 11, short: 4.5, long: 15, pace: .66, patch: 9, turn: .07, every: 3 };
+  const SWELL = { waves: 13, short: 3.2, long: 17, pace: .66, patch: 9, turn: .07, every: 3, weather: 26, change: .03, calm: .4, rough: 1.5, peak: .7, top: .75 };
   const rnd = dice(seed), TAU = 2 * Math.PI, turn0 = rnd() * TAU, salt = rnd() * 2 ** 32 | 0;
   // Which slice of the circle each length heads into: shuffled, so the long waves don't all come from one side
   const slice = Array.from({ length: SWELL.waves }, (_, i) => i);
@@ -299,9 +301,11 @@ export function water({ live = () => true, seed = Math.random() * 2 ** 32 } = {}
       mix(mix(corner(xi, yi, zi + 1), corner(xi + 1, yi, zi + 1), u), mix(corner(xi, yi + 1, zi + 1), corner(xi + 1, yi + 1, zi + 1), u), v), t);
   };
   // How strong a train is at a place, from nothing to SWELL_TOP: flat over about a third of the water, full over another third
+  // The swell's own average of height squared, which `peak` takes back out
+  const MEAN = .055;
   const SWELL_TOP = 1.7, strength = (n) => { const t = Math.min(1, Math.max(0, (n - .32) / .36)); return SWELL_TOP * t * t * (3 - 2 * t); };
   let cols = 0, rows = 0, gap = 1, padX = 0, W = 0, H = 0, row = 0, sw = 0, sh = 0, cur = null, prev = null, nxt = null, quiet = true, sum = new Float32Array(0);
-  let gw = 0, gh = 0, patch = [], across = new Float32Array(0);
+  let gw = 0, gh = 0, patch = [], across = new Float32Array(0), sky = new Float32Array(0), over = new Float32Array(0);
 
   // The water has half the lattice's spacing and a cell of margin all round for the mirrored edge. A new size keeps the water already there. `row` says which row of a longer page the
   // lattice starts at (bright's covers the window and some way past it): when that changes, the water and the swell keep their places on the page
@@ -310,7 +314,7 @@ export function water({ live = () => true, seed = Math.random() * 2 ** 32 } = {}
     ({ cols, rows, gap, padX, W, H, row = 0 } = to);
     const ow = sw, oh = sh, oc = cur, op = prev;
     sw = 2 * cols + 2; sh = 2 * rows + 2; sum = new Float32Array(cols * rows);
-    gw = Math.ceil((cols - 1) / SWELL.every) + 2; gh = Math.ceil((rows - 1) / SWELL.every) + 2; patch = SEA.map(() => new Float32Array(gw * gh)); across = new Float32Array(SEA.length * gw);
+    gw = Math.ceil((cols - 1) / SWELL.every) + 2; gh = Math.ceil((rows - 1) / SWELL.every) + 2; patch = SEA.map(() => new Float32Array(gw * gh)); across = new Float32Array(SEA.length * gw); sky = new Float32Array(gw * gh); over = new Float32Array(gw);
     cur = new Float32Array(sw * sh); prev = new Float32Array(sw * sh); nxt = new Float32Array(sw * sh);
     if (oc) for (let y = Math.max(0, -down); y < Math.min(oh - down, sh); y++) for (let x = 0; x < Math.min(ow, sw); x++) { cur[y * sw + x] = oc[(y + down) * ow + x]; prev[y * sw + x] = op[(y + down) * ow + x]; }
   };
@@ -340,14 +344,17 @@ export function water({ live = () => true, seed = Math.random() * 2 ** 32 } = {}
       const z = w.oz + t * SWELL.turn, dx = w.ox - w.rx * t, dy = w.oy - w.ry * t + row / SWELL.patch;
       for (let y = 0, n = 0; y < gh; y++) for (let x = 0; x < gw; x++) patch[q][n++] = strength(noise(x * G / SWELL.patch + dx, y * G / SWELL.patch + dy, z));
     });
+    for (let y = 0, n = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const v = noise(x * G / SWELL.weather + SEA[0].oz, (y * G + row) / SWELL.weather + SEA[1].oz, SEA[2].oz + t * SWELL.change), f = Math.min(1, Math.max(0, (v - .3) / .4)); sky[n++] = SWELL.calm + (SWELL.rough - SWELL.calm) * f * f * (3 - 2 * f); }
     for (let j = 0, n = 0; j < rows; j++) {
       const at = SEA.map((w) => [Math.cos(w.ky * (row + j)), Math.sin(w.ky * (row + j))]), gy = j / G | 0, ty = j / G - gy;
+      for (let x = 0, k = gy * gw; x < gw; x++, k++) over[x] = sky[k] + (sky[k + gw] - sky[k]) * ty;
       for (let q = 0; q < at.length; q++) for (let x = 0, k = gy * gw; x < gw; x++, k++) across[q * gw + x] = patch[q][k] + (patch[q][k + gw] - patch[q][k]) * ty;
       for (let i = 0; i < cols; i++, n++) {
         const gx = i / G | 0, tx = i / G - gx;
         let s = 0;
         for (let q = 0; q < at.length; q++) { const k = q * gw + gx; s += (across[k] + (across[k + 1] - across[k]) * tx) * (col[q][i][0] * at[q][0] + col[q][i][1] * at[q][1]); }
-        sum[n] = cur[(2 * j + 1) * sw + 2 * i + 1] + FORCE.swell * s;
+        const v = SWELL.top * Math.tanh(FORCE.swell * s * (over[gx] + (over[gx + 1] - over[gx]) * tx) / SWELL.top); // never past `top`, however many trains meet
+        sum[n] = cur[(2 * j + 1) * sw + 2 * i + 1] + v + SWELL.peak * (v * v - MEAN);
       }
     }
     return sum;
