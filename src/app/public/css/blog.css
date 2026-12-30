@@ -1,6 +1,4 @@
 /* css/blog.css - The blog's month headings and its Draft mark (scripts/blog.mjs). The cards and the timeline are css/knowledge.css. */
 .kc-shelf h3.bl-month { margin: var(--sp-6) 0 var(--sp-3); font: 700 var(--t-body)/1.3 var(--sans); color: var(--ink); }
 .kc-shelf h3.bl-month:first-child { margin-top: 0; }
-/* On a phone the Knowledge Center folds a long shelf after three cards; a month always shows all of its posts */
-.kc-js .kc-shelf .bl-month + .kc-cards > li:nth-child(n + 4) { display: block; }
 .bl-draft { white-space: nowrap; }
