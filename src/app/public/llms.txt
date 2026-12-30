@@ -107,7 +107,7 @@ neon1 is the independent engineering and technology consulting practice of neon1
 - [How neon1 monitors and records activity](https://neon1.tech/knowledge/company/monitoring/): What neon1 monitors and records on its website, what it never records, and how to turn it off.
 - [Cookie and browser storage notice](https://neon1.tech/knowledge/policies/cookies/): The only cookies and browser storage neon1.tech and 1NEON use, and why.
 - [Terms of use](https://neon1.tech/knowledge/policies/terms/): The rules for using neon1.tech, 1NEON, and bright.
-- [How neon1 uses AI](https://neon1.tech/knowledge/policies/ai-use/): Where the line sits between the tools and the person responsible.
+- [How neon1 uses AI](https://neon1.tech/knowledge/policies/ai-use/): How neon1 works with AI, on its own systems and on yours.
 - [Accessibility statement](https://neon1.tech/knowledge/policies/accessibility/): neon1.tech aims for WCAG 2.2 AA. What's in place, and how to report a barrier.
 - [Security disclosure](https://neon1.tech/knowledge/policies/security/): How to report a security problem in neon1's site, portal, or code, and what happens next.
 
