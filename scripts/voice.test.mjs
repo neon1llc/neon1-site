@@ -14,5 +14,7 @@ test("the reader's own words and About pass", () => {
     "<p>I confirm that I am authorized to sign.</p>", "<p>neon1 builds it.</p>"])
     assert.deepEqual(findings(good, "index.html"), [], good)
   assert.deepEqual(findings("<p>I'm Pradeep Tathineni.</p>", "knowledge/company/about/index.html"), [])
+  assert.deepEqual(findings("<blockquote><p>Please help me book.</p></blockquote>", "blog/a-post/index.html"), [])
+  assert.equal(findings("<blockquote><p>Please help me book.</p></blockquote>", "index.html").length, 1)
   assert.deepEqual(findings("<h3>I lost my phone.</h3>", "knowledge/faq/1neon-help/index.html"), [])
 })

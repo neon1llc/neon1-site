@@ -36,7 +36,8 @@ const visible = (html) => {
 
 export const findings = (html, path = "") => {
   if (SKIP.has(path)) return []
-  const { text, data } = visible(html)
+  // A blog post's quote block is a message for the reader to copy and send
+  const { text, data } = visible(path.startsWith("blog/") ? html.replace(/<blockquote>[\s\S]*?<\/blockquote>/g, "") : html)
   // An FAQ's headings are the reader speaking
   const asked = path.startsWith("knowledge/faq/") ? new Set([...html.matchAll(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/g)].map((m) => m[1].replace(/<[^>]+>/g, "").replace(/&#39;/g, "'").trim())) : new Set()
   const out = []
