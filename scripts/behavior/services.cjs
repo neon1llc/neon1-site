@@ -8,7 +8,7 @@ const { check, expect, open, polled, seen } = require("./harness.cjs");
 check("browser", "services: the 1NEON account invitation is in the page from the start, and leaves only when sign-up is closed", async () => {
   const { page, context } = await open({ javaScriptEnabled: false });
   try {
-    expect((await page.locator("#services .lead.intro").textContent()).replace(/\s+/g, " ").trim() === "Start with a 1NEON account or a first call.", "the services line is not whole without scripts", await page.locator("#services .lead.intro").textContent());
+    expect((await page.locator("#services .lead.intro").textContent()).replace(/\s+/g, " ").trim() === "Software, cloud, and security engineering, with a written scope and price before work starts. The first step is a first call or a 1NEON account.", "the services line is not whole without scripts", await page.locator("#services .lead.intro").textContent());
   } finally { await context.close(); }
   for (const [answer, shown] of [['{"open":false}', false], ['{"open":true}', true], [null, true]]) {
     const { page: p, context: c } = await open();
@@ -48,8 +48,8 @@ check("browser", "services: one column on a phone, two mid, three wide; a link t
   }
 });
 
-// Start wherever you are: four situations under services, and client cases that say how they ran
-check("browser", "start: four drawn situations in one column on a phone, two mid, four wide, each one link to Ways to engage covering the whole stop, the rail through the drawings' centers, pricing under them; each client case names its engagement and opens with its facts", async () => {
+// Start wherever you are: four situations above the services, and client cases that say how they ran
+check("browser", "start: four drawn situations in one column on a phone, two mid, four wide, each one link to Ways to engage covering the whole stop, the rail through the drawings' centers, about, capabilities, and pricing under the services; each client case names its engagement and opens with its facts", async () => {
   for (const [w, cols] of [[390, 1], [900, 2], [1366, 4]]) {
     const { page, context, errors } = await open({ viewport: { width: w, height: 900 } });
     try {
@@ -65,7 +65,7 @@ check("browser", "start: four drawn situations in one column on a phone, two mid
       expect(s.n === 4 && s.cols === cols && s.art && !s.wide, `at ${w}px the four drawn situations are not in ${cols} column(s)`, s);
       expect(s.hrefs.every((h) => h.length === 1 && h[0].startsWith("/knowledge/engagement/ways-to-engage/#")) && s.cover.every(Boolean), "a stop does not have one link covering all of it", s);
       expect(s.shown && s.rail < .6, "a drawing is still hidden after it played, or the rail is off the drawings' centers", s);
-      expect(s.links.length === 1 && s.links[0] === "/knowledge/engagement/pricing/", "the line under the situations is not the pricing link alone", s);
+      expect(s.links.join() === "/knowledge/company/about/,/knowledge/engagement/capabilities/,/knowledge/engagement/pricing/", "the line under the services is not about, capabilities, and pricing", s);
       if (w === 1366) {
         const roles = await page.$$eval("#cases .case .role", (all) => all.map((r) => r.textContent));
         expect(roles.length >= 4 && roles.every((r) => / · /.test(r)), "a client case does not name its engagement", roles);
