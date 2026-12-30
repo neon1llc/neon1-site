@@ -101,12 +101,14 @@ check("browser", "home: the dots run under the links, where the box to say what 
     const { page, context, errors } = await open({ viewport: { width, height }, reducedMotion: "no-preference" });
     try {
       await page.addInitScript(dotsKept, true);
+      // Flat water, so that what is inked turns on where a dot may stand and not on the wave passing under it
+      await page.route("**/shared/sea.js*", async (r) => { const response = await r.fetch(); return r.fulfill({ response, body: (await response.text()).replace(/\b(push|swell): ?0?\.\d+/g, "$1:0") }); });
       await page.reload({ waitUntil: "load" });
       await page.waitForSelector(".hero-sea.on");
       await page.waitForTimeout(1500);
       const got = await page.evaluate(() => {
-        const c = document.querySelector(".hero-sea"), r = c.getBoundingClientRect(), d = window.dotsAlpha(), k = c.width / r.width, row = document.querySelector(".pitch-links").getBoundingClientRect();
-        const inked = (top) => { let n = 0; for (let y = Math.round((top - r.top) * k); y < Math.round((top - r.top + 36) * k); y++) for (let x = Math.round((row.left - r.left) * k); x < Math.round((row.left - r.left + 260) * k); x++) if (d[y * c.width + x] > 8) n++; return n; };
+        const c = document.querySelector(".hero-sea"), r = c.getBoundingClientRect(), d = window.dotsAlpha(), k = c.width / r.width, gap = parseFloat(getComputedStyle(c).columnGap) * (document.documentElement.clientWidth < 720 ? .75 : 1), row = document.querySelector(".pitch-links").getBoundingClientRect();
+        const inked = (top) => { let n = 0; for (let y = Math.round((top - r.top) * k); y < Math.round((top - r.top + gap) * k); y++) for (let x = Math.round((row.left - r.left) * k); x < Math.round((row.left - r.left + 260) * k); x++) if (d[y * c.width + x] > 8) n++; return n; };
         return { under: inked(row.bottom + 14), clear: inked(row.bottom + 110), open: document.querySelector(".pitch-ask-wrap").classList.contains("is-open") };
       });
       expect(!got.open && got.clear > 0 && got.under > got.clear * .6, `${width}: a patch under the links is bare`, got);
