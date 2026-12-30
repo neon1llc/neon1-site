@@ -81,7 +81,7 @@ def corpus_release(read=api, commit_of=tag_commit) -> tuple[str, str]:
     return tag, commit
 
 
-def unreleased(live):
+def unreleased(live: str) -> str:
     """Why main can't go out as it is with new words, or "" when it's the site that is live, bar files no visitor gets."""
     with open(os.path.join(HERE, "..", "CHANGELOG.md"), encoding="utf-8") as f:
         top = TOP.search(f.read())
