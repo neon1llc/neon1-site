@@ -482,6 +482,8 @@ a.way.ext:focus-visible { outline-offset: -2px; }
    room back as margin. The room lies over the words around the row, so those sit above it. The row itself must keep taking the pointer:
    iOS won't swipe a scroller that doesn't. The bottom margin holds the
    arrows' own pull (--sp-3), since of two touching negative margins only the larger counts */
+/* The strip keeps room above and below for the screens' glow, over its neighbors; their words stand above that room, so a link there can be pressed */
+.view :is(.lead, .rows) { position: relative; z-index: 1; }
 .shots-track { position: relative; z-index: 0; --glow-room: 128px; --shots-gap: var(--sp-5); display: flex; gap: var(--shots-gap); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; touch-action: pan-x pan-y;
   padding: calc(var(--sp-1) + var(--glow-room)) 0 calc(var(--sp-5) + var(--glow-room)); margin-block: calc(-1 * var(--glow-room)) calc(-1 * (var(--glow-room) + var(--sp-3))); scrollbar-width: none;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 min(8vw, 120px), #000 calc(100% - min(8vw, 120px)), transparent);
