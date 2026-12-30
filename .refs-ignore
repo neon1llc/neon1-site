@@ -1,0 +1,6 @@
+# Read by the broken references check (neon1llc/.github, refs/)
+# A template: its imports resolve where the generated file is served
+scripts/site-frame/element.js
+# These live in neon1-chat and neon1-corpus, checked out beside this repository
+names app/src/contract.mjs
+names tools/lint.mjs
