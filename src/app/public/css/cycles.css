@@ -27,7 +27,6 @@
 .cy-step:is(:hover, .on, .same, .via):not(.cy-person) { color: var(--cy-on); }
 .cy-step:is(.on, .same) > span:first-child { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--cy-on); }
 .cy-mid { display: grid; justify-items: center; width: max-content; text-align: center; pointer-events: none; }
-.cy-mid > * { background: var(--page); }
 .cy-mid .cy-name { position: relative; padding: 0; font-weight: 700; pointer-events: auto; font-size: calc(var(--t-item) * var(--cy-k, 1)); line-height: 1.25; color: var(--cy-on); }
 .cy-mid span { max-width: 9.4em; font-size: calc(var(--t-label) * var(--cy-k, 1)); line-height: 1.3; color: var(--muted); text-wrap: balance; }
 :is(.cy-name, .cy-link)::after { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; translate: 0 -50%; }
