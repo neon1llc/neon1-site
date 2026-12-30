@@ -60,12 +60,12 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: forms-rough scale sizes settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check voice check html js links logic frame frame-check login-check doors release bump rollback manifest rehash models budget secrets behavior promises ink states history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
+.PHONY: forms-rough scale sizes widths settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check voice check html js links logic frame frame-check login-check doors release bump rollback manifest rehash models budget secrets behavior promises ink states history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
 
 
 ##@ Checks
 
-check: html js theme-lint radius sizes links logic frame-check corpus-check knowledge-check blog-check report-bug-check feedback-check voice static release manifest models budget secrets ## Run every static check
+check: html js theme-lint radius sizes widths links logic frame-check corpus-check knowledge-check blog-check report-bug-check feedback-check voice static release manifest models budget secrets ## Run every static check
 
 theme-lint: ## Fail when a stylesheet or script names a theme more often than its baseline (a theme is only a palette)
 	@node scripts/theme-lint.mjs check
@@ -444,6 +444,9 @@ sizes: ## Check no stylesheet writes a text size, a page width, or a second scal
 
 radius: ## Check every corner radius is drawn from the shared scale (--r-xs, --r-md, --r-lg, --r-pill)
 	node scripts/radius-check.mjs src/app/public
+
+widths: ## Check a layout changes only at the shared window widths; the older ones are counted and may only shrink
+	node scripts/widths-check.mjs --skip=src/app/public/shared/not-found.css,src/app/public/shared/site-frame.js src/app/public/css src/app/public/js src/app/public/shared src/app/public/index.html
 
 print: ## Print one page of each kind from six looks: white paper, readable text, no bar or footer, and the screen's look back after
 	node scripts/print-check.cjs $(SITE_DIR)

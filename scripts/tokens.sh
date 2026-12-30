@@ -19,6 +19,7 @@ MAP=(
   "tokens:src/tools/state-walk.mjs:scripts/state-walk.mjs"
   "tokens:src/tools/change-trace.mjs:scripts/change-trace.mjs"
   "tokens:src/tools/pins-check.mjs:scripts/pins-check.mjs"
+  "tokens:src/tools/widths-check.mjs:scripts/widths-check.mjs"
   "ui:src/prefs.js:src/app/public/shared/ui/prefs.js"
   "ui:src/privacy-state.js:src/app/public/shared/ui/privacy-state.js"
   "ui:src/look.js:src/app/public/shared/ui/look.js"
