@@ -70,7 +70,7 @@ check("browser", "search: a result opens at its line, below the bar", async () =
 });
 
 check("browser", "search: nothing overflows a phone at the largest text and controls, in light and dark", async () => {
-  for (const mode of ["light", "dark"]) for (const [folder, q] of [["blog", "server"], ["knowledge", "invoice bank change"]]) {
+  for (const mode of ["light", "dark"]) for (const [folder, q] of [["blog", "tax"], ["knowledge", "invoice bank change"]]) {
     if (!hasPage(folder)) continue;
     const init = ([mode]) => { try { localStorage.setItem("neon1.prefs", JSON.stringify({ theme: "sentinel", mode, scale: 150, content: 150 })); } catch { /* no storage: the default size */ } };
     const { page, context } = await open({ ...PHONE, viewport: { width: 320, height: 640 }, init, initArg: [mode] }, `/${folder}/#q=${encodeURIComponent(q)}`);
