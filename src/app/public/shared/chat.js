@@ -57,14 +57,20 @@ function loadTurnstile() {
 function botCheck(endpoint, host) {
   let pass = "", token = "", widget = null, starting = null, off = false, own = null;
   let waiting = [];
+  // Counted from the start, not once the check has loaded: a suggested question can be picked before that.
+  // Counts as watch() in js/check/solve.js does
+  const seen = { keys: 0, pointers: 0, touches: 0 };
+  document.addEventListener("keydown", () => seen.keys++);
+  document.addEventListener("pointerdown", (e) => (e.pointerType === "touch" ? seen.touches++ : seen.pointers++));
+  document.addEventListener("click", (e) => { if (e.isTrusted) seen.pointers++; });
   const settle = (value) => { token = value; for (const done of waiting.splice(0)) done(value); };
   async function start() {
     const res = await fetch(endpoint.replace(/chat$/, "health"), { signal: AbortSignal.timeout(TOKEN_MS) });
     const health = res.ok ? await res.json() : {};
     // neon1's own check (js/check/) where the API says so; loaded only then, and takes Turnstile's place
     if (health.verify) {
-      const [{ solve, watch }, { FACES }] = await Promise.all([import("/js/check/solve.js"), import("/js/check/faces.js"), sheet("/css/check.css")]);
-      own = { solve, FACES, signals: watch(document) };
+      const [{ solve }, { FACES }] = await Promise.all([import("/js/check/solve.js"), import("/js/check/faces.js"), sheet("/css/check.css")]);
+      own = { solve, FACES, signals: () => ({ ...seen, webdriver: navigator.webdriver === true }) };
       return;
     }
     const key = health.check;

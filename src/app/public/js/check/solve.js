@@ -55,5 +55,7 @@ export function watch(form) {
   const seen = { keys: 0, pointers: 0, touches: 0 };
   form.addEventListener("keydown", () => seen.keys++);
   form.addEventListener("pointerdown", (e) => (e.pointerType === "touch" ? seen.touches++ : seen.pointers++));
+  // A screen reader or a switch can press a control with no key or pointer event before it
+  form.addEventListener("click", (e) => { if (e.isTrusted) seen.pointers++; });
   return () => ({ ...seen, webdriver: navigator.webdriver === true });
 }

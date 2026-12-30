@@ -30,7 +30,8 @@ async function challengeFor(action) {
 
 /** A check for one form. `answer()` resolves to what goes along with a send, or undefined when the check is off */
 export function humanCheck(form, action) {
-  const signals = watch(form);
+  // Neo's host is an empty box and the code step is a dialog outside it, so there the whole page counts
+  const signals = watch(form.tagName === "FORM" ? form : document);
   let pending;
   const prepare = () => { pending ??= challengeFor(action).catch(() => undefined); return pending; };
 
