@@ -138,7 +138,22 @@ class Hold(unittest.TestCase):
     def test_resume_clears_and_keeps_the_release(self):
         deploy.rollback("bucket", "store", hold=True)
         deploy.resume("store")
-        self.assertEqual(self.store.keys, {"release": "old", "history": "new,old"})
+        self.assertEqual(self.store.keys, {"release": "old", "history": "old"})
+
+    def test_a_release_gone_back_from_is_never_gone_back_to(self):
+        self.store.keys = {"release": "bad", "history": "bad,good,old"}
+        with mock.patch.object(deploy, "folders", lambda bucket: ["new", "bad", "good", "old"]):
+            deploy.rollback("bucket", "store")
+            self.deploy("push", "1100")
+            deploy.rollback("bucket", "store")
+            self.assertEqual((self.store.keys["release"], self.store.keys["history"]), ("good", "good,old"))
+            deploy.rollback("bucket", "store")
+            self.assertEqual(self.store.keys["release"], "old")
+
+    def test_a_named_release_outside_the_history_joins_it(self):
+        self.store.keys = {"release": "bad", "history": "bad,new"}
+        deploy.rollback("bucket", "store", "old")
+        self.assertEqual(self.store.keys["history"], "old,new")
 
     def test_dev_rollback_holds_nothing(self):
         deploy.rollback("bucket", "store")
