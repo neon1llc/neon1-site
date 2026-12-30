@@ -71,7 +71,7 @@ check("browser", "product screens: a sideways swipe or trackpad scroll moves the
       const covered = await page.evaluate(() => [...document.querySelectorAll("#products .built-text a, #products .prod-name, #products .fold > summary")].filter((el) => {
         el.scrollIntoView({ block: "center", behavior: "instant" });
         const r = el.getClientRects()[0], hit = r && document.elementFromPoint(r.left + Math.min(r.width / 2, 40), r.top + r.height / 2);
-        return !hit || !(el.contains(hit) || (el.tagName === "SUMMARY" && el.closest(".prod-row")?.contains(hit)));
+        return !hit || !(el.contains(hit) || (el.tagName === "SUMMARY" && el.closest(".prod-row, .name-row")?.contains(hit)));
       }).map((el) => el.textContent.trim()));
       expect(!covered.length, "the screens' row takes presses meant for what's around it", covered);
       expect(!errors.length, "page errors", errors);

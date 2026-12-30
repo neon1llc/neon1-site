@@ -40,6 +40,9 @@ h2::before { content: "> "; color: var(--mid); }
 /* What a repository stands on, on its own line under what it is */
 .repos .uses { display: block; color: var(--muted); font-size: var(--t-note); }
 .repos .nw { white-space: nowrap; }
+/* A product with private code opens on this site, so its name has no arrow; it is set as the other names are */
+.repos h3 a:not(.ext) { text-decoration: none; }
+.repos h3 a:not(.ext):is(:hover, :focus-visible) { text-decoration: underline; }
 @media (width <= 700px) { .row { grid-template-columns: 1fr; gap: var(--sp-1); } }
 
 /* Matrix: mono metadata and index labels are neutral; green stays on headings, links, row titles, and bold stats */
@@ -457,8 +460,8 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .row-b { --ink-h: calc(var(--col) * 40.4 / 30.4); --ink-at: .624; overflow: visible; }
 .row-b .b0 { stroke: var(--accent); } .row-b .b1 { stroke: color-mix(in srgb, var(--accent) 72%, var(--bg)); } .row-b .b2 { stroke: color-mix(in srgb, var(--accent) 48%, var(--bg)); }
 .row-bullet { --ink-w: calc(9px * var(--k, 1)); --ink-h: calc(11px * var(--k, 1)); }
-.prod-row { position: relative; }
-.prod-row > .fold.group:last-of-type { border-bottom: 0; }
+.prod-row, .name-row { position: relative; }
+.prod-row > .fold.group:last-of-type, .fold.group:has(~ .name-row) { border-bottom: 0; }
 .prod-ghost { visibility: hidden; padding-right: var(--sp-3); }
 /* What a product is, in two or three words beside its name while its row is closed; the open row says it in full */
 .prod-tag { font: 400 var(--t-note)/1.4 var(--sans); color: var(--muted-ink); transition: opacity var(--t-open) ease; }
