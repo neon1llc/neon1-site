@@ -33,7 +33,7 @@
 .bl-meta span { white-space: nowrap; }
 .bl-draft { color: var(--brand); font-weight: 600; }
 .bl .bl-more { margin: 0; padding: var(--sp-5) 0 0; border-top: 1px solid var(--line); line-height: 2; font-size: var(--t-body); }
-.bl-more a { color: var(--brand); padding-block: 8px; text-underline-offset: 3px; }
+.bl-more a { color: var(--brand); padding-block: var(--sp-2); text-underline-offset: 3px; }
 /* The timeline page's dates read like the index's */
 .kc-text .kc-tl-run .kc-tl-when { font: 600 var(--t-ctl)/1.6 var(--sans); letter-spacing: 0; text-transform: none; }
 .kc-text .kc-timeline .is-post .kc-tl-what a { font-weight: 600; }

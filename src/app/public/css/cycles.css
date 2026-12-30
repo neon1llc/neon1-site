@@ -51,7 +51,7 @@
 /* The words that run through several cycles, a column to a cycle where there is room and the step names in a line where there isn't */
 .cy-shared { container-type: inline-size; margin-top: var(--sp-6); }
 .cy .cy-title { margin: 0 0 var(--sp-2); max-width: none; font-size: var(--t-item); font-weight: 700; }
-.cy .cy-shared ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.cy .cy-shared ul { max-width: none; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .cy .cy-shared li { max-width: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
 .cy-row { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 11fr); column-gap: var(--sp-3); align-items: baseline; width: 100%; box-sizing: border-box; font-size: var(--t-ctl); line-height: 1.4; text-align: left; }
 .cy button.cy-row { min-height: 44px; padding: var(--sp-2) 0; align-content: center; }

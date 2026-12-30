@@ -22,7 +22,7 @@ const { values: args, positionals } = parseArgs({ allowPositionals: true, option
 const root = resolve(positionals[0] ?? new URL("../src/app/public", import.meta.url).pathname);
 
 // One page of each kind: they share their shell, so another of the same kind draws the same controls
-const PAGES = ["/", "/knowledge/", "/knowledge/guides/", "/knowledge/company/about/", "/knowledge/company/whats-new/", "/knowledge/engagement/pricing/", "/knowledge/faq/working-with-neon1/", "/knowledge/case-studies/", "/knowledge/forms/", "/knowledge/templates/", "/blog/", "/blog/why-neon1/", "/report-bug/", "/feedback/"]
+const PAGES = ["/", "/knowledge/", "/knowledge/guides/", "/knowledge/company/about/", "/knowledge/company/whats-new/", "/knowledge/engagement/pricing/", "/knowledge/faq/working-with-neon1/", "/knowledge/case-studies/", "/knowledge/forms/", "/knowledge/templates/", "/blog/", "/blog/timeline/", "/blog/why-neon1/", "/blog/autonomous-engineering-for-the-people/", "/report-bug/", "/feedback/"]
   .filter((page) => existsSync(join(root, page, "index.html")) && (!args.only || new RegExp(args.only).test(page)));
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".svg": "image/svg+xml", ".json": "application/json", ".woff2": "font/woff2", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg" };
 const WINDOWS = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true } };
