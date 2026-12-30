@@ -211,7 +211,8 @@ function figure(root) {
   function build() {
     width = stage.clientWidth; if (!width) return;
     stage.classList.remove("wide"); stage.style.setProperty("--cy-k", 1); stage.classList.add("sizing");
-    const gap = parseFloat(getComputedStyle(stage).rowGap); let fit = cycles.map(radius);
+    // Never so little, at small sizes, that the 44px over an arrow reaches a word
+    const gap = Math.max(52, parseFloat(getComputedStyle(stage).rowGap)); let fit = cycles.map(radius);
     const shrink = (fits, least) => { for (let k = 1; ; k -= 0.04) { stage.style.setProperty("--cy-k", k.toFixed(2)); fit = cycles.map(radius); if (fits() || k <= least) return fits(); } };
     // Two by two, clockwise, where both columns fit with a little less type, and one under another where they don't
     const cols = () => [Math.max(fit[0].w, fit[3].w), Math.max(fit[1].w, fit[2].w)];
