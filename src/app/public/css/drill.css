@@ -1,0 +1,53 @@
+/* src/app/public/css/drill.css - "Try the first hour" on the first-hour guide (js/drill.js). The box, tabs, labels, and buttons
+   are the doors' (css/doors.css); this file adds the clock, the moment, its moves, and the hour at the end. A move that cost
+   time takes the warning color, the guide's move the brand's, and each says which it is in words. */
+
+.drill-panel { margin-top: var(--sp-4); }
+
+/* The clock beside what you see, and above it once the words would have less than twelve letters' width or so */
+.drill-now { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-4); align-items: flex-start; }
+.drill-now > div:last-child { flex: 1 1 12em; min-width: min(100%, 12em); }
+.drill-clock { display: flex; flex-direction: column; gap: var(--sp-1); align-items: center; }
+.drill-face { display: block; width: calc(72px * var(--k, 1)); height: calc(72px * var(--k, 1)); overflow: visible; }
+.drill-face circle { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.drill-face line { stroke: var(--ink); stroke-linecap: round; }
+.drill-tick { stroke-width: 1; opacity: .45; }
+/* The hands turn about the pin; the ticks are placed by the drawing itself */
+.drill-hand-h, .drill-hand-m { transform-origin: 24px 24px; transition: transform var(--t-slow) var(--ease); }
+.drill-hand-h { stroke-width: 2.4; }
+.drill-face .drill-hand-m { stroke-width: 1.6; stroke: var(--brand); }
+.drill-face .drill-pin { fill: var(--brand); stroke: none; }
+.drill-time { font: 600 var(--t-label) var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.drill-sees { overflow-wrap: anywhere; font: 650 var(--t-item)/1.35 var(--sans); color: var(--ink); }
+.drill-sees:focus { outline: none; }
+
+.kc-text .drill .drill-ask { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--t-body); color: var(--muted-ink); }
+.drill-moves { display: grid; gap: var(--sp-2); }
+.drill-move { display: flex; align-items: center; min-height: max(44px, var(--ctl-h)); padding: var(--sp-2) min(var(--sp-3), 4cqi); border: 1px solid var(--line); border-radius: var(--r-md); background: transparent; color: var(--ink);
+  font: var(--t-body)/1.4 var(--sans); text-align: left; overflow-wrap: anywhere; cursor: pointer; transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
+.drill-move:hover { border-color: rgb(var(--brand-rgb) / .45); }
+.drill-move[aria-disabled="true"] { cursor: default; color: var(--muted-ink); }
+.drill-move[aria-disabled="true"]:not(.is-late, .is-guide):hover { border-color: var(--line); }
+.drill-move.is-late { border-color: var(--kc-warn-line); color: var(--ink); background: color-mix(in srgb, var(--kc-warn-line) 12%, transparent); }
+.drill-move.is-guide { border-color: var(--brand); color: var(--brand); background: rgb(var(--brand-rgb) / .08); }
+
+.kc-text .drill .drill-gone { color: var(--kc-warn-ink); }
+.drill-said:not(:empty) { margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+.kc-text .drill .drill-why { font-size: var(--t-body); }
+.drill-why strong { color: var(--ink); }
+.drill-next { margin-top: var(--sp-3); }
+
+/* The hour: the time each step was reached in its own column, so the times read down as one line */
+.kc-text .drill ol.drill-hour { display: grid; gap: var(--sp-2); margin: var(--sp-2) 0 var(--sp-3); padding: 0; list-style: none; }
+.kc-text .drill .drill-hour li { display: grid; grid-template-columns: 5.5em 1fr; gap: var(--sp-3); margin: 0; padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
+.drill-at { font: 600 var(--t-label)/1.6 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.drill-did { display: flex; flex-direction: column; gap: var(--sp-0); min-width: 0; overflow-wrap: anywhere; font-size: var(--t-body); }
+.drill-late { font: 400 var(--t-label) var(--mono); color: var(--brand); }
+.drill-late.is-late { color: var(--kc-warn-ink); }
+.kc-text .drill .drill-sum { font-size: var(--t-body); color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) { .drill-hand-h, .drill-hand-m { transition: none; } }
+@media (forced-colors: active) {
+  .drill-face line, .drill-face circle { stroke: CanvasText; }
+  .drill-move.is-guide, .drill-move.is-late { border-color: Highlight; }
+}

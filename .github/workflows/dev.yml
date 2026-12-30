@@ -265,6 +265,14 @@ jobs:
           HOME: /root   # Firefox won't start as root with the runner's own home
         run: node scripts/doors.cjs .dev-build/site
 
+      - name: drill check (the first-hour guide's four mornings, three engines)
+        if: ${{ !cancelled() && matrix.shard == 2 }}
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+          ENGINES: chromium,webkit,firefox
+          HOME: /root   # Firefox won't start as root with the runner's own home
+        run: node scripts/drill.cjs .dev-build/site
+
   # The long flows (cookie settings, contact, a knowledge center form, Neo) by keyboard alone on this build. A report
   journeys:
     needs: dev
