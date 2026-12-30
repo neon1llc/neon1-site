@@ -19,7 +19,8 @@
 .cy-spoke.on .cy-step, .cy-spoke:hover .cy-step { fill: var(--cy-on); }
 .cy-spoke.on .cy-step { font-weight: 700; }
 .cy-piece { font-size: calc(var(--t-label) * var(--cy-piece-k, 1)); fill: var(--muted); }
-.cy-leaf:is(.on, .twin, :hover) .cy-piece { fill: var(--cy-on); font-weight: 600; }
+/* Heavier by a hairline drawn on the letters, not by a bold font: bold is wider, so the word slid under the pointer */
+.cy-leaf:is(.on, .twin, :hover) .cy-piece { fill: var(--cy-on); stroke: var(--cy-on); stroke-width: .4px; }
 .cy-tick { fill: none; stroke: var(--muted); stroke-width: 1; opacity: .4; }
 .cy-leaf:is(.on, .twin, :hover) .cy-tick { stroke: var(--cy-on); opacity: 1; }
 .cy-speck { fill: var(--muted); opacity: .6; }
