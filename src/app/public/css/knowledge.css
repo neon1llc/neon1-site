@@ -589,8 +589,6 @@ body.kc { background: var(--page); }
 /* The blog's timeline has a heading for each month, on the line as a mark between a year's and a day's */
 .kc-text h3.kc-tl-month { position: relative; margin: 0 0 var(--sp-3); padding: 0 0 0 var(--sp-6); font: 700 var(--t-group)/1.3 var(--sans); }
 .kc-text h3.kc-tl-month::after { content: ""; position: absolute; left: calc(var(--tl-x) - 6px); top: calc(.65em - 6px); width: 13px; height: 13px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 3px var(--brand), 0 0 0 4px var(--paper); }
-/* The day a post is set on and when it was written, a small line after its text */
-.kc-about { margin: var(--sp-6) 0 0; font: 400 var(--t-label)/1.5 var(--sans); color: var(--muted-ink); }
 /* The blog's timeline: a post is an open mark among the filled marks of the work */
 .kc-text .kc-timeline li.is-post::after { background: var(--paper); box-shadow: inset 0 0 0 2px var(--brand), 0 0 0 4px var(--paper); }
 /* An entry a mark of the strip points at is the one lit; it clears the bar when it is jumped to */

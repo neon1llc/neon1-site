@@ -9,7 +9,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - On a small phone, Neo's tabs no longer reach over each other when they wrap.
 - The blog has a search, and the Knowledge Center's is rebuilt as the same one. Any mix of words finds the pages that hold them close together first. Each result shows the matching line with the one above and below it, opens at that line, and offers the page's other good places. Typos, other endings, and phrases in quotes work. When no page has every word, it shows the closest and says what each lacks.
 - What someone searches for stays in the browser: it rides after the # in the address, which is never sent, not in `?q=`. Older `?q=` links still work.
-- The blog and its timeline have month headings, and each post has its own day. A post set on an earlier day than it was written says so in its last line. The feed, sitemap, and search data keep the true dates.
+- The blog and its timeline have month headings, and each post has its own day. The feed, sitemap, and structured data give the day each post last changed.
 - A link on a phone keeps the comma after it on its own line.
 - In a post's cycles, every line ends at the step it belongs to, the words under it say what it joins, and a table lists the words the cycles share.
 - A visit's recording keeps its last seconds when the page is left.
@@ -20,7 +20,6 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The contact form sends Tutoring as its own topic, now that 1NEON takes it. It used to go as words under something else.
 - DeployOps is no longer among the products, in the Knowledge Center, or on the releases page. Its repository is archived and stays public.
 - A form or template on screen has the same pages as its PDF again, at every text size. Its text had grown past the printed size, so a care plan showed four pages for three and a form could end on an almost empty one.
-- A post shows the day it was written, the day it was published, and the period its work comes from, each only when it applies. The feed and search data carry a publish date only for a post that has one.
 - The blog has a timeline: the work since September 2025 with the posts among it, and a link from a project to the post written about it later.
 - A post that isn't published yet shows on dev and stays out of a production build.
 - At large text sizes on a phone, the line that says which section you're in shows the section's whole name, on two lines when it needs them.

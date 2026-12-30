@@ -31,12 +31,10 @@ const frame = homeFrame(readFileSync(join(siteDir, "index.html"), "utf8"))
 
 // ---- The posts ----
 
-// The day a post stands on: the day it's about (about_on, named by about), one post to a day. The facts under its title give the days it was
-// written and published, and its last line says it looks back. A post from a corpus release without about_on stands on its publication day
+// The day a post stands on: the day it's about (about_on), one post to a day. A post from a corpus release without it stands on its
+// publication day. The feed, sitemap, and structured data give only the day each last changed
 const publicDay = (d) => d.data.public_on ?? d.data.created
 const dayOf = (d) => d.data.about_on ?? publicDay(d)
-// When it was really written. A post about an earlier day says that it looks back
-const writtenLine = ({ data: d }) => (d.about_on ? `${d.created > d.about_on ? "Looking back, written" : "Written"} ${longDate(d.created)}` : "")
 const monthOf = (iso) => iso.slice(0, 7)
 const monthName = (iso) => longDate(iso).replace(/ \d+,/, "")
 
@@ -102,10 +100,7 @@ const posting = (p) => ({
   url: `${SITE}${p.url}`,
   headline: p.title,
   description: p.summary,
-  dateCreated: p.data.created,
-  ...(p.data.public_on ? { datePublished: p.data.public_on } : {}),
   dateModified: p.data.updated,
-  ...(p.data.about_on ? { temporalCoverage: p.data.about_on } : {}),
   author: ORG,
   ...(p.shortHtml?.length ? { abstract: p.shortHtml.map((h) => plainText(h.replace(/\s*<a href="#[^"]*">[^<]*<\/a>\.?/g, ""))).join(" ") } : {}),
   timeRequired: `PT${minutesOf(p)}M`,
@@ -128,18 +123,10 @@ const page = (opts) => page_(frame, {
   head: feedLink,
 })
 
-// When a post was written, went public, and last changed. A day it shares with the next one isn't repeated, and
-// Published appears only once the post really is public
-const datesOf = ({ data: d }) => [
-  d.created !== d.public_on ? ["Written", longDate(d.created)] : null,
-  ...dateFacts(d.public_on, d.updated).filter(([label]) => label !== "Updated" || d.updated !== publicDay({ data: d })),
-  d.covers ? ["Work from", d.covers] : null,
-].filter(Boolean)
-
 // The facts under a post's title: who wrote it, when, how long it takes, what kind, and who it's for
 const factsOf = (p) => [
   ["By", '<a href="/knowledge/company/about/">neon1</a>', true],
-  ...datesOf(p),
+  ...dateFacts(dayOf(p), p.data.updated > dayOf(p) ? p.data.updated : dayOf(p)),
   ["Read", `${minutesOf(p)} min`],
   topicOf(p) ? ["Topic", topicOf(p)] : null,
   p.data.audience ? ["For", p.data.audience] : null,
@@ -214,10 +201,10 @@ function timelinePage() {
     .filter((e) => !/href="[^"]*\/blog\//.test(e.rec ?? ""))
     .map((e) => ({ ...e, ...parseWhen(e.when) }))
     .filter((e) => (e.to ?? e.from) > TIMELINE_FROM)
-    .map((e) => ({ from: e.from, html: `<li><p class="kc-tl-when">${e.when}</p><p class="kc-tl-what">${inner(e.what)}</p>${e.rec ? `<p class="kc-tl-rec">${inner(e.rec)}</p>` : ""}${told(e.when).map((p) => `<p class="kc-tl-rec">Written about later: <a href="${p.url}">${esc(p.title)}</a></p>`).join("")}</li>` }))
+    .map((e) => ({ from: e.from, html: `<li><p class="kc-tl-when">${e.when}</p><p class="kc-tl-what">${inner(e.what)}</p>${e.rec ? `<p class="kc-tl-rec">${inner(e.rec)}</p>` : ""}${told(e.when).map((p) => `<p class="kc-tl-rec">Blog post: <a href="${p.url}">${esc(p.title)}</a></p>`).join("")}</li>` }))
   const written = posts.map((p) => ({
     from: parseWhen(longDate(dayOf(p))).from,
-    html: `<li class="is-post"><p class="kc-tl-when"><time datetime="${dayOf(p)}">${longDate(dayOf(p))}</time> · Blog post${p.data.public_on ? "" : ` · ${DRAFT}`}</p><p class="kc-tl-what"><a href="${p.url}">${esc(p.title)}</a></p>${p.data.covers ? `<p class="kc-tl-rec">Work from ${esc(p.data.covers)}</p>` : ""}</li>`,
+    html: `<li class="is-post"><p class="kc-tl-when"><time datetime="${dayOf(p)}">${longDate(dayOf(p))}</time> · Blog post${p.data.public_on ? "" : ` · ${DRAFT}`}</p><p class="kc-tl-what"><a href="${p.url}">${esc(p.title)}</a></p></li>`,
   }))
   const all = [...work, ...written].sort((a, b) => a.from - b.from)
   const years = [...new Set(all.map((e) => Math.floor(e.from / 12)))]
@@ -252,10 +239,6 @@ ${all.filter((e) => Math.floor(e.from) === m).map((e) => `            ${e.html}`
   })
 }
 
-// The last line of a post set on an earlier day than it was written: that day, what happened, and when it was written
-const lookingBack = (p) => (p.data.about_on && p.data.about_on !== p.data.created
-  ? `\n      <p class="kc-about"><time datetime="${p.data.about_on}">${longDate(p.data.about_on)}</time>: ${keepCodes(esc(p.data.about))}. ${writtenLine(p)}.</p>` : "")
-
 // One post's page, with its share links and what to read next
 function postPage(p) {
   const body = bodyOf(p)
@@ -266,7 +249,7 @@ function postPage(p) {
   const next = [...related, ...more].map((d) => ({ url: d.url, kicker: kicker(d), title: d.title }))
   const main = docMain({
     crumbs: [["Blog", BLOG], [topicOf(p) ?? "Post"]],
-    title: p.title, summary: p.summary, facts: factsOf(p), short: shortOf(p), sections: p.sections, body, after: lookingBack(p) + shareOf(p), next, from: "blog",
+    title: p.title, summary: p.summary, facts: factsOf(p), short: shortOf(p), sections: p.sections, body, after: shareOf(p), next, from: "blog",
     colophon: `${rights(p.source)} <a href="${FEED}">Follow with RSS</a>.`,
   })
   const ld = [
@@ -289,8 +272,7 @@ function postPage(p) {
 
 // ---- The feed ----
 
-// RSS 2.0, by the day each really went public, newest first, each item with its summary and the whole post. Dates are noon New York time on the day
-// published, so readers in any US time zone see the same day
+// RSS 2.0, in the blog's order, each item with its summary and the whole post, and one date: when the blog last changed
 const xml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -303,8 +285,7 @@ const rfc822 = (iso) => {
 const feedShort = (p) => shortBox((p.shortHtml ?? []).map((h) => classifyLinks(relink(h, p, { absolute: true })).replace(/href="#/g, `href="${SITE}${p.url}#`)))
 const feedBody = (p) => (feedShort(p) + classifyLinks(relink(singleH1(p.html, p.title), p, { absolute: true }))).replace(/\]\]>/g, "]]&gt;")
 function feed() {
-  const latest = posts.map((p) => p.data.public_on).filter(Boolean).sort().at(-1)
-  const byPublic = [...posts].sort((a, b) => publicDay(b).localeCompare(publicDay(a)))
+  const latest = posts.map((p) => p.data.updated).sort().at(-1)
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!-- ${FEED} - Generated by scripts/blog.mjs from neon1-corpus. Edit the corpus, then run make blog. -->
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
@@ -316,11 +297,10 @@ function feed() {
     <language>en-us</language>
     <copyright>© neon1 LLC. CC BY-ND 4.0.</copyright>${latest ? `
     <lastBuildDate>${rfc822(latest)}</lastBuildDate>` : ""}
-${byPublic.map((p) => `    <item>
+${posts.map((p) => `    <item>
       <title>${xml(p.title)}</title>
       <link>${SITE}${p.url}</link>
-      <guid isPermaLink="true">${SITE}${p.url}</guid>${p.data.public_on ? `
-      <pubDate>${rfc822(p.data.public_on)}</pubDate>` : ""}
+      <guid isPermaLink="true">${SITE}${p.url}</guid>
 ${topicOf(p) ? `      <category>${xml(topicOf(p))}</category>
 ` : ""}      <description>${xml(p.summary)}</description>
       <content:encoded><![CDATA[${feedBody(p)}]]></content:encoded>
@@ -335,12 +315,10 @@ ${topicOf(p) ? `      <category>${xml(topicOf(p))}</category>
 
 const want = new Map([["blog/index.html", indexPage()], ["blog/feed.xml", feed()], ["blog/timeline/index.html", timelinePage()]])
 for (const p of posts) want.set(`${p.url.slice(1)}index.html`, postPage(p))
-// The day a post is about is searched ahead of its text: "Data Privacy Day" finds the post beside it
-const withDay = ({ data, sections: [lead, ...rest] }) => [{ ...lead, html: `${data.about ? `<p>${esc(data.about)}</p>` : ""}${lead.html}` }, ...rest]
 // The search index holds the same posts as the page and nothing else: a release's bundle has no drafts (neon1-corpus tools/export.mjs), and
 // dev's drafts say so in the results
 want.set("blog/search-index.json", JSON.stringify({ v: 2, docs: posts.map((p) => ({
-  ...indexEntry({ url: p.url, title: p.title, summary: p.summary, shelf: topicOf(p) ?? "Blog", type: "Post", draft: !p.data.public_on, sections: withDay(p) }),
+  ...indexEntry({ url: p.url, title: p.title, summary: p.summary, shelf: topicOf(p) ?? "Blog", type: "Post", draft: !p.data.public_on, sections: p.sections }),
   on: longDate(dayOf(p)),
 })) }) + "\n")
 
