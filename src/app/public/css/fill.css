@@ -95,8 +95,8 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 /* A long address or link wraps in its answer, and never widens a signer's column */
 /* A value the document already holds takes the box the editor's paragraph will, so nothing changes under it */
 .kc-sheet[data-fill] .f-filled > span { display: block; }
-/* A saved draft is on its way (js/sheet-fit.js): the paper shows, and its words come once, as they were left */
-@media screen { .kc-sheet.kc-draft-coming:not([data-ready]) > * { visibility: hidden; } }
+/* A saved draft is on its way (js/sheet-wait.js): the paper shows, and its words come once, as they were left */
+@media screen { .kc-draft-coming .kc-sheet:not([data-ready]) > * { visibility: hidden; } }
 .kc-sheet .kc-editing .f-answer { overflow-wrap: anywhere; }
 .kc-sheet .kc-editing .sign-blocks { grid-template-columns: repeat(auto-fit, minmax(0, calc(50% - 14pt))); }
 /* A field's answer is written on its printed lines: one line per row of writing, as many as the field prints */
