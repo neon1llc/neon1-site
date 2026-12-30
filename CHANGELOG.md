@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Turning off "Connect this browser" ends the visit in progress and starts a new one, so nothing after it joins the connected visit.
+- The blank agreement's PDF carries the edition and date of its own words, from the corpus. Its words had changed under edition 2.2; it is now 2.3.
 - On a small phone, Neo's tabs no longer reach over each other when they wrap.
 - The blog has a search, and the Knowledge Center's is rebuilt as the same one. Any mix of words finds the pages that hold them close together first. Each result shows the matching line with the one above and below it, opens at that line, and offers the page's other good places. Typos, other endings, and phrases in quotes work. When no page has every word, it shows the closest and says what each lacks.
 - What someone searches for stays in the browser: it rides after the # in the address, which is never sent, not in `?q=`. Older `?q=` links still work.
@@ -37,7 +39,6 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Icons, dots, and arrows stand on the middle of the words beside them on every screen, and a new check measures each one. The logo, the bar's buttons, and the menu's product rows share one line, and the arrow on a link that leaves is drawn in one place for every neon1 product.
 - Back returns to the exact spot: a page no longer saves the few pixels it moves while the next page is taking its place.
 - The products section says which code is public. The contact form has Tutoring among its topics.
-- Icons, dots, and arrows stand on the middle of the words beside them on every screen, and a new check measures each one. The logo, the bar's buttons, and the menu's product rows share one line, and the arrow on a link that leaves is drawn in one place for every neon1 product.
 - A release takes the Knowledge Center's words from a published corpus release, by its exact commit, so every step of the build reads the same text.
 - The site builds and is checked on Node.js 24.
 - Neo's unread count grows with large text, so its number is never cut.

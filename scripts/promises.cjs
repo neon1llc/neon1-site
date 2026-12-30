@@ -543,6 +543,24 @@ const checks = {
     const visits = sent.filter((s) => s.path === "visit");
     expect(visits.length && visits.every((s) => s.body.linked === false && !s.body.device?.visitor), "a visit could be linked");
   },
+  "turning-off-the-connection-ends-the-visit": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false, verify: true, name: "Synthetic browser" }, { "neon1.device": "synthetic-mark" });
+    const visits = (from = 0) => sent.slice(from).filter((s) => s.path === "visit").map((s) => s.body);
+    const connected = visits()[0]?.sid;
+    expect(connected, "the connected visit was not counted");
+    await openPanel(page);
+    await page.locator(".amplify-device button", { hasText: "turn off" }).click();
+    await page.locator('.amplify-device input[type="email"]').waitFor();
+    const off = sent.findIndex((s) => s.path === "device");
+    expect(off > 0, "turning off never reached the server");
+    await page.mouse.click(5, 5);
+    await page.waitForTimeout(1500);
+    await flush(page);
+    const after = visits(off + 1);
+    expect(after.length > 0, "no new visit began");
+    expect(after.every((body) => body.sid !== connected), "the connected visit went on after the browser was disconnected");
+    expect(!sent.slice(off + 1).some((s) => s.path === "replay" && s.body.sid === connected), "the connected visit's recording went on");
+  },
   // The delivery network logs the page a request came from, so a search must not travel in it
   "searches-stay-out-of-logs": async (browser) => {
     if (!fs.existsSync(path.join(SITE, "knowledge", "index.html"))) return console.log("   (no Knowledge Center in this build)");

@@ -307,7 +307,9 @@ export const fillNote = (doc) => (["template", "form", "example"].includes(doc.t
 // A section of one document that still prints as a PDF of its own. The blank services agreement lives inside the
 // Service agreement page (corpus redesign/kc), but a client who signs on paper still needs it as its own document
 // with a page-by-page Initials footer, so it is printed from that section as it was before it moved: its subheadings
-// back at the top level, under its own title, edition, and address. The edition and date are the blank form's own.
+// back at the top level, under its own title, edition, and address. The edition and date are the blank form's
+// own: the corpus page names them (form_edition, form_updated), and its check raises them whenever the form's words change.
+// The ones here are for a corpus release from before it did.
 export const PDF_SECTIONS = [{
   from: "policy-service-agreement", start: "the-blank-agreement-template", end: "partner-responsibilities",
   id: "templates-services-agreement", slug: "services-agreement", section: "templates", type: "template",
@@ -330,7 +332,7 @@ export function pdfSections(corpus) {
     return [{
       ...parent, id: s.id, section: s.section, type: s.type, title: s.title, summary: s.summary, shortHtml: [], sections: [],
       html, slug: s.slug, url: dir, pdf: `${dir}neon1-${s.slug}.pdf`, pdfOnly: true, from: parent,
-      data: { ...parent.data, edition: s.edition, created: s.created, updated: s.updated, pdf: true, featured: false },
+      data: { ...parent.data, edition: parent.data.form_edition ?? s.edition, created: s.created, updated: parent.data.form_updated ?? s.updated, pdf: true, featured: false },
     }]
   })
 }

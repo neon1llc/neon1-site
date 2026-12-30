@@ -342,38 +342,44 @@ function initialize() {
   const on = (key, run) => deviceBox.querySelector("[data-" + key + "]").addEventListener("click", run);
   const askEmail = () => step('<p class="ap-why">Connects this browser to you, so neon1 knows these visits are yours.</p><div class="n1-line">' + field("email", "email", 'type="email" autocomplete="email"') + action("send code") + '</div>',
     ({ email }) => sendCode(email.trim()), "Check that email address.", "step 1 of 2");
+  // Connecting or disconnecting falls between two visits: what was recorded is sent and the visit ends, the change is made,
+  // then a new visit and return ID begin. A change that fails puts the visit back as it was
+  async function betweenVisits(change) {
+    const wasActive = active;
+    const previous = {
+      visit: read(sessionStorage, sessionKey), sequence: read(sessionStorage, seqKey),
+      visitor: read(localStorage, visitorKey), visited: read(localStorage, visitedKey),
+    };
+    await flush(true);
+    await drainRecordings();
+    stop();
+    write(sessionStorage, sessionKey, null);
+    write(sessionStorage, seqKey, null);
+    write(localStorage, visitorKey, null);
+    write(localStorage, visitedKey, null);
+    try {
+      await change();
+    } catch (error) {
+      write(sessionStorage, sessionKey, previous.visit);
+      write(sessionStorage, seqKey, previous.sequence);
+      write(localStorage, visitorKey, previous.visitor);
+      write(localStorage, visitedKey, previous.visited);
+      if (wasActive && wanted()) start();
+      throw error;
+    }
+    uncounted = true;   // this page's timings began before the change
+    if (wanted()) start();
+  }
   // Only the code is asked for. The device names itself and can be renamed once it's verified
   function askCode(email, again) {
     step('<p class="amplify-sent"></p><div class="n1-line">' + field("code", "code", 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"') + action("verify") + '</div>',
     async ({ code }) => {
-      // Finish the unlinked visit before the response can set a device cookie. A new visit and return ID
-      // begin only after the email code succeeds, so verification never joins earlier activity.
-      const wasActive = active;
-      const previous = {
-        visit: read(sessionStorage, sessionKey), sequence: read(sessionStorage, seqKey),
-        visitor: read(localStorage, visitorKey), visited: read(localStorage, visitedKey),
-      };
-      await flush(true);
-      await drainRecordings();
-      stop();
-      write(sessionStorage, sessionKey, null);
-      write(sessionStorage, seqKey, null);
-      write(localStorage, visitorKey, null);
-      write(localStorage, visitedKey, null);
-      try {
+      // Verification never joins earlier activity: the unlinked visit ends before the response can set a device cookie
+      await betweenVisits(async () => {
         await call("device", "POST", { request, code, name: likely() });
         write(localStorage, deviceKey, crypto.randomUUID());
-        uncounted = true;   // this page's timings began before the browser was connected
-        if (wanted()) start();
-        showVerified();
-      } catch (error) {
-        write(sessionStorage, sessionKey, previous.visit);
-        write(sessionStorage, seqKey, previous.sequence);
-        write(localStorage, visitorKey, previous.visitor);
-        write(localStorage, visitedKey, previous.visited);
-        if (wasActive && wanted()) start();
-        throw error;
-      }
+      });
+      showVerified();
     }, "That didn't match.", "step 2 of 2");
     // Only some addresses can be verified for now, and the answer mustn't say which
     panel.querySelector(".amplify-sent").textContent = "if this address can be verified and hasn't had today's limit, a " + (again ? "new " : "") + "code is on its way to " + email +
@@ -398,12 +404,11 @@ function initialize() {
   }
   function showVerified() {
     step('<div class="n1-row"><span></span>' + action("turn off") + '</div>', async () => {
-      await call("device", "DELETE");
-      write(localStorage, deviceKey, null);
-      write(sessionStorage, sessionKey, null);
-      write(sessionStorage, seqKey, null);
-      write(localStorage, visitorKey, null);
-      write(localStorage, visitedKey, null);
+      // The connected visit ends here, so nothing after this joins it
+      await betweenVisits(async () => {
+        await call("device", "DELETE");
+        write(localStorage, deviceKey, null);
+      });
       askEmail();
     }, "Try again later.");
     panel.querySelector("span").textContent = "connected";

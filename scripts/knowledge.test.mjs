@@ -7,7 +7,7 @@ import { join, dirname } from "node:path"
 import { tmpdir } from "node:os"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
-import { keepCodes, TASK_PATHS, singleH1, classifyLinks, classifyPdfLinks, catalogFacts, labelCells, keepFields, fillNote, FILL_NOTE, load, htmlToText, homeCards, searchIndex } from "./knowledge-lib.mjs"
+import { keepCodes, TASK_PATHS, singleH1, classifyLinks, classifyPdfLinks, catalogFacts, labelCells, keepFields, fillNote, FILL_NOTE, load, htmlToText, homeCards, searchIndex, pdfSections } from "./knowledge-lib.mjs"
 import { parseWhen, place, sagaStrip } from "./saga-strip.mjs"
 import { prepare, search } from "../src/app/public/js/search-core.js"
 import { stem, SYNONYMS, normalize } from "../src/app/public/js/search-words.js"
@@ -510,4 +510,13 @@ test("every card the search names on the home page exists there and has a title"
 test("a form's short name stays on one line, and tags and drawings are left alone", () => {
   assert.equal(keepCodes('<a href="/W-2">W-2s and a well-1 pump</a>'), '<a href="/W-2"><span class="kc-code">W-2s</span> and a well-1 pump</a>')
   assert.equal(keepCodes("<svg><text>W-2</text></svg><pre>W-2</pre>"), "<svg><text>W-2</text></svg><pre>W-2</pre>")
+})
+
+test("the blank agreement prints with the edition its words carry in the corpus", () => {
+  const parent = (data) => ({ id: "policy-service-agreement", data: { edition: "2.7", updated: "2026-12-28", ...data }, html: '<h2 id="the-blank-agreement-template">The blank agreement</h2><h3 id="a">1. How</h3><p>Text.</p><h2 id="partner-responsibilities">Partner</h2>' })
+  const print = (data) => { const p = parent(data); return pdfSections({ byId: new Map([[p.id, p]]) })[0].data }
+  const { edition, updated } = print({ form_edition: "9.1", form_updated: "2026-12-29" })
+  assert.deepEqual({ edition, updated }, { edition: "9.1", updated: "2026-12-29" })
+  // A corpus release from before the page named one
+  assert.equal(print({}).edition, "2.2")
 })
