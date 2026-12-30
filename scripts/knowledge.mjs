@@ -496,7 +496,8 @@ const RETIRED = {
   "guides/outline-a-project": "/knowledge/guides/free-accounts/#what-to-write",
   // Merged into another page, 2026-12-15 (corpus redesign/kc): each old address opens the section the text moved to
   "case-studies/where-neon1-started": "/knowledge/company/history/#where-neon1-started",
-  "engagement/publishing-client-work": "/knowledge/faq/working-with-neon1/#will-you-publish-our-project",
+  // The question was renamed after neon1-corpus v0.60.0, and the site ships before the corpus: the first heading the page has
+  "engagement/publishing-client-work": ["/knowledge/faq/working-with-neon1/#will-you-publish-our-project", "/knowledge/faq/working-with-neon1/#publishing-client-work"],
   "guides/first-call": "/knowledge/engagement/contact/#getting-ready-for-a-first-call",
   "guides/use-case-security-awareness": "/knowledge/guides/use-case-security-readiness/#security-awareness",
   "forms/tool-decision": "/knowledge/templates/decision-review/#tool-and-architecture-decision",
@@ -526,9 +527,15 @@ const moved = (to) => `<!doctype html>
 <body><p>This page moved to <a href="${to}">${to}</a>.</p></body>
 </html>
 `
-for (const [path, source] of Object.entries(RETIRED)) {
+// Whether the page an address names has the heading it opens
+const opens = (to) => {
+  const [page, id] = to.slice(1).split("#")
+  return want.get(`${page}index.html`)?.includes(`id="${id}"`)
+}
+for (const [path, to] of Object.entries(RETIRED)) {
   const key = `knowledge/${path}/index.html`
   if (want.has(key)) continue
+  const source = Array.isArray(to) ? to.find(opens) ?? to[0] : to
   const onSite = source?.startsWith("/")
   want.set(key, moved(onSite ? source : source ? `https://github.com/neon1llc/neon1-corpus/blob/main/corpus/${source}` : "/knowledge/"))
 }
