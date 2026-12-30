@@ -27,7 +27,10 @@ const PROBE = () => {
       const cx = r.left + r.width / 2, cy = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1); if (r.top + r.height / 2 < 0 || r.top + r.height / 2 > innerHeight) continue;
       const c0 = document.elementFromPoint(cx, cy); if (!c0 || !(e === c0 || e.contains(c0) || (c0.closest && c0.closest('label') && c0.closest('label') === e.closest('label')))) continue; // hidden or covered at its own center: not a target
       const ok = [[-21, 0], [21, 0], [0, -21], [0, 21]].every(([dx, dy]) => { const t = document.elementFromPoint(Math.min(Math.max(cx + dx, 0), innerWidth - 1), Math.min(Math.max(cy + dy, 0), innerHeight - 1)); return t && (e === t || (t !== document.body && t.closest && t.closest('a[href], button, input, select, summary, [role=button]') && t.closest('a[href], button, input, select, summary, [role=button]') !== e && !e.contains(t)) || e.contains(t) || t.closest("label") === e.closest("label") && t.closest("label")); });
-      if (!ok && !e.disabled) out.small.push(nm(e) + ` ${Math.round(r.width)}x${Math.round(r.height)}`);
+      // A target need not be centered on what is drawn: a bar docked under the top bar takes its 44px downward. So one whose own unbroken height over its center is 44px passes too,
+      // measured in the middle of the window, where the window's own edge can't cut it short
+      const whole = () => { const was = scrollY; e.scrollIntoView({ block: "center", behavior: "instant" }); const b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, own = (dx, dy) => e.contains(document.elementFromPoint(Math.min(Math.max(x + dx, 0), innerWidth - 1), y + dy)); const reach = (step) => { let d = 0; while (d < 44 && own(0, step * (d + 1))) d++; return d; }; const tall = own(-21, 0) && own(21, 0) && reach(-1) + reach(1) >= 43; scrollTo({ top: was, behavior: "instant" }); return tall; };
+      if (!ok && !e.disabled && !whole()) out.small.push(nm(e) + ` ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
   }
   for (const h of document.querySelectorAll("main h2, main h3, .kc h1, .kc h2, article h2")) { const n = h.nextElementSibling; if (!n || !vis(h) || !vis(n)) continue; if (/^(P|SMALL|SPAN)$/.test(n.tagName) && parseFloat(getComputedStyle(n).fontSize) > parseFloat(getComputedStyle(h).fontSize) + 0.01) out.helper.push(nm(h)); }
