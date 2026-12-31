@@ -23,7 +23,7 @@ const { values: args, positionals } = parseArgs({ allowPositionals: true, option
 const root = resolve(positionals[0] ?? new URL("../src/app/public", import.meta.url).pathname);
 
 // One page of each kind: they share their shell, so another of the same kind draws the same controls. A form and a template are pages to write on. A #q= address shows a search's results
-const PAGES = ["/", "/knowledge/", "/knowledge/guides/", "/knowledge/company/about/", "/knowledge/company/whats-new/", "/knowledge/engagement/pricing/", "/knowledge/guides/cloud-bills/", "/knowledge/faq/working-with-neon1/", "/knowledge/case-studies/", "/knowledge/forms/", "/knowledge/forms/intake/", "/knowledge/templates/", "/knowledge/templates/proposal/", "/blog/", "/blog/timeline/", "/blog/why-neon1/", "/blog/autonomous-engineering-for-the-people/", "/knowledge/#q=backup+zebra", "/knowledge/#q=xylophone", "/blog/#q=tax+documents", "/blog/timeline/#q=tax+documents", "/report-bug/", "/feedback/"]
+const PAGES = ["/", "/knowledge/", "/knowledge/guides/", "/knowledge/company/about/", "/knowledge/company/whats-new/", "/knowledge/engagement/pricing/", "/knowledge/guides/cloud-bills/", "/knowledge/company/architecture/", "/knowledge/case-studies/neon1-runs-itself/", "/knowledge/guides/backups-you-can-trust/", "/knowledge/engagement/capabilities/", "/blog/ai-for-homework/", "/knowledge/faq/working-with-neon1/", "/knowledge/case-studies/", "/knowledge/forms/", "/knowledge/forms/intake/", "/knowledge/templates/", "/knowledge/templates/proposal/", "/blog/", "/blog/timeline/", "/blog/why-neon1/", "/blog/autonomous-engineering-for-the-people/", "/knowledge/#q=backup+zebra", "/knowledge/#q=xylophone", "/blog/#q=tax+documents", "/blog/timeline/#q=tax+documents", "/report-bug/", "/feedback/"]
   .filter((page) => existsSync(join(root, page.split("#")[0], "index.html")) && (!args.only || new RegExp(args.only).test(page)));
 const WINDOWS = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true }, narrow: { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true } };
 
@@ -39,6 +39,14 @@ const show = async (window, path, look = LOOKS[0], cookie = `${look.pair}.${look
   const page = await context.newPage(); await page.goto(base + path); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(600);
   return page;
 };
+// The home page with Neo open on an answer whose outside link is followed by a comma, answered here as neon1-chat answers
+const answered = async (window) => {
+  const page = await show(window, "/");
+  await page.route("**/chat/api/chat", (route) => route.fulfill({ json: { reply: "Start with the [AWS Backup guide](https://docs.aws.amazon.com/aws-backup/), then ask again." } }));
+  await page.click(".n1chat-launch"); await page.fill(".n1chat-input", "Where are backups explained?"); await page.click(".n1chat-send");
+  await page.locator(".n1chat-end").waitFor();
+  return page;
+};
 const windows = args.screens.split(",");
 let bad = 0;
 
@@ -46,7 +54,8 @@ const part = (name) => !args.part || args.part === name;
 if (part("states")) {
   const looks = args.looks ? LOOKS.filter((l) => args.looks.split(",").includes(l.name)) : LOOKS;
   const screens = windows.flatMap((window) => [...PAGES.map((path) => ({ name: `${window} ${path}`, touch: window === "phone", open: () => show(window, path) })),
-    { name: `${window} / while 1NEON is paused`, touch: window === "phone", open: () => show(window, "/", undefined, undefined, true) }]);
+    { name: `${window} / while 1NEON is paused`, touch: window === "phone", open: () => show(window, "/", undefined, undefined, true) },
+    { name: `${window} / with Neo's answer`, touch: window === "phone", open: () => answered(window) }]);
   const trace = args.since ? changeTrace({ base: args.since, styles: ["src/app/public"], source: ["src/app/public"] }) : null;
   const exceptions = [
     { rule: "never seen", at: ".glitch", why: "a shared rule no page here draws: the 404 heading of admin's sign-in gate and the shared style catalog use it" },

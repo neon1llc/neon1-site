@@ -78,7 +78,8 @@ body.kc { background: var(--page); }
   transition: padding .34s cubic-bezier(.28,.11,.32,1); }
 .sec-bar-fold > summary::-webkit-details-marker { display: none; }
 /* Still 44px to tap where the bar draws shorter */
-.sec-bar-fold > summary::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: max(100%, 44px); }
+/* A finger gets 44px even when Controls is small; a pointer does not need it, and there it would cover a link in the line under the bar */
+@media (pointer: coarse) { .sec-bar-fold > summary::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: max(100%, 44px); } }
 .sec-bar-fold > summary span { flex: 1; min-width: 0; margin-left: var(--sp-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: var(--t-label) var(--mono); color: var(--muted); }
 .sec-bar-fold > summary span b { font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--brand); }
 .sec-bar-fold > summary span i { font-style: normal; }
@@ -135,8 +136,10 @@ body.kc { background: var(--page); }
 .kc-doc:has(> .sec-bar) [id] { scroll-margin-top: calc(var(--sec-h) + 5px); }
 
 /* ---- Featured row and the two groups ---- */
-.kc-body { --kc-gap: var(--sp-7); } /* the one gap: the line above the bar to the bar, and the bar, group bands, shelf titles and cards from each other */
-#kc-browse { overflow-x: clip; }
+/* The one gap: the line above the bar to the bar, and the bar, group bands, shelf titles and cards from each other. The bands
+   reach past the column to the window's edges, so what holds them clips sideways. The section bar sits beside this, not inside
+   it: a held bar inside a clipped box is redrawn late by iPhone Safari on every scroll frame, which shows as a stutter */
+.kc-body { --kc-gap: var(--sp-7); overflow-x: clip; }
 /* A link to a group lands its band at the bar's foot, and one to a shelf its title 14px under it, under it: the padding
    above each is most of the bar's height, so little margin is left to add */
 /* A band chosen from the bar lands with its top line just under the bar */
@@ -158,7 +161,7 @@ body.kc { background: var(--page); }
 .kc-body { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gut) var(--sp-7); }
 .kc-shelf { --shelf-pt: var(--kc-gap); padding-top: var(--shelf-pt); scroll-margin-top: calc(var(--sec-h) + var(--sp-2) - var(--shelf-pt)); }
 /* An old group's address, marked inside the shelf that holds it now, lands where the shelf itself does */
-.kc-old { display: block; scroll-margin-top: calc(var(--shelf-pt) + 4px); }
+.kc-old { display: block; scroll-margin-top: calc(var(--sec-h) + var(--sp-2)); }
 .kc-shelf[hidden] { display: none; }
 /* Developer standards: a closed fold at the end of their shelf, opened by a click or a search */
 .kc-fold { margin-top: var(--sp-4); }
@@ -261,7 +264,7 @@ body.kc { background: var(--page); }
 /* The details strip starts level with the top of the title's capitals: half of what the title's line holds above and below them */
 .kc-doc-meta { padding-top: calc(var(--title) * .225); }
 .kc-doc-top > * { flex: 1 1 calc(50% - var(--col-gap) / 2); box-sizing: border-box; min-width: min(100%, 24rem * var(--k, 1)); }
-.kc-doc-meta > .kc-actions { padding-bottom: var(--sp-4); border-bottom: 0; }
+.kc-doc-meta > .kc-actions:has(> :not([hidden])) { padding-bottom: var(--sp-4); border-bottom: 0; } /* a page with nothing to download keeps no row (below) */
 /* What stays at the words' width in the wide column: boxes of words, and blocks made of lines to write on or read down */
 .kc-text > div:not(.kc-shots, .figures, .cy, .doors, .diagram, .kc-beside) { max-width: var(--col); }
 /* A table is as wide as its words need, never narrower than the words' column, so a short one isn't stretched across the page */
@@ -510,6 +513,8 @@ body.kc { background: var(--page); }
 .kc-shots figcaption { margin-top: var(--sp-2); font: var(--t-label) var(--mono); }
 .diagram-open { font: var(--t-label) var(--mono); }
 .diagram-open a { color: var(--brand); }
+/* Under a finger its tap area reaches past its line (css/frame.css), so the figure keeps that much clear of a link in the next paragraph when Content is small */
+@media (pointer: coarse) { .diagram:has(.diagram-open) { margin-bottom: max(var(--sp-5), 24px); } }
 
 /* The releases page (/knowledge/releases/): one block per release, its date under the heading, and the
    changelog's Added, Changed, and Fixed as small labels instead of headings */
