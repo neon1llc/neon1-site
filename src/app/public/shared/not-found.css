@@ -206,7 +206,11 @@ html { scroll-behavior: auto; }
 :root[data-effects="matrix"] .links .drop-btn { gap: var(--sp-1); }
 :root[data-effects="matrix"] .links .btn { margin-left: var(--sp-1); padding-inline: var(--sp-2); }
 }
-@container (max-width: 57.1em) {
+@container (max-width: 57.6em) {
+:root[data-effects="matrix"] .links { gap: var(--sp-1); }
+:root[data-effects="matrix"] .links > li > :is(a:not(.btn), .drop-btn) { padding-inline: var(--sp-1); }
+}
+@container (max-width: 55.4em) {
 :root[data-effects="matrix"] .links { display: none; }
 :root[data-effects="matrix"] .menu-btn { display: inline-block; margin-left: var(--sp-2); }
 :root[data-effects="matrix"] .theme-sw { margin-left: auto; }
