@@ -10,7 +10,7 @@
 .n1chat-launch { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: var(--n1chat-bottom, max(16px, env(safe-area-inset-bottom))); z-index: 10; display: inline-flex; align-items: center; justify-content: center;
   height: round(calc(48px * var(--ctl-k, 1)), 2px); min-width: round(calc(48px * var(--ctl-k, 1)), 2px); padding: 0 round(calc(12px * var(--ctl-k, 1) - 1px), 1px); border-radius: var(--r-pill); cursor: pointer;
   font: 500 var(--t-label) var(--mono); letter-spacing: .02em; color: var(--neon); background: transparent;
-  border: 1px solid var(--neon); transition: var(--state), translate var(--t-base) var(--ease), opacity var(--t-base) var(--ease), display var(--t-base) allow-discrete; }
+  border: 1px solid var(--neon); transition: var(--state), translate var(--t-base) var(--ease), opacity var(--t-slow) var(--ease), display var(--t-slow) allow-discrete; }
 .n1chat-launch::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; } /* 44px to hit at every Controls size */
 .n1chat-launch:hover { background: rgb(var(--neon-rgb) / .08); }
 .n1chat-launch .n1chat-mark { width: round(calc(22px * var(--ctl-k, 1)), 1px); height: round(calc(22px * var(--ctl-k, 1)), 1px); flex: none; }
