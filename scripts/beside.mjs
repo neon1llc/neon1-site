@@ -40,3 +40,15 @@ export function beside(body) {
   }
   return out.join("")
 }
+
+// A bulleted list of four or more short items, where each fits one line in half the words' width and none holds a list of
+// its own, is marked to run in two columns on a computer (css/knowledge.css). Numbered steps and long items are left alone
+const SHORT = 42
+export function columns(body) {
+  return blocks(body).map((b) => {
+    if (!/^<ul[\s>]/.test(b) || /<(ul|ol)[\s>]/.test(b.slice(3))) return b
+    const items = [...b.matchAll(/<li[\s>][\s\S]*?<\/li>/g)].map(([li]) => chars(li))
+    if (items.length < 4 || items.some((n) => n > SHORT)) return b
+    return b.replace(/^<ul(?: class="([^"]*)")?/, (m, c) => `<ul class="${c ? `${c} ` : ""}kc-cols"`)
+  }).join("")
+}

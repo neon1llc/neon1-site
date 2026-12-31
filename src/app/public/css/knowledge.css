@@ -356,6 +356,9 @@ body.kc { background: var(--page); }
 /* Callouts */
 .kc-text .callout { margin: var(--sp-4) 0; padding: var(--sp-3) var(--sp-4); border: 1px solid rgb(var(--brand-rgb) / .45); border-left-width: 4px; border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .06); }
 .kc-text .callout > :last-child { margin-bottom: 0; }
+/* A short bulleted list runs in two columns on a computer, down the first and then the second (scripts/beside.mjs) */
+@media screen and (width >= 1201px) { .kc-text .kc-cols { columns: 2; column-gap: var(--sp-6); } /* Space as padding, since a margin at the head of a column is dropped and the two would start unevenly */
+  .kc-text .kc-cols > li { break-inside: avoid; margin: 0; padding: calc(var(--sp-1) / 2) 0; } }
 /* A box that supports a passage stands beside it where the column has the room, starting level with it (scripts/beside.mjs);
    narrower, and on paper, it follows the passage as written */
 @container doc (width >= 62rem) {

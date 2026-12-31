@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, statSync, existsSync } from "node:fs"
 import { join, dirname, relative } from "node:path"
 import { esc, keepCodes, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
-import { beside } from "./beside.mjs"
+import { beside, columns } from "./beside.mjs"
 
 
 // Everything a page needs from index.html: its release number, its frame blocks, and its bar and menu links.
@@ -301,7 +301,7 @@ ${sheet ? `
       <script src="/js/sheet.js"></script>
       <script src="/js/sheet-fit.js"></script>` : `
       <div class="kc-text doc">
-${beside(body)}
+${beside(columns(body))}
       </div>`}
 ${after}
       <p class="kc-helpful">Was this page helpful? <a href="/feedback/?from=${from}">Send feedback</a></p>${nextHtml.length ? `

@@ -23,3 +23,10 @@ test("a box that opens its section, or outweighs its passage, stays where it is"
   const heavy = `<p>Short.</p>\n<blockquote><p>${"word ".repeat(120)}</p></blockquote>`
   assert.equal(beside(heavy), heavy)
 })
+
+test("a bulleted list of four or more short items is marked for two columns; steps, long items, and nested lists are not", async () => {
+  const { columns } = await import("./beside.mjs")
+  const short = "<ul><li>One</li><li>Two</li><li>Three</li><li>Four</li></ul>"
+  assert.equal(columns(short), short.replace("<ul>", '<ul class="kc-cols">'))
+  for (const same of [short.replaceAll("ul>", "ol>"), short.replace("<li>Four</li>", ""), short.replace("One", "word ".repeat(12)), short.replace("One", "One<ul><li>in</li></ul>")]) assert.equal(columns(same), same)
+})
