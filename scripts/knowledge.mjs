@@ -19,7 +19,7 @@ import { sheetCss } from "./sheet-css.mjs"
 import { join } from "node:path"
 import { load, caseFigure, keepCodes, pageBody, labelCells, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, OLD_SHELVES, PDF_SECTIONS, searchIndex, esc, htmlText, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
 import { gather, pinOf, releaseUrl, RELEASES_URL, OLDER_URL } from "./releases-lib.mjs"
-import { checkGithubLinks, historyUrl } from "./release-links.mjs"
+import { checkGithubLinks } from "./release-links.mjs"
 import { releaseItems, feedBody, whatsNewLd, WHATS_NEW_URL } from "./whats-new-lib.mjs"
 import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, docMain, sectionBar, sitemapWith, syncFolder } from "./page-shell.mjs"
 
@@ -301,10 +301,10 @@ function docPage(d) {
   const shelf = corpus.manifest.shelves[d.shelf]
   const facts = [
     ["Type", TYPE_LABELS[d.type] ?? d.type],
-    // A date and a way to earlier versions matter where the words bind someone: the policies and the agreement.
+    // A date and a way to earlier versions (by email, so a reader gets the ones that were in effect, not every edit) matter where the words bind someone: the policies and the agreement.
     // Elsewhere they stay in the corpus and the page's structured data
     ...(SIGNED(d) ? [d.data.edition ? ["Edition", d.data.edition] : null] : []),
-    ...(DATED(d) ? [["Effective", longDate(d.data.updated)], ["Earlier versions", `<a class="ext" href="${esc(historyUrl(d.source))}" target="_blank" rel="noopener"><span class="ext-end">History</span></a>`, true]] : []),
+    ...(DATED(d) ? [["Effective", longDate(d.data.updated)], ["Earlier versions", 'By email, <a href="mailto:hello@neon1.tech">hello@neon1.tech</a>', true]] : []),
     d.data.reviewed ? ["Facts checked", longDate(d.data.reviewed)] : null,
     d.data.audience ? ["For", d.data.audience] : null,
     // A case study's kind, role, and years. The corpus export says "not yet confirmed" for a missing role or
