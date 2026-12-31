@@ -221,7 +221,7 @@ class Kept(unittest.TestCase):
 
 
 class Styles(unittest.TestCase):
-    """A bucket as files in memory, with the few AWS calls carry_styles makes."""
+    """A bucket as files in memory, with the few AWS calls carry_joined makes."""
 
     def setUp(self):
         self.now, self.bucket = datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc), {}
@@ -246,14 +246,15 @@ class Styles(unittest.TestCase):
             # Each made-up file holds its own name
             files = {f: f for f in os.listdir(args[2])} if local else {
                 k[len(key(args[2])) + 1:]: body for k, (_, body) in self.bucket.items() if k.startswith(key(args[2]) + "/")}
+            include = [args[i + 1][1:] for i, a in enumerate(args) if a == "--include"]
             for f, body in files.items():
                 to = f"{key(args[3])}/{f}"
-                if f.endswith(".css") and not (args[1] == "sync" and to in self.bucket):
+                if f.endswith(tuple(include)) and not (args[1] == "sync" and to in self.bucket):
                     self.bucket[to] = (self.now, body)
         return None
 
-    def release(self, rid, live, *names, day=0):
-        """Deploy a build whose joined files are names, some days later; return the stylesheets it answers for."""
+    def release(self, rid, live, *names, day=0, kind=".css"):
+        """Deploy a build whose joined files are names, some days later; return the joined files it answers for, of one kind."""
         self.now += datetime.timedelta(days=day)
         with tempfile.TemporaryDirectory() as root:
             os.mkdir(os.path.join(root, "b"))
@@ -261,13 +262,23 @@ class Styles(unittest.TestCase):
                 with open(os.path.join(root, "b", name), "w") as f:
                     f.write(name)
                 self.bucket[f"releases/{rid}/b/{name}"] = (self.now, name)
-            deploy.carry_styles(root, "bucket", rid, live, 35)
-        return {k.rsplit("/", 1)[1] for k in self.bucket if k.startswith(f"releases/{rid}/b/") and k.endswith(".css")}
+            deploy.carry_joined(root, "bucket", rid, live, 35)
+        return {k.rsplit("/", 1)[1] for k in self.bucket if k.startswith(f"releases/{rid}/b/") and k.endswith(kind)}
 
     def test_the_first_run_keeps_the_live_release(self):
         self.bucket = {"releases/one/b/one.css": (self.now, "one.css"), "releases/one/b/one.js": (self.now, "one.js")}
         self.assertEqual(self.release("two", "one", "two.css", "two.js"), {"one.css", "two.css"})
-        self.assertNotIn("releases/two/b/one.js", self.bucket)
+        self.assertIn("releases/two/b/one.js", self.bucket)
+
+    def test_scripts_are_seeded_where_only_stylesheets_were_kept(self):
+        self.bucket = {"releases/one/b/one.js": (self.now, "one.js"), "kept-styles/b/old.css": (self.now, "old.css")}
+        self.assertEqual(self.release("two", "one", "two.js", kind=".js"), {"one.js", "two.js"})
+
+    def test_a_script_stays_as_long_as_a_stylesheet(self):
+        self.release("one", "", "one.js")
+        self.assertIn("one.js", self.release("two", "one", "two.js", day=60, kind=".js"))
+        self.assertIn("one.js", self.release("three", "two", "three.js", day=35, kind=".js"))
+        self.assertEqual(self.release("four", "three", "four.js", day=1, kind=".js"), {"two.js", "three.js", "four.js"})
 
     def test_a_stylesheet_stays_35_days_after_its_last_use(self):
         self.release("one", "", "one.css")

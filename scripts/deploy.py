@@ -18,9 +18,10 @@
 # Rollback keeps the last releases, and the newest release of each of the last site versions, so words published many times
 # in a row never push out the earlier site. The store's "versions" key names each kept release's site and corpus version.
 #
-# A recorded visit links to its page's joined stylesheet (/b/<hash>.css), so each new release also carries the ones
-# earlier releases used, until every recording that needs them has expired. kept-styles/b/ holds one copy of each, and
-# an empty kept-styles/left/<file> says when the live site last stopped using it.
+# A recorded visit links to its page's joined stylesheet (/b/<hash>.css), and a page loaded before a switch still asks
+# for its joined scripts (/b/<hash>.js), so each new release also carries the ones earlier releases used, until every
+# recording that needs a stylesheet has expired. kept-styles/b/ holds one copy of each, scripts too, and an empty
+# kept-styles/left/<file> says when the live site last stopped using it.
 #
 # A production rollback also writes a "hold" key, "<release> <unix time>". While it is there the 15-minute watch
 # publishes nothing, and a run that began before the rollback can't undo it. A deploy started afterwards by a push or
@@ -46,7 +47,7 @@ KEEP = 5
 SITE_KEEP = 5
 # dev.neon1.tech keeps fewer: its own last 3, plus one folder per branch preview
 DEV_KEEP = 3
-# Days a joined stylesheet stays after the live site stops using it. Recordings last 30; dev, which deploys all day, keeps fewer
+# Days a joined stylesheet or script stays after the live site stops using it. Recordings last 30; dev, which deploys all day, keeps fewer
 STYLE_DAYS = 35
 DEV_STYLE_DAYS = 3
 LONG_CACHE = "public, max-age=31536000, immutable"
@@ -193,17 +194,20 @@ def kept(bucket, prefix) -> dict[str, datetime]:
     return {k[len(prefix):]: datetime.datetime.fromisoformat(t.replace("Z", "+00:00")) for k, t in found}
 
 
-def carry_styles(root, bucket, rid, live, days) -> None:
-    """Put earlier releases' joined stylesheets in the new release's folder too, so recorded visits still draw."""
+def carry_joined(root, bucket, rid, live, days) -> None:
+    """Put earlier releases' joined stylesheets and scripts in the new release's folder too, so recorded visits still
+    draw and pages already open still find their scripts."""
     now = datetime.datetime.now(datetime.timezone.utc)
-    ours = {f[len("b/"):] for f in site_files(root) if re.fullmatch(r"b/[^/]+\.css", f)}
+    ours = {f[len("b/"):] for f in site_files(root) if re.fullmatch(r"b/[^/]+\.(css|js)", f)}
     store, left = f"s3://{bucket}/kept-styles", kept(bucket, "kept-styles/left/")
-    only = ["--no-progress", "--only-show-errors", "--exclude", "*", "--include", "*.css"]
+    quiet = ["--no-progress", "--only-show-errors", "--exclude", "*"]
+    only = [*quiet, "--include", "*.css", "--include", "*.js"]
     names = kept(bucket, "kept-styles/b/")
-    # The first time, the live release's own are the ones about to go
-    if not names and live:
+    # The first time for a kind of file, the live release's own are the ones about to go
+    first = [a for ext in (".css", ".js") if not any(n.endswith(ext) for n in names) for a in ("--include", f"*{ext}")]
+    if first and live:
         aws("s3", "cp", f"s3://{bucket}/releases/{live}/b/", f"{store}/b/", "--recursive", "--copy-props", "metadata-directive",
-            *only, capture=False)
+            *quiet, *first, capture=False)
         names = kept(bucket, "kept-styles/b/")
     aws("s3", "sync", os.path.join(root, "b"), f"{store}/b", *only, "--cache-control", SHORT_CACHE, capture=False)
     for name in sorted(set(names) | ours):
@@ -218,15 +222,15 @@ def carry_styles(root, bucket, rid, live, days) -> None:
                 aws("s3", "rm", f"s3://{bucket}/{key}", "--only-show-errors", capture=False)
     aws("s3", "cp", f"{store}/b/", f"s3://{bucket}/releases/{rid}/b/", "--recursive", "--copy-props", "metadata-directive",
         *only, capture=False)
-    print(f"carried the stylesheets earlier recordings use, for {days} days")
+    print(f"carried the stylesheets and scripts of earlier releases, for {days} days")
 
 
 def try_carry(*args) -> None:
-    """Recordings losing their look is no reason to hold a release back, so a failure here only warns."""
+    """Earlier releases' files going missing is no reason to hold a release back, so a failure here only warns."""
     try:
-        carry_styles(*args)
+        carry_joined(*args)
     except (subprocess.CalledProcessError, OSError) as error:
-        print(f"::warning::earlier recordings may lose their styles: {error}")
+        print(f"::warning::earlier recordings and open pages may lose their styles and scripts: {error}")
 
 
 def deploy(root, bucket, store) -> None:
