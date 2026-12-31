@@ -18,10 +18,10 @@ import { sheetBody, letterLogo, kindOf, footText, INITIALED } from "./doc-page.m
 import { sheetCss } from "./sheet-css.mjs"
 import { join } from "node:path"
 import { load, caseFigure, keepCodes, pageBody, labelCells, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, OLD_SHELVES, PDF_SECTIONS, searchIndex, esc, htmlText, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
-import { gather, releasesBody, olderBody, releasesSections, releasesLd, pinOf, RELEASES_URL, OLDER_URL } from "./releases-lib.mjs"
-import { linkIndex, checkGithubLinks } from "./release-links.mjs"
-import { releaseItems, docItems, externalItems, feedBody, whatsNewLd, monthLabel, WHATS_NEW_URL } from "./whats-new-lib.mjs"
-import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, sectionBar, sitemapWith, syncFolder } from "./page-shell.mjs"
+import { gather, pinOf, releaseUrl, RELEASES_URL, OLDER_URL } from "./releases-lib.mjs"
+import { checkGithubLinks } from "./release-links.mjs"
+import { releaseItems, feedBody, whatsNewLd, WHATS_NEW_URL } from "./whats-new-lib.mjs"
+import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, docMain, sectionBar, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
 // BLOG_EXPORT, the corpus's blog bundle, adds the blog's posts to llms.txt, which this script writes whole
@@ -37,7 +37,13 @@ const corpus = load(exportDir)
 const EXAMPLES = corpus.docs.filter((d) => d.type === "example" && d.pdf && corpus.byId.has(d.data.example_of))
 const exampleIds = new Set(EXAMPLES.map((d) => d.id))
 corpus.docs = corpus.docs.filter((d) => !exampleIds.has(d.id))
-for (const s of corpus.shelves) s.docs = s.docs.filter((d) => !exampleIds.has(d.id))
+// An unlisted document (listed: false in the corpus) keeps its page at its address, for links from other pages,
+// email, 1NEON, and agreements. It leaves every list: the shelves, the sitemap, llms.txt, and read next,
+// and its page asks search engines not to index it. Unlisted is not private
+const isListed = (d) => d.data.listed !== false
+const everyDoc = corpus.docs
+corpus.docs = corpus.docs.filter(isListed)
+for (const s of corpus.shelves) s.docs = s.docs.filter((d) => !exampleIds.has(d.id) && isListed(d))
 for (const g of corpus.groups) g.shelves = g.shelves.filter((s) => s.docs.length)
 corpus.groups = corpus.groups.filter((g) => g.shelves.length)
 const toExamplePdfs = (html) => EXAMPLES.reduce((h, e) => h.replaceAll(`href="${e.url}"`, `href="${e.pdf}"`).replaceAll(`href="${SITE}${e.url}"`, `href="${SITE}${e.pdf}"`), html)
@@ -86,7 +92,7 @@ const PORTRAIT = `
 
 // The four task paths come from knowledge-lib.mjs. The build fails if a chosen document disappears, so a path never points at nothing
 const PATHS = TASK_PATHS
-for (const p of PATHS) for (const id of p.ids) if (!corpus.byId.has(id)) {
+for (const p of PATHS) for (const id of p.ids) if (!corpus.byId.has(id) || !isListed(corpus.byId.get(id))) {
   console.error(`knowledge: task path "${p.title}" names ${id}, which is not in the corpus export`)
   process.exit(1)
 }
@@ -107,7 +113,7 @@ ${p.ids.map((id) => `            <li><a href="${corpus.byId.get(id).url}">${esc(
           </ul>
         </li>`).join("\n")}
       </ul>
-      <p class="kc-paths-more">Not sure where you fit? <a href="/#services">See services</a> or <a href="/#contact">get in touch</a>.${releasesDir ? ` <a href="${RELEASES_URL}">Releases</a> lists product changes.` : ""}</p>
+      <p class="kc-paths-more">Not sure where you fit? <a href="/#services">See services</a> or <a href="/#contact">get in touch</a>.</p>
     </section>`
 }
 
@@ -285,13 +291,20 @@ const exampleLabel = (d, e) => {
   return rest ? `Example ${rest}` : "Example"
 }
 
+const NOINDEX = (d) => (isListed(d) ? "" : '\n  <meta name="robots" content="noindex" />')
+const DATED = (d) => d.type === "policy" || d.id === "policy-service-agreement"
+// 1NEON records the agreement's edition number with each signature, so that number stays in view. Terms are
+// accepted by their date, and nothing records a policy's number
+const SIGNED = (d) => d.id === "policy-service-agreement"
 // One document's page: its facts (type, edition, dates, case details), body, and what to read next
 function docPage(d) {
   const shelf = corpus.manifest.shelves[d.shelf]
   const facts = [
     ["Type", TYPE_LABELS[d.type] ?? d.type],
-    d.data.edition ? ["Edition", d.data.edition] : null,
-    ...dateFacts(d.data.created, d.data.updated),
+    // A date and a way to earlier versions (by email, so a reader gets the ones that were in effect, not every edit) matter where the words bind someone: the policies and the agreement.
+    // Elsewhere they stay in the corpus and the page's structured data
+    ...(SIGNED(d) ? [d.data.edition ? ["Edition", d.data.edition] : null] : []),
+    ...(DATED(d) ? [["Effective", longDate(d.data.updated)], ["Earlier versions", 'By email, <a href="mailto:hello@neon1.tech">hello@neon1.tech</a>', true]] : []),
     d.data.reviewed ? ["Facts checked", longDate(d.data.reviewed)] : null,
     d.data.audience ? ["For", d.data.audience] : null,
     // A case study's kind, role, and years. The corpus export says "not yet confirmed" for a missing role or
@@ -314,7 +327,7 @@ function docPage(d) {
   const lead = d.type === "case-study" ? [serviceOf(d), nextCase(d)] : d.data.card_key ? [casesOf(d)[0]] : []
   const next = [
     ...pairs.map(([label, p]) => ({ cls: "kc-pair", url: p.url, kicker: label, title: p.title, summary: firstSentence(p.summary) })),
-    ...[...lead, ...related].filter((r, i, all) => r && r.id !== d.id && all.indexOf(r) === i).map(asNext),
+    ...[...lead, ...related].filter((r, i, all) => r && r.id !== d.id && isListed(r) && all.indexOf(r) === i).map(asNext),
   ].slice(0, lead.length ? 3 : Infinity)
   let body = TIMELINES.has(d.id) ? asTimeline(pageBody(d, corpus), d) : pageBody(d, corpus)
   // A case study whose last line gives no way to start ends on one
@@ -376,7 +389,7 @@ function docPage(d) {
   // The first hour's four mornings become a drill by the clock (js/drill.js), in the doors' box
   const drill = body.includes('id="try-the-first-hour"')
   const tryIt = doors ? { extraScripts: ["/js/doors.js"], extraStyles: ["/css/doors.css"] } : drill ? { extraScripts: ["/js/drill.js"], extraStyles: ["/css/doors.css", "/css/drill.css"] } : {}
-  return page({ title: `${d.title} · neon1 Knowledge Center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...tryIt, ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"], head: `\n  <script src="/js/sheet-wait.js" data-fill="${esc(d.id)}"></script>${PRELOADS}` } : {}) })
+  return page({ title: `${d.title} · neon1 Knowledge Center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...tryIt, ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"], head: `${NOINDEX(d)}\n  <script src="/js/sheet-wait.js" data-fill="${esc(d.id)}"></script>${PRELOADS}` } : isListed(d) ? {} : { head: NOINDEX(d) }) })
 }
 // What js/fill.js imports, and what those import, asked for with the page instead of one after another
 const importsOf = (file) => [...readFileSync(new URL(`../src/app/public${file}`, import.meta.url), "utf8").matchAll(/^import .* from "\.\/([^"]+)"/gm)].map((m) => `/js/${m[1]}`)
@@ -394,73 +407,44 @@ const sheet = (d) => {
 
 // Everything the folder should hold, by path under the site
 const want = new Map([["knowledge/index.html", indexPage()]])
-for (const d of corpus.docs) want.set(`${d.url.slice(1)}index.html`, toExamplePdfs(docPage(d)))
+for (const d of everyDoc) want.set(`${d.url.slice(1)}index.html`, toExamplePdfs(docPage(d)))
 // The search index sits beside the shelves and is fetched only when someone searches
-want.set("knowledge/search-index.json", JSON.stringify(searchIndex(corpus, home)) + "\n")
+// The search still finds an unlisted page: someone who types a question gets the page that answers it
+want.set("knowledge/search-index.json", JSON.stringify(searchIndex({ ...corpus, docs: everyDoc }, home)) + "\n")
 // The releases page: current versions, then the newest releases across every product, from each repository's
 // changelog. releases.json names the tags it read, so the deploy watch republishes when any product releases
 const releases = releasesDir ? gather(releasesDir) : null
 // The corpus checkout being built, for the links into its files
 const corpusDir = process.env.CORPUS_DIR ?? ""
 if (releases) {
-  const updated = releases.all[0]?.date
-  const main = docMain({
-    crumbs: [["Knowledge Center", BASE], ["Releases"]],
-    title: "Releases",
-    summary: "What changed in each neon1 product.",
-    facts: [updated ? ["Updated", longDate(updated)] : null].filter(Boolean),
-    sections: releasesSections,
-    body: releasesBody(releases, linkIndex({ docs: corpus.docs, corpusDir, siteDir, tags: releases.tags })),
-    colophon: "Every release is also on its repository's GitHub Releases page.",
-  })
-  want.set(`${RELEASES_URL.slice(1)}index.html`, page({
-    title: "Releases · neon1 Knowledge Center",
-    description: "What changed in neon1.tech, 1NEON, Neo, the Knowledge Center documents, and neon1's public tools.",
-    path: RELEASES_URL, main, kind: "doc",
-    ld: [releasesLd(updated), crumbs([["Knowledge Center", `${SITE}${BASE}`], ["Releases"]])],
-  }))
-  const older = olderBody(releases, linkIndex({ docs: corpus.docs, corpusDir, siteDir, tags: releases.tags }))
-  if (older) want.set(`${OLDER_URL.slice(1)}index.html`, page({
-    title: "Older releases · neon1 Knowledge Center",
-    description: "Earlier changes in neon1.tech, 1NEON, Neo, the Knowledge Center documents, and neon1's public tools.",
-    path: OLDER_URL, kind: "doc",
-    main: docMain({
-      crumbs: [["Knowledge Center", BASE], ["Releases", RELEASES_URL], ["Older"]],
-      title: "Older releases",
-      summary: "Earlier changes in each neon1 product.",
-      facts: [],
-      sections: [{ heading: "Older releases", key: "older" }],
-      body: older,
-      colophon: "Every release is also on its repository's GitHub Releases page.",
-    }),
-    ld: [crumbs([["Knowledge Center", `${SITE}${BASE}`], ["Releases", `${SITE}${RELEASES_URL}`], ["Older releases", `${SITE}${OLDER_URL}`]])],
-  }))
   want.set("knowledge/releases.json", JSON.stringify({ pin: pinOf(releasesDir) }) + "\n")
-  // What's new: the same releases, the corpus documents' update dates, and the hand-kept outside list, one feed by day
-  const feed = feedBody([
-    ...releaseItems(releases.all, JSON.parse(readFileSync(new URL("./whats-new-notes.json", import.meta.url), "utf8"))),
-    ...docItems(corpus.docs),
-    ...externalItems(JSON.parse(readFileSync(new URL("./whats-new-external.json", import.meta.url), "utf8"))),
-  ])
+  // What's new: only what a client or visitor would notice, which is the releases that carry a note
+  // (scripts/whats-new-notes.json), each as a product's name and that note with no version number. The page is
+  // unlisted: off the footer, the Knowledge Center's lists, and the sitemap, and not for search engines. Every
+  // release, with its number, is on its repository's GitHub Releases page
+  const noted = releaseItems(releases.all, JSON.parse(readFileSync(new URL("./whats-new-notes.json", import.meta.url), "utf8")))
+    .filter((it) => it.note)
+    .map((it) => ({ kind: "external", date: it.date, source: it.name, title: it.note, url: releaseUrl({ ...it, repo: it.repo }) }))
+  const feed = feedBody(noted)
   const feedMain = docMain({
     crumbs: [["Knowledge Center", BASE], ["What's new"]],
     title: "What's new",
-    summary: `Releases and updated documents across neon1, since ${monthLabel(feed.first)}.`,
-    facts: [feed.latest ? ["Updated", longDate(feed.latest)] : null].filter(Boolean),
+    summary: "Changes a client or visitor would notice.",
+    facts: [],
     sections: feed.sections,
     body: feed.html,
-    colophon: `Release notes are on the <a href="${RELEASES_URL}">releases page</a>.`,
+    colophon: 'Every release is on its repository\'s <a href="https://github.com/neon1llc">GitHub</a> Releases page.',
   })
   want.set(`${WHATS_NEW_URL.slice(1)}index.html`, page({
     title: "What's new · neon1 Knowledge Center",
-    description: "Releases and updated documents across neon1.tech, 1NEON, Neo, the Knowledge Center, and neon1's public tools.",
-    path: WHATS_NEW_URL, main: feedMain, kind: "doc", extraScripts: ["/js/close-all.js"],
+    description: "Changes a client or visitor would notice across neon1.tech, 1NEON, and Neo.",
+    path: WHATS_NEW_URL, main: feedMain, kind: "doc", extraScripts: ["/js/close-all.js"], head: '\n  <meta name="robots" content="noindex" />',
     ld: [whatsNewLd(feed.latest), crumbs([["Knowledge Center", `${SITE}${BASE}`], ["What's new"]])],
   }))
 }
-// A release tag, corpus file, or heading these two pages name must exist, or the build stops
+// A release tag the page names must exist, or the build stops
 if (releases) {
-  const written = [RELEASES_URL, OLDER_URL, WHATS_NEW_URL].map((u) => want.get(`${u.slice(1)}index.html`) ?? "").join("\n")
+  const written = want.get(`${WHATS_NEW_URL.slice(1)}index.html`) ?? ""
   const broken = checkGithubLinks(written, { tags: releases.tags, changelogs: releases.changelogs, corpusDir })
   if (broken.length) { console.error(`knowledge: broken release links\n  ${broken.join("\n  ")}`); process.exit(1) }
 }
@@ -496,7 +480,10 @@ const RETIRED = {
   ...Object.fromEntries(["code-style", "customers", "design-and-accessibility", "development",
     "discovery-and-delivery", "documentation", "measurement", "operating-principles", "outreach", "partners",
     "reliability-and-recovery", "security-and-data", "technology-decisions", "testing-and-review", "version-control",
-    "versioning", "writing"].map((n) => [`standards/${n}`, `standards/${n}.md`])),
+    "versioning", "writing", "ai-quality"].map((n) => [`standards/${n}`, `standards/${n}.md`])),
+  // Merged into How neon1 runs itself (corpus content/unassuming): four studies of neon1's own systems
+  ...Object.fromEntries(["neon1-client-portal", "neon1-sign-in", "neon1-visit-monitoring", "neon1-recovery"]
+    .map((n) => [`case-studies/${n}`, "/knowledge/case-studies/neon1-runs-itself/"])),
   ...Object.fromEntries(["soc-it-2-me", "there-are-no-incidents", "you-have-20-seconds-to-comply", "phish-out-of-water",
     "home-is-where-the-smart-is"].map((n) => [`products/${n}`, `products/${n}.md`])),
 }
@@ -526,6 +513,9 @@ for (const [path, to] of Object.entries(RETIRED)) {
   want.set(key, moved(onSite ? source : source ? `https://github.com/neon1llc/neon1-corpus/blob/main/corpus/${source}` : "/knowledge/"))
 }
 
+// Releases and Older releases joined What's new (content/unassuming): both addresses open it
+for (const u of [RELEASES_URL, OLDER_URL]) want.set(`${u.slice(1)}index.html`, moved(WHATS_NEW_URL))
+
 // The old example pages open the example's PDF
 for (const e of EXAMPLES) want.set(`${e.url.slice(1)}index.html`, moved(e.pdf))
 // Each example's pages, which its form's page shows in place of its own when Example is pressed
@@ -545,7 +535,7 @@ if (existsSync(imagesDir)) for (const f of readdirSync(imagesDir)) if (f.endsWit
 const sitemapFile = join(siteDir, "sitemap.xml")
 const sitemapNow = readFileSync(sitemapFile, "utf8")
 const lastmod = corpus.docs.map((d) => d.data.updated).sort().at(-1)
-const sitemapWant = sitemapWith(sitemapNow, "knowledge", [[`${SITE}${BASE}`, lastmod], ...(releases ? [[`${SITE}${RELEASES_URL}`, releases.all[0]?.date], [`${SITE}${WHATS_NEW_URL}`, releases.all[0]?.date]] : []), ...corpus.docs.map((d) => [`${SITE}${d.url}`, d.data.updated])])
+const sitemapWant = sitemapWith(sitemapNow, "knowledge", [[`${SITE}${BASE}`, lastmod], ...corpus.docs.map((d) => [`${SITE}${d.url}`, d.data.updated])])
 
 // llms.txt (llmstxt.org): a plain map of the site for AI assistants and answer engines, written from the same
 // corpus so it never drifts from the pages. Each shelf lists its documents with their one-line summaries

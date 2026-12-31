@@ -35,7 +35,7 @@ Every build reads the newest corpus release (the highest `vX.Y.Z` tag; `make cor
 
 ### What's new
 
-`/knowledge/company/whats-new/` lists releases back to September 2025 and documents updated since the relaunch (`SINCE` in `scripts/whats-new-lib.mjs`, November 5, 2026), newest day first. `scripts/whats-new-notes.json` adds a line to an early release's row, keyed `repo@version`. It is built with the Knowledge Center from the same inputs as the releases page, plus each document's `updated` date from the corpus. Updates with no feed, such as a profile elsewhere, go in `scripts/whats-new-external.json` as `{ "date": "YYYY-MM-DD", "source": "Upwork", "title": "...", "url": "https://..." }`; the build fails on an incomplete row. Raw commits never appear.
+`/knowledge/company/whats-new/` is one short page of changes a client or visitor would notice: each release that has a note in `scripts/whats-new-notes.json` (keyed `repo@version`), as a product name and that note, newest first, with no version numbers. It is out of search engines and the sitemap, and nothing on the site links to it. `/knowledge/company/releases/` and `/knowledge/company/releases/older/` forward to it. `knowledge/releases.json` is still written for the build's own checks. A page's release number stays in `<meta name="version">`, `version.json`, and each home row's `data-v`, out of view.
 
 ### Publishing a corpus release
 
