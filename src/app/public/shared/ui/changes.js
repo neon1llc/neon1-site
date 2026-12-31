@@ -148,7 +148,7 @@ function go(list, parent, news) {
     const flat = (e) => [...e.children].flatMap((k) => (getComputedStyle(k).display === "contents" ? flat(k) : [k]));
     // What gave its box up to the row around it has only its parts to fade
     const kids = contents ? flat(twin).map((k) => [k, k.getBoundingClientRect()]).filter(([, b]) => b.width && b.height && b.bottom > 0 && b.top < innerHeight) : [[twin, box]];
-    const unseen = contents ? !kids.length : css.display === "none" || (!box.width && !box.height) || box.bottom < 0 || box.top > innerHeight;
+    const unseen = contents ? !kids.length : css.display === "none" || (!box.width && !box.height) || box.bottom < 0 || box.top > 2 * innerHeight; // what came above it can have pushed it below the window for a moment
     return { el, twin, over, box, contents, kids, unseen, room: over || contents || unseen ? null : closed(twin, box), cols: twin.localName === "tr" ? [...twin.cells].map((c) => `${c.getBoundingClientRect().width}px`).join(" ") : "" };
   });
   for (const [n, was, rank] of held) if (was) n.style.setProperty("display", was, rank); else n.style.removeProperty("display");

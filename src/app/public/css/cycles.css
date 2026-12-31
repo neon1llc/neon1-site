@@ -80,6 +80,7 @@
 .cy-side > * { grid-column: 1; }
 .cy-side > .cy-aside { display: block; grid-column: 2; grid-row: 1 / span 4; }
 .cy-pin { position: sticky; top: var(--cy-top, var(--sp-5)); max-height: calc(100vh - var(--cy-top, 0px) - var(--sp-5)); overflow-y: auto; overscroll-behavior: contain; }
+.cy-pin > .cy-say { transition: opacity var(--t-base) var(--ease); @starting-style { opacity: 0; } }
 .cy-pin:has(.cy-box) > .cy-say { display: none; }
 .cy .cy-pin > .cy-say { margin-top: 0; padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); text-align: start; }
 .cy .cy-pin > .cy-say p { margin-inline: 0; text-wrap: pretty; }
