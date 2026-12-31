@@ -75,11 +75,11 @@ function figure(root) {
     const s = what?.word ? what : what?.fail ?? null, near = (o) => !joined && Boolean(s) && o !== s && o.word === s.word;
     // The path: a phase lights its tools and the parts that use them, a part its tools and their phases, and a tool goes both ways
     const path = new Set(s ? s.tools : what?.tool ? [what] : what?.part ? what.tools : what?.steps ? what.steps.flatMap((o) => o.tools) : []), via = (o) => (what?.tool || what?.part ? o.tools.some((t) => path.has(t)) : near(o)), whole = Boolean(what?.steps);
-    for (const o of steps) { const lit = o === s || via(o); o.el.classList.toggle("on", o === s); o.el.classList.toggle("same", lit && o !== s && !what.part); o.el.classList.toggle("via", (lit && Boolean(what?.part)) || (whole && o.c === what)); o.el.ariaPressed = String(o === held); for (const g of [...(o.chords ?? []), ...(o.chordsOne ?? [])]) g.classList.toggle("on", o === s); o.sent?.classList.toggle("on", o === s); o.sentOne?.classList.toggle("on", o === s); o.dot?.classList.toggle("on", lit); }
+    for (const o of steps) { const lit = o === s || via(o); o.el.classList.toggle("on", o === s); o.el.classList.toggle("same", lit && o !== s && !what.part); o.el.classList.toggle("via", (lit && Boolean(what?.part)) || (whole && o.c === what)); o.el.ariaPressed = String(o === held); for (const g of [...(o.chords ?? []), ...(o.chordsOne ?? [])]) g.classList.toggle("on", o === s); o.sent?.classList.toggle("on", o === s); o.sentOne?.classList.toggle("on", Boolean(s) && o.sentOne === s.sentOne); o.dot?.classList.toggle("on", lit); }
     for (const l of leaves) { l.el.classList.toggle("on", path.has(l.t) && (!what.steps || l.s.c === what) && (!s || l.s === s)); l.el.classList.toggle("twin", Boolean(s) && l.s !== s && path.has(l.t)); }
     for (const t of threads) t.el.classList.toggle("on", what?.tool ? t.t === what : Boolean(s) && t.ends.includes(s));
     for (const p of parts) { const lit = p === what || (Boolean(s ?? what?.tool ?? what?.steps) && [...path].some((t) => t.parts.includes(p))); p.el.ariaPressed = String(p === held); for (const e of [p.el, rim.find((o) => o.p === p)?.el]) e?.classList.toggle("on", lit); }
-    for (const c of cycles) { c.label.ariaPressed = String(what === c); c.pass.ariaPressed = String(what === c.hand); c.label.classList.toggle("on", what === c); c.pass.classList.toggle("on", what === c.hand); }
+    for (const c of cycles) { c.label.ariaPressed = String(what === c); c.pass.ariaPressed = String(what === c.hand); c.label.classList.toggle("on", what === c); c.pass.classList.toggle("on", what === c.hand); } for (const g of what?.hand?.next?.querySelectorAll(".cy-chord") ?? []) g.classList.add("on");
     kicker.textContent = s ? s.c.name : what?.tool ? what.kind[0].toUpperCase() + what.kind.slice(1) : what?.part ? "Part of neon1" : what?.steps ? "Cycle" : "Four cycles"; title.textContent = s ? s.word : what?.tool ?? what?.part ?? what?.name ?? "One loop";
     tie(!joined && wide && what === s ? s : null);
     // Moving the box takes focus out of it, which must not count as leaving it
@@ -221,7 +221,7 @@ function figure(root) {
     // The ways back run just inside the loop, each on the first line in from it that is free the whole way, and the words start inside them
     const N = steps.length, rets = steps.flatMap((s, x) => s.backs.map((b) => { const o = s.c.steps.find((q) => q.word === b.to) ?? cycles.find((q) => q.name === b.to)?.steps.at(-1), y = steps.indexOf(o); return o ? { s, b, o, lo: y > x ? y - N : y, hi: x } : null; }).filter(Boolean)).sort((p, q) => p.hi - p.lo - (q.hi - q.lo));
     rets.forEach((p, x) => { p.track = 0; while (rets.slice(0, x).some((q) => q.track === p.track && [-N, 0, N].some((d) => p.lo + d < q.hi && q.lo < p.hi + d))) p.track++; });
-    const pad = 16 + (rets.length ? Math.max(...rets.map((p) => p.track)) + 1 : 0) * LANE1;
+    const pad = 16 + ((rets.length ? Math.max(...rets.map((p) => p.track)) + 1 : 0) + (wide ? 0 : 1)) * LANE1;
     const gap = wide ? 0.075 : 0.09, mark = wide ? 4 : 3, need = LEAST1 + 2 * (mark + SPACE), edge = wide && parts.length ? 24 : 0;
     stage.style.setProperty("--cy-piece-k", 1); stage.style.setProperty("--cy-one-k", 1);
     const [pw, ph] = longest(tools.map((t) => t.tool)); let pk = 1, unit = 0, r = 0, low = 0;
@@ -269,11 +269,13 @@ function figure(root) {
     // one that points both ways inside, the two about the loop's own line
     steps.forEach((s, x) => {
       const o = steps[(x + 1) % steps.length], clear = (mark + SPACE) / r, tail = s.a + clear, tip = (o.a < s.a ? o.a + TAU : o.a) - clear, pair = o.c === s.c && s.moves === "ai";
-      const ahead = arrow(s.moves, r + (pair ? LANE1 / 2 : 0), tail, tip, false, HEAD1); ahead.dataset.gap = x; gLines.append(ahead);
-      if (pair) { o.sentOne = arrow("person", r - LANE1 / 2, tail, tip, true, HEAD1); o.sentOne.classList.add("cy-sent"); o.sentOne.dataset.gap = x; gLines.append(o.sentOne); }
+      const ahead = arrow(s.moves, r + (pair && wide ? LANE1 / 2 : 0), tail, tip, false, HEAD1); ahead.dataset.gap = x; gLines.append(ahead);
+      if (pair && wide) { o.sentOne = arrow("person", r - LANE1 / 2, tail, tip, true, HEAD1); o.sentOne.classList.add("cy-sent"); o.sentOne.dataset.gap = x; gLines.append(o.sentOne); }
+      // On a phone a stretch is too short for two arrows, so one dotted arrow runs inside the whole of what AI moves without a person, pointing both ways
+      if (pair && !wide) { const run = s.sentOne?.dataset.run ? s.sentOne : null, from = run ? Number(run.dataset.run) : tail, g = arrow("person", r - LANE1, from, tip, true, HEAD1); g.classList.add("cy-sent"); g.dataset.run = from; run?.remove(); gLines.append(g); for (const q of steps) if (q.sentOne === run && run) q.sentOne = g; o.sentOne = g; if (!run) s.sentOne ??= g; }
     });
     for (const { s, b, o, track } of rets) {
-      const q = r - LANE1 * (track + 1.5), clear = (mark + SPACE) / r, from = s.a - clear; let to = o.a + clear; while (to > from) to -= TAU;
+      const q = r - LANE1 * (track + (wide ? 1.5 : 2.5)), clear = (mark + SPACE) / r, from = s.a - clear; let to = o.a + clear; while (to > from) to -= TAU;
       const g = arrow(b.who, q, from, to, false, HEAD1), slip = { fail: s, back: b, chord: g }; g.classList.add("cy-chord"); g.dataset.back = track; g.prepend(draw("path", { class: "cy-hit", d: g.firstChild.getAttribute("d") })); reads(g, () => slip, null); s.chordsOne.push(g); gLines.append(g);
     }
     if (!wide) return;

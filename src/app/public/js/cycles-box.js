@@ -24,7 +24,11 @@ export function words(what, { cycles, homes, every, brief, seen, small, more, go
     const at = (who) => what.steps.filter((s) => s.who === who || s.moves === who).map((s) => s.word).join(" and "), theirs = [at("person") && `A person's: ${at("person")}.`, at("both") && `Needs both: ${at("both")}.`].filter(Boolean).join(" ");
     return [...top(what.name, `Cycle ${cycles.indexOf(what) + 1} of ${cycles.length}`), line(what.line), line(`${what.steps.length} phases, from `, link(what.steps[0].word, what.steps[0]), " to ", link(what.steps.at(-1).word, what.steps.at(-1)), `. ${theirs || "AI does every one."} A person can steer any of them, or send it back.`), ...(what.hands ? [line("Then ", link(after(what).name, after(what)), ` gets: ${what.hands}`)] : [])];
   }
-  if (what.hand) { const c = what.hand, to = after(c); return [...top(`${c.name} to ${to.name}`, "What is handed over"), line(c.hands), line("From ", link(c.name, c), " to ", link(to.name, to), ".")]; }
+  if (what.hand) {
+    // The paler arrows beside it: what the next cycle can send back, from which phase, and who sends it
+    const c = what.hand, to = after(c), BY = { ai: "by AI after a failed check", person: "by a person", both: "by AI and a person together" }, sent = to.steps.flatMap((s) => (s.backs ?? []).filter((b) => b.to === c.name).map((b) => [s, b]));
+    const back = sent.length ? [line("Sent back from ", ...sent.flatMap(([s, b], i) => [i ? "; " : "", link(s.word, s), `, ${BY[b.who]}`]), ".")] : [];
+    return [...top(`${c.name} to ${to.name}`, "What is handed over"), line(c.hands), line("From ", link(c.name, c), " to ", link(to.name, to), "."), ...back]; }
   if (what.fail) {
     const s = what.fail, b = what.back;
     if (b.who === "ai") return [...top(`${s.word} back to ${b.to}`, "When a check fails"), line(`If `, link(s.word, s), ` fails, AI sends the work back to ${b.text}. It moves on once ${s.word} passes.`)];
