@@ -1,6 +1,7 @@
 // src/app/public/js/frame.js - What every page's frame does: the footer year and the phone menu. Each page loads it as a module; pages react to the menu through the
 // "n1:menu" event instead of reaching into it.
-import { armDropdowns, hoverMenu } from "/shared/ui/drop-hover.js";
+import { armDropdowns } from "/shared/ui/drop-arm.js";
+import { hoverMenu } from "/shared/ui/drop-hover.js";
 // A missing or failed notice module never stops the frame
 import("/shared/pause-banner.mjs").then((m) => m.showPauseBanner()).catch(() => {});
 const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale

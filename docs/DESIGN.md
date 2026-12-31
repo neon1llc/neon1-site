@@ -214,7 +214,7 @@ A bar dropdown is a button (`.drop-btn`, `aria-expanded`, `aria-controls`) with 
 
 Panel rows are 40px tall at Controls 100, each word's lowercase middle on the row's middle (a row of capitals, `.cap`, on the capitals' middle), so the room above the first word equals the room below the last. Between rows runs the page's grey row line (ink at .12; the rain's green at .14 over the dark bar), from the words' start to the arrow's end. Each row leaves the page, so each ends in the light right arrow.
 
-Every other dropdown (folds, the forms' selects): a resting mouse only turns the arrow toward the side it will open on (`armDropdowns` sets `data-arm`), down or up by the room there is, down when neither fits, and a press opens it. With less motion nothing turns on hover. `make drops` checks all of this in a real browser.
+Every other dropdown (folds, the forms' selects): a resting mouse only turns the arrow toward the side it will open on (`armDropdowns` in `shared/ui/drop-arm.js` sets `data-arm`), down or up by the room there is, down when neither fits, and a press opens it. With less motion nothing turns on hover. `make drops` checks all of this in a real browser.
 
 Matrix sets the bar in the mono face, whose words are wider, so its bar closes up its spacing and folds into the menu button at a wider window than Sentinel's (`css/frame.css`, the container rules under the phone menu).
 

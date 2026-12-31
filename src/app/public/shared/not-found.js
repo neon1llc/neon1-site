@@ -382,7 +382,8 @@ addEventListener("load", () => {
 }
 }
 
-import { armDropdowns, hoverMenu } from "/shared/ui/drop-hover.js";
+import { armDropdowns } from "/shared/ui/drop-arm.js";
+import { hoverMenu } from "/shared/ui/drop-hover.js";
 import("/shared/pause-banner.mjs").then((m) => m.showPauseBanner()).catch(() => {});
 const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
 {

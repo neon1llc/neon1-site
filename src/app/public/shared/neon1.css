@@ -372,7 +372,7 @@ a.ext:is(:hover, :focus-visible) .ext-end::after, a.ext:is(:hover, :focus-visibl
 @media (prefers-reduced-motion: reduce) { .n1-fold > summary::after { transition: none; } }
 :root[data-motion="off"] .n1-fold > summary::after { transition: none; }
 
-/* A mouse resting on a dropdown (@neon1llc/ui drop-hover.js sets data-arm on the trigger): the arrow turns toward the side the
+/* A mouse resting on a dropdown (@neon1llc/ui drop-arm.js sets data-arm on the trigger): the arrow turns toward the side the
    menu will open on, down or up, and a press then opens it. Touch and reduced motion never arm. A fold opens in the page's flow, so
    its arrow turns down; a select that draws its own picker turns either way. A product's own dropdown adds [data-arm] to the
    rule that turns its arrow when open, so resting and open are one position */
@@ -391,7 +391,7 @@ a.ext:is(:hover, :focus-visible) .ext-end::after, a.ext:is(:hover, :focus-visibl
    shut (visibility), so opening never moves the page, and nothing in it can be reached. .n1-drop-on marks the trigger and panel's
    shared parent, which the panel hangs from; the strip above the panel is a bridge the pointer can cross without leaving */
 .n1-drop-on { position: relative; --drop-t: var(--t-base); }
-.n1-drop { position: absolute; inset: 100% auto auto 0; z-index: 20; box-sizing: border-box; min-inline-size: 100%; inline-size: max-content; max-inline-size: min(22rem, 92vw); margin: var(--drop-gap, var(--sp-2)) 0 0; padding: var(--sp-2);
+.n1-drop { --drop-pad: var(--sp-3); --drop-row: calc(2.5rem * var(--ctl-k, 1)); --drop-in: calc((var(--drop-row) - 1em) / 2); --drop-end: calc(var(--drop-pad) * 2 + 1em); position: absolute; inset: 100% auto auto 0; box-sizing: border-box; min-inline-size: 100%; inline-size: max-content; max-inline-size: min(22rem, 92vw); margin: var(--drop-gap, var(--sp-2)) 0 0; padding: var(--sp-1);
   list-style: none; background: var(--surface); border: 1px solid var(--ctl-line, rgb(var(--ink-rgb) / .12)); border-radius: var(--r-md); box-shadow: var(--lift-float);
   opacity: 0; visibility: hidden; translate: 0 calc(-1 * var(--sp-2));
   transition: opacity var(--drop-t, var(--t-base)) var(--ease-open), translate var(--drop-t, var(--t-base)) var(--ease-open), visibility 0s linear var(--drop-t, var(--t-base)); }
@@ -403,15 +403,14 @@ a.ext:is(:hover, :focus-visible) .ext-end::after, a.ext:is(:hover, :focus-visibl
    word stands as far from the panel's top edge as the last from its bottom, and each word sits centered between its lines. Between rows runs a thin
    grey line, the one between a page's rows (the ink at .12; --drop-line where a place needs another), from where the words start to where the arrow ends, never edge to edge. A mark at the row's end
    (the right arrow of a link that leaves the page) is centered on the same middle. :not(.btn) only lifts these rules over a bar's own link rules */
-.n1-drop { --drop-pad: var(--sp-3); --drop-row: calc(2.5rem * var(--ctl-k, 1)); padding: var(--sp-1); }
 .n1-drop > li { position: relative; display: block; margin: 0; }
 .n1-drop > li + li::before { content: ""; position: absolute; inset: 0 var(--drop-pad) auto; block-size: 1px; background: var(--drop-line, rgb(var(--ink-rgb) / .12)); pointer-events: none; }
-.n1-drop > li > :is(a, button):not(.btn) { display: block; position: relative; box-sizing: border-box; inline-size: 100%; margin: 0; padding: calc((var(--drop-row) - 1em) / 2) calc(var(--drop-pad) * 2 + 1em) calc((var(--drop-row) - 1em) / 2) var(--drop-pad);
+.n1-drop > li > :is(a, button):not(.btn) { display: block; position: relative; box-sizing: border-box; inline-size: 100%; margin: 0; padding: var(--drop-in) var(--drop-end) var(--drop-in) var(--drop-pad);
   border: 0; border-radius: var(--r-xs); background: none; line-height: 1; text-align: start; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .n1-drop > li > button { font: inherit; }
-@supports (text-box: trim-both ex alphabetic) { .n1-drop > li > :is(a, button):not(.btn) { padding-block: calc((var(--drop-row) - 1ex) / 2); text-box: trim-both ex alphabetic; } }
+@supports (text-box: trim-both ex alphabetic) { .n1-drop > li > :is(a, button):not(.btn) { --drop-in: calc((var(--drop-row) - 1ex) / 2); text-box: trim-both ex alphabetic; } }
 /* A row whose words start with a capital or are all capitals (1NEON) centers on the capitals' middle: add .cap to it */
-@supports (text-box: trim-both cap alphabetic) { .n1-drop > li > .cap:is(a, button):not(.btn) { padding-block: calc((var(--drop-row) - 1cap) / 2); text-box: trim-both cap alphabetic; } }
+@supports (text-box: trim-both cap alphabetic) { .n1-drop > li > .cap:is(a, button):not(.btn) { --drop-in: calc((var(--drop-row) - 1cap) / 2); text-box: trim-both cap alphabetic; } }
 .n1-drop > li > :is(a, button) > .arr { position: absolute; inset: 50% var(--drop-pad) auto auto; translate: 0 -50%; }
 
 /* The wide arrow button: a box with a card's surface, border, corners and shadow. The phone's service wheel has one

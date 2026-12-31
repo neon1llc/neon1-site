@@ -1,7 +1,5 @@
-// packages/ui/src/drop-hover.js - What a mouse resting on a dropdown does, once for every neon1 product. Two kinds:
-//   armDropdowns: every ordinary dropdown (a fold, a picker, a select). Hover only turns the arrow toward the side the
-//     menu will open on (data-arm="down" or "up" on the trigger; the stylesheet turns the arrow). A press opens it.
-//   hoverMenu: a navbar's dropdowns. Hover opens the menu, and the arrow and panel move together.
+// packages/ui/src/drop-hover.js - A navbar's dropdowns open when a mouse rests on them, once for every neon1 product: hoverMenu.
+// The arrow and the panel move together (the stylesheet times both). Every other dropdown only turns its arrow on hover: drop-arm.js.
 // The waits and the safe triangle follow Floating UI's useHover and safePolygon (MIT) and Radix's Navigation Menu (MIT):
 // open once the pointer has rested, no wait when moving between two menus, a grace before closing, and no close while the
 // pointer is heading for the panel. Keys and state follow the W3C APG disclosure navigation: buttons with aria-expanded,
@@ -16,29 +14,8 @@ const SKIP = 300;
 const GRACE = 200;
 // A press right after hover opened the menu keeps it open: the visitor pressed what they thought was closed
 const JUST = 400;
-// Room a menu is taken to need when nothing says, in px
-const NEED = 240;
 // Slack around the safe triangle, in px
 const SLACK = 2;
-
-const TRIGGERS = "details.n1-fold > summary, select:not([multiple]):not([size]), [aria-haspopup][aria-expanded], [data-drop]";
-const still = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-const motionOff = (el) => still() || el.ownerDocument?.documentElement.dataset.motion === "off";
-
-/**
- * The side a menu opens on: down when it fits below, up when it fits only above, down when it fits neither way.
- * `box` is the trigger's rectangle, `need` the menu's height, `view` the visible window ({ top, bottom }).
- */
-export function dropSide(box, need, view) {
-  const below = view.bottom - box.bottom, above = box.top - view.top;
-  return below >= need || above < need ? "down" : "up";
-}
-
-// The visible window: under a fixed top bar when the caller names one, and above an open phone keyboard
-const viewOf = (top = 0) => {
-  const v = globalThis.visualViewport;
-  return { top: Math.max(0, top), bottom: v ? v.offsetTop + v.height : globalThis.innerHeight };
-};
 
 /** Whether point p is inside the triangle a, b, c (each { x, y }), with `slack` px to spare */
 export function inTriangle(p, a, b, c, slack = 0) {
@@ -53,52 +30,6 @@ export function inTriangle(p, a, b, c, slack = 0) {
     return Math.hypot(p.x - (u.x + t * dx), p.y - (u.y + t * dy)) <= slack;
   };
   return near(a, b) || near(b, c) || near(c, a);
-}
-
-// Whether a trigger's menu is open now
-const isOpen = (t) => t.getAttribute("aria-expanded") === "true" || (t.localName === "summary" && t.parentElement?.open)
-  || (t.localName === "select" && (() => { try { return t.matches(":open"); } catch { return false; } })());
-
-/**
- * Hover turns each dropdown's arrow toward the side it will open on, without opening it. Sets data-arm on the trigger
- * while a mouse is over it; a press clears it, since the open menu's own rule holds the arrow from then on.
- * With reduced motion nothing turns. Returns how to stop.
- *   o.triggers  a selector for more triggers
- *   o.skip      a selector for triggers left alone (a navbar's, which hoverMenu opens)
- *   o.side      (trigger) => "down" | "up" | undefined, where the product already knows
- *   o.need      (trigger) => the menu's height in px
- *   o.top       () => the bottom of a fixed top bar
- */
-export function armDropdowns(root = document, o = {}) {
-  const pick = o.triggers ? `${TRIGGERS}, ${o.triggers}` : TRIGGERS;
-  let armed = null;
-  const clear = () => { if (armed) { delete armed.dataset.arm; armed = null; } };
-  const find = (e) => {
-    const t = e.target instanceof Element ? e.target.closest(pick) : null;
-    return t && !(o.skip && t.matches(o.skip)) && !t.matches(":disabled, [aria-disabled=true]") ? t : null;
-  };
-  const over = (e) => {
-    if (e.pointerType !== "mouse") return;
-    const t = find(e);
-    if (t === armed) return;
-    clear();
-    if (!t || isOpen(t) || motionOff(t)) return;
-    // A fold opens in the page's flow, always down
-    const fold = t.localName === "summary";
-    const need = o.need?.(t) ?? (Number(t.dataset.dropNeed) || (t.localName === "select" ? Math.min(t.options.length * t.getBoundingClientRect().height, 320) : NEED));
-    t.dataset.arm = fold ? "down" : (o.side?.(t) ?? dropSide(t.getBoundingClientRect(), need, viewOf(o.top?.())));
-    armed = t;
-  };
-  const out = (e) => { if (armed && !(e.relatedTarget instanceof Node && armed.contains(e.relatedTarget))) clear(); };
-  root.addEventListener("pointerover", over);
-  root.addEventListener("pointerout", out);
-  root.addEventListener("pointerdown", clear, true);
-  return () => {
-    clear();
-    root.removeEventListener("pointerover", over);
-    root.removeEventListener("pointerout", out);
-    root.removeEventListener("pointerdown", clear, true);
-  };
 }
 
 /**

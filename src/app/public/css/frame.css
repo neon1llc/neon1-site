@@ -210,7 +210,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .links .n1-drop { margin-inline-start: calc(-1 * var(--drop-pad) - var(--sp-1) + var(--sp-3)); --drop-row: calc(40px * var(--k, 1)); --surface: rgb(var(--void-rgb) / .94); --ctl-line: rgb(var(--neon-rgb) / .4); --drop-line: rgb(var(--neon-rgb) / .14); --lift-float: var(--lift-deep); }
 .n1-bar.light .links .n1-drop { --surface: var(--page); --ctl-line: rgb(var(--brand-rgb) / .28); --drop-line: rgb(var(--ink-rgb) / .12); }
 .n1-bar .links .n1-drop a { color: var(--neon); text-align: left; transition: color var(--menu-t-row, .18s) var(--ease), background var(--menu-t-row, .18s) var(--ease); }
-.n1-bar .links .n1-drop a:is(:hover, :focus-visible) { color: #e9ffee; background: rgb(var(--neon-rgb) / .1); }
+.n1-bar .links .n1-drop a:is(:hover, :focus-visible) { background: rgb(var(--neon-rgb) / .12); }
 .n1-bar.light .links .n1-drop a:not(.btn) { color: var(--brand); }
 .n1-bar.light .links .n1-drop a:not(.btn):is(:hover, :focus-visible) { color: var(--ink); background: rgb(var(--brand-rgb) / .08); }
 .links .n1-drop .ink-row { gap: var(--sp-2); }
@@ -290,7 +290,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* Matrix sets the bar in the mono face, whose words are wider, so its bar closes up and folds sooner (measured the same way) */
 @container (max-width: 65em) { :root[data-effects="matrix"] .links { gap: 0; } :root[data-effects="matrix"] .links > li > :is(a:not(.btn), .drop-btn) { padding-inline: var(--sp-2); } :root[data-effects="matrix"] .links .drop-btn { gap: var(--sp-1); } :root[data-effects="matrix"] .links .btn { padding-inline: var(--sp-3); } }
 @container (max-width: 59em) { :root[data-effects="matrix"] .links > li > :is(a:not(.btn), .drop-btn) { padding-inline: var(--sp-1); } :root[data-effects="matrix"] .links .btn { margin-left: var(--sp-1); } }
-@container (max-width: 54.4em) { :root[data-effects="matrix"] .links { display: none; } :root[data-effects="matrix"] .menu-btn { display: inline-block; margin-left: 10px; } :root[data-effects="matrix"] .theme-sw { margin-left: auto; } :root[data-effects="matrix"] :is(.theme-sw, .menu-btn) { --sw-floor: 20px; } }
+@container (max-width: 54.4em) { :root[data-effects="matrix"] .links { display: none; } :root[data-effects="matrix"] .menu-btn { display: inline-block; margin-left: var(--sp-2); } :root[data-effects="matrix"] .theme-sw { margin-left: auto; } :root[data-effects="matrix"] :is(.theme-sw, .menu-btn) { --sw-floor: 20px; } }
 @container (max-width: 16em) { .n1-logo { font-size: 0; gap: 0; } } /* the largest controls on a phone: the mark stands alone, so the menu button keeps the page's right edge */
 @container (max-width: 13em) { .menu-btn { margin-left: 0; padding-inline: 8px; } } /* and the narrowest phones close the gaps too */
 /* Desktop: the switch closes the bar's row, after 1NEON, inside the same side margins as everything else */

@@ -24,6 +24,7 @@ MAP=(
   "ui:src/scroll.js:src/app/public/shared/ui/scroll.js"
   "ui:src/edge-pan.js:src/app/public/shared/ui/edge-pan.js"
   "ui:src/drop-hover.js:src/app/public/shared/ui/drop-hover.js"
+  "ui:src/drop-arm.js:src/app/public/shared/ui/drop-arm.js"
   "ui:src/theme-lint.mjs:scripts/theme-lint.mjs"
   "ui:src/settings.js:src/app/public/shared/ui/settings.js"
 )
