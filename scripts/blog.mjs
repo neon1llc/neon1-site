@@ -69,10 +69,12 @@ const shortOf = (p) => (p.shortHtml ?? []).map((h) => keepCodes(bindExtArrows(cl
 // The same sentences as plain text, for structured data (a jump to one of the post's own sections is left out)
 const plainText = (html) => htmlText(html).replace(/\s+/g, " ").trim()
 
-// Minutes to read the text, Sources left out, at 230 words a minute, never under one
+// Minutes to read the text, at 230 words a minute, never under one. Sources and a cycles figure's data
+// (the map in words, which the figure draws and nobody reads through) are left out
 const WPM = 230
+const FIGURE = /<div class="cy">[\s\S]*?<\/details><\/div>/g
 const minutesOf = (p) => {
-  const words = p.sections.filter((s) => s.heading !== "Sources").map((s) => plainText(s.html)).join(" ").split(/\s+/).filter(Boolean).length
+  const words = p.sections.filter((s) => s.heading !== "Sources").map((s) => plainText(s.html.replace(FIGURE, " "))).join(" ").split(/\s+/).filter(Boolean).length
   return Math.max(1, Math.round(words / WPM))
 }
 
