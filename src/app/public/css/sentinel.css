@@ -45,8 +45,8 @@
 :root:not([data-effects="matrix"]) :focus-visible, :root:not([data-effects="matrix"]) .menu :focus-visible { outline-color: var(--accent); }
 :root:not([data-effects="matrix"]) .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
 :root:not([data-effects="matrix"]) .btn-primary:hover { box-shadow: none; filter: brightness(1.08); }
-:root:not([data-effects="matrix"]) .btn-ghost, :root:not([data-effects="matrix"]) .n1-bar .links .portal { color: var(--accent); border-color: var(--ctl-line); background: transparent; }
-:root:not([data-effects="matrix"]) :is(.btn-ghost, .links .portal):hover { background: var(--accent-wash); border-color: var(--accent); }
+:root:not([data-effects="matrix"]) .btn-ghost { color: var(--accent); border-color: var(--ctl-line); background: transparent; }
+:root:not([data-effects="matrix"]) .btn-ghost:hover { background: var(--accent-wash); border-color: var(--accent); }
 :root:not([data-effects="matrix"]) .links a:not(.btn):hover { color: var(--accent); }
 :root:not([data-effects="matrix"]) .links a:not(.btn)[aria-current] { color: var(--accent); }
 /* Form boundaries use the control token; invalid and selected fields retain their state colors */

@@ -185,7 +185,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
   box-shadow: 0 1px 0 rgb(var(--ink-rgb) / .08); }
 @media (prefers-reduced-motion: reduce) { .n1-bar { transition: none; } }
 
-/* The middle and right of the bar: section links, then book a call and 1NEON at the far right */
+/* The middle and right of the bar: section links, the discover and cultivate dropdowns, then contact at the far right */
 .links { list-style: none; display: flex; align-items: center; gap: 4px; margin: 0 0 0 auto; padding: 0; }
 .links li { display: flex; align-items: center; } /* each link centers on the bar by its own box, not on the line box a fractional line height leaves */
 .links a { white-space: nowrap; justify-content: center; text-align: center; }
@@ -194,13 +194,10 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .links a:not(.btn), .links .drop-btn { transition: color var(--menu-t-row, .18s) var(--ease); }
 @media (prefers-reduced-motion: reduce) { .links a:not(.btn), .links .drop-btn, .menu a { transition: none; } }
 .links .btn { min-height: var(--ctl-h); padding: var(--sp-2) var(--sp-4); margin-left: var(--sp-2); font-size: var(--t-ctl); border-radius: var(--r-md); }
-/* 1NEON: quieter than book a call, with the portal's rings */
-.links .portal { color: var(--neon); border-color: var(--line); background: transparent; }
-.links .portal:hover { border-color: var(--neon); background: rgb(var(--glow-rgb) / .08); }
-.links .portal .ink-row { gap: inherit; }
-.links :is(.portal, .drop-portal) svg { --ink-h: calc(14px * var(--k, 1)); margin-left: -1px; } /* the rings' side bearing, so both insets match */
+/* The portals' marks in the cultivate dropdown: 1NEON's rings */
+.links .drop-portal svg { --ink-h: calc(14px * var(--k, 1)); margin-left: -1px; } /* the rings' side bearing, so both insets match */
 /* bright's b stands as wide as the rings, a little taller for its neck */
-.links :is(.portal, .drop-portal) svg.bar-b { --ink-w: calc(14px * var(--k, 1)); --ink-h: calc(18px * var(--k, 1)); --ink-at: .624; overflow: visible; }
+.links .drop-portal svg.bar-b { --ink-w: calc(14px * var(--k, 1)); --ink-h: calc(18px * var(--k, 1)); --ink-at: .624; overflow: visible; }
 /* discover and cultivate: words like the section links, each with the shared dropdown arrow in the theme's green. The arrow turns down while the panel
    under it opens, both over --drop-t (shared/neon1.css, .arr-drop and .n1-drop); shared/ui/drop-hover.js opens it for a resting mouse, a press, or Enter.
    The panel hangs just below the bar's lower edge, its first words under the trigger's, and every row in it leaves this page, so each ends in the right arrow */
@@ -220,7 +217,6 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .links .n1-drop .arr.arr-next { --ink-h: .7em; clip-path: none; font-size: 1em; width: var(--ink-h); height: var(--ink-h); rotate: 45deg; background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); }
 /* Over the rain: clear glass, so the rain's lens shows through every item in the bar */
 .n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a { border-radius: var(--r-md); background: transparent; box-shadow: none; }
-.n1-bar:not(.light) .links .portal:hover { background: rgb(var(--glow-rgb) / .08); }
 /* The bar itself is the glass pane (js/page.js), so its lower edge gets the same thin line the light bar has, and a light dark tint keeps the links readable over the magnified rain */
 .n1-bar:not(.light) { box-shadow: 0 1px 0 rgb(var(--neon-rgb) / .14); background: rgb(var(--void-rgb) / .4); }
 /* Over the light page: grey links that turn brand green, and brand-green buttons */
@@ -232,11 +228,10 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .n1-bar.light .links a:not(.btn)[aria-current] { color: var(--brand); }
 .menu a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
 .n1-bar.light .btn-ghost { color: var(--brand); border-color: var(--brand); }
-.n1-bar.light .links .portal { color: var(--brand); border-color: var(--ctl-line); }
 
 
 /* ---- Theme switch: the last thing in the bar, sun on the left (awake) and moon on the right (matrix) ----
-   A quiet peer of the menu button and 1NEON: the same surface and the same thin theme-green border (--ctl-line), no
+   A quiet peer of the menu button: the same surface and the same thin theme-green border (--ctl-line), no
    fill or glow, so the logo stays the brightest thing in the bar. A softly tinted knob slides to the chosen side, and
    the picture under it takes the brand green while the other stays dim, so the switch still shows what is on. It
    belongs to the light bar only: over the landing's rain it fades out and leaves the tab order but keeps its place,
@@ -273,23 +268,23 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
    longer word, so nothing in the bar moves when it reads "close" */
 .menu-btn { margin-left: auto; display: none; border-radius: var(--r-pill); box-sizing: border-box; height: var(--sw-h); min-height: 0; padding-block: 0; text-align: center; font-size: round(var(--t-ctl), 1px); }
 .menu-btn::before { content: "menu\A close"; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
-/* On the light bar the menu button, the theme switch, and 1NEON share one surface and one thin theme-green border */
+/* On the light bar the menu button and the theme switch share one surface and one thin theme-green border */
 .n1-bar.light .menu-btn { color: var(--brand); background: var(--surface); border-color: var(--ctl-line); }
 /* All three answer a pointer the same way: the border deepens to the brand green while the pointer is over them. Only
    where hovering is real (a mouse or trackpad), since a phone keeps "hover" on whatever was last tapped and the control
    would stay outlined. The keyboard's focus ring is :focus-visible, so a tap or click leaves no ring either */
 @media (hover: hover) {
-  .theme-sw:hover, .n1-bar.light .menu-btn:hover, .n1-bar.light .links .portal:hover { border-color: var(--brand); }
+  .theme-sw:hover, .n1-bar.light .menu-btn:hover { border-color: var(--brand); }
 }
 /* A tap: no grey box from the phone's own tap highlight, which ignores the controls' shape and colors. Instead the
    control takes a light wash of the theme's green while pressed, the same on all three */
 .n1-bar a, .n1-bar button { -webkit-tap-highlight-color: transparent; }
-.theme-sw:active, .n1-bar.light .menu-btn:active, .n1-bar.light .links .portal:active { background: rgb(var(--brand-rgb) / .08); }
+.theme-sw:active, .n1-bar.light .menu-btn:active { background: rgb(var(--brand-rgb) / .08); }
 /* desktop-width: 1143px */
 @media (width <= 1040px) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } .theme-sw, .menu-btn { --sw-floor: 20px; } }
 /* A bar whose controls are set larger can run out of room in a window of any width, so it folds by its own size too: em here is the bar's text size, and everything in it needs up to 50 closed up (measured, 1024 to 2560px, controls 50% to 150%) */
 .n1-inner { container-type: inline-size; font-size: var(--t-body); }
-/* With both portals in the bar, a narrower one closes up the space inside its items before it folds */
+/* A narrower bar closes up the space inside its items before it folds */
 @container (max-width: 57em) { .links { gap: 0; } .links > li > a:not(.btn), .links .drop-btn { padding-inline: var(--sp-2); } .links .drop-btn { gap: var(--sp-1); } .links .btn { padding-inline: var(--sp-3); } }
 @container (max-width: 50em) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } .theme-sw, .menu-btn { --sw-floor: 20px; } }
 /* Matrix sets the bar in the mono face, whose words are wider, so its bar closes up and folds sooner (measured the same way) */
