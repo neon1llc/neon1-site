@@ -27,6 +27,9 @@ def publish(aws: Callable, root: str, bucket: str, switched: tuple[str, str], ke
                             stdout=subprocess.PIPE).stdout.strip()
     at = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     builds[key] = {"version": version, "commit": commit, "release": rid, "at": at}
-    builds = {k: v for k, v in builds.items() if k in keys}
+    # Every preview is listed; details show only while they still describe the release its key names, since a branch
+    # without this file deploys without recording them
+    builds = {k: b if (b := builds.get(k, {})).get("release") == v else {}
+              for k, v in keys.items() if k == "release" or k.startswith("branch:")}
     subprocess.run(["aws", "s3", "cp", "-", f"s3://{bucket}/media/dev.json", "--content-type", "application/json",
                     "--cache-control", SHORT_CACHE], check=True, text=True, input=json.dumps(builds))

@@ -7,7 +7,7 @@
   try { builds = await (await fetch("/media/dev.json", { cache: "reload" })).json(); } catch (error) { console.warn("no build list", error); }
   const key = picked && builds["branch:" + picked] ? "branch:" + picked : "release";
   const label = (k) => (k === "release" ? "regular dev" : "preview " + k.slice(7));
-  const about = (b) => (b ? `version ${b.version}, commit ${b.commit}, deployed ${new Date(b.at).toLocaleString("en-US")}` : "build details not recorded yet");
+  const about = (b) => (b?.version ? `version ${b.version}, commit ${b.commit}, deployed ${new Date(b.at).toLocaleString("en-US")}` : "build details not recorded yet");
   document.getElementById("now").textContent = `Showing ${label(key)}: ${about(builds[key])}.`;
 
   for (const k of Object.keys(builds).filter((k) => k !== "release").sort()) {
