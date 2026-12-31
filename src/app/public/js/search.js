@@ -75,7 +75,7 @@ if (box && input && status && found && none && browse) {
       draw(into, results, level, limit + STEP);
       // The list is drawn again whole, but only what is new in it eases in
       for (const g of into.children) g.dataset.motionOk = "only its new results ease in";
-      [...into.querySelectorAll(".kc-find")].slice(limit).forEach(easeIn);
+      [...into.querySelectorAll(".kc-find")].slice(limit).forEach((el) => easeIn(el, Infinity));
       into.querySelectorAll(".kc-find :is(h3, h4) a")[limit]?.focus(); // the first new one, so the keyboard keeps its place
     });
     into.append(more);

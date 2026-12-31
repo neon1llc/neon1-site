@@ -45,6 +45,8 @@ async function tabToRabbit(page) {
       const box = await page.locator("#whiteRabbitIn").boundingBox();
       const vp = page.viewportSize();
       expect(box && box.y >= 0 && box.y + box.height <= vp.height, "the focused way in is not on screen", box);
+      // It eases in, as every change of state does
+      await page.waitForTimeout(400);
       const shown = await page.evaluate(() => getComputedStyle(document.getElementById("whiteRabbitIn")).opacity === "1");
       expect(shown, "the focused way in is not visible");
       return;
