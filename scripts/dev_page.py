@@ -7,29 +7,54 @@ import json
 import os
 import subprocess
 
+import dev_build
+
 SHORT_CACHE = "no-cache"
 
 
-def publish(aws: Callable, root: str, bucket: str, switched: tuple[str, str], keys: dict[str, str]) -> None:
-    """Upload the page and record the build just switched to; switched is its store key and release id."""
-    key, rid = switched
-    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dev-page")
-    for name in ("dev.html", "dev.js"):
-        aws("s3", "cp", os.path.join(here, name), f"s3://{bucket}/media/{name}", "--no-progress",
-            "--cache-control", SHORT_CACHE, capture=False)
-    try:
-        builds = aws("s3", "cp", f"s3://{bucket}/media/dev.json", "-") or {}
-    except subprocess.CalledProcessError:
-        builds = {}  # the first deploy has none
+def about(rid: str, root: str) -> str:
+    """What the store keeps beside a key, so a later deploy can list it: release, version, commit, and time."""
     with open(os.path.join(root, "version.json"), encoding="utf-8") as f:
         version = json.load(f)["version"]
     commit = subprocess.run(["git", "rev-parse", "--short=8", "HEAD"], check=True, text=True,
                             stdout=subprocess.PIPE).stdout.strip()
     at = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
-    builds[key] = {"version": version, "commit": commit, "release": rid, "at": at}
-    # Every preview is listed; details show only while they still describe the release its key names, since a branch
-    # without this file deploys without recording them
-    builds = {k: b if (b := builds.get(k, {})).get("release") == v else {}
-              for k, v in keys.items() if k == "release" or k.startswith("branch:")}
+    return f"{rid} {version} {commit} {at}"
+
+
+def live_names() -> set[str] | None:
+    """The preview names of branches GitHub still has, or None when it can't be asked."""
+    try:
+        heads = subprocess.run(["git", "ls-remote", "--heads", "origin"], check=True, text=True, timeout=30,
+                               stdout=subprocess.PIPE).stdout.split()[1::2]
+    except (subprocess.SubprocessError, OSError):
+        return None
+    return {dev_build.name(ref.removeprefix("refs/heads/")) for ref in heads}
+
+
+def publish(aws: Callable, bucket: str, keys: dict[str, str]) -> None:
+    """Upload the page and its list: the dev release and each preview whose branch still exists."""
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dev-page")
+    for name in ("dev.html", "dev.css", "dev.js"):
+        aws("s3", "cp", os.path.join(here, name), f"s3://{bucket}/media/{name}", "--no-progress",
+            "--cache-control", SHORT_CACHE, capture=False)
+    # The deploy role may list the bucket but not read releases, so a key recorded by no deploy gets its folder's date
+    stamps = aws("s3api", "list-objects-v2", "--bucket", bucket, "--prefix", "releases/",
+                 "--query", "Contents[?ends_with(Key, '/index.html')].[Key, LastModified]", "--output", "json") or []
+    dates = {key.split("/")[1]: when for key, when in stamps if key.count("/") == 2}
+    names = live_names()
+    builds = {}
+    for key, rid in keys.items():
+        branch = key.removeprefix("branch:")
+        if key != "release" and not key.startswith("branch:"):
+            continue
+        # A corpus preview is no site branch, so only the others can have been deleted
+        if key != "release" and names is not None and branch not in names and not branch.startswith("corpus-"):
+            continue
+        noted = keys.get("about:" + key, "").split(" ")
+        if len(noted) == 4 and noted[0] == rid:
+            builds[key] = {"version": noted[1], "commit": noted[2], "at": noted[3]}
+        else:
+            builds[key] = {"at": dates.get(rid, "")}
     subprocess.run(["aws", "s3", "cp", "-", f"s3://{bucket}/media/dev.json", "--content-type", "application/json",
                     "--cache-control", SHORT_CACHE], check=True, text=True, input=json.dumps(builds))
