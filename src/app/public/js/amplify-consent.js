@@ -660,8 +660,8 @@ function initialize() {
   }
 
   // ---- Sending ----
-  // An address inside 1NEON can name a client's record, a link to it and the page before this one included
-  const inside = (address) => /^(https?:\/\/[^/]*)?\/1NEON(\/|$|[?#])/i.test(address);
+  // An address inside 1NEON or bright can name a client's record or a learner, a link to it and the page before this one included
+  const inside = (address) => /^(https?:\/\/[^/]*)?\/(1NEON(\/|$|[?#])|bright\/[^/?#])/i.test(address);
   const base = () => ({ sid: id(sessionStorage, sessionKey), ...(PORTAL && { portal: true }), ...(!has("pages") && { statistics: false }), ...(!(has("recording") && mayRecord()) && { recordings: false }), ...(!(has("details") && mayRecord()) && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }), ...(read(localStorage, okKey) === "1" && { recording: "granted" }) });
   const send = (path, body, leaving = false) => fetch("/amplify/v1/" + path, {
     method: "POST", credentials: "same-origin", cache: "no-store", keepalive: leaving,
@@ -676,7 +676,7 @@ function initialize() {
     return {
       language: navigator.language, languages: (navigator.languages || []).join(","),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, platform: navigator.userAgentData?.platform || navigator.platform,
-      connection, ...(!PORTAL && { referrer: inside(document.referrer) ? "" : short(document.referrer.split("?")[0], 300), campaign: short(campaign, 200) }),
+      connection, ...(!PORTAL && { referrer: inside(document.referrer) ? new URL(document.referrer).origin + "/" : short(document.referrer.split("?")[0], 300), campaign: short(campaign, 200) }),
       scheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
       look: [document.documentElement.dataset.theme, document.documentElement.dataset.effects].filter(Boolean).join(" ").slice(0, 30),
       width: innerWidth, height: innerHeight, screenWidth: screen.width, screenHeight: screen.height, ratio: devicePixelRatio,
@@ -790,7 +790,7 @@ function initialize() {
       const target = event.target.closest?.(controls) || event.target;
       if (unwatched(target)) return;
       let href = target.getAttribute?.("href") || undefined;
-      if (href) href = PORTAL ? undefined : inside(href) ? /\/1NEON(\/(demo|live|example)(?=\/|$|[?#]))?/i.exec(href)[0] : short(href.split(hasTyped() ? /[?#]/ : "?")[0], 300);
+      if (href) href = PORTAL ? undefined : inside(href) ? /\/(1NEON(\/(demo|live|example)(?=\/|$|[?#]))?|bright\/)/i.exec(href)[0] : short(href.split(hasTyped() ? /[?#]/ : "?")[0], 300);
       // A keyboard press has no position, so it lands in the middle of what was pressed
       const keyed = event.detail === 0;
       const rect = keyed && target.getBoundingClientRect();
@@ -1032,6 +1032,7 @@ function initialize() {
   function start() {
     const counted = has("pages"), replayed = has("recording") && mayRecord();
     if (!policyReady || active || left || !(counted || replayed)) return;
+    if (PORTAL && MADE_UP.test(location.pathname)) { left = true; return; }
     active = true;
     if (PORTAL) followScreens();
     if (counted) watch();

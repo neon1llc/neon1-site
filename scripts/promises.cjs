@@ -578,7 +578,10 @@ const checks = {
     await page.evaluate(() => document.getElementById("in").click());
     await flush(page);
     expect(sent.some((s) => s.path === "visit" && s.body.events.some((e) => e.type === "click" && e.path === "/" && e.href === "/1NEON")), "the press wasn't counted");
-    expect(!words(sent.filter((s) => s.path === "visit")).includes("SYNTHETIC-"), "an address inside 1NEON left with a public page");
+    await page.evaluate(() => { const link = document.getElementById("in"); link.href = "/bright/tutor/SYNTHETIC-LEARNER-7b13"; link.click(); });
+    await flush(page);
+    expect(sent.some((s) => s.path === "visit" && s.body.events.some((e) => e.href === "/bright/")) && sent.some((s) => s.body.device?.referrer === origin + "/"), "the shorter address wasn't sent");
+    expect(!words(sent.filter((s) => s.path === "visit")).includes("SYNTHETIC-"), "an address inside 1NEON or bright left with a public page");
     for (const saved of [{}, { "neon1.privacy.skip": "pages" }]) {
       const made = await visit(browser, { askFirst: false, askRecord: false }, saved, "/1NEON/o/a/people");
       await made.page.evaluate(() => history.pushState({}, "", "/1NEON/example"));
