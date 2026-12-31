@@ -101,7 +101,7 @@ function figure(root) {
     box.classList.add("sheet"); box.classList.toggle("dock", wide); out.append(box); if (!out.isConnected) document.body.append(out);
     const S = stage.getBoundingClientRect(), notice = document.querySelector(".amplify-banner:not([hidden])"), floor = notice ? Math.min(innerHeight, notice.getBoundingClientRect().top) : innerHeight;
     box.style.setProperty("--cy-left", `${S.left.toFixed(0)}px`); box.style.setProperty("--cy-width", `${S.width.toFixed(0)}px`);
-    const bars = Math.max(0, ...[...document.querySelectorAll(".n1-bar, .kc-toc.docked")].map((e) => e.getBoundingClientRect().bottom)), h = box.offsetHeight;
+    const bars = Math.max(0, ...[...document.querySelectorAll(".n1-bar, .sec-bar.is-stuck")].map((e) => e.getBoundingClientRect().bottom)), h = box.offsetHeight;
     box.style.setProperty("--cy-top", `${bars.toFixed(0)}px`);
     // What must stay in sight: the whole ring of what was chosen where the screen has room for it beside the box, and otherwise the thing itself
     const f = c && !joined ? four.fit[cycles.indexOf(c)] : null, ring = f && f.h + 16 <= floor - h - bars ? { top: S.top + f.y - f.h / 2, bottom: S.top + f.y + f.h / 2 } : null, t = ring ?? at?.getBoundingClientRect();

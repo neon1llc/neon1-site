@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { load, relink as relinkIn, slugOf, singleH1, keepCodes, classifyLinks, bindExtArrows, staticChecks, labelCells, indexEntry, esc, htmlText, longDate, postDay, SITE } from "./knowledge-lib.mjs"
 import { shareOf } from "./blog-share.mjs"
-import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
+import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, sectionBar, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
 const [mode, siteDir, blogExport, knowledgeExport] = process.argv.slice(2)
@@ -106,7 +106,7 @@ const page = (opts) => page_(frame, {
   current: "blog",
   generator: "scripts/blog.mjs from neon1-corpus. Edit the corpus, then run make blog",
   styles: ["/css/knowledge.css", "/shared/doc.css", ...(index(opts) ? ["/css/blog.css"] : []), ...(cycles(opts) ? ["/css/cycles.css"] : [])],
-  scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/blog-share.js", ...([BLOG, TIMELINE].includes(opts.path) ? ["/js/search.js"] : []), ...(cycles(opts) ? ["/js/cycles.js"] : [])],
+  scripts: ["/js/fold.js", "/js/section-bar.js", "/js/blog-share.js", ...([BLOG, TIMELINE].includes(opts.path) ? ["/js/search.js"] : []), ...(cycles(opts) ? ["/js/cycles.js"] : [])],
   head: feedLink,
 })
 
@@ -135,29 +135,47 @@ const search = searchBox({
   other: { index: "/knowledge/search-index.json", name: "the knowledge center" },
 })
 
-// The blog's index: every post as a card, newest first, by month
+// Years are the groups and "Month Year" the headings under them (Pradeep, 12-30), so the bar reads "2026 / December 2026"
+const yearOf = (m) => m.slice(0, 4)
+const monthOnly = (m) => monthName(`${m}-01`)
+const countOf = (n) => `<span class="kc-n" aria-hidden="true"> ${n}</span>`
+// The bar's rows for a run of months: each year a group, its months the sections under it. id names a year's or a month's heading
+const timeBar = (months, count, id) => sectionBar([...new Set(months.map(yearOf))].flatMap((y) => [
+  { id: id(y), label: y, mark: countOf(months.filter((m) => yearOf(m) === y).reduce((n, m) => n + count(m), 0)), group: true },
+  ...months.filter((m) => yearOf(m) === y).map((m) => ({ id: id(m), label: monthOnly(m), mark: countOf(count(m)) })),
+]))
+
+// The blog's index: every post as a card, newest first, by year and month, as the Knowledge Center goes by group and shelf
 function indexPage() {
   const months = [...new Set(posts.map((p) => monthOf(dayOf(p))))]
+  const of = (m) => posts.filter((p) => monthOf(dayOf(p)).startsWith(m))
+  const month = (m) => `      <section class="kc-shelf" id="m${m}" aria-labelledby="m${m}-h">
+        <div class="kc-shelf-head">
+          <h3 id="m${m}-h">${monthOnly(m)}${countOf(of(m).length)}</h3>
+        </div>
+        <ul class="kc-cards">
+${of(m).map(card).join("\n")}
+        </ul>
+      </section>`
   const list = posts.length
-    ? months.map((m) => `          <h3 class="bl-month" id="m${m}">${monthName(`${m}-01`)}</h3>
-          <ul class="kc-cards">
-${posts.filter((p) => monthOf(dayOf(p)) === m).map(card).join("\n")}
-          </ul>`).join("\n")
-    : "          <p>No posts yet.</p>"
+    ? [...new Set(months.map(yearOf))].map((y) => `    <section class="kc-group" id="y${y}" aria-labelledby="y${y}-h">
+      <div class="kc-group-head">
+        <h2 id="y${y}-h">${y}${countOf(of(y).length)}</h2>
+      </div>
+${months.filter((m) => yearOf(m) === y).map(month).join("\n\n")}
+    </section>`).join("\n\n")
+    : "      <p>No posts yet.</p>"
   const main = `${band({ id: "blog-title", eyebrow: "neon1 · blog", title: "Blog", lead: "Answers for local businesses in plain words, how neon1 works, and lessons from its public repositories.", after: search.box })}${search.results}
 
+    <div id="bl-browse">
+      <p class="bl-ways">Newest first. <a href="${TIMELINE}">See them on a timeline</a>, or <a href="${FEED}">follow with RSS</a>.</p>
+${timeBar(months, (m) => of(m).length, (k) => (k.length === 4 ? `y${k}` : `m${k}`))}
+
     <div class="kc-body">
-      <section class="kc-shelf" aria-labelledby="blog-posts-h">
-        <div class="kc-shelf-head">
-          <h2 id="blog-posts-h">Posts</h2>
-          <p class="kc-shelf-desc">Newest first. <a href="${TIMELINE}">See them on a timeline</a>, or <a href="${FEED}">follow with RSS</a>.</p>
-        </div>
-        <div id="bl-browse">
 ${list}
-        </div>
-      </section>
 
       <p class="kc-colophon">Posts come from ${CORPUS_LINK} and are shared under CC BY-ND 4.0.</p>
+    </div>
     </div>`
   return page({
     title: "Blog · neon1",
@@ -182,8 +200,11 @@ function timelinePage() {
   const item = (p) => `            <li class="is-post"><p class="kc-tl-when"><time datetime="${dayOf(p)}">${longDate(dayOf(p))}</time>${p.data.public_on ? "" : ` · ${DRAFT}`}</p><p class="kc-tl-what"><a href="${p.url}">${esc(p.title)}</a></p></li>`
   const main = `${band({ id: "timeline-title", eyebrow: "neon1 · blog", title: "Timeline", lead: "What neon1 wrote, in order.", after: search.box })}${search.results}
 
+    <div id="bl-browse">
+${timeBar(months, (m) => line.filter((p) => monthOf(dayOf(p)) === m).length, (k) => (k.length === 4 ? `y${k}` : `t${k}`))}
+
     <div class="kc-body">
-      <div class="kc-text doc" id="bl-browse">
+      <div class="kc-text doc">
         <div class="kc-tl-run">
 ${years.map((y) => `          <h2 class="kc-tl-year" id="y${y}">${y}</h2>
 ${months.filter((m) => m.startsWith(y)).map((m) => `          <h3 class="kc-tl-month" id="t${m}">${monthName(`${m}-01`)}</h3>
@@ -194,6 +215,7 @@ ${line.filter((p) => monthOf(dayOf(p)) === m).map(item).join("\n")}
         <p><a href="${saga.url}">Saga</a> has the full record since 2024, and <a href="${BLOG}">the blog</a> has every post.</p>
       </div>
       <p class="kc-colophon">Posts come from ${CORPUS_LINK} and are shared under CC BY-ND 4.0.</p>
+    </div>
     </div>`
   return page({
     title: "Timeline · neon1 blog",

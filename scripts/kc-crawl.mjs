@@ -94,7 +94,7 @@ for (const [engineName, engine] of engines) {
             target: a.getAttribute("target"),
             rel: a.rel,
             classes: [...a.classList],
-            ordinary: !a.closest("nav, footer, .menu, .n1-bar, .skip, .n1chat, .kc-card, .kc-path, .kc-next, .kc-actions, .kc-shelves, .kc-toc, .kc-crumbs, .kc-none, .btn, .chip"),
+            ordinary: !a.closest("nav, footer, .menu, .n1-bar, .skip, .n1chat, .kc-card, .kc-path, .kc-next, .kc-actions, .sec-bar, .kc-crumbs, .kc-none, .btn, .chip"),
             text: (a.innerText || a.getAttribute("aria-label") || "").trim().slice(0, 100),
             underlined: getComputedStyle(a).textDecorationLine.includes("underline"),
             weight: Number.parseInt(getComputedStyle(a).fontWeight, 10) || 400,

@@ -21,7 +21,7 @@ import { load, caseFigure, keepCodes, pageBody, labelCells, relink, classifyLink
 import { gather, releasesBody, olderBody, releasesSections, releasesLd, pinOf, RELEASES_URL, OLDER_URL } from "./releases-lib.mjs"
 import { linkIndex, checkGithubLinks } from "./release-links.mjs"
 import { releaseItems, docItems, externalItems, feedBody, whatsNewLd, monthLabel, WHATS_NEW_URL } from "./whats-new-lib.mjs"
-import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, sitemapWith, syncFolder } from "./page-shell.mjs"
+import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, sectionBar, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
 // BLOG_EXPORT, the corpus's blog bundle, adds the blog's posts to llms.txt, which this script writes whole
@@ -62,7 +62,7 @@ const page = ({ extraScripts = [], extraStyles = [], ...opts }) => page_(frame, 
   current: "knowledge",
   generator: "scripts/knowledge.mjs from neon1-corpus. Edit the corpus, then run make knowledge",
   styles: ["/css/knowledge.css", "/shared/doc.css", ...extraStyles],
-  scripts: ["/js/fold.js", "/js/knowledge-toc.js", "/js/knowledge-groups.js", ...extraScripts],
+  scripts: ["/js/fold.js", "/js/section-bar.js", "/js/knowledge-groups.js", ...extraScripts],
 })
 
 
@@ -183,10 +183,10 @@ function indexPage() {
 ${g.shelves.map(shelfSection).join("\n\n")}
     </section>`)
     .join("\n\n")
-  const nav = corpus.groups
-    .map((g) => `        <li class="kc-nav-group"><a href="#${g.key}" data-group>${esc(g.label)}${countMark(g)}</a></li>
-${g.shelves.map((s) => `        <li><a href="#${s.key}">${esc(s.label)}${shelfMark(s)}</a></li>`).join("\n")}`)
-    .join("\n")
+  const bar = sectionBar(corpus.groups.flatMap((g) => [
+    { id: g.key, label: g.label, mark: countMark(g), group: true },
+    ...g.shelves.map((s) => ({ id: s.key, label: s.label, mark: shelfMark(s) })),
+  ]))
   const search = searchBox({
     label: "Search the knowledge center", hint: 'Try "backup" or "passkey"', index: `${BASE}search-index.json`, browse: "kc-browse",
     empty: "No page for that yet", terms: ["backups", "phishing", "proposal", "privacy"],
@@ -197,24 +197,7 @@ ${g.shelves.map((s) => `        <li><a href="#${s.key}">${esc(s.label)}${shelfMa
 
     <div id="kc-browse">
 ${pathsSection()}
-
-    <nav class="kc-shelves" aria-label="On this page" data-ctl-scope>
-      <div class="kc-shelves-in">
-      <details class="n1-fold kc-shelves-fold">
-        <summary>On this page <span>${corpus.shelves.length} sections</span></summary>
-        <ul>
-${nav}
-        </ul>
-      </details>
-      </div>
-    </nav>
-
-    <nav class="kc-toc kc-index-side" aria-label="Sections">
-      <p class="kc-toc-title">On this page</p>
-      <ul>
-${nav}
-      </ul>
-    </nav>
+${bar}
 
     <div class="kc-body">
 ${groups}
