@@ -19,8 +19,9 @@ PORT         ?= 8000
 # 12 KB more since the first-hour guide's drill, on that page only
 # 128 KB more since the blog's search: its index (about 77 KB, 30 sent, only when someone searches) and the search itself
 # 64 KB more since the bar's dropdowns: about 40 KB, the hover behavior and the panel's rules, in each page's joined stylesheet and the shared frame
+# 16 KB more since monitoring past typing and in 1NEON: about 10 KB, half of it (js/shapes.js) fetched only inside 1NEON
 # Dev and the release check the same limit
-BUDGET_KB    ?= 12864
+BUDGET_KB    ?= 12880
 # The key value store whose "release" key names the live release folder (neon1-aws-core site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes
