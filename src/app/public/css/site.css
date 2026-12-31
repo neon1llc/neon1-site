@@ -41,7 +41,7 @@ h2::before { content: "> "; color: var(--mid); }
 .repos .uses { display: block; color: var(--muted); font-size: var(--t-note); }
 .repos .nw { white-space: nowrap; }
 /* A product with private code opens on this site, so its name has no arrow; it is set as the other names are */
-.repos h3 a:not(.ext) { text-decoration: none; }
+.repos h3 a:not(.ext) { text-decoration: underline transparent; }
 .repos h3 a:not(.ext):is(:hover, :focus-visible) { text-decoration: underline; }
 @media (width <= 700px) { .row { grid-template-columns: 1fr; gap: var(--sp-1); } }
 

@@ -41,6 +41,7 @@
 .cy-mid .cy-name { position: relative; padding: 0; font-weight: 700; pointer-events: auto; font-size: calc(var(--t-item) * var(--cy-k, 1)); line-height: 1.25; color: var(--cy-on); }
 .cy-mid span { max-width: 9.4em; font-size: calc(var(--t-label) * var(--cy-k, 1)); line-height: 1.3; color: var(--muted); text-wrap: balance; }
 :is(.cy-name, .cy-link)::after { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; translate: 0 -50%; }
+.cy-name, .cy-parts button { text-decoration: underline 2px transparent; text-underline-offset: 3px; }
 .cy-name:is(:hover, .on) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 /* Over the arrow between two rings, whose words only a phone's last one shows */
 .cy .cy-pass { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: var(--t-label); font-weight: 600; color: var(--cy-on); }

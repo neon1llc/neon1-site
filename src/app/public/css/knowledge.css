@@ -472,6 +472,7 @@ body.kc { background: var(--page); }
 .kc-places ul { list-style: none; margin: 0; padding: 0 0 var(--sp-2); display: grid; gap: var(--sp-1); }
 .kc-places li a { display: block; padding: var(--sp-2) 0; color: inherit; text-decoration: none; }
 .kc-places li b { display: block; font: 600 var(--t-ctl)/1.4 var(--sans); color: var(--brand); }
+.kc-places li a b { text-decoration: underline transparent; text-underline-offset: 3px; transition: var(--state); }
 .kc-places li a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .kc-places .kc-pass { display: block; margin-top: var(--sp-1); }
 .kc-found .kc-more { display: inline-flex; align-items: center; min-height: max(var(--ctl-floor, 0px), calc(44px * var(--k, 1))); margin-top: var(--sp-4); padding: 0 var(--sp-4); border: 1px solid rgb(var(--brand-rgb) / .35); border-radius: var(--r-md); background: var(--surface); color: var(--brand); font: 600 var(--t-ctl) var(--sans); cursor: pointer; }
