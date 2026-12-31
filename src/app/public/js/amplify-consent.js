@@ -12,6 +12,8 @@ import { encodeKeeps, reconcileKeeps, storageBlocked } from "/shared/ui/privacy-
 const PORTAL = /^\/1NEON(\/|$)/i.test(location.pathname);
 const MADE_UP = /^\/1NEON\/(demo|live|example)(\/|$)/i;
 const shapes = PORTAL ? await import("/js/shapes.js") : null;
+// The sample project can draw before followScreens notices it, so each point of sending asks the address itself
+const onMadeUp = () => PORTAL && MADE_UP.test(location.pathname);
 const screenPath = () => (PORTAL ? shapes.shapePath(location.pathname) : location.pathname);
 
 const meta = document.querySelector('meta[name="neon1-amplify"]');
@@ -704,7 +706,7 @@ function initialize() {
     return Promise.allSettled(sends);
   }
   function emit(type, details = {}) {
-    if (!active || (detail.has(type) && !mayRecord())) return;
+    if (!active || onMadeUp() || (detail.has(type) && !mayRecord())) return;
     queue.push({ type, at: Date.now(), path: screenPath(), ...details });
     if (queue.length >= 40) flush();
   }
@@ -959,7 +961,7 @@ function initialize() {
     let size = 0;
     let chain = Promise.resolve();
     const ship = (leaving = false) => {
-      if (!events.length || !active) return;
+      if (!events.length || !active || onMadeUp()) return;
       const batch = events;
       events = [];
       size = 0;
@@ -980,6 +982,7 @@ function initialize() {
     };
     const stopRecording = rrweb({
       emit(event) {
+        if (onMadeUp()) return;
         // The page's address goes without its query
         if (event.data?.href) event.data.href = event.data.href.split(wordless ? /[?#]/ : "?")[0];
         if (still && !(event.type === 3 && MOTION.has(event.data.source))) return;
