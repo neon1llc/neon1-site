@@ -32,6 +32,8 @@ import re
 import subprocess
 import sys
 import time
+
+import dev_page
 from typing import Any
 
 # Shared at the bucket's top rather than per release
@@ -300,6 +302,10 @@ def dev(root, bucket, store, key) -> None:
             try_carry(root, bucket, rid, keys.get(key, ""), DEV_STYLE_DAYS)
         keys = dev_switch(arn, key, rid, first=(etag, keys))
     print(f"{key} is release {rid}")
+    try:
+        dev_page.publish(aws, root, bucket, (key, rid), keys)
+    except (subprocess.CalledProcessError, OSError, ValueError) as error:
+        print(f"::warning::dev.neon1.tech/__preview may list an older build: {error}")
 
     # Keep every folder a key or the history still names; drop the rest
     wanted = {v for k, v in keys.items() if k == "release" or k.startswith("branch:")}

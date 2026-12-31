@@ -1,0 +1,32 @@
+"""scripts/dev_page.py - Put dev.neon1.tech/__preview's page (scripts/dev-page/) in the dev bucket, with what each
+preview now holds (media/dev.json). deploy.py's dev command calls it; neon1.tech never gets these files."""
+
+import datetime
+import json
+import os
+import subprocess
+from collections.abc import Callable
+
+SHORT_CACHE = "no-cache"
+
+
+def publish(aws: Callable, root: str, bucket: str, switched: tuple[str, str], keys: dict[str, str]) -> None:
+    """Upload the page and record the build just switched to; switched is its store key and release id."""
+    key, rid = switched
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dev-page")
+    for name in ("dev.html", "dev.js"):
+        aws("s3", "cp", os.path.join(here, name), f"s3://{bucket}/media/{name}", "--no-progress",
+            "--cache-control", SHORT_CACHE, capture=False)
+    try:
+        builds = aws("s3", "cp", f"s3://{bucket}/media/dev.json", "-") or {}
+    except subprocess.CalledProcessError:
+        builds = {}  # the first deploy has none
+    with open(os.path.join(root, "version.json"), encoding="utf-8") as f:
+        version = json.load(f)["version"]
+    commit = subprocess.run(["git", "rev-parse", "--short=8", "HEAD"], check=True, text=True,
+                            stdout=subprocess.PIPE).stdout.strip()
+    at = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    builds[key] = {"version": version, "commit": commit, "release": rid, "at": at}
+    builds = {k: v for k, v in builds.items() if k in keys}
+    subprocess.run(["aws", "s3", "cp", "-", f"s3://{bucket}/media/dev.json", "--content-type", "application/json",
+                    "--cache-control", SHORT_CACHE], check=True, text=True, input=json.dumps(builds))
