@@ -15,9 +15,6 @@
 # needs invalidating. Fonts and media never change at a path (make manifest) and .well-known is
 # read by mail servers and scanners, so those stay shared at the bucket's top.
 #
-# Rollback keeps the last releases, and the newest release of each of the last site versions, so words published many times
-# in a row never push out the earlier site. The store's "versions" key names each kept release's site and corpus version.
-#
 # A recorded visit links to its page's joined stylesheet (/b/<hash>.css), and a page loaded before a switch still asks
 # for its joined scripts (/b/<hash>.js), so each new release also carries the ones earlier releases used, until every
 # recording that needs a stylesheet has expired. kept-styles/b/ holds one copy of each, scripts too, and an empty
@@ -39,12 +36,10 @@ import time
 from typing import Any
 
 import dev_page
+from release_history import built_from, keep_releases, show
 
 # Shared at the bucket's top rather than per release
 SHARED = ("fonts/", "media/", ".well-known/")
-# Releases kept for rollback, and site versions whose newest release is kept beyond them; other folders are deleted after a switch
-KEEP = 5
-SITE_KEEP = 5
 # dev.neon1.tech keeps fewer: its own last 3, plus one folder per branch preview
 DEV_KEEP = 3
 # Days a joined stylesheet or script stays after the live site stops using it. Recordings last 30; dev, which deploys all day, keeps fewer
@@ -83,31 +78,6 @@ def release_id(root) -> str:
         if not key.startswith(SHARED):
             h.update(f"{key}\0{digest}\n".encode())
     return h.hexdigest()[:12]
-
-
-def built_from(root) -> str:
-    """The build's "<site version>/<corpus tag>", with a part left empty when the build doesn't name it."""
-    parts = []
-    for rel, key in (("version.json", "version"), ("knowledge/corpus.json", "tag")):
-        try:
-            with open(os.path.join(root, rel), encoding="utf-8") as f:
-                parts.append(str(json.load(f)[key]))
-        except (OSError, ValueError, KeyError):
-            parts.append("")
-    return "/".join(parts)
-
-
-def keep_releases(history, versions) -> list:
-    """The history, newest first, cut to the last KEEP releases and the newest of each of the last SITE_KEEP site versions.
-    A release with no recorded site version counts as a version of its own."""
-    seen, kept_ids = set(), []
-    for i, rid in enumerate(history):
-        site = versions.get(rid, "").split("/")[0] or rid
-        newest = site not in seen
-        seen.add(site)
-        if i < KEEP or (newest and len(seen) <= SITE_KEEP):
-            kept_ids.append(rid)
-    return kept_ids
 
 
 # --- AWS calls, through the CLI the workflow already has credentials for ---
@@ -374,9 +344,7 @@ def dev_drop(bucket, store, key) -> None:
 def rollback(bucket, store, target=None, hold=False) -> None:
     """Point the release key back at target, or at the release before the live one, and hold it there on request."""
     arn, etag, live, history, _, versions = store_state(store)
-    for rid in history:
-        site, _, words = versions.get(rid, "").partition("/")
-        print(f"kept {rid}: site {site or 'unknown'}, corpus {words or 'unknown'}{' (live)' if rid == live else ''}")
+    show(history, versions, live)
     if target is None:
         # The release before the live one in the history
         older = history[history.index(live) + 1:] if live in history else history[1:]
