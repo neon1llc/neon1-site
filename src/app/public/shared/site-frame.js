@@ -12,9 +12,7 @@ const LOGIN = ":is(:is(#n1-login, .n1-login), :is(#n1-links, .n1-links), :is(#n1
     const moves = new Set(["Tab", "F6", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
     const field = (t) => t instanceof Element && t.matches("input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable='true']");
     addEventListener("keydown", (e) => { if (moves.has(e.key) && !(e.key.startsWith("Arrow") && field(e.target))) root.dataset.keys = ""; }, true);
-    addEventListener("pointerdown", () => { delete root.dataset.keys; }, true);
-  }
-}
+    addEventListener("pointerdown", () => { delete root.dataset.keys; }, true); } }
 function watchCover() {
   const body = document.body.classList;
   let menu = false, on = false;
@@ -24,19 +22,16 @@ function watchCover() {
     if (now === on) return;
     on = now;
     watch();
-    document.dispatchEvent(new Event("n1:cover"));
-  };
+    document.dispatchEvent(new Event("n1:cover")); };
   const seen = new MutationObserver(look);
   const watch = () => {
     seen.disconnect();
     seen.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["open"], childList: on });
-    seen.observe(document.body, { attributes: true, attributeFilter: ["class"] });
-  };
+    seen.observe(document.body, { attributes: true, attributeFilter: ["class"] }); };
   watch();
   look();
   window.n1Covered = () => on;
-  return (open) => { menu = open; look(); };
-}
+  return (open) => { menu = open; look(); }; }
 const menuCover = watchCover();
 async function wireLoad(bar, module) {
   const { createLoadLine, drawLoadLine } = await module.catch(() => ({}));
@@ -53,10 +48,8 @@ async function wireLoad(bar, module) {
     if (!/^https?:$/.test(to.protocol) || (to.origin === location.origin && to.pathname === location.pathname && to.search === location.search)) return;
     line.begin();
     clearTimeout(leaving);
-    leaving = setTimeout(() => line.drop(), GIVE_UP_MS);
-  });
-  addEventListener("pageshow", (e) => { if (e.persisted) { clearTimeout(leaving); line.drop(); } });
-}
+    leaving = setTimeout(() => line.drop(), GIVE_UP_MS); });
+  addEventListener("pageshow", (e) => { if (e.persisted) { clearTimeout(leaving); line.drop(); } }); }
 function wireMenu(scope, behind) {
   const menu = scope.getElementById("menu"), menuBtn = scope.getElementById("menuBtn"), header = scope.querySelector(".n1-bar");
   if (!menu || !menuBtn) return;
@@ -77,28 +70,24 @@ function wireMenu(scope, behind) {
       if (mine !== turn) return; // opened or closed again meanwhile
       menuBtn.textContent = open ? "close" : "menu";
       header.classList.toggle("menu-open", open);
-      document.body.style.overflow = open ? "hidden" : "";
-    };
+      document.body.style.overflow = open ? "hidden" : ""; };
     if (closing) requestAnimationFrame(() => requestAnimationFrame(frame)); else frame();
     if (open) { chatAway(true); menuCover(true); }
     const settle = () => {
       behind().forEach((el) => (el.inert = open));
       if (!open) { menu.hidden = true; menu.classList.remove("closing"); chatAway(false); menuCover(false); }
-      document.dispatchEvent(new CustomEvent("n1:menu", { detail: { open } }));
-    };
+      document.dispatchEvent(new CustomEvent("n1:menu", { detail: { open } })); };
     if (open && moving) settling = setTimeout(settle, ms("--menu-open", 800)); // the panes' arrival is over
     else if (closing) fading = setTimeout(settle, ms("--menu-close", 440)); // the panes' departure is over
     else settle();
-    if (open) menu.querySelector("a").focus(); else if (restore) menuBtn.focus({ preventScroll: true });
-  }
+    if (open) menu.querySelector("a").focus(); else if (restore) menuBtn.focus({ preventScroll: true }); }
   {
     menu.addEventListener("animationend", (e) => { if (e.target === menu.querySelector("li:last-child") && !menu.hidden && !menu.classList.contains("closing")) menu.classList.add("shown"); });
     menuBtn.addEventListener("click", () => setMenu(menu.hidden || menu.classList.contains("closing")));
     menu.addEventListener("click", (e) => {
       const a = e.target.closest("a");
       if (!a && e.target !== menu) return;
-      setMenu(false, !a);
-    });
+      setMenu(false, !a); });
     addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) setMenu(false); });
     const links = header.querySelector(".links");
     if (links) new ResizeObserver(() => {
@@ -107,13 +96,10 @@ function wireMenu(scope, behind) {
       setMenu(false, false);
       const same = href && [...scope.querySelectorAll(".links a")].find((l) => l.getAttribute("href") === href);
       (same || header.querySelector(".n1-logo"))?.focus({ preventScroll: true });
-    }).observe(links);
-  }
-}
+    }).observe(links); } }
 function wireDrops(scope, hover) {
   const links = scope.querySelector(".n1-bar .links");
-  if (links?.querySelector(".n1-drop")) hover(links);
-}
+  if (links?.querySelector(".n1-drop")) hover(links); }
 const REST = 100;
 const SKIP = 300;
 const GRACE = 200;
@@ -127,10 +113,8 @@ function inTriangle(p, a, b, c, slack = 0) {
   const near = (u, v) => {
     const dx = v.x - u.x, dy = v.y - u.y, len = dx * dx + dy * dy;
     const t = len ? Math.max(0, Math.min(1, ((p.x - u.x) * dx + (p.y - u.y) * dy) / len)) : 0;
-    return Math.hypot(p.x - (u.x + t * dx), p.y - (u.y + t * dy)) <= slack;
-  };
-  return near(a, b) || near(b, c) || near(c, a);
-}
+    return Math.hypot(p.x - (u.x + t * dx), p.y - (u.y + t * dy)) <= slack; };
+  return near(a, b) || near(b, c) || near(c, a); }
 function hoverMenu(nav, o = {}) {
   const pick = o.triggers ?? "button[aria-controls][aria-expanded]";
   const scope = nav.getRootNode();
@@ -144,25 +128,21 @@ function hoverMenu(nav, o = {}) {
     if (cur) {
       cur.setAttribute("aria-expanded", "false");
       delete panelOf(cur)?.dataset.open;
-      closedAt = now();
-    }
+      closedAt = now(); }
     cur = t;
     if (t) {
       t.setAttribute("aria-expanded", "true");
       const p = panelOf(t);
       if (p) p.dataset.open = "";
-      hoveredAt = byHover ? now() : -Infinity;
-    }
-    o.onChange?.(t);
-  };
+      hoveredAt = byHover ? now() : -Infinity; }
+    o.onChange?.(t); };
   const close = (refocus = false) => { const t = cur; set(null); if (refocus) t?.focus({ preventScroll: true }); };
   const later = () => { clearTimeout(closing); closing = setTimeout(() => set(null), GRACE); };
   const heading = (e) => {
     const p = cur && apex && panelOf(cur);
     if (!p) return false;
     const r = p.getBoundingClientRect();
-    return inTriangle({ x: e.clientX, y: e.clientY }, apex, { x: r.left, y: r.top }, { x: r.right, y: r.top }, SLACK);
-  };
+    return inTriangle({ x: e.clientX, y: e.clientY }, apex, { x: r.left, y: r.top }, { x: r.right, y: r.top }, SLACK); };
   const over = (e) => {
     if (e.pointerType !== "mouse") return;
     const t = triggerOf(e.target), p = cur && panelOf(cur);
@@ -171,8 +151,7 @@ function hoverMenu(nav, o = {}) {
     if (t === cur) { clearTimeout(closing); closing = 0; apex = null; return; }
     clearTimeout(opening);
     const wait = cur ? (heading(e) ? GRACE : 0) : (now() - closedAt < SKIP ? 0 : REST);
-    if (wait) opening = setTimeout(() => set(t, true), wait); else set(t, true);
-  };
+    if (wait) opening = setTimeout(() => set(t, true), wait); else set(t, true); };
   const out = (e) => {
     if (e.pointerType !== "mouse") return;
     const t = triggerOf(e.target), to = e.relatedTarget instanceof Node ? e.relatedTarget : null;
@@ -181,37 +160,30 @@ function hoverMenu(nav, o = {}) {
     const p = panelOf(cur);
     if (to && (cur.contains(to) || p?.contains(to))) return;
     if (t === cur) apex = { x: e.clientX, y: e.clientY };
-    later();
-  };
+    later(); };
   const move = (e) => { if (cur && apex && closing && e.pointerType === "mouse" && heading(e)) later(); };
   const down = (e) => {
     lastDown = e.pointerType || "mouse";
     if (!cur) return;
     const path = e.composedPath?.() ?? [e.target], p = panelOf(cur);
-    if (!path.includes(cur) && !(p && path.includes(p))) set(null);
-  };
+    if (!path.includes(cur) && !(p && path.includes(p))) set(null); };
   const click = (e) => {
     const t = triggerOf(e.target);
     if (t) {
       if (t === cur && e.detail > 0 && lastDown === "mouse" && now() - hoveredAt < JUST) return;
       set(t === cur ? null : t);
-      return;
-    }
-    if (cur && e.target instanceof Element && panelOf(cur)?.contains(e.target) && e.target.closest("a[href]")) set(null);
-  };
+      return; }
+    if (cur && e.target instanceof Element && panelOf(cur)?.contains(e.target) && e.target.closest("a[href]")) set(null); };
   const key = (e) => {
     if (!cur) return;
     if (e.key === "Escape") { e.stopPropagation(); close(true); }
     else if (e.key === "ArrowDown" && scope.activeElement === cur) {
       const first = panelOf(cur)?.querySelector("a[href], button:not(:disabled)");
-      if (first) { e.preventDefault(); first.focus(); }
-    }
-  };
+      if (first) { e.preventDefault(); first.focus(); } } };
   const focusOut = (e) => {
     if (!cur) return;
     const to = e.relatedTarget instanceof Node ? e.relatedTarget : null;
-    if (to && !cur.contains(to) && !panelOf(cur)?.contains(to)) set(null);
-  };
+    if (to && !cur.contains(to) && !panelOf(cur)?.contains(to)) set(null); };
   const leave = () => set(null);
   const doc = nav.ownerDocument, win = doc.defaultView;
   nav.addEventListener("pointerover", over);
@@ -235,10 +207,7 @@ function hoverMenu(nav, o = {}) {
       doc.removeEventListener("pointermove", move);
       doc.removeEventListener("pointerdown", down, true);
       win?.removeEventListener("blur", leave);
-      win?.removeEventListener("resize", leave);
-    },
-  };
-}
+      win?.removeEventListener("resize", leave); }, }; }
 
 // The site's bar, menu, footer, and landing background around a page of another neon1 product:
 //   <n1-frame product="bright" landing> …the page… </n1-frame>
@@ -272,8 +241,7 @@ class N1Frame extends HTMLElement {
     addEventListener("scroll", this.#rest, { passive: true });
     for (const event of ["scroll", "resize"]) addEventListener(event, this.#giveWay, { passive: true });
     this.#hold();
-    this.#rest();
-  }
+    this.#rest(); }
   disconnectedCallback() {
     removeEventListener("scroll", this.#rest);
     for (const event of ["scroll", "resize"]) removeEventListener(event, this.#giveWay);
@@ -282,8 +250,7 @@ class N1Frame extends HTMLElement {
     if (root.hasAttribute("data-rain-screen")) this.#mode(this.#picked());
     root.removeAttribute("data-rain-screen");
     for (const ground of [this.#rain, this.#sea, this.#clear]) ground?.then((g) => g && g.stop());
-    this.#rain = this.#sea = this.#clear = null;
-  }
+    this.#rain = this.#sea = this.#clear = null; }
 
   // At its top the bar over the rain is glass; once the page moves under it, the site's rule makes it solid
   #rest = () => this.shadowRoot.querySelectorAll(".r").forEach((part) => part.classList.toggle("at-top", scrollY <= 8));
@@ -298,8 +265,7 @@ class N1Frame extends HTMLElement {
       const turned = wide !== innerWidth || tall !== innerHeight;
       at = top; wide = innerWidth; tall = innerHeight;
       if (turned || Math.abs(by) < 1 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      for (const el of box.parentElement.children) el.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { duration: 260, easing: "cubic-bezier(.2, .7, .2, 1)" });
-    };
+      for (const el of box.parentElement.children) el.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { duration: 260, easing: "cubic-bezier(.2, .7, .2, 1)" }); };
     this.#size = new ResizeObserver(seen);
     const find = () => {
       this.#giveWay();
@@ -307,14 +273,12 @@ class N1Frame extends HTMLElement {
       if (now === box) return;
       if (box) this.#size.unobserve(box);
       box = now;
-      if (box) this.#size.observe(box); else at = null;
-    };
+      if (box) this.#size.observe(box); else at = null; };
     this.#steps = new MutationObserver(find);
     this.#steps.observe(this, { childList: true, subtree: true });
     // The chat button joins the page after the frame
     this.#steps.observe(document.body, { childList: true });
-    find();
-  }
+    find(); }
   // The page's floating chat button never lies over something to press in the login
   #giveWay = () => {
     const chat = document.querySelector(".n1chat-launch"), login = this.querySelector(".n1-login")?.parentElement;
@@ -322,10 +286,8 @@ class N1Frame extends HTMLElement {
     const c = chat.getBoundingClientRect();
     const covers = login && c.width > 0 && [...login.querySelectorAll("a, button, input, select")].some((el) => {
       const r = el.getBoundingClientRect();
-      return r.width > 0 && r.left < c.right + 4 && r.right > c.left - 4 && r.top < c.bottom && r.bottom > c.top;
-    });
-    chat.toggleAttribute("data-covers", Boolean(covers));
-  };
+      return r.width > 0 && r.left < c.right + 4 && r.right > c.left - 4 && r.top < c.bottom && r.bottom > c.top; });
+    chat.toggleAttribute("data-covers", Boolean(covers)); };
   #steps = null;
   #size = null;
   #watch = null;
@@ -353,8 +315,7 @@ class N1Frame extends HTMLElement {
       if (!main) return;
       e.preventDefault();
       if (!main.hasAttribute("tabindex")) main.tabIndex = -1;
-      main.focus();
-    });
+      main.focus(); });
     // The settings dialog is the product's own; a page without one gets the site's
     s.querySelector("[data-n1-settings-open]").addEventListener("click", async (e) => {
       const button = e.currentTarget;
@@ -363,17 +324,13 @@ class N1Frame extends HTMLElement {
         await import("./ui/settings.js");
         dialog = document.createElement("n1-settings");
         dialog.setAttribute("product", product); dialog.setAttribute("noun", "preferences"); dialog.setAttribute("lowercase", "");
-        document.body.append(dialog);
-      }
-      dialog.open(button);
-    });
-  }
+        document.body.append(dialog); }
+      dialog.open(button); }); }
 
   // Matrix's landing is dark in either mode, so the product's page wears its dark colors there. The bar's logo and switch keep the mode picked
   #picked = () => (this.prefs.resolved().dark ? "dark" : "light");
   #mode(shown) {
-    for (const mark of ["data-pair-mode", "data-theme"]) if (root.hasAttribute(mark) && root.getAttribute(mark) !== shown) root.setAttribute(mark, shown);
-  }
+    for (const mark of ["data-pair-mode", "data-theme"]) if (root.hasAttribute(mark) && root.getAttribute(mark) !== shown) root.setAttribute(mark, shown); }
 
   // The root's marks on each part, the switch's state, and the background that goes with them
   #mirror() {
@@ -389,13 +346,11 @@ class N1Frame extends HTMLElement {
       // The site hides its switch until a script has painted the look; here one has
       if (!root.hasAttribute("data-ctl-scale")) part.setAttribute("data-ctl-scale", "100");
       for (const size of SIZES) part.style.setProperty(size, root.style.getPropertyValue(size) || "1");
-      mark(part);
-    }
+      mark(part); }
     mark(s.querySelector(".view"));
     s.querySelector(".n1-bar").classList.toggle("light", !rain);
     s.querySelector(".theme-sw").setAttribute("aria-checked", String(mode === "dark"));
-    if (landing) this.#ground(matrix);
-  }
+    if (landing) this.#ground(matrix); }
 
   // Each background loads the first time its look shows, and rests while the other one is up
   #ground(matrix) {
@@ -413,8 +368,5 @@ class N1Frame extends HTMLElement {
     } else {
       this.#sea ||= import("./sea.js").then(({ sea }) => sea({
         hero: s.querySelector(".water"), center: () => this.querySelector("[data-landing-center]"), quiet: () => this.querySelectorAll("[data-landing-quiet]"),
-      })).catch(() => null);
-    }
-  }
-}
+      })).catch(() => null); } } }
 if (!customElements.get("n1-frame")) customElements.define("n1-frame", N1Frame);
