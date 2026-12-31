@@ -156,7 +156,7 @@ check("browser", "knowledge: after every more button, links still take taps (pho
           const r = a.getClientRects()[0];
           if (!r || r.left >= innerWidth || r.right <= 0) continue;
           const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-          if (hit && !a.contains(hit) && !hit.closest(".kc-shelves, .n1-bar, .n1chat-launch")) bad.push(`${a.textContent.trim().slice(0, 30)} under ${hit.tagName}.${hit.className}`);
+          if (hit && !a.contains(hit) && !hit.closest(".sec-bar, .n1-bar, .n1chat-launch")) bad.push(`${a.textContent.trim().slice(0, 30)} under ${hit.tagName}.${hit.className}`);
         }
         return bad.slice(0, 5);
       });

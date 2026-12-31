@@ -25,10 +25,10 @@ check("browser", "contact: without script, the form stays hidden and the email l
   } finally { await context.close(); }
 });
 
-// The contact section: ways and facts start on one line, side by side from 1001px and one after the other below it; the label column is 96px, every
-// fact is its own line, and each outbound way's arrow ends on the column's right edge, where the fold's arrow ends
+// The contact section: steps, ways, and facts start on one line as three equal columns from 1001px and follow one another in that order below it;
+// the label column is 96px, every fact is its own line, and each outbound way's arrow shares the fold arrow's middle and sits halfway down its row
 for (const [label, viewport, wide] of [["wide", { width: 1440, height: 900 }, true], ["phone", { width: 390, height: 844, isMobile: true, hasTouch: true }, false]]) {
-  check("browser", `contact: ways and facts line up, one fact to a line, rows at least 56px (${label})`, async () => {
+  check("browser", `contact: steps, ways, and facts line up, one fact to a line, rows at least 56px (${label})`, async () => {
     const { page, context } = await open({ viewport });
     try {
       await page.route("**/1NEON/api/auth/signup", (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"open":true}' }));
@@ -39,17 +39,25 @@ for (const [label, viewport, wide] of [["wide", { width: 1440, height: 900 }, tr
         const R = (e) => e.getBoundingClientRect(), q = (s) => document.querySelector(s);
         const ways = R(q(".ways")), fit = R(q(".fit")), lead = R(q("#contact .lead")), h2 = R(q("#contact-h")), steps = R(q("#contact .steps"));
         const rows = [...q(".ways").children].filter((e) => e.offsetParent).map((e) => R(e).height);
-        const link = q("a.way.ext"), edge = R(link).right + parseFloat(getComputedStyle(link, "::after").marginRight);
-        return { ways, fit, left: [h2.left, lead.left, ways.left], rows, labels: [...document.querySelectorAll(".fit dt")].map((d) => R(d).width), u: +getComputedStyle(document.documentElement).getPropertyValue("--u") || 1, edge, facts: [...document.querySelectorAll(".fit .fact")].map((f) => R(f).height), sep: !!q(".fit .sep"), lead, steps };
+        // The outbound arrow's drawing is centered a 160th of its box left of the box's middle; the fold's closed arrow fills its box
+        const link = q("a.way.ext"), out = getComputedStyle(link, "::after"), fold = getComputedStyle(q("#cfold > summary"), "::after");
+        const edge = parseFloat(out.width) * 0.50625 + parseFloat(out.marginRight), mid = parseFloat(fold.width) / 2, rowSpan = out.gridRowEnd, gap = parseFloat(getComputedStyle(q(".contact-cols")).columnGap);
+        return { ways, fit, left: [h2.left, lead.left, steps.left], rows, labels: [...document.querySelectorAll(".fit dt")].map((d) => R(d).width), u: +getComputedStyle(document.documentElement).getPropertyValue("--u") || 1, edge, facts: [...document.querySelectorAll(".fit .fact")].map((f) => R(f).height), sep: !!q(".fit .sep"), lead, steps, mid, rowSpan, gap };
       });
-      expect(m.left.every((x) => Math.abs(x - m.left[0]) < 0.5), "the heading, lead, and ways do not share a left edge", m.left);
+      expect(m.left.every((x) => Math.abs(x - m.left[0]) < 0.5), "the heading, lead, and steps do not share a left edge", m.left);
       expect(m.rows.every((h) => h >= 56 * m.u), "a way row is under 56px at this size", m.rows);
       expect(m.labels.every((w) => Math.abs(w - 96 * m.u) < 0.5), "the label column is not 96px at this size", m.labels);
       expect(!m.sep && m.facts.every((h) => h > 0), "the facts carry separator characters");
       expect(Math.abs(m.lead.bottom + 24 * m.u - m.steps.top) < 1, "the lead is not --sp-5 above the steps", [m.lead.bottom, m.steps.top]);
-      expect(Math.abs(m.steps.bottom + 32 * m.u - m.ways.top) < 1, "the steps are not --sp-6 above the lists", [m.steps.bottom, m.ways.top]);
-      if (wide) expect(Math.abs(m.ways.top - m.fit.top) < 0.5 && Math.abs(m.ways.width - m.fit.width) < 0.5, "the columns do not start on one line at equal width", [m.ways, m.fit]);
-      else expect(m.fit.top >= m.ways.bottom, "the facts are not below the ways", [m.ways, m.fit]);
+      expect(Math.abs(m.edge - m.mid) < 0.5 && m.rowSpan === "span 2", "an outbound way's arrow is off the fold arrow's middle, or not centered down its whole row", [m.edge, m.mid, m.rowSpan]);
+      if (wide) {
+        const cols = [m.steps, m.ways, m.fit];
+        expect(cols.every((c) => Math.abs(c.top - m.steps.top) < 0.5 && Math.abs(c.width - m.steps.width) < 0.5), "the three columns do not start on one line at equal width", cols);
+        expect(Math.abs(m.ways.left - m.steps.right - m.gap) < 0.5 && Math.abs(m.fit.left - m.ways.right - m.gap) < 0.5 && m.gap > 0, "the columns are not --col-gap apart, steps then ways then facts", cols);
+      } else {
+        expect(Math.abs(m.steps.bottom + 32 * m.u - m.ways.top) < 1, "the steps are not --sp-6 above the ways", [m.steps.bottom, m.ways.top]);
+        expect(m.fit.top >= m.ways.bottom, "the facts are not below the ways", [m.ways, m.fit]);
+      }
     } finally { await context.close(); }
   });
 }

@@ -53,55 +53,104 @@ body.kc { background: var(--page); }
 .kc-results { min-height: 1.4em; margin: var(--sp-2) 0 0; font: var(--t-label) var(--mono); color: var(--band-soft); }
 
 /* ---- Shelf links under the band ---- */
-/* "On this page" for the whole library, in the document pages' own look: an inset card (the page's side padding, rounded, ruled) that holds
- * under the site's bar naming the section in view, and opens a list of every section by group, over the page (js/knowledge-groups.js
- * names it and closes it). Its strip is page-colored so cards scrolling under the gaps around it don't show through */
-/* Rest: an inset rounded box. Stuck under the site's bar (js/knowledge-groups.js adds .is-stuck): it eases out to the screen's edges as a square bar,
- * as the document pages' index does, and its contents move to the content column's own edges (--bar-pad) */
-.kc-shelves { --kc-pad: var(--gut); --bar-pad: var(--sp-4); position: sticky; top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); z-index: 3; height: calc(max(28px, 44px * var(--k, 1)) + 2px); margin-top: var(--sp-7); background: var(--page); }
-.kc-shelves-in { position: relative; max-width: var(--wrap); height: 100%; margin: 0 auto; padding: 0 var(--gut); box-sizing: border-box; }
-.kc-shelves-fold { --fold-arrow: var(--brand); position: absolute; top: 0; left: var(--kc-pad); right: var(--kc-pad); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
-  transition: var(--state), left var(--t-base) var(--ease), right var(--t-base) var(--ease), top var(--t-base) var(--ease), border-radius var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease), background-color var(--t-base) var(--ease), border-color var(--t-base) var(--ease); }
-.kc-shelves-fold[open] { box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
-.kc-shelves.is-stuck { --bar-pad: calc((100vw - min(100vw, var(--wrap))) / 2 + var(--kc-pad)); }
-.kc-shelves.is-stuck .kc-shelves-fold { top: 0; left: calc((100% - 100vw) / 2); right: calc((100% - 100vw) / 2); border-radius: 0; border-color: transparent transparent var(--line);
+/* ---- The section bar ("On this page") ---- */
+/* One bar for every page with sections: the Knowledge Center's index, its documents, the blog, and its posts, at every width
+ * (scripts/page-shell.mjs writes it, js/section-bar.js runs it). Rest: an inset rounded box in the page. Once it reaches the site's bar
+ * it holds there (.is-stuck) and eases out to the window's edges as a square bar, its words on the column's own edges (--sec-l and
+ * --sec-r, measured, since a document's column and the index's sit differently). It names the section being read, with its group,
+ * and opens the list of every section over the page. Without scripts it is a fold of links that holds under the site's bar */
+/* The bar is a control that stands on the site's bar, so it takes the frame's Controls size, not the page's (which is held near
+   the text's size), and its smallest text. --ctl-frame keeps that size where main sets its own */
+:root { --ctl-frame: var(--ctl-k); --sec-h: calc(max(28px, 44px * var(--ctl-frame, 1)) + 2px); }
+.sec-bar { --ctl-k: var(--ctl-frame); --fs-floor: 9pt; --sec-pad: var(--sp-4); --sec-pad-l: var(--sec-pad); --sec-pad-r: var(--sec-pad); position: sticky; top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); z-index: 3; height: var(--sec-h); background: var(--page); }
+.sec-bar-in { position: relative; height: 100%; }
+/* On an index the bar sits outside the column, so it takes the column's width and side padding itself */
+.sec-bar-index { margin-top: var(--sp-7); padding: 0 var(--gut); }
+.sec-bar-index > .sec-bar-in { max-width: calc(var(--wrap) - 2 * var(--gut)); margin: 0 auto; }
+.kc-doc > .sec-bar { margin-top: var(--sp-4); }
+.sec-bar-fold { --fold-arrow: var(--brand); container: fold / inline-size; position: absolute; top: 0; left: 0; right: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
+  transition: var(--state), left var(--t-base) var(--ease), right var(--t-base) var(--ease), border-radius var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease), background-color var(--t-base) var(--ease), border-color var(--t-base) var(--ease); }
+.sec-bar-fold[open] { box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
+.sec-bar.is-stuck { z-index: 7; --sec-pad-l: max(var(--sec-l, 0px), env(safe-area-inset-left)); --sec-pad-r: max(var(--sec-r, 0px), env(safe-area-inset-right)); }
+.sec-bar.is-stuck .sec-bar-fold { left: calc(-1 * var(--sec-l, 0px)); right: calc(-1 * var(--sec-r, 0px)); border-radius: 0; border-color: transparent transparent var(--line);
   background: rgb(var(--surface-rgb) / .94); -webkit-backdrop-filter: saturate(1.8) blur(16px); backdrop-filter: saturate(1.8) blur(16px); box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
-.kc-shelves-fold > summary { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: max(28px, calc(44px * var(--k, 1))); padding: 0 var(--bar-pad); cursor: pointer; list-style: none; font: 600 var(--t-note) var(--sans); color: var(--brand);
-  transition: var(--state), padding var(--t-base) var(--ease), min-height var(--t-base) var(--ease); }
-.kc-shelves-fold > summary::-webkit-details-marker { display: none; }
-.kc-shelves-fold > summary span { flex: 1; min-width: 0; margin-left: var(--sp-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: var(--t-label) var(--mono); color: var(--muted); }
-.kc-shelves-fold > summary span b { font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--brand); }
-.kc-shelves-fold > summary i { font-style: normal; }
-@media (width <= 480px) { .kc-shelves-fold > summary i { display: none; } }
-.kc-shelves-fold > summary::after { margin-left: var(--sp-2); }
-.kc-shelves-fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
-/* A line under the collapsed bar once it opens, from padding to padding, in the arrow's and focus ring's color */
-.kc-shelves ul { list-style: none; margin: 0; padding: 0 var(--bar-pad) var(--sp-3); max-height: min(60vh, 460px); overflow-y: auto; overscroll-behavior: contain; transition: padding var(--t-base) var(--ease); }
-.kc-shelves ul::before { content: ""; display: block; height: 1.5px; margin-bottom: var(--sp-1); background: var(--brand); }
-.kc-shelves li { display: flex; align-items: center; }
-.kc-shelves a { display: flex; flex: 1; align-items: baseline; justify-content: flex-start; gap: var(--sp-2); padding: var(--sp-1) 0; font: var(--t-note)/1.4 var(--sans); color: var(--muted); text-decoration: none; }
-.kc-shelves a:hover { color: var(--brand); }
-.kc-shelves a[aria-current] { color: var(--brand); font-weight: 600; }
-.kc-shelves a[aria-current] .kc-n { color: var(--brand); font-weight: 600; }
+.sec-bar-fold > summary { display: flex; position: relative; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: max(28px, calc(44px * var(--k, 1))); padding: 0 var(--sec-pad-r) 0 var(--sec-pad-l); cursor: pointer; list-style: none; font: 600 var(--t-note) var(--sans); color: var(--brand);
+  transition: padding var(--t-base) var(--ease); }
+.sec-bar-fold > summary::-webkit-details-marker { display: none; }
+/* Still 44px to tap where the bar draws shorter */
+.sec-bar-fold > summary::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: max(100%, 44px); }
+.sec-bar-fold > summary span { flex: 1; min-width: 0; margin-left: var(--sp-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: var(--t-label) var(--mono); color: var(--muted); }
+.sec-bar-fold > summary span b { font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--brand); }
+.sec-bar-fold > summary i { font-style: normal; }
+@media (width <= 480px) { .sec-bar-fold > summary i { display: none; } }
+.sec-bar-fold > summary::after { margin-left: var(--sp-2); }
+.sec-bar-fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+/* Where the line is short for its words (a phone at the largest sizes), the count takes two lines instead of losing its word */
+@container fold (max-width: 17.5em) { .sec-bar-fold > summary span { margin-left: var(--sp-2); white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }
+/* Held under the site's bar, the span names the section too, and a long name fits its two lines at a slightly smaller size */
+@container fold (max-width: 20em) { .is-stuck summary span { font-size: min(var(--t-label), 4cqi); } }
+@media (width <= 359px) { .sec-bar-fold > summary span { font-size: min(var(--t-label), 3.9vw); margin-left: var(--sp-2); white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }
+/* The list: every section, numbered on a document, under its group's name on a page with groups. A line under the closed bar once
+   it opens, from padding to padding, in the arrow's and focus ring's color */
+.sec-bar :is(ol, ul) { list-style: none; margin: 0; padding: 0; }
+.sec-bar-fold > :is(ol, ul) { padding: 0 var(--sec-pad-r) var(--sp-3) var(--sec-pad-l); max-height: min(60vh, 460px); overflow-y: auto; overscroll-behavior: contain; counter-reset: sec;
+  /* More below shows as a shade on the bottom edge; the first layer scrolls with the list and covers it at the end */
+  background: linear-gradient(rgb(var(--ink-shadow-rgb) / 0), var(--surface)) bottom / 100% 28px no-repeat local, linear-gradient(rgb(var(--ink-shadow-rgb) / 0), rgb(var(--ink-shadow-rgb) / .16)) bottom / 100% 12px no-repeat scroll; transition: padding var(--t-base) var(--ease); }
+.sec-bar-fold > :is(ol, ul)::before { content: ""; display: block; grid-column: 1 / -1; height: 1.5px; margin-bottom: var(--sp-1); background: var(--brand); }
+.sec-bar li > a { display: flex; align-items: baseline; gap: var(--sp-2); padding: var(--sp-1) 0; font: var(--t-note)/1.4 var(--sans); color: var(--muted); text-decoration: none; transition: var(--state); }
+.sec-bar ol > li { counter-increment: sec; }
+.sec-bar ol > li > a::before { content: counter(sec); flex: none; width: calc(22px * var(--k, 1)); font: 600 var(--t-label)/1.67 var(--mono); color: var(--mark); }
+.sec-bar ol > li > a[data-n]::before { content: attr(data-n); }
+.sec-bar a:hover { color: var(--brand); }
+/* The section being read, marked as the reader scrolls */
+.sec-bar a[aria-current], .sec-bar a[aria-current]::before, .sec-bar a[aria-current] .kc-n { color: var(--brand); font-weight: 600; }
+.sec-bar .sec-group > a { padding: var(--sp-3) 0 var(--sp-1); font: 700 var(--t-body) var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--brand); white-space: nowrap; }
+.sec-group a .kc-n { letter-spacing: 0; }
+/* A computer's width holds more than one column: groups side by side, and a document's sections in rows across */
+@media (width >= 901px) {
+  .sec-bar-fold > :is(ol, ul) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); column-gap: var(--sp-6); align-items: start; }
+}
+/* Questions and versions under their section: one level, shown for the section being read (.is-open). With scripts on they are
+   folded from the first paint, so they never show whole and then fold; without scripts they stay listed in full */
+.sec-sub { margin: 0 0 var(--sp-1); padding: 0 0 0 calc(22px * var(--k, 1) + var(--sp-2)); }
+.sec-bar .sec-sub a { display: block; padding: var(--sp-2) 0; font-size: var(--t-label); }
+@media (scripting: enabled) {
+  .sec-sub { transition: opacity var(--t-base) var(--ease), display var(--t-base) allow-discrete; }
+  .sec-bar li:not(.is-open) > .sec-sub { display: none; opacity: 0; }
+  @starting-style { .sec-bar li.is-open > .sec-sub { opacity: 0; } }
+}
+/* On a touch screen every link in the list takes a full target, its words in the middle */
+@media (pointer: coarse) { .sec-bar li > a { min-height: var(--hit); box-sizing: border-box; padding-block: calc((var(--hit) - 1.4em) / 2); } }
+/* How far the reader is: the bar's foot carries one part per section, each filling as it is read (shared/page-index.js). Where it shows,
+   it is the bar's one divider: the open list's own rule and the closed bar's border give way to it */
+.sec-line { display: none; position: absolute; left: -1px; right: -1px; top: calc(max(28px, 44px * var(--k, 1)) - 3px); pointer-events: none; }
+.sec-bar.is-stuck .sec-line { display: flex; }
+.sec-bar.is-stuck .sec-bar-fold > :is(ol, ul)::before { content: none; }
+/* Held, the list may take the window below the two bars */
+.sec-bar.is-stuck .sec-bar-fold > :is(ol, ul) { padding-top: var(--sp-1); max-height: calc(100dvh - var(--chrome-h, 64px) - var(--sec-h) - 4rem); }
+.sec-bar.is-stuck .sec-bar-fold:not([open]) { border-bottom-color: transparent; }
+@media print { .sec-bar { display: none; } }
+/* The timeline's months land the same way */
+:is(.kc-tl-year, .kc-tl-month) { scroll-margin-top: calc(var(--sec-h) + 5px); }
+/* A link to a section lands its title 6px under the bars: the page's scroll-padding clears the site's bar, and this the section bar */
+.kc-doc [id] { scroll-margin-top: 6px; }
+.kc-doc:has(> .sec-bar) [id] { scroll-margin-top: calc(var(--sec-h) + 5px); }
 
 /* ---- Featured row and the two groups ---- */
 .kc-body { --kc-gap: var(--sp-7); } /* the one gap: the line above the bar to the bar, and the bar, group bands, shelf titles and cards from each other */
 #kc-browse { overflow-x: clip; }
-/* A link to a group lands its band at the bar's foot, and one to a shelf its title 14px under it, as js/knowledge-groups.js does: the padding
+/* A link to a group lands its band at the bar's foot, and one to a shelf its title 14px under it, under it: the padding
    above each is most of the bar's height, so little margin is left to add */
 .kc-group { padding-top: var(--kc-gap); scroll-margin-top: -10px; }
 .kc-group[hidden] { display: none; }
 /* A group's heading is a band edge to edge, square, with a brand line above and below and nothing at the sides. Its text sits on the same
  * left edge as the shelf headings and cards, and is larger and heavier than they are. It scrolls with the page: the "On this page" bar names
- * the group and shelf being read (js/knowledge-groups.js) */
+ * the group and shelf being read (js/section-bar.js) */
 .kc-group-head { margin: 0 calc(50% - 50vw); padding: var(--sp-5) calc(50vw - 50%) var(--sp-4); border: solid var(--brand); border-width: 1.5px 0; color: var(--ink); }
 /* Spaced, uppercase monospace like the group names in the sticky bar's menu, at the same size as before: a quieter way to be a big heading (Pradeep, 2026-11-16) */
 .kc-group-head h2 { margin: 0 0 var(--sp-2); font: 700 var(--t-h2)/1.15 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--brand); }
 .kc-group-desc p { margin: 0; color: var(--muted-ink); font-size: var(--t-body); }
-.kc-nav-group { display: flex; align-items: center; }
-.kc-nav-group a { padding: var(--sp-3) 0 var(--sp-1); font: 700 var(--t-body) var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--brand); white-space: nowrap; }
-.kc-nav-group a .kc-n { letter-spacing: 0; }
-.kc-n, .kc-nav-group .kc-n, .kc-shelves a .kc-n { display: inline; padding: 0; font: 400 .85em var(--mono); letter-spacing: 0; opacity: 1; font-variant-numeric: tabular-nums;
+.kc-n, .sec-bar a .kc-n { display: inline; padding: 0; font: 400 .85em var(--mono); letter-spacing: 0; opacity: 1; font-variant-numeric: tabular-nums;
   color: var(--muted-ink); } /* an article count, quieter than its title and still readable (4.5:1 in every look) */
 :is(h2, h3) .kc-n { font-size: var(--t-item); }
 .kc-shelf-head :is(h2, h3) .kc-n { margin-left: .35em; font-weight: 500; }
@@ -127,6 +176,8 @@ body.kc { background: var(--page); }
 .kc-shelf-head { margin-bottom: var(--sp-4); padding: 0 0 var(--sp-2); border-bottom: 1.5px solid var(--brand); }
 .kc-shelf-head :is(h2, h3) { margin: 0 0 var(--sp-3); font: 700 var(--t-group) var(--sans); color: var(--brand); }
 .kc-shelf-desc p { margin: 0; color: var(--muted); font-size: var(--t-body); }
+/* A heading with no line under it keeps no room for one */
+:is(.kc-shelf-head, .kc-group-head) > :only-child { margin-bottom: 0; }
 .kc-shelf-head > .kc-shelf-desc { margin: 0; color: var(--muted); font-size: var(--t-body); }
 .kc-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
 /* auto-fit lets one or two cards fill the row (up to three columns); a lone card keeps a readable width */
@@ -199,77 +250,29 @@ body.kc { background: var(--page); }
 .kc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .kc-actions .btn svg { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* ---- On this page: beside the text on wide screens, folded under the actions on narrower ones ---- */
-.kc-toc ol { list-style: none; margin: 0; padding: 0; counter-reset: toc; }
-.kc-toc ol > li { counter-increment: toc; }
-.kc-toc a { display: grid; grid-template-columns: calc(22px * var(--k, 1)) minmax(0, 1fr); gap: var(--sp-1); padding: var(--sp-1) 0; color: var(--muted); text-decoration: none; font-size: var(--t-note); line-height: 1.4; }
-.kc-toc a::before { content: counter(toc); font: 600 var(--t-label)/1.67 var(--mono); color: var(--mark); }
-.kc-toc a[data-n]::before { content: attr(data-n); }
-.kc-toc a:hover { color: var(--brand); }
-.kc-toc-title { margin: 0 0 var(--sp-2); font: 600 var(--t-label) var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mark); }
-.kc-toc-side { display: none; }
-.kc-toc-fold { margin-top: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
-.kc-toc-fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: max(28px, calc(44px * var(--k, 1))); padding: 0 var(--sp-4); cursor: pointer; list-style: none;
-  font: 600 var(--t-note) var(--sans); color: var(--brand); }
-.kc-toc-fold > summary::-webkit-details-marker { display: none; }
-.kc-toc-fold > summary span { flex: 1; min-width: 0; margin-left: var(--sp-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right;
-  font: var(--t-label) var(--mono); color: var(--muted); }
-.kc-toc-fold { --fold-arrow: var(--brand); }
-/* The sections bars are controls that stand on the top bar, so they take the frame's Controls size, not the page's (which is
-   held near the text's size), and its smallest text. --ctl-frame keeps that size where main sets its own */
-:root { --ctl-frame: var(--ctl-k); }
-.kc-toc-fold, .kc-shelves { --ctl-k: var(--ctl-frame); --fs-floor: 9pt; }
-/* Still 44px to tap where the bar draws shorter */
-:is(.kc-toc-fold, .kc-shelves-fold) > summary { position: relative; }
-:is(.kc-toc-fold, .kc-shelves-fold) > summary::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: max(100%, 44px); }
-/* Where the line is short for its words (a phone at the largest sizes), the count takes two lines instead of losing its word */
-:is(.kc-toc-fold, .kc-shelves-fold) { container: fold / inline-size; }
-@container fold (max-width: 17.5em) { :is(.kc-toc-fold, .kc-shelves-fold) > summary span { margin-left: var(--sp-2); white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }
 .kc-code { white-space: nowrap; } /* W-2: never "W-" at the end of a line */
-/* Docked, the span names the section too, and a long name fits its two lines at a slightly smaller size */
-@container fold (max-width: 20em) { .docked > summary span { font-size: min(var(--t-label), 4cqi); } }
-@media (width <= 359px) { :is(.kc-toc-fold, .kc-shelves-fold) > summary span { font-size: min(var(--t-label), 3.9vw); margin-left: var(--sp-2); white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }
-.kc-toc-fold > summary::after { margin-left: var(--sp-2); }
-.kc-toc-fold ol { position: relative; padding: 0 var(--sp-4) var(--sp-2); }
-.kc-toc-fold[open] ol::before { content: ""; display: block; height: 1.5px; margin-bottom: var(--sp-1); background: var(--brand); }
-
-/* The section being read, marked as the reader scrolls (js/knowledge-toc.js) */
-.kc-toc a { position: relative; transition: var(--state); }
-.kc-toc a.is-current { color: var(--brand); font-weight: 600; }
-.kc-toc-fold a.is-current::before { color: var(--brand); }
-
-/* Docked: once the folded index reaches the top bar it is held there, easing out from its own width to the screen's,
-   and rejoins the page the moment the reader scrolls back to its resting place. A spacer keeps its room meanwhile */
-.kc-toc-fold.docked { position: fixed; z-index: 7; top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); left: var(--from-left, 0); right: var(--from-right, 0); margin: 0;
-  transition: var(--state), left var(--t-base) var(--ease), right var(--t-base) var(--ease), border-radius var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease), background-color var(--t-base) var(--ease); }
-.kc-toc-fold.docked.wide { left: 0; right: 0; border-radius: 0; border-color: transparent transparent var(--line); background: rgb(var(--surface-rgb) / .94);
-  -webkit-backdrop-filter: saturate(1.8) blur(16px); backdrop-filter: saturate(1.8) blur(16px); box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
-.kc-toc-fold.docked > summary { padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
-.kc-toc-fold.docked.wide > summary, .kc-toc-fold.docked.wide ol { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
-.kc-toc-fold.docked.wide > summary, .kc-toc-fold.docked.wide ol { max-width: 48.75rem; margin: 0 auto; }
-.kc-toc-fold.docked ol { max-height: min(60vh, 420px); overflow-y: auto; overscroll-behavior: contain; padding: 0 max(16px, env(safe-area-inset-left)) 12px; }
-/* Undocked: back in the page at once, then easing from full width (negative margins) to its resting size */
-.kc-toc-fold.settling { transition: var(--state), margin var(--t-base) var(--ease), border-radius var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease), background-color var(--t-base) var(--ease); }
-.kc-toc-fold.settling.bleed { margin-left: var(--bleed-l, 0); margin-right: var(--bleed-r, 0); border-radius: 0; border-color: transparent transparent var(--line);
-  background: rgb(var(--surface-rgb) / .94); box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
-@media (prefers-reduced-motion: reduce) { .kc-toc-fold.docked, .kc-toc-fold.settling, .kc-toc a { transition: none; } }
-/* A section link lands its title 14px under what is stuck above it, as the index page does (js/knowledge-groups.js): the top bar, and on
-   narrower screens the docked index too. The page's scroll-padding already clears the bar by 8px */
-.kc-doc [id] { scroll-margin-top: 6px; }
-@media (width <= 1139px) { .has-toc .kc-doc [id] { scroll-margin-top: calc(max(28px, 44px * var(--ctl-frame, 1)) + 7px); } } /* the docked index, its border, and 6px */
-/* Every Knowledge Center and blog page starts its words at one left edge: the band's (65rem box, its --sp-5 padding), so a reader's eye
-   finds the same line on the index, on a document with the index beside it, and on one without (1440px: 224px). The index column takes
-   the slack, so the words start at the box's left and the index ends at its right; the padding is rem, like the box, so the edge holds
-   where the root size grows past 1440px */
-@media (width >= 1140px) {
-  .kc-doc-wrap:not(.has-toc) { max-width: var(--wrap); margin: 0 auto; }
-  .kc-doc-wrap:not(.has-toc) .kc-doc { margin: 0; max-width: 47.5rem; }
-  .kc-doc-wrap.has-toc { display: grid; grid-template-columns: minmax(0, 47.5rem) calc(15rem * var(--k, 1) + var(--gut)); gap: var(--sp-6); justify-content: space-between; max-width: var(--wrap); margin: 0 auto; }
-  .kc-doc-wrap.has-toc .kc-doc { margin: 0; width: 100%; }
-  .kc-toc-side { display: block; position: sticky; top: calc(var(--chrome-h, 64px) + var(--sp-5) + env(safe-area-inset-top)); align-self: start; max-height: calc(100vh - var(--chrome-h, 64px) - 2 * var(--sp-5) - var(--amplify-bar, 0px)); overflow-y: auto;
-    margin-top: var(--sp-6); padding: var(--sp-1) var(--gut) var(--sp-1) 0; }
-  .kc-toc-fold { display: none; }
+/* ---- A document's width ---- */
+/* Every Knowledge Center and blog page starts its words at one left edge: the band's, so a reader's eye finds the same line on the
+   index and on a document. On a computer the document takes the whole column (--wrap), as the index does: words keep their reading
+   measure (--read) at the left, and what gains from width (figures, tables, code, cards) runs the full column. The column is the
+   container "doc": a figure with a box beside it sizes by it (@container doc), never by the window */
+@media (width >= 1201px) {
+  .kc-doc-wrap { max-width: var(--wrap); margin: 0 auto; }
+  .kc-doc-wrap .kc-doc { margin: 0; max-width: none; }
 }
+.kc-text, .kc-sheet-wrap { container: doc / inline-size; }
+/* The Summary box sits beside the title where the column has room for both, so the first screen holds the title, what the page
+   says, and where its text starts. Where the two don't fit (a narrower window, a larger Content size) the box goes under the title */
+@media (width >= 1201px) {
+  .kc-doc-head:has(> .kc-short) { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--sp-7); }
+  .kc-doc-head:has(> .kc-short) > * { flex: 0 0 100%; box-sizing: border-box; }
+  .kc-doc-head:has(> .kc-short) > .kc-doc-lead { flex: 1 0 min(100%, var(--read) * .75); max-width: var(--read); }
+  .kc-doc-head:has(> .kc-short) > .kc-short { flex: 1 0 min(100%, 18rem * var(--k, 1)); }
+}
+/* What stays at the words' width in the wide column: boxes of words, and blocks made of lines to write on or read down */
+.kc-doc-head > .kc-short, .kc-text > div:not(.kc-shots, .figures, .cy, .doors, .diagram, .kc-beside), .kc-text > details { max-width: var(--col); }
+/* A table is as wide as its words need, never narrower than the words' column, so a short one isn't stretched across the page */
+@media (width >= 1201px) { .kc-text table:not(.kc-sheet table) { width: auto; min-width: min(100%, var(--col)); max-width: 100%; } }
 
 /* The document's own text */
 .kc-text { padding-top: var(--sp-3); font-size: var(--t-body); line-height: 1.7; color: var(--ink); }
@@ -278,9 +281,14 @@ body.kc { background: var(--page); }
 .kc-text p { margin: 0 0 var(--sp-3); }
 /* Two widths, and only one drawn edge: running text keeps to about 80 characters, and everything with a line or a box of its own (the summary, the
    facts, a ruled heading, tables, code, figures, the next pages) ends on the column's right edge, so no two boxes on a page end a little apart */
-.kc-doc { --read: calc(38rem * var(--k, 1)); }
-.kc-doc:has(.kc-sheet) { --read: 100%; } /* a form or template is a sheet of paper, as wide as the column */
-.kc-doc-head > :is(h1, .kc-summary, .kc-crumbs), .kc-text > :not(table, pre, figure, div, h2, hr), .kc-text :is(p, ul, ol, dl, blockquote), .kc-short > *, .kc-doc > :is(.kc-share, .kc-helpful, .kc-colophon) { max-width: var(--read); }
+/* Words keep a reading measure however wide the column. On a computer it is 44.5rem, about 100 characters of this face a line, with
+   the lines a little further apart to carry the eye back: the width the whole column had while a list stood beside it. Lines past
+   that get hard to follow, so the rest of the column goes to figures, tables, code, and notes set beside the words. neon1.tech aims
+   for WCAG 2.2 AA; the 80-character line is its AAA level (1.4.8), which this trades for shorter pages. Narrower windows keep 38rem */
+.kc-doc { --read: calc(38rem * var(--k, 1)); --col: calc(44.5rem * var(--k, 1)); }
+@media (width >= 1201px) { .kc-doc { --read: var(--col); } .kc-doc .kc-text { line-height: 1.75; } }
+.kc-doc:has(.kc-sheet) { --read: 100%; --col: 100%; } /* a form or template is a sheet of paper, as wide as the column */
+.kc-doc-lead > :is(h1, .kc-summary, .kc-crumbs), .kc-text > :not(table, pre, figure, div, h2, hr), .kc-text :is(p, ul, ol, dl, blockquote), .kc-short > *, .kc-doc > :is(.kc-share, .kc-helpful, .kc-colophon) { max-width: var(--read); }
 .kc-text a { color: var(--brand); }
 .kc-text .kc-ask { margin-top: var(--sp-5); }
 /* Long outside links wrap like text, so a source title never widens a phone's page */
@@ -354,6 +362,13 @@ body.kc { background: var(--page); }
 /* Callouts */
 .kc-text .callout { margin: var(--sp-4) 0; padding: var(--sp-3) var(--sp-4); border: 1px solid rgb(var(--brand-rgb) / .45); border-left-width: 4px; border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .06); }
 .kc-text .callout > :last-child { margin-bottom: 0; }
+/* A box that supports a passage stands beside it where the column has the room, starting level with it (scripts/beside.mjs);
+   narrower, and on paper, it follows the passage as written */
+@container doc (width >= 62rem) {
+  .kc-beside { display: grid; grid-template-columns: minmax(0, var(--read)) minmax(0, 1fr); column-gap: var(--sp-6); align-items: start; }
+  .kc-beside > :is(.callout, blockquote) { margin: 0 0 var(--sp-4); font-size: var(--t-note); }
+  .kc-beside-main > :first-child { margin-top: 0; }
+}
 .kc-text .callout-title { margin: 0 0 var(--sp-1); font: 600 var(--t-label) var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
 .kc-text .callout.warning { border-color: var(--kc-warn-line); background: var(--kc-warn-bg); }
 .kc-text .callout.warning .callout-title { color: var(--kc-warn-ink); }
@@ -406,7 +421,7 @@ body.kc { background: var(--page); }
 }
 
 @media print {
-  .n1-bar, .menu, .kc-shelves, .kc-actions, .kc-next, .kc-share, .kc-toc, footer, .skip { display: none !important; }
+  .n1-bar, .menu, .sec-bar, .kc-actions, .kc-next, .kc-share, footer, .skip { display: none !important; }
   .kc main { padding-top: 0; }
   .kc-doc { max-width: none; padding: 0; }
 }
@@ -481,7 +496,8 @@ body.kc { background: var(--page); }
 /* --- Diagrams (drawn by neon1-corpus tools/diagrams.mjs): a white card that scrolls sideways on narrow
    screens rather than shrinking labels past reading, with the Mermaid source folded beneath --- */
 .diagram { margin: var(--sp-5) 0; }
-.diagram-scroll { overflow-x: auto; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--kc-diagram-bg); }
+/* The frame fits its drawing, and is never narrower than the words, so a drawing isn't lost in a frame as wide as the page */
+.diagram-scroll { box-sizing: border-box; width: fit-content; min-width: min(100%, var(--read, 100%)); max-width: 100%; overflow-x: auto; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--kc-diagram-bg); }
 
 .diagram-scroll img { display: block; max-width: none; height: auto; margin: 0 auto; }
 /* The drawings are made for a light ground, so a dark look inverts them and turns the hues back. Print uses print.css and stays light */
@@ -489,15 +505,6 @@ body.kc { background: var(--page); }
 /* Wide screens fit the drawing to the column; narrower ones keep it readable (up to 820px wide) and scroll */
 @media (width >= 900px) { .diagram-scroll img { max-width: 100%; } }
 @media (width <= 899px) { .diagram-scroll img { max-width: 820px; } }
-/* Beside the "On this page" index the column is only 732px, which shrank the widest drawings to under half size (labels near 7px).
-   Where the window has more room than the side margin (--side), the figure takes up to 260px of it to the left of the text, leaving its right
-   edge on the column's, so the TOC stays clear */
-@media (width >= 1140px) {
-  .has-toc .diagram { --bleed: min(260px, max(0px, 50vw - var(--wrap) / 2 + var(--gut) - var(--side))); margin-left: calc(-1 * var(--bleed)); }
-  .has-toc .diagram > :not(.diagram-scroll) { margin-left: var(--bleed); } /* the link stays in the text column */
-  /* The frame takes only as much of that margin as the drawing needs: one that fits the column stays in it, not hung to the left */
-  .has-toc .diagram > .diagram-scroll { box-sizing: border-box; width: fit-content; min-width: calc(100% - var(--bleed)); max-width: 100%; margin-left: auto; }
-}
 /* Captioned pictures (neon1-corpus): side by side where there is room, one column on a phone */
 .kc-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--sp-4); align-items: start; margin: var(--sp-5) 0; }
 .kc-shots .shot { margin: 0 auto; width: 100%; max-width: 430px; }
@@ -515,39 +522,6 @@ body.kc { background: var(--page); }
 .kc-text a.kc-ver { font-family: var(--mono); font-size: var(--t-note); }
 .kc-text h3 a.kc-ver { font-size: var(--t-body); } /* a step under the 18px heading, as the mono face sets wider */
 
-/* The index's contents, open beside the column, inside the side margin, on a screen wide enough for both. It takes no room in the
-   page (its margins cancel its width) and sticks under the bar once the page's title has scrolled away, as a document's index is, where the "On this page" bar steps aside */
-.kc-index-side { display: none; }
-/* desktop-width: 2500px */
-@media (width >= 1800px) {
-  .kc-shelves { display: none; }
-  /* The group bands' lines end with the column on the rail's side, so the rail never breaks them */
-  .kc-group-head { margin-right: 0; padding-right: 0; }
-  .kc-index-side { display: block; z-index: 1; background: rgb(var(--page-rgb)); position: sticky; top: calc(var(--chrome-h, 64px) + var(--sp-5) + env(safe-area-inset-top)); float: left; width: 14.5rem; margin: var(--sp-6) calc(-50% - var(--wrap) / 2 - 14.5rem) 0 calc(50% + var(--wrap) / 2); max-height: calc(100vh - var(--chrome-h, 64px) - 2 * var(--sp-5) - var(--amplify-bar, 0px)); overflow-y: auto;
-    padding: var(--sp-1) 0; }
-  .kc-index-side ul { list-style: none; margin: 0; padding: 0; }
-  .kc-index-side a { display: flex; align-items: baseline; gap: .4em; padding: var(--sp-1) 0; color: var(--muted); text-decoration: none; font: var(--t-note)/1.4 var(--sans); }
-  .kc-index-side a:hover, .kc-index-side a[aria-current] { color: var(--brand); }
-}
-
-/* ---- How far the reader is, in the section index's own marks (shared/page-index.js): the side list's line is one part per
-   section, each filling as it is read, with the rings under it; the stuck bar carries the same parts along its foot ---- */
-.kc-toc-side li { position: relative; padding-left: var(--sp-4); }
-.kc-toc-side li::before, .kc-toc-side li::after { content: ""; position: absolute; left: 0; top: 1px; bottom: 1px; width: 2px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--muted) 35%, transparent); }
-.kc-index-side .kc-part { position: relative; padding-left: var(--sp-4); }
-.kc-index-side .kc-part::before, .kc-index-side .kc-part::after { content: ""; position: absolute; left: 0; top: 1px; bottom: 1px; width: 2px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--muted) 35%, transparent); }
-.kc-index-side .kc-part::after { background: var(--accent, var(--brand)); transform: scaleY(var(--p, 0)); transform-origin: top; }
-.kc-toc-side li::after { background: var(--accent, var(--brand)); transform: scaleY(var(--p, 0)); transform-origin: top; }
-.kc-toc-side > .pi-rings, .kc-index-side > .pi-rings { display: block; margin: var(--sp-3) 0 0; }
-/* The script adds the rings, so they stay unseen until reading lights one: nothing arrives on a page at rest */
-.kc-toc-side > .pi-rings:not(:has(.lit)), .kc-index-side > .pi-rings:not(:has(.lit)) { visibility: hidden; }
-.kc-toc-line { display: none; position: absolute; left: -1px; right: -1px; top: calc(max(28px, 44px * var(--k, 1)) - 3px); pointer-events: none; }
-.kc-toc-fold.docked .kc-toc-line, .kc-shelves.is-stuck .kc-toc-line { display: flex; }
-/* Where the progress line shows, it is the bar's one divider: the open list's own rule and the closed bar's border give way to it */
-.kc-toc-fold.docked[open] ol::before, .kc-shelves.is-stuck ul::before { content: none; }
-.kc-toc-fold.docked[open] ol, .kc-shelves.is-stuck ul { padding-top: var(--sp-1); }
-.kc-toc-fold.docked.wide:not([open]), .kc-shelves.is-stuck .kc-shelves-fold:not([open]) { border-bottom-color: transparent; }
-@media print { .kc-toc-line { display: none; } }
 
 
 /* Fill-in fields (scripts/forms-lib.mjs): each label above its own line, fields in a row sharing the width,
@@ -633,18 +607,6 @@ body.kc { background: var(--page); }
   .kc-text li { overflow-wrap: anywhere; }
 }
 
-/* Questions and versions under their section in On this page: one level, shown for the section being read (js/knowledge-toc.js
-   marks it .is-open). With scripts on they are folded from the first paint, so they never show whole and then fold;
-   without scripts they stay listed in full */
-.kc-toc-sub { list-style: none; margin: 0 0 var(--sp-1); padding: 0 0 0 calc(22px * var(--k, 1) + var(--sp-1)); }
-.kc-toc-sub a { display: block; padding: var(--sp-2) 0; font-size: var(--t-label); line-height: 1.4; }
-.kc-toc-sub a::before { content: none; }
-.kc-toc-sub li { padding-left: 0; }
-.kc-toc-side .kc-toc-sub li::before, .kc-toc-side .kc-toc-sub li::after { content: none; }
-@media (scripting: enabled) { .kc-toc li:not(.is-open) > .kc-toc-sub { display: none; } }
-@media print { .kc-toc-sub { display: none; } }
-/* On a touch screen every link in the contents and in the shelves takes a full target, its words in the middle */
-@media (pointer: coarse) { :is(.kc-toc, .kc-toc-sub, .kc-shelves) a { min-height: var(--hit); box-sizing: border-box; padding-block: calc((var(--hit) - 1.4em) / 2); } }
 
 /* Under a document's text: one line that opens the feedback form from the page being read */
 .kc-helpful { margin: var(--sp-5) 0 0; color: var(--muted); font-size: var(--t-note); }

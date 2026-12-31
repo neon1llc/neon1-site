@@ -42,7 +42,10 @@ What already exists. Extend one of these before building another. Class names ar
 ## neon1.tech
 
 - Landing: scroll-snapped views, fluid `clamp()` headline sizes (the only sizes outside the scale), spacing still in px.
-- Knowledge Center: `.kc-toc` ("On this page"), `.kc-crumbs`, `.kc-card`, `.kc-shelves`. Its index and bar are the model for any long-document navigation. Document bodies (`.doc`: steps, callouts, figures, number columns, before and after bars) are `shared/doc.css`; see [documents](documents.md).
+- Knowledge Center: `.sec-bar` (the section bar), `.kc-crumbs`, `.kc-card`.
+- The section bar: one bar under the site bar on the Knowledge Center index, every document with three or more sections, the blog, and its timeline, at every window width. `sectionBar()` in `scripts/page-shell.mjs` writes it and `js/section-bar.js` runs it. It rests in the page as a box, holds edge to edge under the site bar once reached (`.is-stuck`), names the place as "N of M · group / name", opens a list of every section (nested ones under their parent), and draws reading progress on its bottom edge. Groups are the Knowledge Center's groups and shelves, a document's `h2` and `h3` heads, and the blog's years and months. Its height is `--sec-h`; anything that lands under it adds that to `scroll-margin-top`. It isn't the loading line, which belongs to the site bar. Print leaves it out.
+- A document's width: at 1201px and wider a document takes the page width. Words keep `--read` (about 100 characters, line height 1.75), and figures, tables, and diagrams take the full column, named `doc` for container queries (`.kc-text`). A callout or quotation that follows a run of paragraphs and lists stands beside that run where the column is 62rem or wider (`scripts/beside.mjs` wraps the two in `.kc-beside`); one that opens its section, or would stand taller than its passage, stays in the text. Tried and dropped (12-30): two columns for short bulleted lists. Of 419 flat lists in 97 documents, only 2 documents had one whose items all fit a line at half width, so it did not earn a layout rule.
+- Document bodies (`.doc`: steps, callouts, figures, number columns, before and after bars) are `shared/doc.css`; see [documents](documents.md).
 - Blog, feedback, report a bug, not found: use `--sp-*`.
 - Case panel, phone menu, footer: share the bar's tokens.
 

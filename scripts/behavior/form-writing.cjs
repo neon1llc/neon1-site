@@ -109,16 +109,16 @@ if (hasPage("knowledge/forms/intake/")) {
       for (const part of [0, 0.15, 0.4, 0.7, 1]) {
         await page.evaluate((f) => { const r = document.querySelector(".kc-sheet-wrap").getBoundingClientRect(); scrollTo({ top: scrollY + r.top - 150 + f * (r.height - 300), behavior: "instant" }); }, part);
         const look = () => page.evaluate(() => {
-          const fold = document.querySelector(".kc-toc-fold"), docked = fold.classList.contains("docked"), side = document.querySelector(".kc-toc-side");
-          const list = fold.offsetHeight ? fold : side, bar = document.querySelector(".n1-bar").getBoundingClientRect().bottom;
+          const fold = document.querySelector(".sec-bar-fold"), docked = fold.closest(".sec-bar").classList.contains("is-stuck");
+          const list = fold, bar = document.querySelector(".n1-bar").getBoundingClientRect().bottom;
           // A form's toolbar, where it is held under the bar, is what a heading passes under
           const tools = document.querySelector(".kc-dock"), t = tools && getComputedStyle(tools).position === "sticky" ? tools.getBoundingClientRect() : null;
-          const edge = t && t.top <= bar + 1 && t.bottom > bar ? t.bottom : bar + (docked ? fold.offsetHeight : 0);
+          const held = bar + (docked ? fold.closest(".sec-bar").offsetHeight : 0), edge = t && t.top <= held + 1 && t.bottom > held ? t.bottom : held;
           const heads = [...document.querySelectorAll(".kc-editing h2")], names = heads.map((h) => h.textContent.trim());
           let at = heads.filter((h) => h.getBoundingClientRect().top <= edge + 56).length - 1;
           if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) at = heads.length - 1;
-          const links = [...list.querySelectorAll(":scope > ol > li > a")], parts = [...fold.querySelectorAll(".kc-toc-line i")].map((i) => Number(i.style.getPropertyValue("--p")));
-          return { at, names: names.join(), listed: links.map((a) => a.textContent.trim()).join(), marked: links.findIndex((a) => a.classList.contains("is-current")), says: docked ? fold.querySelector("summary span").textContent : "", should: !docked ? "" : at < 0 ? `${names.length} sections` : `${at + 1} of ${names.length} \u00b7 ${names[at]}`, parts, line: parts.length === names.length && parts.every((p, i) => (i < at ? p === 1 : i > at ? p === 0 : true)) };
+          const links = [...list.querySelectorAll(":scope > ol > li > a")], parts = [...fold.querySelectorAll(".sec-line i")].map((i) => Number(i.style.getPropertyValue("--p")));
+          return { at, names: names.join(), listed: links.map((a) => a.textContent.trim()).join(), marked: links.findIndex((a) => a.hasAttribute("aria-current")), says: docked ? fold.querySelector("summary span").textContent : "", should: !docked ? "" : at < 0 ? `${names.length} sections` : `${at + 1} of ${names.length} \u00b7 ${names[at]}`, parts, line: parts.length === names.length && parts.every((p, i) => (i < at ? p === 1 : i > at ? p === 0 : true)) };
         });
         const right = (s) => s.names === s.listed && s.at === s.marked && s.says === s.should && s.line;
         let s = await look();
@@ -272,7 +272,7 @@ if (hasPage("knowledge/forms/intake/")) {
       await page.waitForTimeout(700);
       await page.setViewportSize({ width: 1440, height: 800 });
       await page.waitForTimeout(400);
-      await page.locator(".kc-toc-side > ol > li > a").nth(1).click();
+      await page.evaluate(() => { document.querySelector(".sec-bar-fold").open = true; }); await page.locator(".sec-bar-fold > ol > li > a").nth(1).click();
       await page.waitForTimeout(900);
       const [top, foot] = await page.evaluate(() => [document.querySelectorAll(".kc-editing h2")[1].getBoundingClientRect().top, document.querySelector(".kc-dock").getBoundingClientRect().bottom]);
       expect(top >= foot, "a section chosen in the index landed under the toolbar", { top, foot });
