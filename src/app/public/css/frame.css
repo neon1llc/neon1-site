@@ -415,7 +415,7 @@ a.ext:not(.btn) .ext-end::after { position: absolute; right: 0; bottom: calc(.25
 a.ext:hover { color: var(--brand); }
 /* An in-site link that leads somewhere (a menu link to another page) ends in the in-site arrow (.arr-go in /shared/neon1.css:
    the outbound arrow turned to point right, which moves a little to the right on hover, press, and focus). The heavy arrow stays on what expands or moves: dropdowns and the case cards' previous and next */
-.menu .arr.arr-go { top: 0; }
+.menu .arr.arr-go { --ink-h: .7em; top: 0; }
 /* Outbound links in the footer and phone menu keep those places' own colours and weight; only the arrow is added */
 .foot a.ext { color: var(--muted); font-weight: inherit; } .foot a.ext:hover { color: var(--glow); }
 .menu a.ext { color: var(--neon); font-weight: 500; } .menu a.ext:hover, .menu a.ext:focus-visible { color: #e9ffee; }

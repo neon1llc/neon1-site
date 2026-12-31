@@ -17,28 +17,30 @@ const SHUT = 0.85; // what closes is a little quicker than what opens (--shut)
 
 // --- Folds -----------------------------------------------------------------------------------------
 const folding = new WeakMap();
+let ours = new WeakSet(); // folds this file just opened or shut, so the watcher below knows a script's from its own
+const put = (d, open) => { if (d.open !== open) { ours.add(d); d.open = open; } };
 
 /** Opens or shuts a <details> with its height eased, turning round from where it is when pressed midway */
 export function fold(d, open) {
-  if (!moving() || !d.animate || !d.checkVisibility?.()) { d.open = open; return; }
+  if (!moving() || !d.animate || !d.checkVisibility?.()) { put(d, open); return; }
   const from = d.getBoundingClientRect().height, s = d.querySelector(":scope > summary"), css = getComputedStyle(d);
   folding.get(d)?.cancel();
   if (css.display === "contents") { foldFlat(d, open, [...d.children].filter((el) => el !== s)); return; }
   let to;
-  if (open) { d.classList.remove("closing"); d.open = true; to = d.getBoundingClientRect().height; }
+  if (open) { d.classList.remove("closing"); put(d, true); to = d.getBoundingClientRect().height; }
   else { d.classList.add("closing"); to = (s?.getBoundingClientRect().height ?? 0) + ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"].reduce((n, k) => n + (parseFloat(css[k]) || 0), 0); }
   const run = d.animate({ height: [`${from}px`, `${to}px`], overflow: ["clip", "clip"], boxSizing: ["border-box", "border-box"] }, { duration: length(d, "--t-open", 600) * (open ? 1 : SHUT), easing: curve("--ease-open", "ease") });
   folding.set(d, run);
-  run.finished.then(() => { if (folding.get(d) !== run) return; folding.delete(d); if (!open) d.open = false; d.classList.remove("closing"); }, () => {});
+  run.finished.then(() => { if (folding.get(d) !== run) return; folding.delete(d); if (!open) put(d, false); d.classList.remove("closing"); }, () => {});
 }
 
 // A fold whose box is given up to the row around it has no height to ease, so what it holds fades
 function foldFlat(d, open, kids) {
-  if (open) { d.classList.remove("closing"); d.open = true; for (const el of kids) easeIn(el); return; }
+  if (open) { d.classList.remove("closing"); put(d, true); for (const el of kids) easeIn(el); return; }
   d.classList.add("closing");
   const run = kids.map((el) => el.animate({ opacity: 0 }, { duration: length(d, "--t-base", 300) * SHUT, easing: curve("--ease", "ease") })).at(-1);
-  const done = () => { if (folding.get(d) === run) { folding.delete(d); d.open = false; } d.classList.remove("closing"); };
-  if (!run) { d.open = false; d.classList.remove("closing"); return; }
+  const done = () => { if (folding.get(d) === run) { folding.delete(d); put(d, false); } d.classList.remove("closing"); };
+  if (!run) { put(d, false); d.classList.remove("closing"); return; }
   folding.set(d, run); run.finished.then(done, () => {});
 }
 
@@ -108,45 +110,70 @@ function slide(el, next) {
   el.animate({ translate: [`${x}px ${y}px`, "0px 0px"] }, { duration: length(el, "--t-slow", 450), easing: curve("--ease", "ease") });
 }
 
-// A picture of what went, fading where it stood. What lay over the page fades in place. What stood in it also gives its room back, unless something
-// new has that room (`news`): then the picture lies over it, and the two cross
-function go(el, parent, next, news) {
-  if (!parent.isConnected || el[LEAVING] || el.matches("iframe, video, canvas") || el.querySelector("iframe, video, canvas")) return;
-  const twin = el.cloneNode(true), top = el.localName === "dialog";
-  twin.hidden = false; twin.inert = true; twin.setAttribute("aria-hidden", "true"); twin.setAttribute("data-leaving", "");
-  for (const x of [twin, ...twin.querySelectorAll("*")]) for (const a of ["id", "name", "for", "autofocus"]) x.removeAttribute(a);
-  if (top) { twin.setAttribute("open", ""); Object.assign(twin.style, { position: "fixed", zIndex: "2147483000", margin: "auto" }); }
+// Pictures of what went from under one parent, each fading where it stood. What lay over the page fades in place. What stood in it also gives its room
+// back, unless something new has that room (`news`): then the picture lies over it, and the two cross. `list` is [what went, what came after it].
+// All of them are put back and measured together, so a whole month of days costs one layout. Returns the height of the one thing that went, if it had a row of its own
+function go(list, parent, news) {
+  if (!parent.isConnected) return null;
+  const twins = new Map();
+  for (const [el] of list) if (!el[LEAVING] && !el.matches("iframe, video, canvas") && !el.querySelector("iframe, video, canvas")) {
+    const twin = el.cloneNode(true), top = el.localName === "dialog"; twins.set(el, twin);
+    twin.hidden = false; twin.inert = true; twin.setAttribute("aria-hidden", "true"); twin.setAttribute("data-leaving", "");
+    for (const x of [twin, ...twin.querySelectorAll("*")]) for (const a of ["id", "name", "for", "autofocus"]) x.removeAttribute(a);
+    if (el.popover) { twin.removeAttribute("popover"); twin.style.zIndex = "2147483000"; } // off the top layer, it stands over the page by its number
+    if (top) { twin.setAttribute("open", ""); Object.assign(twin.style, { position: "fixed", zIndex: "2147483000", margin: "auto" }); }
+  }
   const held = news.map((n) => [n, n.style.getPropertyValue("display"), n.style.getPropertyPriority("display")]);
-  // Measured as the page stood before: the new out of the way, the old back in its place
+  // Measured as the page stood before: the new out of the way, the old back in its place, last first, since what came after one may have gone too
   for (const [n] of held) n.style.setProperty("display", "none", "important");
-  parent.insertBefore(twin, next && next.parentNode === parent ? next : null);
-  if (top && getComputedStyle(twin).top === "auto") twin.style.insetBlock = "0";
-  const css = getComputedStyle(twin), none = css.display === "none", over = css.position === "fixed" || css.position === "absolute", box = twin.getBoundingClientRect();
+  for (const [el, next] of [...list].reverse()) { const twin = twins.get(el), at = twins.get(next) ?? next; if (twin) parent.insertBefore(twin, at && at.parentNode === parent ? at : null); }
+  for (const [el, twin] of twins) if (el.localName === "dialog" && getComputedStyle(twin).top === "auto") twin.style.insetBlock = "0";
+  const seen = [...twins].map(([el, twin]) => {
+    const css = getComputedStyle(twin), over = css.position === "fixed" || css.position === "absolute", box = twin.getBoundingClientRect(), contents = css.display === "contents";
+    const flat = (e) => [...e.children].flatMap((k) => (getComputedStyle(k).display === "contents" ? flat(k) : [k]));
+    // What gave its box up to the row around it has only its parts to fade
+    const kids = contents ? flat(twin).map((k) => [k, k.getBoundingClientRect()]).filter(([, b]) => b.width && b.height && b.bottom > 0 && b.top < innerHeight) : [[twin, box]];
+    const unseen = contents ? !kids.length : css.display === "none" || (!box.width && !box.height) || box.bottom < 0 || box.top > innerHeight;
+    return { el, twin, over, box, contents, kids, unseen, room: over || contents || unseen ? null : closed(twin, box), cols: twin.localName === "tr" ? [...twin.cells].map((c) => `${c.getBoundingClientRect().width}px`).join(" ") : "" };
+  });
   for (const [n, was, rank] of held) if (was) n.style.setProperty("display", was, rank); else n.style.removeProperty("display");
-  if (none || (!box.width && !box.height) || box.bottom < 0 || box.top > innerHeight) { twin.remove(); return; }
-  for (const a of twin.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
-  const shut = over ? null : closed(twin, box), frames = [{}, { opacity: 0 }];
-  if (el.ownerSVGElement) { /* a part of a drawing takes no room */ } else if (!over && news.length) {
-    // A row out of its table keeps its columns
-    if (twin.localName === "tr") Object.assign(twin.style, { gridTemplateColumns: [...twin.cells].map((c) => `${c.getBoundingClientRect().width}px`).join(" "), display: "grid" });
-    Object.assign(twin.style, { position: "fixed", left: "0", top: "0", margin: "0", boxSizing: "border-box", width: `${box.width}px`, height: `${box.height}px`, maxWidth: "none", maxHeight: "none" });
-    const at = twin.getBoundingClientRect(); Object.assign(twin.style, { left: `${box.left - at.left}px`, top: `${box.top - at.top}px` });
-  } else if (shut) { Object.assign(frames[0], full(box)); Object.assign(frames[1], shut); }
-  twin.style.pointerEvents = "none"; el[LEAVING] = twin;
-  const away = () => { twin.remove(); delete el[LEAVING]; };
-  twin.animate(frames, { duration: length(root(), "--t-base", 300) * SHUT, easing: curve("--ease", "ease"), fill: "forwards" }).finished.then(away, away);
-  return shut ? box.height : 0;
+  const lifted = [];
+  for (const s of seen) {
+    if (s.unseen) { s.twin.remove(); continue; }
+    for (const a of s.twin.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+    if (s.over || !news.length || s.el.ownerSVGElement) continue; // a part of a drawing takes no room
+    if (s.cols) Object.assign(s.twin.style, { gridTemplateColumns: s.cols, display: "grid" }); // a row out of its table keeps its columns
+    for (const [k, b] of s.kids) { Object.assign(k.style, { position: "fixed", left: "0", top: "0", margin: "0", boxSizing: "border-box", width: `${b.width}px`, height: `${b.height}px`, maxWidth: "none", maxHeight: "none" }); lifted.push([k, b]); }
+  }
+  // A fixed box can still start from an ancestor's corner instead of the window's
+  for (const [k, b, at] of lifted.map(([k, b]) => [k, b, k.getBoundingClientRect()])) Object.assign(k.style, { left: `${b.left - at.left}px`, top: `${b.top - at.top}px` });
+  const time = { duration: length(root(), "--t-base", 300) * SHUT, easing: curve("--ease", "ease"), fill: "forwards" };
+  let tall = null;
+  for (const { el, twin, box, kids, room, unseen } of seen) {
+    if (unseen) continue;
+    const shut = news.length ? null : room;
+    twin.style.pointerEvents = "none"; el[LEAVING] = twin; if (list.length === 1 && room) tall = box.height;
+    const away = () => { twin.remove(); delete el[LEAVING]; };
+    kids.map(([k]) => k.animate(shut ? [full(box), { opacity: 0, ...shut }] : [{}, { opacity: 0 }], time)).at(-1).finished.then(away, away);
+  }
+  return tall;
 }
 
 function watch() {
   let pressed = -1e9, typed = -1e9;
   const now = () => performance.now();
   for (const type of ["pointerdown", "pointerup", "click", "keydown", "submit", "change"]) addEventListener(type, () => { pressed = now(); }, { capture: true, passive: true });
-  addEventListener("input", (e) => { if (e.target instanceof Element && e.target.matches("input, textarea, [contenteditable]")) typed = now(); }, { capture: true, passive: true });
+  addEventListener("input", (e) => { if (e.target instanceof Element && e.target.matches("input:not([type=checkbox], [type=radio], [type=range], [type=color]), textarea, [contenteditable]")) typed = now(); }, { capture: true, passive: true });
   const seer = new MutationObserver((list) => {
+    const mine = ours; ours = new WeakSet();
     const since = now() - pressed; if (since > AFTER || !moving() || pictured()) return;
     const added = new Set(), gone = new Map(), words = new Set(), shutting = new Set();
     const live = now() - typed < 400; // results and counts that follow the typing are live values, not changes of state
+    // A fold a script opened or shut goes back to where it stood, and moves from there
+    for (const d of new Set(list.filter((r) => r.attributeName === "open" && r.target.localName === "details" && !mine.has(r.target) && !folding.has(r.target)).map((r) => r.target))) {
+      const { open } = d, was = list.find((r) => r.target === d && r.attributeName === "open").oldValue !== null;
+      if (open !== was && d.dataset.fold !== "own" && !d.closest(SKIP) && d.isConnected) { d.open = was; fold(d, open); }
+    }
     for (const r of list) {
       const at = r.target.nodeType === 1 ? r.target : r.target.parentElement; if (!at || at.closest(SKIP) || at.closest("[data-leaving]")) continue;
       if (r.type === "characterData") { if (since < WORDS && !live) words.add(at); continue; }
@@ -164,23 +191,25 @@ function watch() {
     if (moved.length <= 8) for (const [n, r] of moved) slide(n, r.nextSibling);
     for (const [n, r] of gone) if (r.type === "childList" && (n.isConnected || n.hidden || added.has(n))) gone.delete(n);
     const news = [...added].filter((n) => n.isConnected && !(was.has(n) && !gone.has(n)) && ![...added].some((o) => o !== n && o.contains(n)));
-    const left = new Map(); // the height of the one thing that went from under each parent
+    // What arrives in a fold on its way open is part of where it is going
+    for (const d of new Set(news.map((k) => k.closest("details")))) if (d && folding.has(d) && d.open && !d.classList.contains("closing")) fold(d, true);
+    const left = new Map(), by = new Map(); // by parent: the height of the one thing that went, and what came
+    for (const n of news) by.set(n.parentElement, [...(by.get(n.parentElement) ?? []), n]);
     if (!live) {
-      let n = 0;
-      for (const [el, r] of gone) {
-        if (n++ >= MOST) break;
+      const went = new Map();
+      for (const [el, r] of [...gone].slice(0, MOST)) {
         const flag = r.type === "attributes", parent = flag ? el.parentNode : r.target;
         // Still drawn: its own way out is playing. A dialog taken out of the page was shut long before unless it says open, or shut in this same change
         if (!parent || (flag ? getComputedStyle(el).display !== "none" : el.localName === "dialog" && !el.open && !shutting.has(el))) continue;
-        const tall = go(el, parent, flag ? el : r.nextSibling, news.filter((x) => x.parentNode === parent)); left.set(parent, left.has(parent) ? null : tall);
+        went.set(parent, [...(went.get(parent) ?? []), [el, flag ? el : r.nextSibling]]);
       }
+      for (const [parent, some] of went) left.set(parent, go(some, parent, by.get(parent) ?? []));
     }
     // Many at once under one roof come as one
-    const by = new Map(); for (const n of news) by.set(n.parentElement, [...(by.get(n.parentElement) ?? []), n]);
     let n = 0;
     for (const [up, kids] of by) { if (live) break; if (kids.length > 8 && up && kids.length === up.childElementCount) { easeIn(up, Infinity); n++; } else for (const k of kids) if (n++ < MOST) { const was = left.get(up); easeIn(k, !left.has(up) ? 0 : was && kids.length === 1 ? was : Infinity); } }
     for (const el of words) if (el.isConnected && !news.some((x) => x.contains(el))) reword(el);
-    seer.takeRecords(); // the pictures put in above are not changes themselves
+    ours = new WeakSet(); seer.takeRecords(); // the pictures put in above are not changes themselves
   });
   seer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden", "open"], attributeOldValue: true });
 }
