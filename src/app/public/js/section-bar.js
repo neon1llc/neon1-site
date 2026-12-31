@@ -5,7 +5,7 @@
 // marks the section being read and reaches every heading, the nested ones too. Without JavaScript it is a fold of plain links.
 
 import { segments, trackSections } from "/shared/page-index.js";
-import { fold as ease } from "/shared/ui/changes.js";
+import { fold as easeFold } from "/shared/ui/changes.js";
 
 const nav = document.querySelector(".sec-bar");
 const fold = nav?.querySelector("details");
@@ -194,16 +194,16 @@ if (fold) {
   list.addEventListener("click", (e) => {
     const a = e.target.closest("a[href^='#']");
     if (!a) return;
-    ease(fold, false);
+    easeFold(fold, false);
     // A group (a year, a part of the Knowledge Center) counts as its first section, so the bar names where the reader went
     const first = a.hasAttribute("data-group") ? a.closest(".sec-group")?.querySelector(":scope > ul a[href^='#']") : a;
     chosen = links.includes(first) ? hashOf(first) : "";
     redraw();
   });
   // Outside a press, or Escape, shuts the list (the theme switch is the exception, so the list stays open as the page changes theme)
-  document.addEventListener("click", (e) => { if (fold.open && !nav.contains(e.target) && !e.target.closest(".theme-sw")) ease(fold, false); });
+  document.addEventListener("click", (e) => { if (fold.open && !nav.contains(e.target) && !e.target.closest(".theme-sw")) easeFold(fold, false); });
   // Focus leaving the bar (Tab past the last row) shuts it, so it never stays open over the page behind
-  nav.addEventListener("focusout", (e) => { if (fold.open && e.relatedTarget && !nav.contains(e.relatedTarget)) ease(fold, false); });
+  nav.addEventListener("focusout", (e) => { if (fold.open && e.relatedTarget && !nav.contains(e.relatedTarget)) easeFold(fold, false); });
   // A list taller than its box is cut through the middle of a row, never between two, so it plainly goes on
   const cut = () => {
     list.style.maxHeight = "";
@@ -217,7 +217,7 @@ if (fold) {
   const STEP = { ArrowDown: 1, ArrowUp: -1, Home: 0, End: 0 };
   addEventListener("keydown", (e) => {
     if (!fold.open) return;
-    if (e.key === "Escape") { ease(fold, false); fold.querySelector("summary").focus(); return; }
+    if (e.key === "Escape") { easeFold(fold, false); fold.querySelector("summary").focus(); return; }
     if (!(e.key in STEP) || !nav.contains(document.activeElement) || e.altKey || e.ctrlKey || e.metaKey) return;
     const rows = [...fold.querySelectorAll("a[href^='#']")].filter(shown), at = rows.indexOf(document.activeElement);
     const to = e.key === "Home" ? 0 : e.key === "End" ? rows.length - 1 : Math.min(rows.length - 1, Math.max(0, at + STEP[e.key]));
