@@ -48,4 +48,18 @@ function arrows() {
   svg.append(corners, stack); return svg;
 }
 
-export { TAU, DEG, MOVE, still, make, draw, and, COUNT, GO, ROOMY, TIGHT, SIDE, BOX, HEAD1, LANE1, SPACE, LEAST1, whole, head, arrow, part, ease, mix, arrows };
+// How a box leaves: it fades as it stands, words and all, out of reach, and `stop` calls it back when something new is to be said in it. It
+// plays itself out, so easeChanges() (shared/ui/changes.js) leaves it be
+const parting = (box) => {
+  let fade = null;
+  const stop = () => { fade?.cancel(); fade = null; box.inert = false; }, gone = () => { stop(); box.remove(); box.replaceChildren(); };
+  box[Symbol.for("n1.leaving")] = true;
+  return { stop, go: () => {
+    if (!box.isConnected || still()) return gone();
+    box.inert = true;
+    fade = box.animate({ opacity: 0 }, { duration: 1000 * parseFloat(getComputedStyle(box).getPropertyValue("--t-fast")), easing: "ease", fill: "forwards" });
+    fade.onfinish = gone;
+  } };
+};
+
+export { parting, TAU, DEG, MOVE, still, make, draw, and, COUNT, GO, ROOMY, TIGHT, SIDE, BOX, HEAD1, LANE1, SPACE, LEAST1, whole, head, arrow, part, ease, mix, arrows };

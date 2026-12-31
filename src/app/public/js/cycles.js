@@ -6,7 +6,7 @@
 // the same one. Choosing anything lights its path through all four levels. The button in the middle moves between the views.
 
 import { words } from "./cycles-box.js";
-import { TAU, DEG, MOVE, still, make, draw, and, COUNT, GO, ROOMY, TIGHT, SIDE, BOX, HEAD1, LANE1, SPACE, LEAST1, whole, head, arrow, part, ease, mix, arrows } from "./cycles-draw.js";
+import { TAU, DEG, MOVE, still, make, draw, and, COUNT, GO, ROOMY, TIGHT, SIDE, BOX, HEAD1, LANE1, SPACE, LEAST1, whole, head, arrow, part, ease, mix, arrows, parting } from "./cycles-draw.js";
 import { leave, inner } from "./cycles-ring.js";
 
 function figure(root) {
@@ -95,16 +95,11 @@ function figure(root) {
   const shut = make("button", "cy-close"), cross = draw("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" }); cross.append(draw("path", { d: "M3 3L13 13M13 3L3 13" })); shut.ariaLabel = "Close"; shut.append(cross);
   const out = make("div", "cy cy-over");
   const lift = (by) => { const root = document.body.style; if (root.getPropertyValue("--n1chat-bottom") !== by) by ? root.setProperty("--n1chat-bottom", by) : root.removeProperty("--n1chat-bottom"); };
-  let going = null;
-  const gone = () => { going?.cancel(); going = null; box.remove(); box.replaceChildren(); };
-  box[Symbol.for("n1.leaving")] = true; // it plays itself out, so easeChanges() leaves it be
+  const bye = parting(box);
   function explain(what) {
     const at = what && target(what), c = what && (what.fail ?? what).c;
-    going?.cancel(); going = null;
     document.querySelector(`[aria-describedby="${box.id}"]`)?.removeAttribute("aria-describedby");
-    // It goes as it stands, words and all, and stays reachable by nothing while it fades
-    if (!what) { lift(""); if (box.isConnected && !still()) { box.inert = true; going = box.animate({ opacity: 0 }, { duration: 1000 * parseFloat(getComputedStyle(box).getPropertyValue("--t-fast")), easing: "ease", fill: "forwards" }); going.onfinish = gone; } else gone(); return; }
-    box.inert = false;
+    bye.stop(); if (!what) { lift(""); bye.go(); return; }
     box.classList.remove("sheet", "up", "dock"); box.classList.toggle("kept", Boolean(held)); box.replaceChildren(...say(what), shut); const title = box.querySelector(".cy-title"); if (title) title.id = `${box.id}-title`; box.setAttribute("role", held ? "dialog" : "tooltip"); title ? box.setAttribute("aria-labelledby", title.id) : box.removeAttribute("aria-labelledby");
     if (at instanceof HTMLElement) at.setAttribute("aria-describedby", box.id);
     if (side) { lift(""); box.classList.add("beside"); pin.prepend(box); return; }
@@ -128,7 +123,7 @@ function figure(root) {
   // Closing gives the keyboard back to what was chosen, when it was in the box or on its button
   function release(e) { e?.stopPropagation?.(); const back = held && box.contains(document.activeElement) ? target(held) : null; held = null; shutAt = performance.now(); show(null); if (back instanceof HTMLElement && back.offsetParent) { closing = true; back.focus({ preventScroll: true }); closing = false; } }
   shut.onclick = release;
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (held || (box.isConnected && !going))) release(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (held || (box.isConnected && !box.inert))) release(); });
   document.addEventListener("click", (e) => { if (held && !root.contains(e.target)) { held = null; shutAt = performance.now(); show(null); } });
   box.addEventListener("click", (e) => e.stopPropagation()); box.addEventListener("focusout", (e) => { if (!moving && !held && !box.contains(e.relatedTarget)) show(null); });
 
