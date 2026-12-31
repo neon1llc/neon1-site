@@ -288,13 +288,18 @@ export function docMain({ crumbs: trail, flag = "", title, summary, figure = "",
   const nextHtml = next.map((n) => `          <li${n.cls ? ` class="${n.cls}"` : ""}><a href="${n.url}"><span class="kc-kicker">${esc(n.kicker)}</span><span class="kc-card-title">${esc(n.title)}</span>${n.summary ? `<span class="kc-card-summary">${esc(n.summary)}</span>` : ""}</a></li>`)
   return `    <div class="kc-doc-wrap">
     <article class="kc-doc">
-      <header class="kc-doc-head">
-        <div class="kc-doc-lead">
-        <nav class="kc-crumbs" aria-label="Breadcrumb">${trailHtml}</nav>${sheet ? "" : `
+      <header class="kc-doc-head">${sheet ? "" : `
+        <nav class="kc-crumbs" aria-label="Breadcrumb">${trailHtml}</nav>
+        <div class="kc-doc-top">`}
+        <div class="kc-doc-lead">${sheet ? `
+        <nav class="kc-crumbs" aria-label="Breadcrumb">${trailHtml}</nav>` : `
         ${flag}<h1>${esc(title)}</h1>
         <p class="kc-summary">${keepCodes(esc(summary))}</p>`}
-        </div>${sheet ? "" : `${shortBox(short)}${figure}
-${factsPanel(facts)}`}${actions}
+        </div>${sheet ? actions : `
+        <div class="kc-doc-meta">
+${factsPanel(facts)}${actions}
+        </div>
+        </div>${shortBox(short)}${figure}`}
       </header>${t}
 ${sheet ? `
       <div class="kc-sheet-wrap">${sheet}</div>
