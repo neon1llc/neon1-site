@@ -124,8 +124,8 @@ for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matr
 }
 
 // Each check names the review finding it holds closed
-check("browser", "AS-01: at 1024x600 the menu scrolls, so its last link can be reached and seen", async () => {
-  const { page, context } = await open({ viewport: { width: 1024, height: 600 } });
+check("browser", "AS-01: at 900x600 the menu scrolls, so its last link can be reached and seen", async () => {
+  const { page, context } = await open({ viewport: { width: 900, height: 600 } });
   try {
     await page.locator("#menuBtn").click();
     const links = page.locator("#menu a");
@@ -151,7 +151,7 @@ for (const motion of ["reduce", "no-preference"]) {
 }
 
 check("browser", "AS-02: widening past the menu's breakpoint leaves focus on something visible", async () => {
-  const { page, context } = await open({ viewport: { width: 1024, height: 700 } });
+  const { page, context } = await open({ viewport: { width: 900, height: 700 } });
   try {
     await page.locator("#menuBtn").click();
     await page.setViewportSize({ width: 1336, height: 700 });

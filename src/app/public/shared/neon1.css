@@ -337,7 +337,7 @@
    to point right goes right by the same length. With less motion it moves at once. Arrows on what opens (dropdowns, folds) turn instead, and never move */
 /* The in-site arrow: a link that leads to another of neon1's pages ends in the outbound drawing turned an eighth of a turn, pointing right */
 .arr.arr-go { clip-path: none; font-size: 1em; width: .7em; height: .7em; rotate: 45deg; background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); transition: transform var(--nudge-t); }
-:is(a, button):is(:hover, :focus-visible, :active) .arr-go { transform: var(--nudge); }
+a:is(:hover, :focus-visible, :active) .arr-go { transform: var(--nudge); }
 a.cap { --cut: .5cap; }
 .ext-end { white-space: nowrap; }
 .ext-end::after, a.ext:not(:has(.ext-end))::after, .n1chat-ext::after, .n1chat-end::after { --ink-h: round(.7em, 1px); content: ""; display: inline-block; flex: none; width: var(--ink-h); height: var(--ink-h);
