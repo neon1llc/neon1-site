@@ -6,6 +6,7 @@ const and = (words) => words.flatMap((w, i) => (i ? [i === words.length - 1 ? (w
 
 // What the box says, as paragraphs. kind(what) names the sort of thing, and go(what) chooses another
 // For a page written before its list said whose each phase is
+const SENT = { ai: (to) => ` A failed check sends it back to ${to}.`, person: (to) => ` A person can also send it back to ${to}.`, both: (to) => ` AI and a person together can send it back to ${to}.` };
 const MOVES = { ai: "AI does it, and moves it on by itself.", person: "A person does it, and moves it on.", both: "AI and a person do it together." };
 export function words(what, { cycles, homes, every, brief, seen, small, more, go }) {
   const link = (text, to) => { const e = make("button", "cy-link", text); e.onclick = () => (to.more ? more(to.more) : go(to)); return e; }, line = (...parts) => { const p = make("p"); p.append(...parts); return p; };
@@ -24,12 +25,16 @@ export function words(what, { cycles, homes, every, brief, seen, small, more, go
     return [...top(what.name, `Cycle ${cycles.indexOf(what) + 1} of ${cycles.length}`), line(what.line), line(`${what.steps.length} phases, from `, link(what.steps[0].word, what.steps[0]), " to ", link(what.steps.at(-1).word, what.steps.at(-1)), `. ${theirs || "AI does every one."} A person can steer any of them, or send it back.`), ...(what.hands ? [line("Then ", link(after(what).name, after(what)), ` gets: ${what.hands}`)] : [])];
   }
   if (what.hand) { const c = what.hand, to = after(c); return [...top(`${c.name} to ${to.name}`, "What is handed over"), line(c.hands), line("From ", link(c.name, c), " to ", link(to.name, to), ".")]; }
-  if (what.fail) { const s = what.fail; return [...top(`${s.word} back to ${s.back.split(",")[0]}`, "When a check fails"), line(`If `, link(s.word, s), ` fails, AI sends the work back to ${s.back}. It moves on once ${s.word} passes.`)]; }
+  if (what.fail) {
+    const s = what.fail, b = what.back;
+    if (b.who === "ai") return [...top(`${s.word} back to ${b.to}`, "When a check fails"), line(`If `, link(s.word, s), ` fails, AI sends the work back to ${b.text}. It moves on once ${s.word} passes.`)];
+    return [...top(`${s.word} back to ${b.to}`, b.who === "person" ? "When a person says no" : "When it needs another round"), line(`At `, link(s.word, s), `, ${b.who === "person" ? "a person" : "AI and a person together"} can send the work back to ${b.text}.`)];
+  }
   const c = what.c, others = homes(what.word).filter((o) => o !== what), before = what.before;
   return [
     ...top(what.word, link(c.name, c), `, phase ${c.steps.indexOf(what) + 1} of ${c.steps.length}`), line(what.does),
     row("Who", `${what.whose || MOVES[what.moves]}${what.note ? ` ${what.note}` : ""}`),
-    row("Steering", "A person can steer it at any point, or send it back to ", link(before.c === c ? before.word : before.c.name, before.c === c ? before : before.c), `.${what.back ? ` A failed check sends it back to ${what.back}.` : ""}`),
+    row("Steering", "A person can steer it at any point, or send it back to ", link(before.c === c ? before.word : before.c.name, before.c === c ? before : before.c), `.${what.backs.map((b) => SENT[b.who](b.text)).join("")}`),
     ...(small ? [] : [row("Covers", `${and(what.covers.map((p) => (p === "UI/UX" ? p : p.toLowerCase()))).join("").replace(/^./, (l) => l.toUpperCase())}.`)]), ...(what.tools.length ? [row("Uses", ...list(what.tools, (t) => t.tool), ".")] : []),
     ...(others.length && !seen && !small ? [row("Also in", ...and(others.map((o) => link(o.c.name, o))), ".")] : []), ...(small ? [line(link("More in the whole map in words", { more: what }))] : []),
   ];
