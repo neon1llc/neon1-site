@@ -64,7 +64,11 @@ const rings = () => {
       }
       // The nearest of them is the same clear space from each word, and they start level and stop level
       const clear = [0, 1].map((e) => Math.min(...all.map((a) => a.ends[e])));
-      if (!near(clear[0], GAP, 1.25) || !near(clear[1], GAP, 1.25)) bad.push(`${where}: ${clear.map((n) => n.toFixed(1)).join(" and ")}px clear, not ${GAP} at both ends`);
+      if (Math.min(...clear) < GAP - 1.25 || !near(Math.min(...clear), GAP, 1.25)) bad.push(`${where}: ${clear.map((n) => n.toFixed(1)).join(" and ")}px clear, and the nearer is not ${GAP}`);
+      // Measured along the ring's own line from each word's drawn edge, as much is open before the arrows as after them
+      const Rpx = R * m.a, n = words.length, on = (t) => ({ x: m.e + Rpx * Math.sin(t), y: m.f - Rpx * Math.cos(t) }), edge = (w, t, dir) => { let d = 0; while (d < 1.5 && off(on(t + dir * d), w) === 0) d += 0.002; return t + dir * d; };
+      const a0 = (Number(j) * 2 * Math.PI) / n, wrap = (t) => ((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), open = [wrap(Math.min(...all.map((a) => wrap(a.span[0] - a0))) + 0) - (edge(from, a0, 1) - a0), (edge(to, a0 + (2 * Math.PI) / n, -1) - a0) - Math.max(...all.map((a) => wrap(a.span[1] - a0)))].map((t) => t * Rpx);
+      if (!near(open[0], open[1], 2)) bad.push(`${where}: ${open.map((v) => v.toFixed(1)).join(" and ")}px open along the ring before and after the arrows`);
       for (const e of [0, 1]) if (Math.max(...all.map((a) => a.span[e])) - Math.min(...all.map((a) => a.span[e])) > 1.2 / R) bad.push(`${where}: the arrows do not ${e ? "stop" : "start"} level`);
       const mid = (Math.max(...all.map((a) => a.radius)) + Math.min(...all.map((a) => a.radius))) / 2;
       if (!near(mid, R, 1)) bad.push(`${where}: the arrows stand ${(mid - R).toFixed(1)}px off the ring's own line`);

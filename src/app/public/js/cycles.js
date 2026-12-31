@@ -45,6 +45,7 @@ function figure(root) {
     });
     // What it hands the next cycle is behind the arrow between them, and on a phone opens under that arrow
     const next = cycles[(cycles.indexOf(c) + 1) % cycles.length]; c.hand = { hand: c }; c.after = make("div", "cy-say"); c.pass = make("button", "cy-pass"); c.pass.append(make("span", "", next === cycles[0] ? `Repeat, from ${next.name}` : `${c.name} to ${next.name}`)); reads(c.pass, () => c.hand);
+    if (next === cycles[0]) { const who = c.steps.at(-1).moves, up = draw("svg", { class: "cy-up", viewBox: "-8 -15 16 30", width: 16, height: 30, "aria-hidden": "true" }); up.append(draw("path", { class: `cy-way cy-w-${who}`, pathLength: whole(26, who).toFixed(1), d: "M0 13V-13" }), draw("path", { class: "cy-tip", ...head(0, -13, -90) })); c.pass.prepend(up); }
     c.el.append(c.say, c.pass, c.after); stage.append(c.el);
   }
   // One key for both lines: under a word it says who does the phase, and between two words who moves the work on. Then a person's steering, and the ways back
@@ -53,7 +54,7 @@ function figure(root) {
   const bend = (cls, d, tip) => { const g = draw("svg", { viewBox: "0 0 34 12", width: 34, height: 12, "aria-hidden": "true" }); g.append(draw("path", { class: cls, d })); if (tip) g.append(draw("path", { class: cls, ...tip })); return g; };
   key.append(make("span", "cy-reads", "Under a word: who does it. Between two words: who moves it on. Dots inside a ring: a person can steer the work, or send it back."));
   item(sample("ai"), "AI"); item(sample("person"), "A person"); item(sample("both"), "Both");
-  const twice = sample("ai"); twice.append(draw("path", { class: "cy-tip", ...head(2, 6, 180) })); item(twice, "A head at each end: it can go back too"); item(bend("cy-back", "M2 2Q16 14 32 6", head(32, 6, -27)), "Paler: a way back further, or someone else's"); item(bend("cy-line", "M2 10Q17 0 32 10"), "Same tool or practice", "cy-joined");
+  const twice = sample("ai"); twice.append(draw("path", { class: "cy-tip", ...head(2, 6, 180) })); item(twice, "A head at each end: it can go back too"); item(bend("cy-back", "M2 2Q16 14 32 6", head(32, 6, -27)), "Paler: a way back further, or someone else's"); item(bend("cy-thread", "M2 10Q17 0 32 10"), "Same tool or practice", "cy-joined");
   // The parts of neon1 stand in a row under the rings, and around the rim of a loop with room for them
   const row = make("div", "cy-parts"); row.append(make("span", "", "Parts of neon1")); for (const p of parts) { p.el = make("button", "", p.part); reads(p.el, () => p); row.append(p.el); }
   root.prepend(key, stage, row, below);
@@ -72,21 +73,18 @@ function figure(root) {
     const s = what?.word ? what : what?.fail ?? null, near = (o) => !joined && Boolean(s) && o !== s && o.word === s.word;
     // The path: a phase lights its tools and the parts that use them, a part its tools and their phases, and a tool goes both ways
     const path = new Set(s ? s.tools : what?.tool ? [what] : what?.part ? what.tools : what?.steps ? what.steps.flatMap((o) => o.tools) : []), via = (o) => (what?.tool || what?.part ? o.tools.some((t) => path.has(t)) : near(o)), whole = Boolean(what?.steps);
-    for (const o of steps) { const lit = o === s || via(o); o.el.classList.toggle("on", o === s); o.el.classList.toggle("same", lit && o !== s && !what.part); o.el.classList.toggle("via", (lit && Boolean(what?.part)) || (whole && o.c === what)); o.el.ariaPressed = String(o === held); for (const g of [...(o.chords ?? []), ...(o.chordsOne ?? [])]) g.classList.toggle("on", o === s); o.sent?.classList.toggle("on", o === s); o.sentOne?.classList.toggle("on", Boolean(s) && o.sentOne === s.sentOne); o.dot?.classList.toggle("on", lit); }
+    for (const o of steps) { const lit = o === s || via(o); o.el.classList.toggle("on", o === s); o.el.classList.toggle("same", lit && o !== s && !what.part); o.el.classList.toggle("via", (lit && Boolean(what?.part)) || (whole && o.c === what)); o.el.ariaPressed = String(o === held); o.dot?.classList.toggle("on", lit); }
     for (const l of leaves) { l.el.classList.toggle("on", path.has(l.t) && (!what.steps || l.s.c === what) && (!s || l.s === s)); l.el.classList.toggle("twin", Boolean(s) && l.s !== s && path.has(l.t)); }
+    // Every paler arrow that joins the chosen phase darkens: a person's steering before and after it, and each way back from it or to it
+    const marks = (o) => [o.sent, o.sentOne, ...(o.chords ?? []), ...(o.chordsOne ?? [])].filter(Boolean), after = s && s.c.steps[(s.c.steps.indexOf(s) + 1) % s.c.steps.length];
+    const lit = new Set(s ? [...marks(s), after.sent, after.sentOne, ...steps.filter((o) => o.c === s.c && o.backs.some((b) => b.to === s.word)).flatMap((o) => [...(o.chords ?? []), ...(o.chordsOne ?? [])])] : []);
+    for (const g of steps.flatMap(marks)) g.classList.toggle("on", lit.has(g));
     for (const t of threads) t.el.classList.toggle("on", what?.tool ? t.t === what : Boolean(s) && t.ends.includes(s));
     for (const p of parts) { const lit = p === what || (Boolean(s ?? what?.tool ?? what?.steps) && [...path].some((t) => t.parts.includes(p))); p.el.ariaPressed = String(p === held); for (const e of [p.el, rim.find((o) => o.p === p)?.el]) e?.classList.toggle("on", lit); }
     for (const c of cycles) { c.label.ariaPressed = String(what === c); c.pass.ariaPressed = String(what === c.hand); c.label.classList.toggle("on", what === c); c.pass.classList.toggle("on", what === c.hand); } for (const g of what?.hand?.next?.querySelectorAll(".cy-chord") ?? []) g.classList.add("on");
     kicker.textContent = s ? s.c.name : what?.tool ? what.kind[0].toUpperCase() + what.kind.slice(1) : what?.part ? "Part of neon1" : what?.steps ? "Cycle" : "Four cycles"; title.textContent = s ? s.word : what?.tool ?? what?.part ?? what?.name ?? "One loop";
-    tie(!joined && wide && what === s ? s : null);
     // Moving the box takes focus out of it, which must not count as leaving it
     moving = true; explain(what); moving = false;
-  }
-  // Behind the rings, a light arc from the chosen phase to the same phase in every other cycle
-  function tie(s) {
-    layers.ties.replaceChildren(); if (!s || !four) return;
-    const spot = (o) => { const f = four.fit[cycles.indexOf(o.c)], [x, y] = f.spots[o.c.steps.indexOf(o)]; return [f.x + x, f.y + y]; }, f1 = (q) => q.map((n) => n.toFixed(1)).join(" "), A = spot(s);
-    for (const o of homes(s.word)) if (o !== s) { const B = spot(o); layers.ties.append(draw("path", { class: "cy-tie", d: `M${f1(A)}Q${f1([(A[0] + B[0]) / 4 + four.cx / 2, (A[1] + B[1]) / 4 + four.cy / 2])} ${f1(B)}` })); }
   }
   // The box leaves the page where it is. It is pinned along the bottom of the screen, above the monitoring notice when that is up, or under
   // the bars when what was chosen is down there: across the figure's width on a computer, in two columns, and across the screen on a phone.
@@ -136,7 +134,8 @@ function figure(root) {
     const n = c.steps.length, step = TAU / n;
     return c.steps.map((s, j) => {
       const kinds = lanes(c, j), at = kinds.map((_, x) => r + ((kinds.length - 1) / 2 - x) * LANE), a = j * step, b = a + step;
-      const tail = a + Math.max(...at.map((q) => leave(inks[j], a, r, q, 1, step, GAP))), tip = b - Math.max(...at.map((q) => leave(inks[(j + 1) % n], b, r, q, -1, step, GAP)));
+      // Level, clear of both words by GAP, and trimmed so that along the ring's own line as much is open before them as after
+      const t0 = Math.max(...at.map((q) => leave(inks[j], a, r, q, 1, step, GAP))), t1 = Math.max(...at.map((q) => leave(inks[(j + 1) % n], b, r, q, -1, step, GAP))), e0 = leave(inks[j], a, r, r, 1, step, 0.01), e1 = leave(inks[(j + 1) % n], b, r, r, -1, step, 0.01), open = Math.max(t0 - e0, t1 - e1), tail = a + e0 + open, tip = b - e1 - open;
       // How far out from the ring its ink reaches: anywhere, and at each end, where the outermost arrow has its head or only its line
       const side = ((kinds.length - 1) / 2) * LANE, back = kinds[0] === "back", two = kinds[0].endsWith("+");
       return { tail, tip, kinds, at, out: side + TIP + 1, ends: [side + (back || two ? TIP + 1 : 1), side + (back ? 1 : TIP + 1)] };
@@ -160,13 +159,11 @@ function figure(root) {
     four.h = y; between();
   }
   // What the next cycle can send back to this one, which stands beside the arrow between the two rings
-  // One that the sender of the hand-off also sends back is the same arrow with a head at each end, and has no lane of its own
-  const returned = (k) => cycles[(k + 1) % cycles.length].steps.flatMap((s) => s.backs.filter((b) => b.to === cycles[k].name).map((b) => ({ s, b }))), same = (k) => returned(k).some(({ b }) => b.who === cycles[k].steps.at(-1).moves);
-  const handed = (k) => returned(k).filter(({ b }) => b.who !== cycles[k].steps.at(-1).moves);
+  const handed = (k) => cycles[(k + 1) % cycles.length].steps.flatMap((s) => s.backs.filter((b) => b.to === cycles[k].name).map((b) => ({ s, b })));
   // How far a ring reaches toward its neighbor, counting any word or arrow of its own that stands in the way of the arrows between them
   function reach(k, dx, dy, band) {
     const { r, spots, gaps } = four.fit[k];
-    const lane = (g) => Array.from({ length: 9 }, (_, i) => { const t = g.tail + ((g.tip - g.tail) * i) / 8, q = r + g.out - TIP, x = q * Math.sin(t), y = -q * Math.cos(t); return dx ? (Math.abs(y) < band ? x * dx : 0) : Math.abs(x) < band ? y * dy : 0; });
+    const lane = (g) => Array.from({ length: 49 }, (_, i) => { const t = g.tail + ((g.tip - g.tail) * i) / 48, q = r + g.out - TIP, x = q * Math.sin(t), y = -q * Math.cos(t); return dx ? (Math.abs(y) < band ? x * dx : 0) : Math.abs(x) < band ? y * dy : 0; });
     return Math.max(r, ...gaps.flatMap(lane), ...spots.map(([x, y], i) => { const word = cycles[k].steps[i].el.firstChild, w = word.offsetWidth / 2, h = word.offsetHeight / 2; return dx ? (Math.abs(y) < h + band ? x * dx + w : 0) : Math.abs(x) < w + band ? y * dy + h : 0; }));
   }
   // The arrows to the next ring stand about the line between the two centers, in the middle of what is open there
@@ -204,7 +201,7 @@ function figure(root) {
       if (wide || !last) {
         // To the next ring, who hands the work on, and beside it whatever the next cycle can send back, the group about the line between the rings
         const back = handed(k), y = (x) => ((back.length / 2 - x) * LANE).toFixed(1), who = c.steps.at(-1).moves, short = (w) => (w === "person" ? TIP + 2 : 0);
-        c.next = draw("g"); c.next.append(draw("path", { class: `cy-go cy-way cy-w-${who}`, ...(same(k) ? { "data-two": 1 } : {}), pathLength: whole(2 * GO - short(who), who).toFixed(1), d: `M-${GO} ${y(0)}H${GO - short(who)}` }), draw("path", { class: "cy-tip", ...head(GO, Number(y(0)), 0, TIP) }), ...(same(k) ? [draw("path", { class: "cy-tip", ...head(-GO, Number(y(0)), 180, TIP) })] : []));
+        c.next = draw("g"); c.next.append(draw("path", { class: `cy-go cy-way cy-w-${who}`, pathLength: whole(2 * GO - short(who), who).toFixed(1), d: `M-${GO} ${y(0)}H${GO - short(who)}` }), draw("path", { class: "cy-tip", ...head(GO, Number(y(0)), 0, TIP) }));
         back.forEach(({ s, b }, x) => { const e = draw("g", { class: "cy-chord" }); e.append(draw("path", { class: `cy-way cy-w-${b.who}`, pathLength: whole(2 * GO - short(b.who), b.who).toFixed(1), d: `M${GO} ${y(x + 1)}H${short(b.who) - GO}` }), draw("path", { class: "cy-tip", ...head(-GO, Number(y(x + 1)), 180, TIP) })); s.chords.push(e); c.next.append(e); });
         g.append(c.next);
       }
@@ -219,12 +216,12 @@ function figure(root) {
     // The ways back run just inside the loop, each on the first line in from it that is free the whole way, and the words start inside them
     const N = steps.length, rets = steps.flatMap((s, x) => s.backs.map((b) => { const o = s.c.steps.find((q) => q.word === b.to) ?? cycles.find((q) => q.name === b.to)?.steps.at(-1), y = steps.indexOf(o); return o && !(o.c === s.c && steps[(x + N - 1) % N] === o && b.who === o.moves) ? { s, b, o, lo: y > x ? y - N : y, hi: x } : null; }).filter(Boolean)).sort((p, q) => p.hi - p.lo - (q.hi - q.lo));
     rets.forEach((p, x) => { p.track = 0; while (rets.slice(0, x).some((q) => q.track === p.track && [-N, 0, N].some((d) => p.lo + d < q.hi && q.lo < p.hi + d))) p.track++; });
-    const pad = 16 + ((rets.length ? Math.max(...rets.map((p) => p.track)) + 1 : 0) + (wide ? 0 : 1)) * LANE1;
+    const LP = wide ? LANE1 : 8, pad = (wide ? 16 : LANE1 + 6) + (rets.length ? Math.max(...rets.map((p) => p.track)) + 1 : 0) * LP;
     const gap = wide ? 0.075 : 0.09, mark = wide ? 4 : 3, need = LEAST1 + 2 * (mark + SPACE), edge = wide && parts.length ? 24 : 0;
     stage.style.setProperty("--cy-piece-k", 1); stage.style.setProperty("--cy-one-k", 1);
     const [pw, ph] = longest(tools.map((t) => t.tool)); let pk = 1, unit = 0, r = 0, low = 0;
     // A phase's stretch of the loop holds its tools, and never less than leaves a whole arrow between its mark and the next
-    const weight = (s) => (wide ? Math.max(s.tools.length + 0.5, low) : 1), stride = (s, o) => (((weight(s) + weight(o)) / 2) * unit + (s.c === o.c ? 0 : gap)) * r;
+    const weight = (s) => (wide ? Math.max(s.tools.length + 0.5, low) : s.moves === "ai" ? 1 : 1.4), stride = (s, o) => (((weight(s) + weight(o)) / 2) * unit + (s.c === o.c ? 0 : gap)) * r;
     for (;;) {
       unit = (TAU - gap * cycles.length) / steps.reduce((t, s) => t + weight(s), 0); pk = 1;
       if (wide) { pk = Math.min(1, (size * 0.2) / pw); while (pk > 0.5 && (size / 2 - edge - pw * pk - 2) * unit < ph * pk * 1.1) pk -= 0.02; }
@@ -272,9 +269,12 @@ function figure(root) {
       // On a phone a stretch is too short for two arrows, so one dotted arrow runs inside the whole of what AI moves without a person, pointing both ways
       if (pair && !wide) { const run = s.sentOne?.dataset.run ? s.sentOne : null, from = run ? Number(run.dataset.run) : tail, g = arrow("person", r - LANE1, from, tip, true, HEAD1); g.classList.add("cy-sent"); g.dataset.run = from; run?.remove(); gLines.append(g); for (const q of steps) if (q.sentOne === run && run) q.sentOne = g; o.sentOne = g; if (!run) s.sentOne ??= g; }
     });
+    // A way back leaves its phase's mark toward the middle, runs round on its own line, and comes out again to the mark it returns to, where its head is
     for (const { s, b, o, track } of rets) {
-      const q = r - LANE1 * (track + (wide ? 1.5 : 2.5)), clear = (mark + SPACE) / r, from = s.a - clear; let to = o.a + clear; while (to > from) to -= TAU;
-      const g = arrow(b.who, q, from, to, false, HEAD1), slip = { fail: s, back: b, chord: g }; g.classList.add("cy-chord"); g.dataset.back = track; g.prepend(draw("path", { class: "cy-hit", d: g.firstChild.getAttribute("d") })); reads(g, () => slip, null); s.chordsOne.push(g); gLines.append(g);
+      const q = r - LP * (track + (wide ? 1.5 : 2.5)), r0 = r - mark - SPACE, c = Math.min(5, (r0 - q) / 2), from = s.a, short = b.who === "person" ? HEAD1 + 2 : 0; let to = o.a + (track * 5) / r; while (to >= from) to -= TAU;
+      const d = `M${xy(r0, from)}L${xy(q + c, from)}Q${xy(q, from)} ${xy(q, from - c / q)}A${q.toFixed(1)} ${q.toFixed(1)} 0 0 0 ${xy(q, to + c / q)}Q${xy(q, to)} ${xy(q + c, to)}L${xy(r0 - short, to)}`, long = 2 * (r0 - q) + (from - to) * q - short;
+      const g = draw("g", { class: "cy-arrow-of cy-chord", "data-back": track }), slip = { fail: s, back: b, chord: g }; g.dataset.who = b.who;
+      g.append(draw("path", { class: "cy-hit", d }), draw("path", { class: `cy-way cy-w-${b.who}`, pathLength: whole(long, b.who).toFixed(1), d }), draw("path", { class: "cy-tip", ...head(...pt(r0, to), to * DEG - 90, HEAD1) })); reads(g, () => slip, null); s.chordsOne.push(g); gLines.append(g);
     }
     if (!wide) return;
     // Each part's name follows its stretch of the rim, turned on the lower half so none is upside down
@@ -287,7 +287,7 @@ function figure(root) {
     });
   }
 
-  const layers = { ties: draw("g"), lines: draw("g"), rings: draw("g"), marks: draw("g", { class: "cy-marks" }), leaves: draw("g", { class: "cy-leaves" }) }; svg.append(layers.ties, layers.lines, layers.rings, layers.marks, layers.leaves);
+  const layers = { lines: draw("g"), rings: draw("g"), marks: draw("g", { class: "cy-marks" }), leaves: draw("g", { class: "cy-leaves" }) }; svg.append(layers.lines, layers.rings, layers.marks, layers.leaves);
   // Each ring's own line shows only while the rings move, to carry the eye from four rings to one loop: at rest every way is an arrow
   for (const c of cycles) { c.path = draw("path", { class: "cy-line" }); layers.rings.append(c.path); }
 
