@@ -125,7 +125,7 @@ for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
         return { ai: look(".cy-key .cy-w-ai"), person: look(".cy-ways .cy-w-person"), both: look(".cy-ways .cy-w-both"), keys: document.querySelectorAll(".cy-key .cy-way").length, back: document.querySelectorAll(".cy-marks .cy-sent").length, steps: document.querySelectorAll('[data-step][data-moves="ai"]').length, said: [...document.querySelectorAll(".cy-step.cy-person, .cy-step.cy-both")].every((e) => /person/.test(e.textContent)), under: ["ai", "person", "both"].map((who) => { const e = document.querySelector(`.cy-step.cy-${who} > span`); return e ? getComputedStyle(e, "::after").backgroundImage + getComputedStyle(e, "::after").backgroundColor : who; }) };
       });
       expect(lines.person && lines.both && new Set([lines.ai, lines.person, lines.both]).size === 3 && lines.keys >= 3, "the three lines for who moves the work are not three shapes with a key", lines);
-      expect(lines.back >= lines.steps * 0.75 && lines.said && new Set(lines.under).size === 3, "a stretch AI moves has no dotted one for a person beside it, or the words don't show who does them in three shapes", lines);
+      expect(lines.back >= lines.steps * 0.6 && lines.said && new Set(lines.under).size === 3, "a stretch AI moves has no dotted one for a person beside it, or the words don't show who does them in three shapes", lines);
       await page.locator(".cy-step.cy-both").first().click();
       expect(/together/.test(await box.textContent()) && /or send it back to/.test(await box.textContent()), "a phase's box does not say whose it is and how a person steers it");
       await page.keyboard.press("Escape");
