@@ -28,6 +28,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The site can be put back to its previous release from GitHub in seconds: a `rollback` workflow started by hand moves the pointer and holds it, with no build, check, or download in front of it. Before, that took the Mac, or a rebuild of an older tag.
 - A rollback can reach the last five site versions, however many times the words have been published since.
 - A page left open while the site is updated still finds its scripts.
+- A form or template whose wording you changed on an earlier edition prints that edition at its foot, and offers to move your answers to the new one.
 
 ## v0.95.0 - 2026-12-31
 

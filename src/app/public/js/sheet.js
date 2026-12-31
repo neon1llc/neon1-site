@@ -255,6 +255,8 @@ function drawPages(sheet, count, gap) {
   const set = (el, prop, value) => { if (el[prop] !== value) el[prop] = value; };
   [...pages.children].forEach((p, k) => {
     const y = k * (PAGE.h + gap), edge = margins.children[k], [head, foot, between] = edge.children;
+    // (the edition can change under a drawn page: a draft from an earlier one, js/fill.js)
+    set(edge.querySelector(".sheet-foot-n > span:first-child"), "textContent", footEdition ?? "");
     set(edge.querySelector(".sheet-foot-n > span:last-child"), "textContent", `${k + 1} / ${count}`);
     set(p.style, "top", `${y}px`);
     set(head.style, "top", `${y}px`);
