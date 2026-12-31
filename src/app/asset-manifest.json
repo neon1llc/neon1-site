@@ -393,7 +393,7 @@
     "bright-screens": {
       "title": "bright screens",
       "origin": "first-party",
-      "made": "Screens of bright v0.1.0's pages that open without signing in (home, courses, a course, a lesson simulation), no learner data, 1300x780 in headless Chromium, resized to 1040x624, light and dark.",
+      "made": "Screens of the bright release with nine full courses, its pages that open without signing in (home, courses, a course, a lesson simulation), no learner data, 1300x780 in headless Chromium, resized to 1040x624, light and dark.",
       "consumers": [
         "index.html"
       ]
@@ -520,36 +520,36 @@
       "sha256": "59911f5c588cacfefe7e40ab6e084ed5de67347d17bd5b109bd62204844bdd09",
       "asset": "portal-screens"
     },
-    "media/bright-circuit-dark-2.webp": {
-      "sha256": "f0a708fbae21c3b07b1c47ba528da45154f46b968b62190722dfcfdf39789a10",
+    "media/bright-circuit-dark-3.webp": {
+      "sha256": "2af08eaeda679eab85593268ff6adfb9f7bca097333ff38f558d5b30f646da55",
       "asset": "bright-screens"
     },
-    "media/bright-circuit-light-2.webp": {
-      "sha256": "cd7627de8679e915657ac9efb5bffd2a1012b0ecb74fe595ffa54f7aa3fccd79",
+    "media/bright-circuit-light-3.webp": {
+      "sha256": "3d1954977434d051467eaa0139d05b047fc9883eb809370e6f554d3ca26042b1",
       "asset": "bright-screens"
     },
-    "media/bright-course-dark-2.webp": {
-      "sha256": "f882f53ef87006abd0e42cb7dfd275b9411d24340fd8fd865c57b40706ab44ce",
+    "media/bright-course-dark-3.webp": {
+      "sha256": "76634f029527bad87d410b2f6f3e754cfb388c9bb9ba6991aded076a3b7e4eff",
       "asset": "bright-screens"
     },
-    "media/bright-course-light-2.webp": {
-      "sha256": "7c07431301af69a5873e312bf5d27a1539cff72c719d003b2214c66e06983835",
+    "media/bright-course-light-3.webp": {
+      "sha256": "5078e5c1e69bf2c5b3f3c263ed246971723eb041a55fbf88df409a553f27b943",
       "asset": "bright-screens"
     },
-    "media/bright-courses-dark-2.webp": {
-      "sha256": "463167597aeb1e523c4a1df673991f9450a21be8f575549957df84476215ee53",
+    "media/bright-courses-dark-3.webp": {
+      "sha256": "23d902de8ecd6bdd8a51cd64cb84edf78530189ca6405c00a271eeb958fee89b",
       "asset": "bright-screens"
     },
-    "media/bright-courses-light-2.webp": {
-      "sha256": "581cea22bf253087e3fa9fb18151cd18dc75ea8656546074aec0dd6d719de8c5",
+    "media/bright-courses-light-3.webp": {
+      "sha256": "5aa7ec720783951ee01b5e01c1ca0cd08447683dd8845920be6c02689c04eb70",
       "asset": "bright-screens"
     },
-    "media/bright-home-dark-2.webp": {
-      "sha256": "d88161f5ca8cf278e8ab0aeecb110aabeb362c13579f9d5804d138610e004f1a",
+    "media/bright-home-dark-3.webp": {
+      "sha256": "20ae946ebef635769f3f172bda91249397cb34a36064d0a518af2874f0cbe2f5",
       "asset": "bright-screens"
     },
-    "media/bright-home-light-2.webp": {
-      "sha256": "42a8fd832fb2122282a17c15658ee9d294c313b3b72974b1ef57c396de5e4156",
+    "media/bright-home-light-3.webp": {
+      "sha256": "5cff1c87a1dd648ceda48bbb274eb85b1fb273ee3f2a6a379e0eb0f69fd136dd",
       "asset": "bright-screens"
     },
     "media/neon1-logo-v6-512.png": {
