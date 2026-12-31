@@ -12,6 +12,19 @@ import dev_build
 SHORT_CACHE = "no-cache"
 
 
+def mark(root: str, preview: str) -> None:
+    """Add the preview mark to each of a preview build's pages; the dev release and neon1.tech never carry it."""
+    tag = f'<script src="/media/dev-mark.js" data-preview="{preview}" defer></script>\n</body>'
+    for folder, _, names in os.walk(root):
+        for page in (os.path.join(folder, n) for n in names if n.endswith(".html")):
+            with open(page, encoding="utf-8") as f:
+                html = f.read()
+            head, found, tail = html.rpartition("</body>")
+            if found and "/media/dev-mark.js" not in html:
+                with open(page, "w", encoding="utf-8") as f:
+                    f.write(head + tag + tail)
+
+
 def about(rid: str, root: str) -> str:
     """What the store keeps beside a key, so a later deploy can list it: release, version, commit, and time."""
     with open(os.path.join(root, "version.json"), encoding="utf-8") as f:
@@ -35,8 +48,8 @@ def live_names() -> set[str] | None:
 def publish(aws: Callable, bucket: str, keys: dict[str, str]) -> None:
     """Upload the page and its list: the dev release and each preview whose branch still exists."""
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dev-page")
-    for name in ("dev.html", "dev.css", "dev.js"):
-        aws("s3", "cp", os.path.join(here, name), f"s3://{bucket}/media/{name}", "--no-progress",
+    for name, served in (("dev.html", "dev.html"), ("dev.css", "dev.css"), ("dev.js", "dev.js"), ("mark.js", "dev-mark.js")):
+        aws("s3", "cp", os.path.join(here, name), f"s3://{bucket}/media/{served}", "--no-progress",
             "--cache-control", SHORT_CACHE, capture=False)
     # The deploy role may list the bucket but not read releases, so a key recorded by no deploy gets its folder's date
     stamps = aws("s3api", "list-objects-v2", "--bucket", bucket, "--prefix", "releases/",

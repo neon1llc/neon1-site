@@ -283,6 +283,8 @@ def dev(root, bucket, store, key) -> None:
     against neon1.tech: dev releases are never releases of the site."""
     if key != "release" and not re.fullmatch(r"branch:[a-z0-9][a-z0-9-]{0,39}", key):
         sys.exit(f"dev: bad key {key!r}")
+    if key != "release":
+        dev_page.mark(root, key.removeprefix("branch:"))
     rid = release_id(root)
     arn = store_arn(store)
     etag, keys = store_keys(arn)
