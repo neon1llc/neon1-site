@@ -17,8 +17,9 @@ PORT         ?= 8000
 # 12.5 MB since the white rabbit scene gained baked light and a 3D garden, about 7 MB of it fetched only on that walk
 # 64 KB more since web-vitals, fetched only when monitoring runs, and the security baseline's doors, on that page only
 # 128 KB more since the blog's search: its index (about 77 KB, 30 sent, only when someone searches) and the search itself
+# 64 KB more since the bar's dropdowns: about 40 KB, the hover behavior and the panel's rules, in each page's joined stylesheet and the shared frame
 # Dev and the release check the same limit
-BUDGET_KB    ?= 12800
+BUDGET_KB    ?= 12864
 # The key value store whose "release" key names the live release folder (neon1-aws-core site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes
