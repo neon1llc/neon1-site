@@ -223,7 +223,7 @@ Promise.race([settled.then(() => document.fonts.ready), new Promise((r) => setTi
     const waking = matrix && shownTheme === "matrix", plain = arriving || still.matches || root.dataset.motion === "off";
     const paint = () => { if (matrix && !waking) shift(wantedLook()); extras(); apply(wantedLook()); };
     if (now || plain || root.dataset.pill) { paint(); return; }
-    if (typeof document.startViewTransition !== "function" || root.dataset.rainScreen !== undefined) {
+    if (typeof document.startViewTransition !== "function" || (root.dataset.rainScreen !== undefined && root.dataset.effects === "matrix" && rec().theme === "matrix")) {
       if (!waking) { paint(); return; }
       root.classList.remove("flick-on", "flick-off", "theme-shift");
       root.classList.add("theme-dawn");

@@ -48,6 +48,31 @@ const answered = async (window) => {
   await page.locator(".n1chat-end").waitFor();
   return page;
 };
+// A change of theme or mode, on the landing's first screen, further down it, and on an inner page, from the bar and from Preferences. The walk presses each
+// kind of button once, wherever it meets it first, so a place where the same button does something else is looked at here. Returns how many went wrong
+const themesFade = async (kinds) => {
+  const look = (name) => LOOKS.find((l) => l.name === name), wrong = [], moves = [["ember dark", null], ["sentinel light", null], ["sentinel light", { theme: "ember" }], ["matrix dark", { theme: "ember" }]];
+  const jobs = kinds.flatMap((window) => [["/", 0], ["/", 1], ["/knowledge/", 0]].flatMap(([path, down]) => moves.flatMap(([from, set]) => [true, false].map((moving) => ({ window, path, down, from, set, moving })))));
+  let seen = 0;
+  const one = async ({ window, path, down, from, set, moving }) => {
+    if (args.only && !new RegExp(args.only).test(path)) return;
+    const page = await show(window, path, look(from), undefined, false, moving);
+    if (down) { await page.evaluate(() => scrollTo({ top: 2 * innerHeight, behavior: "instant" })); await page.waitForTimeout(500); }
+    const ground = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--page")), was = await ground();
+    await page.evaluate(() => { self.n1Faded = 0; const tick = () => { if (document.getAnimations().some((a) => a.effect?.pseudoElement?.startsWith("::view-transition"))) self.n1Faded++; requestAnimationFrame(tick); }; tick(); });
+    if (set) await page.evaluate(async (patch) => { (await import("/shared/ui/prefs.js")).createPrefs({ product: "site" }).set(patch); }, set);
+    else await page.evaluate(() => document.querySelector(".theme-sw").click());
+    await page.waitForTimeout(900);
+    const frames = await page.evaluate(() => self.n1Faded), where = `${window} ${path}${down ? " scrolled down" : ""}, ${from} ${set ? `to ${set.theme} in Preferences` : "with the bar's switch"}`;
+    if ((await ground()) === was) wrong.push(`${where}: nothing changed`);
+    else if (moving ? frames < 2 : frames > 0) wrong.push(`${where}: ${moving ? "blinks with motion on" : "still moves with it reduced"}`);
+    seen++; await page.context().close();
+  };
+  await Promise.all(Array.from({ length: +args.lanes || 4 }, async () => { for (let job; (job = jobs.shift());) await one(job); }));
+  for (const w of wrong) console.log(w);
+  console.log(`themes: ${wrong.length ? `${wrong.length} wrong` : "ok"} (${seen} changes of theme or mode)`);
+  return wrong.length;
+};
 const windows = args.screens.split(",");
 let bad = 0;
 
@@ -84,6 +109,7 @@ if (part("states")) {
 if (part("motion")) {
   const screens = windows.flatMap((window) => PAGES.map((path) => ({ name: `${window} ${path}`, touch: window === "phone", open: (reduced) => show(window, path, undefined, undefined, false, !reduced) })));
   bad += (await motionWalk(screens, { depth: +args.depth, hands: +args.lanes, skip: ".skip", whole: !args.only && windows.length > 1 })).bad;
+  bad += await themesFade(windows);
 }
 
 // Controls and Content at 50% and 150%, on the narrowest phone and a computer, top to end

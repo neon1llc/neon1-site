@@ -138,6 +138,8 @@ function browserEnv() {
     root: () => g.document?.documentElement,
     emit: (name, detail) => g.dispatchEvent?.(new g.CustomEvent(name, { detail })),
     ease: (paint, kind) => easeTheme(paint, kind, g),
+    // Matrix's rain is on the screen: dark in either mode, so only its glow changes, and the page eases that by itself
+    rain: () => g.document?.documentElement?.dataset?.rainScreen !== undefined,
   };
 }
 
@@ -152,7 +154,7 @@ export function easeTheme(paint, kind = "", g = globalThis) {
   const d = g.document, root = d?.documentElement, now = root?.[EASE];
   if (now) { if (now.painting) paint(); else now.paints.push(paint); return; }
   const still = !root || root.dataset?.motion === "off" || g.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  if (still || typeof d.startViewTransition !== "function" || d.visibilityState === "hidden" || root.dataset.pill || root.dataset.rainScreen !== undefined) { paint(); return; }
+  if (still || typeof d.startViewTransition !== "function" || d.visibilityState === "hidden" || root.dataset.pill) { paint(); return; }
   const job = root[EASE] = root[LAST] = { paints: [paint], painting: false };
   const done = () => { if (root[LAST] === job) root.classList.remove("theme-ease", "dawn-vt", "dusk-vt"); };
   root.classList.remove("theme-ease", "dawn-vt", "dusk-vt");
@@ -229,6 +231,7 @@ export function createPrefs({ product = "site", env = browserEnv() } = {}) {
       const now = palette();
       if (now === was || !env.ease) { api.apply(); return; }
       const [, from, dark] = was.split(" "), [, to, darkNow] = now.split(" ");
+      if (from === "matrix" && to === "matrix" && env.rain?.()) { api.apply(); return; }
       env.ease(() => api.apply(), to !== "matrix" ? "" : from !== "matrix" ? "dusk" : dark === "true" && darkNow === "false" ? "dawn" : "");
     },
     palette,

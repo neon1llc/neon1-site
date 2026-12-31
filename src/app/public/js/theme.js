@@ -202,9 +202,9 @@
     const paint = () => { if (matrix && !waking) shift(wantedLook()); extras(); apply(wantedLook()); };
     // Inside a change already under way (Settings' own), or the landing's pill, which brings its own transition
     if (now || plain || root.dataset.pill) { paint(); return; }
-    // On the landing's rain screen everything stays dark but the logo's and Neo's glow, so they fade on the page itself: a view
+    // On the landing's rain screen, from Matrix to Matrix, everything stays dark but the logo's and Neo's glow, so they fade on the page itself: a view
     // transition's pictures of them vanished in Safari until it ended. A browser without view transitions eases the colors the same way
-    if (typeof document.startViewTransition !== "function" || root.dataset.rainScreen !== undefined) {
+    if (typeof document.startViewTransition !== "function" || (root.dataset.rainScreen !== undefined && root.dataset.effects === "matrix" && rec().theme === "matrix")) {
       if (!waking) { paint(); return; }
       root.classList.remove("flick-on", "flick-off", "theme-shift");
       root.classList.add("theme-dawn");

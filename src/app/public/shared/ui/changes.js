@@ -82,7 +82,8 @@ function closed(el, box) {
   if (el.ownerSVGElement || !el.parentElement || box.height >= innerHeight) return null;
   const css = getComputedStyle(el), up = getComputedStyle(el.parentElement), grid = /grid/.test(up.display), flex = /flex/.test(up.display);
   if (/^(absolute|fixed)$/.test(css.position) || css.float !== "none" || /^(inline|table|contents|none|ruby)/.test(css.display)) return null;
-  if (flex ? !up.flexDirection.startsWith("column") : grid && up.gridTemplateColumns.trim().includes(" ")) return null;
+  const across = css.gridColumnStart === "1" && css.gridColumnEnd === "-1"; // a row that spans every column has its line to itself
+  if (flex ? !up.flexDirection.startsWith("column") : grid && !across && up.gridTemplateColumns.trim().includes(" ")) return null;
   const gap = grid || flex ? parseFloat(up.rowGap) || 0 : 0;
   return { height: "0px", minHeight: "0px", paddingBlock: "0px", marginBlockStart: "0px", marginBlockEnd: `${-gap}px`, borderBlockWidth: "0px", overflow: "clip", boxSizing: "border-box" };
 }
@@ -134,6 +135,7 @@ function go(list, parent, news) {
   for (const [el] of list) if (!el[LEAVING] && !el.matches("iframe, video, canvas") && !el.querySelector("iframe, video, canvas")) {
     const twin = el.cloneNode(true), top = el.localName === "dialog"; twins.set(el, twin);
     twin.hidden = false; twin.inert = true; twin.setAttribute("aria-hidden", "true"); twin.setAttribute("data-leaving", "");
+    for (const x of twin.querySelectorAll("[data-leaving]")) x.remove(); // a picture in the picture would play twice
     for (const x of [twin, ...twin.querySelectorAll("*")]) for (const a of ["id", "name", "for", "autofocus"]) x.removeAttribute(a);
     if (el.popover) twin.popover = "manual"; // shown below, so it stays over everything, a dialog's edge too, and shuts nothing else
     if (top) { twin.setAttribute("open", ""); Object.assign(twin.style, { position: "fixed", zIndex: "2147483000", margin: "auto" }); }
@@ -184,10 +186,11 @@ function watch() {
     const since = now() - pressed; if (since > AFTER || !moving() || pictured()) return;
     const added = new Set(), gone = new Map(), words = new Set(), hushed = new Map(), shutting = new Set();
     const live = now() - typed < 400; // results and counts that follow the typing are live values, not changes of state
-    // A fold a script opened or shut goes back to where it stood, and moves from there
+    // A fold a script opened or shut goes back to where it stood, and moves from there. One that shuts waits until what left it is back, or it would start short
+    const shuts = [];
     for (const d of new Set(list.filter((r) => r.attributeName === "open" && r.target.localName === "details" && !mine.has(r.target) && !folding.has(r.target)).map((r) => r.target))) {
       const { open } = d, was = list.find((r) => r.target === d && r.attributeName === "open").oldValue !== null;
-      if (open !== was && d.dataset.fold !== "own" && !d.closest(SKIP) && d.isConnected) { d.open = was; fold(d, open); }
+      if (open !== was && d.dataset.fold !== "own" && !d.closest(SKIP) && d.isConnected) { d.open = was; if (open) fold(d, true); else shuts.push(d); }
     }
     for (const r of list) {
       const at = r.target.nodeType === 1 ? r.target : r.target.parentElement; if (!at || at.closest(SKIP) || at.closest("[data-leaving]")) continue;
@@ -221,6 +224,7 @@ function watch() {
       }
       for (const [parent, some] of went) left.set(parent, go(some, parent, by.get(parent) ?? []));
     }
+    for (const d of shuts) fold(d, false);
     // Many at once under one roof come as one
     let n = 0;
     for (const [up, kids] of by) { if (live) break; if (kids.length > 8 && up && kids.length === up.childElementCount) { easeIn(up, Infinity); n++; } else for (const k of kids) if (n++ < MOST) { const was = left.get(up); easeIn(k, !left.has(up) ? 0 : was && kids.length === 1 ? was : Infinity); } }
