@@ -163,6 +163,7 @@ if (fold) {
     if (line?.el.childElementCount === heads.length) return line;
     line?.el.remove();
     line = segments(heads.length, "sec-line");
+    line.el.dataset.motionOk = "follows the page's scroll"; // a live reading, not a change of state
     fold.querySelector("summary").append(line.el);
     return line;
   };
