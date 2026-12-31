@@ -68,19 +68,6 @@
 .cy-box.dock.up { right: auto; left: var(--cy-left, 0); border: 1px solid var(--cy-on); border-top: 0; }
 .cy-box.dock:not(.kept) { border-color: var(--line); pointer-events: none; }
 .cy-box.dock :is(p, .cy-title) { break-inside: avoid; }
-/* Where the figure's container has the room, the box stands in a column beside the figure and stays in view while the figure is */
-.cy-aside { display: none; }
-.cy-side { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: var(--sp-5); }
-.cy-side > * { grid-column: 1; }
-.cy-side > .cy-aside { display: block; grid-column: 2; grid-row: 1 / span 4; }
-.cy-pin { position: sticky; top: var(--cy-top, var(--sp-5)); max-height: calc(100vh - var(--cy-top, 0px) - var(--sp-5)); overflow-y: auto; overscroll-behavior: contain; }
-.cy-pin:has(.cy-box) > .cy-say { display: none; }
-.cy .cy-pin > .cy-say { margin-top: 0; padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); text-align: start; }
-.cy .cy-pin > .cy-say p { margin-inline: 0; text-wrap: pretty; }
-.cy-box.beside { position: relative; padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--lift-1); text-align: start; animation: cy-in var(--t-fast) var(--ease); }
-.cy-box.beside.kept { border-color: var(--cy-on); }
-.cy .cy-box.beside p { margin-inline: 0; }
-.cy-box.kept.beside .cy-path { padding-inline: 0 var(--sp-6); }
 .cy .cy-box.cy-box p { max-width: 60ch; margin: 0 auto var(--sp-2); font-size: var(--t-note); line-height: 1.5; color: var(--ink); text-wrap: pretty; }
 .cy .cy-box.cy-box p:last-child { margin-bottom: 0; }
 .cy .cy-box.cy-box .cy-path { margin-bottom: 0; font-size: var(--t-label); color: var(--muted); }
@@ -182,8 +169,8 @@
 .cy-turn.hint:not(.out) .cy-stem { animation: cy-reach .7s var(--ease) 1.4s 2; }
 .cy-turn.hint:not(.out) .cy-in { animation: cy-point .7s var(--ease) 1.4s 2; }
 .cy-turn.hint:not(.out) .cy-stack .cy-in { animation-name: cy-point-down; }
-@media (prefers-reduced-motion: reduce) { .cy-tie, .cy-box:is(.sheet, .beside) { animation: none; } .cy-turn :is(path, .cy-arrow) { transition: none; } .cy-turn.hint:not(.out) path { animation: none; } }
-:root[data-motion="off"] :is(.cy-tie, .cy-box.sheet, .cy-box.beside) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .cy-tie, .cy-box.sheet { animation: none; } .cy-turn :is(path, .cy-arrow) { transition: none; } .cy-turn.hint:not(.out) path { animation: none; } }
+:root[data-motion="off"] :is(.cy-tie, .cy-box.sheet) { animation: none; }
 :root[data-motion="off"] .cy-turn :is(path, .cy-arrow) { transition: none; }
 :root[data-motion="off"] .cy-turn.hint:not(.out) path { animation: none; }
-@media print { .cy-key, .cy-stage, .cy-parts, .cy > .cy-say, .cy-aside, .cy-box.sheet { display: none; } }
+@media print { .cy-key, .cy-stage, .cy-parts, .cy > .cy-say, .cy-box.sheet { display: none; } }
