@@ -16,10 +16,12 @@ PORT         ?= 8000
 # 69 KB is the session recorder (js/vendor/rrweb-record), fetched only when monitoring runs
 # 12.5 MB since the white rabbit scene gained baked light and a 3D garden, about 7 MB of it fetched only on that walk
 # 64 KB more since web-vitals, fetched only when monitoring runs, and the security baseline's doors, on that page only
+# 12 KB more since the first-hour guide's drill, on that page only
 # 128 KB more since the blog's search: its index (about 77 KB, 30 sent, only when someone searches) and the search itself
 # 64 KB more since the bar's dropdowns: about 40 KB, the hover behavior and the panel's rules, in each page's joined stylesheet and the shared frame
 # Dev and the release check the same limit
-BUDGET_KB    ?= 12864
+# 16 KB more for the Matrix fields' drawn caret (js/caret.js)
+BUDGET_KB    ?= 12880
 # The key value store whose "release" key names the live release folder (neon1-aws-core site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes
@@ -62,7 +64,7 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: forms-rough scale sizes widths settings first-load whole-load load-line nav drops help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check voice check html js links logic frame frame-check login-check doors release bump rollback manifest rehash models budget secrets behavior promises ink states history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
+.PHONY: forms-rough scale sizes widths settings first-load whole-load load-line nav drops help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check voice check html js links logic frame frame-check login-check doors drill release bump rollback manifest rehash models budget secrets behavior promises ink states history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
 
 
 ##@ Checks
@@ -103,7 +105,8 @@ logic: ## Check the white rabbit's scene lifetime, and that the links check fail
 	@python3 scripts/test_change_map.py
 	@python3 scripts/test_measurement.py
 	@python3 scripts/test_release_plan.py
-	@node --test scripts/knowledge.test.mjs scripts/beside.test.mjs scripts/search.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/prefs.test.mjs scripts/privacy-state.test.mjs scripts/scale.test.cjs scripts/pause-banner.test.mjs scripts/bundle.test.mjs scripts/sent-line.test.mjs scripts/device-privacy.test.mjs scripts/voice.test.mjs
+	@python3 scripts/test_unreleased.py
+	@node --test scripts/knowledge.test.mjs scripts/beside.test.mjs scripts/search.test.mjs scripts/releases.test.mjs scripts/whats-new.test.mjs scripts/release-links.test.mjs scripts/theme.test.cjs scripts/prefs.test.mjs scripts/privacy-state.test.mjs scripts/scale.test.cjs scripts/pause-banner.test.mjs scripts/bundle.test.mjs scripts/sent-line.test.mjs scripts/device-privacy.test.mjs scripts/voice.test.mjs scripts/caret.test.cjs
 
 # The bar and footer markup lives once, in index.html; other pages get copies
 voice: ## Fail when a page outside About names the owner or speaks as "I"
@@ -233,9 +236,13 @@ behavior: ## Check the contact form, case studies, case links, and white rabbit 
 	node scripts/login-check.mjs $(SITE_DIR)
 	node scripts/promises.cjs $(SITE_DIR)
 	node scripts/doors.cjs $(SITE_DIR)
+	node scripts/drill.cjs $(SITE_DIR)
 
 doors: ## Check the security baseline's doors in a real browser (ENGINES=chromium,webkit)
 	@node scripts/doors.cjs $(SITE_DIR)
+
+drill: ## Check the first-hour guide's drill in a real browser (ENGINES=chromium,webkit)
+	@node scripts/drill.cjs $(SITE_DIR)
 
 login-check: ## Check logins against the shared login box: make login-check LOGINS="https://dev.neon1.tech/1NEON/ ..."
 	@node scripts/login-check.mjs $(SITE_DIR) $(LOGINS)

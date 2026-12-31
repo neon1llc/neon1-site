@@ -39,6 +39,19 @@
 :root .awake :is(input, textarea, select):-webkit-autofill, :root .awake :is(input, textarea, select):-webkit-autofill:is(:hover, :focus) { box-shadow: 0 0 0 100px light-dark(transparent, var(--surface)) inset; }
 :root .n1chat:not(.n1chat-light) { --fg: light-dark(#d8f5e1, var(--m-ink)); --muted: light-dark(#84a98c, var(--m-muted)); }
 :root .n1chat-send:disabled { opacity: calc(1 - .4 * var(--dark, 0)); }
+/* The Matrix look's input caret (js/caret.js draws the unfocused one; a focused field uses the browser's own, colored here): dark green
+   in light mode, Matrix green in dark. An unfocused field shows it where the text would go. Only an empty required one blinks, and only
+   while nothing has focus. With less motion it holds still */
+:root[data-effects="matrix"] { --n1-caret: light-dark(var(--brand), var(--glow)); }
+:root[data-effects="matrix"] :is(textarea, input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="submit"], [type="button"], [type="reset"], [type="image"], [type="hidden"])) { caret-color: var(--n1-caret); }
+:root[data-effects="matrix"] :is(textarea, input)[data-n1-soft] { caret-color: transparent; }
+.n1-carets { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 5; pointer-events: none; } /* below the fixed bar, so a field scrolled under it hides its caret too */
+.n1-caret { position: absolute; left: 0; top: 0; width: var(--sp-0); height: var(--h, 1em); background: var(--n1-caret, var(--brand)); opacity: .45; transform: translate(var(--x, 0), var(--y, 0)); }
+.n1-caret.live { opacity: 1; animation: n1-blink 1s linear infinite; }
+@keyframes n1-blink { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .n1-caret.live { animation: none; } }
+:root[data-motion="off"] .n1-caret.live { animation: none; }
+.n1-caret-mirror { position: absolute; left: -9999px; top: 0; visibility: hidden; pointer-events: none; overflow: hidden; border: 0; }
 /* Switching is one plain change of every color, all at once (js/theme.js sets the class for a beat around it): the page, its text, and its
    lines cut over together, and the neon parts then flicker as the sign comes on, so no text trails behind the rest. The motion of
    things that move (transform, opacity, visibility) keeps its own timing */
@@ -248,6 +261,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .n1-bar.light .theme-sw:focus-visible { outline-color: var(--brand); }
 /* Over the dark bar (the rain, the dark themes) the mode switch is clear glass, like the bar's other items there */
 .n1-bar:not(.light) .theme-sw, .n1-bar:not(.light) .menu-btn { background: rgb(var(--void-rgb) / .4); color: #84a98c; --brand: var(--neon); --brand-rgb: 108 255 168; --ctl-line: rgb(var(--neon-rgb) / .4); }
+.n1-bar:not(.light) .menu-btn:not(:hover, :focus-visible) { border-color: var(--ctl-line); } /* over the rain it is edged as the switch beside it is */
 :root:not([data-ctl-scale]) .theme-sw { display: none; }
 :root:not([data-ctl-scale]) .menu-btn { margin-left: auto; }
 @media (forced-colors: active) { .theme-knob { border: 1px solid ButtonText; } .theme-sw svg { color: ButtonText; opacity: 1; } }

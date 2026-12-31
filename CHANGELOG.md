@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- In the Matrix look, text fields show the blinking green caret again. With less motion it holds still.
+- On a phone, the home page's menu button over the rain is edged in the same green as the switch beside it.
 - The bar's bottom edge shows a loading line on every page, the landing and the sign-ins included, while something you asked for is on its way: the next page, a form being sent, a search's first results. It takes each theme's color in light and dark, and holds still with reduced motion.
 - The White Rabbit's closing window links to the credits for its 3D models, and the credits name each model's page.
 - On a computer, a Knowledge Center document or post keeps its sections in a bar under the site bar, as a phone does, in place of the list at the right. The page takes the room: words run a little wider, and figures, tables, and diagrams take the full width. The Knowledge Center, its documents, the blog, and the timeline share that one bar.
@@ -17,7 +19,13 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - "Knowledge Center" is written with both capitals in titles, trails, and search.
 - Contact: on a computer the three steps, the ways to reach neon1, and the availability facts are three equal columns that start on one line. The outbound rows' arrows share the middle of the "send a message" arrow and sit halfway down their row; those rows no longer change color under the pointer, and the form's topic choices take a light wash under the pointer and a stronger one when picked.
 - The cycles figure in the post on autonomous engineering shows a person's part in every cycle: a line under each word for who does it and a line between words for who moves the work on (solid for AI, dots for a person, dashes for both), a person's dotted line beside each of AI's arrows, and AI's own way back round the outside. The rings are larger. Choosing something no longer scrolls the page away from the figure: its details stay along the bottom of the screen, clear of the ring it belongs to and of the monitoring notice, with a close button. "The whole map in words" is centered and grouped.
-- When a browser can't be connected to your email, the message says when to try again and where to write.
+- The Knowledge Center's first-hour guide has a drill: pick one of four mornings and make the calls by the clock. A tempting move costs twenty minutes, and the end shows where the time went. The answers stay in the tab.
+- The site can be put back to its previous release from GitHub in seconds: a `rollback` workflow started by hand moves the pointer and holds it, with no build, check, or download in front of it. Before, that took the Mac, or a rebuild of an older tag.
+
+## v0.95.0 - 2026-12-31
+
+- The home page's bright pictures show bright as it is now, with the longer courses.
+- Connecting a browser says where to write when it can't go through.
 - bright's dots are now the landing's own: the same spacing, size, and strength, from one place.
 - Home: the dots keep clear of the turning words as they do of every other word, following each one as it moves, and the words push the water a little less.
 
@@ -59,6 +67,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A post can draw the cycles its work runs in as one loop, with every step and what it covers in view. A light walks the loop, and pointing at a word shows everywhere else it is used.
 - Styles left from older versions of the home page are gone. The three steps under contact stay in one column until all three fit in a row, and the Start here links in the Knowledge Center sit farther apart on touch screens.
 - At large text sizes, the bar that says which section you're in draws its line at its own foot, and a section link lands below that bar, not under it.
+- A production deploy takes two runs started by hand: one builds, checks, and prints an approval, and one ships those same files. A push to main publishes nothing.
 
 ## v0.94.0 - 2026-12-29
 
