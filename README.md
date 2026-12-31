@@ -78,7 +78,7 @@ The scene's models and images are in `media/white-rabbit/`, with credits in `med
 
 dev.neon1.tech is a private copy of the site for looking at changes before they ship. Its hosting and sign-in are described under `edge-dev/` in neon1-aws-core.
 
-- **Any branch but main** deploys on push, in about a minute, as a preview at `dev.neon1.tech/__preview?b=<branch>`. `/__preview` alone goes back to the dev release. Dependabot's branches are checked and never deployed.
+- **Any branch but main** deploys on push, in about a minute, as a preview at `dev.neon1.tech/__preview?b=<branch>`. `/__preview` alone says which build this device gets and lists the previews, and `/__refresh` drops any preview and reopens the newest dev. Dependabot's branches are checked and never deployed.
 - **The `dev` branch** is the dev release. `dev-sync` runs inside every production deploy, including a corpus release picked up by the 15-minute watch: it merges main into `dev` and rebuilds it beside the deploy job, so a dev failure shows red on the deploy run. A `.dev-corpus-ref` pin that lacks the corpus release production uses gets that release merged in on the runner (never pushed); if that conflicts, the build fails and the pinned corpus branch needs the release merged by hand. Finished work gathers on `dev` and ships to main together; an urgent fix goes on its own branch.
 - **Corpus drafts:** run the dev workflow by hand with `corpus_ref` set to a neon1-corpus branch, and that branch's documents, drafts included, are built into dev.
 - **Never a release.** Dev runs the quick checks (`make dev-check`) before deploying and browser checks beside it, and is never tagged. Changelog entries wait under `## Unreleased` until the batch goes to main.

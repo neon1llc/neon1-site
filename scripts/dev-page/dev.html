@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- scripts/dev-page/dev.html - dev.neon1.tech/__preview and /__refresh: which build is showing, one refresh, and the previews.
+     deploy.py uploads it to the dev bucket only, so neon1.tech never has it. The site's own stylesheets and theme dress it. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="darkreader-lock">
+<title>neon1 dev</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/js/theme.js"></script>
+<link rel="stylesheet" href="/shared/neon1.css">
+<link rel="stylesheet" href="/shared/pairs.css">
+<link rel="stylesheet" href="/media/dev.css">
+</head>
+<body>
+<main>
+  <h1>neon1 dev</h1>
+  <section class="card" aria-labelledby="name">
+    <p class="small">You're on</p>
+    <h2 id="name">Checking</h2>
+    <p id="now" class="small" role="status"></p>
+    <a class="go" href="/__refresh">Refresh to newest dev</a>
+  </section>
+  <h2>Previews</h2>
+  <ul id="list"></ul>
+</main>
+<script src="/media/dev.js"></script>
+</body>
+</html>
