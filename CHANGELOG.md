@@ -25,6 +25,10 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Home: the drawings on the service cards and under "Start wherever you are", and the figures on the craft cards play again when you scroll back to them, down the page or along a row.
 - Home: services opens with what neon1 does and "Start wherever you are", ahead of the service cards, and ends with links to about, capabilities, and pricing. Craft opens with what its cards show. A closed 1NEON or bright row says what the product is.
 - Coming back to a form or template you wrote on shows your words as they arrive, not the blank page first.
+- Monitoring notes that Neo was opened, asked, and answered, never what was said. Inside 1NEON it keeps screens, presses, and a recording with every word, name, image, and record ID left out.
+- Monitoring counts searches of the Knowledge Center and blog, and how many pages matched. The words are not sent.
+- A session recording goes on after someone types: pointer and scrolling on that page, and later pages with every word hidden. What is typed is still never recorded.
+
 - Neo's chat sends each earlier reply's signature back with the next question.
 - In preferences, the "use these preferences only on site" switch stands level with its words.
 - A form or template first appears as it stays: its pages cut, its toolbar and buttons in place, and its fields shaded, so nothing shifts when the editor arrives.

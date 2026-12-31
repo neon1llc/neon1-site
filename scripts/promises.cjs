@@ -17,6 +17,8 @@ const TYPED = "SYNTHETIC-TYPED-41c9";
 const NOT_FOUND = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>neon1 · not found</title><link rel="stylesheet" href="/shared/neon1.css"><link rel="stylesheet" href="/shared/not-found.css"></head><body><canvas id="rain"></canvas><canvas id="lens"></canvas><main class="nf glass glass-pane"><h1 class="glitch" data-text="404">404</h1><p>There is nothing at this address.<a href="/">Home</a><a href="/knowledge/">Knowledge Center</a><a href="/1NEON/">1NEON</a><a href="/#contact">Contact</a></main><script type="module" src="/shared/not-found.js"></script></body></html>';
 const WRITABLE = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="neon1-amplify" content="/amplify/v1"><title>Saved draft</title><script type="module" src="/js/amplify-consent.js"></script></head><body><main class="kc-sheet fillable"><div contenteditable="true">SYNTHETIC-SAVED-DRAFT-56a1</div></main></body></html>';
 
+const PORTAL = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SYNTHETIC-PAGE-TITLE-7a22</title><meta name="neon1-amplify" content="/amplify/v1"><script type="module" src="/js/amplify-consent.js"></script></head><body><main><h1>SYNTHETIC-HEADING-7a23</h1></main></body></html>';
+
 // The address the site is served at, once it is
 let origin = "";
 // The check names the collector itself, whether or not this build does
@@ -476,7 +478,86 @@ const checks = {
     const searched = await visit(browser, { askFirst: false, askRecord: false }, {}, `/?q=${TYPED}`);
     await flush(searched.page);
     expect(!words(searched.sent).includes(TYPED.slice(0, 8)), "a search in the address left the page");
-    expect(!searched.sent.some((s) => s.path === "replay"), "a page holding a search was recorded");
+    expect(searched.sent.some((s) => s.path === "replay"), "a page holding a search was not recorded");
+  },
+  // Recording goes on after typing: movement on that page, and later pages with their words hidden
+  "recording-goes-on-without-words-after-typing": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
+    await page.evaluate(() => { const field = document.createElement("input"); field.id = "probe"; document.body.prepend(field); });
+    await page.locator("#probe").pressSequentially(TYPED);
+    await page.waitForTimeout(500);
+    const after = sent.length;
+    await page.evaluate(() => { const echo = document.createElement("p"); echo.textContent = "SYNTHETIC-ECHO-2b8f"; echo.title = "SYNTHETIC-TITLE-5e1a"; document.body.prepend(echo); });
+    await page.mouse.move(100, 100);
+    await page.mouse.move(300, 300);
+    await page.waitForTimeout(600);
+    await flush(page);
+    const events = (from) => sent.slice(from).filter((s) => s.path === "replay").flatMap((s) => JSON.parse(zlib.gunzipSync(Buffer.from(s.body.data, "base64")).toString()));
+    const later = words(sent.slice(after));
+    expect(events(after).some((e) => e.type === 3 && e.data.source === 1), "movement stopped being recorded after typing");
+    expect(!later.includes("SYNTHETIC-ECHO") && !later.includes("SYNTHETIC-TITLE"), "what the page showed after typing was recorded");
+    const next = sent.length;
+    await page.goto(origin + "/#SYNTHETIC-HASH-90cd", { waitUntil: "load" });
+    await page.reload();
+    await page.waitForTimeout(2500);
+    await flush(page);
+    // Longer than any class or address, so finding one means the page's own words left
+    const lines = await page.evaluate(() => [...document.querySelectorAll("p, li, h2, h3")].map((n) => n.firstChild?.nodeType === 3 ? n.firstChild.textContent.trim() : "").filter((text) => text.split(" ").length > 3));
+    const shown = words(sent.slice(next).filter((s) => s.path === "replay"));
+    expect(events(next).some((e) => e.type === 2), "the next page was not recorded");
+    const kept = lines.filter((line) => shown.includes(line));
+    expect(lines.length && !kept.length, "the next page's words were recorded: " + kept.slice(0, 3).join(" | "));
+    expect(!shown.includes("SYNTHETIC-HASH") && !/"(aria-label|title|alt|placeholder)":/.test(shown), "a label or address kept words");
+  },
+  // A search is counted by how many pages matched, and the words stay in the browser
+  "searches-are-counted-without-their-words": async (browser) => {
+    if (!built("knowledge")) return console.log("   (no Knowledge Center in this build)");
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, "/knowledge/");
+    await page.locator('input[type="search"]').first().pressSequentially("backup");
+    await page.waitForTimeout(2500);
+    await flush(page);
+    const searches = sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events).filter((e) => e.type === "search");
+    expect(searches.length === 1 && Number.isInteger(searches[0].found), `expected one counted search, saw ${JSON.stringify(searches)}`);
+    expect(Object.keys(searches[0]).sort().join() === "at,found,path,type", "a search carried more than its count");
+    expect(!words(sent).includes("backup\""), "the searched word left the page");
+  },
+  // Neo: that it was used, never what was said
+  "neo-is-counted-without-what-was-said": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
+    await page.evaluate(() => document.dispatchEvent(new CustomEvent("n1:neo", { detail: { step: "asked" } })));
+    await flush(page);
+    const neo = sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events).filter((e) => e.type === "neo");
+    expect(neo.length === 1 && Object.keys(neo[0]).sort().join() === "at,label,path,type", `Neo's event carried ${JSON.stringify(neo)}`);
+  },
+  // Inside 1NEON only the shape of a screen leaves: no words, names, images, or record IDs
+  "1neon-sends-only-shapes": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, "/1NEON/o/SYNTHETIC-ORG-7a11/projects/SYNTHETIC-KEY-7a12");
+    await page.evaluate(() => {
+      const made = document.createElement("div");
+      made.innerHTML = '<a href="/1NEON/o/SYNTHETIC-HREF-7a13" id="SYNTHETIC-ID-7a14" title="SYNTHETIC-TITLE-7a15" data-client="SYNTHETIC-DATA-7a16">SYNTHETIC-CLIENT-7a17</a><img src="/SYNTHETIC-FILE-7a18.png" alt="SYNTHETIC-ALT-7a19"><form name="SYNTHETIC-FORM-7a20"><button>SYNTHETIC-BUTTON-7a21</button></form>';
+      document.body.prepend(made);
+      made.addEventListener("submit", (e) => e.preventDefault());
+      made.addEventListener("click", (e) => e.preventDefault());
+    });
+    await page.locator("a", { hasText: "SYNTHETIC-CLIENT" }).click();
+    await page.locator("button", { hasText: "SYNTHETIC-BUTTON" }).click();
+    await page.evaluate(() => history.pushState({}, "", "/1NEON/o/SYNTHETIC-ORG-7a11/people"));
+    await page.waitForTimeout(2000);
+    await flush(page);
+    const all = words(sent);
+    expect(sent.some((s) => s.path === "replay"), "nothing was recorded to check");
+    expect(all.includes("/1NEON/o/:id/projects/:id") && all.includes("/1NEON/o/:id/people"), "the screens weren't named by their shape");
+    expect(!all.includes("SYNTHETIC-"), "something of the client's left the page: " + (all.match(/.{0,80}SYNTHETIC-.{0,40}/) || [""])[0]);
+    expect(await page.locator(".amplify-settings").count() === 0 || !(await page.locator(".amplify-settings[open]").count()), "the public settings panel opened in 1NEON");
+  },
+  "1neon-is-left-alone-where-a-yes-is-asked": async (browser) => {
+    for (const policy of [{ askFirst: true, askRecord: true }, { askFirst: false, askRecord: true }]) {
+      const { page, sent, context } = await visit(browser, policy, { "neon1.privacy": "on", "neon1.privacy.ok": "1" }, "/1NEON/o/a/people");
+      await page.mouse.click(20, 20);
+      await flush(page);
+      expect(!sent.some((s) => s.path === "visit" || s.path === "replay"), "1NEON was monitored where a yes is asked for");
+      await context.close();
+    }
   },
   // A leaving page is gone before anything asynchronous finishes, so its last chunk must be asked for at once
   "the-end-of-a-recording-is-sent-on-leaving": async (browser) => {
@@ -598,7 +679,7 @@ const checks = {
 
 (async () => {
   const site = await serve(SITE, { headers: { "content-security-policy": CSP }, missing: NOT_FOUND, edit: named,
-    answer: (at) => at === "/__writable-check__" && { body: WRITABLE } });
+    answer: (at) => at === "/__writable-check__" && { body: WRITABLE } || at.startsWith("/1NEON/o/") && { body: PORTAL } });
   origin = site.base;
   const browser = await chromium.launch();
   let failed = 0;

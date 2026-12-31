@@ -1,13 +1,21 @@
 // src/app/public/js/amplify-consent.js - Visitor monitoring on public pages, and its notice and setting.
 // Nothing loads unless the page names the /amplify/v1 endpoint in its neon1-amplify meta tag. It's on by default,
 // except where the law asks first (the server says where), and off after a saved "off".
-// Typed text is never read: recordings mask every input and stop for the rest of the visit at the first keystroke, since
-// pages show typed words back (a search's "no match" line, its address), and events carry no field values.
+// Typed text is never read: recordings mask every input, and events carry no field values. Pages show typed words back (a
+// search's "no match" line, its address), so from the first keystroke a recording keeps only pointer, scrolling, and
+// window size, and later pages in the tab are recorded with every word on them hidden.
 
 import { encodeKeeps, reconcileKeeps, storageBlocked } from "/shared/ui/privacy-state.js";
 
+// Inside 1NEON everything on screen is a client's, so only its shape is kept: no words, no names, and no record's ID in
+// an address. The demo and walkthroughs are left out
+const PORTAL = /^\/1NEON(\/|$)/.test(location.pathname);
+// The words 1NEON's addresses are made of. Any other part is an ID, a name, or a code
+const PORTAL_PARTS = new Set("1NEON o all me contact projects new closeout status-report proposal invoices agreement workspace people documents settings clients workflow privacy terms cookies faqs not-me".split(" "));
+const screenPath = () => (PORTAL ? location.pathname.split("/").map((part, i, parts) => !part || (PORTAL_PARTS.has(part) && !["o", "projects", "t"].includes(parts[i - 1])) || (part === "new" && parts[i - 1] === "projects") ? part : ":id").join("/") : location.pathname);
+
 const meta = document.querySelector('meta[name="neon1-amplify"]');
-if (meta?.content === "/amplify/v1") initialize();
+if (meta?.content === "/amplify/v1" && !/^\/1NEON\/(demo|live|example)(\/|$)/.test(location.pathname)) initialize();
 
 function initialize() {
   const choiceKey = "neon1.privacy";          // "off" | "on"; a storage key name. gitleaks:allow
@@ -67,7 +75,7 @@ function initialize() {
   // A page you can write in puts a saved draft back into its text, headings, and contents list, so it counts as typed
   // from the start: never recorded, and its events carry no words from the page
   const writable = () => !!document.querySelector('.kc-sheet.fillable, [contenteditable]:not([contenteditable="false"])');
-  const hasTyped = () => typed || writable() || read(sessionStorage, typedKey) === "1" || new URLSearchParams(location.search).has("q") || location.hash.startsWith("#q=");
+  const hasTyped = () => PORTAL || typed || writable() || read(sessionStorage, typedKey) === "1" || new URLSearchParams(location.search).has("q") || location.hash.startsWith("#q=");
   const writes = (el) => el?.isContentEditable || el?.tagName === "TEXTAREA" || (el?.tagName === "INPUT" && !/^(button|checkbox|color|image|radio|range|reset|submit)$/.test(el.type));
   // Caught on the window before the page reacts, so nothing that shows the words is recorded
   for (const name of ["beforeinput", "compositionstart", "paste", "drop", "input"]) {
@@ -141,7 +149,7 @@ function initialize() {
   const why = "neon1 monitors and records activity across its website and related services to protect users, maintain the security and integrity of our systems, and improve your experience.";
 
   // Raise when the notice changes materially, so a closed bar shows again
-  const version = "4";
+  const version = "5";
   const SIX_MONTHS = 182 * 24 * 60 * 60 * 1000;
   // Closed stays closed for six months, stored as the version and when; a settings choice is kept apart and never resets
   const closedLately = () => {
@@ -583,8 +591,10 @@ function initialize() {
     event.preventDefault();
     open();
   });
-  addEventListener("hashchange", linked);
-  setTimeout(linked);   // once the listener below is in place
+  if (!PORTAL) {
+    addEventListener("hashchange", linked);
+    setTimeout(linked);   // once the listener below is in place
+  }
   // A footer without the settings panel gets its own way in
   const policies = !document.querySelector("n1-settings") && document.querySelector("footer .policies");
   if (policies) {
@@ -596,7 +606,7 @@ function initialize() {
     policies.prepend(open, Object.assign(document.createElement("span"), { className: "sep", textContent: "\\", ariaHidden: "true" }));
   }
 
-  document.addEventListener("n1:settings-cookies", async () => {
+  if (!PORTAL) document.addEventListener("n1:settings-cookies", async () => {
     if (dialog.open) return;
     const settings = document.querySelector("n1-settings");
     const over = settings?.dialog?.open;
@@ -629,6 +639,8 @@ function initialize() {
 
   const wanted = () => {
     const choice = read(localStorage, choiceKey);
+    // A yes given on the public pages never covered the portal, so where one is asked for, 1NEON is left alone
+    if (PORTAL && (askFirst || askRecord)) return false;
     return !blocked && policyReady && choice !== "off" && (!askFirst || choice === "on");
   };
   function choose(value) {
@@ -687,7 +699,7 @@ function initialize() {
   }
   function emit(type, details = {}) {
     if (!active || (detail.has(type) && !mayRecord())) return;
-    queue.push({ type, at: Date.now(), path: location.pathname, ...details });
+    queue.push({ type, at: Date.now(), path: screenPath(), ...details });
     if (queue.length >= 40) flush();
   }
 
@@ -740,6 +752,11 @@ function initialize() {
     if (viewed !== visit) emit("view", { ...(!hasTyped() && { title: short(document.title, 160) }) });
     viewed = visit;
     measureVitals();
+    if (PORTAL) {
+      let shown = screenPath();
+      const moved = setInterval(() => { if (screenPath() !== shown) emit("view", {}), shown = screenPath(); }, 500);
+      stops.push(() => clearInterval(moved));
+    }
     // Load speed as a person meets it: when the largest thing on the screen was painted. A browser that can't say
     // sends nothing
     let largest = 0;
@@ -753,6 +770,10 @@ function initialize() {
       if (range > 0) depth = Math.max(depth, Math.min(100, Math.round(scrollY / range * 100)));
       while (depth >= mark + 25) { mark += 25; emit("scroll", { depth: mark }); }
     }, { passive: true });
+    // A search of the Knowledge Center or blog (js/search.js): that there was one, and how many pages matched
+    listen(document, "n1:searched", (event) => emit("search", { found: event.detail.found }));
+    // What happens with Neo: that it was opened, a question sent, or an answer shown. Never what was said
+    listen(document, "n1:neo", (event) => emit("neo", { label: event.detail.step }));
     // A control's own name, never what a field holds
     // After typing, a control's words may be the visitor's own, so only its kind is kept
     const nameOf = (target) => short(hasTyped() ? target.tagName?.toLowerCase()
@@ -769,7 +790,8 @@ function initialize() {
       const target = event.target.closest?.(controls) || event.target;
       if (unwatched(target)) return;
       let href = target.getAttribute?.("href") || undefined;
-      if (href) href = short(href.split(hasTyped() ? /[?#]/ : "?")[0], 300);
+      // An address inside 1NEON can name a client's record
+      if (href) href = PORTAL ? undefined : short(href.split(hasTyped() ? /[?#]/ : "?")[0], 300);
       // A keyboard press has no position, so it lands in the middle of what was pressed
       const keyed = event.detail === 0;
       const rect = keyed && target.getBoundingClientRect();
@@ -823,7 +845,7 @@ function initialize() {
       const field = fieldOf(event.target);
       if (!field || !since) return;
       const ticked = /^(checkbox|radio)$/.test(field.type) ? field.checked : field.value !== "";
-      emit("field", { form: short(field.form?.getAttribute("name") || field.form?.id, 80), field: short(field.name || field.id || field.type, 80), seconds: Math.round((Date.now() - since) / 1000), filled: ticked ? 1 : 0 });
+      emit("field", { form: PORTAL ? "" : short(field.form?.getAttribute("name") || field.form?.id, 80), field: PORTAL ? field.type : short(field.name || field.id || field.type, 80), seconds: Math.round((Date.now() - since) / 1000), filled: ticked ? 1 : 0 });
     });
     listen(document, "paste", (event) => {
       const target = event.composedPath()[0];
@@ -839,7 +861,7 @@ function initialize() {
       if (quiet >= 30 && document.visibilityState === "visible") emit("idle", { seconds: quiet });
     };
     for (const name of ["pointermove", "pointerdown", "keydown", "scroll"]) listen(window, name, moved, { passive: true, capture: true });
-    listen(document, "submit", (event) => !unwatched(event.target) && emit("submit", { form: short(event.target.getAttribute("name") || event.target.id || event.target.getAttribute("aria-label"), 80) }), true);
+    listen(document, "submit", (event) => !unwatched(event.target) && emit("submit", { form: PORTAL ? "" : short(event.target.getAttribute("name") || event.target.id || event.target.getAttribute("aria-label"), 80) }), true);
     listen(document, "copy", (event) => !unwatched(event.target) && emit("copy", { length: String(getSelection() ?? "").length }));
     listen(window, "error", (event) => emit("error", { ...(!hasTyped() && { message: short(event.message, 200) }) }));
     listen(window, "load", performanceEvent, { once: true });
@@ -902,10 +924,27 @@ function initialize() {
     return btoa(text);
   };
 
+  // What rrweb reports about movement alone: pointer, presses, scrolling, window size, and touch. None carries text
+  const MOTION = new Set([1, 2, 3, 4, 6]);
+  // Where a recording hides words, what an element says about itself can hold them too. The page's own look stays
+  const SPOKEN = /^(value|title|alt|placeholder|label|content|download|aria-(label|description|valuetext|roledescription|placeholder)|data-.*)$/;
+  function unsaid(node) {
+    if (!node || typeof node !== "object") return;
+    const { attributes, tagName } = node;
+    if (attributes) for (const [name, value] of Object.entries(attributes)) {
+      if ((SPOKEN.test(name) && !(name.startsWith("data-") && /^(html|body)$/.test(tagName))) || (PORTAL && (/^(name|for|id)$/.test(name) || (name === "href" && tagName === "a") || (name === "style" && /url\(/i.test(String(value)))))) delete attributes[name];
+      else if (/^(href|xlink:href|src|action|formaction|srcset|poster|ping)$/.test(name) && typeof value === "string" && tagName !== "use") attributes[name] = value.split(/[?#]/)[0];
+    }
+    for (const child of Object.values(node)) unsaid(child);
+  }
+
   async function record() {
-    if (typeof CompressionStream !== "function" || hasTyped()) return;
+    // A page you can write in is left out whole
+    if (typeof CompressionStream !== "function" || writable()) return;
     const { record: rrweb } = await import("/js/vendor/rrweb-record-2.4.2.min.js");
-    if (!active || hasTyped()) return;
+    if (!active || writable()) return;
+    const wordless = hasTyped();
+    let still = false;   // typed on this page: movement only from here
     // With statistics off the visit is still named, so its recording can be found, and marked to stay out of the counts
     if (!has("pages")) void send("visit", { ...base(), events: [], device: about() });
     let events = [];
@@ -934,14 +973,20 @@ function initialize() {
     const stopRecording = rrweb({
       emit(event) {
         // The page's address goes without its query
-        if (event.data?.href) event.data.href = event.data.href.split("?")[0];
+        if (event.data?.href) event.data.href = event.data.href.split(wordless ? /[?#]/ : "?")[0];
+        if (still && !(event.type === 3 && MOTION.has(event.data.source))) return;
+        if (wordless) unsaid(event.data);
+        if (PORTAL && event.data?.href) event.data.href = location.origin + screenPath();
         events.push(event);
         size += JSON.stringify(event).length;
         // Small enough that what is still waiting when the page is left fits in the request that outlives it
         if (size > 30_000) ship();
       },
       maskAllInputs: true,
-      blockSelector: hidden + ', [data-amplify-ui], canvas, video, [contenteditable]:not([contenteditable="false"])',
+      ...(wordless && { maskTextSelector: "body, title" }),
+      // In 1NEON even a word's length is a client's
+      ...(PORTAL && { maskTextFn: (text) => (text.trim() ? "\u2022\u2022\u2022\u2022" : text) }),
+      blockSelector: hidden + ', [data-amplify-ui], canvas, video, [contenteditable]:not([contenteditable="false"])' + (PORTAL ? ", img, svg image, iframe, object, embed" : ""),
       slimDOMOptions: "all",
       inlineStylesheet: false,
       sampling: { mousemove: 100, scroll: 200, input: "last" },
@@ -953,8 +998,8 @@ function initialize() {
     addEventListener("pagehide", leave);
     setTimeout(() => ship(), 1500);
     const end = () => { ship(); halt = null; stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", away); removeEventListener("pagehide", leave); return chain; };
-    // What was recorded before the typing is kept
-    halt = () => { ship(); end(); };
+    // What was recorded before the typing is sent as it was
+    halt = () => { if (still) return; ship(); still = true; };
     recordingEnds.push(end);
   }
 
@@ -1009,7 +1054,7 @@ function initialize() {
     keep();   // each visit puts the cookie's end date off again
     if (dialog.open) show();   // opened from a link before the answer came
     if (wanted()) start();
-    showNotice();
+    if (!(PORTAL && (askFirst || askRecord))) showNotice();
   }
   void boot();
 }
