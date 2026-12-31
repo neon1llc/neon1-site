@@ -72,7 +72,7 @@ The test flags only add rabbits in production:
 
 `make three` rebuilds the bundle from `scripts/three/entry.js` with `npm ci` from `scripts/three/package-lock.json`, and says whether the result matches the hash in the asset manifest.
 
-The scene's models and images are in `media/white-rabbit/`, with credits in `media/white-rabbit/CREDITS-2.txt`. `src/app/asset-manifest.json` records every shipped third-party or baked asset, fonts and vendored bundles included: its sha256, source and license, how it was made, and which files load it. Where only a creator's profile or a library's home page is known, it says so, and its `unresolved` list tracks provenance still owed (the far trees' origin, the font releases, exact model pages). `make manifest` keeps that list tracked. The Blender files, recipes, and photos behind the scene stay in the owner's private planning folder. `make models` builds the room in Node and fails if `room.glb`, its baked maps in `lm/`, or the car's material names no longer match the code. The car model is based on "2019 Chevrolet Camaro" by IsaacOldton (CC BY 4.0), modified: unbranded, recolored, and optimized. The trees and photographed textures come from Poly Haven (CC0).
+The scene's models and images are in `media/white-rabbit/`, with credits in `media/white-rabbit/CREDITS-3.txt`. `src/app/asset-manifest.json` records every shipped third-party or baked asset, fonts and vendored bundles included: its sha256, source and license, how it was made, and which files load it. Where only a creator's profile or a library's home page is known, it says so, and its `unresolved` list tracks provenance still owed (the far trees' origin, the font releases). `make manifest` keeps that list tracked. The Blender files, recipes, and photos behind the scene stay in the owner's private planning folder. `make models` builds the room in Node and fails if `room.glb`, its baked maps in `lm/`, or the car's material names no longer match the code. The car model is based on "2019 Chevrolet Camaro" by IsaacOldton (CC BY 4.0), modified: unbranded, recolored, and optimized. The trees and photographed textures come from Poly Haven (CC0).
 
 ## Dev: dev.neon1.tech
 
@@ -139,6 +139,6 @@ neon1-site is source-available. You can read, run, and change it, and every rele
 | Written copy and case studies | CC BY-ND 4.0. Share word for word with credit, no altered versions. | `LICENSE` |
 | Photos and photo-based textures of the white rabbit's room and yard | Not licensed for reuse | |
 | neon1's names, logos, and brand marks | Not licensed for reuse | [TRADEMARK.md](https://github.com/neon1llc/.github/blob/main/TRADEMARK.md) |
-| Third-party models, textures, fonts and libraries | Their own licenses | `src/app/asset-manifest.json`, `src/app/public/media/white-rabbit/CREDITS-2.txt` |
+| Third-party models, textures, fonts and libraries | Their own licenses | `src/app/asset-manifest.json`, `src/app/public/media/white-rabbit/CREDITS-3.txt` |
 
 Required credit on every copy: "© neon1 LLC (neon1.tech)". Keep the `NOTICE` file with every copy.
