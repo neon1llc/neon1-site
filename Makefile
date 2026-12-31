@@ -61,7 +61,7 @@ GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79
 
 # Plain make shows the help
 .DEFAULT_GOAL := help
-.PHONY: forms-rough scale sizes widths settings first-load whole-load nav help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check voice check html js links logic frame frame-check login-check doors release bump rollback manifest rehash models budget secrets behavior promises ink states history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
+.PHONY: forms-rough scale sizes widths settings first-load whole-load nav drops help theme-lint bundle content corpus-tag static corpus corpus-check corpus-export knowledge knowledge-check knowledge-export knowledge-pdf releases-export blog blog-check blog-export report-bug report-bug-check feedback feedback-check voice check html js links logic frame frame-check login-check doors release bump rollback manifest rehash models budget secrets behavior promises ink states history perf idle serve three icons deploy invalidate verify verify-live indexnow dev-build dev-check dev-push dev-drop dev-rollback dev-link dev-relink dev-signout dev-allow dev-deny print
 
 
 ##@ Checks
@@ -434,6 +434,9 @@ first-load: ## Film the first seconds of a load (pill, theme flash, layout shift
 
 whole-load: ## Fail if anything appears, leaves, or moves after a page's first paint, with scripts held back (SITE_DIR)
 	node scripts/whole-load.cjs $(SITE_DIR)
+
+drops: ## Check the bar's dropdowns (hover, keys, touch, less motion) and that hover only turns every other dropdown's arrow (ENGINES=chromium,webkit)
+	node scripts/drops.cjs
 
 nav: ## Check the menu button and mode switch match (height, pill, border) and neither moves through a menu open and close
 	node scripts/nav-check.cjs

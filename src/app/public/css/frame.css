@@ -189,18 +189,35 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .links { list-style: none; display: flex; align-items: center; gap: 4px; margin: 0 0 0 auto; padding: 0; }
 .links li { display: flex; align-items: center; } /* each link centers on the bar by its own box, not on the line box a fractional line height leaves */
 .links a { white-space: nowrap; justify-content: center; text-align: center; }
-.links a:not(.btn), .links .note { padding: var(--sp-2) var(--sp-3); color: var(--muted); font: var(--t-ctl) var(--mono); text-decoration: none; }
-.links a:not(.btn):hover { color: var(--neon); }
-.links a:not(.btn) { transition: color var(--menu-t-row, .18s) var(--ease); }
-@media (prefers-reduced-motion: reduce) { .links a:not(.btn), .menu a { transition: none; } }
+.links a:not(.btn), .links .note, .links .drop-btn { padding: var(--sp-2) var(--sp-3); color: var(--muted); font: var(--t-ctl) var(--mono); text-decoration: none; }
+.links a:not(.btn):hover, .links .drop-btn:is(:hover, [aria-expanded="true"]) { color: var(--neon); }
+.links a:not(.btn), .links .drop-btn { transition: color var(--menu-t-row, .18s) var(--ease); }
+@media (prefers-reduced-motion: reduce) { .links a:not(.btn), .links .drop-btn, .menu a { transition: none; } }
 .links .btn { min-height: var(--ctl-h); padding: var(--sp-2) var(--sp-4); margin-left: var(--sp-2); font-size: var(--t-ctl); border-radius: var(--r-md); }
 /* 1NEON: quieter than book a call, with the portal's rings */
 .links .portal { color: var(--neon); border-color: var(--line); background: transparent; }
 .links .portal:hover { border-color: var(--neon); background: rgb(var(--glow-rgb) / .08); }
 .links .portal .ink-row { gap: inherit; }
-.links .portal svg { --ink-h: calc(14px * var(--k, 1)); margin-left: -1px; } /* the rings' side bearing, so both insets match */
+.links :is(.portal, .drop-portal) svg { --ink-h: calc(14px * var(--k, 1)); margin-left: -1px; } /* the rings' side bearing, so both insets match */
 /* bright's b stands as wide as the rings, a little taller for its neck */
-.links .portal svg.bar-b { --ink-w: calc(14px * var(--k, 1)); --ink-h: calc(18px * var(--k, 1)); --ink-at: .624; overflow: visible; }
+.links :is(.portal, .drop-portal) svg.bar-b { --ink-w: calc(14px * var(--k, 1)); --ink-h: calc(18px * var(--k, 1)); --ink-at: .624; overflow: visible; }
+/* discover and cultivate: words like the section links, each with the shared dropdown arrow in the theme's green. The arrow turns down while the panel
+   under it opens, both over --drop-t (shared/neon1.css, .arr-drop and .n1-drop); shared/ui/drop-hover.js opens it for a resting mouse, a press, or Enter.
+   The panel hangs just below the bar's lower edge, its first words under the trigger's, and every row in it leaves this page, so each ends in the right arrow */
+.links .drop-btn { display: inline-flex; align-items: baseline; gap: var(--sp-2); margin: 0; border: 0; border-radius: var(--r-md); background: none; cursor: pointer; white-space: nowrap; }
+.links .drop-btn .arr { font-size: var(--arr-fs-sm); color: var(--neon); }
+.n1-bar.light .links .drop-btn .arr { color: var(--brand); }
+/* The list and the two dropdowns' items stand as tall as the bar, so a panel hangs from the bar's lower edge whatever the Controls size */
+.links:has(.n1-drop) { align-self: stretch; }
+.links .n1-drop-on { align-self: stretch; --drop-gap: var(--sp-1); }
+.links .n1-drop { margin-inline-start: calc(-1 * var(--drop-pad) - var(--sp-1) + var(--sp-3)); --drop-row: calc(40px * var(--k, 1)); --surface: rgb(var(--void-rgb) / .94); --ctl-line: rgb(var(--neon-rgb) / .4); --drop-line: rgb(var(--neon-rgb) / .14); --lift-float: var(--lift-deep); }
+.n1-bar.light .links .n1-drop { --surface: var(--page); --ctl-line: rgb(var(--brand-rgb) / .28); --drop-line: rgb(var(--ink-rgb) / .12); }
+.n1-bar .links .n1-drop a { color: var(--neon); text-align: left; transition: color var(--menu-t-row, .18s) var(--ease), background var(--menu-t-row, .18s) var(--ease); }
+.n1-bar .links .n1-drop a:is(:hover, :focus-visible) { color: #e9ffee; background: rgb(var(--neon-rgb) / .1); }
+.n1-bar.light .links .n1-drop a:not(.btn) { color: var(--brand); }
+.n1-bar.light .links .n1-drop a:not(.btn):is(:hover, :focus-visible) { color: var(--ink); background: rgb(var(--brand-rgb) / .08); }
+.links .n1-drop .ink-row { gap: var(--sp-2); }
+.links .n1-drop .arr.arr-next { --ink-h: .7em; clip-path: none; font-size: 1em; width: var(--ink-h); height: var(--ink-h); rotate: 45deg; background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); }
 /* Over the rain: clear glass, so the rain's lens shows through every item in the bar */
 .n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a { border-radius: var(--r-md); background: transparent; box-shadow: none; }
 .n1-bar:not(.light) .links .portal:hover { background: rgb(var(--glow-rgb) / .08); }
@@ -208,8 +225,8 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .n1-bar:not(.light) { box-shadow: 0 1px 0 rgb(var(--neon-rgb) / .14); background: rgb(var(--void-rgb) / .4); }
 /* Over the light page: grey links that turn brand green, and brand-green buttons */
 .n1-bar.light .n1-logo { color: var(--brand); text-shadow: none; }
-.n1-bar.light .links a:not(.btn), .n1-bar.light .links .note { color: var(--muted-ink); }
-.n1-bar.light .links a:not(.btn):hover { color: var(--brand); }
+.n1-bar.light .links a:not(.btn), .n1-bar.light .links .note, .n1-bar.light .links .drop-btn { color: var(--muted-ink); }
+.n1-bar.light .links a:not(.btn):hover, .n1-bar.light .links .drop-btn:is(:hover, [aria-expanded="true"]) { color: var(--brand); }
 /* The section in view: its link in the bar and in the menu is marked (js/page.js sets aria-current) */
 .links a:not(.btn)[aria-current] { color: var(--neon); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 6px; }
 .n1-bar.light .links a:not(.btn)[aria-current] { color: var(--brand); }
@@ -273,8 +290,12 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* A bar whose controls are set larger can run out of room in a window of any width, so it folds by its own size too: em here is the bar's text size, and everything in it needs up to 50 closed up (measured, 1024 to 2560px, controls 50% to 150%) */
 .n1-inner { container-type: inline-size; font-size: var(--t-body); }
 /* With both portals in the bar, a narrower one closes up the space inside its items before it folds */
-@container (max-width: 57em) { .links { gap: 0; } .links a:not(.btn) { padding-inline: var(--sp-2); } .links .btn { padding-inline: var(--sp-3); } }
+@container (max-width: 57em) { .links { gap: 0; } .links > li > a:not(.btn), .links .drop-btn { padding-inline: var(--sp-2); } .links .drop-btn { gap: var(--sp-1); } .links .btn { padding-inline: var(--sp-3); } }
 @container (max-width: 50em) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } .theme-sw, .menu-btn { --sw-floor: 20px; } }
+/* Matrix sets the bar in the mono face, whose words are wider, so its bar closes up and folds sooner (measured the same way) */
+@container (max-width: 65em) { :root[data-effects="matrix"] .links { gap: 0; } :root[data-effects="matrix"] .links > li > :is(a:not(.btn), .drop-btn) { padding-inline: var(--sp-2); } :root[data-effects="matrix"] .links .drop-btn { gap: var(--sp-1); } :root[data-effects="matrix"] .links .btn { padding-inline: var(--sp-3); } }
+@container (max-width: 59em) { :root[data-effects="matrix"] .links > li > :is(a:not(.btn), .drop-btn) { padding-inline: var(--sp-1); } :root[data-effects="matrix"] .links .btn { margin-left: var(--sp-1); } }
+@container (max-width: 54.4em) { :root[data-effects="matrix"] .links { display: none; } :root[data-effects="matrix"] .menu-btn { display: inline-block; margin-left: 10px; } :root[data-effects="matrix"] .theme-sw { margin-left: auto; } :root[data-effects="matrix"] :is(.theme-sw, .menu-btn) { --sw-floor: 20px; } }
 @container (max-width: 16em) { .n1-logo { font-size: 0; gap: 0; } } /* the largest controls on a phone: the mark stands alone, so the menu button keeps the page's right edge */
 @container (max-width: 13em) { .menu-btn { margin-left: 0; padding-inline: 8px; } } /* and the narrowest phones close the gaps too */
 /* Desktop: the switch closes the bar's row, after 1NEON, inside the same side margins as everything else */
@@ -290,13 +311,13 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
  * never move; each card takes its mark and arrow with it, so a label never shows outside its card. Palette: each theme's own surface in the mode shown, and off-black with the
  * rain's green wherever Matrix is dark, its rain landing included; every card has a vertical
  * gradient, lit at the top (--card-top to --card-bottom), and the deep shadow (--lift-deep) under it */
-:root { --menu-ease: var(--ease-open); --menu-t: .4s; --menu-t-out: .25s; --menu-step: 45ms; --menu-step-out: 20ms; --menu-open: 800ms; --menu-close: 440ms; --menu-rm: 120ms; --menu-scrim: .25s; --menu-scrim-out: .25s; --menu-scrim-delay: 0s; }
+:root { --menu-ease: var(--ease-open); --menu-t: .4s; --menu-t-out: .25s; --menu-step: 45ms; --menu-step-out: 20ms; --menu-open: 850ms; --menu-close: 460ms; --menu-rm: 120ms; --menu-scrim: .25s; --menu-scrim-out: .25s; --menu-scrim-delay: 0s; }
 .menu::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgb(var(--page-rgb) / 1); }
 .menu ul { list-style: none; margin: 0 0 auto auto; padding: 0; display: grid; gap: var(--sp-2); inline-size: min(440px, 100%); }
 .menu li { transform-origin: top right; background: linear-gradient(to bottom, var(--card-top), var(--card-bottom)); border: 1px solid rgb(var(--brand-rgb) / .28); border-radius: var(--r-md); box-shadow: var(--lift-deep); }
 .menu li:has(> a:is(:hover, :focus-visible)) { border-color: var(--brand); }
 .menu li:nth-child(1) { --i: 1; } .menu li:nth-child(2) { --i: 2; } .menu li:nth-child(3) { --i: 3; } .menu li:nth-child(4) { --i: 4; } .menu li:nth-child(5) { --i: 5; }
-.menu li:nth-child(6) { --i: 6; } .menu li:nth-child(7) { --i: 7; } .menu li:nth-child(8) { --i: 8; } .menu li:nth-child(9) { --i: 9; }
+.menu li:nth-child(6) { --i: 6; } .menu li:nth-child(7) { --i: 7; } .menu li:nth-child(8) { --i: 8; } .menu li:nth-child(9) { --i: 9; } .menu li:nth-child(10) { --i: 10; }
 .menu li:nth-child(even) { --angle: -6deg; }
 .menu .m-first, .menu .m-split { margin-top: var(--sp-2); position: relative; }
 /* A rule in the theme's accent (Sentinel green, Matrix neon) between the groups, as wide as the cards and centered in the two-step gap: drawn on the
@@ -310,7 +331,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .menu.closing:not([hidden])::before { animation: menu-out var(--menu-scrim-out) linear var(--menu-scrim-delay) both; }
 .menu.closing { pointer-events: none; }
 .menu:not([hidden]) li { animation: menu-stack var(--menu-t) var(--menu-ease) backwards; animation-delay: calc(var(--i, 0) * var(--menu-step)); }
-.menu.closing:not([hidden]) li { animation: menu-stack-out var(--menu-t-out) ease-in both; animation-delay: calc((9 - var(--i, 0)) * var(--menu-step-out)); }
+.menu.closing:not([hidden]) li { animation: menu-stack-out var(--menu-t-out) ease-in both; animation-delay: calc((10 - var(--i, 0)) * var(--menu-step-out)); }
 /* Less motion: no panes travel; the scrim and each pane fade in once, as long as --menu-rm (120ms), and a close is at once.
  * With the app's motion setting off (html[data-motion="off"]) nothing animates at all, and every pane is at full opacity */
 @media (prefers-reduced-motion: reduce) {

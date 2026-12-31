@@ -269,7 +269,7 @@ check("browser", "craft: the word figures play once and end complete, motion off
     const done = await read();
     expect(done.every((f) => f.shown && !f.stage) && done[0].text === "remote-enabled, unified operations" && done[1].text === "appdatabasefilesVPN", "a word figure did not end complete", done);
     await page.evaluate(() => { location.hash = "#writing"; });
-    await page.waitForFunction(() => location.hash === "#articles");
+    await page.waitForFunction(() => location.hash === "#highlights");
     await page.reload();
     await page.emulateMedia({ reducedMotion: "reduce" });
     const calm = await read();
