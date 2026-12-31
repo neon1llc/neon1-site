@@ -187,8 +187,7 @@ html { scroll-behavior: auto; }
 .theme-sw { margin-left: auto; }
 .theme-sw, .menu-btn { --sw-floor: 20px; }
 }
-.n1-inner { container-type: inline-size; font-size: var(--t-body); --bar-need: calc(50.1em + 2 * var(--gut)); max-width: max(var(--wrap), clamp(0px, (100vw - var(--bar-need)) * 999, var(--bar-need))); }
-:root[data-effects="matrix"] .n1-inner { --bar-need: calc(57.6em + 2 * var(--gut)); }
+.n1-inner { container-type: inline-size; font-size: var(--t-body); }
 @container (max-width: 57em) {
 .links { gap: 0; }
 .links > li > a:not(.btn), .links .drop-btn { padding-inline: var(--sp-2); }
@@ -205,9 +204,9 @@ html { scroll-behavior: auto; }
 :root[data-effects="matrix"] .links { gap: 0; }
 :root[data-effects="matrix"] .links > li > :is(a:not(.btn), .drop-btn) { padding-inline: var(--sp-2); }
 :root[data-effects="matrix"] .links .drop-btn { gap: var(--sp-1); }
-:root[data-effects="matrix"] .links .btn { margin-left: var(--sp-1); padding-inline: var(--sp-3); }
+:root[data-effects="matrix"] .links .btn { margin-left: var(--sp-1); padding-inline: var(--sp-2); }
 }
-@container (max-width: 57.5em) {
+@container (max-width: 57.1em) {
 :root[data-effects="matrix"] .links { display: none; }
 :root[data-effects="matrix"] .menu-btn { display: inline-block; margin-left: var(--sp-2); }
 :root[data-effects="matrix"] .theme-sw { margin-left: auto; }

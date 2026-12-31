@@ -281,16 +281,13 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* desktop-width: 1143px */
 @media (width <= 900px) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } .theme-sw, .menu-btn { --sw-floor: 20px; } }
 /* A bar whose controls are set larger can run out of room in a window of any width, so it folds by its own size too: em here is the bar's text size, and everything in it needs up to 50 closed up (measured, 1024 to 2560px, controls 50% to 150%) */
-/* Before it folds, the bar steps out of the page's column into the window's side margins: --bar-need is the least width that shows every
-   item, and the bar takes it whenever the window has it (the long multiplier makes the middle value all or nothing) */
-.n1-inner { container-type: inline-size; font-size: var(--t-body); --bar-need: calc(50.1em + 2 * var(--gut)); max-width: max(var(--wrap), clamp(0px, (100vw - var(--bar-need)) * 999, var(--bar-need))); }
-:root[data-effects="matrix"] .n1-inner { --bar-need: calc(57.6em + 2 * var(--gut)); }
+.n1-inner { container-type: inline-size; font-size: var(--t-body); }
 /* A narrower bar closes up the space inside its items before it folds */
 @container (max-width: 57em) { .links { gap: 0; } .links > li > a:not(.btn), .links .drop-btn { padding-inline: var(--sp-2); } .links .drop-btn { gap: var(--sp-1); } .links .btn { padding-inline: var(--sp-3); } }
 @container (max-width: 50em) { .links { display: none; } .menu-btn { display: inline-block; margin-left: 10px; } .theme-sw { margin-left: auto; } .theme-sw, .menu-btn { --sw-floor: 20px; } }
 /* Matrix sets the bar in the mono face, whose words are wider, so its bar closes up and folds sooner (measured the same way) */
-@container (max-width: 65em) { :root[data-effects="matrix"] .links { gap: 0; } :root[data-effects="matrix"] .links > li > :is(a:not(.btn), .drop-btn) { padding-inline: var(--sp-2); } :root[data-effects="matrix"] .links .drop-btn { gap: var(--sp-1); } :root[data-effects="matrix"] .links .btn { margin-left: var(--sp-1); padding-inline: var(--sp-3); } }
-@container (max-width: 57.5em) { :root[data-effects="matrix"] .links { display: none; } :root[data-effects="matrix"] .menu-btn { display: inline-block; margin-left: var(--sp-2); } :root[data-effects="matrix"] .theme-sw { margin-left: auto; } :root[data-effects="matrix"] :is(.theme-sw, .menu-btn) { --sw-floor: 20px; } }
+@container (max-width: 65em) { :root[data-effects="matrix"] .links { gap: 0; } :root[data-effects="matrix"] .links > li > :is(a:not(.btn), .drop-btn) { padding-inline: var(--sp-2); } :root[data-effects="matrix"] .links .drop-btn { gap: var(--sp-1); } :root[data-effects="matrix"] .links .btn { margin-left: var(--sp-1); padding-inline: var(--sp-2); } }
+@container (max-width: 57.1em) { :root[data-effects="matrix"] .links { display: none; } :root[data-effects="matrix"] .menu-btn { display: inline-block; margin-left: var(--sp-2); } :root[data-effects="matrix"] .theme-sw { margin-left: auto; } :root[data-effects="matrix"] :is(.theme-sw, .menu-btn) { --sw-floor: 20px; } }
 @container (max-width: 16em) { .n1-logo { font-size: 0; gap: 0; } } /* the largest controls on a phone: the mark stands alone, so the menu button keeps the page's right edge */
 @container (max-width: 13em) { .menu-btn { margin-left: 0; padding-inline: 8px; } } /* and the narrowest phones close the gaps too */
 /* Desktop: the switch closes the bar's row, after 1NEON, inside the same side margins as everything else */
