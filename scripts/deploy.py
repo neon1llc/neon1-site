@@ -32,9 +32,9 @@ import re
 import subprocess
 import sys
 import time
+from typing import Any
 
 import dev_page
-from typing import Any
 
 # Shared at the bucket's top rather than per release
 SHARED = ("fonts/", "media/", ".well-known/")

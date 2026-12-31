@@ -1,11 +1,11 @@
 """scripts/dev_page.py - Put dev.neon1.tech/__preview's page (scripts/dev-page/) in the dev bucket, with what each
 preview now holds (media/dev.json). deploy.py's dev command calls it; neon1.tech never gets these files."""
 
+from collections.abc import Callable
 import datetime
 import json
 import os
 import subprocess
-from collections.abc import Callable
 
 SHORT_CACHE = "no-cache"
 
