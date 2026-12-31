@@ -83,9 +83,6 @@
 :root:not([data-effects="matrix"]) .nf h1 { color: var(--accent); }
 :root:not([data-effects="matrix"]) .nf a:hover { background: var(--accent-wash); }
 
-/* ---- No page transitions or fades of any kind ---- */
-:root:not([data-effects="matrix"])::view-transition-group(*), :root:not([data-effects="matrix"])::view-transition-old(*), :root:not([data-effects="matrix"])::view-transition-new(*) { animation-duration: 0s !important; }
-
 /* ---- The landing says what neon1 is, does, and for whom, with the next step. Matrix keeps the wordmark and slogan on the rain,
  *      so only Sentinel shows the pitch (the hero is the first screen, and the only place Matrix lives) ---- */
 :root[data-effects="matrix"] .pitch { display: none; }

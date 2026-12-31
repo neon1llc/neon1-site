@@ -107,6 +107,7 @@
 .cy-tick { fill: none; stroke: var(--muted); stroke-width: 1; opacity: .4; }
 .cy-leaf:is(.on, .twin, :hover) .cy-tick { stroke: var(--cy-on); opacity: 1; }
 /* A phone marks each tool with a short stroke, never a dot, which here means a person */
+.cy-leaf :is(.cy-piece, .cy-tick), .cy-speck { transition: var(--state), stroke-width var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
 .cy-speck { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: butt; }
 .cy-speck:is(.on, .twin) { stroke: var(--cy-on); stroke-width: 2; }
 /* The parts of neon1, on the rim of the loop, or in a row where there is no rim */

@@ -70,13 +70,6 @@
 :root.dawn-vt::view-transition-new(n1-logo) { animation: none !important; opacity: 1 !important; }
 :root.dawn-vt::view-transition-old(n1-logo) { animation: dawn-glow-out var(--dawn) var(--dawn-ease) both !important; }
 @keyframes dawn-glow-out { from { opacity: 1; } 40% { opacity: .65; } to { opacity: 0; } }
-/* Sentinel to Matrix: the light page fades down to the page's dark and the rain page comes up out of it, so no light page shows through */
-:root.dusk-vt::view-transition { background: #0d0208; }
-:root.dusk-vt::view-transition-old(root) { animation: dusk-out .4s ease-in both; mix-blend-mode: normal; }
-:root.dusk-vt::view-transition-new(root) { animation: dusk-in .7s ease-out .3s both; mix-blend-mode: normal; }
-@keyframes dusk-out { to { opacity: 0; } }
-@keyframes dusk-in { from { opacity: 0; } }
-
 /* ---- Neon: the theme switch flickers like a sign ----
    The logo, its wordmark, and Neo's launcher are the neon: only their glow fades, up and down, with no blink. Dark-green links, arrows, and headings take the same run with a shallower dip, so they read as
    lit by the same current. Their colors change at once under the flicker rather than easing (js/theme.js sets html.flick-on or

@@ -202,39 +202,37 @@ Promise.race([settled.then(() => document.fonts.ready), new Promise((r) => setTi
     clearTimeout(flicker);
     flicker = setTimeout(() => root.classList.remove("flick-on", "flick-off"), 2400);
   }
-  function dawn(change) {
-    if (still.matches || root.dataset.motion === "off" || root.dataset.pill) { change(); return; } // the landing's pill brings its own transition
-    root.classList.remove("flick-on", "flick-off", "theme-shift");
-    const done = () => root.classList.remove("dawn-vt", "theme-dawn");
-    if (typeof document.startViewTransition === "function" && root.dataset.rainScreen === undefined) {
-      root.classList.add("dawn-vt");
-      try { const vt = document.startViewTransition(change); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); change(); }
-    } else {
-      const ms = parseFloat(getComputedStyle(root).getPropertyValue("--dawn")) * 1000 || 2200;
-      root.classList.add("theme-dawn");
-      change();
-      setTimeout(done, ms + 100);
-    }
+  const EASE = Symbol.for("n1.ease"), LAST = Symbol.for("n1.eased"), KINDS = ["theme-ease", "dawn-vt", "dusk-vt"];
+  function ease(kind, paint) {
+    const job = root[EASE] = root[LAST] = { paints: [paint], painting: false };
+    const done = () => { if (root[LAST] === job) root.classList.remove(...KINDS); };
+    root.classList.remove(...KINDS);
+    root.classList.add(kind);
+    try {
+      const vt = document.startViewTransition(() => { job.painting = true; try { for (const one of job.paints) one(); } finally { delete root[EASE]; } });
+      vt.ready.catch(() => {});
+      vt.finished.then(done, done);
+    } catch { delete root[EASE]; done(); paint(); }
   }
-  let revision = 0, dawning = null;
-  function change() {
-    const next = wantedLook();
-    if (next === dawning) return;
-    const current = ++revision;
+  function change(arriving = false) {
+    const next = wantedLook(), now = root[EASE];
+    if (now && !now.painting) return void now.paints.push(() => change());
+    const same = shownLook === next && shownPair === rec().theme;
+    if (same) { extras(); if (PAIRS.includes(rec().theme)) apply(next); return; }
     const matrix = shownStyle === "matrix" && shownLook !== next && next !== "providence" && next !== "desert-of-the-real";
-    if (matrix && shownTheme !== "matrix") shift(next);
-    if (matrix && shownTheme === "matrix") { dawning = next; dawn(() => { dawning = null; if (current === revision) { extras(); apply(wantedLook()); } }); return; }
-    const dusk = shownStyle === "sentinel" && (next === "awake" || next === "plugged") && !root.dataset.pill && !still.matches && root.dataset.motion !== "off" && typeof document.startViewTransition === "function";
-    if (!dusk) extras();
-    if (shownLook === next) { if (PAIRS.includes(rec().theme) || shownPair !== rec().theme) apply(next); return; }
-    if (dusk) {
-      root.classList.add("dusk-vt");
-      const done = () => root.classList.remove("dusk-vt");
-      try { const vt = document.startViewTransition(() => { if (current === revision) { extras(); apply(wantedLook()); } }); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); extras(); apply(next); }
+    const waking = matrix && shownTheme === "matrix", plain = arriving || still.matches || root.dataset.motion === "off";
+    const paint = () => { if (matrix && !waking) shift(wantedLook()); extras(); apply(wantedLook()); };
+    if (now || plain || root.dataset.pill) { paint(); return; }
+    if (typeof document.startViewTransition !== "function" || root.dataset.rainScreen !== undefined) {
+      if (!waking) { paint(); return; }
+      root.classList.remove("flick-on", "flick-off", "theme-shift");
+      root.classList.add("theme-dawn");
+      paint();
+      setTimeout(() => root.classList.remove("theme-dawn"), (parseFloat(getComputedStyle(root).getPropertyValue("--dawn")) * 1000 || 2200) + 100);
       return;
     }
-    if (next === "providence" || next === "desert-of-the-real" || shownStyle === "sentinel") { apply(next); return; }
-    apply(next);
+    if (waking) root.classList.remove("flick-on", "flick-off", "theme-shift");
+    ease(waking ? "dawn-vt" : shownStyle === "sentinel" && (next === "awake" || next === "plugged") ? "dusk-vt" : "theme-ease", paint);
   }
   apply(wantedLook());
   window.n1Theme = { get: () => rec().theme, set: (theme) => { if (THEMES.includes(theme)) { save({ theme }); change(); } } };
@@ -288,7 +286,7 @@ Promise.race([settled.then(() => document.fonts.ready), new Promise((r) => setTi
   addEventListener("n1:prefs", () => change());
   addEventListener("pageshow", (e) => {
     if (!e.persisted) return;
-    change();
+    change(true);
   });
   const print = (on) => { if (paper !== on) { paper = on; extras(); shots(); } };
   addEventListener("beforeprint", () => print(true));
@@ -296,7 +294,7 @@ Promise.race([settled.then(() => document.fonts.ready), new Promise((r) => setTi
   matchMedia("print").addEventListener?.("change", (e) => print(e.matches));
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
-    change();
+    change(true);
   });
 })();
 (() => {

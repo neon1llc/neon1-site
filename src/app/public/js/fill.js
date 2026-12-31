@@ -18,6 +18,7 @@ import { goPlace, writable } from "./doc-places.js";
 import { GoingOn, HeadingIds, PlainPaste, Removing, add, canAdd, headAt, partAt, removePart, setHeading } from "./doc-blocks.js";
 import { toolMenu } from "./tool-menu.js";
 import { makeStage } from "./sheet-stage.js";
+import { easeTheme } from "/shared/ui/prefs.js";
 
 // The pages are cut by js/sheet.js, and were first cut before the first paint (js/sheet-fit.js)
 const { paginate, fit, lineStart, gapLine, unpage, PHONE } = window.n1Sheet;
@@ -493,7 +494,7 @@ if (sheet && body && actions) {
   view.addEventListener("click", () => {
     column = !column;
     try { const look = window.neon1Display?.() ?? localStorage; if (column) look.setItem(VIEW, "column"); else look.removeItem(VIEW); } catch { /* this visit only */ }
-    layout();
+    easeTheme(layout); // the page's whole shape changes, so one picture fades into the other
   });
   quiet.append(view);
   const syncView = () => {

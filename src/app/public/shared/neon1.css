@@ -206,6 +206,17 @@
 @media (forced-colors: none) { :where(a, button, summary, input, select, textarea, label, [tabindex], [role="button"], [role="menuitem"], [role="option"], [role="switch"], [role="tab"], [role="checkbox"], [role="radio"]) { outline: 2px solid transparent; } }
 /* That clear ring would also hide the browser's own, so a control no place gave a ring to takes this one. No weight either */
 :where(:focus-visible) { outline-color: var(--focus, var(--accent, currentColor)); }
+/* A change of theme, mode, or contrast (easeTheme in @neon1llc/ui/prefs): one picture of the page fades into the next, named parts with it,
+   and the page still answers a press meanwhile */
+:root.theme-ease::view-transition { pointer-events: none; }
+:root.theme-ease::view-transition-group(*), :root.theme-ease::view-transition-old(*), :root.theme-ease::view-transition-new(*) { animation-duration: var(--t-slow) !important; animation-timing-function: var(--ease) !important; }
+/* Into Matrix: the page fades down to Matrix's black and the new one comes up out of it, so no light page shows through as a gray haze */
+:root.dusk-vt::view-transition { background: #0d0208; pointer-events: none; }
+:root.dusk-vt::view-transition-old(root) { animation: dusk-out .4s ease-in both; mix-blend-mode: normal; }
+:root.dusk-vt::view-transition-new(root) { animation: dusk-in .7s ease-out .3s both; mix-blend-mode: normal; }
+@keyframes dusk-out { to { opacity: 0; } }
+@keyframes dusk-in { from { opacity: 0; } }
+
 /* Motion reduced, by the device or by html[data-motion="off"] (preferences): nothing on the page takes time, whatever a rule says. Nothing, not
    almost nothing: an endless animation at .01ms would flash. A script that waits for transitionend asks getAnimations() first, since none comes */
 @media (prefers-reduced-motion: reduce) {

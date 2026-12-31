@@ -29,7 +29,9 @@ export function fold(d, open) {
   let to;
   if (open) { d.classList.remove("closing"); put(d, true); to = d.getBoundingClientRect().height; }
   else { d.classList.add("closing"); to = (s?.getBoundingClientRect().height ?? 0) + ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"].reduce((n, k) => n + (parseFloat(css[k]) || 0), 0); }
-  const run = d.animate({ height: [`${from}px`, `${to}px`], overflow: ["clip", "clip"], boxSizing: ["border-box", "border-box"] }, { duration: length(d, "--t-open", 600) * (open ? 1 : SHUT), easing: curve("--ease-open", "ease") });
+  // A long fold eases over what the window can show of it: over thousands of pixels its first frame would fill the window
+  const room = Math.max(innerHeight - d.getBoundingClientRect().top, 0) + 40, big = Math.max(from, to), seen = Math.min(big, Math.max(room, Math.min(from, to)));
+  const run = d.animate({ height: [`${from === big ? seen : from}px`, `${to === big ? seen : to}px`], overflow: ["clip", "clip"], boxSizing: ["border-box", "border-box"] }, { duration: length(d, "--t-open", 600) * (open ? 1 : SHUT), easing: curve("--ease-open", "ease") });
   folding.set(d, run);
   run.finished.then(() => { if (folding.get(d) !== run) return; folding.delete(d); if (!open) put(d, false); d.classList.remove("closing"); }, () => {});
 }
@@ -110,6 +112,18 @@ function slide(el, next) {
   el.animate({ translate: [`${x}px ${y}px`, "0px 0px"] }, { duration: length(el, "--t-slow", 450), easing: curve("--ease", "ease") });
 }
 
+// Words taken away with nothing in their place (a count cleared with the search) fade where they stood
+function unsay(el, was) {
+  if (!shown(el) || own(el) || el[LEAVING]) return;
+  const twin = el.cloneNode(false), to = el.getBoundingClientRect(); if (to.bottom < 0 || to.top > innerHeight || !to.width) return;
+  for (const a of ["id", "name", "for", "role", "aria-live"]) twin.removeAttribute(a);
+  twin.setAttribute("aria-hidden", "true"); twin.setAttribute("data-leaving", ""); twin.append(was); twin.inert = true;
+  Object.assign(twin.style, { position: "fixed", left: "0", top: "0", margin: "0", boxSizing: "border-box", width: `${to.width}px`, pointerEvents: "none" });
+  el.after(twin); const at = twin.getBoundingClientRect(); Object.assign(twin.style, { left: `${to.left - at.left}px`, top: `${to.top - at.top}px` });
+  el[LEAVING] = twin; const away = () => { twin.remove(); delete el[LEAVING]; };
+  twin.animate({ opacity: 0 }, { duration: length(el, "--t-base", 300) * SHUT, easing: curve("--ease", "ease"), fill: "forwards" }).finished.then(away, away);
+}
+
 // Pictures of what went from under one parent, each fading where it stood. What lay over the page fades in place. What stood in it also gives its room
 // back, unless something new has that room (`news`): then the picture lies over it, and the two cross. `list` is [what went, what came after it].
 // All of them are put back and measured together, so a whole month of days costs one layout. Returns the height of the one thing that went, if it had a row of its own
@@ -167,7 +181,7 @@ function watch() {
   const seer = new MutationObserver((list) => {
     const mine = ours; ours = new WeakSet();
     const since = now() - pressed; if (since > AFTER || !moving() || pictured()) return;
-    const added = new Set(), gone = new Map(), words = new Set(), shutting = new Set();
+    const added = new Set(), gone = new Map(), words = new Set(), hushed = new Map(), shutting = new Set();
     const live = now() - typed < 400; // results and counts that follow the typing are live values, not changes of state
     // A fold a script opened or shut goes back to where it stood, and moves from there
     for (const d of new Set(list.filter((r) => r.attributeName === "open" && r.target.localName === "details" && !mine.has(r.target) && !folding.has(r.target)).map((r) => r.target))) {
@@ -184,6 +198,7 @@ function watch() {
         continue;
       }
       for (const n of r.addedNodes) if (n.nodeType === 1) { if (!NOT.has(n.nodeName) && !n.hasAttribute("data-leaving") && !n.matches(SKIP)) added.add(n); } else if (n.nodeType === 3 && n.data.trim() && since < WORDS && !live) words.add(at);
+      if (!live && since < WORDS && !at.firstChild) { const lost = [...r.removedNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(""); if (lost.trim()) hushed.set(at, lost); }
       for (const n of r.removedNodes) if (n.nodeType === 1 && !NOT.has(n.nodeName) && !n.hasAttribute("data-leaving") && !n.matches(SKIP) && !gone.has(n)) gone.set(n, r);
     }
     // Moved, not come or gone: a sorted row, a card carried to another column. Nor is what was hidden, or in and out before anyone saw it, such as a script's probe
@@ -201,7 +216,7 @@ function watch() {
         const flag = r.type === "attributes", parent = flag ? el.parentNode : r.target;
         // Still drawn: its own way out is playing. A dialog taken out of the page was shut long before unless it says open, or shut in this same change
         if (!parent || (flag ? getComputedStyle(el).display !== "none" : el.localName === "dialog" && !el.open && !shutting.has(el))) continue;
-        went.set(parent, [...(went.get(parent) ?? []), [el, flag ? el : r.nextSibling]]);
+        went.set(parent, [...(went.get(parent) ?? []), [el, flag ? el.nextSibling : r.nextSibling]]);
       }
       for (const [parent, some] of went) left.set(parent, go(some, parent, by.get(parent) ?? []));
     }
@@ -209,6 +224,7 @@ function watch() {
     let n = 0;
     for (const [up, kids] of by) { if (live) break; if (kids.length > 8 && up && kids.length === up.childElementCount) { easeIn(up, Infinity); n++; } else for (const k of kids) if (n++ < MOST) { const was = left.get(up); easeIn(k, !left.has(up) ? 0 : was && kids.length === 1 ? was : Infinity); } }
     for (const el of words) if (el.isConnected && !news.some((x) => x.contains(el))) reword(el);
+    if (hushed.size <= 8) for (const [el, was] of hushed) unsay(el, was);
     ours = new WeakSet(); seer.takeRecords(); // the pictures put in above are not changes themselves
   });
   seer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden", "open"], attributeOldValue: true });

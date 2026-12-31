@@ -3,9 +3,6 @@
 // nothing typed is sent, and the address keeps it after the #, which a browser never sends either. Without JavaScript the box isn't shown
 // and the page lists everything.
 
-import { easeIn } from "/shared/ui/changes.js";
-
-
 const box = document.querySelector(".kc-search");
 const input = document.getElementById("kc-q");
 const status = document.getElementById("kc-results");
@@ -65,20 +62,25 @@ if (box && input && status && found && none && browse) {
   const GROUPS = [["strong", "Best matches"], ["partial", "Also mentioned in"], ["weak", "Some of your words"]];
   function draw(into, results, level = 2, limit = STEP) {
     const shown = results.slice(0, limit);
-    into.replaceChildren(...GROUPS.map(([key, label]) => [label, shown.filter((r) => r.strength === key)]).filter(([, rs]) => rs.length)
-      .map(([label, rs]) => make("div", "kc-rgroup", make(`h${level}`, "kc-rgroup-title", label), make("ol", "kc-finds", ...rs.map((r) => resultItem(r, level))))));
-    const left = results.length - shown.length;
-    if (!left) return;
-    const more = make("button", "kc-more", `Show ${Math.min(left, STEP)} more`);
+    const groups = (rs) => GROUPS.map(([key, label]) => [label, rs.filter((r) => r.strength === key)]).filter(([, of]) => of.length)
+      .map(([label, of]) => make("div", "kc-rgroup", make(`h${level}`, "kc-rgroup-title", label), make("ol", "kc-finds", ...of.map((r) => resultItem(r, level)))));
+    into.replaceChildren(...groups(shown));
+    const more = make("button", "kc-more");
     more.type = "button";
+    // The button says how many come next, and goes once none are left
+    const next = () => { const left = results.length - limit; if (left > 0) { more.textContent = `Show ${Math.min(left, STEP)} more`; if (!more.isConnected) into.append(more); } else more.remove(); };
     more.addEventListener("click", () => {
-      draw(into, results, level, limit + STEP);
-      // The list is drawn again whole, but only what is new in it eases in
-      for (const g of into.children) g.dataset.motionOk = "only its new results ease in";
-      [...into.querySelectorAll(".kc-find")].slice(limit).forEach((el) => easeIn(el, Infinity));
-      into.querySelectorAll(".kc-find :is(h3, h4) a")[limit]?.focus(); // the first new one, so the keyboard keeps its place
+      const from = limit;
+      limit += STEP;
+      // The new ones join the end of their group; what is already read stays as it is
+      for (const g of groups(results.slice(from, limit))) {
+        const same = [...into.querySelectorAll(".kc-rgroup")].find((o) => o.firstChild.textContent === g.firstChild.textContent);
+        if (same) same.lastChild.append(...g.lastChild.children); else more.before(g);
+      }
+      [...into.querySelectorAll(".kc-find")][from]?.querySelector("a")?.focus(); // the first new one, so the keyboard keeps its place
+      next();
     });
-    into.append(more);
+    next();
   }
 
   // ---- Searching ----
