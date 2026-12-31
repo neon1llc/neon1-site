@@ -5,13 +5,16 @@
 
 // The words 1NEON's addresses are made of. Any other part is an ID, a name, or a code
 const PARTS = new Set('1NEON o all me contact projects new closeout status-report proposal invoices agreement workspace people documents settings clients workflow privacy terms cookies faqs not-me demo live example :id'.split(' '));
-// Matched loosely, since a sender picks the address: any case, a space in front, or the whole address
-export const inPortal = path => typeof path === 'string' && /^\s*(https?:\/\/[^/]*)?\/+1NEON(\/|$|[?#])/i.test(path);
+// Matched loosely, since a sender picks the address: any case, a space in front, the whole address, or one a browser would tidy
+const tidy = path => { try { const { pathname, search, hash } = new URL(path.trim(), 'https://neon1.tech/'); return decodeURIComponent(pathname) + search + hash; } catch { return path; } };
+const leads = (path, to) => typeof path === 'string' && (to.test(path) || to.test(tidy(path)));
+export const inPortal = path => leads(path, /^\s*(https?:\/\/[^/]*)?\/+1NEON(\/|$|[?#])/i);
 export const shapePath = path => path.trim().replace(/^https?:\/\/[^/]*/i, '').split(/[?#]/)[0].split('/').map((part, i, parts) => !part || (PARTS.has(part) && !['o', 'projects', 't'].includes(parts[i - 1])) || (part === 'new' && parts[i - 1] === 'projects') ? part : ':id').join('/');
 // A public page's link into 1NEON or bright names no record or learner either, and a page before it keeps only its site
-const inBright = path => typeof path === 'string' && /^\s*(https?:\/\/[^/]*)?\/+bright\/+[^/?#]/i.test(path);
+export const ofBright = path => leads(path, /^\s*(https?:\/\/[^/]*)?\/+bright(\/|$|[?#])/i);
+const inBright = path => ofBright(path) && !/^\s*(https?:\/\/[^/]*)?\/bright\/?$/i.test(path);
 export const shapeLink = href => inPortal(href) ? shapePath(href) : inBright(href) ? '/bright/' : href;
-export const shapeReferrer = from => inPortal(from) || inBright(from) ? /^\s*(https?:\/\/[^/]*)/i.exec(from)?.[1].concat('/') : from;
+export const shapeReferrer = from => { if (!inPortal(from) && !inBright(from)) return from; try { return `${new URL(from.trim()).origin}/`; } catch { return undefined; } };
 
 // An event keeps the kind of thing pressed, a tag name or a step of Neo's, and nothing it says
 const KINDS = new Set('a button summary label input textarea select option div span p li ul ol h1 h2 h3 h4 td th tr table svg path use img section article header footer main nav form dialog details body html i b em strong time small code pre figure opened asked answered'.split(' '));
