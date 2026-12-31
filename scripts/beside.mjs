@@ -1,11 +1,11 @@
-// scripts/beside.mjs - Sets a document's supporting boxes (a tip, a note, an example, a quotation) beside the passage they
+// scripts/beside.mjs - Sets a document's supporting boxes (a tip, a note, an example) beside the passage they
 // follow. A box and the run of paragraphs and lists just before it, within one section, go into one .kc-beside: the words in
 // .kc-beside-main, the box after them. A wide column draws the two side by side, starting level (css/knowledge.css); a phone and
 // print keep them in the order written. A box with nothing before it in its section, or one that would stand taller than its
 // passage, stays where it is.
 const VOID = new Set(["br", "img", "hr", "input", "meta", "link", "source", "wbr", "col"])
 const PROSE = /^<(p|ul|ol)[\s>]/
-const BOX = /^<(aside class="callout|blockquote[\s>])/
+const BOX = /^<aside class="callout/
 const chars = (html) => html.replace(/<[^>]+>/g, "").length
 // The side column holds about 40 characters a line where the words hold about 100
 const fits = (box, run) => chars(box) / 40 <= run.reduce((n, b) => n + chars(b), 0) / 100 + 2

@@ -36,7 +36,7 @@
 .cy-stage.joined .cy-step > span:first-child::after { bottom: 2px; }
 .cy-step:is(:hover, .on, .same, .via) { color: var(--cy-on); }
 .cy-step:is(.on, .same) > span:first-child { border-radius: var(--r-sm); background: rgb(var(--ink-rgb) / .08); }
-.cy-step.on > span:first-child { background: rgb(var(--ink-rgb) / .14); }
+.cy-step.on > span:first-child { background: rgb(var(--ink-rgb) / .14); color: rgb(var(--ink-rgb)); }
 .cy-mid { display: grid; justify-items: center; width: max-content; text-align: center; pointer-events: none; }
 .cy-mid .cy-name { position: relative; padding: 0; font-weight: 700; pointer-events: auto; font-size: calc(var(--t-item) * var(--cy-k, 1)); line-height: 1.25; color: var(--cy-on); }
 .cy-mid span { max-width: 9.4em; font-size: calc(var(--t-label) * var(--cy-k, 1)); line-height: 1.3; color: var(--muted); text-wrap: balance; }
@@ -91,7 +91,8 @@
 .cy .cy-box.cy-box p:last-child { margin-bottom: 0; }
 .cy .cy-box.cy-box .cy-path { margin-bottom: 0; font-size: var(--t-label); color: var(--muted); }
 .cy-title { display: block; margin-bottom: var(--sp-1); font-size: var(--t-item); line-height: 1.3; color: var(--cy-on); }
-.cy .cy-link { position: relative; padding: 0; color: var(--cy-on); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.cy .cy-link { white-space: normal; position: relative; padding: 0; color: var(--cy-on); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.cy .cy-tied { white-space: nowrap; }
 /* The joined loop: a mark to a phase, its tools outside, and lines between the phases that use the same one */
 .cy-lines :is(.cy-dot, .cy-thread, .cy-piece, .cy-tick) { transition: var(--state), opacity var(--t-fast) var(--ease); }
 .cy-dot { fill: var(--page); stroke: var(--cy-on); stroke-width: 2; }

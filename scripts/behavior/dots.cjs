@@ -211,6 +211,8 @@ check("browser", "home: a held mouse or a finger leaves a wake in the dots as it
       await page.reload({ waitUntil: "load" });
       expect(bare === 2, "the swell and the push were not found to zero", bare);
       await page.waitForSelector(".hero-sea.on");
+      // The words turn on their own: that moves the gaps left for them in the dots, and while they move, a held hand leaves no wake of its own. A touch holds them still
+      await page.evaluate(() => { const e = new Event("touchstart"); for (const k of ["touches", "changedTouches"]) Object.defineProperty(e, k, { value: [] }); document.getElementById("pfStrip").dispatchEvent(e); });
       const cdp = await context.newCDPSession(page), finger = name === "finger";
       const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
       const { width, height } = options.viewport, y = height - 180;
@@ -229,6 +231,9 @@ check("browser", "home: a held mouse or a finger leaves a wake in the dots as it
         }
         return { sum: NaN, frame: null };
       };
+      // How much the dots changed since the last kept image, dot by dot: a wave lifts some dots and drops others, so the total can stand still while the water moves
+      const keep = () => page.evaluate(() => { window.keptAlpha = Array.from(window.dotsAlpha()); });
+      const moved = () => page.evaluate(() => { let d = 0, all = 0; window.dotsAlpha().forEach((v, i) => { d += Math.abs(v - window.keptAlpha[i]); all += window.keptAlpha[i]; }); return d / all; });
       await page.waitForTimeout(400);
       const rest = await calm();
       if (!finger) {
@@ -236,15 +241,16 @@ check("browser", "home: a held mouse or a finger leaves a wake in the dots as it
         expect((await ink(page)).frame === rest.frame, "the dots answer a mouse that only passes over");
         await page.mouse.move(width * .15, y); await page.mouse.down();
       }
-      await stroke(); await page.waitForTimeout(120);
-      const wake = await ink(page);
-      expect(Math.abs(wake.sum / rest.sum - 1) > .01, `${name}: a move leaves no wake`, { rest, wake });
+      await keep(); await stroke(); await page.waitForTimeout(120);
+      const wake = await moved();
+      expect(wake > .01, `${name}: a move leaves no wake`, { wake });
       const after = await calm(); // the cursor or finger is still there, at rest
       expect(Math.abs(after.sum / rest.sum - 1) < .01, `${name}: the water does not settle under a still ${name}`, { rest, after });
+      await keep();
       if (finger) { await touch("touchEnd"); await page.touchscreen.tap(width / 2, y); } else { await page.mouse.up(); await page.mouse.click(width / 2, y); }
       await page.waitForTimeout(300);
-      const ring = await ink(page);
-      expect(Math.abs(ring.sum / after.sum - 1) > .01, `${name}: a tap leaves no ring`, { after, ring });
+      const ring = await moved();
+      expect(ring > .01, `${name}: a tap leaves no ring`, { ring });
       const free = await page.evaluate(() => [...document.querySelectorAll(".pitch-links a")].every((a) => { const r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("a") === a; }));
       expect(free, `${name}: something covers a link`);
       await page.evaluate(() => { document.documentElement.dataset.motion = "off"; }); await page.waitForTimeout(1000);
