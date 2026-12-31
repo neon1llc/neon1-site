@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- In the Matrix look, text fields show the blinking green caret again. With less motion it holds still.
+- On a phone, the home page's menu button over the rain is edged in the same green as the switch beside it.
 - The bar's bottom edge shows a loading line on every page, the landing and the sign-ins included, while something you asked for is on its way: the next page, a form being sent, a search's first results. It takes each theme's color in light and dark, and holds still with reduced motion.
 - The White Rabbit's closing window links to the credits for its 3D models, and the credits name each model's page.
 - On a computer, a Knowledge Center document or post keeps its sections in a bar under the site bar, as a phone does, in place of the list at the right. The page takes the room: words run a little wider, and figures, tables, and diagrams take the full width. The Knowledge Center, its documents, the blog, and the timeline share that one bar.
