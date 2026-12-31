@@ -76,7 +76,10 @@ h2::before { content: "> "; color: var(--mid); }
 .contact-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
 @media (width >= 1001px) { .contact-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--col-gap); }
   /* The steps as a column: one under another again, each ruled above and the last below, like the rows of the two lists beside them */
-  .contact-cols > .steps { grid-template-columns: minmax(0, 1fr); gap: 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); } .contact-cols .step { padding-block: var(--sp-3); } }
+  .contact-cols > .steps { grid-template-columns: minmax(0, 1fr); gap: 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); } .contact-cols .step { padding-block: var(--sp-3); }
+  /* The facts as a column: a third of the page is too narrow for the label column and a whole fact beside it, most of all at larger
+     Content sizes, so each label stands over its facts */
+  .contact-cols > .fit div { grid-template-columns: minmax(0, 1fr); row-gap: var(--sp-1); } }
 
 /* Reduced motion: no smooth scrolling or reveals */
 @media (prefers-reduced-motion: reduce) {

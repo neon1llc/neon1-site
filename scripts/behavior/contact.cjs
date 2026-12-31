@@ -26,7 +26,7 @@ check("browser", "contact: without script, the form stays hidden and the email l
 });
 
 // The contact section: steps, ways, and facts start on one line as three equal columns from 1001px and follow one another in that order below it;
-// the label column is 96px, every fact is its own line, and each outbound way's arrow shares the fold arrow's middle and sits halfway down its row
+// below that the label column is 96px (in the columns each label stands over its facts), every fact is its own line, and each outbound way's arrow shares the fold arrow's middle and sits halfway down its row
 for (const [label, viewport, wide] of [["wide", { width: 1440, height: 900 }, true], ["phone", { width: 390, height: 844, isMobile: true, hasTouch: true }, false]]) {
   check("browser", `contact: steps, ways, and facts line up, one fact to a line, rows at least 56px (${label})`, async () => {
     const { page, context } = await open({ viewport });
@@ -46,7 +46,8 @@ for (const [label, viewport, wide] of [["wide", { width: 1440, height: 900 }, tr
       });
       expect(m.left.every((x) => Math.abs(x - m.left[0]) < 0.5), "the heading, lead, and steps do not share a left edge", m.left);
       expect(m.rows.every((h) => h >= 56 * m.u), "a way row is under 56px at this size", m.rows);
-      expect(m.labels.every((w) => Math.abs(w - 96 * m.u) < 0.5), "the label column is not 96px at this size", m.labels);
+      if (!wide) expect(m.labels.every((w) => Math.abs(w - 96 * m.u) < 0.5), "the label column is not 96px at this size", m.labels);
+      else expect(m.labels.every((w) => Math.abs(w - m.fit.width) < 0.5), "in the three columns a label does not stand over its facts at the column's width", m.labels);
       expect(!m.sep && m.facts.every((h) => h > 0), "the facts carry separator characters");
       expect(Math.abs(m.lead.bottom + 24 * m.u - m.steps.top) < 1, "the lead is not --sp-5 above the steps", [m.lead.bottom, m.steps.top]);
       expect(Math.abs(m.edge - m.mid) < 0.5 && m.rowSpan === "span 2", "an outbound way's arrow is off the fold arrow's middle, or not centered down its whole row", [m.edge, m.mid, m.rowSpan]);
