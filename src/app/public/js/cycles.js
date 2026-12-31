@@ -99,7 +99,7 @@ function figure(root) {
   function explain(what) {
     const at = what && target(what), c = what && (what.fail ?? what).c;
     document.querySelector(`[aria-describedby="${box.id}"]`)?.removeAttribute("aria-describedby");
-    bye.stop(); if (!what) { lift(""); bye.go(); return; }
+    if (!what) { lift(""); bye.go(); return; } bye.stop();
     box.classList.remove("sheet", "up", "dock"); box.classList.toggle("kept", Boolean(held)); box.replaceChildren(...say(what), shut); const title = box.querySelector(".cy-title"); if (title) title.id = `${box.id}-title`; box.setAttribute("role", held ? "dialog" : "tooltip"); title ? box.setAttribute("aria-labelledby", title.id) : box.removeAttribute("aria-labelledby");
     if (at instanceof HTMLElement) at.setAttribute("aria-describedby", box.id);
     if (side) { lift(""); box.classList.add("beside"); pin.prepend(box); return; }

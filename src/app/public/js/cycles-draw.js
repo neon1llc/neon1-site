@@ -55,7 +55,8 @@ const parting = (box) => {
   const stop = () => { fade?.cancel(); fade = null; box.inert = false; }, gone = () => { stop(); box.remove(); box.replaceChildren(); };
   box[Symbol.for("n1.leaving")] = true;
   return { stop, go: () => {
-    if (!box.isConnected || still()) return gone();
+    if (fade) return;
+    if (!box.isConnected || still()) { gone(); return; }
     box.inert = true;
     fade = box.animate({ opacity: 0 }, { duration: 1000 * parseFloat(getComputedStyle(box).getPropertyValue("--t-fast")), easing: "ease", fill: "forwards" });
     fade.onfinish = gone;
