@@ -211,6 +211,8 @@ check("browser", "home: a held mouse or a finger leaves a wake in the dots as it
       await page.reload({ waitUntil: "load" });
       expect(bare === 2, "the swell and the push were not found to zero", bare);
       await page.waitForSelector(".hero-sea.on");
+      // The words turn on their own: that moves the gaps left for them in the dots, and while they move, a held hand leaves no wake of its own. A touch holds them still
+      await page.evaluate(() => { const e = new Event("touchstart"); for (const k of ["touches", "changedTouches"]) Object.defineProperty(e, k, { value: [] }); document.getElementById("pfStrip").dispatchEvent(e); });
       const cdp = await context.newCDPSession(page), finger = name === "finger";
       const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
       const { width, height } = options.viewport, y = height - 180;
