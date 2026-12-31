@@ -196,13 +196,17 @@ check("browser", "home: in Matrix the logo stays readable as the bar changes, sc
       const faint = await page.evaluate(async () => {
         const bar = document.querySelector(".n1-bar"), logo = bar.querySelector(".n1-logo");
         const lum = (c) => c.slice(0, 3).map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const CROSSING = 160; let since = 0;
         const bad = [], frame = () => new Promise(requestAnimationFrame);
         // Over the rain the bar is clear glass on the dark page; below it, its own ground
         const look = (at) => {
           if (document.documentElement.hasAttribute("data-rain-screen")) return;
           const [a, b] = [getComputedStyle(logo).color, getComputedStyle(bar).backgroundColor].map((s) => lum(s.match(/[\d.]+/g).map(Number)));
           const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-          if (ratio < 3 && bad.length < 5) bad.push({ at, ratio: +ratio.toFixed(2) });
+          // The bar and the logo cross together, so they pass through each other's color. That is a crossing while it lasts no longer than the ease, and a faint logo after
+          if (ratio >= 3) { since = 0; return; }
+          since ||= performance.now();
+          if (performance.now() - since > CROSSING && bad.length < 5) bad.push({ at, ratio: +ratio.toFixed(2), ms: Math.round(performance.now() - since) });
         };
         const top = document.querySelector(".view").getBoundingClientRect().top + scrollY;
         for (const step of [4, 90]) for (const [from, to] of [[top - 200, top + 200], [top + 200, top - 200]]) {

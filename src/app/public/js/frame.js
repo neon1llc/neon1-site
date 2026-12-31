@@ -1,11 +1,15 @@
 // src/app/public/js/frame.js - What every page's frame does: the footer year and the phone menu. Each page loads it as a module; pages react to the menu through the
 // "n1:menu" event instead of reaching into it.
+import { armDropdowns } from "/shared/ui/drop-arm.js";
+import { hoverMenu } from "/shared/ui/drop-hover.js";
 // A missing or failed notice module never stops the frame
 import("/shared/pause-banner.mjs").then((m) => m.showPauseBanner()).catch(() => {});
+// Folds, and what a press adds, takes away, or rewords, ease (docs/DESIGN.md, "Motion")
+import("/shared/ui/changes.js").then((m) => m.easeChanges()).catch(() => {});
 const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
-// Old landing addresses (2026-12-18): about became a page, and work and writing became craft and articles
+// Old landing addresses: about became a page and work became craft (2026-12-18); writing, then articles, became highlights (2026-12-30)
 {
-  const MOVED = { "#why": "/knowledge/company/about/", "#work": "#craft", "#writing": "#articles" };
+  const MOVED = { "#why": "/knowledge/company/about/", "#work": "#craft", "#writing": "#highlights", "#articles": "#highlights" };
   // Old home-page anchors go to where their sections moved
   const follow = () => { const to = location.pathname === "/" && MOVED[location.hash]; if (to) location.replace(to); };
   follow();
@@ -96,7 +100,19 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     addEventListener("pageshow", syncRainScreen);
   }
   wireMenu(document, () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat"));
+  wireLoad(document.querySelector(".n1-bar"), import("/shared/ui/load-line.js"));
+  wireDrops(document, hoverMenu);
+  // Every other dropdown on the page (folds, the forms' selects): a resting mouse only turns its arrow toward the side it will open on
+  armDropdowns(document, { top: barH });
 }
+// shared:drops
+// The bar's dropdowns (discover, cultivate), in the page or in a shadow root (`scope`): a resting mouse opens one, and so does a press or Enter;
+// Escape closes it. `hover` is hoverMenu from shared/ui/drop-hover.js, which holds the waits and the keys for every product
+function wireDrops(scope, hover) {
+  const links = scope.querySelector(".n1-bar .links");
+  if (links?.querySelector(".n1-drop")) hover(links);
+}
+// /shared:drops
 // shared:cover
 // Whether something covers the page: a modal dialog, the open menu, a case panel, or Neo filling a phone. Moving backgrounds hold their last frame meanwhile
 // (shared/sea.js, shared/rain.js, js/hero-for.js). window.n1Covered() answers, "n1:cover" on the document says it changed, and menuCover(open) is the menu's own word
@@ -125,6 +141,36 @@ function watchCover() {
 }
 const menuCover = watchCover();
 // /shared:cover
+// shared:load
+// ---- The loading line on the bar's bottom edge ----
+// One line for every neon1 bar, by shared/ui/load-line.js (drawn as .load-line, with .load-line-say for screen readers). It shows only while something
+// a visitor asked for is on its way: the next page after a link is pressed, and any wait a page hands it with window.n1Load?.hold(promise) (a form sent,
+// a search's first read, a sign-in). A wait under 150 ms shows nothing, and neither does what a page fetches unasked. It is not reading progress:
+// the Knowledge Center's "On this page" bar keeps that on its own line
+async function wireLoad(bar, module) {
+  // A missing or failed module leaves the bar as it was
+  const { createLoadLine, drawLoadLine } = await module.catch(() => ({}));
+  if (!bar || !createLoadLine) return;
+  const line = window.n1Load ??= createLoadLine();
+  drawLoadLine(bar, line);
+  // How long a pressed link may go unanswered before the line gives up: a download, or a move the browser called off, never arrives
+  const GIVE_UP_MS = 10_000;
+  let leaving;
+  addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.composedPath().find((n) => n instanceof HTMLAnchorElement && n.href);
+    if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+    const to = new URL(link.href);
+    // Only another page is a wait: a place on this one is there already, and mail or a phone number opens an app
+    if (!/^https?:$/.test(to.protocol) || (to.origin === location.origin && to.pathname === location.pathname && to.search === location.search)) return;
+    line.begin();
+    clearTimeout(leaving);
+    leaving = setTimeout(() => line.drop(), GIVE_UP_MS);
+  });
+  // Back to a page kept in memory: the move it was waiting on is long over
+  addEventListener("pageshow", (e) => { if (e.persisted) { clearTimeout(leaving); line.drop(); } });
+}
+// /shared:load
 // shared:menu
 // The bar's menu button and the full-screen menu, in the page or in a shadow root (`scope`). `behind` lists what goes inert under it
 function wireMenu(scope, behind) {

@@ -175,9 +175,6 @@
 /* Headings set tight: body leading above a title reads as extra top padding in a card. Zero specificity, so any surface's own heading rule wins */
 :where(h1, h2, h3, h4) { line-height: 1.25; }
 
-/* Motion: one curve, three lengths, and a longer open/close for folds (--t-open with --ease-open) for every state change on neon1.tech and 1NEON (shared/motion.js holds the same
-   numbers). Reduced motion, or html[data-motion="off"] (1NEON's own switch), sets the lengths to nothing, so every
-   transition and animation that uses them becomes a plain change. A browser without the features simply changes at once. */
 /* Depth, two steps, the same on every surface: --lift-1 under a card that rests on the page, --lift-2 under one that answers the pointer
    or is the one thing to act on. Light casts a soft green-black shade; dark, where a shade can't be seen, lights the top edge over a deeper black. Three layers each (contact, near, far), after the
    layered shadows measured on stripe.com and oxide.computer.
@@ -193,9 +190,42 @@
 :root { --lift-float: var(--lift-1); }
 /* --deep-shadow-rgb and the dark and effects variants of --lift-deep come per side from shared/pairs.css (the base above is the light side's, until it loads) */
 
-:root { --ease: cubic-bezier(.28, .11, .32, 1); --t-fast: .16s; --t-base: .3s; --t-slow: .45s; --t-open: .6s; --ease-open: cubic-bezier(.25, .8, .25, 1); }
-@media (prefers-reduced-motion: reduce) { :root { --t-fast: 0s; --t-base: 0s; --t-slow: 0s; --t-open: 0s; } }
-:root[data-motion="off"] { --t-fast: 0s; --t-base: 0s; --t-slow: 0s; --t-open: 0s; }
+/* Motion (Pradeep, 2026-12-30): with motion on, every change of state eases; with it reduced, every change is one switch from the first
+   state to the last. Only the length differs, by what changes: --t-ring the keyboard's focus ring, --t-fast colors, borders, underlines,
+   shadows, and arrows, --t-base menus, pop-ups, and dialogs, --t-open a fold and its arrow, --t-slow a theme or a move across the page. What
+   closes takes --shut of its opening. docs/DESIGN.md, "Motion", has the rule, and tools/motion-walk.mjs fails what breaks it.
+   --state is everything a control's look can change by: a rule with a transition of its own starts from it, transition: var(--state), width
+   var(--t-base) var(--ease), since a transition replaces the one before it and would let the colors blink */
+:root { --ease: cubic-bezier(.28, .11, .32, 1); --t-ring: .08s; --t-fast: .16s; --t-base: .3s; --t-slow: .45s; --t-open: .6s; --shut: .85; --ease-open: cubic-bezier(.25, .8, .25, 1);
+  --state: color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), text-decoration-color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease), filter var(--t-fast) var(--ease), fill var(--t-fast) var(--ease), stroke var(--t-fast) var(--ease), outline-color var(--t-ring) var(--ease), outline-offset var(--t-ring) var(--ease); }
+/* Every control eases without asking. No weight at all, so any rule of a place's own replaces it. A ring is drawn clear at rest, since an outline that
+   starts from none has nothing to ease from; not where the system picks the colors, which would show it */
+:where(a, button, summary, label, input, select, textarea, label, [tabindex], [role="button"], [role="menuitem"], [role="option"], [role="switch"], [role="tab"], [role="checkbox"], [role="radio"]) {
+  transition: var(--state), opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), translate var(--t-fast) var(--ease), rotate var(--t-fast) var(--ease), scale var(--t-fast) var(--ease); }
+@media (forced-colors: none) { :where(a, button, summary, input, select, textarea, label, [tabindex], [role="button"], [role="menuitem"], [role="option"], [role="switch"], [role="tab"], [role="checkbox"], [role="radio"]) { outline: 2px solid transparent; } }
+/* That clear ring would also hide the browser's own, so a control no place gave a ring to takes this one. No weight either */
+:where(:focus-visible) { outline-color: var(--focus, var(--accent, currentColor)); }
+/* A change of theme, mode, or contrast (easeTheme in @neon1llc/ui/prefs): one picture of the page fades into the next, named parts with it,
+   and the page still answers a press meanwhile */
+:root.theme-ease::view-transition { pointer-events: none; }
+:root.theme-ease::view-transition-group(*), :root.theme-ease::view-transition-old(*), :root.theme-ease::view-transition-new(*) { animation-duration: var(--t-slow) !important; animation-timing-function: var(--ease) !important; }
+/* Into Matrix: the page fades down to Matrix's black and the new one comes up out of it, so no light page shows through as a gray haze */
+:root.dusk-vt::view-transition { background: #0d0208; pointer-events: none; }
+:root.dusk-vt::view-transition-old(root) { animation: dusk-out .4s ease-in both; mix-blend-mode: normal; }
+:root.dusk-vt::view-transition-new(root) { animation: dusk-in .7s ease-out .3s both; mix-blend-mode: normal; }
+@keyframes dusk-out { to { opacity: 0; } }
+@keyframes dusk-in { from { opacity: 0; } }
+
+/* Motion reduced, by the device or by html[data-motion="off"] (preferences): nothing on the page takes time, whatever a rule says. Nothing, not
+   almost nothing: an endless animation at .01ms would flash. A script that waits for transitionend asks getAnimations() first, since none comes */
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-ring: 0s; --t-fast: 0s; --t-base: 0s; --t-slow: 0s; --t-open: 0s; }
+  :root:root { scroll-behavior: auto; }
+  *, ::before, ::after, ::backdrop, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important; }
+}
+:root[data-motion="off"] { --t-ring: 0s; --t-fast: 0s; --t-base: 0s; --t-slow: 0s; --t-open: 0s; scroll-behavior: auto; }
+:root[data-motion="off"], :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after, :root[data-motion="off"] *::backdrop, :root[data-motion="off"]::view-transition-group(*), :root[data-motion="off"]::view-transition-old(*), :root[data-motion="off"]::view-transition-new(*) { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important; }
 /* Something that appears (an error, a result, a panel) eases in from just above its place */
 @keyframes n1-appear { from { opacity: 0; transform: translateY(-6px); } }
 .n1-appear, .n1-appear-self:not([hidden]) { animation: n1-appear var(--t-base) var(--ease) both; }
@@ -250,6 +280,25 @@
 :root.paused .n1-bar { top: var(--pause-h); padding-top: 0; }
 .n1-inner { max-width: var(--wrap); height: var(--chrome-h, 64px); margin: 0 auto; display: flex; align-items: center; gap: var(--sp-4);
   padding: 0 max(var(--gut), env(safe-area-inset-right)) 0 max(var(--gut), env(safe-area-inset-left)); }
+
+/* The loading line on a bar's bottom edge, the same on every neon1 bar (@neon1llc/ui/load-line; a portal draws it with
+   @neon1llc/portal/load-line). It shows only while something asked for is arriving. Colors are the theme's: --load-line-rest
+   and --load-line-on to change. In a portal's top bar it is the bar's own line at rest, so the bar stops drawing one. The
+   site's bar draws its edge by what is behind it (glass, the rain, a blend), so there the line is unseen at rest */
+.top:has(> .load-line) { box-shadow: none; border-bottom: 0; }
+.load-line { position: absolute; inset: auto 0 0 0; height: 1px; background: var(--load-line-rest, var(--frame-line, var(--line, currentColor))); pointer-events: none; transform-origin: left; }
+.n1-bar > .load-line[data-phase="rest"] { display: none; }
+.load-line:not([data-phase="rest"]) { height: 3px; background: var(--load-line-on, var(--accent, var(--brand, currentColor))); transform: scaleX(var(--load, 0)); transition: transform var(--t-fast) var(--ease), opacity var(--t-base) var(--ease); }
+/* It fades in, fades out where it stands (load-line.js waits for it), and the bar's own line fades back in */
+.load-line[data-phase="leaving"] { opacity: 0; }
+@starting-style { .load-line:is([data-phase="loading"], [data-back]) { opacity: 0; } }
+/* A section starting over empties at once: shrinking back would read as going backwards */
+.load-line[data-phase="rest"] { transition: opacity var(--t-base) var(--ease); }
+.load-line-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[dir="rtl"] .load-line { transform-origin: right; }
+.shell[data-motion="reduce"] .load-line { transition: none; }
+/* Named twice, so it outranks the moving line's color above */
+@media (forced-colors: active) { .load-line.load-line { background: CanvasText; } }
 .n1-logo { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--glass-r); color: light-dark(var(--accent), var(--neon));
   text-decoration: none; font: 700 var(--t-ctl) var(--mono); letter-spacing: .06em; text-shadow: 0 0 8px rgb(var(--neon-rgb) / .45); }
 /* The logo's padding is its hover pill, so the pill hangs outside the page padding and the mark itself sits on the content's left line, as the menu button and 1NEON sit on the right one */
@@ -261,7 +310,7 @@
 /* Rain controls: three glass chips in the bottom-right corner. The row is as tall as Neo's 48px
    launcher and shares its bottom edge, so both corners sit on one line, clear of the home indicator */
 .rainctl { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 6;
-  height: round(calc(48px * var(--ctl-k, 1)), 2px); display: flex; align-items: center; gap: round(calc(8px * var(--ctl-k, 1)), 1px); transition: opacity .3s; }
+  height: round(calc(48px * var(--ctl-k, 1)), 2px); display: flex; align-items: center; gap: round(calc(8px * var(--ctl-k, 1)), 1px); transition: opacity var(--t-base) var(--ease); }
 .rainctl button { position: relative; font: round(calc(var(--t-label) * var(--ctl-k, 1)), 1px) var(--mono); color: #84a98c; background: transparent; border: 1px solid rgba(0, 255, 65, .16);
   border-radius: var(--glass-r); padding: round(calc(6px * var(--ctl-k, 1)), 1px) round(calc(12px * var(--ctl-k, 1)), 1px); cursor: pointer; }
 .rainctl button::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; } /* 44px to hit at every Controls size */
@@ -331,14 +380,19 @@
    the lowercase letters' middle, or the capitals' for a link whose words start with one (.cap). In a button it is centered as the words are.
    It is whole pixels wide, or it draws a pixel smaller or larger depending on where it lands. --out-mask is the drawing, for the
    menu's right arrow, which is the same one turned */
-:root { --out-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; }
+:root { --out-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; --nudge: translate(1px, -1px); --nudge-t: .15s ease; }
+/* A link's arrow moves a little the way it points, when a mouse rests on the link, a press lands, or the keyboard reaches it: --nudge is
+   the outbound arrow's own move (the rule below: one pixel up and right, .15s), applied in the drawing's own frame, so the same drawing turned
+   to point right goes right by the same length. With less motion it moves at once. Arrows on what opens (dropdowns, folds) turn instead, and never move */
+/* The in-site arrow: a link that leads to another of neon1's pages ends in the outbound drawing turned an eighth of a turn, pointing right */
+.arr.arr-go { clip-path: none; font-size: 1em; width: .7em; height: .7em; rotate: 45deg; background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); transition: var(--state), transform var(--nudge-t); }
+a:is(:hover, :focus-visible, :active) .arr-go { transform: var(--nudge); }
 a.cap { --cut: .5cap; }
 .ext-end { white-space: nowrap; }
 .ext-end::after, a.ext:not(:has(.ext-end))::after, .n1chat-ext::after, .n1chat-end::after { --ink-h: round(.7em, 1px); content: ""; display: inline-block; flex: none; width: var(--ink-h); height: var(--ink-h);
   margin-left: .18em; vertical-align: baseline; translate: 0 calc(var(--ink-h) / 2 - var(--cut, .5ex)); background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); transition: transform .15s ease; }
 .btn.ext:not(:has(.ext-end))::after { align-self: center; translate: none; }
 a.ext:is(:hover, :focus-visible) .ext-end::after, a.ext:is(:hover, :focus-visible)::after, a.n1chat-ext:is(:hover, :focus-visible)::after, a:is(:hover, :focus-visible) .n1chat-end::after { transform: translate(1px, -1px); }
-@media (prefers-reduced-motion: reduce) { .ext-end::after, a.ext::after, :is(.n1chat-ext, .n1chat-end)::after { transition: none; } }
 
 /* The expandable, one component for every site (neon1.tech's folds, questions, the Knowledge Center's index, 1NEON): put
    .n1-fold on a <details>. Its summary's ::after is the shared arrow, turning counterclockwise to point down as it opens and
@@ -369,23 +423,61 @@ a.ext:is(:hover, :focus-visible) .ext-end::after, a.ext:is(:hover, :focus-visibl
     background-size: calc(var(--a) * .95 - var(--s)) var(--s), var(--h) var(--h), var(--h) var(--h);
     background-position: right var(--in) top 50%, right calc(var(--in) + var(--a) * .95 - var(--h)) top calc(50% - var(--h) / 2 + var(--s) / 4), right calc(var(--in) + var(--a) * .95 - var(--h)) top calc(50% + var(--h) / 2 - var(--s) / 4); }
 }
-@media (prefers-reduced-motion: reduce) { .n1-fold > summary::after { transition: none; } }
-:root[data-motion="off"] .n1-fold > summary::after { transition: none; }
+
+/* A mouse resting on a dropdown (@neon1llc/ui drop-arm.js sets data-arm on the trigger): the arrow turns toward the side the
+   menu will open on, down or up, and a press then opens it. Touch and reduced motion never arm. A fold opens in the page's flow, so
+   its arrow turns down; a select that draws its own picker turns either way. A product's own dropdown adds [data-arm] to the
+   rule that turns its arrow when open, so resting and open are one position */
+.n1-fold:not(.closing) > summary[data-arm]::after { transform: translateX(var(--turn-shift, 0)) rotate(-90deg); }
+@supports (appearance: base-select) {
+  select[data-arm]::picker-icon { rotate: -90deg; }
+  select[data-arm="up"]::picker-icon { rotate: 90deg; }
+}
+/* The arrow of a dropdown whose trigger is a button (.arr.arr-drop inside it): it turns down as the menu opens, or up for a menu
+   that opens upward (data-dir="up"), over the menu's own time (--drop-t), so both finish together */
+.arr-drop { transition: var(--state), rotate var(--drop-t, var(--t-open)) var(--ease-open); }
+:is([aria-expanded="true"], [data-arm]) > .arr-drop { rotate: -90deg; }
+:is([aria-expanded="true"][data-dir="up"], [data-arm="up"]) > .arr-drop { rotate: 90deg; }
+/* A navbar's dropdown (drop-hover.js hoverMenu): .n1-drop is the panel under its trigger, shown while it carries data-open. It fades
+   and settles down from just above its place over --drop-t, the arrow's own time, and leaves the same way. It keeps its box while
+   shut (visibility), so opening never moves the page, and nothing in it can be reached. .n1-drop-on marks the trigger and panel's
+   shared parent, which the panel hangs from; the strip above the panel is a bridge the pointer can cross without leaving */
+.n1-drop-on { position: relative; --drop-t: var(--t-base); }
+.n1-drop { --drop-pad: var(--sp-3); --drop-row: calc(2.5rem * var(--ctl-k, 1)); --drop-in: calc((var(--drop-row) - 1em) / 2); --drop-end: calc(var(--drop-pad) * 2 + 1em); position: absolute; inset: 100% auto auto 0; box-sizing: border-box; min-inline-size: 100%; inline-size: max-content; max-inline-size: min(22rem, 92vw); margin: var(--drop-gap, var(--sp-2)) 0 0; padding: var(--sp-1);
+  list-style: none; background: var(--drop-surface, var(--surface)); border: 1px solid var(--drop-edge, var(--ctl-line, rgb(var(--ink-rgb) / .12))); border-radius: var(--r-md); box-shadow: var(--drop-lift, var(--lift-float));
+  opacity: 0; visibility: hidden; translate: 0 calc(-1 * var(--sp-2));
+  transition: var(--state), opacity var(--drop-t, var(--t-base)) var(--ease-open), translate var(--drop-t, var(--t-base)) var(--ease-open), visibility 0s linear var(--drop-t, var(--t-base)); }
+.n1-drop[data-open] { opacity: 1; visibility: visible; translate: 0 0; transition-delay: 0s; }
+.n1-drop::before { content: ""; position: absolute; inset: calc(-1 * var(--drop-gap, var(--sp-2)) - 1px) 0 100%; }
+.n1-drop[data-end] { inset-inline: auto 0; }
+/* The panel's rows, the same in every product: each is one link, --drop-row tall, its words set from --drop-pad. The middle of the
+   lowercase letters (the cut line) is the row's middle: the row's box is trimmed to those letters, with equal room above and below, so the first
+   word stands as far from the panel's top edge as the last from its bottom, and each word sits centered between its lines. Between rows runs a thin
+   grey line, the one between a page's rows (the ink at .12; --drop-line where a place needs another), from where the words start to where the arrow ends, never edge to edge. A mark at the row's end
+   (the right arrow of a link that leaves the page) is centered on the same middle. :not(.btn) only lifts these rules over a bar's own link rules */
+.n1-drop > li { position: relative; display: block; margin: 0; }
+.n1-drop > li + li::before { content: ""; position: absolute; inset: 0 var(--drop-pad) auto; block-size: 1px; background: var(--drop-line, rgb(var(--ink-rgb) / .12)); pointer-events: none; }
+.n1-drop > li > a:not(.btn) { display: block; position: relative; box-sizing: border-box; inline-size: 100%; margin: 0; padding: var(--drop-in) var(--drop-end) var(--drop-in) var(--drop-pad);
+  border: 0; border-radius: var(--r-xs); background: none; line-height: 1; text-align: start; text-decoration: none; white-space: nowrap; cursor: pointer; }
+@supports (text-box: trim-both ex alphabetic) { .n1-drop > li > a:not(.btn) { --drop-in: calc((var(--drop-row) - 1ex) / 2); text-box: trim-both ex alphabetic; } }
+/* A row whose words start with a capital or are all capitals (1NEON) centers on the capitals' middle: add .cap to it */
+@supports (text-box: trim-both cap alphabetic) { .n1-drop > li > a.cap:not(.btn) { --drop-in: calc((var(--drop-row) - 1cap) / 2); text-box: trim-both cap alphabetic; } }
+.n1-drop > li > a > .arr { position: absolute; inset: 50% var(--drop-pad) auto auto; translate: 0 -50%; }
 
 /* The wide arrow button: a box with a card's surface, border, corners and shadow. The phone's service wheel has one
    (css/svc-motion.css), and so does every group of dropdowns (js/close-all.js) */
 .n1-slab { display: grid; place-items: center; box-sizing: border-box; width: 100%; min-block-size: var(--sp-7); margin: 0; padding: 0; font-size: var(--t-body); color: var(--accent, var(--brand));
-  background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: var(--r-md); box-shadow: var(--lift-1); cursor: pointer; transition: border-color .2s; }
+  background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: var(--r-md); box-shadow: var(--lift-1); cursor: pointer; transition: var(--state); }
 .n1-slab:hover { border-color: color-mix(in srgb, var(--accent, var(--brand)) 35%, transparent); }
 /* Under a group: the arrow points up and never turns. With nothing open the box has no height, border or gap, and can't be reached */
 .n1-closeall { block-size: 0; min-block-size: 0; border-width: 0; overflow: hidden; opacity: 0; visibility: hidden; }
 .n1-closeall[data-on] { block-size: var(--sp-7); border-width: 1px; margin-block-start: var(--sp-4); opacity: 1; visibility: visible; }
 .n1-closeall > .arr { rotate: 90deg; top: 0; }
-@media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .n1-closeall { --d: var(--closeall-t, var(--t-open)); transition: block-size var(--d) var(--ease-open), margin var(--d) var(--ease-open), border-width var(--d) var(--ease-open), opacity var(--d) var(--ease-open), visibility var(--d), border-color .2s; } }
+@media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .n1-closeall { --d: var(--closeall-t, var(--t-open)); transition: var(--state), block-size var(--d) var(--ease-open), margin var(--d) var(--ease-open), border-width var(--d) var(--ease-open), opacity var(--d) var(--ease-open), visibility var(--d); } }
 
 /* Typing on a touch screen: the bar and Neo's button fade out and stay out (js/viewport.js sets the class; the button's own fade is in shared/chat.css) rather than blinking in and out as the phone pans between fields */
 @media (pointer: coarse) {
-  .n1-bar { transition: opacity var(--t-base) var(--ease); }
+  .n1-bar { transition: var(--state), opacity var(--t-base) var(--ease); }
   :root.n1-typing .n1-bar, :root.n1-typing .n1chat-launch { opacity: 0; pointer-events: none; }
 }
 
@@ -411,7 +503,7 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
 /* Where the margin beside the content has room, the current name stays out */
 @media (width >= 1560px) { .pi-rail .pi-link[aria-current] .pi-name { opacity: 1; translate: 0; } }
 .pi-rings { width: 20px; height: 20px; margin-right: 2px; flex: none; fill: none; stroke: var(--pi-off); stroke-width: 4; }
-.pi-rings circle { transition: stroke var(--t-slow) var(--ease); }
+.pi-rings circle { transition: var(--state), stroke var(--t-slow) var(--ease); }
 .pi-rings circle.lit { stroke: var(--pi-on); }
 .pi-line { display: flex; gap: 2px; height: 3px; }
 .pi-line > div { flex: 1; background: var(--pi-off); overflow: hidden; }
@@ -424,7 +516,6 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
   .pi-rail .pi-stroke, .pi-rail .pi-link[aria-current] .pi-stroke { width: 100%; height: 3px; border-radius: 0; }
   .pi-name, .pi-rail .pi-rings { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .pi-rail, .pi-rail.on, .pi-rail *, .pi-rings circle { transition: none; } }
 @media print { .pi-rail, .pi-rings, .pi-line { display: none; } }
 
 
@@ -520,5 +611,5 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
    lib/keys.ts, neon1.tech's js/frame.js) and every :focus-visible ring shows as each place draws it. A tap, a click, or
    a dialog that focuses its safe button on opening shows none; a text field still marks where typing goes, with its
    border in the accent instead of the ring. Primer, Radix, and Linear do the same with :focus-visible plus input modality */
-:root:not([data-keys]) :focus-visible:not(input:not([type="checkbox"], [type="radio"]), textarea, select) { outline: none !important; }
+:root:not([data-keys]) :focus-visible:not(input:not([type="checkbox"], [type="radio"]), textarea, select) { outline-color: transparent !important; }
 :root:not([data-keys]) :is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus { outline: none !important; border-color: var(--accent, var(--brand)) !important; }

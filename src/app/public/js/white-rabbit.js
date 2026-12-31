@@ -73,6 +73,8 @@ export function whiteRabbit({ rain, root }) {
   if (inBtn) inBtn.hidden = false;
   // "go back", shown only at the end of the walk (CSS hides it in every other state)
   const backBtn = root.querySelector(".white-rabbit-back");
+  // The models' credits, shown with it
+  const credits = root.querySelector(".white-rabbit-credits");
 
   // Progress: wanted and rendered, with the spring's velocity
   let state = "idle", mode = "scene", target = 0, p = 0, v = 0;
@@ -95,6 +97,7 @@ export function whiteRabbit({ rain, root }) {
       if (!end && document.activeElement === backBtn && how) how.focus({ preventScroll: true });
       backBtn.disabled = !end;
     }
+    if (credits && s !== "done" && document.activeElement === credits && how) how.focus({ preventScroll: true });
   }
 
   // Locks the page while caught: views.js stands down and touch can't scroll or bounce
@@ -438,10 +441,12 @@ export function whiteRabbit({ rain, root }) {
     if (k === "Escape") { e.preventDefault(); e.stopPropagation(); bail(); return; }
     // Enter and Space on "go back" press it, like any button
     if (backBtn && e.target === backBtn && (space || k === "Enter")) return;
+    if (credits && e.target === credits && k === "Enter") return;
     if (k === "Tab" && state !== "caught") {
       e.preventDefault();
-      // At the end there are two stops, the line and "go back"; otherwise only the line
-      const next = state === "done" && backBtn && document.activeElement !== backBtn ? backBtn : how;
+      // At the end there are three stops, the line, "go back", and the credits; otherwise only the line
+      const stops = state === "done" ? [how, backBtn, credits].filter(Boolean) : [how];
+      const next = stops[(stops.indexOf(document.activeElement) + (e.shiftKey ? stops.length - 1 : 1)) % stops.length] || how;
       if (next) next.focus();
       return;
     }
@@ -491,6 +496,7 @@ export function whiteRabbit({ rain, root }) {
     if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); return; }   // the end of a look, not a click
     if (inBtn && inBtn.contains(e.target)) { e.preventDefault(); e.stopPropagation(); enter(); return; }
     if (backBtn && backBtn.contains(e.target)) { e.preventDefault(); e.stopPropagation(); goBack(); return; }
+    if (credits && credits.contains(e.target)) return;   // a plain link, even over the car
     if (state === "idle") {
       if (!ready() || inFront(e.target) || !rain.rabbitAt(e.clientX, e.clientY)) return;
       e.preventDefault(); e.stopPropagation();

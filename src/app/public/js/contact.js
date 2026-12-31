@@ -125,12 +125,14 @@ if (fold && form) {
       stop = new AbortController();
       timer = setTimeout(() => stop.abort(), WAIT);
       try {
-        return await fetch("/1NEON/api/contact", {
+        // The bar's loading line follows the send (js/frame.js)
+        const sent = fetch("/1NEON/api/contact", {
           method: "POST",
           headers: { "content-type": "application/json", "x-1neon": "1" },
           body: JSON.stringify(answer ? { ...data, check: answer } : data),
           signal: stop.signal,
         });
+        return await (window.n1Load?.hold(sent) ?? sent);
       } finally {
         clearTimeout(timer);
       }

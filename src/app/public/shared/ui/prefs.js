@@ -137,7 +137,37 @@ function browserEnv() {
     systemReduced: () => !!g.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
     root: () => g.document?.documentElement,
     emit: (name, detail) => g.dispatchEvent?.(new g.CustomEvent(name, { detail })),
+    ease: (paint, kind) => easeTheme(paint, kind, g),
+    // Matrix's rain is on the screen: dark in either mode, so only its glow changes, and the page eases that by itself
+    rain: () => g.document?.documentElement?.dataset?.rainScreen !== undefined,
   };
+}
+
+// The change of theme under way hangs on the root, where neon1.tech's own theme script (js/theme.js) finds it too
+const EASE = Symbol.for("n1.ease"), LAST = Symbol.for("n1.eased");
+/** Paint a change of theme, mode, or contrast as one picture fading into the next, everything together: hundreds of parts easing
+ *  one by one arrive at different times, since a color passed down starts late in each part it reaches. `paint` runs a frame later,
+ *  and whatever it sets off (a screen drawn again from state) is waited for. A change asked for meanwhile joins this one.
+ *  `kind`: "dawn" is the slow one out of Matrix's dark, "dusk" goes into Matrix through its black. With motion reduced, on a hidden
+ *  page, or in a browser without view transitions, it paints at once */
+export function easeTheme(paint, kind = "", g = globalThis) {
+  const d = g.document, root = d?.documentElement, now = root?.[EASE];
+  if (now) { if (now.painting) paint(); else now.paints.push(paint); return; }
+  const still = !root || root.dataset?.motion === "off" || g.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (still || typeof d.startViewTransition !== "function" || d.visibilityState === "hidden" || root.dataset.pill) { paint(); return; }
+  const job = root[EASE] = root[LAST] = { paints: [paint], painting: false };
+  const done = () => { if (root[LAST] === job) root.classList.remove("theme-ease", "dawn-vt", "dusk-vt"); };
+  root.classList.remove("theme-ease", "dawn-vt", "dusk-vt");
+  root.classList.add(kind ? `${kind}-vt` : "theme-ease");
+  const change = async () => {
+    job.painting = true;
+    try { for (const one of job.paints) one(); await new Promise((go) => setTimeout(go, 24)); } finally { delete root[EASE]; }
+  };
+  try {
+    const t = d.startViewTransition(change);
+    t.ready?.catch?.(() => {}); // cut short by the next change
+    t.finished.then(done, done);
+  } catch { delete root[EASE]; done(); paint(); }
 }
 
 /** The preference store for one product. `env` is replaceable for tests */
@@ -167,6 +197,9 @@ export function createPrefs({ product = "site", env = browserEnv() } = {}) {
     env.set("neon1.theme.shared", "1");
   }
 
+  // The palette on the page: a change of it fades, and a size or a switch of motion alone is painted as it is set
+  const palette = () => { const r = api.resolved(); return `${r.pair} ${r.effects} ${r.dark}`; };
+
   const api = {
     product,
     /** The record this product shows: its own when it has an override, else the shared one */
@@ -181,17 +214,27 @@ export function createPrefs({ product = "site", env = browserEnv() } = {}) {
     isOverride: () => ownRecord() !== null,
     /** Change some fields. With an override on this writes the product's record; otherwise the shared one */
     set(patch) {
-      const next = clean({ ...api.get(), ...patch });
+      const was = palette(), next = clean({ ...api.get(), ...patch });
       if (api.isOverride()) env.set(OWN, JSON.stringify(next)); else writeShared(next);
-      api.apply();
+      api.show(was);
       return next;
     },
     /** "Use here only": on copies what is showing into this product's own record; off deletes it, back to the shared default */
     setOverride(on) {
       if (on === api.isOverride()) return;
+      const was = palette();
       if (on) env.set(OWN, JSON.stringify(api.get())); else env.del(OWN);
-      api.apply();
+      api.show(was);
     },
+    /** Paint the record: through easeTheme when the palette is not `was`, at once otherwise */
+    show(was) {
+      const now = palette();
+      if (now === was || !env.ease) { api.apply(); return; }
+      const [, from, dark] = was.split(" "), [, to, darkNow] = now.split(" ");
+      if (from === "matrix" && to === "matrix" && env.rain?.()) { api.apply(); return; }
+      env.ease(() => api.apply(), to !== "matrix" ? "" : from !== "matrix" ? "dusk" : dark === "true" && darkNow === "false" ? "dawn" : "");
+    },
+    palette,
     /** What to paint now, with the system's own dark setting read for mode "system" */
     resolved: () => resolve(api.get(), env.systemDark()),
     /** Set the attributes a theme and the size need on the root: data-pair, data-pair-mode, data-effects, data-motion, --ctl-user.
@@ -227,14 +270,20 @@ export function createPrefs({ product = "site", env = browserEnv() } = {}) {
 /** Wire a store to the page's own change sources: other tabs, a tab brought forward, Back restoring a page, the system setting */
 export function watch(prefs, g = globalThis) {
   prefs.__watched = true; // Settings, handed the same store, doesn't watch it a second time
-  let last = serialize(prefs.get()) + prefs.isOverride();
-  const again = () => { const now = serialize(prefs.get()) + prefs.isOverride(); if (now !== last) { last = now; prefs.apply(); } };
+  let last = serialize(prefs.get()) + prefs.isOverride(), shown = prefs.palette?.();
+  // Coming back to the page paints at once; a change made in another window while this one is in view fades
+  const again = (e) => {
+    const now = serialize(prefs.get()) + prefs.isOverride();
+    if (now === last) return;
+    last = now;
+    if (prefs.show && e?.type === "storage") prefs.show(shown); else prefs.apply();
+  };
   // A change made on this page is what it shows now, so another tab putting the old one back still counts
-  prefs.subscribe?.(() => { last = serialize(prefs.get()) + prefs.isOverride(); });
+  prefs.subscribe?.(() => { last = serialize(prefs.get()) + prefs.isOverride(); shown = prefs.palette?.(); });
   g.addEventListener("storage", again);
   g.addEventListener("pageshow", (e) => { if (e.persisted) { last = ""; again(); } });
   g.document?.addEventListener("visibilitychange", () => { if (g.document.visibilityState === "visible") again(); });
-  g.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (prefs.get().mode === "system") prefs.apply(); });
+  g.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (prefs.get().mode === "system") { if (prefs.show) prefs.show(shown); else prefs.apply(); } });
   return again;
 }
 

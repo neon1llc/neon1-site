@@ -23,6 +23,11 @@ MAP=(
   "ui:src/gear.js:src/app/public/shared/ui/gear.js"
   "ui:src/scroll.js:src/app/public/shared/ui/scroll.js"
   "ui:src/edge-pan.js:src/app/public/shared/ui/edge-pan.js"
+  "ui:src/motion.js:src/app/public/shared/ui/motion.js"
+  "ui:src/load-line.js:src/app/public/shared/ui/load-line.js"
+  "ui:src/changes.js:src/app/public/shared/ui/changes.js"
+  "ui:src/drop-hover.js:src/app/public/shared/ui/drop-hover.js"
+  "ui:src/drop-arm.js:src/app/public/shared/ui/drop-arm.js"
   "ui:src/theme-lint.mjs:scripts/theme-lint.mjs"
   "ui:src/settings.js:src/app/public/shared/ui/settings.js"
 )

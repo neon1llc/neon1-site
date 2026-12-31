@@ -278,7 +278,10 @@
 
 /* The gradient's four places. A pair with no blend (ink) sets both stops to its accent, so these stay one flat color there */
 :root[data-rule] .btn-primary:not(:disabled) { background-image: var(--accent-blend); }
-:root[data-rule] :is(.n1-bar, .bar, header.top, .app-bar)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent-blend); pointer-events: none; }
+:root[data-rule] :is(.n1-bar, .bar, header.top, .app-bar)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent-blend); pointer-events: none; transition: opacity var(--t-base) var(--ease); }
 :where(:root[data-rule]) :where(.n1-bar, .bar, header.top, .app-bar) { position: relative; } /* zero weight: a bar that is fixed or sticky keeps its own position */
+/* While something loads, the loading line is the bar's edge: it grows in the blend, and the rule gives way so the growth shows */
+:root[data-rule] :has(> .load-line:is([data-phase="loading"], [data-phase="filling"]))::after { opacity: 0; }
+:root[data-rule] .load-line:not([data-phase="rest"]) { background: var(--accent-blend); }
 :root[data-rule] .n1-settings-btn:is(:hover, :focus-visible) { color: transparent; background-image: var(--accent-blend); -webkit-background-clip: text; background-clip: text; }
 :root[data-rule] .n1-settings-btn:is(:hover, :focus-visible) svg { color: var(--accent); }

@@ -225,12 +225,12 @@ jobs:
       - name: Install the checks' packages
         run: npm ci --prefix knowledge
 
-      - name: search and cycles checks in Safari's engine
+      - name: search, cycles, and line wrap checks in Safari's engine
         if: ${{ !cancelled() && matrix.shard == 2 }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
           ENGINE: webkit
-          ONLY: ^(search|cycles)
+          ONLY: ^(search|cycles|wrap)
         run: node scripts/behavior.cjs .dev-build/site
 
       - name: make behavior (shard ${{ matrix.shard }} of 3)
@@ -250,6 +250,11 @@ jobs:
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/whole-load.cjs .dev-build/site
+      - name: loading line check (only for a real wait, in the theme's color, in every look)
+        if: ${{ !cancelled() && matrix.shard == 0 }}
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/load-line.cjs .dev-build/site
 
       - name: scale check (side margins, title order, and what each size setting moves)
         if: ${{ !cancelled() && matrix.shard == 1 }}

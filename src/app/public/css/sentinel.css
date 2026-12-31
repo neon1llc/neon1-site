@@ -40,13 +40,15 @@
 /* While the moving dots are in view (js/frame.js sets data-rain-screen) the bar is solid: through .94 nothing under it can be made out, yet a blur over the dots is worked
    out again for every one of their frames, over half of the landing's graphics work. Past them it is frosted */
 :root:not([data-effects="matrix"]):where(.at-top, [data-rain-screen]) .n1-bar.light { background: rgb(var(--page-rgb)); -webkit-backdrop-filter: none; backdrop-filter: none; }
-:root:not([data-effects="matrix"]) .menu a { color: var(--ink); font-weight: 600; }
+:root:not([data-effects="matrix"]) .menu a { color: var(--ink); font-weight: 600; text-underline-offset: .25em; }
 :root:not([data-effects="matrix"]) .menu a:is(:hover, :focus-visible) { color: var(--brand); text-decoration: underline; text-underline-offset: .25em; }
 :root:not([data-effects="matrix"]) :focus-visible, :root:not([data-effects="matrix"]) .menu :focus-visible { outline-color: var(--accent); }
 :root:not([data-effects="matrix"]) .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
 :root:not([data-effects="matrix"]) .btn-primary:hover { box-shadow: none; filter: brightness(1.08); }
-:root:not([data-effects="matrix"]) .btn-ghost, :root:not([data-effects="matrix"]) .n1-bar .links .portal { color: var(--accent); border-color: var(--ctl-line); background: transparent; }
-:root:not([data-effects="matrix"]) :is(.btn-ghost, .links .portal):hover { background: var(--accent-wash); border-color: var(--accent); }
+:root:not([data-effects="matrix"]) .btn-ghost { color: var(--accent); border-color: var(--ctl-line); background: transparent; }
+/* The bar's contact button is outlined in the theme's color, as its word is */
+:root:not([data-effects="matrix"]) .links .btn-ghost { border-color: var(--accent); }
+:root:not([data-effects="matrix"]) .btn-ghost:hover { background: var(--accent-wash); border-color: var(--accent); }
 :root:not([data-effects="matrix"]) .links a:not(.btn):hover { color: var(--accent); }
 :root:not([data-effects="matrix"]) .links a:not(.btn)[aria-current] { color: var(--accent); }
 /* Form boundaries use the control token; invalid and selected fields retain their state colors */
@@ -80,9 +82,6 @@
 /* ---- The 404 page and the other small standalone pages ---- */
 :root:not([data-effects="matrix"]) .nf h1 { color: var(--accent); }
 :root:not([data-effects="matrix"]) .nf a:hover { background: var(--accent-wash); }
-
-/* ---- No page transitions or fades of any kind ---- */
-:root:not([data-effects="matrix"])::view-transition-group(*), :root:not([data-effects="matrix"])::view-transition-old(*), :root:not([data-effects="matrix"])::view-transition-new(*) { animation-duration: 0s !important; }
 
 /* ---- The landing says what neon1 is, does, and for whom, with the next step. Matrix keeps the wordmark and slogan on the rain,
  *      so only Sentinel shows the pitch (the hero is the first screen, and the only place Matrix lives) ---- */
@@ -194,9 +193,9 @@
 /* email, schedule, and portal: one set of words, backslashes between them in the muted color; each word's tap area is 44px tall (--link-h is the word's own box), and when the row
    wraps at a large text size the rows stand that far apart, so no word's area lies over another word */
 :root:not([data-effects="matrix"]) .pitch-links { display: flex; flex-wrap: wrap; align-items: baseline; --row-gap: max(var(--sp-1), calc(44.2px - var(--link-h, 1.5em))); gap: var(--row-gap) var(--sp-3); font-size: var(--t-note); line-height: 1.5; color: var(--muted-ink); }
-:root:not([data-effects="matrix"]) .pitch-links a { position: relative; color: var(--brand); font-weight: var(--weight-link); text-decoration: none; }
-:root:not([data-effects="matrix"]) .pitch-links a.ext { font-weight: var(--weight-link-strong); } /* the two that leave the page (email, schedule) are bolder than portal */
-:root:not([data-effects="matrix"]) .pitch-links a:hover { text-decoration: underline; text-underline-offset: .2em; }
+:root:not([data-effects="matrix"]) .pitch-links a { position: relative; color: var(--brand); font-weight: var(--weight-link); text-decoration: underline transparent; text-underline-offset: .2em; }
+:root:not([data-effects="matrix"]) .pitch-links a.ext { text-decoration: none; font-weight: var(--weight-link-strong); } /* the two that leave the page (email, schedule) are bolder than portal */
+:root:not([data-effects="matrix"]) .pitch-links a:hover { text-decoration-color: currentColor; }
 :root:not([data-effects="matrix"]) .pitch-links a::before { content: ""; position: absolute; inset: min(0px, calc(var(--link-h, 1.5em) / 2 - 22.1px)) -.6em; }
 :root:not([data-effects="matrix"]) .pitch-links .sep { color: var(--muted-ink); }
 /* On paper the turning strip would be caught mid-turn and cut at the sheet's edge, so the whole sentence prints in its place */
@@ -205,5 +204,4 @@
   :root:not([data-effects="matrix"]) .pitch .pitch-for, :root:not([data-effects="matrix"]) .pitch .pitch-ask-wrap { display: none; }
 }
 :root[data-effects="matrix"] .pitch-links, :root:not([data-ctl-scale]) .pitch-links { display: none; }
-@media (prefers-reduced-motion: reduce) { :root:not([data-effects="matrix"]) .pitch-ask-wrap, :root:not([data-effects="matrix"]) .pitch-ask-in { transition: none; } }
 :root:not([data-effects="matrix"]) .pitch { min-width: 0; max-width: 100%; }

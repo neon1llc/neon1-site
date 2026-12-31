@@ -12,7 +12,7 @@
     -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
   .svc-grid[data-svc-live="wheel"] > .svc { position: absolute; inset: 50% 0 auto; margin: 0; will-change: transform, opacity; }
   /* While the script moves the cards, nothing else animates them */
-  .svc-grid:is([data-svc-live="wheel"], [data-svc-busy]) > .svc { transition: none !important; animation: none !important; }
+  :root:root:root .svc-grid:is([data-svc-live="wheel"], [data-svc-busy]) > .svc { transition: var(--state); animation: none; }
   .svc-grid[data-svc-busy] { touch-action: none; align-content: start; } /* rows keep their height while the grid is taller than them */
   /* The tilted cards stay under the fixed bar: WebKit otherwise paints 3D-turned layers over it */
   .svc-grid:is([data-svc-live="wheel"], [data-svc-busy]) { isolation: isolate; transform: translateZ(0); }
@@ -30,7 +30,7 @@
   /* Its width is the drawn width of the card turned in above it (--shutter-w, measured by js/svc-motion.js) while they are a wheel, a card's whole width in the list;
      it also takes that card's offset (--shutter-x), since the drum leans the card; it eases between them over the belt's run on the belt's ease, as wide as the first card is far down the line */
   .svc-turn-row[data-wide] .svc-turn { inline-size: 100%; margin-inline-start: 0; }
-  .svc-turn-row[data-ease] .svc-turn { transition: inline-size var(--shutter-t, 1250ms) cubic-bezier(.3333, 0, .6667, 1), margin-inline-start var(--shutter-t, 1250ms) cubic-bezier(.3333, 0, .6667, 1), border-color .2s; }
+  .svc-turn-row[data-ease] .svc-turn { transition: var(--state), inline-size var(--shutter-t, 1250ms) cubic-bezier(.3333, 0, .6667, 1), margin-inline-start var(--shutter-t, 1250ms) cubic-bezier(.3333, 0, .6667, 1); }
   .svc-turn .arr { rotate: var(--turn, 270deg); top: 0; }
 }
 @media (width >= 641px) { .svc-turn-row { display: none; } }

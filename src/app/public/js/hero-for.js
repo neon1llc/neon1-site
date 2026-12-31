@@ -30,6 +30,8 @@
   // Each word's size and fade follow its distance from the middle: the middle word is --L and black, and the farther a word is the smaller (down to today's size, --f, at the
   // next word's distance) and the fainter, to a fifth of full at the strip's ends. How many words show is the strip's width
   let small = 0.77, reach = 1;
+  // Where each word's letters start and end inside its box, and the middle word's type size. Set by fit()
+  let bears = null, big = 0;
   const look = () => {
     const half = strip.clientWidth / 2, c = strip.scrollLeft + half;
     // Every word is measured before any is changed, so the browser lays the row out once and not once a word
@@ -41,7 +43,11 @@
       // word. A scaled word shrinks about its own middle, which would leave its near edge away from the middle word by the part it lost: it is moved in by that part, so the near edges stay where the boxes put them
       const ease = (x) => x * x * (3 - 2 * x);
       const t = ease(Math.min(1, off / reach)), sc = 1 - (1 - small) * t;
-      w.firstChild.style.transform = `translateX(${((mid_ < c ? 1 : -1) * (1 - sc) * wide / 2).toFixed(2)}px) scale(${sc.toFixed(4)})`;
+      // The margins take a pair's two bearings at the size halfway between the middle word's and a neighbor's, but the middle one's is at full size and the neighbor's at the small one: the
+      // neighbor makes up the difference, or the two gaps can differ by most of a pixel
+      const n = bears ? bears.length : 0, side = mid_ < c ? 1 : -1, own = n ? bears[i % n] : null, next = n ? bears[(i + side + n) % n] : null;
+      const even = n ? t * (1 - small) / 2 * big * (side > 0 ? next.l - own.r : next.r - own.l) : 0;
+      w.firstChild.style.transform = `translateX(${(side * ((1 - sc) * wide / 2 + even)).toFixed(2)}px) scale(${sc.toFixed(4)})`;
       w.firstChild.style.opacity = String(+(1 - 0.8 * ease(Math.min(1, off / half))).toFixed(3));
     });
   };
@@ -52,7 +58,7 @@
   // neighbor's worth either side. The room is the hero pane's content box (the line is as wide as its text, so it cannot say)
   const room = () => { const pane = line.closest(".hero-pane"), cs = getComputedStyle(pane); return pane.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); };
   // Read once for each face: the same fonts finish loading in several steps, and every resize asks again
-  let bears = null, bearsFor = "";
+  let bearsFor = "";
   const readBears = (cs0, SZ, track) => {
     const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true }), pad = 40, near = pad + SZ * 0.3, words = items.slice(0, N).map((w) => w.textContent.trim());
     const setFace = () => { cx.font = `${cs0.fontWeight} ${SZ}px ${cs0.fontFamily}`; if ("letterSpacing" in cx) cx.letterSpacing = track + "px"; cx.fillStyle = "#000"; cx.textBaseline = "alphabetic"; };
@@ -82,6 +88,7 @@
     strip.style.removeProperty("--strip-w");
     const f = parseFloat(getComputedStyle(line).fontSize), L = parseFloat(getComputedStyle(strip).fontSize);
     small = f / L;
+    big = L;
     // The gap between two words' letters is the same for every pair, not the gap between their boxes: each word's letters start and end a little inside its box (the side bearings of its first and
     // last letter), so each word's left margin makes up the difference. The bearings are read off the drawn letters (a canvas does not say where a glyph's ink is, in every engine), at a size
     // between the middle word's and a neighbor's

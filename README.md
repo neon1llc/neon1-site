@@ -72,13 +72,13 @@ The test flags only add rabbits in production:
 
 `make three` rebuilds the bundle from `scripts/three/entry.js` with `npm ci` from `scripts/three/package-lock.json`, and says whether the result matches the hash in the asset manifest.
 
-The scene's models and images are in `media/white-rabbit/`, with credits in `media/white-rabbit/CREDITS-2.txt`. `src/app/asset-manifest.json` records every shipped third-party or baked asset, fonts and vendored bundles included: its sha256, source and license, how it was made, and which files load it. Where only a creator's profile or a library's home page is known, it says so, and its `unresolved` list tracks provenance still owed (the far trees' origin, the font releases, exact model pages). `make manifest` keeps that list tracked. The Blender files, recipes, and photos behind the scene stay in the owner's private planning folder. `make models` builds the room in Node and fails if `room.glb`, its baked maps in `lm/`, or the car's material names no longer match the code. The car model is based on "2019 Chevrolet Camaro" by IsaacOldton (CC BY 4.0), modified: unbranded, recolored, and optimized. The trees and photographed textures come from Poly Haven (CC0).
+The scene's models and images are in `media/white-rabbit/`, with credits in `media/white-rabbit/CREDITS-3.txt`. `src/app/asset-manifest.json` records every shipped third-party or baked asset, fonts and vendored bundles included: its sha256, source and license, how it was made, and which files load it. Where only a creator's profile or a library's home page is known, it says so, and its `unresolved` list tracks provenance still owed (the far trees' origin, the font releases). `make manifest` keeps that list tracked. The Blender files, recipes, and photos behind the scene stay in the owner's private planning folder. `make models` builds the room in Node and fails if `room.glb`, its baked maps in `lm/`, or the car's material names no longer match the code. The car model is based on "2019 Chevrolet Camaro" by IsaacOldton (CC BY 4.0), modified: unbranded, recolored, and optimized. The trees and photographed textures come from Poly Haven (CC0).
 
 ## Dev: dev.neon1.tech
 
 dev.neon1.tech is a private copy of the site for looking at changes before they ship. Its hosting and sign-in are described under `edge-dev/` in neon1-aws-core.
 
-- **Any branch but main** deploys on push, in about a minute, as a preview at `dev.neon1.tech/__preview?b=<branch>`. `/__preview` alone goes back to the dev release. Dependabot's branches are checked and never deployed.
+- **Any branch but main** deploys on push, in about a minute, as a preview at `dev.neon1.tech/__preview?b=<branch>`. `/__preview` alone says which build this device gets and lists the previews, and `/__refresh` drops any preview and reopens the newest dev. Dependabot's branches are checked and never deployed.
 - **The `dev` branch** is the dev release. `dev-sync` runs at the end of every production deploy, including a corpus release picked up by the 15-minute watch: it merges main into `dev` and rebuilds it, so a dev failure shows red on the deploy run. A `.dev-corpus-ref` pin that lacks the corpus release production uses gets that release merged in on the runner (never pushed); if that conflicts, the build fails and the pinned corpus branch needs the release merged by hand. Finished work gathers on `dev` and ships to main together; an urgent fix goes on its own branch.
 - **Corpus drafts:** run the dev workflow by hand with `corpus_ref` set to a neon1-corpus branch, and that branch's documents, drafts included, are built into dev.
 - **Never a release.** Dev runs the quick checks (`make dev-check`) before deploying and browser checks beside it, and is never tagged. Changelog entries wait under `## Unreleased` until the batch goes to main.
@@ -144,6 +144,6 @@ neon1-site is source-available. You can read, run, and change it, and every rele
 | Written copy and case studies | CC BY-ND 4.0. Share word for word with credit, no altered versions. | `LICENSE` |
 | Photos and photo-based textures of the white rabbit's room and yard | Not licensed for reuse | |
 | neon1's names, logos, and brand marks | Not licensed for reuse | [TRADEMARK.md](https://github.com/neon1llc/.github/blob/main/TRADEMARK.md) |
-| Third-party models, textures, fonts and libraries | Their own licenses | `src/app/asset-manifest.json`, `src/app/public/media/white-rabbit/CREDITS-2.txt` |
+| Third-party models, textures, fonts and libraries | Their own licenses | `src/app/asset-manifest.json`, `src/app/public/media/white-rabbit/CREDITS-3.txt` |
 
 Required credit on every copy: "© neon1 LLC (neon1.tech)". Keep the `NOTICE` file with every copy.

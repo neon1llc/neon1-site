@@ -4,6 +4,19 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## v0.95.0 - 2026-12-31
 
+- The bar's bottom edge shows a loading line on every page, the landing and the sign-ins included, while something you asked for is on its way: the next page, a form being sent, a search's first results. It takes each theme's color in light and dark, and holds still with reduced motion.
+- The White Rabbit's closing window links to the credits for its 3D models, and the credits name each model's page.
+- On a computer, a Knowledge Center document or post keeps its sections in a bar under the site bar, as a phone does, in place of the list at the right. The page takes the room: words run a little wider, and figures, tables, and diagrams take the full width. The Knowledge Center, its documents, the blog, and the timeline share that one bar.
+- The blog groups posts by year, then month, with a section bar to reach any month.
+- On a computer, a tip, note, or quotation that follows a passage stands beside it, level with its start.
+- The open section list answers the arrow keys, Home, and End.
+- On a computer a document's words run the full column, a size larger. Its top holds the title and description in one half and its details and buttons in the other, with the path above and the Summary below, edge to edge. "For" has its own line in the details.
+- Choosing a year or group in the section bar names it and lands on its top line; a phone's reading line fills again; the list shuts when Tab leaves it.
+- The section bar no longer stutters while the Knowledge Center index scrolls on an iPhone, a page with nothing to download keeps no empty button row, and on a computer the bar no longer covers a link in the line under it when Controls is small.
+- The portal pictures in "neon1 runs itself" show two across at reading size, and architecture drawings grow with the text.
+- "Knowledge Center" is written with both capitals in titles, trails, and search.
+- Contact: on a computer the three steps, the ways to reach neon1, and the availability facts are three equal columns that start on one line. The outbound rows' arrows share the middle of the "send a message" arrow and sit halfway down their row; those rows no longer change color under the pointer, and the form's topic choices take a light wash under the pointer and a stronger one when picked.
+- The cycles figure in the post on autonomous engineering shows a person's part in every cycle: a line under each word for who does it and a line between words for who moves the work on (solid for AI, dots for a person, dashes for both), a person's dotted line beside each of AI's arrows, and AI's own way back round the outside. The rings are larger. Choosing something no longer scrolls the page away from the figure: its details stay along the bottom of the screen, clear of the ring it belongs to and of the monitoring notice, with a close button. "The whole map in words" is centered and grouped.
 - bright's dots are now the landing's own: the same spacing, size, and strength, from one place.
 - Home: the dots keep clear of the turning words as they do of every other word, following each one as it moves, and the words push the water a little less.
 

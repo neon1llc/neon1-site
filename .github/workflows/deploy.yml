@@ -424,6 +424,11 @@ jobs:
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/whole-load.cjs src/app/public
+      - name: loading line check (only for a real wait, in the theme's color, in every look)
+        if: ${{ !cancelled() && matrix.part == 'load' }}
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/load-line.cjs src/app/public
       - name: forms in rough use (one form and one template, three engines, phone and desktop)
         if: ${{ !cancelled() && matrix.part == 'load' && hashFiles('scripts/forms-rough.cjs') != '' }}
         env:
