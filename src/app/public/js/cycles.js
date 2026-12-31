@@ -51,6 +51,8 @@ function figure(root) {
   hub.ariaHidden = "true"; hub.append(kicker, title); turn.append(arrows(), says); stage.append(svg, hub, turn);
   // Pointing or tabbing to a target previews its box, and a press keeps it. While one is kept, pointing at others leaves it be
   box.id = `cy-box-${document.querySelectorAll(".cy-box").length}`; box.tabIndex = -1;
+  // A kept box is a dialog named by its title, and Tab goes round inside it until it is closed
+  box.addEventListener("keydown", (e) => { if (e.key !== "Tab" || !held) return; const all = [...box.querySelectorAll("button")], first = all[0], last = all.at(-1), at = document.activeElement; if (e.shiftKey ? at === first || at === box : at === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); } });
   const reads = (el, what, focus = el) => {
     el.addEventListener("click", (e) => { e.stopPropagation(); hold(what()); if (held && !e.detail) box.focus({ preventScroll: true }); });
     // A box that closes uncovers what stood under it, which must not open because the pointer happens to rest there
@@ -123,7 +125,7 @@ function figure(root) {
   function explain(what) {
     const at = what && target(what), c = what && (what.fail ?? what).c;
     document.querySelector(`[aria-describedby="${box.id}"]`)?.removeAttribute("aria-describedby");
-    box.classList.remove("sheet", "up", "dock"); box.classList.toggle("kept", Boolean(held)); box.replaceChildren(...(what ? [...say(what), shut] : []));
+    box.classList.remove("sheet", "up", "dock"); box.classList.toggle("kept", Boolean(held)); box.replaceChildren(...(what ? [...say(what), shut] : [])); const title = box.querySelector(".cy-title"); if (title) title.id = `${box.id}-title`; box.setAttribute("role", held ? "dialog" : "tooltip"); title ? box.setAttribute("aria-labelledby", title.id) : box.removeAttribute("aria-labelledby");
     if (!what) { lift(""); box.remove(); return; }
     if (at instanceof HTMLElement) at.setAttribute("aria-describedby", box.id);
     box.classList.add("sheet"); box.classList.toggle("dock", wide); out.append(box); if (!out.isConnected) document.body.append(out);
@@ -135,10 +137,11 @@ function figure(root) {
     const f = c && !joined ? four.fit[cycles.indexOf(c)] : null, ring = f && f.h + 16 <= floor - h - bars ? { top: S.top + f.y - f.h / 2, bottom: S.top + f.y + f.h / 2 } : null, t = ring ?? at?.getBoundingClientRect();
     // Whichever end of the screen hides less of it, and the bottom when neither hides any
     const hid = (from, to) => (t ? Math.max(0, Math.min(t.bottom, to) - Math.max(t.top, from)) : 0);
-    const low = hid(floor - h, floor), high = hid(bars, bars + h); box.classList.toggle("up", low > 0 && !high);
+    const lit = [...stage.querySelectorAll(".cy-step:is(.on, .same, .via)")].map((e) => e.getBoundingClientRect()), under = (from, to) => lit.filter((q) => q.bottom > from && q.top < to).length;
+    const low = hid(floor - h, floor), high = hid(bars, bars + h), up = low !== high ? low > high : under(bars, bars + h) < under(floor - h, floor); box.classList.toggle("up", up);
     lift(box.classList.contains("up") ? "" : `${h + 12}px`);
     // Where either end would hide it, the page moves only as far as lifts it clear of the box, and only for a press
-    if (low && high && held) scrollBy({ top: t.bottom - (floor - h) + 12, behavior: still() ? "auto" : "smooth" });
+    if (low && high && held) scrollBy({ top: up ? t.top - (bars + h) - 12 : t.bottom - (floor - h) + 12, behavior: still() ? "auto" : "smooth" });
   }
   const hold = (what) => { held = held === what ? null : what; show(held); };
   // Closing gives the keyboard back to what was chosen, when it was in the box or on its button
@@ -323,12 +326,12 @@ function figure(root) {
         const i = c.steps.indexOf(s), to = i + 1 < n ? along(c.steps[i + 1]) : 1, arc = (u, v) => `M${pair(on(u))}A${R.toFixed(1)} ${R.toFixed(1)} 0 0 1 ${pair(on(v))}`;
         // Between the two words while the ring is whole, and from mark to mark once the words stand outside the loop
         const u = mix(i / n + (s.cl ?? 0), along(s), go), v = mix((i + 1) / n - (c.steps[(i + 1) % n].cr ?? 0), to, go);
-        s.way.setAttribute("d", arc(u, v)); s.way.setAttribute("pathLength", whole((v - u) * A * R, s.moves)); s.way.previousSibling.setAttribute("d", arc(mix(i / n, along(s), go), mix((i + 1) / n, to, go)));
+        const w = s.moves === "person" ? v - (HEAD + 1) / (A * R) : v; s.way.setAttribute("d", arc(u, w)); s.way.setAttribute("pathLength", whole((w - u) * A * R, s.moves)); s.way.previousSibling.setAttribute("d", arc(mix(i / n, along(s), go), mix((i + 1) / n, to, go)));
       }
       const size = mix(1, one.k, go);
       c.steps.forEach((s, i) => {
-        const { turn: deg, left } = spoke((s.a + TAU) % TAU), [x, y] = on(mix(i / n, (s.a - c.from) / (c.to - c.from), go), go * (10 + (s.el.offsetWidth * one.k) / 2));
-        const lean = deg > 180 ? deg - 360 : deg; s.el.classList.toggle("cy-flip", left && go > 0.5);
+        const { turn: deg } = spoke((s.a + TAU) % TAU), [x, y] = on(mix(i / n, (s.a - c.from) / (c.to - c.from), go), go * (10 + (s.el.offsetWidth * one.k) / 2));
+        const lean = deg > 180 ? deg - 360 : deg;
         s.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${(lean * go).toFixed(2)}deg) scale(${size.toFixed(3)})`; s.el.style.opacity = quiet ? 1 - 0.8 * quiet : "";
       });
       // The name goes with its ring to the corner beside its stretch of the loop, level and outside every line

@@ -38,8 +38,8 @@
 .cy-step > span:first-child::after { content: ""; position: absolute; inset: auto var(--sp-1) 0; height: 2px; background: var(--cy-on); }
 .cy-person > span:first-child::after { height: 3px; background: radial-gradient(circle, var(--cy-on) 0 1.4px, transparent 1.6px) 0 50% / 7px 3px round no-repeat; }
 .cy-both > span:first-child::after { right: calc(var(--sp-1) - 2.5px); background: linear-gradient(90deg, transparent 19%, var(--cy-on) 19% 81%, transparent 81%) 0 0 / 13px 2px round no-repeat; }
-/* Round the loop the words on the left read the other way, so their line moves to the other edge and every line stands on the same side of its word */
-.cy-flip > span:first-child::after { top: 0; bottom: auto; }
+/* Round the loop the words at the foot read towards each other, so each line draws in to its own word and two never read as one */
+.cy-stage.joined .cy-step > span:first-child::after { bottom: 2px; }
 .cy-step:is(:hover, .on, .same, .via) { color: var(--cy-on); }
 .cy-step:is(.on, .same) > span:first-child { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--cy-on); }
 .cy-mid { display: grid; justify-items: center; width: max-content; text-align: center; pointer-events: none; }
