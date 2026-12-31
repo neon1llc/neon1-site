@@ -9,19 +9,15 @@
 .cy-lines .cy-line { stroke-dasharray: 1; stroke-dashoffset: 1; stroke-linecap: butt; }
 .cy-lines .cy-line.seen, .joined .cy-lines .cy-line { stroke-dashoffset: 0; transition: stroke-dashoffset 1.4s var(--ease); }
 /* Who moves the work on. Round dots are a person's move and square-ended dashes need both, so the two differ in shape at any size */
-.cy-w-person { stroke-width: 3; stroke-dasharray: .1 6.9; stroke-dashoffset: -3.5; }
+.cy-w-person { stroke-width: 3; stroke-dasharray: .1 6.9; }
 .cy-w-both { stroke-dasharray: 8 5; stroke-linecap: butt; }
 .cy-cover { fill: none; stroke: var(--page); stroke-width: 6; }
-.cy-ways { opacity: 0; }
-.cy-line.seen + .cy-ways, .joined .cy-ways { opacity: 1; transition: opacity var(--t-base) var(--ease) 1.1s; }
 /* A person's way back to the phase before, inside the ring, quiet until its phase is chosen */
 .cy-sent { opacity: .5; pointer-events: none; transition: opacity var(--t-fast) var(--ease); }
 .cy-sent.on { opacity: 1; }
-.cy-sent .cy-w-person { stroke-width: 2.5; }
-.cy-sent .cy-tip { stroke-width: 2; }
 .cy.cy-over { margin: 0; }
 /* The way back after a failed check stays quiet until its phase is chosen */
-.cy-chord, .cy-key .cy-back { opacity: .45; }
+.cy-chord, .cy-key .cy-back { opacity: .5; }
 .cy-chord { transition: opacity var(--t-fast) var(--ease); }
 .cy-chord:is(.on, :hover) { opacity: 1; }
 .cy-hit { fill: none; stroke: transparent; stroke-width: 28; pointer-events: stroke; cursor: pointer; }
@@ -173,9 +169,8 @@
 .cy-turn.hint:not(.out) .cy-stem { animation: cy-reach .7s var(--ease) 1.4s 2; }
 .cy-turn.hint:not(.out) .cy-in { animation: cy-point .7s var(--ease) 1.4s 2; }
 .cy-turn.hint:not(.out) .cy-stack .cy-in { animation-name: cy-point-down; }
-@media (prefers-reduced-motion: reduce) { .cy-lines .cy-line { stroke-dashoffset: 0; transition: none; } .cy-ways.cy-ways { opacity: 1; transition: none; } .cy-tie, .cy-box.sheet { animation: none; } .cy-turn :is(path, .cy-arrow) { transition: none; } .cy-turn.hint:not(.out) path { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cy-lines .cy-line { stroke-dashoffset: 0; transition: none; } .cy-tie, .cy-box.sheet { animation: none; } .cy-turn :is(path, .cy-arrow) { transition: none; } .cy-turn.hint:not(.out) path { animation: none; } }
 :root[data-motion="off"] .cy-lines .cy-line { stroke-dashoffset: 0; transition: none; }
-:root[data-motion="off"] .cy-ways.cy-ways { opacity: 1; transition: none; }
 :root[data-motion="off"] :is(.cy-tie, .cy-box.sheet) { animation: none; }
 :root[data-motion="off"] .cy-turn :is(path, .cy-arrow) { transition: none; }
 :root[data-motion="off"] .cy-turn.hint:not(.out) path { animation: none; }
