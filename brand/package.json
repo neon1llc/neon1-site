@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "fontkit": "2.0.4",
-    "playwright": "1.65.1",
+    "playwright": "1.66.1",
     "wawoff2": "2.0.1"
   }
 }
