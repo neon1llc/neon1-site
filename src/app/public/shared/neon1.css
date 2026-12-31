@@ -209,10 +209,10 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --t-ring: 0s; --t-fast: 0s; --t-base: 0s; --t-slow: 0s; --t-open: 0s; }
   :root:root { scroll-behavior: auto; }
-  *, ::before, ::after, ::backdrop, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  *, ::before, ::after, ::backdrop, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important; }
 }
 :root[data-motion="off"] { --t-ring: 0s; --t-fast: 0s; --t-base: 0s; --t-slow: 0s; --t-open: 0s; scroll-behavior: auto; }
-:root[data-motion="off"], :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after, :root[data-motion="off"] *::backdrop, :root[data-motion="off"]::view-transition-group(*), :root[data-motion="off"]::view-transition-old(*), :root[data-motion="off"]::view-transition-new(*) { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+:root[data-motion="off"], :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after, :root[data-motion="off"] *::backdrop, :root[data-motion="off"]::view-transition-group(*), :root[data-motion="off"]::view-transition-old(*), :root[data-motion="off"]::view-transition-new(*) { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important; }
 /* Something that appears (an error, a result, a panel) eases in from just above its place */
 @keyframes n1-appear { from { opacity: 0; transform: translateY(-6px); } }
 .n1-appear, .n1-appear-self:not([hidden]) { animation: n1-appear var(--t-base) var(--ease) both; }
