@@ -62,7 +62,7 @@ function pressFold(e) {
 // --- What comes, goes, and is reworded ----------------------------------------------------------------
 /** Where a check finds the picture that stands in for something already gone */
 export const LEAVING = Symbol.for("n1.leaving");
-const AFTER = 5000, WORDS = 2500, MOST = 40; // how long after a press a change is still its doing, in ms, and how many things ease at once
+const AFTER = 5000, WORDS = 2500, MOST = 90; // how long after a press a change is still its doing, in ms, and how many things ease at once
 const SKIP = "[data-motion-ok], [contenteditable], textarea, select, canvas, head, script, style";
 const NOT = new Set(["SCRIPT", "STYLE", "LINK", "META", "TEMPLATE", "OPTION", "BR", "SOURCE", "TRACK", "IFRAME"]);
 
@@ -88,17 +88,18 @@ function closed(el, box) {
 }
 const full = (box) => ({ height: `${box.height}px`, overflow: "clip", boxSizing: "border-box" });
 
+// `{}` ends at the look it has. One frame by itself is where an animation ends, so the new thing would show, fade out, and flash back
 /** Fades in something that has just come into the page, making its room as it comes, or from the height of what it took the place of (`from`,
     Infinity to leave its room alone) */
 export const easeIn = (top, from = 0) => {
   if (!moving()) return;
   for (const el of parts(top)) if (shown(el) && !own(el)) {
-    const box = el.getBoundingClientRect(); if (box.bottom < 0 || box.top > innerHeight) continue;
+    const box = el.getBoundingClientRect(); if (box.bottom < 0 || box.top > 2 * innerHeight) continue; // what lies just below the window can be scrolled, or moved up, into it as it comes
     const shut = el === top && from < innerHeight ? closed(el, box) : null;
-    el.animate(shut ? [{ opacity: 0, ...(from ? full({ height: from }) : shut) }, full(box)] : [{ opacity: 0 }], { duration: length(el, "--t-base", 300), easing: curve("--ease", "ease") });
+    el.animate(shut ? [{ opacity: 0, ...(from ? full({ height: from }) : shut) }, full(box)] : [{ opacity: 0 }, {}], { duration: length(el, "--t-base", 300), easing: curve("--ease", "ease") });
   }
 };
-const reword = (el) => { if (shown(el)) el.animate([el.ownerSVGElement ? { opacity: 0 } : { color: "transparent" }], { duration: length(el, "--t-base", 300), easing: curve("--ease", "ease") }); };
+const reword = (el) => { if (shown(el)) el.animate([el.ownerSVGElement ? { opacity: 0 } : { color: "transparent" }, {}], { duration: length(el, "--t-base", 300), easing: curve("--ease", "ease") }); };
 
 // Something that changed its place in a list slides there from where it stood. Its old place is measured with a stand-in, before anyone sees either
 function slide(el, next) {
@@ -134,13 +135,13 @@ function go(list, parent, news) {
     const twin = el.cloneNode(true), top = el.localName === "dialog"; twins.set(el, twin);
     twin.hidden = false; twin.inert = true; twin.setAttribute("aria-hidden", "true"); twin.setAttribute("data-leaving", "");
     for (const x of [twin, ...twin.querySelectorAll("*")]) for (const a of ["id", "name", "for", "autofocus"]) x.removeAttribute(a);
-    if (el.popover) { twin.removeAttribute("popover"); twin.style.zIndex = "2147483000"; } // off the top layer, it stands over the page by its number
+    if (el.popover) twin.popover = "manual"; // shown below, so it stays over everything, a dialog's edge too, and shuts nothing else
     if (top) { twin.setAttribute("open", ""); Object.assign(twin.style, { position: "fixed", zIndex: "2147483000", margin: "auto" }); }
   }
   const held = news.map((n) => [n, n.style.getPropertyValue("display"), n.style.getPropertyPriority("display")]);
   // Measured as the page stood before: the new out of the way, the old back in its place, last first, since what came after one may have gone too
   for (const [n] of held) n.style.setProperty("display", "none", "important");
-  for (const [el, next] of [...list].reverse()) { const twin = twins.get(el), at = twins.get(next) ?? next; if (twin) parent.insertBefore(twin, at && at.parentNode === parent ? at : null); }
+  for (const [el, next] of [...list].reverse()) { const twin = twins.get(el), at = twins.get(next) ?? next; if (twin) { parent.insertBefore(twin, at && at.parentNode === parent ? at : null); if (twin.popover) twin.showPopover(); } }
   for (const [el, twin] of twins) if (el.localName === "dialog" && getComputedStyle(twin).top === "auto") twin.style.insetBlock = "0";
   const seen = [...twins].map(([el, twin]) => {
     const css = getComputedStyle(twin), over = css.position === "fixed" || css.position === "absolute", box = twin.getBoundingClientRect(), contents = css.display === "contents";
@@ -198,7 +199,7 @@ function watch() {
         continue;
       }
       for (const n of r.addedNodes) if (n.nodeType === 1) { if (!NOT.has(n.nodeName) && !n.hasAttribute("data-leaving") && !n.matches(SKIP)) added.add(n); } else if (n.nodeType === 3 && n.data.trim() && since < WORDS && !live) words.add(at);
-      if (!live && since < WORDS && !at.firstChild) { const lost = [...r.removedNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(""); if (lost.trim()) hushed.set(at, lost); }
+      if (!live && since < WORDS && !at.textContent.trim()) { const lost = [...r.removedNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(""); if (lost.trim()) hushed.set(at, lost); }
       for (const n of r.removedNodes) if (n.nodeType === 1 && !NOT.has(n.nodeName) && !n.hasAttribute("data-leaving") && !n.matches(SKIP) && !gone.has(n)) gone.set(n, r);
     }
     // Moved, not come or gone: a sorted row, a card carried to another column. Nor is what was hidden, or in and out before anyone saw it, such as a script's probe
