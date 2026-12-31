@@ -5,6 +5,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ## v0.95.0 - 2026-12-31
 
 - Connecting a browser says where to write when it can't go through.
+- When a browser can't be connected to your email, the message says when to try again and where to write.
 - bright's dots are now the landing's own: the same spacing, size, and strength, from one place.
 - Home: the dots keep clear of the turning words as they do of every other word, following each one as it moves, and the words push the water a little less.
 
