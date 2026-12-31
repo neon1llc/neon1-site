@@ -76,7 +76,7 @@ const reword = (el) => { if (shown(el) && !own(el)) el.animate([{ color: "transp
 // A picture of what went, fading where it stood. What lay over the page fades in place. What stood in it also gives its room back, unless something
 // new has that room (`news`): then the picture lies over it, and the two cross
 function go(el, parent, next, news) {
-  if (!parent.isConnected || el[LEAVING] || el.querySelector?.("iframe, video, canvas") || (whole && (el.matches(whole) || el.querySelector(whole)))) return;
+  if (!parent.isConnected || el[LEAVING] || el.matches("iframe, video, canvas") || el.querySelector("iframe, video, canvas") || (whole && (el.matches(whole) || el.querySelector(whole)))) return;
   const twin = el.cloneNode(true), top = el.localName === "dialog";
   twin.hidden = false; twin.inert = true; twin.setAttribute("aria-hidden", "true"); twin.setAttribute("data-leaving", "");
   for (const x of [twin, ...twin.querySelectorAll("*")]) for (const a of ["id", "name", "for", "autofocus"]) x.removeAttribute(a);
