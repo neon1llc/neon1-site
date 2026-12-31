@@ -6,54 +6,8 @@
 // the same one. Choosing anything lights its path through all four levels. The button in the middle moves between the views.
 
 import { words } from "./cycles-box.js";
-
-const NS = "http://www.w3.org/2000/svg", TAU = Math.PI * 2, DEG = 360 / TAU, MOVE = 1300;
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
-const make = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (tag === "button") e.type = "button"; return e; };
-const draw = (tag, attrs = {}, text = "") => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; return e; };
-const and = (words) => words.join(", ").replace(/, ([^,]*)$/, words.length > 2 ? ", and $1" : " and $1");
-const COUNT = ["", "one", "two", "three", "four", "five", "six"];
-// Every arrow in the figure ends in this head: neon1's 45 degree arms, HEAD long each way, with the point at x, y
-const HEAD = 4, GO = 12, wing = (h) => `M-${h} -${h}L0 0L-${h} ${h}`, WING = wing(HEAD), DOT = 7, DASH = 13;
-// An arrow between two words is a mark of its own. It starts GAP clear of the first word's letters and underline and stops GAP clear of the next
-// word's, with its head at its very end. Where two or three run between the same words they stand LANE apart about the middle of the way, start
-// level, and stop level. None is shorter than LEAST: a ring grows, or its type shrinks, until every one has that. A figure too narrow for two
-// rings side by side draws every one of them a size smaller
-const ROOMY = { gap: 10, lane: 13, least: 26, head: HEAD }, TIGHT = { gap: 8, lane: 11, least: 20, head: 3.5 };
-// The box stands beside a figure whose container holds a figure SIDE wide and the box's column, BOX with its gutter
-const SIDE = 700, BOX = 344;
-// Round the one loop the same arrows run from each phase's mark to the next, a size smaller as the words are: SPACE clear of both marks
-const HEAD1 = 3.5, LANE1 = 11, SPACE = 5, LEAST1 = 24;
-// A dotted or dashed line is measured so that it starts and ends on a whole dot or dash
-const whole = (len, who) => (who === "both" ? Math.max(1, Math.round((len + 5) / DASH)) * DASH - 5 : who === "ai" ? len : Math.max(1, Math.round(len / DOT)) * DOT + 0.1);
-const head = (x, y, turn, h = HEAD) => ({ transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn.toFixed(1)})`, d: wing(h) });
-// One arrow round a middle: its line from angle a to angle b at radius q, its head at b, and one at a too where it points both ways. A dotted
-// line's dots stop short of a head, so none stands between its arms
-function arrow(who, q, a, b, both = false, h = HEAD) {
-  const pt = (at) => [q * Math.sin(at), -q * Math.cos(at)], f1 = (v) => v.map((x) => x.toFixed(1)).join(" "), way = b > a ? 1 : -1, short = who === "person" ? ((h + 2) / q) * way : 0, from = both ? a + short : a, to = b - short;
-  const g = draw("g", { class: "cy-arrow-of" }); g.dataset.who = who;
-  g.append(draw("path", { class: `cy-way cy-w-${who}`, pathLength: whole(Math.abs(to - from) * q, who).toFixed(1), d: `M${f1(pt(from))}A${q.toFixed(1)} ${q.toFixed(1)} 0 0 ${way > 0 ? 1 : 0} ${f1(pt(to))}` }), draw("path", { class: "cy-tip", ...head(...pt(b), b * DEG + (way > 0 ? 0 : 180), h) }));
-  if (both) g.append(draw("path", { class: "cy-tip", ...head(...pt(a), a * DEG + (way > 0 ? 180 : 0), h) }));
-  return g;
-}
-// Where a stretch of the whole move stands, from 0 to 1, and the same eased at both ends
-const part = (t, from, to) => Math.min(1, Math.max(0, (t - from) / (to - from))), ease = (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2), mix = (a, b, k) => a + (b - a) * k;
-
-// The button's arrows, drawn at their real size. Each is a stretch of a longer line, so the hover slides the stretch along it: the point
-// reaches on by as much as the tail draws in. Pointing in or out, what shows fills the same exact square, 52px, or 30px for a phone's
-function arrows() {
-  const svg = draw("svg", { "aria-hidden": "true" }), corners = draw("g", { class: "cy-corners" }), stack = draw("g", { class: "cy-stack" });
-  // The outward head stands HEAD wider than the line under it, so an outward arrow steps in by as much
-  const arrow = (g, turn, d, end, start, out) => {
-    const a = draw("g", { transform: turn }), body = draw("g", { class: "cy-arrow" }), stem = draw("path", { class: "cy-stem", d }), long = stem.getTotalLength();
-    stem.style.setProperty("--in", `${long - 6}px`); stem.style.setProperty("--out", `${long - out}px`);
-    body.append(stem, draw("path", { class: "cy-in", d: end }), draw("path", { class: "cy-out", d: start })); a.append(body); g.append(a);
-  };
-  for (const turn of ["", "scale(-1 1)", "scale(1 -1)", "scale(-1 -1)"]) arrow(corners, turn, "M-25 -28V-22C-25 -14 -19 -9.5 -11 -9.5H-4", "M-12 -14.5L-7 -9.5L-12 -4.5", "M-30 -20L-25 -25L-20 -20", 11);
-  for (const turn of ["", "scale(1 -1)"]) arrow(stack, turn, "M0 -17V-3", "M-5 -11L0 -6L5 -11", "M-5 -9L0 -14L5 -9", 6);
-  stack.append(draw("path", { d: "M-14 0H14" }));
-  svg.append(corners, stack); return svg;
-}
+import { TAU, DEG, MOVE, still, make, draw, and, COUNT, GO, ROOMY, TIGHT, SIDE, BOX, HEAD1, LANE1, SPACE, LEAST1, whole, head, arrow, part, ease, mix, arrows } from "./cycles-draw.js";
+import { leave, inner } from "./cycles-ring.js";
 
 function figure(root) {
   const text = (e, q) => e.querySelector(q).textContent, all = (e, q) => [...e.querySelectorAll(q)].map((p) => p.textContent), stage = make("div", "cy-stage"), below = make("div", "cy-say");
@@ -179,13 +133,6 @@ function figure(root) {
   let pad = 4, cap = 2, GAP = ROOMY.gap, LANE = ROOMY.lane, LEAST = ROOMY.least, TIP = ROOMY.head;
   const scale = (set) => { GAP = set.gap; LANE = set.lane; LEAST = set.least; TIP = set.head; };
   const ink = (s) => { const e = s.el.firstChild, h = e.offsetHeight / 2; return { w: e.offsetWidth / 2 - pad, t: pad + cap - h, b: h }; };
-  const off = (x, y, k) => Math.hypot(Math.max(0, Math.abs(x) - k.w), Math.max(0, k.t - y, y - k.b));
-  // How far round from a word's own angle a line at radius q runs before it is GAP clear of that word
-  const leave = (k, a, r, q, dir, most) => {
-    const cx = r * Math.sin(a), cy = -r * Math.cos(a), far = (d) => off(q * Math.sin(a + dir * d) - cx, -q * Math.cos(a + dir * d) - cy, k) >= GAP;
-    let d = 0; while (d < most && !far(d)) d += 0.02; if (!d) return 0;
-    let lo = d - 0.02; for (let i = 0; i < 9; i++) { const m = (lo + d) / 2; far(m) ? (d = m) : (lo = m); } return d;
-  };
   // The arrows between a phase and the next, outermost first: the way back from the next where its work can be sent back here, who moves the work
   // on, and inside a stretch AI moves, a person's dotted one that points both ways
   const lanes = (c, j) => { const s = c.steps[j], next = c.steps[(j + 1) % c.steps.length]; return [...(next.backs.some((b) => b.to === s.word) ? ["back"] : []), s.moves, ...(s.moves === "ai" ? ["steer"] : [])]; };
@@ -194,29 +141,11 @@ function figure(root) {
     const n = c.steps.length, step = TAU / n;
     return c.steps.map((s, j) => {
       const kinds = lanes(c, j), at = kinds.map((_, x) => r + ((kinds.length - 1) / 2 - x) * LANE), a = j * step, b = a + step;
-      const tail = a + Math.max(...at.map((q) => leave(inks[j], a, r, q, 1, step))), tip = b - Math.max(...at.map((q) => leave(inks[(j + 1) % n], b, r, q, -1, step)));
+      const tail = a + Math.max(...at.map((q) => leave(inks[j], a, r, q, 1, step, GAP))), tip = b - Math.max(...at.map((q) => leave(inks[(j + 1) % n], b, r, q, -1, step, GAP)));
       // How far out from the ring its ink reaches: anywhere, and at each end, where the outermost arrow has its head or only its line
       const side = ((kinds.length - 1) / 2) * LANE, back = kinds[0] === "back";
       return { tail, tip, kinds, at, out: side + TIP + 1, ends: [side + (back ? TIP + 1 : 1), side + (back ? 1 : TIP + 1)] };
     });
-  }
-  // A way back over more than one phase is one shallow arc inside the ring, from the inner side of the first word to the inner side of the last:
-  // part of a circle, as flat as clears the ring's name, every word, and every arrow by GAP
-  function inner(c, i, b, r, inks, gaps) {
-    const n = c.steps.length, step = TAU / n, t = c.steps.findIndex((o) => o.word === b.to), far = (i - t + n) % n; if (t < 0 || far < 2) return null;
-    const port = (j) => { const a = j * step; let d = 0; while (d < r && off(-d * Math.sin(a), d * Math.cos(a), inks[j]) < GAP) d += 0.5; return [(r - d) * Math.sin(a), -(r - d) * Math.cos(a)]; };
-    const A = port(i), B = port(t), M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], half = Math.hypot(A[0] - B[0], A[1] - B[1]) / 2, v = [(B[0] - A[0]) / (2 * half), (B[1] - A[1]) / (2 * half)];
-    // It bows first toward the side the work goes back round
-    const am = i * step - (far * step) / 2, u = -v[1] * Math.sin(am) - v[0] * Math.cos(am) > 0 ? [-v[1], v[0]] : [v[1], -v[0]];
-    const name = { w: c.mid.offsetWidth / 2, t: -c.mid.offsetHeight / 2, b: c.mid.offsetHeight / 2 }, most = r - Math.max(...gaps.map((g) => g.out)) - 5;
-    const bow = (h) => {
-      const rho = (half * half + h * h) / (2 * Math.abs(h)), C = [M[0] + u[0] * (h - Math.sign(h) * rho), M[1] + u[1] * (h - Math.sign(h) * rho)], from = Math.atan2(A[1] - C[1], A[0] - C[0]);
-      let sweep = Math.atan2(B[1] - C[1], B[0] - C[0]) - from; if (sweep > Math.PI) sweep -= TAU; if (sweep < -Math.PI) sweep += TAU;
-      return Array.from({ length: 81 }, (_, x) => { const f = from + (sweep * x) / 80; return [C[0] + rho * Math.cos(f), C[1] + rho * Math.sin(f)]; });
-    };
-    const clear = (line) => line.every(([x, y], k) => off(x, y, name) >= GAP && c.steps.every((_, j) => off(x - r * Math.sin(j * step), y + r * Math.cos(j * step), inks[j]) >= GAP - 0.5) && (k < 8 || k > 72 || Math.hypot(x, y) <= most));
-    for (let h = half * 0.12; h < half * 0.95; h += 3) for (const way of [1, -1]) { const line = bow(way * h); if (clear(line)) return { i, t, who: b.who, back: b, line, fits: true }; }
-    return { i, t, who: b.who, back: b, line: bow(half * 0.12), fits: false };
   }
   function radius(c) {
     const n = c.steps.length, H = matchMedia("(pointer: coarse)").matches ? 44 : 34, OPEN = Math.max(open, LEAST), size = c.steps.map((s) => s.el.offsetWidth), inks = c.steps.map(ink), mw = c.mid.offsetWidth / 2 + 4, mh = (c.mid.offsetHeight + c.steps[0].el.firstChild.offsetHeight) / 2 + 3;
@@ -224,7 +153,7 @@ function figure(root) {
       const spots = c.steps.map((_, i) => [r * Math.sin((i / n) * TAU), -r * Math.cos((i / n) * TAU)]), gaps = ways(c, r, inks);
       if (r <= 400 && !(spots.every(([x, y], i) => { const j = (i + 1) % n, [u, v] = spots[j]; return (Math.abs(x - u) >= (size[i] + size[j]) / 2 + 6 || Math.abs(y - v) >= H) && (Math.abs(x) >= size[i] / 2 + mw || Math.abs(y) >= mh); }) && gaps.every((g) => (g.tip - g.tail) * Math.min(...g.at) >= OPEN))) continue;
       // And large enough that each way back inside it clears its name
-      const hops = c.steps.flatMap((s, i) => s.backs.map((b) => inner(c, i, b, r, inks, gaps))).filter(Boolean), out = r + Math.max(...gaps.map((g) => g.out)) + 4;
+      const hops = c.steps.flatMap((s, i) => s.backs.map((b) => inner(c, i, b, r, inks, gaps, GAP))).filter(Boolean), out = r + Math.max(...gaps.map((g) => g.out)) + 4;
       if (r <= 400 && hops.some((h) => !h.fits)) continue;
       return { r, spots, gaps, hops, w: 2 * Math.max(out, ...spots.map(([x], i) => Math.abs(x) + size[i] / 2)), h: 2 * Math.max(r + H / 2, out) };
     }
@@ -256,7 +185,7 @@ function figure(root) {
     g.replaceChildren(); for (const s of steps) s.chords = [];
     cycles.forEach((c, k) => {
       // Drawn about the ring's own middle, so the whole of it moves with one transform
-      const f = four.fit[k], n = c.steps.length, step = TAU / n, r = f.r, pt = (a, q) => [q * Math.sin(a), -q * Math.cos(a)];
+      const f = four.fit[k], n = c.steps.length, r = f.r, pt = (a, q) => [q * Math.sin(a), -q * Math.cos(a)];
       c.marks = draw("g", { class: "cy-of", "data-gap": GAP, "data-least": LEAST, "data-r": r }); g.append(c.marks); 
       const f1 = (v) => v.map((x) => x.toFixed(1)).join(" "), arc = (q, from, to) => `M${f1(pt(from, q))}A${q} ${q} 0 0 ${to > from ? 1 : 0} ${f1(pt(to, q))}`;
       c.steps.forEach((s, j) => {
