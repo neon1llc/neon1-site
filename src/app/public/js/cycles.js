@@ -387,6 +387,8 @@ function figure(root) {
   // Building changes the stage's height, so it waits for the next frame: Safari reports a resize answered inside its own observer as an error
   const sized = new ResizeObserver(() => requestAnimationFrame(() => { if (stage.clientWidth !== width || side !== root.clientWidth >= SIDE + BOX) build(); })); sized.observe(stage); sized.observe(root);
   // Each ring draws itself once, clockwise from the top, as it comes into view, and the button's arrows reach in once after them
+  // A box pinned to the screen's edge goes when the whole figure, its list included, has left the screen
+  new IntersectionObserver(([e]) => { if (!e.isIntersecting && held && !side) release(); }).observe(root);
   const watch = new IntersectionObserver((seen) => { for (const e of seen) if (e.isIntersecting) { const c = cycles.find((o) => o.mid === e.target); if (c) c.el.classList.add("seen"); else turn.classList.add("hint"); watch.unobserve(e.target); } }, { threshold: 0.35 });
   for (const c of cycles) watch.observe(c.mid); watch.observe(turn);
   new MutationObserver(build).observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
