@@ -46,6 +46,8 @@
 :root:not([data-effects="matrix"]) .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
 :root:not([data-effects="matrix"]) .btn-primary:hover { box-shadow: none; filter: brightness(1.08); }
 :root:not([data-effects="matrix"]) .btn-ghost { color: var(--accent); border-color: var(--ctl-line); background: transparent; }
+/* The bar's contact button is outlined in the theme's color, as its word is */
+:root:not([data-effects="matrix"]) .links .btn-ghost { border-color: var(--accent); }
 :root:not([data-effects="matrix"]) .btn-ghost:hover { background: var(--accent-wash); border-color: var(--accent); }
 :root:not([data-effects="matrix"]) .links a:not(.btn):hover { color: var(--accent); }
 :root:not([data-effects="matrix"]) .links a:not(.btn)[aria-current] { color: var(--accent); }

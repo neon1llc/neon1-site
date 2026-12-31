@@ -135,14 +135,13 @@ html { scroll-behavior: auto; }
 .n1-bar.light .links .drop-btn .arr { color: var(--brand); }
 .links:has(.n1-drop) { align-self: stretch; }
 .links .n1-drop-on { align-self: stretch; --drop-gap: var(--sp-1); }
-.links .n1-drop { margin-inline-start: calc(-1 * var(--drop-pad) - var(--sp-1) + var(--sp-3)); --drop-row: calc(40px * var(--k, 1)); --surface: rgb(var(--void-rgb) / .94); --ctl-line: rgb(var(--neon-rgb) / .4); --drop-line: rgb(var(--neon-rgb) / .14); --lift-float: var(--lift-deep); }
-.n1-bar.light .links .n1-drop { --surface: var(--page); --ctl-line: rgb(var(--brand-rgb) / .28); --drop-line: rgb(var(--ink-rgb) / .12); }
+.links .n1-drop { margin-inline-start: calc(-1 * var(--drop-pad) - var(--sp-1) + var(--sp-3)); --drop-row: calc(40px * var(--k, 1)); --drop-surface: rgb(var(--void-rgb) / .94); --drop-edge: rgb(var(--neon-rgb) / .4); --drop-line: rgb(var(--neon-rgb) / .14); --drop-lift: var(--lift-deep); }
+.n1-bar.light .links .n1-drop { --drop-surface: var(--page); --drop-edge: rgb(var(--brand-rgb) / .28); --drop-line: rgb(var(--ink-rgb) / .12); }
 .n1-bar .links .n1-drop a { color: var(--neon); text-align: left; transition: color var(--menu-t-row, .18s) var(--ease), background var(--menu-t-row, .18s) var(--ease); }
 .n1-bar .links .n1-drop a:is(:hover, :focus-visible) { background: rgb(var(--neon-rgb) / .12); }
 .n1-bar.light .links .n1-drop a:not(.btn) { color: var(--brand); }
 .n1-bar.light .links .n1-drop a:not(.btn):is(:hover, :focus-visible) { color: var(--ink); background: rgb(var(--brand-rgb) / .08); }
 .links .n1-drop .ink-row { gap: var(--sp-2); }
-.links .n1-drop .arr.arr-next { --ink-h: .7em; clip-path: none; font-size: 1em; width: var(--ink-h); height: var(--ink-h); rotate: 45deg; background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); }
 .n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a { border-radius: var(--r-md); background: transparent; box-shadow: none; }
 .n1-bar:not(.light) { box-shadow: 0 1px 0 rgb(var(--neon-rgb) / .14); background: rgb(var(--void-rgb) / .4); }
 .n1-bar.light .n1-logo { color: var(--brand); text-shadow: none; }
@@ -183,13 +182,14 @@ html { scroll-behavior: auto; }
 }
 .n1-bar a, .n1-bar button { -webkit-tap-highlight-color: transparent; }
 .theme-sw:active, .n1-bar.light .menu-btn:active { background: rgb(var(--brand-rgb) / .08); }
-@media (width <= 1040px) {
+@media (width <= 900px) {
 .links { display: none; }
 .menu-btn { display: inline-block; margin-left: 10px; }
 .theme-sw { margin-left: auto; }
 .theme-sw, .menu-btn { --sw-floor: 20px; }
 }
-.n1-inner { container-type: inline-size; font-size: var(--t-body); }
+.n1-inner { container-type: inline-size; font-size: var(--t-body); --bar-need: calc(50.1em + 2 * var(--gut)); max-width: max(var(--wrap), clamp(0px, (100vw - var(--bar-need)) * 999, var(--bar-need))); }
+:root[data-effects="matrix"] .n1-inner { --bar-need: calc(57.6em + 2 * var(--gut)); }
 @container (max-width: 57em) {
 .links { gap: 0; }
 .links > li > a:not(.btn), .links .drop-btn { padding-inline: var(--sp-2); }
@@ -206,13 +206,9 @@ html { scroll-behavior: auto; }
 :root[data-effects="matrix"] .links { gap: 0; }
 :root[data-effects="matrix"] .links > li > :is(a:not(.btn), .drop-btn) { padding-inline: var(--sp-2); }
 :root[data-effects="matrix"] .links .drop-btn { gap: var(--sp-1); }
-:root[data-effects="matrix"] .links .btn { padding-inline: var(--sp-3); }
+:root[data-effects="matrix"] .links .btn { margin-left: var(--sp-1); padding-inline: var(--sp-3); }
 }
-@container (max-width: 59em) {
-:root[data-effects="matrix"] .links > li > :is(a:not(.btn), .drop-btn) { padding-inline: var(--sp-1); }
-:root[data-effects="matrix"] .links .btn { margin-left: var(--sp-1); }
-}
-@container (max-width: 54.4em) {
+@container (max-width: 57.5em) {
 :root[data-effects="matrix"] .links { display: none; }
 :root[data-effects="matrix"] .menu-btn { display: inline-block; margin-left: var(--sp-2); }
 :root[data-effects="matrix"] .theme-sw { margin-left: auto; }
@@ -317,7 +313,7 @@ footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; col
 }
 a.ext { color: var(--brand); font-weight: 600; text-decoration: none; }
 a.ext:hover { color: var(--brand); }
-.menu .arr.arr-next { --ink-h: .7em; clip-path: none; font-size: 1em; top: 0; width: var(--ink-h); height: var(--ink-h); rotate: 45deg; background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); }
+.menu .arr.arr-go { top: 0; }
 .foot a.ext { color: var(--muted); font-weight: inherit; }
 .foot a.ext:hover { color: var(--glow); }
 .menu a.ext { color: var(--neon); font-weight: 500; }
@@ -638,6 +634,7 @@ html, body, .awake, .awake > main { background: #fff !important; }
 :root:not([data-effects="matrix"]) .menu a:is(:hover, :focus-visible) { color: var(--brand); text-decoration: underline; text-underline-offset: .25em; }
 :root:not([data-effects="matrix"]) :focus-visible, :root:not([data-effects="matrix"]) .menu :focus-visible { outline-color: var(--accent); }
 :root:not([data-effects="matrix"]) .btn-ghost { color: var(--accent); border-color: var(--ctl-line); background: transparent; }
+:root:not([data-effects="matrix"]) .links .btn-ghost { border-color: var(--accent); }
 :root:not([data-effects="matrix"]) .btn-ghost:hover { background: var(--accent-wash); border-color: var(--accent); }
 :root:not([data-effects="matrix"]) .links a:not(.btn):hover { color: var(--accent); }
 :root:not([data-effects="matrix"]) .links a:not(.btn)[aria-current] { color: var(--accent); }

@@ -10,7 +10,7 @@ const { serve } = require("./static-server.cjs");
 const LIMIT = 0.25; // plus what the engine rounds: a line of text, unlike a drawing, is moved to whole screen pixels, by up to half of one in Chrome and one in Safari
 const { INK_BASE, INK_ENGINE, INK_OUT } = process.env;
 // What is drawn, and the row it shares with its words
-const DRAWN = ".ink-x, .ink-before, .legal .n1-settings-btn svg, .legal .report-links svg, .menu .mp, .menu .arr-next";
+const DRAWN = ".ink-x, .ink-before, .legal .n1-settings-btn svg, .legal .report-links svg, .menu .mp, .menu .arr-go";
 const ROW = ".n1-settings-head, .ap-line, .n1-use, .n1-row, legend, .ink-row, .menu li, .amplify-foot";
 
 // In the page: every row with something drawn in it, as [{ row, drawn }]

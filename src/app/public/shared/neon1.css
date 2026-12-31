@@ -332,6 +332,13 @@
    It is whole pixels wide, or it draws a pixel smaller or larger depending on where it lands. --out-mask is the drawing, for the
    menu's right arrow, which is the same one turned */
 :root { --out-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* A link's arrow moves a little the way it points, when a mouse rests on the link, a press lands, or the keyboard reaches it: --nudge is
+   the outbound arrow's own move (the rule below: one pixel up and right, .15s), applied in the drawing's own frame, so the same drawing turned
+   to point right goes right by the same length. With less motion it moves at once. Arrows on what opens (dropdowns, folds) turn instead, and never move */
+:root { --nudge: translate(1px, -1px); --nudge-t: .15s ease; }
+/* The in-site arrow: a link that leads to another of neon1's pages ends in the outbound drawing turned an eighth of a turn, pointing right */
+.arr.arr-go { clip-path: none; font-size: 1em; width: .7em; height: .7em; rotate: 45deg; background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); transition: transform var(--nudge-t); }
+:is(a, button):is(:hover, :focus-visible, :active) .arr-go { transform: var(--nudge); }
 a.cap { --cut: .5cap; }
 .ext-end { white-space: nowrap; }
 .ext-end::after, a.ext:not(:has(.ext-end))::after, .n1chat-ext::after, .n1chat-end::after { --ink-h: round(.7em, 1px); content: ""; display: inline-block; flex: none; width: var(--ink-h); height: var(--ink-h);
@@ -339,6 +346,7 @@ a.cap { --cut: .5cap; }
 .btn.ext:not(:has(.ext-end))::after { align-self: center; translate: none; }
 a.ext:is(:hover, :focus-visible) .ext-end::after, a.ext:is(:hover, :focus-visible)::after, a.n1chat-ext:is(:hover, :focus-visible)::after, a:is(:hover, :focus-visible) .n1chat-end::after { transform: translate(1px, -1px); }
 @media (prefers-reduced-motion: reduce) { .ext-end::after, a.ext::after, :is(.n1chat-ext, .n1chat-end)::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .arr-go { transition: none; } }
 
 /* The expandable, one component for every site (neon1.tech's folds, questions, the Knowledge Center's index, 1NEON): put
    .n1-fold on a <details>. Its summary's ::after is the shared arrow, turning counterclockwise to point down as it opens and
@@ -384,34 +392,33 @@ a.ext:is(:hover, :focus-visible) .ext-end::after, a.ext:is(:hover, :focus-visibl
 /* The arrow of a dropdown whose trigger is a button (.arr.arr-drop inside it): it turns down as the menu opens, or up for a menu
    that opens upward (data-dir="up"), over the menu's own time (--drop-t), so both finish together */
 .arr-drop { transition: rotate var(--drop-t, var(--t-open)) var(--ease-open); }
-:is([aria-expanded="true"], [data-arm]) > .arr-drop, :is([aria-expanded="true"], [data-arm]) > .ink-row > .arr-drop { rotate: -90deg; }
-:is([aria-expanded="true"][data-dir="up"], [data-arm="up"]) > .arr-drop, :is([aria-expanded="true"][data-dir="up"], [data-arm="up"]) > .ink-row > .arr-drop { rotate: 90deg; }
+:is([aria-expanded="true"], [data-arm]) > .arr-drop { rotate: -90deg; }
+:is([aria-expanded="true"][data-dir="up"], [data-arm="up"]) > .arr-drop { rotate: 90deg; }
 /* A navbar's dropdown (drop-hover.js hoverMenu): .n1-drop is the panel under its trigger, shown while it carries data-open. It fades
    and settles down from just above its place over --drop-t, the arrow's own time, and leaves the same way. It keeps its box while
    shut (visibility), so opening never moves the page, and nothing in it can be reached. .n1-drop-on marks the trigger and panel's
    shared parent, which the panel hangs from; the strip above the panel is a bridge the pointer can cross without leaving */
 .n1-drop-on { position: relative; --drop-t: var(--t-base); }
 .n1-drop { --drop-pad: var(--sp-3); --drop-row: calc(2.5rem * var(--ctl-k, 1)); --drop-in: calc((var(--drop-row) - 1em) / 2); --drop-end: calc(var(--drop-pad) * 2 + 1em); position: absolute; inset: 100% auto auto 0; box-sizing: border-box; min-inline-size: 100%; inline-size: max-content; max-inline-size: min(22rem, 92vw); margin: var(--drop-gap, var(--sp-2)) 0 0; padding: var(--sp-1);
-  list-style: none; background: var(--surface); border: 1px solid var(--ctl-line, rgb(var(--ink-rgb) / .12)); border-radius: var(--r-md); box-shadow: var(--lift-float);
+  list-style: none; background: var(--drop-surface, var(--surface)); border: 1px solid var(--drop-edge, var(--ctl-line, rgb(var(--ink-rgb) / .12))); border-radius: var(--r-md); box-shadow: var(--drop-lift, var(--lift-float));
   opacity: 0; visibility: hidden; translate: 0 calc(-1 * var(--sp-2));
   transition: opacity var(--drop-t, var(--t-base)) var(--ease-open), translate var(--drop-t, var(--t-base)) var(--ease-open), visibility 0s linear var(--drop-t, var(--t-base)); }
 .n1-drop[data-open] { opacity: 1; visibility: visible; translate: 0 0; transition-delay: 0s; }
 .n1-drop::before { content: ""; position: absolute; inset: calc(-1 * var(--drop-gap, var(--sp-2)) - 1px) 0 100%; }
 .n1-drop[data-end] { inset-inline: auto 0; }
-/* The panel's rows, the same in every product: each is one link or button, --drop-row tall, its words set from --drop-pad. The middle of the
+/* The panel's rows, the same in every product: each is one link, --drop-row tall, its words set from --drop-pad. The middle of the
    lowercase letters (the cut line) is the row's middle: the row's box is trimmed to those letters, with equal room above and below, so the first
    word stands as far from the panel's top edge as the last from its bottom, and each word sits centered between its lines. Between rows runs a thin
    grey line, the one between a page's rows (the ink at .12; --drop-line where a place needs another), from where the words start to where the arrow ends, never edge to edge. A mark at the row's end
    (the right arrow of a link that leaves the page) is centered on the same middle. :not(.btn) only lifts these rules over a bar's own link rules */
 .n1-drop > li { position: relative; display: block; margin: 0; }
 .n1-drop > li + li::before { content: ""; position: absolute; inset: 0 var(--drop-pad) auto; block-size: 1px; background: var(--drop-line, rgb(var(--ink-rgb) / .12)); pointer-events: none; }
-.n1-drop > li > :is(a, button):not(.btn) { display: block; position: relative; box-sizing: border-box; inline-size: 100%; margin: 0; padding: var(--drop-in) var(--drop-end) var(--drop-in) var(--drop-pad);
+.n1-drop > li > a:not(.btn) { display: block; position: relative; box-sizing: border-box; inline-size: 100%; margin: 0; padding: var(--drop-in) var(--drop-end) var(--drop-in) var(--drop-pad);
   border: 0; border-radius: var(--r-xs); background: none; line-height: 1; text-align: start; text-decoration: none; white-space: nowrap; cursor: pointer; }
-.n1-drop > li > button { font: inherit; }
-@supports (text-box: trim-both ex alphabetic) { .n1-drop > li > :is(a, button):not(.btn) { --drop-in: calc((var(--drop-row) - 1ex) / 2); text-box: trim-both ex alphabetic; } }
+@supports (text-box: trim-both ex alphabetic) { .n1-drop > li > a:not(.btn) { --drop-in: calc((var(--drop-row) - 1ex) / 2); text-box: trim-both ex alphabetic; } }
 /* A row whose words start with a capital or are all capitals (1NEON) centers on the capitals' middle: add .cap to it */
-@supports (text-box: trim-both cap alphabetic) { .n1-drop > li > .cap:is(a, button):not(.btn) { --drop-in: calc((var(--drop-row) - 1cap) / 2); text-box: trim-both cap alphabetic; } }
-.n1-drop > li > :is(a, button) > .arr { position: absolute; inset: 50% var(--drop-pad) auto auto; translate: 0 -50%; }
+@supports (text-box: trim-both cap alphabetic) { .n1-drop > li > a.cap:not(.btn) { --drop-in: calc((var(--drop-row) - 1cap) / 2); text-box: trim-both cap alphabetic; } }
+.n1-drop > li > a > .arr { position: absolute; inset: 50% var(--drop-pad) auto auto; translate: 0 -50%; }
 
 /* The wide arrow button: a box with a card's surface, border, corners and shadow. The phone's service wheel has one
    (css/svc-motion.css), and so does every group of dropdowns (js/close-all.js) */
