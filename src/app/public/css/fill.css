@@ -270,11 +270,14 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 .kc-sheet .parts li.plain::before { content: none; }
 .kc-sheet .parts[hidden] { display: none; }
 /* A section chosen in "On this page" lands under the toolbar as well as the top bar */
-@media (width >= 1140px) { .kc-sheet .kc-editing [id] { scroll-margin-top: calc(6px + 36px + 2 * var(--sp-1) + 2px); } }
+/* (and under the section bar, where the page has one) */
+@media (width >= 1140px) { .kc-sheet .kc-editing [id] { scroll-margin-top: calc(6px + 36px + 2 * var(--sp-1) + 2px); } .kc-doc:has(> .sec-bar) .kc-sheet .kc-editing [id] { scroll-margin-top: calc(var(--sec-h) + 5px + 36px + 2 * var(--sp-1) + 2px); } }
 
 
 /* ---- The toolbar: over the document, staying in reach while it scrolls. Its dock carries the open menu with it ---- */
 .kc-dock { position: sticky; top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); z-index: 5; margin: 0 0 var(--sp-4); }
+/* Under the section bar where the page has one (css/knowledge.css) */
+:where(.kc-doc:has(> .sec-bar)) .kc-dock { top: calc(var(--chrome-h, 64px) + var(--sec-h) + env(safe-area-inset-top)); } /* no stronger than .kc-dock, so the phone's rule below still moves it to the foot */
 .kc-tools {
   display: flex;
   flex-wrap: wrap;
@@ -399,7 +402,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
   :root[data-effects="matrix"] .kc-sheet-wrap.kc-stage { background: var(--void); }
   .kc-stage::-webkit-scrollbar { display: none; }
   /* The top bar, the docked index, and the rest belong to the page behind it */
-  :root.kc-staged :is(.n1-bar, .kc-toc-fold, footer, .n1chat-launch) { visibility: hidden; }
+  :root.kc-staged :is(.n1-bar, .sec-bar, footer, .n1chat-launch) { visibility: hidden; }
   .kc-stage.kc-flow > .kc-sheet { transform: scale(var(--fit)); }
   .kc-sheet.is-pinched { will-change: transform; }
 }
@@ -502,4 +505,4 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 
 /* The sheet stays white in the dark and would gray a bar it shows through, so the bars over it are solid */
 :root:has(.kc-sheet) .n1-bar.n1-bar.light { background: rgb(var(--page-rgb)); }
-:where(:root:has(.kc-sheet)) .kc-toc-fold.docked.wide { background: var(--surface); }
+:where(:root:has(.kc-sheet)) .sec-bar.is-stuck .sec-bar-fold { background: var(--surface); }
