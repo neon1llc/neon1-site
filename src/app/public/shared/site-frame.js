@@ -345,7 +345,7 @@ class N1Frame extends HTMLElement {
     s.querySelectorAll('a[href^="/"]').forEach((a) => a.setAttribute("href", base + a.getAttribute("href").replace("?from=site", `?from=${product}`)));
     s.getElementById("yr").textContent = new Date().getFullYear();
     wireMenu(s, () => [s.querySelector(".page")]);
-    wireLoad(s.querySelector(".n1-bar"), import(new URL("./ui/load-line.js", import.meta.url).href));
+    wireLoad(s.querySelector(".n1-bar"), import("./ui/load-line.js"));
     wireDrops(s, hoverMenu);
     s.querySelector(".theme-sw").addEventListener("click", () => this.prefs.set({ mode: this.prefs.resolved().dark ? "light" : "dark" }));
     s.querySelector(".skip").addEventListener("click", (e) => {
