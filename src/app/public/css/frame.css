@@ -398,6 +398,10 @@ footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; col
    arrow instead of an underline; the arrow nudges out on hover and focus */
 a.ext { color: var(--brand); font-weight: 600; text-decoration: none; }
 /* The arrow itself, and .ext-end, which holds a link's last word with it (scripts/knowledge-lib.mjs bindExtArrows), are in /shared/neon1.css */
+/* Safari lets a line break after the arrow when it is a box in the line, even before the link's comma. So in running text the word
+   leaves room for it and the arrow is placed there, out of the line, its middle on the cut line. .25em is what the fonts hang below the baseline */
+a.ext:not(.btn) .ext-end { position: relative; padding-right: calc(round(.7em, 1px) + .18em); }
+a.ext:not(.btn) .ext-end::after { position: absolute; right: 0; bottom: calc(.25em + var(--cut, .5ex) - var(--ink-h) / 2); margin: 0; translate: none; }
 a.ext:hover { color: var(--brand); }
 /* An in-site link that leads somewhere (a menu link to another page) ends in the same light arrow the outbound
    links have, the same size and stroke at the text's size, turned to point right (the outbound arrow turned an eighth of a turn clockwise). The heavy arrow stays on what expands or moves: dropdowns and the case cards' previous and next */
