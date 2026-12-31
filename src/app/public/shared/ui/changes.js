@@ -73,22 +73,30 @@ const parts = (el) => (whole && (el.matches(whole) || el.querySelector(whole)) ?
 export const easeIn = (top) => { if (!moving()) return; for (const el of parts(top)) if (shown(el) && !own(el)) el.animate([{ opacity: 0 }], { duration: length(el, "--t-base", 300), easing: curve("--ease", "ease") }); };
 const reword = (el) => { if (shown(el) && !own(el)) el.animate([{ color: "transparent" }], { duration: length(el, "--t-base", 300), easing: curve("--ease", "ease") }); };
 
-// A picture of what went, fading where it stood. What lay over the page fades in place; what stood in it also gives its room back, and what was
-// replaced on the spot gives way at once as the new fades in
-function go(el, parent, next, replaced) {
+// A picture of what went, fading where it stood. What lay over the page fades in place. What stood in it also gives its room back, unless something
+// new has that room (`news`): then the picture lies over it, and the two cross
+function go(el, parent, next, news) {
   if (!parent.isConnected || el[LEAVING] || el.querySelector?.("iframe, video, canvas") || (whole && (el.matches(whole) || el.querySelector(whole)))) return;
-  const twin = el.cloneNode(true);
+  const twin = el.cloneNode(true), top = el.localName === "dialog";
   twin.hidden = false; twin.inert = true; twin.setAttribute("aria-hidden", "true"); twin.setAttribute("data-leaving", "");
-  for (const x of [twin, ...twin.querySelectorAll("*")]) { for (const a of ["id", "name", "for", "autofocus"]) x.removeAttribute(a); }
-  const top = el.localName === "dialog"; if (top) { twin.removeAttribute("open"); twin.setAttribute("popover", "manual"); }
+  for (const x of [twin, ...twin.querySelectorAll("*")]) for (const a of ["id", "name", "for", "autofocus"]) x.removeAttribute(a);
+  if (top) { twin.setAttribute("open", ""); Object.assign(twin.style, { position: "fixed", zIndex: "2147483000", margin: "auto" }); }
+  const held = news.map((n) => [n, n.style.getPropertyValue("display"), n.style.getPropertyPriority("display")]);
+  // Measured as the page stood before: the new out of the way, the old back in its place
+  for (const [n] of held) n.style.setProperty("display", "none", "important");
   parent.insertBefore(twin, next && next.parentNode === parent ? next : null);
-  if (top) try { twin.showPopover(); } catch { /* it fades in the page instead */ }
-  const css = getComputedStyle(twin), over = css.position === "fixed" || css.position === "absolute" || top;
-  if (css.display === "none" || (replaced && !over)) { twin.remove(); return; }
-  for (const a of twin.getAnimations({ subtree: true })) a.finish?.call && a.effect?.getComputedTiming().endTime !== Infinity && a.finish();
-  const around = getComputedStyle(parent), row = /flex|grid/.test(around.display) && !around.flexDirection.startsWith("column"), tall = twin.getBoundingClientRect().height;
-  const frames = [{}, { opacity: 0 }];
-  if (!over && !row && css.display !== "inline" && !/^table/.test(css.display) && tall < innerHeight) { Object.assign(frames[0], { height: `${tall}px`, overflow: "clip" }); Object.assign(frames[1], { height: "0px", minHeight: "0px", paddingBlock: "0px", marginBlock: "0px", borderBlockWidth: "0px", overflow: "clip" }); twin.style.boxSizing = "border-box"; }
+  if (top && getComputedStyle(twin).top === "auto") twin.style.insetBlock = "0";
+  const css = getComputedStyle(twin), gone = css.display === "none", over = css.position === "fixed" || css.position === "absolute", box = twin.getBoundingClientRect();
+  for (const [n, was, rank] of held) if (was) n.style.setProperty("display", was, rank); else n.style.removeProperty("display");
+  if (gone || !box.width || !box.height || box.bottom < 0 || box.top > innerHeight) { twin.remove(); return; }
+  for (const a of twin.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+  const around = getComputedStyle(parent), row = /flex|grid/.test(around.display) && !around.flexDirection.startsWith("column"), frames = [{}, { opacity: 0 }];
+  if (!over && news.length) {
+    Object.assign(twin.style, { position: "fixed", left: "0", top: "0", margin: "0", boxSizing: "border-box", width: `${box.width}px`, height: `${box.height}px`, maxWidth: "none", maxHeight: "none" });
+    const at = twin.getBoundingClientRect(); Object.assign(twin.style, { left: `${box.left - at.left}px`, top: `${box.top - at.top}px` });
+  } else if (!over && !row && css.display !== "inline" && !/^table/.test(css.display) && box.height < innerHeight) {
+    Object.assign(frames[0], { height: `${box.height}px`, overflow: "clip" }); Object.assign(frames[1], { height: "0px", minHeight: "0px", paddingBlock: "0px", marginBlock: "0px", borderBlockWidth: "0px", overflow: "clip" }); twin.style.boxSizing = "border-box";
+  }
   twin.style.pointerEvents = "none"; el[LEAVING] = twin;
   const away = () => { twin.remove(); delete el[LEAVING]; };
   twin.animate(frames, { duration: length(root(), "--t-base", 300) * SHUT, easing: curve("--ease", "ease"), fill: "forwards" }).finished.then(away, away);
@@ -101,20 +109,34 @@ function watch() {
   addEventListener("input", (e) => { if (e.target instanceof Element && e.target.matches("input, textarea, [contenteditable]")) typed = now(); }, { capture: true, passive: true });
   const seer = new MutationObserver((list) => {
     const since = now() - pressed; if (since > AFTER || !moving() || pictured()) return;
-    const added = new Set(), gone = new Map(), words = new Set(), swapped = new Set();
+    const added = new Set(), gone = new Map(), words = new Set();
     const live = now() - typed < 400; // results and counts that follow the typing are live values, not changes of state
     for (const r of list) {
       const at = r.target.nodeType === 1 ? r.target : r.target.parentElement; if (!at || at.closest(SKIP) || at.closest("[data-leaving]")) continue;
       if (r.type === "characterData") { if (since < WORDS && !live) words.add(at); continue; }
-      if (r.type === "attributes") { if (r.oldValue === null && at.hidden) gone.set(at, r); else if (r.oldValue !== null && !at.hidden) added.add(at); continue; }
-      for (const n of r.addedNodes) if (n.nodeType === 1) { if (!NOT.has(n.nodeName) && !n.hasAttribute("data-leaving") && !n.matches(SKIP)) { added.add(n); swapped.add(r.target); } } else if (n.nodeType === 3 && n.data.trim() && since < WORDS && !live) words.add(at);
+      if (r.type === "attributes") {
+        // A dialog's mark is `open`, everything else's is `hidden`
+        const shut = r.attributeName === "open", is = at.hasAttribute(r.attributeName), was = r.oldValue !== null; if (is === was || (shut && at.localName !== "dialog")) continue;
+        if (is === shut) added.add(at); else gone.set(at, r);
+        continue;
+      }
+      for (const n of r.addedNodes) if (n.nodeType === 1) { if (!NOT.has(n.nodeName) && !n.hasAttribute("data-leaving") && !n.matches(SKIP)) added.add(n); } else if (n.nodeType === 3 && n.data.trim() && since < WORDS && !live) words.add(at);
       for (const n of r.removedNodes) if (n.nodeType === 1 && !NOT.has(n.nodeName) && !n.hasAttribute("data-leaving") && !n.matches(SKIP)) gone.set(n, r);
     }
     // Moved, not come or gone: a sorted row, a card carried to another column
     const was = new Set(gone.keys());
     for (const [n, r] of gone) if (r.type === "childList" && n.isConnected) gone.delete(n);
     const news = [...added].filter((n) => n.isConnected && !(was.has(n) && !gone.has(n)) && ![...added].some((o) => o !== n && o.contains(n)));
-    if (!live) { let n = 0; for (const [el, r] of gone) { if (n++ >= MOST) break; const parent = r.type === "attributes" ? el.parentNode : r.target; if (r.type === "attributes" && getComputedStyle(el).display !== "none") continue; if (parent) go(el, parent, r.type === "attributes" ? el : r.nextSibling, swapped.has(parent) || (r.type === "attributes" && news.some((x) => x.parentNode === parent))); } }
+    if (!live) {
+      let n = 0;
+      for (const [el, r] of gone) {
+        if (n++ >= MOST) break;
+        const flag = r.type === "attributes", parent = flag ? el.parentNode : r.target;
+        // Still drawn: its own way out is playing. A dialog taken out of the page was already shut unless it still says open
+        if (!parent || (flag ? getComputedStyle(el).display !== "none" : el.localName === "dialog" && !el.open)) continue;
+        go(el, parent, flag ? el : r.nextSibling, news.filter((x) => x.parentNode === parent));
+      }
+    }
     // Many at once under one roof come as one
     const by = new Map(); for (const n of news) by.set(n.parentElement, [...(by.get(n.parentElement) ?? []), n]);
     let n = 0;
@@ -122,7 +144,7 @@ function watch() {
     for (const el of words) if (el.isConnected && !news.some((x) => x.contains(el))) reword(el);
     seer.takeRecords(); // the pictures put in above are not changes themselves
   });
-  seer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
+  seer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden", "open"], attributeOldValue: true });
 }
 
 let on = false;
