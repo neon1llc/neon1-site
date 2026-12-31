@@ -56,10 +56,10 @@ async function run(browser, origin) {
   assert.equal(await time(page), "9:25 AM", "a move made once isn't made again");
   await move(page, "Start a note").click();
   assert.equal(await time(page), "9:25 AM", "a step of the guide made too early costs nothing");
-  assert.match(await page.locator(".drill-why").textContent(), /step 3 of the guide, and it's coming/);
+  assert.match(await page.locator(".drill-why:not([data-leaving])").textContent(), /step 3 of the guide, and it's coming/);
   assert.equal(await page.locator(".drill-said").evaluate((el) => el.previousElementSibling.textContent), "Start a note.", "the reason sits under the move it answers");
   await move(page, "fraud line").click();
-  assert.match(await page.locator(".drill-why").textContent(), /^Step 1 of the guide\. A bank/);
+  assert.match(await page.locator(".drill-why:not([data-leaving])").textContent(), /^Step 1 of the guide\. A bank/);
   assert.equal(await page.evaluate(() => document.activeElement.className), "btn btn-primary drill-next", "focus lands on Next");
 
   // The rest by keyboard, on the guide's moves
@@ -122,7 +122,7 @@ async function run(browser, origin) {
         if (await page.locator(".drill-next:visible").count()) break;
         await m.click();
       }
-      const why = await page.locator(".drill-panel:visible .drill-why").textContent();
+      const why = await page.locator(".drill-panel:visible .drill-why:not([data-leaving])").textContent();
       used.add(Number(/^Step (\d+)/.exec(why)?.[1] ?? assert.fail(`no move was the guide's: ${why} ${await page.evaluate(() => JSON.stringify(history.state.drill))}`)));
       await next(page);
     }
