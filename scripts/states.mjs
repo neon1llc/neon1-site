@@ -4,7 +4,7 @@
 // The measuring is shared and runs from the pinned @neon1llc/tokens (`make states` installs it in tokens/); this opens the pages for it.
 // axe-core reads what the walk can't: names, roles, and how parts belong together (WCAG 2.2 A and AA).
 // Usage: node scripts/states.mjs [site folder, default src/app/public] [--since <commit>] [--only <regex>] [--screens desktop,phone]
-//   [--looks "ink light"] [--map <file>] [--part states|sizes|axe]. A folder with no Knowledge Center or blog is checked without them.
+//   [--looks "ink light"] [--map <file>] [--part states|motion|sizes|axe] [--depth <presses>]. A folder with no Knowledge Center or blog is checked without them.
 
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -14,12 +14,13 @@ import { parseArgs } from "node:util";
 import { serve } from "./static-server.cjs";
 import { changeTrace } from "../tokens/node_modules/@neon1llc/tokens/src/tools/change-trace.mjs";
 import { LOOKS } from "../tokens/node_modules/@neon1llc/tokens/src/tools/state-check.mjs";
+import { motionWalk } from "../tokens/node_modules/@neon1llc/tokens/src/tools/motion-walk.mjs";
 import { sizeWalk } from "../tokens/node_modules/@neon1llc/tokens/src/tools/size-walk.mjs";
 import { stateWalk } from "../tokens/node_modules/@neon1llc/tokens/src/tools/state-walk.mjs";
 
 
 const require = createRequire(import.meta.url), { chromium } = require("playwright");
-const { values: args, positionals } = parseArgs({ allowPositionals: true, options: { only: { type: "string" }, screens: { type: "string", default: "desktop,phone" }, looks: { type: "string" }, lanes: { type: "string", default: "6" }, map: { type: "string" }, since: { type: "string" }, report: { type: "string" }, part: { type: "string" } } });
+const { values: args, positionals } = parseArgs({ allowPositionals: true, options: { only: { type: "string" }, depth: { type: "string", default: "1" }, screens: { type: "string", default: "desktop,phone" }, looks: { type: "string" }, lanes: { type: "string", default: "6" }, map: { type: "string" }, since: { type: "string" }, report: { type: "string" }, part: { type: "string" } } });
 const root = resolve(positionals[0] ?? new URL("../src/app/public", import.meta.url).pathname);
 
 // One page of each kind: they share their shell, so another of the same kind draws the same controls. A form and a template are pages to write on. A #q= address shows a search's results
@@ -29,8 +30,8 @@ const WINDOWS = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { 
 
 const { base, server } = await serve(root), browser = await chromium.launch();
 
-const show = async (window, path, look = LOOKS[0], cookie = `${look.pair}.${look.mode}.100.f`, paused = false) => {
-  const context = await browser.newContext({ ...WINDOWS[window], reducedMotion: "reduce", colorScheme: look.mode, locale: "en-US" });
+const show = async (window, path, look = LOOKS[0], cookie = `${look.pair}.${look.mode}.100.f`, paused = false, moving = false) => {
+  const context = await browser.newContext({ ...WINDOWS[window], reducedMotion: moving ? "no-preference" : "reduce", colorScheme: look.mode, locale: "en-US" });
   // Nothing leaves this machine
   await context.route((url) => url.hostname !== "127.0.0.1", (route) => route.abort());
   // 1NEON's pause, answered as the portal answers it, so the notice and the room it takes are drawn
@@ -68,6 +69,12 @@ if (part("states")) {
   const walked = await stateWalk(screens, { looks, trace, exceptions, report: args.report, hands: +args.lanes, skip: ".skip" });
   if (args.map) writeFileSync(args.map, JSON.stringify(walked.map));
   bad += walked.bad;
+}
+
+// With motion on every change of state eases, and with it reduced every one happens at once (docs/DESIGN.md, "Motion")
+if (part("motion")) {
+  const screens = windows.flatMap((window) => PAGES.map((path) => ({ name: `${window} ${path}`, touch: window === "phone", open: (reduced) => show(window, path, undefined, undefined, false, !reduced) })));
+  bad += (await motionWalk(screens, { depth: +args.depth, hands: +args.lanes, skip: ".skip", whole: !args.only && windows.length > 1 })).bad;
 }
 
 // Controls and Content at 50% and 150%, on the narrowest phone and a computer, top to end

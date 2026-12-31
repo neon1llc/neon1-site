@@ -23,12 +23,23 @@ export function fold(d, open) {
   if (!moving() || !d.animate || !d.checkVisibility?.()) { d.open = open; return; }
   const from = d.getBoundingClientRect().height, s = d.querySelector(":scope > summary"), css = getComputedStyle(d);
   folding.get(d)?.cancel();
+  if (css.display === "contents") { foldFlat(d, open, [...d.children].filter((el) => el !== s)); return; }
   let to;
   if (open) { d.classList.remove("closing"); d.open = true; to = d.getBoundingClientRect().height; }
   else { d.classList.add("closing"); to = (s?.getBoundingClientRect().height ?? 0) + ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"].reduce((n, k) => n + (parseFloat(css[k]) || 0), 0); }
   const run = d.animate({ height: [`${from}px`, `${to}px`], overflow: ["clip", "clip"], boxSizing: ["border-box", "border-box"] }, { duration: length(d, "--t-open", 600) * (open ? 1 : SHUT), easing: curve("--ease-open", "ease") });
   folding.set(d, run);
   run.finished.then(() => { if (folding.get(d) !== run) return; folding.delete(d); if (!open) d.open = false; d.classList.remove("closing"); }, () => {});
+}
+
+// A fold whose box is given up to the row around it has no height to ease, so what it holds fades
+function foldFlat(d, open, kids) {
+  if (open) { d.classList.remove("closing"); d.open = true; for (const el of kids) easeIn(el); return; }
+  d.classList.add("closing");
+  const run = kids.map((el) => el.animate({ opacity: 0 }, { duration: length(d, "--t-base", 300) * SHUT, easing: curve("--ease", "ease") })).at(-1);
+  const done = () => { if (folding.get(d) === run) { folding.delete(d); d.open = false; } d.classList.remove("closing"); };
+  if (!run) { d.open = false; d.classList.remove("closing"); return; }
+  folding.set(d, run); run.finished.then(done, () => {});
 }
 
 function pressFold(e) {
@@ -55,14 +66,17 @@ const shown = (el) => el.isConnected && (el.checkVisibility?.({ visibilityProper
 const own = (el) => el.getAnimations?.().some((a) => a.playState !== "finished") ?? false; // the page already eases it
 const pictured = () => { try { return root().matches(":active-view-transition"); } catch { return false; } }; // the browser is fading between two pictures
 
+// A box that can't be a layer of its own (a ground that lies under a moving backdrop) opens up, and its parts fade instead
+let whole = "";
+const parts = (el) => (whole && (el.matches(whole) || el.querySelector(whole)) ? [...el.children].flatMap(parts) : [el]);
 /** Fades in something that has just come into the page */
-export const easeIn = (el) => { if (moving() && shown(el) && !own(el)) el.animate([{ opacity: 0 }], { duration: length(el, "--t-base", 300), easing: curve("--ease", "ease") }); };
+export const easeIn = (top) => { if (!moving()) return; for (const el of parts(top)) if (shown(el) && !own(el)) el.animate([{ opacity: 0 }], { duration: length(el, "--t-base", 300), easing: curve("--ease", "ease") }); };
 const reword = (el) => { if (shown(el) && !own(el)) el.animate([{ color: "transparent" }], { duration: length(el, "--t-base", 300), easing: curve("--ease", "ease") }); };
 
 // A picture of what went, fading where it stood. What lay over the page fades in place; what stood in it also gives its room back, and what was
 // replaced on the spot gives way at once as the new fades in
 function go(el, parent, next, replaced) {
-  if (!parent.isConnected || el.querySelector?.("iframe, video, canvas")) return;
+  if (!parent.isConnected || el[LEAVING] || el.querySelector?.("iframe, video, canvas") || (whole && (el.matches(whole) || el.querySelector(whole)))) return;
   const twin = el.cloneNode(true);
   twin.hidden = false; twin.inert = true; twin.setAttribute("aria-hidden", "true"); twin.setAttribute("data-leaving", "");
   for (const x of [twin, ...twin.querySelectorAll("*")]) { for (const a of ["id", "name", "for", "autofocus"]) x.removeAttribute(a); }
@@ -112,9 +126,9 @@ function watch() {
 }
 
 let on = false;
-/** Call once at startup */
-export function easeChanges() {
-  if (on || typeof document === "undefined") return; on = true;
+/** Call once at startup. `flat` names boxes that can't fade as one, so what they hold does */
+export function easeChanges({ flat = "" } = {}) {
+  if (on || typeof document === "undefined") return; on = true; whole = flat;
   document.addEventListener("click", pressFold);
   if (document.body) watch(); else addEventListener("DOMContentLoaded", watch, { once: true });
 }

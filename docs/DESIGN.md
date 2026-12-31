@@ -166,7 +166,7 @@ Taken from Inclusive Components' toggletips (a real button that answers to press
 
 - Helper text: `.helper` is one style for every hint, caption, and status line, and `.helper.warn` is the same line in red. A problem is never different text in the same place.
 - Links, arrows, and folds follow the website rules in the corpus design standard. The wordmark follows the rule above.
-- Motion uses `--t-fast`, `--t-base`, `--t-slow`, `--t-open`, and `--ease`.
+- Motion uses `--t-ring`, `--t-fast`, `--t-base`, `--t-slow`, `--t-open`, and `--ease`. With motion on every change of state eases; with it reduced every one happens at once ([components](design/components.md)).
 
 ## Adding to it
 
