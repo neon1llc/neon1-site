@@ -4,6 +4,11 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Monitoring notes that Neo was opened, asked, and answered, never what was said. Inside 1NEON it keeps screens, presses, and a recording with every word, name, image, and record ID left out.
+- Monitoring counts searches of the Knowledge Center and blog, and how many pages matched. The words are not sent.
+- A session recording goes on after someone types: pointer and scrolling on that page, and later pages with every word hidden. What is typed is still never recorded.
+- When a browser can't be connected to your email, the message says when to try again and where to write.
+- The home page's bright pictures show bright as it is now, with the longer courses. They go live with the bright release that has those courses.
 - In the Matrix look, text fields show the blinking green caret again. With less motion it holds still.
 - On a phone, the home page's menu button over the rain is edged in the same green as the switch beside it.
 - The bar's bottom edge shows a loading line on every page, the landing and the sign-ins included, while something you asked for is on its way: the next page, a form being sent, a search's first results. It takes each theme's color in light and dark, and holds still with reduced motion.
@@ -34,6 +39,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Home: the drawings on the service cards and under "Start wherever you are", and the figures on the craft cards play again when you scroll back to them, down the page or along a row.
 - Home: services opens with what neon1 does and "Start wherever you are", ahead of the service cards, and ends with links to about, capabilities, and pricing. Craft opens with what its cards show. A closed 1NEON or bright row says what the product is.
 - Coming back to a form or template you wrote on shows your words as they arrive, not the blank page first.
+
 - Neo's chat sends each earlier reply's signature back with the next question.
 - In preferences, the "use these preferences only on site" switch stands level with its words.
 - A form or template first appears as it stays: its pages cut, its toolbar and buttons in place, and its fields shaded, so nothing shifts when the editor arrives.

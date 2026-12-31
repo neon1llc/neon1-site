@@ -17,6 +17,8 @@ const TYPED = "SYNTHETIC-TYPED-41c9";
 const NOT_FOUND = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>neon1 · not found</title><link rel="stylesheet" href="/shared/neon1.css"><link rel="stylesheet" href="/shared/not-found.css"></head><body><canvas id="rain"></canvas><canvas id="lens"></canvas><main class="nf glass glass-pane"><h1 class="glitch" data-text="404">404</h1><p>There is nothing at this address.<a href="/">Home</a><a href="/knowledge/">Knowledge Center</a><a href="/1NEON/">1NEON</a><a href="/#contact">Contact</a></main><script type="module" src="/shared/not-found.js"></script></body></html>';
 const WRITABLE = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="neon1-amplify" content="/amplify/v1"><title>Saved draft</title><script type="module" src="/js/amplify-consent.js"></script></head><body><main class="kc-sheet fillable"><div contenteditable="true">SYNTHETIC-SAVED-DRAFT-56a1</div></main></body></html>';
 
+const PORTAL = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SYNTHETIC-PAGE-TITLE-7a22</title><meta name="neon1-amplify" content="/amplify/v1"><script type="module" src="/js/portal-monitoring.js"></script></head><body><main><h1>SYNTHETIC-HEADING-7a23</h1></main></body></html>';
+
 // The address the site is served at, once it is
 let origin = "";
 // The check names the collector itself, whether or not this build does
@@ -25,6 +27,9 @@ const named = (body, { html, req }) => {
   const bare = String(body).replace(/<meta name="neon1-amplify"[^>]*>/, "");
   return req.url.includes("__untagged") ? bare : bare.replace("<head>", '<head><meta name="neon1-amplify" content="/amplify/v1">');
 };
+
+// Every part the collector can switch on
+const PARTS = ["typing", "search", "neo", "portal"];
 
 // A page whose collector answers `policy`, with everything it sends kept
 async function visit(browser, policy, stored = {}, at = "/", options = {}) {
@@ -35,7 +40,7 @@ async function visit(browser, policy, stored = {}, at = "/", options = {}) {
   await context.route("**/*", (route) => route.request().url().startsWith(origin) ? route.continue() : route.abort());
   await context.route("**/amplify/v1/**", (route) => {
     const request = route.request();
-    if (request.method() === "GET") return route.fulfill({ json: policy });
+    if (request.method() === "GET") return route.fulfill({ json: { parts: PARTS, ...policy } });
     sent.push({ path: new URL(request.url()).pathname.split("/").pop(), body: request.postDataJSON() });
     return route.fulfill({ json: { stored: true } });
   });
@@ -476,7 +481,169 @@ const checks = {
     const searched = await visit(browser, { askFirst: false, askRecord: false }, {}, `/?q=${TYPED}`);
     await flush(searched.page);
     expect(!words(searched.sent).includes(TYPED.slice(0, 8)), "a search in the address left the page");
-    expect(!searched.sent.some((s) => s.path === "replay"), "a page holding a search was recorded");
+    expect(searched.sent.some((s) => s.path === "replay"), "a page holding a search was not recorded");
+  },
+  // Recording goes on after typing: movement on that page, and later pages with their words hidden
+  "recording-goes-on-without-words-after-typing": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
+    await page.evaluate(() => { const field = document.createElement("input"); field.id = "probe"; document.body.prepend(field); });
+    await page.locator("#probe").pressSequentially(TYPED);
+    await page.waitForTimeout(500);
+    const after = sent.length;
+    await page.evaluate(() => { const echo = document.createElement("p"); echo.textContent = "SYNTHETIC-ECHO-2b8f"; echo.title = "SYNTHETIC-TITLE-5e1a"; document.body.prepend(echo); });
+    await page.mouse.move(100, 100);
+    await page.mouse.move(300, 300);
+    await page.waitForTimeout(600);
+    await flush(page);
+    const events = (from) => sent.slice(from).filter((s) => s.path === "replay").flatMap((s) => JSON.parse(zlib.gunzipSync(Buffer.from(s.body.data, "base64")).toString()));
+    const later = words(sent.slice(after));
+    expect(events(after).some((e) => e.type === 3 && e.data.source === 1), "movement stopped being recorded after typing");
+    expect(sent.slice(after).filter((s) => s.path === "replay").some((s) => s.body.typed === true) && !sent.slice(0, after - 1).some((s) => s.body?.typed), "a piece from after typing doesn't say so");
+    expect(!later.includes("SYNTHETIC-ECHO") && !later.includes("SYNTHETIC-TITLE"), "what the page showed after typing was recorded");
+    const next = sent.length;
+    await page.goto(origin + "/#SYNTHETIC-HASH-90cd", { waitUntil: "load" });
+    await page.reload();
+    await page.waitForTimeout(2500);
+    await flush(page);
+    // Longer than any class or address, so finding one means the page's own words left
+    const lines = await page.evaluate(() => [...document.querySelectorAll("p, li, h2, h3")].map((n) => n.firstChild?.nodeType === 3 ? n.firstChild.textContent.trim() : "").filter((text) => text.split(" ").length > 3));
+    const shown = words(sent.slice(next).filter((s) => s.path === "replay"));
+    expect(events(next).some((e) => e.type === 2), "the next page was not recorded");
+    const kept = lines.filter((line) => shown.includes(line));
+    expect(lines.length && !kept.length, "the next page's words were recorded: " + kept.slice(0, 3).join(" | "));
+    expect(!shown.includes("SYNTHETIC-HASH") && !/"(aria-label|title|alt|placeholder)":/.test(shown), "a label or address kept words");
+  },
+  // A search is counted by how many pages matched, and the words stay in the browser
+  "searches-are-counted-without-their-words": async (browser) => {
+    if (!built("knowledge")) return console.log("   (no Knowledge Center in this build)");
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, "/knowledge/");
+    await page.locator('input[type="search"]').first().pressSequentially("backup");
+    await page.waitForTimeout(2500);
+    await flush(page);
+    const searches = sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events).filter((e) => e.type === "search");
+    expect(searches.length === 1 && Number.isInteger(searches[0].found), `expected one counted search, saw ${JSON.stringify(searches)}`);
+    expect(Object.keys(searches[0]).sort().join() === "at,found,path,type", "a search carried more than its count");
+    expect(!words(sent).includes("backup\""), "the searched word left the page");
+  },
+  // Neo: that it was used, never what was said
+  "neo-is-counted-without-what-was-said": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
+    await page.evaluate(() => document.dispatchEvent(new CustomEvent("n1:neo", { detail: { step: "asked" } })));
+    await flush(page);
+    const neo = sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events).filter((e) => e.type === "neo");
+    expect(neo.length === 1 && Object.keys(neo[0]).sort().join() === "at,label,path,type", `Neo's event carried ${JSON.stringify(neo)}`);
+  },
+  // Inside 1NEON only the shape of a screen leaves: no words, names, images, or record IDs
+  "1neon-sends-only-shapes": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, "/1NEON/o/SYNTHETIC-ORG-7a11/projects/SYNTHETIC-KEY-7a12");
+    await page.evaluate(() => {
+      const made = document.createElement("div");
+      made.innerHTML = '<a href="/1NEON/o/SYNTHETIC-HREF-7a13" id="SYNTHETIC-ID-7a14" title="SYNTHETIC-TITLE-7a15" data-client="SYNTHETIC-DATA-7a16">SYNTHETIC-CLIENT-7a17</a><img src="/SYNTHETIC-FILE-7a18.png" alt="SYNTHETIC-ALT-7a19"><form name="SYNTHETIC-FORM-7a20"><button>SYNTHETIC-BUTTON-7a21</button></form>';
+      document.body.prepend(made);
+      // What a mask can miss: a list of attributes, a component's own tree, and what changes later
+      const more = document.createElement("section");
+      more.innerHTML = '<time datetime="SYNTHETIC-TIME-7a31" aria-controls="SYNTHETIC-CONTROLS-7a32">x</time><textarea>SYNTHETIC-AREA-7a33</textarea><div class="kept-class" style="width: 41%; --who: SYNTHETIC-VAR-7a34"></div><n1-made></n1-made>';
+      const root = more.querySelector("n1-made").attachShadow({ mode: "open" });
+      root.innerHTML = "<p>SYNTHETIC-SHADOW-7a35</p>";
+      document.body.append(more);
+      setTimeout(() => {
+        root.append(Object.assign(document.createElement("p"), { textContent: "SYNTHETIC-LATER-7a36" }));
+        root.querySelector("p").firstChild.data = "SYNTHETIC-CHANGED-7a37";
+        more.append(Object.assign(document.createElement("p"), { textContent: "SYNTHETIC-ADDED-7a38", title: "SYNTHETIC-ADDED-7a39" }));
+        more.querySelector(".kept-class").style.setProperty("view-transition-name", "SYNTHETIC-NAME-7a40");
+      }, 600);
+      made.addEventListener("submit", (e) => e.preventDefault());
+      made.addEventListener("click", (e) => e.preventDefault());
+    });
+    await page.locator("a", { hasText: "SYNTHETIC-CLIENT" }).click();
+    await page.locator("button", { hasText: "SYNTHETIC-BUTTON" }).click();
+    await page.evaluate(() => history.pushState({}, "", "/1NEON/o/SYNTHETIC-ORG-7a11/people"));
+    await page.waitForTimeout(2000);
+    await flush(page);
+    const all = words(sent);
+    expect(sent.some((s) => s.path === "replay"), "nothing was recorded to check");
+    expect(all.includes('"class":"kept-class"') && all.includes("width: 41%") && all.includes("****"), "the recording lost the shape too");
+    expect(all.includes("/1NEON/o/:id/projects/:id") && all.includes("/1NEON/o/:id/people"), "the screens weren't named by their shape");
+    expect(!all.includes("SYNTHETIC-"), "something of the client's left the page: " + (all.match(/.{0,80}SYNTHETIC-.{0,40}/) || [""])[0]);
+    expect(await page.locator(".amplify-settings").count() === 0 || !(await page.locator(".amplify-settings[open]").count()), "the public settings panel opened in 1NEON");
+  },
+  // Leaving 1NEON for a public page, its address stays behind, and its sample project isn't watched
+  "1neon-addresses-stay-behind": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, "/1NEON/o/SYNTHETIC-ORG-7b11/people");
+    await page.evaluate(() => { const link = Object.assign(document.createElement("a"), { href: "/", textContent: "x", id: "out", referrerPolicy: "unsafe-url" }); document.body.prepend(link); });
+    await page.locator("#out").click();
+    await page.waitForTimeout(1500);
+    expect((await page.evaluate(() => document.referrer)).includes("SYNTHETIC"), "the browser sent no referrer to check");
+    await page.evaluate(() => { const link = Object.assign(document.createElement("a"), { href: "/1NEON/o/SYNTHETIC-ORG-7b12", textContent: "x", id: "in" }); link.onclick = (e) => e.preventDefault(); document.body.prepend(link); });
+    await page.evaluate(() => document.getElementById("in").click());
+    await flush(page);
+    expect(sent.some((s) => s.path === "visit" && s.body.events.some((e) => e.type === "click" && e.path === "/" && e.href === "/1NEON")), "the press wasn't counted");
+    expect(!words(sent.filter((s) => s.path === "visit")).includes("SYNTHETIC-"), "an address inside 1NEON left with a public page");
+    for (const saved of [{}, { "neon1.privacy.skip": "pages" }]) {
+      const made = await visit(browser, { askFirst: false, askRecord: false }, saved, "/1NEON/o/a/people");
+      await made.page.evaluate(() => history.pushState({}, "", "/1NEON/example"));
+      await made.page.waitForTimeout(700);
+      const before = made.sent.length;
+      await made.page.mouse.click(30, 30);
+      await made.page.mouse.move(200, 200);
+      await flush(made.page);
+      await made.page.waitForTimeout(600);
+      expect(made.sent.length === before, "the sample project was watched");
+    }
+  },
+  // A page someone typed on is never drawn again, whatever starts its recording anew; another screen of 1NEON is, without a word
+  "a-page-typed-on-is-not-drawn-again": async (browser) => {
+    const drawn = (sent) => sent.filter((s) => s.path === "replay").flatMap((s) => JSON.parse(zlib.gunzipSync(Buffer.from(s.body.data, "base64")).toString())).filter((e) => e.type === 2).length;
+    for (const [at, next] of [["/", 0], ["/1NEON/o/a/people", 1]]) {
+      const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, at);
+      await page.evaluate(() => { const field = document.createElement("input"); field.id = "probe"; document.body.prepend(field); });
+      await page.locator("#probe").pressSequentially("a");
+      await page.waitForTimeout(500);
+      const from = sent.length;
+      await page.evaluate(() => dispatchEvent(new StorageEvent("storage", { key: "neon1.privacy.ok" })));
+      await page.mouse.move(100, 100);
+      await page.waitForTimeout(1000);
+      await flush(page);
+      expect(!drawn(sent.slice(from)), "the page was drawn again after typing");
+      await page.evaluate(() => history.pushState({}, "", location.pathname.replace("people", "projects") + "x"));
+      await page.waitForTimeout(1800);
+      await flush(page);
+      expect(drawn(sent.slice(from)) === next, "the next screen was drawn " + drawn(sent.slice(from)) + " times");
+    }
+  },
+  // Each newer part can be switched off without a deploy, and an answer that names none leaves them all off
+  "a-part-switched-off-collects-nothing": async (browser) => {
+    for (const parts of [[], undefined]) {
+      const typed = await visit(browser, { askFirst: false, askRecord: false, parts });
+      await typed.page.evaluate(() => { const field = document.createElement("input"); field.id = "probe"; document.body.prepend(field); for (const [name, detail] of [["n1:neo", { step: "asked" }], ["n1:searched", { found: 2 }]]) document.dispatchEvent(new CustomEvent(name, { detail })); });
+      await typed.page.locator("#probe").pressSequentially("a");
+      await typed.page.waitForTimeout(500);
+      const before = typed.sent.filter((s) => s.path === "replay").length;
+      expect(before > 0, "nothing was recorded before the typing");
+      await typed.page.mouse.move(300, 300);
+      await flush(typed.page);
+      await typed.page.reload();
+      await typed.page.waitForTimeout(1500);
+      await flush(typed.page);
+      expect(typed.sent.filter((s) => s.path === "replay").length === before, "a recording went on after typing");
+      expect(!typed.sent.some((s) => s.path === "visit" && s.body.events.some((e) => ["neo", "search"].includes(e.type))), "a search or Neo was counted");
+      await typed.context.close();
+      const portal = await visit(browser, { askFirst: false, askRecord: false, parts }, {}, "/1NEON/o/a/people");
+      await portal.page.mouse.click(20, 20);
+      await flush(portal.page);
+      expect(!portal.sent.some((s) => s.path === "visit" || s.path === "replay"), "1NEON was monitored with its part off");
+      expect(!(await portal.page.locator(".amplify-banner").isVisible()), "1NEON showed a notice with its part off");
+      await portal.context.close();
+    }
+  },
+  "1neon-is-left-alone-where-a-yes-is-asked": async (browser) => {
+    for (const policy of [{ askFirst: true, askRecord: true }, { askFirst: false, askRecord: true }]) {
+      const { page, sent, context } = await visit(browser, policy, { "neon1.privacy": "on", "neon1.privacy.ok": "1" }, "/1NEON/o/a/people");
+      await page.mouse.click(20, 20);
+      await flush(page);
+      expect(!sent.some((s) => s.path === "visit" || s.path === "replay"), "1NEON was monitored where a yes is asked for");
+      await context.close();
+    }
   },
   // A leaving page is gone before anything asynchronous finishes, so its last chunk must be asked for at once
   "the-end-of-a-recording-is-sent-on-leaving": async (browser) => {
@@ -598,11 +765,12 @@ const checks = {
 
 (async () => {
   const site = await serve(SITE, { headers: { "content-security-policy": CSP }, missing: NOT_FOUND, edit: named,
-    answer: (at) => at === "/__writable-check__" && { body: WRITABLE } });
+    answer: (at) => at === "/__writable-check__" && { body: WRITABLE } || at.startsWith("/1NEON/o/") && { body: PORTAL } });
   origin = site.base;
   const browser = await chromium.launch();
   let failed = 0;
-  for (const [name, run] of Object.entries(checks)) {
+  const asked = process.argv.slice(3);   // names of checks, for a quick run of a few
+  for (const [name, run] of Object.entries(checks).filter(([name]) => !asked.length || asked.includes(name))) {
     try { await run(browser); console.log(`ok ${name}`); } catch (error) { failed++; console.error(`FAIL ${name}: ${error.message}`); }
     await Promise.all(browser.contexts().map((context) => context.close()));
   }
