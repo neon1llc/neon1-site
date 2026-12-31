@@ -13,6 +13,8 @@ const HEAD = 4, GO = 12, wing = (h) => `M-${h} -${h}L0 0L-${h} ${h}`, DOT = 7, D
 // level, and stop level. None is shorter than LEAST: a ring grows, or its type shrinks, until every one has that. A figure too narrow for two
 // rings side by side draws every one of them a size smaller
 const ROOMY = { gap: 10, lane: 13, least: 26, head: HEAD }, TIGHT = { gap: 8, lane: 11, least: 20, head: 3.5 };
+// The box stands beside a figure whose container holds a figure SIDE wide and the box's column, BOX with its gutter
+const SIDE = 700, BOX = 344;
 // Round the one loop the same arrows run from each phase's mark to the next, a size smaller as the words are: SPACE clear of both marks
 const HEAD1 = 3.5, LANE1 = 11, SPACE = 5, LEAST1 = 24;
 // A dotted or dashed line is measured so that it starts and ends on a whole dot or dash
@@ -46,4 +48,4 @@ function arrows() {
   svg.append(corners, stack); return svg;
 }
 
-export { TAU, DEG, MOVE, still, make, draw, and, COUNT, GO, ROOMY, TIGHT, HEAD1, LANE1, SPACE, LEAST1, whole, head, arrow, part, ease, mix, arrows };
+export { TAU, DEG, MOVE, still, make, draw, and, COUNT, GO, ROOMY, TIGHT, SIDE, BOX, HEAD1, LANE1, SPACE, LEAST1, whole, head, arrow, part, ease, mix, arrows };

@@ -70,10 +70,13 @@ h2::before { content: "> "; color: var(--mid); }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* ---- Contact ---- */
-/* Left aligned like every section: ways to reach me on the left, facts beside them from 1001px (below that, one after the other) */
+/* Left aligned like every section. From 1001px three equal columns that start on one line, --col-gap apart: the steps, the ways to reach
+   neon1, the facts. Below that they follow one another in the same order */
 .contact .lead { margin: 0 0 var(--sp-5); }
 .contact-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
-@media (width >= 1001px) { .contact-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--col-gap); } }
+@media (width >= 1001px) { .contact-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--col-gap); }
+  /* The steps as a column: one under another again, each ruled above and the last below, like the rows of the two lists beside them */
+  .contact-cols > .steps { grid-template-columns: minmax(0, 1fr); gap: 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); } .contact-cols .step { padding-block: var(--sp-3); } }
 
 /* Reduced motion: no smooth scrolling or reveals */
 @media (prefers-reduced-motion: reduce) {
@@ -325,13 +328,19 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 .way { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--sp-3); min-height: 56px; padding: var(--sp-3) 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); text-decoration: none; }
 .way-t { font: 600 var(--t-item)/1.4 var(--sans); color: var(--brand); }
 .way-h { grid-column: 1; font-size: var(--t-body); font-weight: 400; line-height: 1.4; color: var(--muted); }
-/* The outbound arrow takes the right-hand column, centred on the title's line, where the fold's arrow sits. It is drawn a little larger than
-   its text arrow so its ink matches the fold arrow's height, and sits as low as that one (which is centred on the x-height, not the line); the negative margin puts the ink's right edge, not the box's, on the column's edge */
-a.way.ext::after { grid-column: 2; grid-row: 1; align-self: center; width: calc(var(--arr-fs) * 1.15); height: calc(var(--arr-fs) * 1.15); margin: 0 calc(var(--arr-fs) * -.21) 0 0; vertical-align: baseline; translate: 0 calc(var(--arr-fs) * .07); }
+/* The outbound arrow takes the right-hand column, drawn a little larger than its text arrow so its ink matches the fold arrow's height.
+   Across, its ink is centred on the middle of the fold's closed arrow above it (.95em wide, so .475em in from the column's edge): the two
+   arrows share one middle, and the hover move stays inside the row. Down, it is centred in the whole row, both lines.
+   The row itself doesn't change color under the pointer: the arrow's move is the hover.
+   The box is whole pixels wide, so the arrow draws the same size in every row. The margin is that middle less half the box, less the
+   drawing's own lean to the left (its ink's middle is a 160th of the box left of the box's) */
+a.way.ext::after { --w: round(calc(var(--arr-fs) * 1.15), 1px); grid-column: 2; grid-row: 1 / span 2; align-self: center; width: var(--w); height: var(--w); margin: 0 calc(var(--arr-fs) * .475 - var(--w) * .50625) 0 0; vertical-align: baseline; translate: none; }
 a.way.ext:is(:hover, :focus-visible) .way-t { color: var(--brand); }
+/* With reduced motion the arrow's move is a switch, not a slide. /shared/neon1.css means this for every outbound arrow, but its own rule is the weaker one */
+@media (prefers-reduced-motion: reduce) { a.way.ext::after { transition: none; } }
+:root[data-motion="off"] a.way.ext::after { transition: none; }
 a.way:focus-visible, .way-t:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-xs); }
 a.way.ext:focus-visible { outline-offset: -2px; }
-@media (hover: hover) { a.way.ext:hover { background: rgb(var(--brand-rgb) / .05); } }
 /* The sign-up row has two links, so it is not one target; its title is an ordinary in-site link */
 .way[data-signup] .way-t { grid-column: 1; width: fit-content; }
 .way[data-signup] .way-h a { font-weight: inherit; }
@@ -420,6 +429,12 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .ctopic { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .ctopic legend { font: 500 var(--t-note) var(--sans); color: var(--ink); margin-bottom: var(--sp-2); padding: 0; }
 .ctopic .pick { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: max(40px, var(--ctl-floor, 0px)); padding: var(--sp-2) var(--sp-3); border: 1px solid rgb(var(--ink-rgb) / .18); border-radius: var(--r-md); cursor: pointer; font: var(--t-ctl) var(--sans); color: var(--ink); background: var(--surface); }
+/* Under the pointer a choice takes a light wash of the theme's color, and a picked one a slightly stronger wash that stays, with its
+   ring and its ticked box (so the pick never rests on color alone). Both ease on --t-fast, set above, which is 0s with reduced motion.
+   The wash is the ring's color (--accent where a look has one), and stronger on dark ground, where the same share shows less */
+.ctopic .pick { --wash: var(--accent, var(--brand)); }
+@media (hover: hover) { .ctopic .pick:hover { background-color: light-dark(color-mix(in srgb, var(--wash) 5%, var(--surface)), color-mix(in srgb, var(--wash) 9%, var(--surface))); } }
+.ctopic .pick:has(input:checked), .ctopic .pick-other:has(input:not(:placeholder-shown)) { background-color: light-dark(color-mix(in srgb, var(--wash) 9%, var(--surface)), color-mix(in srgb, var(--wash) 16%, var(--surface))); }
 .ctopic .pick:has(input:checked) { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; }
 .ctopic .pick:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
 .ctopic .pick input { accent-color: var(--brand); margin: 0; width: auto; min-height: 0; }
@@ -707,9 +722,10 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* Writing: the blog's posts and featured guides, ruled rows like other work's */
 .o-list.articles { margin-top: var(--sp-2); }
 
-/* Contact's three steps, first call to the work: numbered, one column on a phone, one row from 720px. The number is the list's own counter,
+/* Contact's three steps, first call to the work: numbered, one column on a phone, one row from 720px, and from 1001px the first of
+   contact's three columns, ruled like the two beside it. The number is the list's own counter,
    in the mono labels' style, so a screen reader still hears an ordered list */
-.steps { counter-reset: step; list-style: none; display: grid; gap: var(--sp-4); margin: 0 0 var(--sp-6); padding: 0; }
+.steps { counter-reset: step; list-style: none; display: grid; gap: var(--sp-4); margin: 0; padding: 0; }
 .step { counter-increment: step; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-3); align-content: start; align-items: baseline; padding-top: var(--sp-3); border-top: 1px solid rgb(var(--ink-rgb) / .12); }
 .step::before { content: counter(step); font: 500 var(--t-label)/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--glow); } /* Sentinel's face has proportional figures: equal-width numbers keep the three steps' words on one edge */
 .step::before { color: light-dark(var(--glow), var(--muted-ink)); }

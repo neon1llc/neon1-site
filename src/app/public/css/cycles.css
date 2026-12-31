@@ -22,7 +22,6 @@
 .cy-hit { fill: none; stroke: transparent; stroke-width: 28; pointer-events: stroke; cursor: pointer; }
 .joined .cy-marks { display: none; }
 /* Lit only while a phase is chosen: the same phase in the other cycles */
-.cy-tie { fill: none; stroke: var(--cy-on); stroke-width: 2; opacity: .3; animation: cy-in var(--t-base) var(--ease); }
 @keyframes cy-in { from { opacity: 0; } }
 .cy-again { font-size: var(--t-label); font-weight: 600; fill: var(--cy-on); }
 /* The word covers the ring behind it, and the whole 44px box answers to a finger */
@@ -36,7 +35,8 @@
 /* Round the loop the words at the foot read towards each other, so each line draws in to its own word and two never read as one */
 .cy-stage.joined .cy-step > span:first-child::after { bottom: 2px; }
 .cy-step:is(:hover, .on, .same, .via) { color: var(--cy-on); }
-.cy-step:is(.on, .same) > span:first-child { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--cy-on); }
+.cy-step:is(.on, .same) > span:first-child { border-radius: var(--r-sm); background: rgb(var(--ink-rgb) / .08); }
+.cy-step.on > span:first-child { background: rgb(var(--ink-rgb) / .14); }
 .cy-mid { display: grid; justify-items: center; width: max-content; text-align: center; pointer-events: none; }
 .cy-mid .cy-name { position: relative; padding: 0; font-weight: 700; pointer-events: auto; font-size: calc(var(--t-item) * var(--cy-k, 1)); line-height: 1.25; color: var(--cy-on); }
 .cy-mid span { max-width: 9.4em; font-size: calc(var(--t-label) * var(--cy-k, 1)); line-height: 1.3; color: var(--muted); text-wrap: balance; }
@@ -46,6 +46,9 @@
 .cy .cy-pass { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: var(--t-label); font-weight: 600; color: var(--cy-on); }
 .cy-pass > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cy-stage:not(.wide) .cy-ring:last-child .cy-pass { border-radius: var(--r-md); padding: 0 var(--sp-3); }
+.cy-up { display: none; }
+.cy-stage:not(.wide) .cy-ring:last-child .cy-pass { grid-auto-flow: column; column-gap: var(--sp-2); }
+.cy-stage:not(.wide) .cy-ring:last-child .cy-pass .cy-up { display: block; }
 .cy-stage:not(.wide) .cy-ring:last-child .cy-pass > span { position: static; width: auto; height: auto; clip-path: none; }
 .cy-pass:is(:hover, .on) { background: rgb(var(--ink-rgb) / .07); }
 .joined .cy-pass { visibility: hidden; }
@@ -68,6 +71,21 @@
 .cy-box.dock.up { right: auto; left: var(--cy-left, 0); border: 1px solid var(--cy-on); border-top: 0; }
 .cy-box.dock:not(.kept) { border-color: var(--line); pointer-events: none; }
 .cy-box.dock :is(p, .cy-title) { break-inside: avoid; }
+/* A column too narrow for the box beside the figure keeps the figure the size a screen can show whole */
+.cy:not(.cy-side) > .cy-stage { max-width: 760px; margin-inline: auto; }
+/* Where the figure's container has the room, the box stands in a column beside the figure and stays in view while the figure is */
+.cy-aside { display: none; }
+.cy-side { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: var(--sp-5); }
+.cy-side > * { grid-column: 1; }
+.cy-side > .cy-aside { display: block; grid-column: 2; grid-row: 1 / span 4; }
+.cy-pin { position: sticky; top: var(--cy-top, var(--sp-5)); max-height: calc(100vh - var(--cy-top, 0px) - var(--sp-5)); overflow-y: auto; overscroll-behavior: contain; }
+.cy-pin:has(.cy-box) > .cy-say { display: none; }
+.cy .cy-pin > .cy-say { margin-top: 0; padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); text-align: start; }
+.cy .cy-pin > .cy-say p { margin-inline: 0; text-wrap: pretty; }
+.cy-box.beside { position: relative; padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--lift-1); text-align: start; animation: cy-in var(--t-fast) var(--ease); }
+.cy-box.beside.kept { border-color: var(--cy-on); }
+.cy .cy-box.beside p { margin-inline: 0; }
+.cy-box.kept.beside .cy-path { padding-inline: 0 var(--sp-6); }
 .cy .cy-box.cy-box p { max-width: 60ch; margin: 0 auto var(--sp-2); font-size: var(--t-note); line-height: 1.5; color: var(--ink); text-wrap: pretty; }
 .cy .cy-box.cy-box p:last-child { margin-bottom: 0; }
 .cy .cy-box.cy-box .cy-path { margin-bottom: 0; font-size: var(--t-label); color: var(--muted); }
@@ -169,8 +187,8 @@
 .cy-turn.hint:not(.out) .cy-stem { animation: cy-reach .7s var(--ease) 1.4s 2; }
 .cy-turn.hint:not(.out) .cy-in { animation: cy-point .7s var(--ease) 1.4s 2; }
 .cy-turn.hint:not(.out) .cy-stack .cy-in { animation-name: cy-point-down; }
-@media (prefers-reduced-motion: reduce) { .cy-tie, .cy-box.sheet { animation: none; } .cy-turn :is(path, .cy-arrow) { transition: none; } .cy-turn.hint:not(.out) path { animation: none; } }
-:root[data-motion="off"] :is(.cy-tie, .cy-box.sheet) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .cy-box:is(.sheet, .beside) { animation: none; } .cy-turn :is(path, .cy-arrow) { transition: none; } .cy-turn.hint:not(.out) path { animation: none; } }
+:root[data-motion="off"] :is(.cy-box.sheet, .cy-box.beside) { animation: none; }
 :root[data-motion="off"] .cy-turn :is(path, .cy-arrow) { transition: none; }
 :root[data-motion="off"] .cy-turn.hint:not(.out) path { animation: none; }
-@media print { .cy-key, .cy-stage, .cy-parts, .cy > .cy-say, .cy-box.sheet { display: none; } }
+@media print { .cy-key, .cy-stage, .cy-parts, .cy > .cy-say, .cy-aside, .cy-box.sheet { display: none; } }
