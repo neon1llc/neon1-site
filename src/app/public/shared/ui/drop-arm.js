@@ -6,7 +6,12 @@
 // Room a menu is taken to need when nothing says, in px
 const NEED = 240;
 
-const TRIGGERS = "details.n1-fold > summary, select:not([multiple]):not([size]), [aria-haspopup][aria-expanded], [data-drop]";
+// A button that says whether it is open and holds the shared arrow is a dropdown too, wherever a product drew it
+const PLAIN = "details > summary, select:not([multiple]):not([size]), [aria-haspopup][aria-expanded], [data-drop]";
+const HELD = "button[aria-expanded]:has(.arr)";
+const TRIGGERS = (() => { try { document.createElement("i").matches(HELD); return `${PLAIN}, ${HELD}`; } catch { return PLAIN; } })();
+// A navbar's dropdowns open on hover (drop-hover.js), so they are never only armed
+const HOVERS = ".n1-drop-on";
 const still = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const motionOff = (el) => still() || el.ownerDocument?.documentElement.dataset.motion === "off";
 
@@ -45,7 +50,7 @@ export function armDropdowns(root = document, o = {}) {
   const clear = () => { if (armed) { delete armed.dataset.arm; armed = null; } };
   const find = (e) => {
     const t = e.target instanceof Element ? e.target.closest(pick) : null;
-    return t && !(o.skip && t.matches(o.skip)) && !t.matches(":disabled, [aria-disabled=true]") ? t : null;
+    return t && !t.closest(HOVERS) && !(o.skip && t.matches(o.skip)) && !t.matches(":disabled, [aria-disabled=true]") ? t : null;
   };
   const over = (e) => {
     if (e.pointerType !== "mouse") return;
