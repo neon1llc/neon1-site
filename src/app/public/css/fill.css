@@ -98,6 +98,8 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 /* A saved draft is on its way (js/sheet-wait.js): the paper shows, and its words come once, as they were left */
 @media screen { .kc-draft-coming .kc-sheet:not([data-ready]) > * { visibility: hidden; } }
 .kc-sheet .kc-editing .f-answer { overflow-wrap: anywhere; }
+/* Every place to write answers the pointer and the caret with an ease */
+.kc-sheet :is(.f-answer, .f-line, .write, .line, .blank, .kc-head-field) { transition: var(--state); }
 .kc-sheet .kc-editing .sign-blocks { grid-template-columns: repeat(auto-fit, minmax(0, calc(50% - 14pt))); }
 /* A field's answer is written on its printed lines: one line per row of writing, as many as the field prints */
 .kc-sheet .f { --lines: 1; --row: 22pt; }
@@ -296,7 +298,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
   background: transparent;
   color: var(--ink);
   cursor: pointer;
-  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  transition: var(--state);
 }
 .kc-tool svg { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: hover) { .kc-tool:hover { background: rgb(var(--ink-rgb) / .06); } }
@@ -323,7 +325,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 .kc-menu.is-grouped { width: 392px; }
 .kc-menu.is-grouped .kc-menu-group { display: grid; grid-template-columns: 1fr 1fr; }
 .kc-menu-title { grid-column: 1 / -1; margin: 0; padding: var(--sp-1) var(--sp-2) 0; font: 600 var(--t-label)/1.5 var(--sans); color: var(--muted); }
-.kc-menu-item { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: 36px; padding: 0 var(--sp-2); border: 0; border-radius: var(--r-md); background: transparent; color: var(--ink); font: 500 var(--t-note)/1.3 var(--sans); text-align: left; cursor: pointer; transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.kc-menu-item { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: 36px; padding: 0 var(--sp-2); border: 0; border-radius: var(--r-md); background: transparent; color: var(--ink); font: 500 var(--t-note)/1.3 var(--sans); text-align: left; cursor: pointer; transition: var(--state); }
 .kc-menu-item svg { flex: none; width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .kc-menu-item[aria-checked="true"] { background: rgb(var(--brand-rgb) / .12); color: var(--brand); }
 .kc-menu-item:disabled { color: rgb(var(--ink-rgb) / .3); cursor: default; }

@@ -175,9 +175,6 @@
 /* Headings set tight: body leading above a title reads as extra top padding in a card. Zero specificity, so any surface's own heading rule wins */
 :where(h1, h2, h3, h4) { line-height: 1.25; }
 
-/* Motion: one curve, three lengths, and a longer open/close for folds (--t-open with --ease-open) for every state change on neon1.tech and 1NEON (shared/motion.js holds the same
-   numbers). Reduced motion, or html[data-motion="off"] (1NEON's own switch), sets the lengths to nothing, so every
-   transition and animation that uses them becomes a plain change. A browser without the features simply changes at once. */
 /* Depth, two steps, the same on every surface: --lift-1 under a card that rests on the page, --lift-2 under one that answers the pointer
    or is the one thing to act on. Light casts a soft green-black shade; dark, where a shade can't be seen, lights the top edge over a deeper black. Three layers each (contact, near, far), after the
    layered shadows measured on stripe.com and oxide.computer.
@@ -193,9 +190,28 @@
 :root { --lift-float: var(--lift-1); }
 /* --deep-shadow-rgb and the dark and effects variants of --lift-deep come per side from shared/pairs.css (the base above is the light side's, until it loads) */
 
-:root { --ease: cubic-bezier(.28, .11, .32, 1); --t-fast: .16s; --t-base: .3s; --t-slow: .45s; --t-open: .6s; --ease-open: cubic-bezier(.25, .8, .25, 1); }
-@media (prefers-reduced-motion: reduce) { :root { --t-fast: 0s; --t-base: 0s; --t-slow: 0s; --t-open: 0s; } }
-:root[data-motion="off"] { --t-fast: 0s; --t-base: 0s; --t-slow: 0s; --t-open: 0s; }
+/* Motion (Pradeep, 2026-12-30): with motion on, every change of state eases; with it reduced, every change is one switch from the first
+   state to the last. Only the length differs, by what changes: --t-ring the keyboard's focus ring, --t-fast colors, borders, underlines,
+   shadows, and arrows, --t-base menus, pop-ups, and dialogs, --t-open a fold and its arrow, --t-slow a theme or a move across the page. What
+   closes takes --shut of its opening. docs/DESIGN.md, "Motion", has the rule, and tools/motion-walk.mjs fails what breaks it.
+   --state is everything a control's look can change by: a rule with a transition of its own starts from it, transition: var(--state), width
+   var(--t-base) var(--ease), since a transition replaces the one before it and would let the colors blink */
+:root { --ease: cubic-bezier(.28, .11, .32, 1); --t-ring: .08s; --t-fast: .16s; --t-base: .3s; --t-slow: .45s; --t-open: .6s; --shut: .85; --ease-open: cubic-bezier(.25, .8, .25, 1);
+  --state: color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), text-decoration-color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease), filter var(--t-fast) var(--ease), fill var(--t-fast) var(--ease), stroke var(--t-fast) var(--ease), outline-color var(--t-ring) var(--ease), outline-offset var(--t-ring) var(--ease); }
+/* Every control eases without asking. No weight at all, so any rule of a place's own replaces it. A ring is drawn clear at rest, since an outline that
+   starts from none has nothing to ease from; not where the system picks the colors, which would show it */
+:where(a, button, summary, label, input, select, textarea, [tabindex], [role="button"], [role="menuitem"], [role="option"], [role="switch"], [role="tab"], [role="checkbox"], [role="radio"]) {
+  transition: var(--state), opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), translate var(--t-fast) var(--ease), rotate var(--t-fast) var(--ease), scale var(--t-fast) var(--ease); }
+@media (forced-colors: none) { :where(a, button, summary, input, select, textarea, [tabindex], [role="button"], [role="menuitem"], [role="option"], [role="switch"], [role="tab"], [role="checkbox"], [role="radio"]) { outline: 2px solid transparent; } }
+/* Motion reduced, by the device or by html[data-motion="off"] (preferences): nothing on the page takes time, whatever a rule says. Nothing, not
+   almost nothing: an endless animation at .01ms would flash. A script that waits for transitionend asks getAnimations() first, since none comes */
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-ring: 0s; --t-fast: 0s; --t-base: 0s; --t-slow: 0s; --t-open: 0s; }
+  *, ::before, ::after, ::backdrop { transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
+:root[data-motion="off"] { --t-ring: 0s; --t-fast: 0s; --t-base: 0s; --t-slow: 0s; --t-open: 0s; }
+:root[data-motion="off"], :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after, :root[data-motion="off"] *::backdrop { transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 /* Something that appears (an error, a result, a panel) eases in from just above its place */
 @keyframes n1-appear { from { opacity: 0; transform: translateY(-6px); } }
 .n1-appear, .n1-appear-self:not([hidden]) { animation: n1-appear var(--t-base) var(--ease) both; }
@@ -261,7 +277,7 @@
 /* Rain controls: three glass chips in the bottom-right corner. The row is as tall as Neo's 48px
    launcher and shares its bottom edge, so both corners sit on one line, clear of the home indicator */
 .rainctl { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 6;
-  height: round(calc(48px * var(--ctl-k, 1)), 2px); display: flex; align-items: center; gap: round(calc(8px * var(--ctl-k, 1)), 1px); transition: opacity .3s; }
+  height: round(calc(48px * var(--ctl-k, 1)), 2px); display: flex; align-items: center; gap: round(calc(8px * var(--ctl-k, 1)), 1px); transition: opacity var(--t-base) var(--ease); }
 .rainctl button { position: relative; font: round(calc(var(--t-label) * var(--ctl-k, 1)), 1px) var(--mono); color: #84a98c; background: transparent; border: 1px solid rgba(0, 255, 65, .16);
   border-radius: var(--glass-r); padding: round(calc(6px * var(--ctl-k, 1)), 1px) round(calc(12px * var(--ctl-k, 1)), 1px); cursor: pointer; }
 .rainctl button::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; } /* 44px to hit at every Controls size */
@@ -375,13 +391,13 @@ a.ext:is(:hover, :focus-visible) .ext-end::after, a.ext:is(:hover, :focus-visibl
 /* The wide arrow button: a box with a card's surface, border, corners and shadow. The phone's service wheel has one
    (css/svc-motion.css), and so does every group of dropdowns (js/close-all.js) */
 .n1-slab { display: grid; place-items: center; box-sizing: border-box; width: 100%; min-block-size: var(--sp-7); margin: 0; padding: 0; font-size: var(--t-body); color: var(--accent, var(--brand));
-  background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: var(--r-md); box-shadow: var(--lift-1); cursor: pointer; transition: border-color .2s; }
+  background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: var(--r-md); box-shadow: var(--lift-1); cursor: pointer; transition: var(--state); }
 .n1-slab:hover { border-color: color-mix(in srgb, var(--accent, var(--brand)) 35%, transparent); }
 /* Under a group: the arrow points up and never turns. With nothing open the box has no height, border or gap, and can't be reached */
 .n1-closeall { block-size: 0; min-block-size: 0; border-width: 0; overflow: hidden; opacity: 0; visibility: hidden; }
 .n1-closeall[data-on] { block-size: var(--sp-7); border-width: 1px; margin-block-start: var(--sp-4); opacity: 1; visibility: visible; }
 .n1-closeall > .arr { rotate: 90deg; top: 0; }
-@media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .n1-closeall { --d: var(--closeall-t, var(--t-open)); transition: block-size var(--d) var(--ease-open), margin var(--d) var(--ease-open), border-width var(--d) var(--ease-open), opacity var(--d) var(--ease-open), visibility var(--d), border-color .2s; } }
+@media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .n1-closeall { --d: var(--closeall-t, var(--t-open)); transition: var(--state), block-size var(--d) var(--ease-open), margin var(--d) var(--ease-open), border-width var(--d) var(--ease-open), opacity var(--d) var(--ease-open), visibility var(--d); } }
 
 /* Typing on a touch screen: the bar and Neo's button fade out and stay out (js/viewport.js sets the class; the button's own fade is in shared/chat.css) rather than blinking in and out as the phone pans between fields */
 @media (pointer: coarse) {
@@ -411,7 +427,7 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
 /* Where the margin beside the content has room, the current name stays out */
 @media (width >= 1560px) { .pi-rail .pi-link[aria-current] .pi-name { opacity: 1; translate: 0; } }
 .pi-rings { width: 20px; height: 20px; margin-right: 2px; flex: none; fill: none; stroke: var(--pi-off); stroke-width: 4; }
-.pi-rings circle { transition: stroke var(--t-slow) var(--ease); }
+.pi-rings circle { transition: var(--state), stroke var(--t-slow) var(--ease); }
 .pi-rings circle.lit { stroke: var(--pi-on); }
 .pi-line { display: flex; gap: 2px; height: 3px; }
 .pi-line > div { flex: 1; background: var(--pi-off); overflow: hidden; }

@@ -3,6 +3,9 @@
 // nothing typed is sent, and the address keeps it after the #, which a browser never sends either. Without JavaScript the box isn't shown
 // and the page lists everything.
 
+import { easeIn } from "/shared/ui/changes.js";
+
+
 const box = document.querySelector(".kc-search");
 const input = document.getElementById("kc-q");
 const status = document.getElementById("kc-results");
@@ -70,6 +73,9 @@ if (box && input && status && found && none && browse) {
     more.type = "button";
     more.addEventListener("click", () => {
       draw(into, results, level, limit + STEP);
+      // The list is drawn again whole, but only what is new in it eases in
+      for (const g of into.children) g.dataset.motionOk = "only its new results ease in";
+      [...into.querySelectorAll(".kc-find")].slice(limit).forEach(easeIn);
       into.querySelectorAll(".kc-find :is(h3, h4) a")[limit]?.focus(); // the first new one, so the keyboard keeps its place
     });
     into.append(more);

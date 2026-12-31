@@ -61,13 +61,13 @@ body.kc { background: var(--page); }
 .kc-shelves { --kc-pad: var(--gut); --bar-pad: var(--sp-4); position: sticky; top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); z-index: 3; height: calc(max(28px, 44px * var(--k, 1)) + 2px); margin-top: var(--sp-7); background: var(--page); }
 .kc-shelves-in { position: relative; max-width: var(--wrap); height: 100%; margin: 0 auto; padding: 0 var(--gut); box-sizing: border-box; }
 .kc-shelves-fold { --fold-arrow: var(--brand); position: absolute; top: 0; left: var(--kc-pad); right: var(--kc-pad); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
-  transition: left .34s cubic-bezier(.28,.11,.32,1), right .34s cubic-bezier(.28,.11,.32,1), top .34s cubic-bezier(.28,.11,.32,1), border-radius .34s cubic-bezier(.28,.11,.32,1), box-shadow .34s cubic-bezier(.28,.11,.32,1), background-color .34s, border-color .34s; }
+  transition: var(--state), left var(--t-base) var(--ease), right var(--t-base) var(--ease), top var(--t-base) var(--ease), border-radius var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease), background-color var(--t-base) var(--ease), border-color var(--t-base) var(--ease); }
 .kc-shelves-fold[open] { box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
 .kc-shelves.is-stuck { --bar-pad: calc((100vw - min(100vw, var(--wrap))) / 2 + var(--kc-pad)); }
 .kc-shelves.is-stuck .kc-shelves-fold { top: 0; left: calc((100% - 100vw) / 2); right: calc((100% - 100vw) / 2); border-radius: 0; border-color: transparent transparent var(--line);
   background: rgb(var(--surface-rgb) / .94); -webkit-backdrop-filter: saturate(1.8) blur(16px); backdrop-filter: saturate(1.8) blur(16px); box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
 .kc-shelves-fold > summary { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: max(28px, calc(44px * var(--k, 1))); padding: 0 var(--bar-pad); cursor: pointer; list-style: none; font: 600 var(--t-note) var(--sans); color: var(--brand);
-  transition: padding .34s cubic-bezier(.28,.11,.32,1), min-height .34s cubic-bezier(.28,.11,.32,1); }
+  transition: var(--state), padding var(--t-base) var(--ease), min-height var(--t-base) var(--ease); }
 .kc-shelves-fold > summary::-webkit-details-marker { display: none; }
 .kc-shelves-fold > summary span { flex: 1; min-width: 0; margin-left: var(--sp-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: var(--t-label) var(--mono); color: var(--muted); }
 .kc-shelves-fold > summary span b { font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--brand); }
@@ -76,9 +76,8 @@ body.kc { background: var(--page); }
 .kc-shelves-fold > summary::after { margin-left: var(--sp-2); }
 .kc-shelves-fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 /* A line under the collapsed bar once it opens, from padding to padding, in the arrow's and focus ring's color */
-.kc-shelves ul { list-style: none; margin: 0; padding: 0 var(--bar-pad) var(--sp-3); max-height: min(60vh, 460px); overflow-y: auto; overscroll-behavior: contain; transition: padding .34s cubic-bezier(.28,.11,.32,1); }
+.kc-shelves ul { list-style: none; margin: 0; padding: 0 var(--bar-pad) var(--sp-3); max-height: min(60vh, 460px); overflow-y: auto; overscroll-behavior: contain; transition: padding var(--t-base) var(--ease); }
 .kc-shelves ul::before { content: ""; display: block; height: 1.5px; margin-bottom: var(--sp-1); background: var(--brand); }
-@media (prefers-reduced-motion: reduce) { .kc-shelves-fold, .kc-shelves-fold > summary, .kc-shelves ul { transition: none; } }
 .kc-shelves li { display: flex; align-items: center; }
 .kc-shelves a { display: flex; flex: 1; align-items: baseline; justify-content: flex-start; gap: var(--sp-2); padding: var(--sp-1) 0; font: var(--t-note)/1.4 var(--sans); color: var(--muted); text-decoration: none; }
 .kc-shelves a:hover { color: var(--brand); }
@@ -137,12 +136,15 @@ body.kc { background: var(--page); }
 .kc-all { display: none; }
 @media (width <= 640px) {
   .kc-js .kc-shelf:not(.unfolded) .kc-cards > li:nth-child(n + 4) { display: none; }
+  .kc-cards > li:nth-child(n + 4) { transition: opacity var(--t-base) var(--ease), display var(--t-base) allow-discrete; }
+  .kc-js .kc-shelf:not(.unfolded) .kc-cards > li:nth-child(n + 4) { opacity: 0; }
+  @starting-style { .kc-js .kc-shelf.unfolded .kc-cards > li:nth-child(n + 4) { opacity: 0; } }
   .kc-js .kc-all:not([hidden]) { display: inline-flex; align-items: center; min-height: var(--ctl-h); margin-top: var(--sp-3); padding: 0 var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent; color: var(--accent); font: 600 var(--t-label) var(--mono); cursor: pointer; }
   .kc-js .kc-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
 .kc-card[hidden] { display: none; }
 .kc-card a, .kc-next a { display: flex; flex-direction: column; gap: var(--sp-1); height: 100%; padding: var(--sp-4) var(--sp-4) var(--sp-4); border-radius: var(--r-md);
-  background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
+  background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: var(--state), transform var(--t-fast) var(--ease); }
 .kc-card a, .kc-next a { box-shadow: var(--lift-1); }
 .kc-card a:hover, .kc-next a:hover { border-color: rgb(var(--brand-rgb) / .45); box-shadow: var(--lift-2); transform: translateY(-1px); }
 .kc-card-title { font: 650 var(--t-body)/1.3 var(--sans); color: var(--ink); }
@@ -157,7 +159,7 @@ body.kc { background: var(--page); }
 /* ---- A document ---- */
 .kc-doc { max-width: 48.75rem; margin: 0 auto; padding: var(--sp-6) var(--gut) var(--sp-7); }
 .kc-crumbs { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-4); font: var(--t-label) var(--mono); color: var(--muted); }
-.kc-crumbs a { color: var(--muted); text-decoration: none; } .kc-crumbs a:hover { color: var(--brand); text-decoration: underline; }
+.kc-crumbs a { color: var(--muted); text-decoration: underline transparent; } .kc-crumbs a:hover { color: var(--brand); text-decoration-color: currentColor; }
 .kc-flag { display: inline-block; margin: 0 0 var(--sp-3); padding: var(--sp-0) var(--sp-2); border-radius: var(--r-xs); background: var(--kc-flag-bg); color: var(--kc-flag-ink);
   font: 600 var(--t-label) var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .kc-doc-head h1 { margin: 0 0 var(--sp-3); font: 700 calc(clamp(28px, 4vw, 40px) * var(--k, 1))/1.15 var(--sans); color: var(--deep); letter-spacing: -.01em; text-wrap: balance; }
@@ -232,15 +234,14 @@ body.kc { background: var(--page); }
 .kc-toc-fold[open] ol::before { content: ""; display: block; height: 1.5px; margin-bottom: var(--sp-1); background: var(--brand); }
 
 /* The section being read, marked as the reader scrolls (js/knowledge-toc.js) */
-.kc-toc a { position: relative; transition: color .2s; }
+.kc-toc a { position: relative; transition: var(--state); }
 .kc-toc a.is-current { color: var(--brand); font-weight: 600; }
 .kc-toc-fold a.is-current::before { color: var(--brand); }
 
 /* Docked: once the folded index reaches the top bar it is held there, easing out from its own width to the screen's,
    and rejoins the page the moment the reader scrolls back to its resting place. A spacer keeps its room meanwhile */
 .kc-toc-fold.docked { position: fixed; z-index: 7; top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); left: var(--from-left, 0); right: var(--from-right, 0); margin: 0;
-  transition: left .34s cubic-bezier(.28,.11,.32,1), right .34s cubic-bezier(.28,.11,.32,1), border-radius .34s cubic-bezier(.28,.11,.32,1),
-    box-shadow .34s cubic-bezier(.28,.11,.32,1), background-color .34s; }
+  transition: var(--state), left var(--t-base) var(--ease), right var(--t-base) var(--ease), border-radius var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease), background-color var(--t-base) var(--ease); }
 .kc-toc-fold.docked.wide { left: 0; right: 0; border-radius: 0; border-color: transparent transparent var(--line); background: rgb(var(--surface-rgb) / .94);
   -webkit-backdrop-filter: saturate(1.8) blur(16px); backdrop-filter: saturate(1.8) blur(16px); box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
 .kc-toc-fold.docked > summary { padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
@@ -248,8 +249,7 @@ body.kc { background: var(--page); }
 .kc-toc-fold.docked.wide > summary, .kc-toc-fold.docked.wide ol { max-width: 48.75rem; margin: 0 auto; }
 .kc-toc-fold.docked ol { max-height: min(60vh, 420px); overflow-y: auto; overscroll-behavior: contain; padding: 0 max(16px, env(safe-area-inset-left)) 12px; }
 /* Undocked: back in the page at once, then easing from full width (negative margins) to its resting size */
-.kc-toc-fold.settling { transition: margin .34s cubic-bezier(.28,.11,.32,1), border-radius .34s cubic-bezier(.28,.11,.32,1),
-    box-shadow .34s cubic-bezier(.28,.11,.32,1), background-color .34s; }
+.kc-toc-fold.settling { transition: var(--state), margin var(--t-base) var(--ease), border-radius var(--t-base) var(--ease), box-shadow var(--t-base) var(--ease), background-color var(--t-base) var(--ease); }
 .kc-toc-fold.settling.bleed { margin-left: var(--bleed-l, 0); margin-right: var(--bleed-r, 0); border-radius: 0; border-color: transparent transparent var(--line);
   background: rgb(var(--surface-rgb) / .94); box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
 @media (prefers-reduced-motion: reduce) { .kc-toc-fold.docked, .kc-toc-fold.settling, .kc-toc a { transition: none; } }
@@ -435,11 +435,11 @@ body.kc { background: var(--page); }
 .kc-none:not([hidden]) + .kc-found .kc-other { margin-top: var(--sp-1); }
 .kc-rgroup-title { margin: 0 0 var(--sp-3); font: 600 var(--t-ctl) var(--sans); color: var(--muted); }
 /* A result: its title, where the match is, then the matching line with the one above and below it, quieter. The whole card opens the title's link */
-.kc-find { position: relative; max-width: 52rem; padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--lift-1); transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.kc-find { position: relative; max-width: 52rem; padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--lift-1); transition: var(--state); }
 .kc-find:hover { border-color: rgb(var(--brand-rgb) / .45); box-shadow: var(--lift-2); }
 .kc-find :is(h3, h4) { margin: 0; font: 650 var(--t-item)/1.3 var(--sans); text-wrap: balance; }
 .kc-find :is(h3, h4) a { color: var(--ink); text-decoration: none; }
-.kc-find :is(h3, h4) a::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-md); }
+.kc-find :is(h3, h4) a::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-md); outline: 2px solid transparent; transition: var(--state); }
 .kc-find :is(h3, h4) a:focus-visible { outline: none; }
 .kc-find :is(h3, h4) a:focus-visible::after { outline: 2px solid var(--brand); outline-offset: 2px; }
 .kc-find-where { margin: var(--sp-1) 0 0; font-size: var(--t-label); line-height: 1.5; color: var(--muted); }
@@ -615,7 +615,7 @@ body.kc { background: var(--page); }
 .kc-hit { fill: transparent; }
 /* A mark is about 5px on a phone, too small to tap; touch uses the list under it */
 @media (pointer: coarse) { .kc-mark { pointer-events: none; } }
-.kc-mk { stroke: var(--paper); stroke-width: 1.5px; vector-effect: non-scaling-stroke; transition: stroke var(--t-fast) var(--ease); }
+.kc-mk { stroke: var(--paper); stroke-width: 1.5px; vector-effect: non-scaling-stroke; transition: var(--state); }
 .kc-mark.is-before .kc-mk { fill: rgb(var(--ink-rgb) / .5); }
 .kc-mark.is-after .kc-mk { fill: var(--brand); }
 .kc-mark.is-mark .kc-mk { fill: var(--ink); }

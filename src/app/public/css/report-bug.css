@@ -24,7 +24,7 @@
 /* A dropdown takes the same ring from the click that opens it until focus leaves, and shows a hand over it */
 .rb-form select:is(:focus, :open) { outline: 2px solid var(--brand); outline-offset: 1px; }
 .rb-form select, .rb-form select option { cursor: pointer; }
-.rb-form textarea, .rb-form input, .rb-form select { transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
+.rb-form textarea, .rb-form input, .rb-form select { transition: var(--state); }
 .rb-form [aria-invalid="true"] { border-color: var(--warn); }
 .rb-err { display: block; margin-top: calc(var(--sp-0) - var(--sp-4)); font-size: var(--t-label); color: var(--warn); animation: n1-appear var(--t-base) var(--ease) both; }
 

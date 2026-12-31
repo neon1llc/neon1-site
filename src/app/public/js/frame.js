@@ -2,6 +2,8 @@
 // "n1:menu" event instead of reaching into it.
 // A missing or failed notice module never stops the frame
 import("/shared/pause-banner.mjs").then((m) => m.showPauseBanner()).catch(() => {});
+// Folds, and what a press adds, takes away, or rewords, ease (docs/DESIGN.md, "Motion")
+import("/shared/ui/changes.js").then((m) => m.easeChanges()).catch(() => {});
 const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
 // Old landing addresses (2026-12-18): about became a page, and work and writing became craft and articles
 {

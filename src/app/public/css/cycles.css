@@ -28,7 +28,7 @@
 /* The word covers the ring behind it, and the whole 44px box answers to a finger */
 .cy .cy-step { display: grid; place-items: center; height: 44px; padding: 0; white-space: nowrap; font-size: calc(var(--t-ctl) * var(--cy-k, 1)); font-weight: 500; line-height: 1; }
 .joined .cy-step { height: 28px; }
-.cy-step > span:first-child { position: relative; padding: var(--sp-1); border-radius: var(--r-md); background: var(--page); transition: color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.cy-step > span:first-child { position: relative; padding: var(--sp-1); border-radius: var(--r-md); background: var(--page); transition: var(--state); }
 /* Under each word, who does that phase, in the same three shapes as the lines between them */
 .cy-step > span:first-child::after { content: ""; position: absolute; inset: auto var(--sp-1) 0; height: 2px; background: var(--cy-on); }
 .cy-person > span:first-child::after { height: 3px; background: radial-gradient(circle, var(--cy-on) 0 1.4px, transparent 1.6px) 0 50% / 7px 3px round no-repeat; }
@@ -74,7 +74,7 @@
 .cy-title { display: block; margin-bottom: var(--sp-1); font-size: var(--t-item); line-height: 1.3; color: var(--cy-on); }
 .cy .cy-link { position: relative; padding: 0; color: var(--cy-on); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 /* The joined loop: a mark to a phase, its tools outside, and lines between the phases that use the same one */
-.cy-lines :is(.cy-dot, .cy-thread, .cy-piece, .cy-tick) { transition: fill var(--t-fast) var(--ease), stroke var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
+.cy-lines :is(.cy-dot, .cy-thread, .cy-piece, .cy-tick) { transition: var(--state), opacity var(--t-fast) var(--ease); }
 .cy-dot { fill: var(--page); stroke: var(--cy-on); stroke-width: 2; }
 .cy-dot.on { fill: var(--cy-on); }
 .cy-thread { fill: none; stroke: var(--cy-on); stroke-width: 1; opacity: .18; }
@@ -91,9 +91,9 @@
 .cy-speck:is(.on, .twin) { stroke: var(--cy-on); stroke-width: 2; }
 /* The parts of neon1, on the rim of the loop, or in a row where there is no rim */
 .cy-rim { cursor: pointer; }
-.cy-rim text { font-size: var(--t-label); font-weight: 600; fill: var(--muted); transition: fill var(--t-fast) var(--ease); }
+.cy-rim text { font-size: var(--t-label); font-weight: 600; fill: var(--muted); transition: var(--state); }
 .cy-rim path:not(.cy-hit) { fill: none; stroke: none; }
-.cy-rim path.cy-edge { stroke: var(--line); stroke-width: 2; stroke-linecap: round; transition: stroke var(--t-fast) var(--ease); }
+.cy-rim path.cy-edge { stroke: var(--line); stroke-width: 2; stroke-linecap: round; transition: var(--state); }
 .cy-rim:is(.on, :hover) text { fill: var(--cy-on); }
 .cy-rim:is(.on, :hover) path.cy-edge { stroke: var(--cy-on); }
 .cy-parts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 var(--sp-3); margin-top: var(--sp-5); font-size: var(--t-ctl); }

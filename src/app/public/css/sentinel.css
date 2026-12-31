@@ -194,9 +194,10 @@
 /* email, schedule, and portal: one set of words, backslashes between them in the muted color; each word's tap area is 44px tall (--link-h is the word's own box), and when the row
    wraps at a large text size the rows stand that far apart, so no word's area lies over another word */
 :root:not([data-effects="matrix"]) .pitch-links { display: flex; flex-wrap: wrap; align-items: baseline; --row-gap: max(var(--sp-1), calc(44.2px - var(--link-h, 1.5em))); gap: var(--row-gap) var(--sp-3); font-size: var(--t-note); line-height: 1.5; color: var(--muted-ink); }
-:root:not([data-effects="matrix"]) .pitch-links a { position: relative; color: var(--brand); font-weight: var(--weight-link); text-decoration: none; }
+:root:not([data-effects="matrix"]) .pitch-links a { position: relative; color: var(--brand); font-weight: var(--weight-link); text-decoration: underline transparent; text-underline-offset: .2em; }
+:root:not([data-effects="matrix"]) .pitch-links a.ext { text-decoration: none; }
 :root:not([data-effects="matrix"]) .pitch-links a.ext { font-weight: var(--weight-link-strong); } /* the two that leave the page (email, schedule) are bolder than portal */
-:root:not([data-effects="matrix"]) .pitch-links a:hover { text-decoration: underline; text-underline-offset: .2em; }
+:root:not([data-effects="matrix"]) .pitch-links a:hover { text-decoration-color: currentColor; }
 :root:not([data-effects="matrix"]) .pitch-links a::before { content: ""; position: absolute; inset: min(0px, calc(var(--link-h, 1.5em) / 2 - 22.1px)) -.6em; }
 :root:not([data-effects="matrix"]) .pitch-links .sep { color: var(--muted-ink); }
 /* On paper the turning strip would be caught mid-turn and cut at the sheet's edge, so the whole sentence prints in its place */
