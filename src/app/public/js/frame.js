@@ -1,13 +1,15 @@
 // src/app/public/js/frame.js - What every page's frame does: the footer year and the phone menu. Each page loads it as a module; pages react to the menu through the
 // "n1:menu" event instead of reaching into it.
+import { armDropdowns } from "/shared/ui/drop-arm.js";
+import { hoverMenu } from "/shared/ui/drop-hover.js";
 // A missing or failed notice module never stops the frame
 import("/shared/pause-banner.mjs").then((m) => m.showPauseBanner()).catch(() => {});
 // Folds, and what a press adds, takes away, or rewords, ease (docs/DESIGN.md, "Motion")
 import("/shared/ui/changes.js").then((m) => m.easeChanges()).catch(() => {});
 const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
-// Old landing addresses (2026-12-18): about became a page, and work and writing became craft and articles
+// Old landing addresses: about became a page and work became craft (2026-12-18); writing, then articles, became highlights (2026-12-30)
 {
-  const MOVED = { "#why": "/knowledge/company/about/", "#work": "#craft", "#writing": "#articles" };
+  const MOVED = { "#why": "/knowledge/company/about/", "#work": "#craft", "#writing": "#highlights", "#articles": "#highlights" };
   // Old home-page anchors go to where their sections moved
   const follow = () => { const to = location.pathname === "/" && MOVED[location.hash]; if (to) location.replace(to); };
   follow();
@@ -98,7 +100,18 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     addEventListener("pageshow", syncRainScreen);
   }
   wireMenu(document, () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat"));
+  wireDrops(document, hoverMenu);
+  // Every other dropdown on the page (folds, the forms' selects): a resting mouse only turns its arrow toward the side it will open on
+  armDropdowns(document, { top: barH });
 }
+// shared:drops
+// The bar's dropdowns (discover, cultivate), in the page or in a shadow root (`scope`): a resting mouse opens one, and so does a press or Enter;
+// Escape closes it. `hover` is hoverMenu from shared/ui/drop-hover.js, which holds the waits and the keys for every product
+function wireDrops(scope, hover) {
+  const links = scope.querySelector(".n1-bar .links");
+  if (links?.querySelector(".n1-drop")) hover(links);
+}
+// /shared:drops
 // shared:cover
 // Whether something covers the page: a modal dialog, the open menu, a case panel, or Neo filling a phone. Moving backgrounds hold their last frame meanwhile
 // (shared/sea.js, shared/rain.js, js/hero-for.js). window.n1Covered() answers, "n1:cover" on the document says it changed, and menuCover(open) is the menu's own word

@@ -103,6 +103,7 @@ class N1Frame extends HTMLElement {
     s.querySelectorAll('a[href^="/"]').forEach((a) => a.setAttribute("href", base + a.getAttribute("href").replace("?from=site", `?from=${product}`)));
     s.getElementById("yr").textContent = new Date().getFullYear();
     wireMenu(s, () => [s.querySelector(".page")]);
+    wireDrops(s, hoverMenu);
     s.querySelector(".theme-sw").addEventListener("click", () => this.prefs.set({ mode: this.prefs.resolved().dark ? "light" : "dark" }));
     s.querySelector(".skip").addEventListener("click", (e) => {
       const main = this.querySelector("main, [role=main], h1");

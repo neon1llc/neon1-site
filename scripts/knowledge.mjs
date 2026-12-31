@@ -571,7 +571,7 @@ const llmsWant = `# neon1
 
 neon1 is the independent engineering and technology consulting practice of neon1 LLC. Work is remote, on site by arrangement, or over a secure temporary connection. Contact: hello@neon1.tech, +1 424-326-3661, or the form at ${SITE}/#contact.
 
-- [Home page](${SITE}/): services, client work (craft), products, articles, and contact
+- [Home page](${SITE}/): services, client work (craft), products, highlights, and contact
 - [About neon1](${SITE}${BASE}company/about/): who runs neon1, with links to its history, capabilities, and registration
 - [Knowledge Center](${SITE}${BASE}): every public document below, most with a PDF to download
 ${blogPosts.length ? `- [Blog](${SITE}/blog/): posts on local businesses' questions, the whats and whys of neon1, and lessons from its public repositories ([RSS](${SITE}/blog/feed.xml))\n` : ""}- Source for these documents: https://github.com/neon1llc/neon1-corpus (CC BY-ND 4.0)
