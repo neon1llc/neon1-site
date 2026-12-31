@@ -135,16 +135,18 @@ function figure(root) {
   // on, and inside a stretch AI moves, a person's dotted one that points both ways
   const lanes = (c, j) => { const s = c.steps[j], next = c.steps[(j + 1) % c.steps.length]; const back = next.backs.find((b) => b.to === s.word); return [...(back && back.who !== s.moves ? ["back"] : []), s.moves + (back?.who === s.moves ? "+" : ""), ...(s.moves === "ai" ? ["steer"] : [])]; };
   // Where they stand on a ring of radius r: each at its own radius, all from one angle to one angle
+  // No word of a ring has less open beside it than EVEN of what the word that needs most has
+  const EVEN = 0.8;
   function ways(c, r, inks) {
     const n = c.steps.length, step = TAU / n;
     return c.steps.map((s, j) => {
       const kinds = lanes(c, j), at = kinds.map((_, x) => r + ((kinds.length - 1) / 2 - x) * LANE), a = j * step, b = a + step;
-      // Level, clear of both words by GAP, and trimmed so that along the ring's own line as much is open before them as after
-      const t0 = Math.max(...at.map((q) => leave(inks[j], a, r, q, 1, step, GAP))), t1 = Math.max(...at.map((q) => leave(inks[(j + 1) % n], b, r, q, -1, step, GAP))), e0 = leave(inks[j], a, r, r, 1, step, 0.01), e1 = leave(inks[(j + 1) % n], b, r, r, -1, step, 0.01), open = Math.max(t0 - e0, t1 - e1), tail = a + e0 + open, tip = b - e1 - open;
+      // Level, clear of both words by GAP, and trimmed so that along the ring's own line the same is open beside every word of the ring
+      const t0 = Math.max(...at.map((q) => leave(inks[j], a, r, q, 1, step, GAP))), t1 = Math.max(...at.map((q) => leave(inks[(j + 1) % n], b, r, q, -1, step, GAP))), e0 = leave(inks[j], a, r, r, 1, step, 0.01), e1 = leave(inks[(j + 1) % n], b, r, r, -1, step, 0.01), open = Math.max(t0 - e0, t1 - e1);
       // How far out from the ring its ink reaches: anywhere, and at each end, where the outermost arrow has its head or only its line
       const side = ((kinds.length - 1) / 2) * LANE, back = kinds[0] === "back", two = kinds[0].endsWith("+");
-      return { tail, tip, kinds, at, out: side + TIP + 1, ends: [side + (back || two ? TIP + 1 : 1), side + (back ? 1 : TIP + 1)] };
-    });
+      return { e0: a + e0, e1: b - e1, open, kinds, at, out: side + TIP + 1, ends: [side + (back || two ? TIP + 1 : 1), side + (back ? 1 : TIP + 1)] };
+    }).map((g, _, all) => { const open = Math.max(g.open, EVEN * Math.max(...all.map((o) => o.open))); return { ...g, tail: g.e0 + open, tip: g.e1 - open }; });
   }
   function radius(c) {
     const n = c.steps.length, H = matchMedia("(pointer: coarse)").matches ? 44 : 34, OPEN = Math.max(open, LEAST), size = c.steps.map((s) => s.el.offsetWidth), inks = c.steps.map(ink), mw = c.mid.offsetWidth / 2 + 4, mh = (c.mid.offsetHeight + c.steps[0].el.firstChild.offsetHeight) / 2 + 3;
@@ -274,9 +276,9 @@ function figure(root) {
       // On a phone a stretch is too short for two arrows, so one dotted arrow runs inside the whole of what AI moves without a person, pointing both ways
       if (pair && !wide) { const run = s.sentOne?.dataset.run ? s.sentOne : null, from = run ? Number(run.dataset.run) : tail, g = arrow("person", r - LANE1, from, tip, true, HEAD1); g.classList.add("cy-sent"); g.dataset.run = from; run?.remove(); gLines.append(g); for (const q of steps) if (q.sentOne === run && run) q.sentOne = g; o.sentOne = g; if (!run) s.sentOne ??= g; }
     });
-    // A way back leaves its phase's mark toward the middle, runs round on its own line, and comes out again to the mark it returns to, where its head is
+    // A way back leaves its phase's mark toward the middle, runs round on its own line, and comes out again to the mark it returns to, where its head is. Where two return to one mark the inner comes out at it and the outer a little before, so neither crosses the other
     for (const { s, b, o, track } of rets) {
-      const q = r - LP * (track + (wide ? 1.5 : 2.5)), r0 = r - mark - SPACE, c = Math.min(5, (r0 - q) / 2), from = s.a, short = b.who === "person" ? HEAD1 + 2 : 0; let to = o.a + (track * 5) / r; while (to >= from) to -= TAU;
+      const q = r - LP * (track + (wide ? 1.5 : 2.5)), r0 = r - mark - SPACE, c = Math.min(5, (r0 - q) / 2), from = s.a, short = b.who === "person" ? HEAD1 + 2 : 0; const land = (rets.filter((p) => p.o === o && p.track > track).length * 12) / r; let to = o.a + land; while (to >= from) to -= TAU;
       const d = `M${xy(r0, from)}L${xy(q + c, from)}Q${xy(q, from)} ${xy(q, from - c / q)}A${q.toFixed(1)} ${q.toFixed(1)} 0 0 0 ${xy(q, to + c / q)}Q${xy(q, to)} ${xy(q + c, to)}L${xy(r0 - short, to)}`, long = 2 * (r0 - q) + (from - to) * q - short;
       const g = draw("g", { class: "cy-arrow-of cy-chord", "data-back": track }), slip = { fail: s, back: b, chord: g }; g.dataset.who = b.who;
       g.append(draw("path", { class: "cy-hit", d }), draw("path", { class: `cy-way cy-w-${b.who}`, pathLength: whole(long, b.who).toFixed(1), d }), draw("path", { class: "cy-tip", ...head(...pt(r0, to), to * DEG - 90, HEAD1) })); reads(g, () => slip, null); s.chordsOne.push(g); gLines.append(g);
