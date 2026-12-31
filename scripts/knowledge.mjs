@@ -19,9 +19,9 @@ import { sheetCss } from "./sheet-css.mjs"
 import { join } from "node:path"
 import { load, caseFigure, keepCodes, pageBody, labelCells, relink, classifyLinks, bindExtArrows, fillNote, TASK_PATHS, OLD_SHELVES, PDF_SECTIONS, searchIndex, esc, htmlText, longDate, TYPE_LABELS, SITE, BASE, slugOf } from "./knowledge-lib.mjs"
 import { gather, pinOf, releaseUrl, RELEASES_URL, OLDER_URL } from "./releases-lib.mjs"
-import { linkIndex, checkGithubLinks, historyUrl } from "./release-links.mjs"
+import { checkGithubLinks, historyUrl } from "./release-links.mjs"
 import { releaseItems, feedBody, whatsNewLd, WHATS_NEW_URL } from "./whats-new-lib.mjs"
-import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, sectionBar, sitemapWith, syncFolder } from "./page-shell.mjs"
+import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, docMain, sectionBar, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
 // BLOG_EXPORT, the corpus's blog bundle, adds the blog's posts to llms.txt, which this script writes whole
