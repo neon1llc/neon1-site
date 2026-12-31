@@ -8,5 +8,5 @@
 # Historical browser preference storage keys, not credentials
 25ad5c87480970eef54ace88b335b2c9a7b20487:src/app/public/js/amplify-consent.js:generic-api-key:96
 0db047a847c49f71c4c8a53c2631d8fb28f40db1:src/app/public/shared/ui/prefs.js:generic-api-key:25
-# A storage-event fixture key name, not a secret
+# A storage-event test key name, not a secret
 ffdbca135789eb09dfd56ddce0e3e374b8eadf33:scripts/promises.cjs:generic-api-key:601
