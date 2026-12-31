@@ -137,7 +137,7 @@ function figure(root) {
     const f = c && !joined ? four.fit[cycles.indexOf(c)] : null, ring = f && f.h + 16 <= floor - h - bars ? { top: S.top + f.y - f.h / 2, bottom: S.top + f.y + f.h / 2 } : null, t = ring ?? at?.getBoundingClientRect();
     // Whichever end of the screen hides less of it, and the bottom when neither hides any
     const hid = (from, to) => (t ? Math.max(0, Math.min(t.bottom, to) - Math.max(t.top, from)) : 0);
-    const lit = [...stage.querySelectorAll(".cy-step:is(.on, .same, .via)")].map((e) => e.getBoundingClientRect()), under = (from, to) => lit.filter((q) => q.bottom > from && q.top < to).length;
+    const lit = [...new Set([...stage.querySelectorAll(".cy-step:is(.on, .same, .via)"), ...threads.filter((o) => o.el.classList.contains("on")).flatMap((o) => o.ends.map((q) => q.el)), ...leaves.filter((l) => l.el.classList.contains("on") || l.el.classList.contains("twin")).map((l) => l.el)])].map((e) => e.getBoundingClientRect()), under = (from, to) => lit.filter((q) => q.bottom > from && q.top < to).length;
     const low = hid(floor - h, floor), high = hid(bars, bars + h), up = low !== high ? low > high : under(bars, bars + h) < under(floor - h, floor); box.classList.toggle("up", up);
     lift(box.classList.contains("up") ? "" : `${h + 12}px`);
     // Where either end would hide it, the page moves only as far as lifts it clear of the box, and only for a press
