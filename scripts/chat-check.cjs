@@ -551,11 +551,11 @@ let base;
   await check("on a document page the first starting question is about the page, from its h1 and its breadcrumb; other pages keep the four", async () => {
     const doc = (section, title) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>doc</title>
 <link rel="stylesheet" href="/shared/neon1.css"><link rel="stylesheet" href="/shared/chat.css"><style>:root{--glass-r:8px}body{margin:0;min-height:100vh}</style></head>
-<body>${section ? `<nav class="kc-crumbs" aria-label="Breadcrumb"><a href="/knowledge/">Knowledge center</a><span aria-hidden="true">/</span><a href="/knowledge/x/">${section}</a></nav>` : ""}<h1 style="overflow-wrap:anywhere">${title}</h1><script type="module" src="/js/neo.js"></script></body></html>`;
+<body>${section ? `<nav class="kc-crumbs" aria-label="Breadcrumb"><a href="/knowledge/">Knowledge Center</a><span aria-hidden="true">/</span><a href="/knowledge/x/">${section}</a></nav>` : ""}<h1 style="overflow-wrap:anywhere">${title}</h1><script type="module" src="/js/neo.js"></script></body></html>`;
     const pages = {
       "/g.html": doc("Guides", "Backups you can trust"),
       "/c.html": doc("Case studies", "Permission-aware document assistant"),
-      "/h.html": doc("", "Knowledge center"),
+      "/h.html": doc("", "Knowledge Center"),
       "/long.html": doc("Guides", "L".repeat(1250)),
       "/q.html": doc("Guides", "Do you need a BAA?"),
     };

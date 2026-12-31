@@ -199,7 +199,17 @@ if (fold) {
   });
   // Outside a press, or Escape, shuts the list (the theme switch is the exception, so the list stays open as the page changes theme)
   document.addEventListener("click", (e) => { if (fold.open && !nav.contains(e.target) && !e.target.closest(".theme-sw")) fold.open = false; });
-  addEventListener("keydown", (e) => { if (e.key === "Escape" && fold.open) { fold.open = false; fold.querySelector("summary").focus(); } });
+  // The arrow keys walk the open list from the bar or from any row, and Home and End reach its ends
+  const STEP = { ArrowDown: 1, ArrowUp: -1, Home: 0, End: 0 };
+  addEventListener("keydown", (e) => {
+    if (!fold.open) return;
+    if (e.key === "Escape") { fold.open = false; fold.querySelector("summary").focus(); return; }
+    if (!(e.key in STEP) || !nav.contains(document.activeElement) || e.altKey || e.ctrlKey || e.metaKey) return;
+    const rows = [...fold.querySelectorAll("a[href^='#']")].filter(shown), at = rows.indexOf(document.activeElement);
+    const to = e.key === "Home" ? 0 : e.key === "End" ? rows.length - 1 : Math.min(rows.length - 1, Math.max(0, at + STEP[e.key]));
+    e.preventDefault();
+    rows[to]?.focus();
+  });
   place();
   mark();
 }

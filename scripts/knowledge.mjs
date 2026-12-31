@@ -188,12 +188,12 @@ ${g.shelves.map(shelfSection).join("\n\n")}
     ...g.shelves.map((s) => ({ id: s.key, label: s.label, mark: shelfMark(s) })),
   ]))
   const search = searchBox({
-    label: "Search the knowledge center", hint: 'Try "backup" or "passkey"', index: `${BASE}search-index.json`, browse: "kc-browse",
+    label: "Search the Knowledge Center", hint: 'Try "backup" or "passkey"', index: `${BASE}search-index.json`, browse: "kc-browse",
     empty: "No page for that yet", terms: ["backups", "phishing", "proposal", "privacy"],
     help: `<a href="${BASE}faq/1neon-help/">1NEON help</a> covers portal questions. <a href="/#contact">Contact</a> reaches neon1.`,
     other: { index: "/blog/search-index.json", name: "the blog" },
   })
-  const main = `${band({ id: "kc-title", eyebrow: "neon1", title: "Knowledge center", lead: "Guides, policies, and answers.", after: search.box })}${search.results}
+  const main = `${band({ id: "kc-title", eyebrow: "neon1", title: "Knowledge Center", lead: "Guides, policies, and answers.", after: search.box })}${search.results}
 
     <div id="kc-browse">
 ${pathsSection()}
@@ -206,7 +206,7 @@ ${groups}
     </div>
     </div>`
   return page({
-    title: "Knowledge center · neon1",
+    title: "Knowledge Center · neon1",
     description: `neon1's public documents in one place: guides to security and technology, templates and forms, services, case studies, product help, and policies.`,
     path: BASE,
     main,
@@ -215,8 +215,8 @@ ${groups}
     referrer: "strict-origin",
     extraScripts: ["/js/search.js"],
     ld: [
-      { "@type": "CollectionPage", "@id": `${SITE}${BASE}#page`, url: `${SITE}${BASE}`, name: "neon1 knowledge center", inLanguage: "en-US", isPartOf: WEBSITE, publisher: ORG, about: ORG },
-      crumbs([["Knowledge center"]]),
+      { "@type": "CollectionPage", "@id": `${SITE}${BASE}#page`, url: `${SITE}${BASE}`, name: "neon1 Knowledge Center", inLanguage: "en-US", isPartOf: WEBSITE, publisher: ORG, about: ORG },
+      crumbs([["Knowledge Center"]]),
     ],
   })
 }
@@ -339,7 +339,7 @@ function docPage(d) {
           <a class="btn btn-ghost kc-example" href="${e.pdf}" target="_blank" rel="noopener">${esc(exampleLabel(d, e))}<span class="kc-sr"> (fictional, opens in a new tab)</span></a>`).join("")}
         </div>`
   const main = docMain({
-    crumbs: [["Knowledge center", BASE], [shelf.label, `${BASE}#${d.shelf}`]],
+    crumbs: [["Knowledge Center", BASE], [shelf.label, `${BASE}#${d.shelf}`]],
     flag: d.data.fictional ? '<p class="kc-flag">Fictional example</p>' : "",
     title: d.title, summary: d.summary, figure: d.type === "case-study" ? (caseFigure(d.data) ?? "") : d.id === "company-about" ? PORTRAIT : "", facts, short, actions, sections: d.sections, body, next,
     colophon: `${rights(d.source)} ${esc(fillNote(d))}`,
@@ -369,11 +369,11 @@ function docPage(d) {
   }
   if (d.type === "faq") article.mainEntity = d.sections.filter((x) => x.heading?.endsWith("?") && x.html)
     .map((x) => ({ "@type": "Question", name: x.heading, acceptedAnswer: { "@type": "Answer", text: plain(x.html) } }))
-  const ld = [article, crumbs([["Knowledge center", `${SITE}${BASE}`], [shelf.label, `${SITE}${BASE}#${d.shelf}`], [d.title]])]
+  const ld = [article, crumbs([["Knowledge Center", `${SITE}${BASE}`], [shelf.label, `${SITE}${BASE}#${d.shelf}`], [d.title]])]
   const fillable = FILLABLE.has(d.type)
   // The security baseline's attacks become doors to shut (js/doors.js)
   const doors = body.includes('id="which-doors-are-open"')
-  return page({ title: `${d.title} · neon1 knowledge center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...(doors ? { extraScripts: ["/js/doors.js"], extraStyles: ["/css/doors.css"] } : {}), ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"], head: `\n  <script src="/js/sheet-wait.js" data-fill="${esc(d.id)}"></script>${PRELOADS}` } : {}) })
+  return page({ title: `${d.title} · neon1 Knowledge Center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...(doors ? { extraScripts: ["/js/doors.js"], extraStyles: ["/css/doors.css"] } : {}), ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"], head: `\n  <script src="/js/sheet-wait.js" data-fill="${esc(d.id)}"></script>${PRELOADS}` } : {}) })
 }
 // What js/fill.js imports, and what those import, asked for with the page instead of one after another
 const importsOf = (file) => [...readFileSync(new URL(`../src/app/public${file}`, import.meta.url), "utf8").matchAll(/^import .* from "\.\/([^"]+)"/gm)].map((m) => `/js/${m[1]}`)
@@ -402,7 +402,7 @@ const corpusDir = process.env.CORPUS_DIR ?? ""
 if (releases) {
   const updated = releases.all[0]?.date
   const main = docMain({
-    crumbs: [["Knowledge center", BASE], ["Releases"]],
+    crumbs: [["Knowledge Center", BASE], ["Releases"]],
     title: "Releases",
     summary: "What changed in each neon1 product.",
     facts: [updated ? ["Updated", longDate(updated)] : null].filter(Boolean),
@@ -411,18 +411,18 @@ if (releases) {
     colophon: "Every release is also on its repository's GitHub Releases page.",
   })
   want.set(`${RELEASES_URL.slice(1)}index.html`, page({
-    title: "Releases · neon1 knowledge center",
+    title: "Releases · neon1 Knowledge Center",
     description: "What changed in neon1.tech, 1NEON, Neo, the Knowledge Center documents, and neon1's public tools.",
     path: RELEASES_URL, main, kind: "doc",
-    ld: [releasesLd(updated), crumbs([["Knowledge center", `${SITE}${BASE}`], ["Releases"]])],
+    ld: [releasesLd(updated), crumbs([["Knowledge Center", `${SITE}${BASE}`], ["Releases"]])],
   }))
   const older = olderBody(releases, linkIndex({ docs: corpus.docs, corpusDir, siteDir, tags: releases.tags }))
   if (older) want.set(`${OLDER_URL.slice(1)}index.html`, page({
-    title: "Older releases · neon1 knowledge center",
+    title: "Older releases · neon1 Knowledge Center",
     description: "Earlier changes in neon1.tech, 1NEON, Neo, the Knowledge Center documents, and neon1's public tools.",
     path: OLDER_URL, kind: "doc",
     main: docMain({
-      crumbs: [["Knowledge center", BASE], ["Releases", RELEASES_URL], ["Older"]],
+      crumbs: [["Knowledge Center", BASE], ["Releases", RELEASES_URL], ["Older"]],
       title: "Older releases",
       summary: "Earlier changes in each neon1 product.",
       facts: [],
@@ -430,7 +430,7 @@ if (releases) {
       body: older,
       colophon: "Every release is also on its repository's GitHub Releases page.",
     }),
-    ld: [crumbs([["Knowledge center", `${SITE}${BASE}`], ["Releases", `${SITE}${RELEASES_URL}`], ["Older releases", `${SITE}${OLDER_URL}`]])],
+    ld: [crumbs([["Knowledge Center", `${SITE}${BASE}`], ["Releases", `${SITE}${RELEASES_URL}`], ["Older releases", `${SITE}${OLDER_URL}`]])],
   }))
   want.set("knowledge/releases.json", JSON.stringify({ pin: pinOf(releasesDir) }) + "\n")
   // What's new: the same releases, the corpus documents' update dates, and the hand-kept outside list, one feed by day
@@ -440,7 +440,7 @@ if (releases) {
     ...externalItems(JSON.parse(readFileSync(new URL("./whats-new-external.json", import.meta.url), "utf8"))),
   ])
   const feedMain = docMain({
-    crumbs: [["Knowledge center", BASE], ["What's new"]],
+    crumbs: [["Knowledge Center", BASE], ["What's new"]],
     title: "What's new",
     summary: `Releases and updated documents across neon1, since ${monthLabel(feed.first)}.`,
     facts: [feed.latest ? ["Updated", longDate(feed.latest)] : null].filter(Boolean),
@@ -449,10 +449,10 @@ if (releases) {
     colophon: `Release notes are on the <a href="${RELEASES_URL}">releases page</a>.`,
   })
   want.set(`${WHATS_NEW_URL.slice(1)}index.html`, page({
-    title: "What's new · neon1 knowledge center",
+    title: "What's new · neon1 Knowledge Center",
     description: "Releases and updated documents across neon1.tech, 1NEON, Neo, the Knowledge Center, and neon1's public tools.",
     path: WHATS_NEW_URL, main: feedMain, kind: "doc", extraScripts: ["/js/close-all.js"],
-    ld: [whatsNewLd(feed.latest), crumbs([["Knowledge center", `${SITE}${BASE}`], ["What's new"]])],
+    ld: [whatsNewLd(feed.latest), crumbs([["Knowledge Center", `${SITE}${BASE}`], ["What's new"]])],
   }))
 }
 // A release tag, corpus file, or heading these two pages name must exist, or the build stops
@@ -573,7 +573,7 @@ neon1 is the independent engineering and technology consulting practice of neon1
 
 - [Home page](${SITE}/): services, client work (craft), products, articles, and contact
 - [About neon1](${SITE}${BASE}company/about/): who runs neon1, with links to its history, capabilities, and registration
-- [Knowledge center](${SITE}${BASE}): every public document below, most with a PDF to download
+- [Knowledge Center](${SITE}${BASE}): every public document below, most with a PDF to download
 ${blogPosts.length ? `- [Blog](${SITE}/blog/): posts on local businesses' questions, the whats and whys of neon1, and lessons from its public repositories ([RSS](${SITE}/blog/feed.xml))\n` : ""}- Source for these documents: https://github.com/neon1llc/neon1-corpus (CC BY-ND 4.0)
 ${llmsShelves}${llmsBlog}`
 

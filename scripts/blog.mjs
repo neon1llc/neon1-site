@@ -132,7 +132,7 @@ const search = searchBox({
   label: "Search the blog", hint: 'Try "backup" or "MFA"', index: `${BLOG}search-index.json`, browse: "bl-browse",
   empty: "No post about that yet", terms: ["MFA", "tax season", "AI"],
   help: `<a href="/#contact">Contact</a> reaches neon1.`,
-  other: { index: "/knowledge/search-index.json", name: "the knowledge center" },
+  other: { index: "/knowledge/search-index.json", name: "the Knowledge Center" },
 })
 
 // Years are the groups and "Month Year" the headings under them (Pradeep, 12-30), so the bar reads "2026 / December 2026"
@@ -171,7 +171,7 @@ ${months.filter((m) => yearOf(m) === y).map(month).join("\n\n")}
       <p class="bl-ways">Newest first. <a href="${TIMELINE}">See them on a timeline</a>, or <a href="${FEED}">follow with RSS</a>.</p>
 ${timeBar(months, (m) => of(m).length, (k) => (k.length === 4 ? `y${k}` : `m${k}`))}
 
-    <div class="kc-body">
+    <div class="kc-body bl-body">
 ${list}
 
       <p class="kc-colophon">Posts come from ${CORPUS_LINK} and are shared under CC BY-ND 4.0.</p>
@@ -236,7 +236,7 @@ function postPage(p) {
   // Read next: the post's related documents, then the two newest other posts not already listed
   const related = (p.data.related ?? []).map((id) => byId.get(id)).filter(Boolean)
   const more = posts.filter((x) => x.id !== p.id && !related.some((r) => r.id === x.id)).slice(0, 2)
-  const kicker = (d) => (d.type === "post" ? "Blog" : knowledge.manifest.shelves[d.shelf]?.label ?? "Knowledge center")
+  const kicker = (d) => (d.type === "post" ? "Blog" : knowledge.manifest.shelves[d.shelf]?.label ?? "Knowledge Center")
   const next = [...related, ...more].map((d) => ({ url: d.url, kicker: kicker(d), title: d.title }))
   const main = docMain({
     crumbs: [["Blog", BLOG], [topicOf(p) ?? "Post"]],

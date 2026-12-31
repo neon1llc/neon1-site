@@ -173,6 +173,8 @@ body.kc { background: var(--page); }
 .kc-shelf-head { margin-bottom: var(--sp-4); padding: 0 0 var(--sp-2); border-bottom: 1.5px solid var(--brand); }
 .kc-shelf-head :is(h2, h3) { margin: 0 0 var(--sp-3); font: 700 var(--t-group) var(--sans); color: var(--brand); }
 .kc-shelf-desc p { margin: 0; color: var(--muted); font-size: var(--t-body); }
+/* A heading with no line under it keeps no room for one */
+:is(.kc-shelf-head, .kc-group-head) > :only-child { margin-bottom: 0; }
 .kc-shelf-head > .kc-shelf-desc { margin: 0; color: var(--muted); font-size: var(--t-body); }
 .kc-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
 /* auto-fit lets one or two cards fill the row (up to three columns); a lone card keeps a readable width */
@@ -262,7 +264,7 @@ body.kc { background: var(--page); }
   .kc-doc-head:has(> .kc-short) > .kc-short { flex: 1 0 min(100%, 18rem * var(--k, 1)); }
 }
 /* What stays at the words' width in the wide column: boxes of words, and blocks made of lines to write on or read down */
-.kc-doc-head > .kc-short, .kc-text > div:not(.kc-shots, .figures, .cy, .doors, .diagram), .kc-text > details { max-width: var(--col); }
+.kc-doc-head > .kc-short, .kc-text > div:not(.kc-shots, .figures, .cy, .doors, .diagram, .kc-beside), .kc-text > details { max-width: var(--col); }
 /* A table is as wide as its words need, never narrower than the words' column, so a short one isn't stretched across the page */
 @media (width >= 1201px) { .kc-text table:not(.kc-sheet table) { width: auto; min-width: min(100%, var(--col)); max-width: 100%; } }
 
@@ -354,6 +356,13 @@ body.kc { background: var(--page); }
 /* Callouts */
 .kc-text .callout { margin: var(--sp-4) 0; padding: var(--sp-3) var(--sp-4); border: 1px solid rgb(var(--brand-rgb) / .45); border-left-width: 4px; border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .06); }
 .kc-text .callout > :last-child { margin-bottom: 0; }
+/* A box that supports a passage stands beside it where the column has the room, starting level with it (scripts/beside.mjs);
+   narrower, and on paper, it follows the passage as written */
+@container doc (width >= 62rem) {
+  .kc-beside { display: grid; grid-template-columns: minmax(0, var(--read)) minmax(0, 1fr); column-gap: var(--sp-6); align-items: start; }
+  .kc-beside > :is(.callout, blockquote) { margin: 0 0 var(--sp-4); font-size: var(--t-note); }
+  .kc-beside-main > :first-child { margin-top: 0; }
+}
 .kc-text .callout-title { margin: 0 0 var(--sp-1); font: 600 var(--t-label) var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
 .kc-text .callout.warning { border-color: var(--kc-warn-line); background: var(--kc-warn-bg); }
 .kc-text .callout.warning .callout-title { color: var(--kc-warn-ink); }
