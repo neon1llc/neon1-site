@@ -40,7 +40,7 @@
 /* While the moving dots are in view (js/frame.js sets data-rain-screen) the bar is solid: through .94 nothing under it can be made out, yet a blur over the dots is worked
    out again for every one of their frames, over half of the landing's graphics work. Past them it is frosted */
 :root:not([data-effects="matrix"]):where(.at-top, [data-rain-screen]) .n1-bar.light { background: rgb(var(--page-rgb)); -webkit-backdrop-filter: none; backdrop-filter: none; }
-:root:not([data-effects="matrix"]) .menu a { color: var(--ink); font-weight: 600; }
+:root:not([data-effects="matrix"]) .menu a { color: var(--ink); font-weight: 600; text-underline-offset: .25em; }
 :root:not([data-effects="matrix"]) .menu a:is(:hover, :focus-visible) { color: var(--brand); text-decoration: underline; text-underline-offset: .25em; }
 :root:not([data-effects="matrix"]) :focus-visible, :root:not([data-effects="matrix"]) .menu :focus-visible { outline-color: var(--accent); }
 :root:not([data-effects="matrix"]) .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }

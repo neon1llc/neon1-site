@@ -304,7 +304,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 :root { --menu-ease: var(--ease-open); --menu-t: .4s; --menu-t-out: .25s; --menu-step: 45ms; --menu-step-out: 20ms; --menu-open: 850ms; --menu-close: 460ms; --menu-rm: 120ms; --menu-scrim: .25s; --menu-scrim-out: .25s; --menu-scrim-delay: 0s; }
 .menu::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgb(var(--page-rgb) / 1); }
 .menu ul { list-style: none; margin: 0 0 auto auto; padding: 0; display: grid; gap: var(--sp-2); inline-size: min(440px, 100%); }
-.menu li { transform-origin: top right; background: linear-gradient(to bottom, var(--card-top), var(--card-bottom)); border: 1px solid rgb(var(--brand-rgb) / .28); border-radius: var(--r-md); box-shadow: var(--lift-deep); }
+.menu li { transform-origin: top right; background: linear-gradient(to bottom, var(--card-top), var(--card-bottom)); border: 1px solid rgb(var(--brand-rgb) / .28); border-radius: var(--r-md); box-shadow: var(--lift-deep); transition: var(--state); }
 .menu li:has(> a:is(:hover, :focus-visible)) { border-color: var(--brand); }
 .menu li:nth-child(1) { --i: 1; } .menu li:nth-child(2) { --i: 2; } .menu li:nth-child(3) { --i: 3; } .menu li:nth-child(4) { --i: 4; } .menu li:nth-child(5) { --i: 5; }
 .menu li:nth-child(6) { --i: 6; } .menu li:nth-child(7) { --i: 7; } .menu li:nth-child(8) { --i: 8; } .menu li:nth-child(9) { --i: 9; } .menu li:nth-child(10) { --i: 10; }
@@ -331,7 +331,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
  * would otherwise restart them at their first frame */
 :root .menu.shown:not(.closing), :root .menu.shown:not(.closing)::before, :root .menu.shown:not(.closing) ul, :root .menu.shown:not(.closing) li { animation: none; }
 /* Menu links in the logo's neon, glowing brighter under a finger or focus */
-.menu a { font: 500 var(--t-item) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); text-decoration: none; transition: color var(--menu-t-row, .18s) var(--ease), text-shadow var(--menu-t-row, .18s) var(--ease); }
+.menu a { font: 500 var(--t-item) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); text-decoration: underline transparent; text-underline-offset: 6px; transition: var(--state), color var(--menu-t-row, .18s) var(--ease), text-shadow var(--menu-t-row, .18s) var(--ease); }
 /* The menu's items say where they go, the same in every theme: a section of the home page is its name alone, a page elsewhere on
    neon1 (a portal too) takes the shared right arrow at its end, another site the outbound arrow */
 .menu a { display: grid; grid-template-columns: auto 1fr auto; align-content: center; align-items: baseline; gap: var(--sp-1); box-sizing: border-box; min-block-size: max(var(--ctl-floor, 0px), round(calc(3.5rem * var(--ctl-k, 1)), 2px)); padding: var(--sp-2) var(--sp-4); border-radius: inherit; text-align: left; overflow-wrap: anywhere; text-wrap: balance; }
