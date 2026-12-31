@@ -12,7 +12,7 @@
     -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
   .svc-grid[data-svc-live="wheel"] > .svc { position: absolute; inset: 50% 0 auto; margin: 0; will-change: transform, opacity; }
   /* While the script moves the cards, nothing else animates them */
-  .svc-grid:is([data-svc-live="wheel"], [data-svc-busy]) > .svc { transition: var(--state) !important; animation: none !important; }
+  :root:root:root .svc-grid:is([data-svc-live="wheel"], [data-svc-busy]) > .svc { transition: var(--state); animation: none; }
   .svc-grid[data-svc-busy] { touch-action: none; align-content: start; } /* rows keep their height while the grid is taller than them */
   /* The tilted cards stay under the fixed bar: WebKit otherwise paints 3D-turned layers over it */
   .svc-grid:is([data-svc-live="wheel"], [data-svc-busy]) { isolation: isolate; transform: translateZ(0); }
