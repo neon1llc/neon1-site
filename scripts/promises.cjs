@@ -579,15 +579,17 @@ const checks = {
     await flush(page);
     expect(sent.some((s) => s.path === "visit" && s.body.events.some((e) => e.type === "click" && e.path === "/" && e.href === "/1NEON")), "the press wasn't counted");
     expect(!words(sent.filter((s) => s.path === "visit")).includes("SYNTHETIC-"), "an address inside 1NEON left with a public page");
-    const made = await visit(browser, { askFirst: false, askRecord: false }, {}, "/1NEON/o/a/people");
-    await made.page.evaluate(() => history.pushState({}, "", "/1NEON/example"));
-    await made.page.waitForTimeout(700);
-    const before = made.sent.length;
-    await made.page.mouse.click(30, 30);
-    await made.page.mouse.move(200, 200);
-    await flush(made.page);
-    await made.page.waitForTimeout(600);
-    expect(made.sent.length === before, "the sample project was watched");
+    for (const saved of [{}, { "neon1.privacy.skip": "pages" }]) {
+      const made = await visit(browser, { askFirst: false, askRecord: false }, saved, "/1NEON/o/a/people");
+      await made.page.evaluate(() => history.pushState({}, "", "/1NEON/example"));
+      await made.page.waitForTimeout(700);
+      const before = made.sent.length;
+      await made.page.mouse.click(30, 30);
+      await made.page.mouse.move(200, 200);
+      await flush(made.page);
+      await made.page.waitForTimeout(600);
+      expect(made.sent.length === before, "the sample project was watched");
+    }
   },
   // A page someone typed on is never drawn again, whatever starts its recording anew; another screen of 1NEON is, without a word
   "a-page-typed-on-is-not-drawn-again": async (browser) => {

@@ -757,21 +757,6 @@ function initialize() {
     if (viewed !== visit) emit("view", { ...(!hasTyped() && { title: short(document.title, 160) }) });
     viewed = visit;
     measureVitals();
-    if (PORTAL) {
-      let shown = screenPath();
-      const moved = () => {
-        // The sample project opens with no new page. Nothing is watched from there until one loads
-        if (MADE_UP.test(location.pathname)) { left = true; return stop(); }
-        if (screenPath() === shown) return;
-        emit("view", {});
-        shown = screenPath();
-        // Another screen counts as another page: after typing it's drawn again, still without a word
-        if (typed && taken.includes("typing")) { typed = false; void drainRecordings().then(record).catch(() => { /* events still arrive */ }); }
-      };
-      const each = setInterval(moved, 500);
-      stops.push(() => clearInterval(each));
-      if (window.navigation) listen(navigation, "currententrychange", moved);
-    }
     // Load speed as a person meets it: when the largest thing on the screen was painted. A browser that can't say
     // sends nothing
     let largest = 0;
@@ -1023,11 +1008,32 @@ function initialize() {
     recordingEnds.push(end);
   }
 
+  // Inside 1NEON a screen opens with no page load
+  function followScreens() {
+    let shown = screenPath();
+    const moved = () => {
+      // The sample project opens that way too. Nothing is watched from there until a page loads
+      if (MADE_UP.test(location.pathname)) { left = true; return stop(); }
+      if (screenPath() === shown) return;
+      if (has("pages")) emit("view");
+      shown = screenPath();
+      // Another screen counts as another page: after typing it's drawn again, still without a word
+      if (typed && taken.includes("typing") && has("recording")) { typed = false; void drainRecordings().then(record).catch(() => { /* events still arrive */ }); }
+    };
+    const each = setInterval(moved, 500);
+    stops.push(() => clearInterval(each));
+    if (window.navigation) {
+      navigation.addEventListener("currententrychange", moved);
+      stops.push(() => navigation.removeEventListener("currententrychange", moved));
+    }
+  }
+
   // ---- On and off ----
   function start() {
     const counted = has("pages"), replayed = has("recording") && mayRecord();
     if (!policyReady || active || left || !(counted || replayed)) return;
     active = true;
+    if (PORTAL) followScreens();
     if (counted) watch();
     if (replayed) void record().catch(() => { /* events still arrive without a recording */ });
   }
