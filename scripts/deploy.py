@@ -15,6 +15,9 @@
 # needs invalidating. Fonts and media never change at a path (make manifest) and .well-known is
 # read by mail servers and scanners, so those stay shared at the bucket's top.
 #
+# Rollback keeps the last releases, and the newest release of each of the last site versions, so words published many times
+# in a row never push out the earlier site. The store's "versions" key names each kept release's site and corpus version.
+#
 # A recorded visit links to its page's joined stylesheet (/b/<hash>.css), so each new release also carries the ones
 # earlier releases used, until every recording that needs them has expired. kept-styles/b/ holds one copy of each, and
 # an empty kept-styles/left/<file> says when the live site last stopped using it.
@@ -38,8 +41,9 @@ import dev_page
 
 # Shared at the bucket's top rather than per release
 SHARED = ("fonts/", "media/", ".well-known/")
-# Releases kept for rollback; older folders are deleted after a switch
+# Releases kept for rollback, and site versions whose newest release is kept beyond them; other folders are deleted after a switch
 KEEP = 5
+SITE_KEEP = 5
 # dev.neon1.tech keeps fewer: its own last 3, plus one folder per branch preview
 DEV_KEEP = 3
 # Days a joined stylesheet stays after the live site stops using it. Recordings last 30; dev, which deploys all day, keeps fewer
@@ -80,6 +84,31 @@ def release_id(root) -> str:
     return h.hexdigest()[:12]
 
 
+def built_from(root) -> str:
+    """The build's "<site version>/<corpus tag>", with a part left empty when the build doesn't name it."""
+    parts = []
+    for rel, key in (("version.json", "version"), ("knowledge/corpus.json", "tag")):
+        try:
+            with open(os.path.join(root, rel), encoding="utf-8") as f:
+                parts.append(str(json.load(f)[key]))
+        except (OSError, ValueError, KeyError):
+            parts.append("")
+    return "/".join(parts)
+
+
+def keep_releases(history, versions) -> list:
+    """The history, newest first, cut to the last KEEP releases and the newest of each of the last SITE_KEEP site versions.
+    A release with no recorded site version counts as a version of its own."""
+    seen, kept_ids = set(), []
+    for i, rid in enumerate(history):
+        site = versions.get(rid, "").split("/")[0] or rid
+        newest = site not in seen
+        seen.add(site)
+        if i < KEEP or (newest and len(seen) <= SITE_KEEP):
+            kept_ids.append(rid)
+    return kept_ids
+
+
 # --- AWS calls, through the CLI the workflow already has credentials for ---
 
 
@@ -94,19 +123,22 @@ def store_arn(store) -> str:
     return aws("cloudfront", "describe-key-value-store", "--name", store, "--output", "json")["KeyValueStore"]["ARN"]
 
 
-def store_state(store) -> tuple[str, str, str, list, str]:
-    """The store's ARN, its ETag (each write must name it), the live release, recent releases, and any hold."""
+def store_state(store) -> tuple[str, str, str, list, str, dict]:
+    """The store's ARN, its ETag (each write must name it), the live release, recent releases, any hold, and each
+    release's "<site version>/<corpus tag>"."""
     arn = store_arn(store)
     etag, keys = store_keys(arn)
     history = [h for h in keys.get("history", "").split(",") if h]
-    return arn, etag, keys.get("release", ""), history, keys.get("hold", "")
+    versions = dict(v.split("=", 1) for v in keys.get("versions", "").split(",") if "=" in v)
+    return arn, etag, keys.get("release", ""), history, keys.get("hold", ""), versions
 
 
-def switch(arn, etag, release, history, hold="", held="") -> None:
+def switch(arn, etag, release, history, hold="", held="", versions=None) -> None:
     """Point the site at a release, in one write with the history that rollback reads and the hold: set when hold
     is given, cleared when one was there (held) and none is given."""
     puts = [{"Key": "release", "Value": release}, {"Key": "history", "Value": ",".join(history)}]
     puts += [{"Key": "hold", "Value": hold}] if hold else []
+    puts += [{"Key": "versions", "Value": ",".join(f"{r}={versions[r]}" for r in history if r in versions)}] if versions else []
     drop = ["--deletes", json.dumps([{"Key": "hold"}])] if held and not hold else []
     aws("cloudfront-keyvaluestore", "update-keys", "--kvs-arn", arn, "--if-match", etag, "--puts", json.dumps(puts),
         *drop, "--output", "json")
@@ -200,7 +232,7 @@ def try_carry(*args) -> None:
 def deploy(root, bucket, store) -> None:
     """Upload the release, switch the store's release key to it, and prune folders outside the kept history."""
     rid = release_id(root)
-    arn, etag, live, history, held = store_state(store)
+    arn, etag, live, history, held, versions = store_state(store)
     refuse_if_held(held)
     print(f"release {rid} (live: {live or 'none'})")
 
@@ -224,14 +256,15 @@ def deploy(root, bucket, store) -> None:
     try_carry(root, bucket, rid, live, STYLE_DAYS)
 
     # One write moves every visitor to it
-    history = [rid] + [h for h in history if h != rid]
-    history = history[:KEEP]
-    switch(arn, etag, rid, history, held=held)
+    if (built := built_from(root)) != "/":
+        versions[rid] = built
+    history = keep_releases([rid] + [h for h in history if h != rid], versions)
+    switch(arn, etag, rid, history, held=held, versions=versions)
     print(f"release {rid} is live")
 
-    # Folders that fell out of the history go; the live one and the history are never touched
+    # Folders that fell out of the history go; the history, the live one, the one before it, and a held one are never touched
     for old in folders(bucket):
-        if old not in history and old != rid:
+        if old not in history and old not in (rid, live, held.split(" ")[0]):
             print(f"removing release {old}")
             aws("s3", "rm", f"s3://{bucket}/releases/{old}/", "--recursive", "--only-show-errors", capture=False)
 
@@ -336,7 +369,10 @@ def dev_drop(bucket, store, key) -> None:
 
 def rollback(bucket, store, target=None, hold=False) -> None:
     """Point the release key back at target, or at the release before the live one, and hold it there on request."""
-    arn, etag, live, history, _ = store_state(store)
+    arn, etag, live, history, _, versions = store_state(store)
+    for rid in history:
+        site, _, words = versions.get(rid, "").partition("/")
+        print(f"kept {rid}: site {site or 'unknown'}, corpus {words or 'unknown'}{' (live)' if rid == live else ''}")
     if target is None:
         # The release before the live one in the history
         older = history[history.index(live) + 1:] if live in history else history[1:]
@@ -355,7 +391,7 @@ def rollback(bucket, store, target=None, hold=False) -> None:
 
 def resume(store) -> None:
     """Clear a rollback's hold, so the watch publishes again."""
-    arn, etag, _, _, held = store_state(store)
+    arn, etag, _, _, held, _ = store_state(store)
     if not held:
         print("nothing is held")
         return
