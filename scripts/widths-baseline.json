@@ -2,8 +2,6 @@
  "src/app/public/css/amplify-consent.css|width <= 1139px": 1,
  "src/app/public/css/amplify-consent.css|width <= 350px": 1,
  "src/app/public/css/amplify-consent.css|width <= 600px": 1,
- "src/app/public/css/cycles.css|width < 360px": 1,
- "src/app/public/css/cycles.css|width < 600px": 1,
  "src/app/public/css/depth.css|width <= 700px": 1,
  "src/app/public/css/fill.css|width <= 1139px": 2,
  "src/app/public/css/fill.css|width <= 620px": 1,
@@ -14,7 +12,6 @@
  "src/app/public/css/frame.css|width <= 599px": 1,
  "src/app/public/css/frame.css|width <= 700px": 1,
  "src/app/public/css/frame.css|width >= 701px": 1,
- "src/app/public/css/knowledge.css|width <= 1139px": 1,
  "src/app/public/css/knowledge.css|width <= 359px": 2,
  "src/app/public/css/knowledge.css|width <= 480px": 1,
  "src/app/public/css/knowledge.css|width <= 560px": 1,
@@ -23,8 +20,6 @@
  "src/app/public/css/knowledge.css|width <= 639px": 1,
  "src/app/public/css/knowledge.css|width <= 699px": 1,
  "src/app/public/css/knowledge.css|width <= 899px": 1,
- "src/app/public/css/knowledge.css|width >= 1140px": 2,
- "src/app/public/css/knowledge.css|width >= 1800px": 1,
  "src/app/public/css/knowledge.css|width >= 700px": 1,
  "src/app/public/css/knowledge.css|width >= 900px": 1,
  "src/app/public/css/report-bug.css|width <= 700px": 2,
@@ -43,7 +38,5 @@
  "src/app/public/shared/neon1.css|width <= 700px": 1,
  "src/app/public/shared/neon1.css|width >= 1560px": 1,
  "src/app/public/shared/neon1.css|width >= 701px": 1,
- "src/app/public/shared/neon1.css|width >= 720px": 1,
- "src/app/public/shared/ui/settings.js|max-width: 480px": 1,
- "src/app/public/shared/ui/settings.js|max-width: 599px": 1
+ "src/app/public/shared/neon1.css|width >= 720px": 1
 }

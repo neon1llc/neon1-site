@@ -122,14 +122,14 @@ if (sheet && body && actions) {
   };
 
   body.replaceChildren();
-  // The line being typed stays clear of what is fixed over the page: the top bar and the docked index or toolbar above,
+  // The line being typed stays clear of what is fixed over the page: the top bar, the section bar held under it, and the toolbar above,
   // and on narrower screens the toolbar at the foot. Read at each scroll, since a zoom or a turn of the phone changes them
   const room = {
     left: 5, right: 5,
     get top() {
       if (stage.on || (window.visualViewport?.scale ?? 1) > 1.01) return 8;
-      const under = docked.matches ? document.querySelector(".kc-toc-fold.docked > summary") : bar;
-      return barH() + (under?.offsetHeight ?? 0) + 8;
+      const held = document.querySelector(".sec-bar.is-stuck");
+      return barH() + (held?.offsetHeight ?? 0) + (docked.matches ? 0 : bar.offsetHeight) + 8;
     },
     get bottom() { return docked.matches && !stage.on ? dock.getBoundingClientRect().height + 8 : 8; },
   };

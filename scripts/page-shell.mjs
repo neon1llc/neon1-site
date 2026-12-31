@@ -204,39 +204,59 @@ export const CORPUS_LINK = '<a class="ext" href="https://github.com/neon1llc/neo
 // The rights line under a document or post, with a link to its source
 export const rights = (source) => `© neon1 LLC (neon1.tech). Shared under CC BY-ND 4.0: copy and share it word for word with credit. <a class="ext" href="${esc(CORPUS_BLOB + source)}" target="_blank" rel="noopener">Source on <span class="ext-end">GitHub</span></a>.`
 
-// On this page: a document's sections, for documents with three or more. Wide screens keep it beside the text;
-// narrower ones fold it into the header. Both are plain links, so it works without JavaScript. Only sections
-// whose heading made it into the page count: a "## " line inside a code sample is not a section
+// The section bar ("On this page"): one bar for every page with sections, under the site's bar at every width. It names the section
+// being read, with its group where the page has groups ("3 of 9 · FOR YOU / Templates and forms"), and opens the whole list. The
+// Knowledge Center's index, its documents, and the blog all take it from here; js/section-bar.js runs it and css/knowledge.css draws
+// it. Plain links in a native fold, so it works without JavaScript.
+// items are { id, label } in page order; group: true makes a row a group's name, mark is trusted HTML after a label (a count),
+// n is a section's own number, and subs are the { id, label } entries nested under a section (html in place of label when already escaped)
+export function sectionBar(items, { numbered = false } = {}) {
+  const count = items.filter((x) => !x.group).length
+  if (!count) return ""
+  const sub = (x) => (x.subs?.length ? `
+            <ul class="sec-sub">
+${x.subs.map((y) => `              <li><a href="#${esc(y.id)}">${y.html ?? esc(y.label)}</a></li>`).join("\n")}
+            </ul>
+          ` : "")
+  const row = (x) => `<li><a href="#${esc(x.id)}"${numbered ? ` data-n="${esc(x.n ?? "")}"` : ""}>${esc(x.label)}${x.mark ?? ""}</a>${sub(x)}</li>`
+  // A page with groups lists each group's sections under its name; the groups sit side by side where there is room
+  const groups = items.filter((x) => x.group).map((g, i, all) => ({ g, rows: items.slice(items.indexOf(g) + 1, all[i + 1] ? items.indexOf(all[i + 1]) : undefined) }))
+  const list = groups.length
+    ? `          <ul class="sec-groups">
+${groups.map(({ g, rows }) => `            <li class="sec-group"><a href="#${esc(g.id)}" data-group>${esc(g.label)}${g.mark ?? ""}</a>
+              <ul>
+${rows.map((x) => `                ${row(x)}`).join("\n")}
+              </ul>
+            </li>`).join("\n")}
+          </ul>`
+    : `          <ol>
+${items.map((x) => `            ${row(x)}`).join("\n")}
+          </ol>`
+  return `
+    <nav class="sec-bar" aria-label="On this page" data-ctl-scope>
+      <div class="sec-bar-in">
+        <details class="n1-fold sec-bar-fold">
+          <summary>On this page <span>${count} section${count === 1 ? "" : "s"}</span></summary>
+${list}
+        </details>
+      </div>
+    </nav>`
+}
+
+// A document's bar, for documents with three or more sections. Only sections whose heading made it into the page count: a "## "
+// line inside a code sample is not a section
 export function toc(sections, body) {
   const heads = sections.filter((x) => x.heading && x.key && body.includes(`id="${x.key}"`))
-  if (heads.length < 3) return { side: "", fold: "" }
-  // A section's H3s (the questions of an FAQ, the versions of a release page) nest under it. js/knowledge-toc.js opens
+  if (heads.length < 3) return ""
+  // A section's H3s (the questions of an FAQ, the versions of a release page) nest under it. js/section-bar.js opens
   // the list of the section being read; without it they stay in the text, where they are
   const subs = (x) => [...String(x.html ?? "").matchAll(/<h3 id="([^"]+)"[^>]*>(.*?)<\/h3>/gs)]
     .filter(([, id]) => body.includes(`id="${id}"`))
-    .map(([, id, text]) => `              <li><a href="#${esc(id)}">${text.replace(/<[^>]+>/g, "")}</a></li>`)
-  const sub = (x) => (subs(x).length ? `\n            <ul class="kc-toc-sub">\n${subs(x).join("\n")}\n            </ul>\n          ` : "")
+    .map(([, id, text]) => ({ id, html: text.replace(/<[^>]+>/g, "") }))
   // Sections that carry their own number show it in the list's number column, in place of the count of the sections
   const number = /^(\d+)\.\s+/
   const numbered = heads.some((x) => number.test(x.heading))
-  const own = (x) => (numbered ? ` data-n="${number.exec(x.heading)?.[1] ?? ""}"` : "")
-  const links = heads.map((x) => `            <li><a href="#${esc(x.key)}"${own(x)}>${esc(x.heading.replace(number, ""))}</a>${sub(x)}</li>`).join("\n")
-  return {
-    side: `
-    <nav class="kc-toc kc-toc-side" aria-label="On this page">
-      <p class="kc-toc-title">On this page</p>
-      <ol>
-${links}
-      </ol>
-    </nav>`,
-    fold: `
-        <details class="n1-fold kc-toc kc-toc-fold" data-ctl-scope>
-          <summary>On this page <span>${heads.length} sections</span></summary>
-          <ol>
-${links}
-          </ol>
-        </details>`,
-  }
+  return sectionBar(heads.map((x) => ({ id: x.key, label: x.heading.replace(number, ""), n: number.exec(x.heading)?.[1] ?? "", subs: subs(x) })), { numbered })
 }
 
 // The Summary box, one label for the site and its PDFs: the corpus's optional `short` sentences, already HTML, in a labeled box under the title's line. It's part of the page, not a side note, so it's a section with its own heading (not an aside),
@@ -265,14 +285,16 @@ export function docMain({ crumbs: trail, flag = "", title, summary, figure = "",
   const t = toc(sections, body)
   const trailHtml = trail.map(([label, href]) => (href ? `<a href="${href}">${esc(label)}</a>` : `<span>${esc(label)}</span>`)).join('<span aria-hidden="true">/</span>')
   const nextHtml = next.map((n) => `          <li${n.cls ? ` class="${n.cls}"` : ""}><a href="${n.url}"><span class="kc-kicker">${esc(n.kicker)}</span><span class="kc-card-title">${esc(n.title)}</span>${n.summary ? `<span class="kc-card-summary">${esc(n.summary)}</span>` : ""}</a></li>`)
-  return `    <div class="kc-doc-wrap${t.side ? " has-toc" : ""}">
+  return `    <div class="kc-doc-wrap">
     <article class="kc-doc">
       <header class="kc-doc-head">
+        <div class="kc-doc-lead">
         <nav class="kc-crumbs" aria-label="Breadcrumb">${trailHtml}</nav>${sheet ? "" : `
         ${flag}<h1>${esc(title)}</h1>
-        <p class="kc-summary">${keepCodes(esc(summary))}</p>${shortBox(short)}${figure}
-${factsPanel(facts)}`}${actions}${t.fold}
-      </header>
+        <p class="kc-summary">${keepCodes(esc(summary))}</p>`}
+        </div>${sheet ? "" : `${shortBox(short)}${figure}
+${factsPanel(facts)}`}${actions}
+      </header>${t}
 ${sheet ? `
       <div class="kc-sheet-wrap">${sheet}</div>
       <script src="/js/sheet.js"></script>
@@ -291,7 +313,7 @@ ${nextHtml.join("\n")}
 
 ${sheet ? "" : `
       <p class="kc-colophon">${colophon}</p>`}
-    </article>${t.side}
+    </article>
     </div>`
 }
 

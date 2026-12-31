@@ -336,17 +336,17 @@ check("browser", "home: the page rests wherever a scroll leaves it, nothing wait
 });
 
 // The sections bar stays on the top bar, at the frame's size, when Controls change under an open page; Neo leaves the share buttons
-check("browser", "sections bar: docked on a phone it stays against the top bar as Controls change, and Neo tucks away over the share buttons", async () => {
+check("browser", "sections bar: held on a phone it stays against the top bar as Controls change, and Neo tucks away over the share buttons", async () => {
   const { page, context, errors } = await open({ viewport: { width: 393, height: 750 }, hasTouch: true, isMobile: true });
   try {
     await page.goto(new URL("/blog/autonomous-engineering-for-the-people/", page.url()).href);
     await page.evaluate(() => scrollTo({ top: 2500, behavior: "instant" }));
-    await page.locator(".kc-toc-fold.docked").waitFor();
+    await page.locator(".sec-bar.is-stuck").waitFor();
     for (const k of [1, 0.5, 1.5, 0.7]) {
       await page.evaluate((v) => document.documentElement.style.setProperty("--ctl-user", String(v)), k);
       await page.waitForTimeout(400);
       const at = await page.evaluate(() => {
-        const bar = document.querySelector(".n1-bar").getBoundingClientRect(), fold = document.querySelector(".kc-toc-fold").getBoundingClientRect();
+        const bar = document.querySelector(".n1-bar").getBoundingClientRect(), fold = document.querySelector(".sec-bar").getBoundingClientRect();
         return { gap: fold.top - bar.bottom, height: fold.height };
       });
       expect(Math.abs(at.gap) < 0.5 && Math.abs(at.height - Math.max(28, 44 * k) - 2) <= 1.5, `the sections bar at Controls ${k * 100}`, at);

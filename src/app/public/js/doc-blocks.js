@@ -339,7 +339,7 @@ export const PlainPaste = Extension.create({
 });
 
 // ---- Naming headings ----
-// Every section heading has an address of its own, so "On this page" (js/knowledge-toc.js) can list and reach one the
+// Every section heading has an address of its own, so "On this page" (js/section-bar.js) can list and reach one the
 // writer added. Splitting a heading gives both halves the same one, and the first keeps it
 export const HeadingIds = Extension.create({
   name: "headingIds",

@@ -106,8 +106,8 @@ for (const [label, options] of [["wide", {}], ["phone", PHONE]]) {
   });
 
   check("browser", `jump: a section chosen from On this page lands with its title under the bar (${label})`, async () => {
-    // A document, and a form, whose headings sit in the printed sheet. From the top, where the list is still in the page, and from
-    // further down, where it is docked. A phone browser's own bar pushes the site's down (the safe area), which only Chromium can stand in for
+    // A document, and a form, whose headings sit in the printed sheet. From the top, where the bar is still in the page, and from
+    // further down, where it is held under the site's bar. A phone browser's own bar pushes the site's down (the safe area), which only Chromium can stand in for
     const { page, context, errors } = await open({ reducedMotion: "reduce", ...options }, "/knowledge/landscape/where-else-to-get-help/");
     try {
       if (context.browser().browserType().name() === "chromium" && options.isMobile) {
@@ -122,17 +122,18 @@ for (const [label, options] of [["wide", {}], ["phone", PHONE]]) {
             const wait = (ms) => new Promise((r) => setTimeout(r, ms));
             scrollTo({ top: from, behavior: "instant" });
             await wait(300);
-            const fold = document.querySelector(".kc-toc-fold");
-            if (phone) fold.open = true;
+            const bar = document.querySelector(".sec-bar"), fold = bar.querySelector("details");
+            fold.open = true;
             await wait(100);
-            const a = document.querySelectorAll(`${phone ? ".kc-toc-fold" : ".kc-toc-side"} a[href^='#']`)[1];
+            const a = fold.querySelectorAll("a[href^='#']")[1];
             a.click();
             await wait(500);
             const head = document.getElementById(decodeURIComponent(a.hash.slice(1)));
             // (a form's toolbar is held under the bar on a wide screen)
             const tools = document.querySelector(".kc-dock"), held = tools && getComputedStyle(tools).position === "sticky";
-            const over = fold.classList.contains("docked") ? fold : held ? tools : document.querySelector(".n1-bar");
-            return { gap: Math.round(head.getBoundingClientRect().top - over.getBoundingClientRect().bottom), open: phone && fold.open };
+            const stuck = bar.classList.contains("is-stuck"), t = held && tools.getBoundingClientRect(), s = fold.querySelector("summary").getBoundingClientRect();
+            const over = held && t.top <= s.bottom + 1 && t.bottom > s.bottom ? tools : stuck ? fold.querySelector("summary") : document.querySelector(".n1-bar");
+            return { gap: Math.round(head.getBoundingClientRect().top - over.getBoundingClientRect().bottom), open: fold.open };
           }, { from, phone: Boolean(options.isMobile) });
           expect(got.gap >= 8 && got.gap <= 24 && !got.open, "the title did not land just under the bar", { url, from, ...got });
         }
@@ -147,11 +148,11 @@ for (const [label, options] of [["wide", {}], ["phone", PHONE]]) {
       await page.waitForTimeout(1800);
       await jump(page, 700);
       const first = await spot(page);
-      const sel = options.isMobile ? ".kc-toc-fold a[href^='#']" : ".kc-toc-side a[href^='#']";
-      if (options.isMobile) { await page.evaluate(() => { document.querySelector(".kc-toc-fold").open = true; }); await page.waitForTimeout(300); }
+      const sel = ".sec-bar-fold a[href^='#']";
+      await page.evaluate(() => { document.querySelector(".sec-bar-fold").open = true; }); await page.waitForTimeout(300);
       await page.evaluate((sel) => document.querySelectorAll(sel)[2].click(), sel);
       await page.waitForTimeout(1800);
-      if (options.isMobile) await page.evaluate(() => { document.querySelector(".kc-toc-fold").open = false; });
+      await page.evaluate(() => { document.querySelector(".sec-bar-fold").open = false; });
       await jump(page, (await spot(page)).y + 260);
       const second = await spot(page);
       expect(second.url !== first.url, "the jump did not start a history entry", { first, second });
