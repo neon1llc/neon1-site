@@ -63,12 +63,6 @@ if (part("states")) {
     { rule: "never seen", at: ".kc-sheet li.task textarea.blank", why: "a wash on a blank or a title that no page this walk opens has (care plan, decision review, a filled-in date)" },
     { rule: "never seen", at: ".kc-sheet .callout textarea.blank", why: "a wash on a blank or a title that no page this walk opens has (care plan, decision review, a filled-in date)" },
     { rule: "never seen", at: ".kc-sheet .callout p.line", why: "a wash on a blank or a title that no page this walk opens has (care plan, decision review, a filled-in date)" },
-    { rule: "never seen", at: ".cy-side", why: "the details box beside a cycles figure, drawn once the figure's container is 1044px wide; an article column is 712px until the wider pages land, and scripts/behavior/cycles.cjs holds the narrower box" },
-    { rule: "never seen", at: ".cy-side > *", why: "the details box beside a cycles figure, drawn once the figure's container is 1044px wide; an article column is 712px until the wider pages land, and scripts/behavior/cycles.cjs holds the narrower box" },
-    { rule: "never seen", at: ".cy-side > .cy-aside", why: "the details box beside a cycles figure, drawn once the figure's container is 1044px wide; an article column is 712px until the wider pages land, and scripts/behavior/cycles.cjs holds the narrower box" },
-    { rule: "never seen", at: ".cy-pin > .cy-say", why: "the details box beside a cycles figure, drawn once the figure's container is 1044px wide; an article column is 712px until the wider pages land, and scripts/behavior/cycles.cjs holds the narrower box" },
-    { rule: "never seen", at: ".cy .cy-pin > .cy-say", why: "the details box beside a cycles figure, drawn once the figure's container is 1044px wide; an article column is 712px until the wider pages land, and scripts/behavior/cycles.cjs holds the narrower box" },
-    { rule: "never seen", at: ".cy .cy-pin > .cy-say p", why: "the details box beside a cycles figure, drawn once the figure's container is 1044px wide; an article column is 712px until the wider pages land, and scripts/behavior/cycles.cjs holds the narrower box" },
     { rule: "zooms an iPhone", at: "textarea.blank.f-inline", why: "js/fill.js makes a blank 16px as it is pressed, held at its printed size (pin)" },
   ];
   const walked = await stateWalk(screens, { looks, trace, exceptions, report: args.report, hands: +args.lanes, skip: ".skip" });
