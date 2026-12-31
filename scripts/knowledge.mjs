@@ -496,7 +496,10 @@ const RETIRED = {
   ...Object.fromEntries(["code-style", "customers", "design-and-accessibility", "development",
     "discovery-and-delivery", "documentation", "measurement", "operating-principles", "outreach", "partners",
     "reliability-and-recovery", "security-and-data", "technology-decisions", "testing-and-review", "version-control",
-    "versioning", "writing"].map((n) => [`standards/${n}`, `standards/${n}.md`])),
+    "versioning", "writing", "ai-quality"].map((n) => [`standards/${n}`, `standards/${n}.md`])),
+  // Merged into How neon1 runs itself (corpus content/unassuming): four studies of neon1's own systems
+  ...Object.fromEntries(["neon1-client-portal", "neon1-sign-in", "neon1-visit-monitoring", "neon1-recovery"]
+    .map((n) => [`case-studies/${n}`, "/knowledge/case-studies/neon1-runs-itself/"])),
   ...Object.fromEntries(["soc-it-2-me", "there-are-no-incidents", "you-have-20-seconds-to-comply", "phish-out-of-water",
     "home-is-where-the-smart-is"].map((n) => [`products/${n}`, `products/${n}.md`])),
 }
