@@ -10,9 +10,8 @@ import { encodeKeeps, reconcileKeeps, storageBlocked } from "/shared/ui/privacy-
 // Inside 1NEON everything on screen is a client's, so only its shape is kept: no words, no names, and no record's ID in
 // an address. The demo and walkthroughs are left out
 const PORTAL = /^\/1NEON(\/|$)/.test(location.pathname);
-// The words 1NEON's addresses are made of. Any other part is an ID, a name, or a code
-const PORTAL_PARTS = new Set("1NEON o all me contact projects new closeout status-report proposal invoices agreement workspace people documents settings clients workflow privacy terms cookies faqs not-me".split(" "));
-const screenPath = () => (PORTAL ? location.pathname.split("/").map((part, i, parts) => !part || (PORTAL_PARTS.has(part) && !["o", "projects", "t"].includes(parts[i - 1])) || (part === "new" && parts[i - 1] === "projects") ? part : ":id").join("/") : location.pathname);
+const shapes = PORTAL ? await import("/js/shapes.js") : null;
+const screenPath = () => (PORTAL ? shapes.shapePath(location.pathname) : location.pathname);
 
 const meta = document.querySelector('meta[name="neon1-amplify"]');
 if (meta?.content === "/amplify/v1" && !/^\/1NEON\/(demo|live|example)(\/|$)/.test(location.pathname)) initialize();
@@ -91,6 +90,8 @@ function initialize() {
 
   let askFirst = true;
   let policyReady = false;
+  // The newer parts the collector takes now: "typing", "search", "neo", "portal". neon1 switches them with no deploy
+  let taken = [];
   // In California, or where the region can't be told, recordings and the finer detail wait for a yes, as they do where
   // monitoring is asked first: a saved "on" from the earlier notice never covered them
   let askRecord = false;
@@ -225,7 +226,7 @@ function initialize() {
     privacy: ["Remembers what you pick here, so anything you turn off stays off.", "Kept until you clear it"],
     signin: ["Keeps you signed in to 1NEON.", "Kept up to 30 days"],
     saved: ["Remembers your display preferences, like theme and size.", "Kept until you clear them"],
-    pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, and that you copied or pasted (not the words), so we can see what's useful and what's gathering dust.", "Kept 90 days"],
+    pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, and that you searched, used Neo, copied, or pasted (not the words), so we can see what's useful and what's gathering dust.", "Kept 90 days"],
     recording: ["Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can see what's confusing, improve it, and spot abuse. What you type isn't recorded.", "Kept 30 days"],
     details: ["Where you're visiting from: the site that sent you, your device and browser, and your IP address, which gives a rough area.", "Kept 90 days"],
     return: ["A random ID in your browser, so we know a second visit isn't someone new.", "Kept 90 days after your last visit"],
@@ -640,7 +641,7 @@ function initialize() {
   const wanted = () => {
     const choice = read(localStorage, choiceKey);
     // A yes given on the public pages never covered the portal, so where one is asked for, 1NEON is left alone
-    if (PORTAL && (askFirst || askRecord)) return false;
+    if (PORTAL && (askFirst || askRecord || !taken.includes("portal"))) return false;
     return !blocked && policyReady && choice !== "off" && (!askFirst || choice === "on");
   };
   function choose(value) {
@@ -658,7 +659,7 @@ function initialize() {
   }
 
   // ---- Sending ----
-  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(!has("pages") && { statistics: false }), ...(!(has("recording") && mayRecord()) && { recordings: false }), ...(!(has("details") && mayRecord()) && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }), ...(read(localStorage, okKey) === "1" && { recording: "granted" }) });
+  const base = () => ({ sid: id(sessionStorage, sessionKey), ...(PORTAL && { portal: true }), ...(!has("pages") && { statistics: false }), ...(!(has("recording") && mayRecord()) && { recordings: false }), ...(!(has("details") && mayRecord()) && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }), ...(read(localStorage, okKey) === "1" && { recording: "granted" }) });
   const send = (path, body, leaving = false) => fetch("/amplify/v1/" + path, {
     method: "POST", credentials: "same-origin", cache: "no-store", keepalive: leaving,
     headers: { "content-type": "application/json" }, body: JSON.stringify(body),
@@ -672,7 +673,7 @@ function initialize() {
     return {
       language: navigator.language, languages: (navigator.languages || []).join(","),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, platform: navigator.userAgentData?.platform || navigator.platform,
-      connection, referrer: short(document.referrer.split("?")[0], 300), campaign: short(campaign, 200),
+      connection, ...(!PORTAL && { referrer: short(document.referrer.split("?")[0], 300), campaign: short(campaign, 200) }),
       scheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
       look: [document.documentElement.dataset.theme, document.documentElement.dataset.effects].filter(Boolean).join(" ").slice(0, 30),
       width: innerWidth, height: innerHeight, screenWidth: screen.width, screenHeight: screen.height, ratio: devicePixelRatio,
@@ -771,9 +772,9 @@ function initialize() {
       while (depth >= mark + 25) { mark += 25; emit("scroll", { depth: mark }); }
     }, { passive: true });
     // A search of the Knowledge Center or blog (js/search.js): that there was one, and how many pages matched
-    listen(document, "n1:searched", (event) => emit("search", { found: event.detail.found }));
+    if (taken.includes("search")) listen(document, "n1:searched", (event) => emit("search", { found: event.detail.found }));
     // What happens with Neo: that it was opened, a question sent, or an answer shown. Never what was said
-    listen(document, "n1:neo", (event) => emit("neo", { label: event.detail.step }));
+    if (taken.includes("neo")) listen(document, "n1:neo", (event) => emit("neo", { label: event.detail.step }));
     // A control's own name, never what a field holds
     // After typing, a control's words may be the visitor's own, so only its kind is kept
     const nameOf = (target) => short(hasTyped() ? target.tagName?.toLowerCase()
@@ -928,14 +929,17 @@ function initialize() {
   const MOTION = new Set([1, 2, 3, 4, 6]);
   // Where a recording hides words, what an element says about itself can hold them too. The page's own look stays
   const SPOKEN = /^(value|title|alt|placeholder|label|content|download|aria-(label|description|valuetext|roledescription|placeholder)|data-.*)$/;
-  function unsaid(node) {
+  function unsaid(node, parent) {
     if (!node || typeof node !== "object") return;
     const { attributes, tagName } = node;
+    // The recorder's own mask follows a word up to its nearest component's edge and no further, so it's done again here
+    if (typeof node.textContent === "string" && parent !== "style") node.textContent = node.textContent.replace(/\S/g, "*");
+    if (Array.isArray(node.texts)) for (const text of node.texts) if (typeof text.value === "string") text.value = text.value.replace(/\S/g, "*");
     if (attributes) for (const [name, value] of Object.entries(attributes)) {
-      if ((SPOKEN.test(name) && !(name.startsWith("data-") && /^(html|body)$/.test(tagName))) || (PORTAL && (/^(name|for|id)$/.test(name) || (name === "href" && tagName === "a") || (name === "style" && /url\(/i.test(String(value)))))) delete attributes[name];
+      if ((SPOKEN.test(name) && !(name.startsWith("data-") && /^(html|body)$/.test(tagName)))) delete attributes[name];
       else if (/^(href|xlink:href|src|action|formaction|srcset|poster|ping)$/.test(name) && typeof value === "string" && tagName !== "use") attributes[name] = value.split(/[?#]/)[0];
     }
-    for (const child of Object.values(node)) unsaid(child);
+    for (const child of Object.values(node)) unsaid(child, Array.isArray(node) ? parent : tagName);
   }
 
   async function record() {
@@ -944,6 +948,9 @@ function initialize() {
     const { record: rrweb } = await import("/js/vendor/rrweb-record-2.4.2.min.js");
     if (!active || writable()) return;
     const wordless = hasTyped();
+    // Until recording past typing is switched on, it stops at the first keystroke for the rest of the tab's visit
+    const goesOn = PORTAL || taken.includes("typing");
+    if (wordless && !goesOn) return;
     let still = false;   // typed on this page: movement only from here
     // With statistics off the visit is still named, so its recording can be found, and marked to stay out of the counts
     if (!has("pages")) void send("visit", { ...base(), events: [], device: about() });
@@ -975,8 +982,8 @@ function initialize() {
         // The page's address goes without its query
         if (event.data?.href) event.data.href = event.data.href.split(wordless ? /[?#]/ : "?")[0];
         if (still && !(event.type === 3 && MOTION.has(event.data.source))) return;
-        if (wordless) unsaid(event.data);
-        if (PORTAL && event.data?.href) event.data.href = location.origin + screenPath();
+        if (PORTAL) { if (!shapes.shapeRecorded(event)) return; }
+        else if (wordless) unsaid(event.data);
         events.push(event);
         size += JSON.stringify(event).length;
         // Small enough that what is still waiting when the page is left fits in the request that outlives it
@@ -984,8 +991,6 @@ function initialize() {
       },
       maskAllInputs: true,
       ...(wordless && { maskTextSelector: "body, title" }),
-      // In 1NEON even a word's length is a client's
-      ...(PORTAL && { maskTextFn: (text) => (text.trim() ? "\u2022\u2022\u2022\u2022" : text) }),
       blockSelector: hidden + ', [data-amplify-ui], canvas, video, [contenteditable]:not([contenteditable="false"])' + (PORTAL ? ", img, svg image, iframe, object, embed" : ""),
       slimDOMOptions: "all",
       inlineStylesheet: false,
@@ -999,7 +1004,7 @@ function initialize() {
     setTimeout(() => ship(), 1500);
     const end = () => { ship(); halt = null; stopRecording?.(); clearInterval(timer); document.removeEventListener("visibilitychange", away); removeEventListener("pagehide", leave); return chain; };
     // What was recorded before the typing is sent as it was
-    halt = () => { if (still) return; ship(); still = true; };
+    halt = goesOn ? () => { if (still) return; ship(); still = true; } : () => void end();
     recordingEnds.push(end);
   }
 
@@ -1047,14 +1052,14 @@ function initialize() {
     try {
       const response = await fetch("/amplify/v1/visit", { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) return;
-      ({ askFirst = false, askRecord = false, verify: canVerify = false } = await response.json());
+      ({ askFirst = false, askRecord = false, verify: canVerify = false, parts: taken = [] } = await response.json());
     } catch { return; }
     policyReady = true;
     if (!counting()) uncounted = true;   // whatever happens before a yes is not measured
     keep();   // each visit puts the cookie's end date off again
     if (dialog.open) show();   // opened from a link before the answer came
     if (wanted()) start();
-    if (!(PORTAL && (askFirst || askRecord))) showNotice();
+    if (!PORTAL || (!(askFirst || askRecord) && taken.includes("portal"))) showNotice();
   }
   void boot();
 }

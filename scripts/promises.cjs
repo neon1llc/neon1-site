@@ -28,6 +28,9 @@ const named = (body, { html, req }) => {
   return req.url.includes("__untagged") ? bare : bare.replace("<head>", '<head><meta name="neon1-amplify" content="/amplify/v1">');
 };
 
+// Every part the collector can switch on
+const PARTS = ["typing", "search", "neo", "portal"];
+
 // A page whose collector answers `policy`, with everything it sends kept
 async function visit(browser, policy, stored = {}, at = "/", options = {}) {
   const context = await browser.newContext({ reducedMotion: "reduce", ...(options.context || {}) });
@@ -37,7 +40,7 @@ async function visit(browser, policy, stored = {}, at = "/", options = {}) {
   await context.route("**/*", (route) => route.request().url().startsWith(origin) ? route.continue() : route.abort());
   await context.route("**/amplify/v1/**", (route) => {
     const request = route.request();
-    if (request.method() === "GET") return route.fulfill({ json: policy });
+    if (request.method() === "GET") return route.fulfill({ json: { parts: PARTS, ...policy } });
     sent.push({ path: new URL(request.url()).pathname.split("/").pop(), body: request.postDataJSON() });
     return route.fulfill({ json: { stored: true } });
   });
@@ -536,6 +539,18 @@ const checks = {
       const made = document.createElement("div");
       made.innerHTML = '<a href="/1NEON/o/SYNTHETIC-HREF-7a13" id="SYNTHETIC-ID-7a14" title="SYNTHETIC-TITLE-7a15" data-client="SYNTHETIC-DATA-7a16">SYNTHETIC-CLIENT-7a17</a><img src="/SYNTHETIC-FILE-7a18.png" alt="SYNTHETIC-ALT-7a19"><form name="SYNTHETIC-FORM-7a20"><button>SYNTHETIC-BUTTON-7a21</button></form>';
       document.body.prepend(made);
+      // What a mask can miss: a list of attributes, a component's own tree, and what changes later
+      const more = document.createElement("section");
+      more.innerHTML = '<time datetime="SYNTHETIC-TIME-7a31" aria-controls="SYNTHETIC-CONTROLS-7a32">x</time><textarea>SYNTHETIC-AREA-7a33</textarea><div class="kept-class" style="width: 41%; --who: SYNTHETIC-VAR-7a34"></div><n1-made></n1-made>';
+      const root = more.querySelector("n1-made").attachShadow({ mode: "open" });
+      root.innerHTML = "<p>SYNTHETIC-SHADOW-7a35</p>";
+      document.body.append(more);
+      setTimeout(() => {
+        root.append(Object.assign(document.createElement("p"), { textContent: "SYNTHETIC-LATER-7a36" }));
+        root.querySelector("p").firstChild.data = "SYNTHETIC-CHANGED-7a37";
+        more.append(Object.assign(document.createElement("p"), { textContent: "SYNTHETIC-ADDED-7a38", title: "SYNTHETIC-ADDED-7a39" }));
+        more.querySelector(".kept-class").style.setProperty("view-transition-name", "SYNTHETIC-NAME-7a40");
+      }, 600);
       made.addEventListener("submit", (e) => e.preventDefault());
       made.addEventListener("click", (e) => e.preventDefault());
     });
@@ -546,9 +561,35 @@ const checks = {
     await flush(page);
     const all = words(sent);
     expect(sent.some((s) => s.path === "replay"), "nothing was recorded to check");
+    expect(all.includes('"class":"kept-class"') && all.includes("width: 41%") && all.includes("****"), "the recording lost the shape too");
     expect(all.includes("/1NEON/o/:id/projects/:id") && all.includes("/1NEON/o/:id/people"), "the screens weren't named by their shape");
     expect(!all.includes("SYNTHETIC-"), "something of the client's left the page: " + (all.match(/.{0,80}SYNTHETIC-.{0,40}/) || [""])[0]);
     expect(await page.locator(".amplify-settings").count() === 0 || !(await page.locator(".amplify-settings[open]").count()), "the public settings panel opened in 1NEON");
+  },
+  // Each newer part can be switched off without a deploy, and an answer that names none leaves them all off
+  "a-part-switched-off-collects-nothing": async (browser) => {
+    for (const parts of [[], undefined]) {
+      const typed = await visit(browser, { askFirst: false, askRecord: false, parts });
+      await typed.page.evaluate(() => { const field = document.createElement("input"); field.id = "probe"; document.body.prepend(field); for (const [name, detail] of [["n1:neo", { step: "asked" }], ["n1:searched", { found: 2 }]]) document.dispatchEvent(new CustomEvent(name, { detail })); });
+      await typed.page.locator("#probe").pressSequentially("a");
+      await typed.page.waitForTimeout(500);
+      const before = typed.sent.filter((s) => s.path === "replay").length;
+      expect(before > 0, "nothing was recorded before the typing");
+      await typed.page.mouse.move(300, 300);
+      await flush(typed.page);
+      await typed.page.reload();
+      await typed.page.waitForTimeout(1500);
+      await flush(typed.page);
+      expect(typed.sent.filter((s) => s.path === "replay").length === before, "a recording went on after typing");
+      expect(!typed.sent.some((s) => s.path === "visit" && s.body.events.some((e) => ["neo", "search"].includes(e.type))), "a search or Neo was counted");
+      await typed.context.close();
+      const portal = await visit(browser, { askFirst: false, askRecord: false, parts }, {}, "/1NEON/o/a/people");
+      await portal.page.mouse.click(20, 20);
+      await flush(portal.page);
+      expect(!portal.sent.some((s) => s.path === "visit" || s.path === "replay"), "1NEON was monitored with its part off");
+      expect(!(await portal.page.locator(".amplify-banner").isVisible()), "1NEON showed a notice with its part off");
+      await portal.context.close();
+    }
   },
   "1neon-is-left-alone-where-a-yes-is-asked": async (browser) => {
     for (const policy of [{ askFirst: true, askRecord: true }, { askFirst: false, askRecord: true }]) {
