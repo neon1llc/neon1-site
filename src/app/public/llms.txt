@@ -84,9 +84,11 @@ neon1 is the independent engineering and technology consulting practice of neon1
 ## Products and help
 
 - [1NEON](https://neon1.tech/knowledge/products/1neon/): The neon1 client portal that comes with a client engagement, where each project runs from the first call to handover.
+- [Why 1NEON exists](https://neon1.tech/knowledge/products/1neon-why/): Why neon1 built its own client portal, what it costs to use, and why it sits behind a sign-in.
 - [1NEON help](https://neon1.tech/knowledge/faq/1neon-help/): Short answers about using the 1NEON client portal.
 - [How 1NEON accounts work](https://neon1.tech/knowledge/guides/free-accounts/): Start a project in 1NEON, neon1's client portal, before any call.
 - [bright](https://neon1.tech/knowledge/products/bright/): neon1's place to learn and be tutored, for any age.
+- [Why bright exists](https://neon1.tech/knowledge/products/bright-why/): Why neon1 built a place to learn, why its courses cost nothing, and why part of it needs an account.
 - [bright help](https://neon1.tech/knowledge/faq/bright-help/): Short answers about courses, accounts, families, and tutoring in bright.
 - [AWS CLIP](https://neon1.tech/knowledge/products/aws-clip/): Account guards and approval checks around the AWS CLI, for people with several AWS profiles.
 - [Ready, Secure, Go](https://neon1.tech/knowledge/products/ready-secure-go/): Security readiness for every space, in plain language.
@@ -95,6 +97,7 @@ neon1 is the independent engineering and technology consulting practice of neon1
 
 - [About neon1](https://neon1.tech/knowledge/company/about/): Who is behind neon1, the work so far, and how to start.
 - [Saga](https://neon1.tech/knowledge/company/history/): What neon1 has done since 2024, with a record for each step.
+- [What neon1 gives away, and why](https://neon1.tech/knowledge/company/gives-away/): What costs nothing at neon1, what is paid, and why the line sits where it does.
 - [How neon1 is built](https://neon1.tech/knowledge/company/architecture/): Where neon1's site, portals, and assistant run, and how changes reach them.
 - [AI quality and oversight](https://neon1.tech/knowledge/standards/ai-quality/): How neon1 decides to use AI, tests it, and keeps a person in charge.
 - [State registration](https://neon1.tech/knowledge/company/registration/): neon1 LLC's public record with the New York Department of State, and how to check it.
@@ -113,7 +116,31 @@ neon1 is the independent engineering and technology consulting practice of neon1
 
 ## Blog
 
-- [Autonomous engineering for the people](https://neon1.tech/blog/autonomous-engineering-for-the-people/): How neon1 works with AI, and an opinion on what is worth charging for. (2026-12-29)
+- [Farm tools for a garden the size of a parking space](https://neon1.tech/blog/farm-tools-for-a-small-garden/): The most useful farm technology for a small plot is information, and most of it is already public. (2026-12-30)
+- [How to get some of the stars back](https://neon1.tech/blog/get-some-of-the-stars-back/): Light pollution is one kind you can undo in an evening, starting with your own front door. (2026-12-30)
+- [Keep your whole tax refund](https://neon1.tech/blog/keep-your-whole-tax-refund/): Why a refund can take until mid-February, what a faster one really costs, and where to file without a fee. (2026-12-30)
+- [What to do when a public website shuts you out](https://neon1.tech/blog/when-a-public-website-shuts-you-out/): Schools, libraries, and city offices owe everyone a way in. Here's how to ask for it, and what to send. (2026-12-30)
+- [A school laptop needs internet to be useful](https://neon1.tech/blog/a-school-laptop-needs-internet/): How a New York City family can get a student online at home, in the order worth trying. (2026-12-29)
+- [How to use AI for homework without losing the learning](https://neon1.tech/blog/ai-for-homework/): What a study of nearly 1,000 students found, and four house rules that follow from it. (2026-12-29)
+- [AI will change how we live, ready or not](https://neon1.tech/blog/ai-will-change-how-we-live/): What AI already does for people, what should worry you, and what to ask for while there's time. (2026-12-29)
+- [Autonomous engineering for the people](https://neon1.tech/blog/autonomous-engineering-for-the-people/): How neon1 runs AI agents, where they go wrong, and an opinion on what is worth charging for. (2026-12-29)
+- [Can a blind patient book an appointment with you?](https://neon1.tech/blog/can-a-blind-patient-book-with-you/): A ten-minute test of your own booking page, what usually breaks, and what to send your web person. (2026-12-29)
+- [How should clients send you their tax documents?](https://neon1.tech/blog/how-clients-should-send-tax-documents/): One safe way to collect W-2s and IDs, and a message to send clients before the season starts. (2026-12-29)
+- [How much water and power does AI use?](https://neon1.tech/blog/how-much-water-and-power-ai-uses/): Very little for one question, and a great deal for the town beside the data center. (2026-12-29)
+- [Practice a scam call with someone you love](https://neon1.tech/blog/practice-scam-calls-with-an-older-relative/): Half an hour of rehearsal, on the phone and at the front door, for you and an older relative. (2026-12-29)
+- [Test your backup in half an hour](https://neon1.tech/blog/test-your-backup-in-half-an-hour/): A drill for one quiet morning: lose a file on purpose, get it back, and write down what was hard. (2026-12-29)
+- [What do school apps know about your child?](https://neon1.tech/blog/what-school-apps-know-about-your-child/): The rights New York families already have, and one email that puts them to work. (2026-12-29)
+- [What the space station gave back to Earth](https://neon1.tech/blog/what-the-space-station-gave-us/): People have lived up there since November 2, 2000. Some of what they worked out is helping in clinics, fields, and hot cities. (2026-12-29)
+- [Your old computer probably has years left](https://neon1.tech/blog/what-to-do-with-an-old-computer/): Windows 10 updates ended. What to do with a computer that can't move to Windows 11, before you buy or throw out anything. (2026-12-29)
+- [Your office server runs Windows Server 2016. What now?](https://neon1.tech/blog/your-office-server-runs-windows-server-2016/): Microsoft's regular updates end on January 12, 2027, and there are four ways forward. (2026-12-29)
 - [Turning on multi-factor authentication in a small office](https://neon1.tech/blog/mfa-in-a-small-office/): Which accounts to protect first, and how to roll out MFA without locking anyone out. (2026-12-28)
+- [Four checks before you automate a task](https://neon1.tech/blog/before-you-automate-a-task/): What to settle before software or AI takes over a job someone does by hand today. (2026-12-08)
+- [Seven questions to ask before you hire a technology consultant](https://neon1.tech/blog/questions-before-you-hire-a-technology-consultant/): What to get in writing before you sign, and what a good answer looks like, for a consultant of any size. (2026-12-08)
+- [You don't have to be the expert to start a tech meetup](https://neon1.tech/blog/start-a-tech-meetup/): How to run a first session for your neighbors, and where to visit one in New York City first. (2026-12-08)
 - [Why neon1 exists](https://neon1.tech/blog/why-neon1/): For the problems that sit between two systems, where nobody is looking. (2026-11-15)
+- [How to make a website run only its own code](https://neon1.tech/blog/a-strict-security-policy-on-a-small-site/): One response header limits whose code runs on your pages. What it blocks, what it costs, and a bug it caused. (2026-11-12)
+- [Ask for three sizes of the same job](https://neon1.tech/blog/ask-for-three-sizes-of-the-job/): A single price hides the choices inside it. Three sizes let you see them. (2026-11-12)
+- [Does your dental office's IT person need to sign a BAA?](https://neon1.tech/blog/does-your-it-person-need-a-baa/): Who needs a business associate agreement, what to ask before anyone logs in, and what the new HIPAA rule changes. (2026-11-12)
+- [How to update a whole website at once](https://neon1.tech/blog/switching-a-whole-website-at-once/): A page that went blank during a deploy, why it happened, and a switch that prevents it. (2026-11-12)
 - [Tax preparers are financial institutions to the FTC](https://neon1.tech/blog/tax-preparers-are-financial-institutions/): What the FTC Safeguards Rule asks of a small tax or accounting office, and what to get done before tax season. (2026-11-12)
+- [What should stay secret in a small business?](https://neon1.tech/blog/what-should-stay-secret/): A rule from 1883 makes the list short, and shows what you gain by publishing the rest. (2026-11-12)
