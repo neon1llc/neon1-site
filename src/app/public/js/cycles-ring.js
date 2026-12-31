@@ -18,7 +18,7 @@ function inner(c, i, b, r, inks, gaps, GAP) {
   const A = port(i), B = port(t), M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], half = Math.hypot(A[0] - B[0], A[1] - B[1]) / 2, v = [(B[0] - A[0]) / (2 * half), (B[1] - A[1]) / (2 * half)];
   // It bows first toward the side the work goes back round
   const am = i * step - (far * step) / 2, u = -v[1] * Math.sin(am) - v[0] * Math.cos(am) > 0 ? [-v[1], v[0]] : [v[1], -v[0]];
-  const name = { w: c.mid.offsetWidth / 2, t: -c.mid.offsetHeight / 2, b: c.mid.offsetHeight / 2 }, most = r - Math.max(...gaps.map((g) => g.out)) - 5;
+  const name = { w: c.mid.offsetWidth / 2 + 3, t: -c.mid.offsetHeight / 2 - 3, b: c.mid.offsetHeight / 2 + 3 }, most = r - Math.max(...gaps.map((g) => g.out)) - 5;
   const bow = (h) => {
     const rho = (half * half + h * h) / (2 * Math.abs(h)), C = [M[0] + u[0] * (h - Math.sign(h) * rho), M[1] + u[1] * (h - Math.sign(h) * rho)], from = Math.atan2(A[1] - C[1], A[0] - C[0]);
     let sweep = Math.atan2(B[1] - C[1], B[0] - C[0]) - from; if (sweep > Math.PI) sweep -= TAU; if (sweep < -Math.PI) sweep += TAU;

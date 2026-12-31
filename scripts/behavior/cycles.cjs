@@ -55,7 +55,7 @@ const rings = () => {
     for (const [j, list] of Object.entries(gaps)) {
       const from = words[Number(j)], to = words[(Number(j) + 1) % words.length], where = `${name}: ${from.word} to ${to.word}`, all = list.map((g) => ({ lane: g.dataset.lane, ...read(g) })); seen += all.length;
       for (const a of all) {
-        if (a.tips !== (a.lane === "steer" ? 2 : 1) || !a.head) bad.push(`${where}, ${a.lane}: its head is not at the very end of its line`);
+        if (a.tips !== (a.lane === "steer" || a.lane.endsWith("+") ? 2 : 1) || !a.head) bad.push(`${where}, ${a.lane}: its head is not at the very end of its line`);
         // Back arrows run the other way, so their head is at the first word
         const [first, last] = a.lane === "back" ? [a.tip, a.tail] : [a.tail, a.tip];
         a.ends = [off(first, from), off(last, to)]; a.span = [turn(first), turn(last)]; a.radius = (far(first) + far(last)) / 2;
@@ -96,7 +96,7 @@ const loops = () => {
     const from = dots[Number(j)], to = dots[(Number(j) + 1) % dots.length], where = `${words[Number(j)]} to ${words[(Number(j) + 1) % dots.length]}`, radii = [];
     for (const a of list) {
       seen++;
-      const way = a.querySelector(".cy-way"), n = way.getTotalLength(), tips = [...a.querySelectorAll(".cy-tip")].map((t) => { const c = t.transform.baseVal.consolidate().matrix; return { x: c.e, y: c.f }; }), ends = [way.getPointAtLength(0), way.getPointAtLength(n)], steer = a.matches(".cy-sent");
+      const way = a.querySelector(".cy-way"), n = way.getTotalLength(), tips = [...a.querySelectorAll(".cy-tip")].map((t) => { const c = t.transform.baseVal.consolidate().matrix; return { x: c.e, y: c.f }; }), ends = [way.getPointAtLength(0), way.getPointAtLength(n)], steer = a.matches(".cy-sent") || a.dataset.two === "1";
       if (tips.length !== (steer ? 2 : 1) || !tips.every((t) => Math.min(...ends.map((e) => Math.hypot(e.x - t.x, e.y - t.y))) <= (way.matches(".cy-w-person") ? 8 : 0.6))) bad.push(`${where}: a head is not at the very end of its line`);
       const tip = tips[0], tail = tips[1] ?? ends.reduce((p, q) => (Math.hypot(p.x - tip.x, p.y - tip.y) > Math.hypot(q.x - tip.x, q.y - tip.y) ? p : q)), round = (p, d) => Math.hypot(p.x - d.x, p.y - d.y) - d.r;
       // Round the loop, so the space is measured along it: each end is as far from its mark as the other is from its own
@@ -143,7 +143,7 @@ for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
       expect(drawn.seen >= 50 && !drawn.bad.length, "an arrow between two words breaks a rule", drawn);
       // Every way back that the list under the figure names has its arrow: beside two neighbors, inside the ring, or between two rings
       const named = await page.evaluate(() => [...document.querySelectorAll("[data-step]")].reduce((n, s) => n + (s.dataset.backs ? s.dataset.backs.split(";").length : 0), 0));
-      const backs = await page.evaluate(() => document.querySelectorAll(".cy-marks .cy-chord").length);
+      const backs = await page.evaluate(() => document.querySelectorAll('.cy-marks .cy-chord, .cy-marks [data-lane$="+"], .cy-marks .cy-go[data-two]').length);
       expect(named > 0 && backs === named - (where === "phone" ? await page.evaluate(() => [...document.querySelectorAll("[data-step]")].filter((s) => (s.dataset.backs ?? "").split(";").some((b) => b.split("|")[1] === document.querySelector("[data-cycle]:last-child [data-name]").textContent)).length) : 0), "a way back named in the list has no arrow among the rings", { named, backs });
       for (const joined of [false, true]) {
         if (joined) await turn.click();
@@ -157,7 +157,7 @@ for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
       // Round the one loop, every arrow again, and the button's arrows whole while pointed at
       const round = await page.evaluate(loops);
       expect(round.seen >= round.steps && !round.bad.length, "an arrow round the loop breaks a rule", round);
-      expect((await page.evaluate(() => document.querySelectorAll(".cy-lines g[data-space] .cy-chord").length)) === named, "a way back named in the list has no arrow round the loop", named);
+      expect((await page.evaluate(() => document.querySelectorAll(".cy-lines g[data-space] .cy-chord, .cy-lines g[data-space] [data-two]").length)) === named, "a way back named in the list has no arrow round the loop", named);
       for (const view of ["loop", "rings"]) {
         if (view === "rings") { await turn.click(); await page.mouse.move(1, 1); await page.waitForTimeout(400); }
         await turn.hover();
