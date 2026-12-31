@@ -34,6 +34,8 @@ import sys
 import time
 from typing import Any
 
+import dev_page
+
 # Shared at the bucket's top rather than per release
 SHARED = ("fonts/", "media/", ".well-known/")
 # Releases kept for rollback; older folders are deleted after a switch
@@ -234,7 +236,7 @@ def deploy(root, bucket, store) -> None:
             aws("s3", "rm", f"s3://{bucket}/releases/{old}/", "--recursive", "--only-show-errors", capture=False)
 
 
-def dev_switch(arn, key, rid, first=None, tries=8) -> dict | None:
+def dev_switch(arn, key, rid, first=None, tries=8, note="") -> dict | None:
     """Point one dev key at a release. Several runs can finish together (a push to dev and its branch preview
     start at the same moment), and each key value store write must name the store's current ETag, so a run
     that lost the race would fail after uploading everything. Each later try reads the ETag and the keys fresh, writes
@@ -253,6 +255,9 @@ def dev_switch(arn, key, rid, first=None, tries=8) -> dict | None:
             keys["history"] = ",".join(history[:DEV_KEEP])
             puts.append({"Key": "history", "Value": keys["history"]})
         keys[key] = rid
+        if note:
+            keys["about:" + key] = note
+            puts.append({"Key": "about:" + key, "Value": note})
         try:
             aws("cloudfront-keyvaluestore", "update-keys", "--kvs-arn", arn, "--if-match", etag,
                 "--puts", json.dumps(puts), "--output", "json")
@@ -278,6 +283,8 @@ def dev(root, bucket, store, key) -> None:
     against neon1.tech: dev releases are never releases of the site."""
     if key != "release" and not re.fullmatch(r"branch:[a-z0-9][a-z0-9-]{0,39}", key):
         sys.exit(f"dev: bad key {key!r}")
+    if key != "release":
+        dev_page.mark(root, key.removeprefix("branch:"))
     rid = release_id(root)
     arn = store_arn(store)
     etag, keys = store_keys(arn)
@@ -298,8 +305,12 @@ def dev(root, bucket, store, key) -> None:
         put_typed(root, bucket, rid)
         if key == "release":
             try_carry(root, bucket, rid, keys.get(key, ""), DEV_STYLE_DAYS)
-        keys = dev_switch(arn, key, rid, first=(etag, keys))
+        keys = dev_switch(arn, key, rid, first=(etag, keys), note=dev_page.about(rid, root))
     print(f"{key} is release {rid}")
+    try:
+        dev_page.publish(aws, bucket, keys)
+    except (subprocess.CalledProcessError, OSError, ValueError) as error:
+        print(f"::warning::dev.neon1.tech/__preview may list an older build: {error}")
 
     # Keep every folder a key or the history still names; drop the rest
     wanted = {v for k, v in keys.items() if k == "release" or k.startswith("branch:")}
