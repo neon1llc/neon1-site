@@ -204,6 +204,8 @@
 :where(a, button, summary, label, input, select, textarea, label, [tabindex], [role="button"], [role="menuitem"], [role="option"], [role="switch"], [role="tab"], [role="checkbox"], [role="radio"]) {
   transition: var(--state), opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), translate var(--t-fast) var(--ease), rotate var(--t-fast) var(--ease), scale var(--t-fast) var(--ease); }
 @media (forced-colors: none) { :where(a, button, summary, input, select, textarea, label, [tabindex], [role="button"], [role="menuitem"], [role="option"], [role="switch"], [role="tab"], [role="checkbox"], [role="radio"]) { outline: 2px solid transparent; } }
+/* That clear ring would also hide the browser's own, so a control no place gave a ring to takes this one. No weight either */
+:where(:focus-visible) { outline-color: var(--focus, var(--accent, currentColor)); }
 /* Motion reduced, by the device or by html[data-motion="off"] (preferences): nothing on the page takes time, whatever a rule says. Nothing, not
    almost nothing: an endless animation at .01ms would flash. A script that waits for transitionend asks getAnimations() first, since none comes */
 @media (prefers-reduced-motion: reduce) {

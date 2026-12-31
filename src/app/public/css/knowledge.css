@@ -206,7 +206,7 @@ body.kc { background: var(--page); }
 .kc-tags span { padding: var(--sp-0) var(--sp-2); border-radius: var(--r-xs); background: rgb(var(--brand-rgb) / .1); font: var(--t-label) var(--mono); color: var(--brand); }
 /* A Read next card says why to open it: the document's first sentence, three lines at most */
 .kc-next .kc-card-summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-@media (prefers-reduced-motion: reduce) { .kc-card a, .kc-next a { transition: none; } .kc-card a:hover, .kc-next a:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .kc-card a:hover, .kc-next a:hover { transform: none; } }
 
 /* ---- A document ---- */
 .kc-doc { max-width: 48.75rem; margin: 0 auto; padding: var(--sp-6) var(--gut) var(--sp-7); }
