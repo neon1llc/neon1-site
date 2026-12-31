@@ -124,8 +124,8 @@ for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matr
 }
 
 // Each check names the review finding it holds closed
-check("browser", "AS-01: at 1024x600 the menu scrolls, so its last link can be reached and seen", async () => {
-  const { page, context } = await open({ viewport: { width: 1024, height: 600 } });
+check("browser", "AS-01: at 900x600 the menu scrolls, so its last link can be reached and seen", async () => {
+  const { page, context } = await open({ viewport: { width: 900, height: 600 } });
   try {
     await page.locator("#menuBtn").click();
     const links = page.locator("#menu a");
@@ -151,7 +151,7 @@ for (const motion of ["reduce", "no-preference"]) {
 }
 
 check("browser", "AS-02: widening past the menu's breakpoint leaves focus on something visible", async () => {
-  const { page, context } = await open({ viewport: { width: 1024, height: 700 } });
+  const { page, context } = await open({ viewport: { width: 900, height: 700 } });
   try {
     await page.locator("#menuBtn").click();
     await page.setViewportSize({ width: 1336, height: 700 });
@@ -280,7 +280,7 @@ for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matr
         const boxTop = r.top + br + top, boxLeft = r.left + br + parseFloat(cs.left);
         return { content: cs.content, pos: cs.position, h, w: Math.round(w * 100) / 100, cardW: Math.round(r.width * 100) / 100, leftEdge: Math.round((boxLeft - r.left) * 100) / 100, centerOffset: Math.round(((boxTop + h / 2) - (prev.bottom + r.top) / 2) * 100) / 100, bg: cs.backgroundColor };
       }));
-      expect(rule.length === 2, "the menu does not have two group rules", rule);
+      expect(rule.length === 3, "the menu does not have three group rules (sections, discover, cultivate, contact)", rule);
       expect(rule.every((x) => x.content !== "none" && x.pos === "absolute" && x.h === 2 && x.w === x.cardW && x.leftEdge === 0 && x.centerOffset === 0), "a group rule is not 2px, card-wide and centered in its gap", rule);
       if (style === "matrix") expect(m.ratioLight < 0.05, "a Matrix card over the rain is not off-black", { top: m.top, bottom: m.bottom });
       // Below the rain the menu follows the mode, as every theme's does
@@ -292,7 +292,7 @@ for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matr
         expect(!below.rain && below.surface === below.page, "Matrix's menu away from the rain does not take the page's own side", below);
       }
       // Leaving the page takes the arrow at the end, in every theme; a part of this page takes nothing
-      const arrows = await page.evaluate(() => [...document.querySelectorAll("#menu a")].map((a) => ({ to: a.getAttribute("href"), arrow: !!a.querySelector(".arr-next")?.getClientRects().length, drawn: a.querySelectorAll("svg, .arr").length })));
+      const arrows = await page.evaluate(() => [...document.querySelectorAll("#menu a")].map((a) => ({ to: a.getAttribute("href"), arrow: !!a.querySelector(".arr-go")?.getClientRects().length, drawn: a.querySelectorAll("svg, .arr").length })));
       expect(arrows.every((x) => (x.to[0] === "#" ? x.drawn === 0 : x.arrow)), "a menu link's arrow does not say where it goes", arrows);
       expect(m.rows.every((r) => r.text >= 4.5), "a label is under 4.5:1 at rest", m.rows.map((r) => r.text));
       expect(m.rows.every((r) => [r.pr, r.arr, r.mp].every((v) => v === null || v >= 3)), "an icon is under 3:1 at rest", m.rows);
@@ -336,17 +336,17 @@ check("browser", "home: the page rests wherever a scroll leaves it, nothing wait
 });
 
 // The sections bar stays on the top bar, at the frame's size, when Controls change under an open page; Neo leaves the share buttons
-check("browser", "sections bar: docked on a phone it stays against the top bar as Controls change, and Neo tucks away over the share buttons", async () => {
+check("browser", "sections bar: held on a phone it stays against the top bar as Controls change, and Neo tucks away over the share buttons", async () => {
   const { page, context, errors } = await open({ viewport: { width: 393, height: 750 }, hasTouch: true, isMobile: true });
   try {
     await page.goto(new URL("/blog/autonomous-engineering-for-the-people/", page.url()).href);
     await page.evaluate(() => scrollTo({ top: 2500, behavior: "instant" }));
-    await page.locator(".kc-toc-fold.docked").waitFor();
+    await page.locator(".sec-bar.is-stuck").waitFor();
     for (const k of [1, 0.5, 1.5, 0.7]) {
       await page.evaluate((v) => document.documentElement.style.setProperty("--ctl-user", String(v)), k);
       await page.waitForTimeout(400);
       const at = await page.evaluate(() => {
-        const bar = document.querySelector(".n1-bar").getBoundingClientRect(), fold = document.querySelector(".kc-toc-fold").getBoundingClientRect();
+        const bar = document.querySelector(".n1-bar").getBoundingClientRect(), fold = document.querySelector(".sec-bar").getBoundingClientRect();
         return { gap: fold.top - bar.bottom, height: fold.height };
       });
       expect(Math.abs(at.gap) < 0.5 && Math.abs(at.height - Math.max(28, 44 * k) - 2) <= 1.5, `the sections bar at Controls ${k * 100}`, at);

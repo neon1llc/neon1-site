@@ -225,12 +225,12 @@ jobs:
       - name: Install the checks' packages
         run: npm ci --prefix knowledge
 
-      - name: search and cycles checks in Safari's engine
+      - name: search, cycles, and line wrap checks in Safari's engine
         if: ${{ !cancelled() && matrix.shard == 2 }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
           ENGINE: webkit
-          ONLY: ^(search|cycles)
+          ONLY: ^(search|cycles|wrap)
         run: node scripts/behavior.cjs .dev-build/site
 
       - name: make behavior (shard ${{ matrix.shard }} of 3)

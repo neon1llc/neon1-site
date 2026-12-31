@@ -13,13 +13,12 @@
 /* The pill belongs to the first screen: it fades as soon as the page scrolls, so it never slides under the bar */
 .pill-slot { transition: opacity var(--t-base) var(--ease), visibility var(--t-base); }
 :root:not(.at-top) .pill-slot { opacity: 0; visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .pill-slot { transition: none; } }
 .pill-slot[hidden] { display: none; }
 /* Matrix in dark mode: the glowing wordmark is the light. JS sets --sx/--sy (away from it), --hx/--hy (the same, turned back for the tilt) and --gk (how strong it reaches) */
 :root[data-effects="matrix"] .pill-slot { --glint: light-dark(rgb(255 255 255 / .55), rgb(108 255 168 / calc(.5 + .45 * var(--gk, 1)))); --halo: light-dark(transparent, rgb(108 255 168 / calc(.2 + .35 * var(--gk, 1))));
   --spec: light-dark(rgb(255 255 255 / .78), rgb(176 255 212 / .9)); --spec-low: light-dark(rgb(255 255 255 / .06), rgb(108 255 168 / .08)); --wash: light-dark(rgb(255 255 255 / .1), rgb(108 255 168 / calc(.14 + .26 * var(--gk, 1)))); --rim: light-dark(rgb(255 255 255 / .1), rgb(108 255 168 / .16)); --edge: light-dark(rgb(255 255 255 / .42), rgb(176 255 212 / .5)); }
 .pill-btn { position: relative; display: block; width: var(--pw); height: var(--ph); padding: 0; border: 0; border-radius: var(--r-pill); background: none; cursor: pointer;
-  pointer-events: auto; color: inherit; font: inherit; opacity: 0; transition: opacity var(--fade) var(--ease); filter: drop-shadow(calc(var(--sx) * -.7) calc(var(--sy) * -.7) 3px var(--halo)); }
+  pointer-events: auto; color: inherit; font: inherit; opacity: 0; transition: var(--state), opacity var(--fade) var(--ease); filter: drop-shadow(calc(var(--sx) * -.7) calc(var(--sy) * -.7) 3px var(--halo)); }
 .pill-slot[data-side="right"] .pill-btn { margin-right: var(--pill-r, var(--sp-4)); }
 .pill-slot[data-side="left"] .pill-btn { margin-left: var(--pill-l, var(--sp-4)); }
 .pill-btn.ready { opacity: .62; }
@@ -36,7 +35,7 @@
   box-shadow: inset 0 -1px 2px rgb(0 0 0 / .38), inset 0 1px 1px var(--edge), inset 0 0 0 1px rgb(0 0 0 / .24), inset 0 -1px 0 var(--rim); }
 .pill-body::before { content: ""; position: absolute; left: 11%; right: 24%; top: 11%; height: 30%; border-radius: var(--r-pill);
   background: linear-gradient(180deg, var(--spec), var(--spec-low)); }
-.pill-body::after { content: ""; position: absolute; inset: 0; border-radius: inherit; transition: box-shadow var(--t-slow) var(--ease);
+.pill-body::after { content: ""; position: absolute; inset: 0; border-radius: inherit; transition: var(--state), box-shadow var(--t-slow) var(--ease);
   box-shadow: inset var(--sx) var(--sy) 1.5px -.5px var(--glint); mix-blend-mode: screen; opacity: .9; }
 /* Lifted: the right side comes up a little, the cast shadow lengthens away from the light, and the glint turns with the body so it keeps its side of the light */
 .pill-btn:is(.moved:hover, :focus-visible, .armed):not(.settle) .pill-body { transform: translateY(calc(-1 * var(--lift-y))) rotate(calc(-1 * var(--lift-r))) scale(var(--lift-s)); }
@@ -66,8 +65,6 @@
 .reveal.risen { animation: none; opacity: 1; }
 @keyframes pill-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes pill-in { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .pill-btn, .pill-cast, .pill-body { transition: none; } }
-:root[data-motion="off"] :is(.pill-btn, .pill-cast, .pill-body) { transition: none; }
 /* In Matrix the landing is the neon sign: the bar's edge picks up a little of its green (Neo's launcher glows with it, css/frame.css) */
 :root[data-effects="matrix"].at-top .n1-bar::after { content: ""; position: absolute; left: 50%; right: 0; bottom: -1px; height: 1px; pointer-events: none;
   background: linear-gradient(90deg, transparent, rgb(108 255 168 / .4)); box-shadow: 0 0 10px rgb(108 255 168 / .25); }

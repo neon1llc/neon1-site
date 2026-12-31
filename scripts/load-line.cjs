@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // scripts/load-line.cjs - The loading line on the bar's bottom edge (js/frame.js, shared/ui/load-line.js) shows only for a
-// real wait, in the theme's color, on the landing as on every page. Checked in a browser: unseen at rest, in each of the
+// real wait, in the theme's color, easing in and out, on the landing as on every page. Checked in a browser: unseen at rest, in each of the
 // twelve looks on a computer and a phone while a wait is held, on a link pressed to a slow page and not on a link to a
 // place on this page, nothing for a wait under 150 ms, no fill after a failed one, still with reduced motion, and at rest
 // again after Back. Usage: node scripts/load-line.cjs [SITE_DIR] (needs Playwright; BROWSER=webkit for Safari's engine)
@@ -42,7 +42,8 @@ async function main() {
   }
 
   // ---- Every look, on a computer and a phone: unseen at rest, then the theme's own color on the bar's bottom edge ----
-  for (const device of ["computer", "phone"]) for (const theme of THEMES) for (const mode of ["light", "dark"]) {
+  const looks = ["computer", "phone"].flatMap((device) => THEMES.flatMap((theme) => ["light", "dark"].map((mode) => ({ device, theme, mode }))))
+  const checkLook = async ({ device, theme, mode }) => {
     const where = `${device}, ${theme} ${mode}`
     const page = await open({ theme, mode }, device === "phone" ? { ...playwright.devices["iPhone 15"], defaultBrowserType: undefined } : {})
     const rest = await page.evaluate(read)
@@ -61,8 +62,27 @@ async function main() {
       const ground = (on.ground.match(/[\d.]+/g) || []).map(Number)
       if (!on.blend && (on.color[3] < 0.9 || Math.max(...on.color.slice(0, 3).map((v, i) => Math.abs(v - ground[i]))) < 60)) fail(where, `the line's color ${on.color} is lost on the bar's ${on.ground}`)
     }
-    await page.waitForTimeout(2700)
+    await page.waitForTimeout(3000)
     if ((await page.evaluate(read)).shown) fail(where, "the line stays after the wait is over")
+    await page.context().close()
+  }
+  // Four pages at a time: each mostly waits
+  await Promise.all([0, 1, 2, 3].map(async () => { while (looks.length) await checkLook(looks.shift()) }))
+
+  // ---- It fades in, and out where it stands, even after a wait longer than a press is remembered (shared/ui/changes.js) ----
+  {
+    const page = await open({ theme: "harbor", mode: "light" })
+    const seen = await page.evaluate(async () => {
+      const bar = document.querySelector(".n1-bar"), all = []
+      const look = () => { const line = bar.querySelector(":scope > .load-line"); all.push({ phase: line.dataset.phase, line: Number(getComputedStyle(line).opacity), rule: Number(getComputedStyle(bar, "::after").opacity) }) }
+      let on = true; const each = () => { look(); if (on) requestAnimationFrame(each) }; each()
+      await window.n1Load.hold(new Promise((r) => setTimeout(r, 6000))); await new Promise((r) => setTimeout(r, 900)); on = false
+      return all
+    })
+    const between = (phase, part) => seen.some((s) => s.phase === phase && s[part] > 0.05 && s[part] < 0.95)
+    if (!between("loading", "line")) fail("a line coming in", "it showed at once instead of fading in")
+    if (!between("leaving", "line")) fail("a line going", "it went at once instead of fading out")
+    if (!between("loading", "rule") || !between("leaving", "rule")) fail("the bar's blend", "it went or came back at once instead of fading")
     await page.context().close()
   }
 

@@ -53,5 +53,6 @@ export const waves = (root, pane) => {
   };
   draw(0);
   // rest leaves the pane in place without its filter: a transition is cut off when an element it carries is taken away
-  return { draw, rest: () => root.style.removeProperty(name), end: () => { svg.remove(); glass?.remove(); root.style.removeProperty(name); } };
+  // The wave is spent when it ends, so nothing of it fades after (shared/ui/changes.js)
+  return { draw, rest: () => root.style.removeProperty(name), end: () => { for (const part of [svg, glass]) if (part) { part[Symbol.for("n1.leaving")] = true; part.remove(); } root.style.removeProperty(name); } };
 };

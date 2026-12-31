@@ -104,6 +104,7 @@ class N1Frame extends HTMLElement {
     s.getElementById("yr").textContent = new Date().getFullYear();
     wireMenu(s, () => [s.querySelector(".page")]);
     wireLoad(s.querySelector(".n1-bar"), import(new URL("./ui/load-line.js", import.meta.url).href));
+    wireDrops(s, hoverMenu);
     s.querySelector(".theme-sw").addEventListener("click", () => this.prefs.set({ mode: this.prefs.resolved().dark ? "light" : "dark" }));
     s.querySelector(".skip").addEventListener("click", (e) => {
       const main = this.querySelector("main, [role=main], h1");

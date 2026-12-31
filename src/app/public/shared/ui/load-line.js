@@ -10,6 +10,8 @@ import { still } from "./motion.js";
 const SHOW_AFTER_MS = 150;
 const CREEP_EVERY_MS = 200;
 const FULL_FOR_MS = 250;
+// As long as its fade out in the styles (--t-base)
+const LEAVE_MS = 300;
 // What pieces and creeping can reach; only `done` fills the rest
 const CEILING = 0.9;
 const START = 0.08;
@@ -21,7 +23,7 @@ const REST = { phase: "rest", value: 1 };
 
 export function createLoadLine(reduced = still) {
   let state = REST;
-  let total = 0, arrived = 0, failed = false, busy = false, turn = 0;
+  let total = 0, arrived = 0, failed = false, busy = false, turn = 0, drawn = 0;
   // Waits given one at a time (`hold`): how many are still out, and whether they opened this load themselves
   let held = 0, loose = false;
   let show, creep, rest;
@@ -29,7 +31,15 @@ export function createLoadLine(reduced = still) {
   const set = (next) => { state = next; heard.forEach((f) => f()); };
   const stop = () => { clearTimeout(show); clearInterval(creep); clearTimeout(rest); show = creep = rest = undefined; };
   const real = () => (total ? START + (CEILING - START) * (arrived / total) : START);
+  // It fades where it stands, however long the wait was
+  const leave = () => {
+    if (reduced()) return set(REST);
+    set({ phase: "leaving", value: state.value });
+    rest = setTimeout(() => set(REST), LEAVE_MS);
+  };
   const grow = () => {
+    clearTimeout(rest);
+    drawn++;
     set({ phase: "loading", value: real() });
     if (reduced()) return;
     creep = setInterval(() => {
@@ -48,7 +58,7 @@ export function createLoadLine(reduced = still) {
       busy = true;
       if (showing) grow();
       else {
-        if (state.phase !== "rest") set(REST);
+        if (state.phase !== "rest") leave();
         show = setTimeout(grow, SHOW_AFTER_MS);
       }
     },
@@ -72,9 +82,10 @@ export function createLoadLine(reduced = still) {
       if (!busy) return;
       busy = false;
       stop();
-      if (state.phase !== "loading" || failed) return set(REST);
+      if (state.phase === "rest") return;
+      if (state.phase !== "loading" || failed) return leave();
       set({ phase: "filling", value: 1 });
-      rest = setTimeout(() => set(REST), FULL_FOR_MS);
+      rest = setTimeout(leave, FULL_FOR_MS);
     },
     /** One wait with no section around it (a form sent, a search's first read): the line runs until every held wait is over.
      *  During a section's own load it is one more piece of that section */
@@ -87,17 +98,17 @@ export function createLoadLine(reduced = still) {
       void piece.then(over, over);
       return piece;
     },
-    /** Back to rest at once, without filling: what was waited for is no longer coming (a page change called off) */
+    /** Back to rest without filling: what was waited for is no longer coming (a page change called off) */
     drop() {
       busy = false;
       stop();
       turn++;
-      if (state.phase !== "rest") set(REST);
+      if (state.phase !== "rest") leave();
     },
     subscribe(f) { heard.add(f); return () => { heard.delete(f); }; },
     state: () => state,
-    /** Which load this is: the drawn line is a new element for each, so it starts empty instead of shrinking back */
-    turn: () => turn,
+    /** Which showing this is, 0 before the first: the drawn line is a new element for each, so it starts empty instead of shrinking back */
+    turn: () => drawn,
   };
   return line;
 }
@@ -125,6 +136,8 @@ export function drawLoadLine(bar, line, { label = "Loading" } = {}) {
       key = now;
     }
     el.dataset.phase = phase;
+    // The bar's own line coming back after a load, not there from the start
+    if (now === "rest" && line.turn()) el.dataset.back = "";
     el.style.setProperty("--load", String(value));
     if (loading) {
       el.removeAttribute("aria-hidden");

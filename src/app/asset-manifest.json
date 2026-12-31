@@ -24,32 +24,32 @@
     "camaro": {
       "title": "2019 Chevrolet Camaro",
       "author": "IsaacOldton",
-      "source_url": "https://sketchfab.com/IsaacOldton",
-      "exactness": "creator profile only",
+      "source_url": "https://sketchfab.com/3d-models/none-88092013ed914de09b58dde1b39cbc16",
+      "exactness": "model page",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/"
     },
     "sunflower": {
       "title": "Sunflower",
       "author": "zvanstone",
-      "source_url": "https://sketchfab.com/zvanstone",
-      "exactness": "creator profile only",
+      "source_url": "https://sketchfab.com/3d-models/none-3a9514b8df044abe809432201b8f1c6e",
+      "exactness": "model page",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/"
     },
     "tomato": {
       "title": "Tomato Plant",
       "author": "zvanstone",
-      "source_url": "https://sketchfab.com/zvanstone",
-      "exactness": "creator profile only",
+      "source_url": "https://sketchfab.com/3d-models/none-e0b559690e384fc0a9f3a05913f609c4",
+      "exactness": "model page",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/"
     },
     "squash": {
       "title": "Crookneck Squash",
       "author": "vtIndigenousCommunityGarden",
-      "source_url": "https://sketchfab.com/vtIndigenousCommunityGarden",
-      "exactness": "creator profile only",
+      "source_url": "https://sketchfab.com/3d-models/none-185ea5d29320499f8f13930cca80a411",
+      "exactness": "model page",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/"
     },
@@ -588,6 +588,10 @@
       "sha256": "78da7f413ce34f34ff2f659145612d3f7ad9759f59dd3db6de392150a0844245",
       "asset": "credits"
     },
+    "media/white-rabbit/CREDITS-3.txt": {
+      "sha256": "2b403c0e41cc7b6400d69bd49b899c1c8b536165fcb036ea8d57194b31d4db10",
+      "asset": "credits"
+    },
     "media/white-rabbit/CREDITS.txt": {
       "sha256": "94ccf4382e8b9418098cf7fcf418ddc2e76cdec04066f6f91de936c34d4bbce2",
       "asset": "credits"
@@ -863,15 +867,6 @@
         "motion"
       ],
       "missing": "The package file motion-11.18.2.min.js was copied from; only the version in its name is known."
-    },
-    {
-      "refs": [
-        "camaro",
-        "sunflower",
-        "tomato",
-        "squash"
-      ],
-      "missing": "The exact Sketchfab model pages and download records; only each creator's profile is recorded."
     },
     {
       "refs": [

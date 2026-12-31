@@ -170,59 +170,50 @@
     flicker = setTimeout(() => root.classList.remove("flick-on", "flick-off"), 2400);
   }
 
-  // ---- Dark to awake is slow, as the eyes take the light after the dark (css/frame.css, "Dark to awake") ----
-  // The change runs inside a view transition (the light page comes up over the dark one); a browser without one eases the colors
-  // instead. Reduced motion or motion off: a plain change
-  function dawn(change) {
-    if (still.matches || root.dataset.motion === "off" || root.dataset.pill) { change(); return; } // the landing's pill brings its own transition
-    root.classList.remove("flick-on", "flick-off", "theme-shift");
-    const done = () => root.classList.remove("dawn-vt", "theme-dawn");
-    // On the landing's rain screen everything stays dark but the logo's and Neo's glow, so they fade on the page itself: a view transition's
-    // pictures of them vanished in Safari until it ended
-    if (typeof document.startViewTransition === "function" && root.dataset.rainScreen === undefined) {
-      root.classList.add("dawn-vt");
-      try { const vt = document.startViewTransition(change); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); change(); }
-    } else {
-      const ms = parseFloat(getComputedStyle(root).getPropertyValue("--dawn")) * 1000 || 2200;
-      root.classList.add("theme-dawn");
-      change();
-      setTimeout(done, ms + 100);
-    }
+  // ---- Every change of theme or mode after the first load ----
+  // One picture of the page fades into the next (easeTheme in shared/ui/prefs.js, which Settings uses; both keep the change under way
+  // on the root, so one asked for meanwhile joins it). Matrix going light is the slow dawn, as the eyes take the light after the dark
+  // (css/frame.css, "Dark to awake"), and going into Matrix is the dusk, through its black. Reduced motion or motion off: at once
+  const EASE = Symbol.for("n1.ease"), LAST = Symbol.for("n1.eased"), KINDS = ["theme-ease", "dawn-vt", "dusk-vt"];
+  function ease(kind, paint) {
+    const job = root[EASE] = root[LAST] = { paints: [paint], painting: false };
+    const done = () => { if (root[LAST] === job) root.classList.remove(...KINDS); };
+    root.classList.remove(...KINDS);
+    root.classList.add(kind);
+    try {
+      const vt = document.startViewTransition(() => { job.painting = true; try { for (const one of job.paints) one(); } finally { delete root[EASE]; } });
+      vt.ready.catch(() => {});
+      vt.finished.then(done, done);
+    } catch { delete root[EASE]; done(); paint(); }
   }
-  // Every change of theme after the first load goes through here. Matrix: leaving matrix is slow, entering it is the quick flick.
-  // Sentinel: always one plain, instant change, with no flicker, fade, or easing at all (the effects belong to the matrix look)
-  // Painting always reads the saved choice (storage) when it runs, never a value captured earlier: a dawn paints a frame or more
-  // after it starts, and the choice may have moved on (another switch, another tab). `revision` also retires a dawn that a newer
-  // change has replaced, so the page can only end on the newest saved choice, however quickly the switches are pressed
-  let revision = 0, dawning = null;
-  function change() {
-    const next = wantedLook();
-    // One choice can be announced more than once (a save writes several keys). A second dawn for the look already on its way would
-    // cut the first short, and the page would change at once
-    if (next === dawning) return;
-    const current = ++revision;
-    // Lighting up in Matrix: the classes go on before extras() switches the colors, so the logo's and Neo's glow starts from dark with its own
-    // fade (css/frame.css, "Neon"). Set after, the fade had already started on the page's short timing
-    const matrix = shownStyle === "matrix" && shownLook !== next && next !== "providence" && next !== "desert-of-the-real";
-    if (matrix && shownTheme !== "matrix") shift(next);
-    // Matrix going light: the colors switch inside the dawn, so it starts from the dark page. Switched before, the "old" picture was
-    // already light, and the logo's and Neo's glow snapped off instead of fading
-    if (matrix && shownTheme === "matrix") { dawning = next; dawn(() => { dawning = null; if (current === revision) { extras(); apply(wantedLook()); } }); return; }
-    // Sentinel to Matrix changes the colors inside its transition (below), so the old picture is still the light page
-    const dusk = shownStyle === "sentinel" && (next === "awake" || next === "plugged") && !root.dataset.pill && !still.matches && root.dataset.motion !== "off" && typeof document.startViewTransition === "function";
-    if (!dusk) extras();
+  // Painting always reads the saved choice (storage) when it runs, never a value captured earlier: the paint runs a frame or more
+  // after it is asked for, and the choice may have moved on (another switch, another tab), so the page ends on the newest one
+  // Back on the page (a restored page, a tab brought forward): `arriving` paints at once, before it is seen
+  function change(arriving = false) {
+    const next = wantedLook(), now = root[EASE];
+    if (now && !now.painting) return void now.paints.push(() => change());
+    const same = shownLook === next && shownPair === rec().theme;
     // Themes that share a look (Sentinel and the four pairs) still need the bar tint and the announcement
-    if (shownLook === next) { if (PAIRS.includes(rec().theme) || shownPair !== rec().theme) apply(next); return; }
-    // Sentinel to Matrix: the light page goes down to the dark and the rain page comes up out of it. The browser's own fade between the two
-    // let the light page show through the dark one as a grey haze, with the rain's glass area darker than the rest
-    if (dusk) {
-      root.classList.add("dusk-vt");
-      const done = () => root.classList.remove("dusk-vt");
-      try { const vt = document.startViewTransition(() => { if (current === revision) { extras(); apply(wantedLook()); } }); vt.ready.catch(() => {}); vt.finished.then(done, done); } catch { done(); extras(); apply(next); }
+    if (same) { extras(); if (PAIRS.includes(rec().theme)) apply(next); return; }
+    const matrix = shownStyle === "matrix" && shownLook !== next && next !== "providence" && next !== "desert-of-the-real";
+    const waking = matrix && shownTheme === "matrix", plain = arriving || still.matches || root.dataset.motion === "off";
+    // Matrix going dark: the classes go on before the colors switch, so the logo's and Neo's glow starts from dark with its own fade
+    // (css/frame.css, "Neon")
+    const paint = () => { if (matrix && !waking) shift(wantedLook()); extras(); apply(wantedLook()); };
+    // Inside a change already under way (Settings' own), or the landing's pill, which brings its own transition
+    if (now || plain || root.dataset.pill) { paint(); return; }
+    // On the landing's rain screen, from Matrix to Matrix, everything stays dark but the logo's and Neo's glow, so they fade on the page itself: a view
+    // transition's pictures of them vanished in Safari until it ended. A browser without view transitions eases the colors the same way
+    if (typeof document.startViewTransition !== "function" || (root.dataset.rainScreen !== undefined && root.dataset.effects === "matrix" && rec().theme === "matrix")) {
+      if (!waking) { paint(); return; }
+      root.classList.remove("flick-on", "flick-off", "theme-shift");
+      root.classList.add("theme-dawn");
+      paint();
+      setTimeout(() => root.classList.remove("theme-dawn"), (parseFloat(getComputedStyle(root).getPropertyValue("--dawn")) * 1000 || 2200) + 100);
       return;
     }
-    if (next === "providence" || next === "desert-of-the-real" || shownStyle === "sentinel") { apply(next); return; }
-    apply(next);
+    if (waking) root.classList.remove("flick-on", "flick-off", "theme-shift");
+    ease(waking ? "dawn-vt" : shownStyle === "sentinel" && (next === "awake" || next === "plugged") ? "dusk-vt" : "theme-ease", paint);
   }
 
   apply(wantedLook());
@@ -295,7 +286,7 @@
   addEventListener("n1:prefs", () => change());
   addEventListener("pageshow", (e) => {
     if (!e.persisted) return;
-    change();
+    change(true);
   });
   // Printing: the paper's look goes on before the sheets are drawn and comes off after. Some browsers announce it with the events,
   // some only through the media query
@@ -306,7 +297,7 @@
   // A tab brought forward may have slept through a change made elsewhere
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
-    change();
+    change(true);
   });
 })();
 

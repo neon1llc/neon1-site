@@ -38,7 +38,7 @@ async function run(browser, origin) {
     if (options.javaScriptEnabled !== false) await page.locator(".doors").waitFor();
     return { page, sent, context };
   };
-  const counts = (page) => page.locator(".doors-count").allTextContents();
+  const counts = (page) => page.locator(".doors-count:not([data-leaving])").allTextContents();
   const door = (page, n) => page.locator(".door:visible").nth(n);
 
   // One step shuts its doors in every attack
@@ -46,7 +46,7 @@ async function run(browser, origin) {
   assert.deepEqual(await counts(page), Array(4).fill("0 of 4 shut"));
   await door(page, 1).click();
   assert.deepEqual(await counts(page), ["1 of 4 shut", "0 of 4 shut", "1 of 4 shut", "0 of 4 shut"], "step 1 shuts a door in two attacks");
-  assert.match(await page.locator(".doors-step").textContent(), /^2\. /, "the next step is the first one not in place");
+  assert.match(await page.locator(".doors-step:not([data-leaving])").textContent(), /^2\. /, "the next step is the first one not in place");
   await door(page, 1).focus();
   await page.keyboard.press("Space");
   assert.equal(await door(page, 1).getAttribute("aria-pressed"), "false", "the same door opens again by keyboard");
@@ -76,7 +76,7 @@ async function run(browser, origin) {
     await tab.click();
     while (await page.locator('.door:visible[aria-pressed="false"]').count()) await page.locator('.door:visible[aria-pressed="false"]').first().click();
   }
-  assert.match(await page.locator(".doors-label").textContent(), /All ten/);
+  assert.match(await page.locator(".doors-label:not([data-leaving])").textContent(), /All ten/);
   assert.equal(await page.getByRole("button", { name: "Copy what's left" }).count(), 0, "nothing left, nothing to copy");
   await page.getByRole("button", { name: "Start over" }).click();
   assert.deepEqual(await counts(page), Array(4).fill("0 of 4 shut"));

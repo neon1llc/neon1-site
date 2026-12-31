@@ -45,6 +45,8 @@ async function tabToRabbit(page) {
       const box = await page.locator("#whiteRabbitIn").boundingBox();
       const vp = page.viewportSize();
       expect(box && box.y >= 0 && box.y + box.height <= vp.height, "the focused way in is not on screen", box);
+      // It eases in, as every change of state does
+      await page.waitForTimeout(400);
       const shown = await page.evaluate(() => getComputedStyle(document.getElementById("whiteRabbitIn")).opacity === "1");
       expect(shown, "the focused way in is not visible");
       return;
@@ -166,7 +168,7 @@ check("gpu", "rabbit: nothing to press shows at the window, and Tab stays on the
   } finally { await context.close(); }
 });
 
-check("browser", "rabbit: at the end of the card, \"go back\" is the one control, Tab reaches it, and Enter fades back to the landing", async () => {
+check("browser", "rabbit: at the end of the card, \"go back\" and the model credits are the controls, Tab reaches both, and Enter fades back to the landing", async () => {
   const { page, context, errors } = await open({ init: COUNT_FRAMES });
   try {
     await tabToRabbit(page);
@@ -175,9 +177,11 @@ check("browser", "rabbit: at the end of the card, \"go back\" is the one control
     await page.keyboard.press("End");
     expect(await isState(page, "done"), "End did not finish the card", await rabbit(page));
     let r = await rabbit(page);
-    expect(r.controls === 1, "\"go back\" is not the one control at the end", r);
+    expect(r.controls === 2, "\"go back\" and the credits are not the two controls at the end", r);
     await page.keyboard.press("Tab");
     expect(await page.evaluate(() => document.activeElement.classList.contains("white-rabbit-back")), "Tab did not reach \"go back\"", await rabbit(page));
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => document.activeElement.getAttribute("href") === "/media/white-rabbit/CREDITS-3.txt"), "Tab did not reach the model credits", await rabbit(page));
     await page.keyboard.press("Tab");
     expect((await rabbit(page)).focus === "whiteRabbitHow", "Tab did not cycle back to the line that says how to move", await rabbit(page));
     await page.keyboard.press("Tab");
@@ -196,7 +200,7 @@ check("gpu", "rabbit: \"go back\" shows only at the end and plays the walk back 
     // The scene loads and renders in software here, as the context-loss checks below allow for
     expect(await until(page, () => document.getElementById("whiteRabbit").dataset.state === "done", null, 90000), "the scene never reached the end", await rabbit(page));
     let r = await rabbit(page);
-    expect(r.controls === 1, "\"go back\" is not the one control at the end", r);
+    expect(r.controls === 2, "\"go back\" and the credits are not the two controls at the end", r);
     await page.click(".white-rabbit-back");
     r = await rabbit(page);
     expect(r.state === "reversing" && r.controls === 0, "\"go back\" did not start playing back, or stayed on screen", r);

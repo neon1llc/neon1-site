@@ -14,7 +14,7 @@ const WIDTHS = at?.split(",").map(Number) ?? [1100, 1280, 1440, 1728, 1920, 2560
 // Drawings, print sheets in print measures, the words for screen readers, and the rows that are full width on purpose
 const IGNORE = ".kc-sheet, .fig-track, .shots, .hero-sea, .skip, .sr, .kc-sr, .white-rabbit-in, .rb-hp, .pf-strip, .diagram, .svc-art, .stop-art, .kc-strip";
 // What stands in a margin on purpose, by page: the Knowledge Center front page's section rail, on wide windows
-const IN_MARGIN = { "/knowledge/": ".kc-index-side" };
+const IN_MARGIN = {};
 const { base, server } = await serve(dir);
 const browser = await chromium.launch(), found = new Map(), jobs = WIDTHS.flatMap((width) => PATHS.map((path) => ({ width, path })));
 const total = jobs.length;

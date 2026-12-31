@@ -10,12 +10,12 @@
 .n1chat-launch { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: var(--n1chat-bottom, max(16px, env(safe-area-inset-bottom))); z-index: 10; display: inline-flex; align-items: center; justify-content: center;
   height: round(calc(48px * var(--ctl-k, 1)), 2px); min-width: round(calc(48px * var(--ctl-k, 1)), 2px); padding: 0 round(calc(12px * var(--ctl-k, 1) - 1px), 1px); border-radius: var(--r-pill); cursor: pointer;
   font: 500 var(--t-label) var(--mono); letter-spacing: .02em; color: var(--neon); background: transparent;
-  border: 1px solid var(--neon); transition: background-color .25s, color .25s, border-color .25s, box-shadow .25s, translate var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
+  border: 1px solid var(--neon); transition: var(--state), translate var(--t-base) var(--ease), opacity var(--t-base) var(--ease), display var(--t-base) allow-discrete; }
 .n1chat-launch::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; } /* 44px to hit at every Controls size */
 .n1chat-launch:hover { background: rgb(var(--neon-rgb) / .08); }
 .n1chat-launch .n1chat-mark { width: round(calc(22px * var(--ctl-k, 1)), 1px); height: round(calc(22px * var(--ctl-k, 1)), 1px); flex: none; }
 .n1chat-label { max-width: 0; opacity: 0; margin-left: 0; overflow: hidden; white-space: nowrap;
-  transition: max-width .35s ease, opacity .25s ease, margin-left .35s ease; }
+  transition: max-width var(--t-base) var(--ease), opacity var(--t-base) var(--ease), margin-left var(--t-base) var(--ease); }
 .n1chat-launch:hover .n1chat-label, .n1chat-launch:focus-visible .n1chat-label, .n1chat-launch.n1chat-peek .n1chat-label {
   max-width: 80px; opacity: 1; margin-left: var(--sp-2); }
 /* On light pages the launcher floats over text of the same paper color, so a soft shadow lifts it off */
@@ -25,7 +25,8 @@
 @media (width <= 700px), (hover: none) {
   .n1chat-launch:hover .n1chat-label, .n1chat-launch:focus-visible .n1chat-label, .n1chat-launch.n1chat-peek .n1chat-label { max-width: 0; opacity: 0; margin-left: 0; }
 }
-.n1chat-hidden { display: none; }
+.n1chat-hidden { display: none; opacity: 0; pointer-events: none; }
+@starting-style { .n1chat-launch { opacity: 0; } }
 
 /* Tucked: the button slides below the screen edge, clear and inert, so it never sits on a field (any width; shared/chat.js). Scrolling never tucks it. It stays in the tab order: keyboard focus untucks it. Reduced motion and data-motion="off" end the slide at once (--t-base is 0s) */
 .n1chat-launch.n1chat-tucked { translate: 0 calc(100% + var(--n1chat-bottom, max(16px, env(safe-area-inset-bottom))) + var(--sp-2)); opacity: 0; pointer-events: none; }
@@ -38,13 +39,13 @@
   height: min(540px, calc(100dvh - 80px - var(--n1chat-bottom, 16px))); display: flex; flex-direction: column;
   background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: var(--glass-r);
   box-shadow: 0 12px 40px rgba(0, 0, 0, .35); font: var(--t-note)/1.55 var(--sans);
-  transition: background-color .3s, color .3s, border-color .3s; }
+  transition: var(--state); }
 .n1chat.n1chat-light { --bg: var(--paper); --fg: var(--ink); --line: rgba(3, 87, 4, .35); --soft: rgba(3, 87, 4, .14);
   --bot: #fff; --you: rgba(3, 87, 4, .08); --muted: #56665c; --accent: var(--brand); --accent-ink: #fff;
   --field: #fff; --link: var(--brand); box-shadow: 0 12px 40px rgb(var(--ink-shadow-rgb) / .18); }
 .n1chat[hidden] { display: none; }
 
-.n1chat-head { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--soft); }
+.n1chat-head { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--soft); transition: var(--state); }
 .n1chat-title { display: inline-flex; align-items: center; gap: var(--sp-2); font: 600 var(--t-note) var(--mono); color: var(--accent); }
 .n1chat-title .n1chat-mark { width: 18px; height: 18px; }
 .n1chat-tools { display: flex; gap: var(--sp-1); }
@@ -176,7 +177,7 @@ body.case-open .n1chat, body.case-open .n1chat-launch, body.white-rabbit-on .n1c
 /* The unselected name is muted by color, not opacity, so it keeps AA contrast in both themes */
 .n1chat-tab:not([aria-selected="true"]) { color: var(--muted); }
 .n1chat-tab-tag { margin-left: var(--sp-1); padding: 0 var(--sp-1); border: 1px solid var(--line); border-radius: var(--r-xs); font: var(--t-label) var(--sans); color: var(--muted); }
-.n1chat-tab-name { padding-bottom: 2px; border-bottom: 2px solid transparent; transition: border-color var(--t-hover, .2s) ease; }
+.n1chat-tab-name { padding-bottom: 2px; border-bottom: 2px solid transparent; transition: var(--state); }
 .n1chat-tab:hover .n1chat-tab-name { border-bottom-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .n1chat-tab[aria-selected="true"] .n1chat-tab-name { border-bottom-color: var(--accent); }
 .n1chat-launch.n1chat-only-mark .n1chat-label { display: none; }
