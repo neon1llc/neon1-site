@@ -45,7 +45,7 @@
   --field: #fff; --link: var(--brand); box-shadow: 0 12px 40px rgb(var(--ink-shadow-rgb) / .18); }
 .n1chat[hidden] { display: none; }
 
-.n1chat-head { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--soft); }
+.n1chat-head { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--soft); transition: var(--state); }
 .n1chat-title { display: inline-flex; align-items: center; gap: var(--sp-2); font: 600 var(--t-note) var(--mono); color: var(--accent); }
 .n1chat-title .n1chat-mark { width: 18px; height: 18px; }
 .n1chat-tools { display: flex; gap: var(--sp-1); }

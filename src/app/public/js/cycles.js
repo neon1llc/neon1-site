@@ -6,7 +6,7 @@
 // the same one. Choosing anything lights its path through all four levels. The button in the middle moves between the views.
 
 import { words } from "./cycles-box.js";
-import { TAU, DEG, MOVE, still, make, draw, and, COUNT, GO, ROOMY, TIGHT, SIDE, BOX, HEAD1, LANE1, SPACE, LEAST1, whole, head, arrow, part, ease, mix, arrows, parting } from "./cycles-draw.js";
+import { TAU, DEG, MOVE, still, make, draw, and, COUNT, GO, ROOMY, TIGHT, SIDE, BOX, HEAD1, LANE1, SPACE, LEAST1, whole, head, arrow, part, ease, mix, arrows, parting, widen } from "./cycles-draw.js";
 import { leave, inner } from "./cycles-ring.js";
 
 function figure(root) {
@@ -366,14 +366,14 @@ function figure(root) {
     });
     const end = four.fit.at(-1); four.again.setAttribute("x", wide ? end.x + 18 : end.x); four.again.setAttribute("y", wide ? end.go[1] : end.ny); four.again.style.opacity = away;
     layers.lines.setAttribute("transform", `translate(${one.x} ${one.y})`); layers.leaves.setAttribute("transform", `translate(${one.x} ${one.y})`);
-    layers.lines.style.opacity = come; layers.leaves.style.opacity = come ? 1 : 0; stage.style.setProperty("--come", come.toFixed(3));
+    layers.lines.style.opacity = come; layers.leaves.style.opacity = Math.min(1, come * 3); stage.style.setProperty("--come", come.toFixed(3));
     stage.classList.toggle("joined", at > 0.5); root.classList.toggle("cy-one", at > 0.5);
     const d = (one.inner - 6) * 2, open = part(all, 0.35, 1); hub.style.width = hub.style.height = `${d}px`; hub.style.paddingBottom = wide ? `${d * 0.44}px` : ""; hub.style.transform = `translate(${one.x}px, ${one.y}px) translate(-50%, -50%) scale(${open.toFixed(3)})`; hub.style.opacity = open;
     turn.style.setProperty("--cy-shrink", wide ? mix(1, 0.78, all).toFixed(3) : 1); turn.style.transform = wide ? `translate(${mix(four.cx, one.x, all).toFixed(1)}px, ${mix(four.cy, one.y + one.inner * 0.3, all).toFixed(1)}px) translate(-50%, -50%) scale(${mix(1, 0.78, all).toFixed(3)})` : `translate(${width / 2}px, 0) translateX(-50%)`;
   }
   function label() { says.textContent = wide ? (joined ? "Separate" : "Combine") : joined ? "Separate into four" : "Combine into one loop"; turn.classList.toggle("out", joined); turn.firstChild.setAttribute("viewBox", wide ? "-26 -26 52 52" : "-15 -15 30 30"); }
   turn.onclick = (e) => {
-    e.stopPropagation(); joined = !joined; held = null; label(); below.replaceChildren(joined ? restOne : rest); show(null);
+    e.stopPropagation(); joined = !joined; held = null; widen(turn, label); below.replaceChildren(joined ? restOne : rest); show(null);
     cancelAnimationFrame(raf); if (still()) { at = joined ? 1 : 0; pose(); return; }
     let last = 0;
     const tick = (now) => { if (last) at = Math.min(1, Math.max(0, at + ((joined ? 1 : -1) * Math.min(40, now - last)) / MOVE)); last = now; pose(); if (at !== (joined ? 1 : 0)) raf = requestAnimationFrame(tick); };

@@ -171,7 +171,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 
 /* ---- Top bar: clear over the rain, frosted light once the page is light ---- */
 /* Position, height, and the logo's place come from .n1-bar, .n1-inner, and .n1-logo in /shared/neon1.css */
-.n1-bar { transition: var(--state); }
+.n1-bar { transition: var(--state), backdrop-filter var(--t-fast) var(--ease); }
 .n1-bar.light { background: rgb(var(--page-rgb) / .8); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px);
   box-shadow: 0 1px 0 rgb(var(--ink-rgb) / .08); }
 

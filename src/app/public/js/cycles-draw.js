@@ -63,4 +63,11 @@ const parting = (box) => {
   } };
 };
 
-export { parting, TAU, DEG, MOVE, still, make, draw, and, COUNT, GO, ROOMY, TIGHT, SIDE, BOX, HEAD1, LANE1, SPACE, LEAST1, whole, head, arrow, part, ease, mix, arrows };
+// A button whose words change goes to its new width over the same time as the figure under it, so it never jumps
+const widen = (button, change) => {
+  const was = button.offsetWidth; change();
+  const now = button.offsetWidth;
+  if (was && now !== was && !still()) button.animate({ width: [`${was}px`, `${now}px`] }, { duration: 1000 * parseFloat(getComputedStyle(button).getPropertyValue("--t-base")), easing: "ease" });
+};
+
+export { parting, widen, TAU, DEG, MOVE, still, make, draw, and, COUNT, GO, ROOMY, TIGHT, SIDE, BOX, HEAD1, LANE1, SPACE, LEAST1, whole, head, arrow, part, ease, mix, arrows };
