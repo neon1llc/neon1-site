@@ -17,7 +17,7 @@ const TYPED = "SYNTHETIC-TYPED-41c9";
 const NOT_FOUND = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>neon1 · not found</title><link rel="stylesheet" href="/shared/neon1.css"><link rel="stylesheet" href="/shared/not-found.css"></head><body><canvas id="rain"></canvas><canvas id="lens"></canvas><main class="nf glass glass-pane"><h1 class="glitch" data-text="404">404</h1><p>There is nothing at this address.<a href="/">Home</a><a href="/knowledge/">Knowledge Center</a><a href="/1NEON/">1NEON</a><a href="/#contact">Contact</a></main><script type="module" src="/shared/not-found.js"></script></body></html>';
 const WRITABLE = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="neon1-amplify" content="/amplify/v1"><title>Saved draft</title><script type="module" src="/js/amplify-consent.js"></script></head><body><main class="kc-sheet fillable"><div contenteditable="true">SYNTHETIC-SAVED-DRAFT-56a1</div></main></body></html>';
 
-const PORTAL = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SYNTHETIC-PAGE-TITLE-7a22</title><meta name="neon1-amplify" content="/amplify/v1"><script type="module" src="/js/amplify-consent.js"></script></head><body><main><h1>SYNTHETIC-HEADING-7a23</h1></main></body></html>';
+const PORTAL = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SYNTHETIC-PAGE-TITLE-7a22</title><meta name="neon1-amplify" content="/amplify/v1"><script type="module" src="/js/portal-monitoring.js"></script></head><body><main><h1>SYNTHETIC-HEADING-7a23</h1></main></body></html>';
 
 // The address the site is served at, once it is
 let origin = "";
@@ -498,6 +498,7 @@ const checks = {
     const events = (from) => sent.slice(from).filter((s) => s.path === "replay").flatMap((s) => JSON.parse(zlib.gunzipSync(Buffer.from(s.body.data, "base64")).toString()));
     const later = words(sent.slice(after));
     expect(events(after).some((e) => e.type === 3 && e.data.source === 1), "movement stopped being recorded after typing");
+    expect(sent.slice(after).filter((s) => s.path === "replay").some((s) => s.body.typed === true) && !sent.slice(0, after - 1).some((s) => s.body?.typed), "a piece from after typing doesn't say so");
     expect(!later.includes("SYNTHETIC-ECHO") && !later.includes("SYNTHETIC-TITLE"), "what the page showed after typing was recorded");
     const next = sent.length;
     await page.goto(origin + "/#SYNTHETIC-HASH-90cd", { waitUntil: "load" });
@@ -565,6 +566,48 @@ const checks = {
     expect(all.includes("/1NEON/o/:id/projects/:id") && all.includes("/1NEON/o/:id/people"), "the screens weren't named by their shape");
     expect(!all.includes("SYNTHETIC-"), "something of the client's left the page: " + (all.match(/.{0,80}SYNTHETIC-.{0,40}/) || [""])[0]);
     expect(await page.locator(".amplify-settings").count() === 0 || !(await page.locator(".amplify-settings[open]").count()), "the public settings panel opened in 1NEON");
+  },
+  // Leaving 1NEON for a public page, its address stays behind, and its sample project isn't watched
+  "1neon-addresses-stay-behind": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, "/1NEON/o/SYNTHETIC-ORG-7b11/people");
+    await page.evaluate(() => { const link = Object.assign(document.createElement("a"), { href: "/", textContent: "x", id: "out", referrerPolicy: "unsafe-url" }); document.body.prepend(link); });
+    await page.locator("#out").click();
+    await page.waitForTimeout(1500);
+    expect((await page.evaluate(() => document.referrer)).includes("SYNTHETIC"), "the browser sent no referrer to check");
+    await page.evaluate(() => { const link = Object.assign(document.createElement("a"), { href: "/1NEON/o/SYNTHETIC-ORG-7b12", textContent: "x", id: "in" }); link.onclick = (e) => e.preventDefault(); document.body.prepend(link); });
+    await page.evaluate(() => document.getElementById("in").click());
+    await flush(page);
+    expect(sent.some((s) => s.path === "visit" && s.body.events.some((e) => e.type === "click" && e.path === "/" && e.href === "/1NEON")), "the press wasn't counted");
+    expect(!words(sent.filter((s) => s.path === "visit")).includes("SYNTHETIC-"), "an address inside 1NEON left with a public page");
+    const made = await visit(browser, { askFirst: false, askRecord: false }, {}, "/1NEON/o/a/people");
+    await made.page.evaluate(() => history.pushState({}, "", "/1NEON/example"));
+    await made.page.waitForTimeout(700);
+    const before = made.sent.length;
+    await made.page.mouse.click(30, 30);
+    await made.page.mouse.move(200, 200);
+    await flush(made.page);
+    await made.page.waitForTimeout(600);
+    expect(made.sent.length === before, "the sample project was watched");
+  },
+  // A page someone typed on is never drawn again, whatever starts its recording anew; another screen of 1NEON is, without a word
+  "a-page-typed-on-is-not-drawn-again": async (browser) => {
+    const drawn = (sent) => sent.filter((s) => s.path === "replay").flatMap((s) => JSON.parse(zlib.gunzipSync(Buffer.from(s.body.data, "base64")).toString())).filter((e) => e.type === 2).length;
+    for (const [at, next] of [["/", 0], ["/1NEON/o/a/people", 1]]) {
+      const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, at);
+      await page.evaluate(() => { const field = document.createElement("input"); field.id = "probe"; document.body.prepend(field); });
+      await page.locator("#probe").pressSequentially("a");
+      await page.waitForTimeout(500);
+      const from = sent.length;
+      await page.evaluate(() => dispatchEvent(new StorageEvent("storage", { key: "neon1.privacy.ok" })));
+      await page.mouse.move(100, 100);
+      await page.waitForTimeout(1000);
+      await flush(page);
+      expect(!drawn(sent.slice(from)), "the page was drawn again after typing");
+      await page.evaluate(() => history.pushState({}, "", location.pathname.replace("people", "projects") + "x"));
+      await page.waitForTimeout(1800);
+      await flush(page);
+      expect(drawn(sent.slice(from)) === next, "the next screen was drawn " + drawn(sent.slice(from)) + " times");
+    }
   },
   // Each newer part can be switched off without a deploy, and an answer that names none leaves them all off
   "a-part-switched-off-collects-nothing": async (browser) => {
@@ -724,7 +767,8 @@ const checks = {
   origin = site.base;
   const browser = await chromium.launch();
   let failed = 0;
-  for (const [name, run] of Object.entries(checks)) {
+  const asked = process.argv.slice(3);   // names of checks, for a quick run of a few
+  for (const [name, run] of Object.entries(checks).filter(([name]) => !asked.length || asked.includes(name))) {
     try { await run(browser); console.log(`ok ${name}`); } catch (error) { failed++; console.error(`FAIL ${name}: ${error.message}`); }
     await Promise.all(browser.contexts().map((context) => context.close()));
   }
