@@ -209,14 +209,14 @@ check("browser", "services: on a phone the cards are a wheel with the first serv
 
 // The code section lists neon1's repositories and the tools in folds; every row says whether it is
 // public or private and names its license, public rows open GitHub in a new tab, and a private product opens on this site ----
-check("browser", "products: 1NEON starts open, bright and the three groups start closed, all open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, a private product opens on this site, any other row opens the Knowledge Center", async () => {
+check("browser", "products: 1NEON starts open, bright and the two groups start closed, all open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, a private product opens on this site, any other row opens the Knowledge Center", async () => {
   const { page, context, errors } = await open();
   try {
     await page.locator("#products").scrollIntoViewIfNeeded();
     const folds = page.locator("#products details.fold");
-    expect((await folds.count()) === 5, "there aren't five folds");
-    expect((await folds.evaluateAll((all) => all.map((d) => +d.open).join(""))) === "10000", "1NEON alone should start open");
-    for (let i = 0; i < 5; i++) {
+    expect((await folds.count()) === 4, "there aren't four folds");
+    expect((await folds.evaluateAll((all) => all.map((d) => +d.open).join(""))) === "1000", "1NEON alone should start open");
+    for (let i = 0; i < 4; i++) {
       if (!(await folds.nth(i).evaluate((d) => d.open))) await folds.nth(i).locator(":scope > summary").click();
       await page.waitForTimeout(400);
       expect(await folds.nth(i).evaluate((d) => d.open && getComputedStyle(d.querySelector(":scope > summary"), "::after").transform !== "none"), "a group did not open with its arrow turned");
