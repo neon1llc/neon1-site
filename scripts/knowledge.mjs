@@ -37,7 +37,13 @@ const corpus = load(exportDir)
 const EXAMPLES = corpus.docs.filter((d) => d.type === "example" && d.pdf && corpus.byId.has(d.data.example_of))
 const exampleIds = new Set(EXAMPLES.map((d) => d.id))
 corpus.docs = corpus.docs.filter((d) => !exampleIds.has(d.id))
-for (const s of corpus.shelves) s.docs = s.docs.filter((d) => !exampleIds.has(d.id))
+// An unlisted document (listed: false in the corpus) keeps its page at its address, for links from other pages,
+// email, 1NEON, and agreements. It leaves every list: the shelves, the sitemap, llms.txt, and read next,
+// and its page asks search engines not to index it. Unlisted is not private
+const isListed = (d) => d.data.listed !== false
+const everyDoc = corpus.docs
+corpus.docs = corpus.docs.filter(isListed)
+for (const s of corpus.shelves) s.docs = s.docs.filter((d) => !exampleIds.has(d.id) && isListed(d))
 for (const g of corpus.groups) g.shelves = g.shelves.filter((s) => s.docs.length)
 corpus.groups = corpus.groups.filter((g) => g.shelves.length)
 const toExamplePdfs = (html) => EXAMPLES.reduce((h, e) => h.replaceAll(`href="${e.url}"`, `href="${e.pdf}"`).replaceAll(`href="${SITE}${e.url}"`, `href="${SITE}${e.pdf}"`), html)
@@ -86,7 +92,7 @@ const PORTRAIT = `
 
 // The four task paths come from knowledge-lib.mjs. The build fails if a chosen document disappears, so a path never points at nothing
 const PATHS = TASK_PATHS
-for (const p of PATHS) for (const id of p.ids) if (!corpus.byId.has(id)) {
+for (const p of PATHS) for (const id of p.ids) if (!corpus.byId.has(id) || !isListed(corpus.byId.get(id))) {
   console.error(`knowledge: task path "${p.title}" names ${id}, which is not in the corpus export`)
   process.exit(1)
 }
@@ -285,13 +291,16 @@ const exampleLabel = (d, e) => {
   return rest ? `Example ${rest}` : "Example"
 }
 
+const NOINDEX = (d) => (isListed(d) ? "" : '\n  <meta name="robots" content="noindex" />')
+const DATED = (d) => d.type === "policy" || d.id === "policy-service-agreement"
 // One document's page: its facts (type, edition, dates, case details), body, and what to read next
 function docPage(d) {
   const shelf = corpus.manifest.shelves[d.shelf]
   const facts = [
     ["Type", TYPE_LABELS[d.type] ?? d.type],
-    d.data.edition ? ["Edition", d.data.edition] : null,
-    ...dateFacts(d.data.created, d.data.updated),
+    // An edition and dates matter where the words bind someone: the policies and the agreement. Elsewhere they
+    // stay in the corpus and the page's structured data
+    ...(DATED(d) ? [d.data.edition ? ["Edition", d.data.edition] : null, ...dateFacts(d.data.created, d.data.updated)] : []),
     d.data.reviewed ? ["Facts checked", longDate(d.data.reviewed)] : null,
     d.data.audience ? ["For", d.data.audience] : null,
     // A case study's kind, role, and years. The corpus export says "not yet confirmed" for a missing role or
@@ -314,7 +323,7 @@ function docPage(d) {
   const lead = d.type === "case-study" ? [serviceOf(d), nextCase(d)] : d.data.card_key ? [casesOf(d)[0]] : []
   const next = [
     ...pairs.map(([label, p]) => ({ cls: "kc-pair", url: p.url, kicker: label, title: p.title, summary: firstSentence(p.summary) })),
-    ...[...lead, ...related].filter((r, i, all) => r && r.id !== d.id && all.indexOf(r) === i).map(asNext),
+    ...[...lead, ...related].filter((r, i, all) => r && r.id !== d.id && isListed(r) && all.indexOf(r) === i).map(asNext),
   ].slice(0, lead.length ? 3 : Infinity)
   let body = TIMELINES.has(d.id) ? asTimeline(pageBody(d, corpus), d) : pageBody(d, corpus)
   // A case study whose last line gives no way to start ends on one
@@ -376,7 +385,7 @@ function docPage(d) {
   // The first hour's four mornings become a drill by the clock (js/drill.js), in the doors' box
   const drill = body.includes('id="try-the-first-hour"')
   const tryIt = doors ? { extraScripts: ["/js/doors.js"], extraStyles: ["/css/doors.css"] } : drill ? { extraScripts: ["/js/drill.js"], extraStyles: ["/css/doors.css", "/css/drill.css"] } : {}
-  return page({ title: `${d.title} · neon1 Knowledge Center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...tryIt, ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"], head: `\n  <script src="/js/sheet-wait.js" data-fill="${esc(d.id)}"></script>${PRELOADS}` } : {}) })
+  return page({ title: `${d.title} · neon1 Knowledge Center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...tryIt, ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"], head: `${NOINDEX(d)}\n  <script src="/js/sheet-wait.js" data-fill="${esc(d.id)}"></script>${PRELOADS}` } : isListed(d) ? {} : { head: NOINDEX(d) }) })
 }
 // What js/fill.js imports, and what those import, asked for with the page instead of one after another
 const importsOf = (file) => [...readFileSync(new URL(`../src/app/public${file}`, import.meta.url), "utf8").matchAll(/^import .* from "\.\/([^"]+)"/gm)].map((m) => `/js/${m[1]}`)
@@ -394,9 +403,10 @@ const sheet = (d) => {
 
 // Everything the folder should hold, by path under the site
 const want = new Map([["knowledge/index.html", indexPage()]])
-for (const d of corpus.docs) want.set(`${d.url.slice(1)}index.html`, toExamplePdfs(docPage(d)))
+for (const d of everyDoc) want.set(`${d.url.slice(1)}index.html`, toExamplePdfs(docPage(d)))
 // The search index sits beside the shelves and is fetched only when someone searches
-want.set("knowledge/search-index.json", JSON.stringify(searchIndex(corpus, home)) + "\n")
+// The search still finds an unlisted page: someone who types a question gets the page that answers it
+want.set("knowledge/search-index.json", JSON.stringify(searchIndex({ ...corpus, docs: everyDoc }, home)) + "\n")
 // The releases page: current versions, then the newest releases across every product, from each repository's
 // changelog. releases.json names the tags it read, so the deploy watch republishes when any product releases
 const releases = releasesDir ? gather(releasesDir) : null

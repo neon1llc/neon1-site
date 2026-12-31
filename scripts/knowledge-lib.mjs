@@ -289,11 +289,11 @@ export const TASK_PATHS = [
   { key: "considering", title: "Considering a project", blurb: "Before a first call or a purchase.",
     ids: ["company-contact", "guides-before-you-buy", "case-security-for-non-security-people"] },
   { key: "recurring", title: "Fixing a recurring problem", blurb: "The same thing keeps going wrong.",
-    ids: ["guides-backups-you-can-trust", "guides-use-case-workflows"] },
+    ids: ["guides-backups-you-can-trust", "guides-security-baseline"] },
   { key: "using", title: "Using 1NEON", blurb: "Portal answers, and what it is.",
     ids: ["faq-1neon-help", "product-1neon"] },
-  { key: "diligence", title: "Technical due diligence", blurb: "How systems are built, how data is handled, and how security issues are reported.",
-    ids: ["company-architecture", "policy-privacy", "policy-security"] },
+  { key: "diligence", title: "Technical due diligence", blurb: "How data is handled, what is recorded, and how security issues are reported.",
+    ids: ["policy-privacy", "company-monitoring", "policy-security"] },
 ]
 
 
