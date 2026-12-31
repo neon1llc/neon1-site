@@ -65,8 +65,8 @@ body.kc { background: var(--page); }
 .sec-bar { --ctl-k: var(--ctl-frame); --fs-floor: 9pt; --sec-pad: var(--sp-4); --sec-pad-l: var(--sec-pad); --sec-pad-r: var(--sec-pad); position: sticky; top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); z-index: 3; height: var(--sec-h); background: var(--page); }
 .sec-bar-in { position: relative; height: 100%; }
 /* On an index the bar sits outside the column, so it takes the column's width and side padding itself */
-:is(#kc-browse, #bl-browse) > .sec-bar { margin-top: var(--sp-7); padding: 0 var(--gut); }
-:is(#kc-browse, #bl-browse) > .sec-bar > .sec-bar-in { max-width: calc(var(--wrap) - 2 * var(--gut)); margin: 0 auto; }
+.sec-bar-index { margin-top: var(--sp-7); padding: 0 var(--gut); }
+.sec-bar-index > .sec-bar-in { max-width: calc(var(--wrap) - 2 * var(--gut)); margin: 0 auto; }
 .kc-doc > .sec-bar { margin-top: var(--sp-4); }
 .sec-bar-fold { --fold-arrow: var(--brand); container: fold / inline-size; position: absolute; top: 0; left: 0; right: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
   transition: left .34s cubic-bezier(.28,.11,.32,1), right .34s cubic-bezier(.28,.11,.32,1), border-radius .34s cubic-bezier(.28,.11,.32,1), box-shadow .34s cubic-bezier(.28,.11,.32,1), background-color .34s, border-color .34s; }

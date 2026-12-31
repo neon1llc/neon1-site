@@ -233,7 +233,7 @@ ${rows.map((x) => `                ${row(x)}`).join("\n")}
 ${items.map((x) => `            ${row(x)}`).join("\n")}
           </ol>`
   return `
-    <nav class="sec-bar" aria-label="On this page" data-ctl-scope>
+    <nav class="sec-bar${groups.length ? " sec-bar-index" : ""}" aria-label="On this page" data-ctl-scope>
       <div class="sec-bar-in">
         <details class="n1-fold sec-bar-fold">
           <summary>On this page <span>${count} section${count === 1 ? "" : "s"}</span></summary>

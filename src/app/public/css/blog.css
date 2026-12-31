@@ -1,4 +1,4 @@
 /* css/blog.css - The blog index's line of other ways in, and its Draft mark (scripts/blog.mjs). The year bands, month headings, cards, section bar, and timeline are css/knowledge.css. */
 .bl-ways { box-sizing: border-box; max-width: var(--wrap); margin: var(--sp-5) auto 0; padding: 0 var(--gut); font-size: var(--t-note); color: var(--muted); }
-#bl-browse > .bl-ways + .sec-bar { margin-top: var(--sp-4); }
+.bl-ways + .sec-bar-index { margin-top: var(--sp-4); }
 .bl-draft { white-space: nowrap; }

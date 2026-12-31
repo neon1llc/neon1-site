@@ -118,7 +118,7 @@ for (const [label, options] of [["wide", {}], ["phone", PHONE]]) {
         await page.goto(new URL(url, page.url()).href);
         await page.waitForTimeout(1200);
         for (const from of [0, 900]) {
-          const got = await page.evaluate(async ({ from, phone }) => {
+          const got = await page.evaluate(async ({ from }) => {
             const wait = (ms) => new Promise((r) => setTimeout(r, ms));
             scrollTo({ top: from, behavior: "instant" });
             await wait(300);
@@ -134,7 +134,7 @@ for (const [label, options] of [["wide", {}], ["phone", PHONE]]) {
             const stuck = bar.classList.contains("is-stuck"), t = held && tools.getBoundingClientRect(), s = fold.querySelector("summary").getBoundingClientRect();
             const over = held && t.top <= s.bottom + 1 && t.bottom > s.bottom ? tools : stuck ? fold.querySelector("summary") : document.querySelector(".n1-bar");
             return { gap: Math.round(head.getBoundingClientRect().top - over.getBoundingClientRect().bottom), open: fold.open };
-          }, { from, phone: Boolean(options.isMobile) });
+          }, { from });
           expect(got.gap >= 8 && got.gap <= 24 && !got.open, "the title did not land just under the bar", { url, from, ...got });
         }
       }

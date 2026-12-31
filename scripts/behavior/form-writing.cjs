@@ -272,8 +272,7 @@ if (hasPage("knowledge/forms/intake/")) {
       await page.waitForTimeout(700);
       await page.setViewportSize({ width: 1440, height: 800 });
       await page.waitForTimeout(400);
-      await page.evaluate(() => { document.querySelector(".sec-bar-fold").open = true; });
-      await page.locator(".sec-bar-fold > ol > li > a").nth(1).click();
+      await page.evaluate(() => { document.querySelector(".sec-bar-fold").open = true; }); await page.locator(".sec-bar-fold > ol > li > a").nth(1).click();
       await page.waitForTimeout(900);
       const [top, foot] = await page.evaluate(() => [document.querySelectorAll(".kc-editing h2")[1].getBoundingClientRect().top, document.querySelector(".kc-dock").getBoundingClientRect().bottom]);
       expect(top >= foot, "a section chosen in the index landed under the toolbar", { top, foot });
