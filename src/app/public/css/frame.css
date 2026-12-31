@@ -189,9 +189,8 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .links { list-style: none; display: flex; align-items: center; gap: 4px; margin: 0 0 0 auto; padding: 0; }
 .links li { display: flex; align-items: center; } /* each link centers on the bar by its own box, not on the line box a fractional line height leaves */
 .links a { white-space: nowrap; justify-content: center; text-align: center; }
-.links a:not(.btn), .links .drop-btn { padding: var(--sp-2) var(--sp-3); color: var(--muted); font: var(--t-ctl) var(--mono); text-decoration: none; }
+.links a:not(.btn), .links .drop-btn { padding: var(--sp-2) var(--sp-3); color: var(--muted); font: var(--t-ctl) var(--mono); text-decoration: none; transition: color var(--menu-t-row, .18s) var(--ease); }
 .links a:not(.btn):hover, .links .drop-btn:is(:hover, [aria-expanded="true"]) { color: var(--neon); }
-.links a:not(.btn), .links .drop-btn { transition: color var(--menu-t-row, .18s) var(--ease); }
 @media (prefers-reduced-motion: reduce) { .links a:not(.btn), .links .drop-btn, .menu a { transition: none; } }
 .links .btn { min-height: var(--ctl-h); padding: var(--sp-2) var(--sp-4); margin-left: var(--sp-2); font-size: var(--t-ctl); border-radius: var(--r-md); }
 /* The portals' marks in the cultivate dropdown: 1NEON's rings */

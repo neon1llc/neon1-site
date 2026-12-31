@@ -331,11 +331,10 @@
    the lowercase letters' middle, or the capitals' for a link whose words start with one (.cap). In a button it is centered as the words are.
    It is whole pixels wide, or it draws a pixel smaller or larger depending on where it lands. --out-mask is the drawing, for the
    menu's right arrow, which is the same one turned */
-:root { --out-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; }
+:root { --out-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; --nudge: translate(1px, -1px); --nudge-t: .15s ease; }
 /* A link's arrow moves a little the way it points, when a mouse rests on the link, a press lands, or the keyboard reaches it: --nudge is
    the outbound arrow's own move (the rule below: one pixel up and right, .15s), applied in the drawing's own frame, so the same drawing turned
    to point right goes right by the same length. With less motion it moves at once. Arrows on what opens (dropdowns, folds) turn instead, and never move */
-:root { --nudge: translate(1px, -1px); --nudge-t: .15s ease; }
 /* The in-site arrow: a link that leads to another of neon1's pages ends in the outbound drawing turned an eighth of a turn, pointing right */
 .arr.arr-go { clip-path: none; font-size: 1em; width: .7em; height: .7em; rotate: 45deg; background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); transition: transform var(--nudge-t); }
 :is(a, button):is(:hover, :focus-visible, :active) .arr-go { transform: var(--nudge); }
