@@ -10,6 +10,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The open section list answers the arrow keys, Home, and End.
 - On a computer a document's words run the full column, a size larger. Its top holds the title and description in one half and its details and buttons in the other, with the path above and the Summary below, edge to edge. "For" has its own line in the details.
 - Choosing a year or group in the section bar names it and lands on its top line; a phone's reading line fills again; the list shuts when Tab leaves it.
+- The section bar no longer stutters while the Knowledge Center index scrolls on an iPhone, a page with nothing to download keeps no empty button row, and on a computer the bar no longer covers a link in the line under it when Controls is small.
 - The portal pictures in "neon1 runs itself" show two across at reading size, and architecture drawings grow with the text.
 - "Knowledge Center" is written with both capitals in titles, trails, and search.
 - Contact: on a computer the three steps, the ways to reach neon1, and the availability facts are three equal columns that start on one line. The outbound rows' arrows share the middle of the "send a message" arrow and sit halfway down their row; those rows no longer change color under the pointer, and the form's topic choices take a light wash under the pointer and a stronger one when picked.
