@@ -29,10 +29,12 @@ for (const [label, options] of [["wide", { viewport: { width: 1440, height: 900 
       await page.waitForTimeout(900);
       const at = await page.evaluate((y) => {
         const bar = document.querySelector(".sec-bar summary").getBoundingClientRect(), head = document.querySelector(`#y${y} .kc-group-head`).getBoundingClientRect();
-        return { says: document.querySelector(".sec-bar summary span").textContent, gap: Math.round(head.top - bar.bottom), open: document.querySelector(".sec-bar-fold").open };
+        const end = scrollY >= document.documentElement.scrollHeight - innerHeight - 1;
+        return { says: document.querySelector(".sec-bar summary span").textContent, gap: Math.round(head.top - bar.bottom), end, open: document.querySelector(".sec-bar-fold").open };
       }, year);
       expect(new RegExp(`${year}$`).test(at.says), `the bar names a month of ${year}`, at);
-      expect(at.gap >= 0 && at.gap <= 12, "the band's top line is just under the bar", at);
+      // A short last year can't come all the way up: the page's end is as far as it goes
+      expect(at.gap >= 0 && (at.gap <= 12 || at.end), "the band's top line is just under the bar, or the page is at its end", at);
       expect(!at.open, "the list has closed", at);
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
