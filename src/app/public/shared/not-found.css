@@ -20,6 +20,10 @@
   -webkit-text-fill-color: light-dark(currentcolor, var(--m-ink)); caret-color: light-dark(currentcolor, var(--m-ink)); box-shadow: 0 0 0 100px light-dark(transparent, var(--page)) inset; transition: background-color calc(9999s * var(--dark, 0)); }
 :root .awake :is(input, textarea, select):-webkit-autofill, :root .awake :is(input, textarea, select):-webkit-autofill:is(:hover, :focus) { box-shadow: 0 0 0 100px light-dark(transparent, var(--surface)) inset; }
 :root .n1chat:not(.n1chat-light) { --fg: light-dark(#d8f5e1, var(--m-ink)); --muted: light-dark(#84a98c, var(--m-muted)); }
+:root[data-effects="matrix"] { --n1-caret: light-dark(var(--brand), var(--glow)); }
+:root[data-effects="matrix"] :is(textarea, input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="submit"], [type="button"], [type="reset"], [type="image"], [type="hidden"])) { caret-color: var(--n1-caret); }
+:root[data-effects="matrix"] :is(textarea, input)[data-n1-soft] { caret-color: transparent; }
+@keyframes n1-blink { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
 :root.theme-shift, :root.theme-shift *, :root.theme-shift *::before, :root.theme-shift *::after {
   transition: background-color 0s, color 0s, border-color 0s, fill 0s, stroke 0s, box-shadow 0s, text-shadow 0s,
     transform var(--t-base) var(--ease-open), opacity var(--t-base) var(--ease), visibility var(--t-base) !important;
@@ -150,6 +154,7 @@ html { scroll-behavior: auto; }
 .theme-sw .theme-moon { color: light-dark(var(--muted-ink), var(--brand)); opacity: calc(.78 + .22 * var(--dark, 0)); }
 .n1-bar.light .theme-sw:focus-visible { outline-color: var(--brand); }
 .n1-bar:not(.light) .theme-sw, .n1-bar:not(.light) .menu-btn { background: rgb(var(--void-rgb) / .4); color: #84a98c; --brand: var(--neon); --brand-rgb: 108 255 168; --ctl-line: rgb(var(--neon-rgb) / .4); }
+.n1-bar:not(.light) .menu-btn:not(:hover, :focus-visible) { border-color: var(--ctl-line); }
 :root:not([data-ctl-scale]) .theme-sw { display: none; }
 :root:not([data-ctl-scale]) .menu-btn { margin-left: auto; }
 @media (forced-colors: active) {

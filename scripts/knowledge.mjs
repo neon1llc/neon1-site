@@ -255,7 +255,7 @@ const TIMELINES = new Set(["company-history"])
 const cellsOf = (row) => [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1])
 // Saga opens with a strip of months drawn from these same rows, from the first one to the document's own month. Its text alternative is
 // the old chart's, trimmed to what the strip shows
-const SAGA_ALT = "neon1 from August 2024 to today, one mark for each dated entry below. Free work and teaching until neon1 LLC was formed on July 24, 2025. Since then, first clients and the first site, two subcontracted AI and cloud engagements, and from November 2026 the client portal, Neo, the public corpus, and infrastructure as code."
+const SAGA_ALT = "neon1 from September 2024 to today, one mark for each dated entry below. Free work and teaching until neon1 LLC was formed on July 24, 2025. Since then, first clients and the first site, two subcontracted AI and cloud engagements, and from November 2026 the client portal, Neo, the public corpus, and infrastructure as code."
 const asTimeline = (html, d) => {
   // Every row of every table, newest first as written, placed on the strip's months
   const rows = [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => cellsOf(m[1])).filter((c) => c.length >= 2)

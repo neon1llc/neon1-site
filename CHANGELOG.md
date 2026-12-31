@@ -9,6 +9,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A session recording goes on after someone types: pointer and scrolling on that page, and later pages with every word hidden. What is typed is still never recorded.
 - When a browser can't be connected to your email, the message says when to try again and where to write.
 - The home page's bright pictures show bright as it is now, with the longer courses. They go live with the bright release that has those courses.
+- In the Matrix look, text fields show the blinking green caret again. With less motion it holds still.
+- On a phone, the home page's menu button over the rain is edged in the same green as the switch beside it.
 - The bar's bottom edge shows a loading line on every page, the landing and the sign-ins included, while something you asked for is on its way: the next page, a form being sent, a search's first results. It takes each theme's color in light and dark, and holds still with reduced motion.
 - The White Rabbit's closing window links to the credits for its 3D models, and the credits name each model's page.
 - On a computer, a Knowledge Center document or post keeps its sections in a bar under the site bar, as a phone does, in place of the list at the right. The page takes the room: words run a little wider, and figures, tables, and diagrams take the full width. The Knowledge Center, its documents, the blog, and the timeline share that one bar.
@@ -27,6 +29,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## v0.95.0 - 2026-12-31
 
+- The home page's bright pictures show bright as it is now, with the longer courses.
+- Connecting a browser says where to write when it can't go through.
 - bright's dots are now the landing's own: the same spacing, size, and strength, from one place.
 - Home: the dots keep clear of the turning words as they do of every other word, following each one as it moves, and the words push the water a little less.
 

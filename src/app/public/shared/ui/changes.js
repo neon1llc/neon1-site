@@ -7,7 +7,7 @@
 
 const root = () => document.documentElement;
 /** Whether anything may move right now */
-export const moving = () => typeof matchMedia === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches && root().dataset.motion !== "off";
+export const moving = () => typeof matchMedia === "function" && !matchMedia("print, (prefers-reduced-motion: reduce)").matches && root().dataset.motion !== "off";
 
 // A named length and curve from tokens' neon1.css, in ms. A place can set its own (a fold with a quicker --t-open)
 const length = (el, name, other) => { const v = getComputedStyle(el).getPropertyValue(name).trim(), n = parseFloat(v); return Number.isNaN(n) ? other : v.endsWith("ms") ? n : n * 1000; };
