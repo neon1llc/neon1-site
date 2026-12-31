@@ -118,7 +118,8 @@ check("browser", "rabbit: a press on Settings with the rabbit behind it makes th
       }).observe(root, { attributes: true, attributeFilter: ["data-spot"] });
     }));
     expect((await rabbit(page)).state === "idle", "a press on Settings caught the rabbit behind it", await rabbit(page));
-    expect(await page.evaluate(() => !document.documentElement.dataset.effects), "the press on Sentinel did not take");
+    // The two themes cross-fade, so the new one is in place a frame or two after the press
+    expect(await polled(page, () => !document.documentElement.dataset.effects).then(() => true, () => false), "the press on Sentinel did not take");
     expect(!errors.length, "page errors", errors);
   } finally { await context.close(); }
 });
