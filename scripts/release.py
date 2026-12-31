@@ -7,7 +7,7 @@
 # then runs the check, so a release is one commit with no identifier left to fix on a second push (make bump VERSION=X.Y.Z).
 #
 # The release is named in several hand-edited places: the version meta on every page (make verify
-# and the white rabbit's media loader read it), the neon1-site row under built, and the CHANGELOG's top entry.
+# and the white rabbit's media loader read it), the neon1-site row under built (in its data-v, not shown), and the CHANGELOG's top entry.
 # A literal ?v=X.Y.Z written into a page, stylesheet, or script must name it too; the scene's loader
 # reads the meta at run time instead, so it has no copy to drift.
 
@@ -17,7 +17,7 @@ import re
 import sys
 
 META = re.compile(r'<meta name="version" content="([^"]*)"')
-SITE_ROW = re.compile(r'github\.com/neon1llc/neon1-site"[^\n]*?<p class="state">v(\d+\.\d+\.\d+)')
+SITE_ROW = re.compile(r'github\.com/neon1llc/neon1-site"[^\n]*?<p class="state" data-v="v(\d+\.\d+\.\d+)"')
 FOOTER = re.compile(r"<!-- frame:footer -->.*?>v(\d+\.\d+\.\d+)(?:</span>)?</a>.*?<!-- /frame:footer -->", re.S)
 TOP_ENTRY = re.compile(r"^## v(\S+)(?: - \d{4}-\d\d-\d\d)?\s*$", re.M)
 LITERAL_V = re.compile(r"[?&]v=(\d+\.\d+\.\d+)")

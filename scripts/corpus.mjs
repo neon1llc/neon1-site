@@ -156,7 +156,7 @@ const prose = (text) => esc(text).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, words,
 // A products row. The version stays with each repository's release, so the one already on the page is kept. A repository
 // with no release yet shows its license alone
 const page0 = readFileSync(join(siteDir, "index.html"), "utf8")
-const versionOf = (repo) => (page0.match(new RegExp(`github\\.com/neon1llc/${repo}"[^\\n]*?<p class="state">(v\\d+\\.\\d+\\.\\d+)`)) || [])[1]
+const versionOf = (repo) => (page0.match(new RegExp(`github\\.com/neon1llc/${repo}"[^\\n]*?<p class="state" data-v="(v\\d+\\.\\d+\\.\\d+)"`)) || [])[1]
 // What each repository stands on, from repo_uses: "name | Uses | repo, repo"
 const uses = new Map(docs.flatMap((x) => x.data.repo_uses || []).map((u) => u.split(" | ")).map(([repo, verb, on]) => [repo, { verb, on: on.split(", ") }]))
 const listed = new Intl.ListFormat("en", { type: "conjunction" })
@@ -180,7 +180,7 @@ function repoRows(group) {
     // A product whose code is private opens on this site instead (row_link)
     // A name with hyphens stays in one piece at a line's end
     const base = on ? ` <span class="uses">${esc(on.verb)} ${listed.format(on.on.map((x) => `<span class="nw">${esc(above.get(x))}</span>`))}.</span>` : ""
-    return `          <div class="row repo" id="repo-${r.repo}"><h3>${r.link ? `<a href="${r.link}">${esc(r.name)}</a>` : extLink(esc(r.name), `https://github.com/neon1llc/${r.repo}`)}</h3><p class="state">${version ? `${version} · ` : ""}<span class="lic">${esc(r.license)}</span></p><p>${esc(r.line)}${base}</p></div>`
+    return `          <div class="row repo" id="repo-${r.repo}"><h3>${r.link ? `<a href="${r.link}">${esc(r.name)}</a>` : extLink(esc(r.name), `https://github.com/neon1llc/${r.repo}`)}</h3><p class="state"${version ? ` data-v="${version}"` : ""}><span class="lic">${esc(r.license)}</span></p><p>${esc(r.line)}${base}</p></div>`
   }).join("\n")
 }
 
