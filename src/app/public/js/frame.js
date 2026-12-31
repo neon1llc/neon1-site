@@ -1,7 +1,5 @@
 // src/app/public/js/frame.js - What every page's frame does: the footer year and the phone menu. Each page loads it as a module; pages react to the menu through the
 // "n1:menu" event instead of reaching into it.
-import { armDropdowns } from "/shared/ui/drop-arm.js";
-import { hoverMenu } from "/shared/ui/drop-hover.js";
 // A missing or failed notice module never stops the frame
 import("/shared/pause-banner.mjs").then((m) => m.showPauseBanner()).catch(() => {});
 // Folds, and what a press adds, takes away, or rewords, ease (docs/DESIGN.md, "Motion")
@@ -101,9 +99,10 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
   }
   wireMenu(document, () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat"));
   wireLoad(document.querySelector(".n1-bar"), import("/shared/ui/load-line.js"));
-  wireDrops(document, hoverMenu);
+  // Dropdowns arrive on their own, so the menu never waits on a slow connection for them
+  import("/shared/ui/drop-hover.js").then((m) => wireDrops(document, m.hoverMenu)).catch(() => {});
   // Every other dropdown on the page (folds, the forms' selects): a resting mouse only turns its arrow toward the side it will open on
-  armDropdowns(document, { top: barH });
+  import("/shared/ui/drop-arm.js").then((m) => m.armDropdowns(document, { top: barH })).catch(() => {});
 }
 // shared:drops
 // The bar's dropdowns (discover, cultivate), in the page or in a shadow root (`scope`): a resting mouse opens one, and so does a press or Enter;
