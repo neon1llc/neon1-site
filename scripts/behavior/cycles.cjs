@@ -1,7 +1,7 @@
 // scripts/behavior/cycles.cjs - A post's cycles figure: every arrow against the rules it is drawn by, in both views, the button, the box, and all four levels.
 
 "use strict";
-const { PHONE, check, expect, hasPage, open, realErrors } = require("./harness.cjs");
+const { PHONE, check, expect, hasPage, open, orphans, realErrors } = require("./harness.cjs");
 
 const POST = "/blog/autonomous-engineering-for-the-people/";
 
@@ -243,3 +243,43 @@ for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
     } finally { await context.close(); }
   });
 }
+
+// A list of links with commas, as narrow as phones get: no line may start with the mark that ends the word before it
+check("browser", "cycles: no line in the box starts with punctuation at phone widths", async () => {
+  if (!hasPage(POST)) return;
+  const { page, context } = await open({ ...PHONE, until: "load" }, POST);
+  try {
+    // A build from a corpus released before the figure has the post without it
+    if (!(await page.locator(".cy").count())) return;
+    const rows = page.locator(".cy-parts button"), bad = [];
+    await rows.first().waitFor({ state: "attached" });
+    expect(await rows.count() >= 8, "the figure has no parts to choose");
+    for (const width of [320, 375, 393, 430]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.waitForTimeout(300);
+      for (let i = 0; i < await rows.count(); i++) {
+        await rows.nth(i).dispatchEvent("click");
+        bad.push(...(await page.evaluate(orphans, ".cy")).map((line) => `${width}: ${line}`));
+        await rows.nth(i).dispatchEvent("click");
+      }
+    }
+    expect(!bad.length, "a line starts with punctuation", bad.slice(0, 4));
+  } finally { await context.close(); }
+});
+
+// The arrow after an outbound link is drawn, so Safari can break after it where it can't break after a word
+const LISTS = ["/knowledge/company/whats-new/", "/knowledge/company/releases/", "/knowledge/engagement/capabilities/", "/knowledge/engagement/service-agreement/", "/blog/tax-preparers-are-financial-institutions/"];
+check("browser", "wrap: no line starts with the mark that follows an outbound link at phone widths", async () => {
+  const bad = [];
+  for (const url of LISTS.filter(hasPage)) {
+    const { page, context } = await open({ ...PHONE, until: "load" }, url);
+    try {
+      await page.evaluate(() => { for (const fold of document.querySelectorAll("details")) fold.open = true; });
+      for (const width of [320, 375, 393, 430]) {
+        await page.setViewportSize({ width, height: 800 });
+        bad.push(...(await page.evaluate(orphans, "body")).map((line) => `${url} ${width}: ${line}`));
+      }
+    } finally { await context.close(); }
+  }
+  expect(!bad.length, "a line starts with punctuation", bad.slice(0, 4));
+});

@@ -194,11 +194,24 @@ if (fold) {
     const a = e.target.closest("a[href^='#']");
     if (!a) return;
     fold.open = false;
-    chosen = links.includes(a) ? hashOf(a) : "";
+    // A group (a year, a part of the Knowledge Center) counts as its first section, so the bar names where the reader went
+    const first = a.hasAttribute("data-group") ? a.closest(".sec-group")?.querySelector(":scope > ul a[href^='#']") : a;
+    chosen = links.includes(first) ? hashOf(first) : "";
     redraw();
   });
   // Outside a press, or Escape, shuts the list (the theme switch is the exception, so the list stays open as the page changes theme)
   document.addEventListener("click", (e) => { if (fold.open && !nav.contains(e.target) && !e.target.closest(".theme-sw")) fold.open = false; });
+  // Focus leaving the bar (Tab past the last row) shuts it, so it never stays open over the page behind
+  nav.addEventListener("focusout", (e) => { if (fold.open && e.relatedTarget && !nav.contains(e.relatedTarget)) fold.open = false; });
+  // A list taller than its box is cut through the middle of a row, never between two, so it plainly goes on
+  const cut = () => {
+    list.style.maxHeight = "";
+    if (!fold.open || list.scrollHeight <= list.clientHeight + 1) return;
+    const box = list.getBoundingClientRect(), last = [...list.querySelectorAll("a[href^='#']")].filter(shown).map((x) => x.getBoundingClientRect()).filter((r) => r.top - box.top + r.height / 2 <= list.clientHeight).at(-1);
+    if (last) list.style.maxHeight = `${Math.round(last.top - box.top + list.scrollTop + last.height * 0.55)}px`;
+  };
+  fold.addEventListener("toggle", cut);
+  addEventListener("resize", cut);
   // The arrow keys walk the open list from the bar or from any row, and Home and End reach its ends
   const STEP = { ArrowDown: 1, ArrowUp: -1, Home: 0, End: 0 };
   addEventListener("keydown", (e) => {

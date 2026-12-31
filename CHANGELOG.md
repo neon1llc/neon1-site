@@ -8,6 +8,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The blog groups posts by year, then month, with a section bar to reach any month.
 - On a computer, a tip, note, or quotation that follows a passage stands beside it, level with its start.
 - The open section list answers the arrow keys, Home, and End.
+- On a computer a document's words run the full column, a size larger. Its top holds the title and description in one half and its details and buttons in the other, with the path above and the Summary below, edge to edge. "For" has its own line in the details.
+- Choosing a year or group in the section bar names it and lands on its top line; a phone's reading line fills again; the list shuts when Tab leaves it.
+- The portal pictures in "neon1 runs itself" show two across at reading size, and architecture drawings grow with the text.
 - "Knowledge Center" is written with both capitals in titles, trails, and search.
 - Contact: on a computer the three steps, the ways to reach neon1, and the availability facts are three equal columns that start on one line. The outbound rows' arrows share the middle of the "send a message" arrow and sit halfway down their row; those rows no longer change color under the pointer, and the form's topic choices take a light wash under the pointer and a stronger one when picked.
 - The cycles figure in the post on autonomous engineering shows a person's part in every cycle: a line under each word for who does it and a line between words for who moves the work on (solid for AI, dots for a person, dashes for both), a person's dotted line beside each of AI's arrows, and AI's own way back round the outside. The rings are larger. Choosing something no longer scrolls the page away from the figure: its details stay along the bottom of the screen, clear of the ring it belongs to and of the monitoring notice, with a close button. "The whole map in words" is centered and grouped.

@@ -20,6 +20,6 @@ test("a box after a passage stands beside it, the passage first", () => {
 test("a box that opens its section, or outweighs its passage, stays where it is", () => {
   const opens = `<h2 id="a">A</h2>\n${tip}\n${long}`
   assert.equal(beside(opens), opens)
-  const heavy = `<p>Short.</p>\n<blockquote><p>${"word ".repeat(120)}</p></blockquote>`
+  const heavy = `<p>Short.</p>\n<aside class="callout tip"><p>${"word ".repeat(120)}</p></aside>`
   assert.equal(beside(heavy), heavy)
 })
