@@ -112,10 +112,9 @@ body.kc { background: var(--page); }
 }
 /* Questions and versions under their section: one level, shown for the section being read (.is-open). With scripts on they are
    folded from the first paint, so they never show whole and then fold; without scripts they stay listed in full */
-.sec-sub { margin: 0 0 var(--sp-1); padding: 0 0 0 calc(22px * var(--k, 1) + var(--sp-2)); }
+.sec-sub { transition: opacity var(--t-base) var(--ease), display var(--t-base) allow-discrete; margin: 0 0 var(--sp-1); padding: 0 0 0 calc(22px * var(--k, 1) + var(--sp-2)); }
 .sec-bar .sec-sub a { display: block; padding: var(--sp-2) 0; font-size: var(--t-label); }
 @media (scripting: enabled) {
-  .sec-sub { transition: opacity var(--t-base) var(--ease), display var(--t-base) allow-discrete; }
   .sec-bar li:not(.is-open) > .sec-sub { display: none; opacity: 0; }
   @starting-style { .sec-bar li.is-open > .sec-sub { opacity: 0; } }
 }
@@ -489,7 +488,6 @@ body.kc { background: var(--page); }
 ::target-text { background: rgb(var(--brand-rgb) / .22); color: inherit; }
 /* js/theme.js sets the text size on the root, and a recording keeps it: a recorded visit is drawn with scripts off, and still shows what the visitor saw */
 @media (scripting: none) { :root:not([data-ctl-scale]) .kc-search { display: none; } }
-@media (prefers-reduced-motion: reduce) { .kc-find { transition: none; } }
 /* Search results, the no-match note, and the catalog ease in as they swap */
 .kc-found:not([hidden]), .kc-none:not([hidden]) { animation: n1-appear var(--t-base) var(--ease) both; }
 

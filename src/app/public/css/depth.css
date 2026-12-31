@@ -60,5 +60,4 @@
 @media (width <= 640px) { :root[data-depth] .cases { padding-bottom: var(--sp-6); margin-bottom: calc(-1 * var(--sp-4)); } }
 /* A product screen floats over the page, so it takes --lift-float: the cards' gray on light, a glow in the theme's accent on dark */
 :root[data-depth] .portal-shot img { box-shadow: var(--lift-float); }
-@media (prefers-reduced-motion: reduce) { :root[data-depth] :is(.svc, .case) { transition: none; } }
 @media (forced-colors: active), print { :root[data-depth] .view::before, :root[data-depth] .view::after, :root[data-depth] .view > h2::after { display: none; } }

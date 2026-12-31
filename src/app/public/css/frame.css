@@ -70,14 +70,12 @@
 :root.dawn-vt::view-transition-new(n1-logo) { animation: none !important; opacity: 1 !important; }
 :root.dawn-vt::view-transition-old(n1-logo) { animation: dawn-glow-out var(--dawn) var(--dawn-ease) both !important; }
 @keyframes dawn-glow-out { from { opacity: 1; } 40% { opacity: .65; } to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { :root.dawn-vt::view-transition-new(*) { animation: none !important; } }
 /* Sentinel to Matrix: the light page fades down to the page's dark and the rain page comes up out of it, so no light page shows through */
 :root.dusk-vt::view-transition { background: #0d0208; }
 :root.dusk-vt::view-transition-old(root) { animation: dusk-out .4s ease-in both; mix-blend-mode: normal; }
 :root.dusk-vt::view-transition-new(root) { animation: dusk-in .7s ease-out .3s both; mix-blend-mode: normal; }
 @keyframes dusk-out { to { opacity: 0; } }
 @keyframes dusk-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { :root.dusk-vt::view-transition-old(root), :root.dusk-vt::view-transition-new(root) { animation: none !important; } }
 
 /* ---- Neon: the theme switch flickers like a sign ----
    The logo, its wordmark, and Neo's launcher are the neon: only their glow fades, up and down, with no blink. Dark-green links, arrows, and headings take the same run with a shallower dip, so they read as
@@ -183,7 +181,6 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .n1-bar { transition: var(--state); }
 .n1-bar.light { background: rgb(var(--page-rgb) / .8); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px);
   box-shadow: 0 1px 0 rgb(var(--ink-rgb) / .08); }
-@media (prefers-reduced-motion: reduce) { .n1-bar { transition: none; } }
 
 /* The middle and right of the bar: section links, then book a call and 1NEON at the far right */
 .links { list-style: none; display: flex; align-items: center; gap: 4px; margin: 0 0 0 auto; padding: 0; }
@@ -192,7 +189,6 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .links a:not(.btn), .links .note { padding: var(--sp-2) var(--sp-3); color: var(--muted); font: var(--t-ctl) var(--mono); text-decoration: none; }
 .links a:not(.btn):hover { color: var(--neon); }
 .links a:not(.btn) { transition: color var(--menu-t-row, .18s) var(--ease); }
-@media (prefers-reduced-motion: reduce) { .links a:not(.btn), .menu a { transition: none; } }
 .links .btn { min-height: var(--ctl-h); padding: var(--sp-2) var(--sp-4); margin-left: var(--sp-2); font-size: var(--t-ctl); border-radius: var(--r-md); }
 /* 1NEON: quieter than book a call, with the portal's rings */
 .links .portal { color: var(--neon); border-color: var(--line); background: transparent; }
@@ -316,7 +312,6 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 @media (prefers-reduced-motion: reduce) {
   :root:root .menu:not([hidden]) li, :root:root .menu:not([hidden])::before, :root:root .menu:not([hidden]) ul { animation: menu-in var(--menu-rm) linear both; animation-delay: 0s; }
 }
-:root[data-motion="off"] .menu, :root[data-motion="off"] .menu::before, :root[data-motion="off"] .menu ul, :root[data-motion="off"] .menu li { animation: none !important; }
 /* Once the entrance has played, js/frame.js marks the menu .shown and the animations are dropped: a screenshot or any restyle
  * would otherwise restart them at their first frame */
 :root .menu.shown:not(.closing), :root .menu.shown:not(.closing)::before, :root .menu.shown:not(.closing) ul, :root .menu.shown:not(.closing) li { animation: none; }

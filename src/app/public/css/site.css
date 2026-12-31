@@ -337,8 +337,6 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
 a.way.ext::after { --w: round(calc(var(--arr-fs) * 1.15), 1px); grid-column: 2; grid-row: 1 / span 2; align-self: center; width: var(--w); height: var(--w); margin: 0 calc(var(--arr-fs) * .475 - var(--w) * .50625) 0 0; vertical-align: baseline; translate: none; }
 a.way.ext:is(:hover, :focus-visible) .way-t { color: var(--brand); }
 /* With reduced motion the arrow's move is a switch, not a slide. /shared/neon1.css means this for every outbound arrow, but its own rule is the weaker one */
-@media (prefers-reduced-motion: reduce) { a.way.ext::after { transition: none; } }
-:root[data-motion="off"] a.way.ext::after { transition: none; }
 a.way:focus-visible, .way-t:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-xs); }
 a.way.ext:focus-visible { outline-offset: -2px; }
 /* The sign-up row has two links, so it is not one target; its title is an ordinary in-site link */

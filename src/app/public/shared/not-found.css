@@ -39,17 +39,11 @@
 :root.dawn-vt::view-transition-new(n1-logo) { animation: none !important; opacity: 1 !important; }
 :root.dawn-vt::view-transition-old(n1-logo) { animation: dawn-glow-out var(--dawn) var(--dawn-ease) both !important; }
 @keyframes dawn-glow-out { from { opacity: 1; } 40% { opacity: .65; } to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-:root.dawn-vt::view-transition-new(*) { animation: none !important; }
-}
 :root.dusk-vt::view-transition { background: #0d0208; }
 :root.dusk-vt::view-transition-old(root) { animation: dusk-out .4s ease-in both; mix-blend-mode: normal; }
 :root.dusk-vt::view-transition-new(root) { animation: dusk-in .7s ease-out .3s both; mix-blend-mode: normal; }
 @keyframes dusk-out { to { opacity: 0; } }
 @keyframes dusk-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-:root.dusk-vt::view-transition-old(root), :root.dusk-vt::view-transition-new(root) { animation: none !important; }
-}
 :root.flick-on, :root.flick-off { --lo: .08; --lo-soft: .5; }
 :root.theme-shift :is(.awake, .n1-bar, .menu, .case-layer, main, footer) :is(a, h1, h2, h3, .arr, .pr, .kc-n, .idx, dt, th, strong, summary, .stat b, .state, .req, .mark-light, .kc-eyebrow, .cstatus, .truth, button.open, .case-close, .kc-share-btn, .chip.menu-btn, .btn-ghost, .btn-outline, .btn.portal, .theme-sun, svg) { transition: none !important; }
 :root:root:root:root:is(.flick-on, .flick-off, .theme-dawn) :is(.n1-logo, .n1-logo svg, .n1chat-launch, .n1chat-launch svg) {
@@ -114,18 +108,12 @@ html { scroll-behavior: auto; }
 .n1-bar { transition: var(--state); }
 .n1-bar.light { background: rgb(var(--page-rgb) / .8); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px);
   box-shadow: 0 1px 0 rgb(var(--ink-rgb) / .08); }
-@media (prefers-reduced-motion: reduce) {
-.n1-bar { transition: none; }
-}
 .links { list-style: none; display: flex; align-items: center; gap: 4px; margin: 0 0 0 auto; padding: 0; }
 .links li { display: flex; align-items: center; }
 .links a { white-space: nowrap; justify-content: center; text-align: center; }
 .links a:not(.btn) { padding: var(--sp-2) var(--sp-3); color: var(--muted); font: var(--t-ctl) var(--mono); text-decoration: none; }
 .links a:not(.btn):hover { color: var(--neon); }
 .links a:not(.btn) { transition: color var(--menu-t-row, .18s) var(--ease); }
-@media (prefers-reduced-motion: reduce) {
-.links a:not(.btn), .menu a { transition: none; }
-}
 .links .btn { min-height: var(--ctl-h); padding: var(--sp-2) var(--sp-4); margin-left: var(--sp-2); font-size: var(--t-ctl); border-radius: var(--r-md); }
 .links .portal { color: var(--neon); border-color: var(--line); background: transparent; }
 .links .portal:hover { border-color: var(--neon); background: rgb(var(--glow-rgb) / .08); }
@@ -230,7 +218,6 @@ html { scroll-behavior: auto; }
 @media (prefers-reduced-motion: reduce) {
 :root:root .menu:not([hidden]) li, :root:root .menu:not([hidden])::before, :root:root .menu:not([hidden]) ul { animation: menu-in var(--menu-rm) linear both; animation-delay: 0s; }
 }
-:root[data-motion="off"] .menu, :root[data-motion="off"] .menu::before, :root[data-motion="off"] .menu ul, :root[data-motion="off"] .menu li { animation: none !important; }
 :root .menu.shown:not(.closing), :root .menu.shown:not(.closing)::before, :root .menu.shown:not(.closing) ul, :root .menu.shown:not(.closing) li { animation: none; }
 .menu a { font: 500 var(--t-item) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .3); text-decoration: none; transition: color var(--menu-t-row, .18s) var(--ease), text-shadow var(--menu-t-row, .18s) var(--ease); }
 .menu a { display: grid; grid-template-columns: auto 1fr auto; align-content: center; align-items: baseline; gap: var(--sp-1); box-sizing: border-box; min-block-size: max(var(--ctl-floor, 0px), round(calc(3.5rem * var(--ctl-k, 1)), 2px)); padding: var(--sp-2) var(--sp-4); border-radius: inherit; text-align: left; overflow-wrap: anywhere; text-wrap: balance; }

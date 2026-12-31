@@ -47,7 +47,6 @@
   .door { flex-direction: column; flex-wrap: nowrap; }
   .door-words { flex: none; align-self: stretch; min-width: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .door-leaf, .door-way { transition: none; } }
 @media (forced-colors: active) {
   .door-leaf { background: CanvasText; }
   .door[aria-pressed="true"], .doors-tabs button[aria-selected="true"] { border-color: Highlight; }
