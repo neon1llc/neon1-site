@@ -6,7 +6,7 @@
 // the same one. Choosing anything lights its path through all four levels. The button in the middle moves between the views.
 
 import { words } from "./cycles-box.js";
-import { TAU, DEG, MOVE, still, make, draw, and, COUNT, GO, ROOMY, TIGHT, HEAD1, LANE1, SPACE, LEAST1, whole, head, arrow, part, ease, mix, arrows } from "./cycles-draw.js";
+import { TAU, DEG, MOVE, still, make, draw, and, COUNT, GO, ROOMY, TIGHT, SIDE, BOX, HEAD1, LANE1, SPACE, LEAST1, whole, head, arrow, part, ease, mix, arrows } from "./cycles-draw.js";
 import { leave, inner } from "./cycles-ring.js";
 
 function figure(root) {
@@ -57,10 +57,13 @@ function figure(root) {
   const twice = sample("ai"); twice.append(draw("path", { class: "cy-tip", ...head(2, 6, 180) })); item(twice, "A head at each end: it can go back too"); item(bend("cy-back", "M2 2Q16 14 32 6", head(32, 6, -27)), "Paler: a way back further, or someone else's"); item(bend("cy-thread", "M2 10Q17 0 32 10"), "Same tool or practice", "cy-joined");
   // The parts of neon1 stand in a row under the rings, and around the rim of a loop with room for them
   const row = make("div", "cy-parts"); row.append(make("span", "", "Parts of neon1")); for (const p of parts) { p.el = make("button", "", p.part); reads(p.el, () => p); row.append(p.el); }
-  root.prepend(key, stage, row, below);
+  // Where the figure's own container is wide enough, what is chosen is explained in a column beside the figure, which stays in view as the page
+  // moves. Narrower, the box is pinned to the screen's edge. Either way it never covers the figure or moves the page off it
+  const aside = make("div", "cy-aside"), pin = make("div", "cy-pin"); aside.append(pin);
+  root.prepend(key, stage, row, below, aside);
 
   // held is what was pressed: a cycle, a phase, a tool, a part, an arrow. at is where the move stands: 0 is four rings, 1 is one loop
-  let held = null, moving = false, closing = false, shutAt = 0, width = 0, wide = false, open = 0, least = 0, joined = false, at = 0, raf = 0, four = null, one = null, leaves = [], threads = [], rim = [];
+  let held = null, moving = false, closing = false, shutAt = 0, width = 0, wide = false, side = false, open = 0, least = 0, joined = false, at = 0, raf = 0, four = null, one = null, leaves = [], threads = [], rim = [];
   const shared = [...new Set(steps.map((s) => s.word))].filter((w) => homes(w).length > 1), counts = [...new Set(shared.map((w) => homes(w).length))].sort((a, b) => b - a);
   const rest = make("p"), restOne = make("p");
   rest.append(`Choose a phase to see what it does, what it uses, and which parts of neon1 use it. ${counts.map((n) => { const w = shared.filter((x) => homes(x).length === n); return `${and(w)} ${w.length > 1 ? "are" : "is"} in ${n === cycles.length ? "all " : ""}${COUNT[n] ?? n}`; }).join(". ")}.`);
@@ -98,6 +101,8 @@ function figure(root) {
     box.classList.remove("sheet", "up", "dock"); box.classList.toggle("kept", Boolean(held)); box.replaceChildren(...(what ? [...say(what), shut] : [])); const title = box.querySelector(".cy-title"); if (title) title.id = `${box.id}-title`; box.setAttribute("role", held ? "dialog" : "tooltip"); title ? box.setAttribute("aria-labelledby", title.id) : box.removeAttribute("aria-labelledby");
     if (!what) { lift(""); box.remove(); return; }
     if (at instanceof HTMLElement) at.setAttribute("aria-describedby", box.id);
+    if (side) { lift(""); box.classList.add("beside"); pin.prepend(box); return; }
+    box.classList.remove("beside");
     box.classList.add("sheet"); box.classList.toggle("dock", wide); out.append(box); if (!out.isConnected) document.body.append(out);
     const S = stage.getBoundingClientRect(), notice = document.querySelector(".amplify-banner:not([hidden])"), floor = notice ? Math.min(innerHeight, notice.getBoundingClientRect().top) : innerHeight;
     box.style.setProperty("--cy-left", `${S.left.toFixed(0)}px`); box.style.setProperty("--cy-width", `${S.width.toFixed(0)}px`);
@@ -292,6 +297,10 @@ function figure(root) {
   for (const c of cycles) { c.path = draw("path", { class: "cy-line" }); layers.rings.append(c.path); }
 
   function build() {
+    // Beside the figure where that leaves the figure at least SIDE wide, measured on the figure's own container and never the window
+    const was = side; side = root.clientWidth >= SIDE + BOX; root.classList.toggle("cy-side", side); (side ? pin : root).insertBefore(below, side ? null : aside);
+    pin.style.setProperty("--cy-top", `${(Math.max(0, ...[...document.querySelectorAll(".n1-bar, .sec-bar.is-stuck")].map((e) => e.getBoundingClientRect().bottom)) + 16).toFixed(0)}px`);
+    if (was !== side && box.isConnected) box.remove();
     width = stage.clientWidth; if (!width) return;
     stage.classList.remove("wide"); stage.style.setProperty("--cy-k", 1); stage.classList.add("sizing");
     // Never so little, at small sizes, that the 44px over an arrow reaches a word
@@ -376,7 +385,7 @@ function figure(root) {
   svg.onpointerup = svg.onpointercancel = () => delete svg.dataset.down;
 
   // Building changes the stage's height, so it waits for the next frame: Safari reports a resize answered inside its own observer as an error
-  const sized = new ResizeObserver(() => requestAnimationFrame(() => { if (stage.clientWidth !== width) build(); })); sized.observe(stage);
+  const sized = new ResizeObserver(() => requestAnimationFrame(() => { if (stage.clientWidth !== width || side !== root.clientWidth >= SIDE + BOX) build(); })); sized.observe(stage); sized.observe(root);
   // Each ring draws itself once, clockwise from the top, as it comes into view, and the button's arrows reach in once after them
   const watch = new IntersectionObserver((seen) => { for (const e of seen) if (e.isIntersecting) { const c = cycles.find((o) => o.mid === e.target); if (c) c.el.classList.add("seen"); else turn.classList.add("hint"); watch.unobserve(e.target); } }, { threshold: 0.35 });
   for (const c of cycles) watch.observe(c.mid); watch.observe(turn);
