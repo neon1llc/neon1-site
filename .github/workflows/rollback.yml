@@ -1,0 +1,61 @@
+# .github/workflows/rollback.yml - Puts the release before the live one back in seconds, or lets the watch publish again.
+# It only moves the pointer CloudFront reads (scripts/deploy.py rollback): nothing is built, checked, or fetched, so it
+# works when a check, the corpus, or npm is the thing that is broken. Started by hand, from a phone if need be:
+# Actions, rollback, Run workflow. release-control.yml's rollback rebuilds a tagged release instead, which takes far longer.
+
+name: rollback
+run-name: "${{ inputs.action }} ${{ inputs.release }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: rollback puts an earlier release live and holds it; resume lets the watch publish again
+        required: true
+        default: rollback
+        type: choice
+        options:
+          - rollback
+          - resume
+      release:
+        description: A release id from the history (rollback only). Empty means the one before the live one
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    # The deploy role trusts main alone, and the script that moves the pointer must be main's
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The same queue as a deploy, so the two never move the pointer at once
+    concurrency:
+      group: deploy-site
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # Actions are pinned to commit SHAs; the checkout keeps no token
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Short-lived credentials from the deploy role through OIDC
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN || vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      # Inputs arrive as environment values, never as script text, and a release id is letters, digits, dots, and dashes
+      - name: Move the pointer
+        env:
+          ACTION: ${{ inputs.action }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          case "$RELEASE" in *[!A-Za-z0-9._-]*) echo "::error::not a release id: letters, digits, dots, and dashes only"; exit 1 ;; esac
+          if [ "$ACTION" = resume ]; then make resume; else make rollback RELEASE="$RELEASE"; fi

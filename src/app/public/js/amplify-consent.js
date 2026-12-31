@@ -290,7 +290,7 @@ function initialize() {
     panel.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
     try { await work(); }
     catch (error) {
-      status.textContent = !navigator.onLine || error instanceof TypeError ? OFFLINE : error.message === "400" ? wrong : error.message === "410" ? "That code expired." : "Try again later.";
+      status.textContent = !navigator.onLine || error instanceof TypeError ? OFFLINE : error.message === "400" ? wrong : error.message === "410" ? "That code expired." : "Try again later, or email hello@neon1.tech.";
       if (/^4(00|10)$/.test(error.message)) panel.querySelector("[name=email], [name=code]")?.setAttribute("aria-invalid", "true");
     }
     busy = false;
@@ -397,7 +397,7 @@ function initialize() {
     // Under the message, so what went wrong stays next to the fields
     panel.querySelector(".n1-line").after(status);
     links(["resend", "send a new code"], ["change", "change email"]);
-    on("resend", () => void attempt(() => sendCode(email, true), "Try again later."));
+    on("resend", () => void attempt(() => sendCode(email, true), "Try again later, or email hello@neon1.tech."));
     on("change", () => { askEmail(); panel.querySelector("input").focus({ preventScroll: true }); reveal(); });
     // Counted from the clock, so it's right however long the panel was closed
     const resend = deviceBox.querySelector("[data-resend]");
@@ -419,7 +419,7 @@ function initialize() {
         write(localStorage, deviceKey, null);
       });
       askEmail();
-    }, "Try again later.");
+    }, "Try again later, or email hello@neon1.tech.");
     panel.querySelector("span").textContent = "connected";
   }
   // The verification box is available in settings to every visitor. The server decides which addresses can receive dev mail.

@@ -270,6 +270,14 @@ jobs:
           HOME: /root   # Firefox won't start as root with the runner's own home
         run: node scripts/doors.cjs .dev-build/site
 
+      - name: drill check (the first-hour guide's four mornings, three engines)
+        if: ${{ !cancelled() && matrix.shard == 2 }}
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+          ENGINES: chromium,webkit,firefox
+          HOME: /root   # Firefox won't start as root with the runner's own home
+        run: node scripts/drill.cjs .dev-build/site
+
   # The long flows (cookie settings, contact, a knowledge center form, Neo) by keyboard alone on this build. A report
   journeys:
     needs: dev
@@ -333,7 +341,7 @@ jobs:
 
       - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
-          role-to-assume: ${{ vars.AWS_DEV_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEV_DEPLOY_ROLE_ARN || vars.AWS_DEV_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
 
       # Room from the month's dev deploy budget (neon1-aws-core dev-guard). Over the limit this stops, unless it is urgent:

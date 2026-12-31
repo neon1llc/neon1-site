@@ -67,7 +67,9 @@ function botCheck(endpoint, host) {
   async function start() {
     const res = await fetch(endpoint.replace(/chat$/, "health"), { signal: AbortSignal.timeout(TOKEN_MS) });
     const health = res.ok ? await res.json() : {};
-    // neon1's own check (js/check/) where the API says so; loaded only then, and takes Turnstile's place
+    // neon1's own check (js/check/) where the API says so; loaded only then, and takes Turnstile's place. Never inside
+    // 1NEON, whose people have signed in: a question from there uses the allowance for unchecked ones
+    if (health.verify && location.pathname.startsWith("/1NEON")) { off = true; return; }
     if (health.verify) {
       const [{ solve }, { FACES }] = await Promise.all([import("/js/check/solve.js"), import("/js/check/faces.js"), sheet("/css/check.css")]);
       own = { solve, FACES, signals: () => ({ ...seen, webdriver: navigator.webdriver === true }) };
