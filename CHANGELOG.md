@@ -2,7 +2,7 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.89.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## Unreleased
+## v0.96.0 - 2027-01-01
 
 - Monitoring notes that Neo was opened, asked, and answered, never what was said. Inside 1NEON it keeps screens, presses, and a recording with every word, name, image, and record ID left out.
 - Monitoring counts searches of the Knowledge Center and blog, and how many pages matched. The words are not sent.
@@ -23,7 +23,6 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The portal pictures in "neon1 runs itself" show two across at reading size, and architecture drawings grow with the text.
 - "Knowledge Center" is written with both capitals in titles, trails, and search.
 - Contact: on a computer the three steps, the ways to reach neon1, and the availability facts are three equal columns that start on one line. The outbound rows' arrows share the middle of the "send a message" arrow and sit halfway down their row; those rows no longer change color under the pointer, and the form's topic choices take a light wash under the pointer and a stronger one when picked.
-- The cycles figure in the post on autonomous engineering shows a person's part in every cycle: a line under each word for who does it and a line between words for who moves the work on (solid for AI, dots for a person, dashes for both), a person's dotted line beside each of AI's arrows, and AI's own way back round the outside. The rings are larger. Choosing something no longer scrolls the page away from the figure: its details stay along the bottom of the screen, clear of the ring it belongs to and of the monitoring notice, with a close button. "The whole map in words" is centered and grouped.
 - The Knowledge Center's first-hour guide has a drill: pick one of four mornings and make the calls by the clock. A tempting move costs twenty minutes, and the end shows where the time went. The answers stay in the tab.
 - The site can be put back to its previous release from GitHub in seconds: a `rollback` workflow started by hand moves the pointer and holds it, with no build, check, or download in front of it. Before, that took the Mac, or a rebuild of an older tag.
 
