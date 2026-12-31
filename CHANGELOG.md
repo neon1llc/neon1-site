@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- The White Rabbit's closing window links to the credits for its 3D models, and the credits name each model's page.
 - On a computer, a Knowledge Center document or post keeps its sections in a bar under the site bar, as a phone does, in place of the list at the right. The page takes the room: words run a little wider, and figures, tables, and diagrams take the full width. The Knowledge Center, its documents, the blog, and the timeline share that one bar.
 - The blog groups posts by year, then month, with a section bar to reach any month.
 - On a computer, a tip, note, or quotation that follows a passage stands beside it, level with its start.

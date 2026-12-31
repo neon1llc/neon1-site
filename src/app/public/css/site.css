@@ -302,14 +302,16 @@ body.white-rabbit-scene > :not(.white-rabbit) { visibility: hidden; }
 
 /* "go back" at the end of the walk (js/white-rabbit.js): a chip like the keyboard way in, shown only once the walk is
    done, fading in with the closing line; pressing it hides it again while the walk plays back */
-.white-rabbit-back { min-height: 44px; padding: 10px 18px; border-radius: var(--r-md); font: 500 var(--t-note) var(--mono); color: var(--neon);
+.white-rabbit-back, .white-rabbit-credits { min-height: 44px; padding: 10px 18px; border-radius: var(--r-md); font: 500 var(--t-note) var(--mono); color: var(--neon);
   background: rgb(var(--void-rgb) / .86); border: 1px solid rgba(0,255,65,.3); cursor: pointer;
   opacity: 0; visibility: hidden; translate: 0 8px; }
 /* It keeps its place while hidden, so the line above never jumps when it arrives, and it eases up into it */
-.white-rabbit[data-state="done"] .white-rabbit-back { opacity: 1; visibility: visible; translate: none;
+.white-rabbit[data-state="done"] :is(.white-rabbit-back, .white-rabbit-credits) { opacity: 1; visibility: visible; translate: none;
   transition: opacity calc(var(--t-open) * 2) var(--ease-open), translate calc(var(--t-open) * 2) var(--ease-open), border-color var(--t-fast); }
-.white-rabbit-back:hover { border-color: rgba(0,255,65,.6); }
-.white-rabbit-back:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+/* The models' CC BY credits, a link in the same chip, so it shows wherever "go back" does */
+.white-rabbit-credits { display: inline-flex; align-items: center; text-decoration: none; }
+.white-rabbit-credits:hover, .white-rabbit-back:hover { border-color: rgba(0,255,65,.6); }
+.white-rabbit-credits:focus-visible, .white-rabbit-back:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
 /* With reduced motion, "go back" fades the card out rather than moving anything */
 .white-rabbit.white-rabbit-fading .white-rabbit-end { opacity: 0; transition: opacity .5s ease; }
 
