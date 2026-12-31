@@ -15,7 +15,7 @@ const shapes = PORTAL ? await import("/js/shapes.js") : null;
 const screenPath = () => (PORTAL ? shapes.shapePath(location.pathname) : location.pathname);
 
 const meta = document.querySelector('meta[name="neon1-amplify"]');
-if (meta?.content === "/amplify/v1" && !MADE_UP.test(location.pathname)) initialize();
+if (meta?.content === "/amplify/v1" && !MADE_UP.test(location.pathname) && !/^\/+bright(\/|$)/i.test(location.pathname)) initialize();
 
 function initialize() {
   const choiceKey = "neon1.privacy";          // "off" | "on"; a storage key name. gitleaks:allow
@@ -661,7 +661,8 @@ function initialize() {
 
   // ---- Sending ----
   // An address inside 1NEON or bright can name a client's record or a learner, a link to it and the page before this one included
-  const inside = (address) => /^(https?:\/\/[^/]*)?\/(1NEON(\/|$|[?#])|bright\/[^/?#])/i.test(address);
+  const whole = (address) => { try { const at = new URL(address, location.href); return at.origin + decodeURIComponent(at.pathname) + at.search + at.hash; } catch { return address; } };
+  const inside = (address) => address && /^(https?:\/\/[^/]*)?\/+(1NEON(\/|$|[?#])|bright\/+[^/])/i.test(whole(address));
   const base = () => ({ sid: id(sessionStorage, sessionKey), ...(PORTAL && { portal: true }), ...(!has("pages") && { statistics: false }), ...(!(has("recording") && mayRecord()) && { recordings: false }), ...(!(has("details") && mayRecord()) && { details: false }), ...(!has("return") && { linked: false }), ...(read(localStorage, choiceKey) === "on" && { consent: "granted" }), ...(read(localStorage, okKey) === "1" && { recording: "granted" }) });
   const send = (path, body, leaving = false) => fetch("/amplify/v1/" + path, {
     method: "POST", credentials: "same-origin", cache: "no-store", keepalive: leaving,
@@ -790,7 +791,7 @@ function initialize() {
       const target = event.target.closest?.(controls) || event.target;
       if (unwatched(target)) return;
       let href = target.getAttribute?.("href") || undefined;
-      if (href) href = PORTAL ? undefined : inside(href) ? /\/(1NEON(\/(demo|live|example)(?=\/|$|[?#]))?|bright\/)/i.exec(href)[0] : short(href.split(hasTyped() ? /[?#]/ : "?")[0], 300);
+      if (href) href = PORTAL ? undefined : inside(href) ? /\/(1NEON(\/(demo|live|example)(?=\/|$|[?#]))?|bright\/)/i.exec(whole(href))[0] : short(href.split(hasTyped() ? /[?#]/ : "?")[0], 300);
       // A keyboard press has no position, so it lands in the middle of what was pressed
       const keyed = event.detail === 0;
       const rect = keyed && target.getBoundingClientRect();

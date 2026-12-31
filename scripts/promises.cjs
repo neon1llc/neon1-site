@@ -582,6 +582,14 @@ const checks = {
     await flush(page);
     expect(sent.some((s) => s.path === "visit" && s.body.events.some((e) => e.href === "/bright/")) && sent.some((s) => s.body.device?.referrer === origin + "/"), "the shorter address wasn't sent");
     expect(!words(sent.filter((s) => s.path === "visit")).includes("SYNTHETIC-"), "an address inside 1NEON or bright left with a public page");
+    const asked = [], lost = await (await browser.newContext()).newPage();
+    lost.on("request", (request) => asked.push(new URL(request.url()).pathname));
+    await lost.goto(origin + "/bright/tutoring/SYNTHETIC-LEARNER-7b14/", { waitUntil: "load" });
+    await lost.waitForTimeout(2500);
+    await lost.mouse.click(30, 30);
+    await lost.waitForTimeout(500);
+    expect(asked.includes("/js/amplify-consent.js") && !asked.some((path) => path.startsWith("/amplify/")), "a missing page under bright was watched");
+    await lost.context().close();
     for (const saved of [{}, { "neon1.privacy.skip": "pages" }]) {
       const made = await visit(browser, { askFirst: false, askRecord: false }, saved, "/1NEON/o/a/people");
       await made.page.evaluate(() => history.pushState({}, "", "/1NEON/example"));
