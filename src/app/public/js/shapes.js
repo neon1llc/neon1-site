@@ -8,8 +8,10 @@ const PARTS = new Set('1NEON o all me contact projects new closeout status-repor
 // Matched loosely, since a sender picks the address: any case, a space in front, or the whole address
 export const inPortal = path => typeof path === 'string' && /^\s*(https?:\/\/[^/]*)?\/+1NEON(\/|$|[?#])/i.test(path);
 export const shapePath = path => path.trim().replace(/^https?:\/\/[^/]*/i, '').split(/[?#]/)[0].split('/').map((part, i, parts) => !part || (PARTS.has(part) && !['o', 'projects', 't'].includes(parts[i - 1])) || (part === 'new' && parts[i - 1] === 'projects') ? part : ':id').join('/');
-// A public page's link or referrer that leads into 1NEON names no record either
-export const shapeLink = href => inPortal(href) ? shapePath(href) : href;
+// A public page's link into 1NEON or bright names no record or learner either, and a page before it keeps only its site
+const inBright = path => typeof path === 'string' && /^\s*(https?:\/\/[^/]*)?\/+bright\/+[^/?#]/i.test(path);
+export const shapeLink = href => inPortal(href) ? shapePath(href) : inBright(href) ? '/bright/' : href;
+export const shapeReferrer = from => inPortal(from) || inBright(from) ? /^\s*(https?:\/\/[^/]*)/i.exec(from)?.[1].concat('/') : from;
 
 // An event keeps the kind of thing pressed, a tag name or a step of Neo's, and nothing it says
 const KINDS = new Set('a button summary label input textarea select option div span p li ul ol h1 h2 h3 h4 td th tr table svg path use img section article header footer main nav form dialog details body html i b em strong time small code pre figure opened asked answered'.split(' '));
@@ -25,20 +27,27 @@ const hide = text => text.trim() ? STARS : text;
 const LAYOUT = /^(class|style|type|role|dir|lang|width|height|rows|cols|colspan|rowspan|size|hidden|open|disabled|media|rr_(width|height|scrollTop|scrollLeft)|viewBox|d|points|x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|fill|stroke|stroke-[a-z]+|transform|preserveAspectRatio|fill-rule|clip-rule|opacity|xmlns)$/;
 const ROOT = /^data-(theme|effects|mode|motion|look|scale)$/;
 // What each may hold, where a sender could write a sentence instead. Class names are the product's own fixed lists
-const NUMBER = /^[\d\s.,%+-]*(px|r?em|pt)?$/, WORDS = list => new RegExp(`^(${list})?$`), COLOR = /^(none|transparent|currentcolor|#[\da-f]{3,8}|rgba?\([\d\s.,%/]*\)|var\(--[a-z\d-]{1,24}\))$/i, PATH = /^[mzlhvcsqtae\d\s,.+-]*$/i;
+const NUMBER = /^(?!.*(?<![\d.])\d{7})[\d\s.,%+-]{0,400}(px|r?em|pt)?$/, WORDS = list => new RegExp(`^(${list})?$`), COLOR = /^(none|transparent|currentcolor|#[\da-f]{3,8}|rgba?\([\d\s.,%/]*\)|var\(--[a-z\d-]{1,24}\))$/i, PATH = /^\s*([mlhvcsqta][\s,]*[-+.\d][\d\s,.e+-]*|z[\s,]*)*$/i;
 const VALUES = {
-  d: PATH, points: NUMBER, viewBox: NUMBER, fill: COLOR, stroke: COLOR, lang: /^[a-z]{2,3}(-[a-z]{2,4})?$/i, dir: WORDS('ltr|rtl|auto'), role: /^[a-z]{1,16}$/, media: WORDS('all|screen|print'),
+  d: PATH, points: NUMBER, viewBox: NUMBER, fill: COLOR, stroke: COLOR, lang: /^[a-z]{2}(-[A-Z]{2})?$/, dir: WORDS('ltr|rtl|auto'), role: WORDS('alert|alertdialog|button|cell|checkbox|columnheader|combobox|dialog|document|feed|figure|grid|gridcell|group|heading|img|link|list|listbox|listitem|log|main|menu|menubar|menuitem|menuitemcheckbox|menuitemradio|meter|navigation|none|note|option|presentation|progressbar|radio|radiogroup|region|row|rowgroup|rowheader|search|searchbox|separator|slider|spinbutton|status|switch|tab|table|tablist|tabpanel|textbox|timer|toolbar|tooltip|tree|treegrid|treeitem'), media: WORDS('all|screen|print'),
   type: WORDS('button|submit|reset|text|email|password|search|tel|url|number|checkbox|radio|date|time|datetime-local|month|file|range|color|hidden|text/css|module'),
-  hidden: WORDS('hidden|until-found|true'), open: WORDS('open|true'), disabled: WORDS('disabled|true'), xmlns: /^http:\/\/www\.w3\.org\/[\w/]{1,20}$/,
+  hidden: WORDS('hidden|until-found|true'), open: WORDS('open|true'), disabled: WORDS('disabled|true'), xmlns: /^http:\/\/www\.w3\.org\/(2000\/svg|1999\/xhtml|1999\/xlink)$/,
   transform: /^((translate|rotate|scale|matrix|skew)[XY]?\([\d\s.,-]*\)\s*)*$/i, preserveAspectRatio: /^(none|x(Min|Mid|Max)Y(Min|Mid|Max)( (meet|slice))?)$/,
   'fill-rule': WORDS('nonzero|evenodd'), 'clip-rule': WORDS('nonzero|evenodd'), 'stroke-linecap': WORDS('round|butt|square'), 'stroke-linejoin': WORDS('round|bevel|miter'),
   'data-theme': /^[a-z\d-]{1,16}$/, 'data-effects': /^[a-z\d-]{1,16}$/, 'data-mode': /^[a-z\d-]{1,16}$/, 'data-motion': /^[a-z\d-]{1,16}$/, 'data-look': /^[a-z\d-]{1,16}$/, 'data-scale': /^[a-z\d.-]{1,16}$/,
 };
-const fits = (name, value) => value === null || typeof value === 'boolean' || typeof value === 'number' || (typeof value === 'string' && (name === 'class' || (VALUES[name] ?? NUMBER).test(value) && !(name === 'd' && /[a-z]{3}/i.test(value))));
-const SHEET = /^(https:\/\/(dev\.)?neon1\.tech|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)?\/[\w./-]*$/;
-// Only the styles that place and color a thing: others can carry a name, an address, or words
-const PLACES = /^(-webkit-)?((min-|max-)?(width|height|inline-size|block-size)|inset(-.+)?|top|left|right|bottom|margin(-.+)?|padding(-.+)?|position|display|visibility|opacity|overflow(-.+)?|transform(-origin)?|translate|rotate|scale|flex(-.+)?|order|(row-|column-)?gap|(align|justify|place)-.+|grid-(row|column|template-rows|template-columns)|z-index|color|background(-color)?|border(-.+)?|outline(-.+)?|box-shadow|white-space|text-align|line-height|font-size|font-weight|aspect-ratio|clip-path|pointer-events|transition(-.+)?)$/i;
-const plainStyle = (name, value) => PLACES.test(name.trim()) && !/["'\\[]|url\(|image|\/\*/i.test(String(value));
+const fits = (name, value) => value === null || typeof value === 'boolean' || typeof value === 'number' || (typeof value === 'string' && (name === 'class' || (VALUES[name] ?? NUMBER).test(value)));
+const SHEET = /^(https:\/\/(dev\.)?neon1\.tech|http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?)?\/[\w./-]*$/;
+// Only the styles that place and color a thing, by the names and words CSS gives them: anything else can carry a sentence
+const PLACES = /^(((min|max)-)?(width|height|inline-size|block-size)|(inset|margin|padding|border|outline|overflow|scroll-(margin|padding))(-(top|right|bottom|left|inline|block|start|end|x|y|color|width|style|radius|offset|collapse|spacing))*|top|left|right|bottom|position|display|visibility|opacity|transform(-origin)?|translate|rotate|scale|flex(-(basis|direction|flow|grow|shrink|wrap))?|order|((row|column)-)?gap|(align|justify|place)-(items|content|self)|grid-(row|column|template-rows|template-columns)|z-index|color|background(-color)?|box-shadow|white-space|text-align|line-height|font-size|font-weight|aspect-ratio|clip-path|pointer-events|transition(-(property|duration|delay|timing-function))?)$/;
+const SAID = new Set('auto none normal inherit initial unset revert solid dashed dotted double flex grid inline block contents hidden visible clip scroll absolute relative fixed sticky static center start end space between around evenly stretch baseline left right top bottom row column reverse wrap nowrap pre line break spaces transparent currentcolor white black min max content fit minmax repeat calc clamp translate translatex translatey translatez rotate scale scalex scaley matrix rgb rgba hsl hsla oklch oklab color mix in srgb span important ease out linear cubic bezier opacity transform width height all dense fill thin medium thick collapse separate justify bold bolder lighter inset circle ellipse polygon padding margin background border box shadow visibility'.split(' '));
+const plainStyle = (name, value) => {
+  if (value === false) return PLACES.test(name);   // taken off
+  const text = Array.isArray(value) ? value.join(' ') : String(value ?? '');
+  if (!PLACES.test(name.trim()) || text.length > 300 || /[^\w\s#%.,()+*/!-]|\/\*|(?<![\d.])\d{7}/.test(text)) return false;
+  const words = text.toLowerCase().replace(/var\(--[a-z\d-]{1,32}/g, '').replace(/#[\da-f]{3,8}\b/g, '').replace(/\d*\.?\d+(e-?\d+)?(px|r?em|ch|ex|lh|[sld]?v[hwib]|vmin|vmax|cq[wihb]|fr|deg|turn|m?s|pt|x)?(?![a-z\d])/g, '');
+  return !/[\d_#]/.test(words) && (words.match(/[a-z]+/g) ?? []).every(word => SAID.has(word));
+};
 const styleText = text => text.split(';').filter(rule => { const at = rule.indexOf(':'); return at > 0 && plainStyle(rule.slice(0, at), rule.slice(at + 1)); }).join(';');
 function shapeAttributes(attributes, tag) {
   for (const [name, value] of Object.entries(attributes)) {
@@ -64,7 +73,7 @@ function shapeNode(node) {
   for (const key of ['isSVG', 'needBlock', 'isShadowHost', 'isShadow', 'isStyle']) if (key in node) node[key] = node[key] === true;
   if ('name' in node) node.name = 'html';
   if ('compatMode' in node && !/^(BackCompat|CSS1Compat)$/.test(node.compatMode)) delete node.compatMode;
-  if ('tagName' in node && !/^[a-z][a-z\d-]{0,30}$/i.test(node.tagName)) node.tagName = 'div';
+  if ('tagName' in node && (typeof node.tagName !== 'string' || !/^[a-z][a-z\d-]{0,30}$/i.test(node.tagName))) node.tagName = 'div';
   if (isObject(node.attributes)) shapeAttributes(node.attributes, node.tagName?.toLowerCase());
   else if ('attributes' in node) node.attributes = {};
   // Every text is a client's. The product's own styles come from its linked files
@@ -78,7 +87,7 @@ const NAMES = new Set('source type positions x y id timeOffset pointerType width
 function numbers(value) {
   if (Array.isArray(value)) return value.map(numbers).filter(item => item !== undefined);
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).filter(([key]) => NAMES.has(key)).map(([key, item]) => [key, numbers(item)]).filter(([, item]) => item !== undefined));
-  return typeof value === 'number' || typeof value === 'boolean' ? value : undefined;
+  return typeof value === 'boolean' || (typeof value === 'number' && Math.abs(value) < 1e7) ? value : undefined;
 }
 
 // One rrweb event, stripped in place. False for a kind that isn't known to be free of words, which is then left out
@@ -96,7 +105,7 @@ function strip(event) {
   if (type === 2) { if (!isObject(data.node)) return false; only(data, ['node', 'initialOffset']); shapeNode(data.node); if (data.initialOffset) data.initialOffset = numbers(data.initialOffset); return true; }
   if (type === 4) {
     // The host stays, since styles are loaded from it when a recording is watched
-    const at = /^https?:\/\/((dev\.)?neon1\.tech|localhost|127\.0\.0\.1)(:\d+)?(?=\/|$)/.exec(data.href)?.[0] ?? '';
+    const at = /^https?:\/\/((dev\.)?neon1\.tech|localhost|127\.0\.0\.1)(:\d{1,5})?(?=\/|$)/.exec(data.href)?.[0] ?? '';
     event.data = { ...numbers({ width: data.width, height: data.height }), href: at + (inPortal(data.href) ? shapePath(String(data.href)) : '/1NEON') };
     return true;
   }
