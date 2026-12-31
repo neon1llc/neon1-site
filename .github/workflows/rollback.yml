@@ -48,7 +48,7 @@ jobs:
       # Short-lived credentials from the deploy role through OIDC
       - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN || vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
 
       # Inputs arrive as environment values, never as script text, and a release id is letters, digits, dots, and dashes
