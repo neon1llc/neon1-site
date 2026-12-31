@@ -201,9 +201,9 @@
     box-shadow var(--t-fast) var(--ease), filter var(--t-fast) var(--ease), fill var(--t-fast) var(--ease), stroke var(--t-fast) var(--ease), outline-color var(--t-ring) var(--ease), outline-offset var(--t-ring) var(--ease); }
 /* Every control eases without asking. No weight at all, so any rule of a place's own replaces it. A ring is drawn clear at rest, since an outline that
    starts from none has nothing to ease from; not where the system picks the colors, which would show it */
-:where(a, button, summary, label, input, select, textarea, [tabindex], [role="button"], [role="menuitem"], [role="option"], [role="switch"], [role="tab"], [role="checkbox"], [role="radio"]) {
+:where(a, button, summary, label, input, select, textarea, label, [tabindex], [role="button"], [role="menuitem"], [role="option"], [role="switch"], [role="tab"], [role="checkbox"], [role="radio"]) {
   transition: var(--state), opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), translate var(--t-fast) var(--ease), rotate var(--t-fast) var(--ease), scale var(--t-fast) var(--ease); }
-@media (forced-colors: none) { :where(a, button, summary, input, select, textarea, [tabindex], [role="button"], [role="menuitem"], [role="option"], [role="switch"], [role="tab"], [role="checkbox"], [role="radio"]) { outline: 2px solid transparent; } }
+@media (forced-colors: none) { :where(a, button, summary, input, select, textarea, label, [tabindex], [role="button"], [role="menuitem"], [role="option"], [role="switch"], [role="tab"], [role="checkbox"], [role="radio"]) { outline: 2px solid transparent; } }
 /* Motion reduced, by the device or by html[data-motion="off"] (preferences): nothing on the page takes time, whatever a rule says. Nothing, not
    almost nothing: an endless animation at .01ms would flash. A script that waits for transitionend asks getAnimations() first, since none comes */
 @media (prefers-reduced-motion: reduce) {

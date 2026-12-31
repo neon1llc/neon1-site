@@ -75,7 +75,7 @@ body.kc { background: var(--page); }
 .sec-bar.is-stuck .sec-bar-fold { left: calc(-1 * var(--sec-l, 0px)); right: calc(-1 * var(--sec-r, 0px)); border-radius: 0; border-color: transparent transparent var(--line);
   background: rgb(var(--surface-rgb) / .94); -webkit-backdrop-filter: saturate(1.8) blur(16px); backdrop-filter: saturate(1.8) blur(16px); box-shadow: 0 8px 20px rgb(var(--ink-shadow-rgb) / .07); }
 .sec-bar-fold > summary { display: flex; position: relative; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: max(28px, calc(44px * var(--k, 1))); padding: 0 var(--sec-pad-r) 0 var(--sec-pad-l); cursor: pointer; list-style: none; font: 600 var(--t-note) var(--sans); color: var(--brand);
-  transition: padding var(--t-base) var(--ease); }
+  transition: var(--state), padding var(--t-base) var(--ease); }
 .sec-bar-fold > summary::-webkit-details-marker { display: none; }
 /* Still 44px to tap where the bar draws shorter */
 .sec-bar-fold > summary::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: max(100%, 44px); }
