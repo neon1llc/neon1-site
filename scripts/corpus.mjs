@@ -213,7 +213,6 @@ const BLOCKS = {
   // The products list, a block per group, from the product pages' row_ fields and the rows of repositories with no page
   "repos-tools": () => repoRows("tools"),
   "repos-guides": () => repoRows("guides"),
-  "repos-site": () => repoRows("site"),
   // Articles: the posts and guides the corpus places here (landing_read), in that order, each a row like other work's, with its
   // type and its day: a guide's first publish date, and the day a post stands on in the blog (postDay), so the two lists agree.
   // Without the blog and knowledge exports (an older Makefile), or from a release that places none, the committed rows stay

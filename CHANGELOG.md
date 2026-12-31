@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- The home page says in its first line that neon1 is an independent engineering practice. The craft line no longer names the four phases, and the list of neon1's own repositories is gone from products; the line above still links GitHub.
 - The home page and the footer no longer show release numbers or a "what's new" link. The footer links the Saga. A release number stays in the page's source.
 - What's new and Releases are one short page of changes a client or visitor would notice. It is out of search engines; both old addresses forward to it.
 - Policies and the service agreement show the date they took effect and a link to earlier versions. Only the service agreement shows an edition number, because signatures record it. Other documents show no edition or dates.
