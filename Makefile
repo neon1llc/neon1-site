@@ -22,7 +22,8 @@ PORT         ?= 8000
 # 16 KB more since monitoring past typing and in 1NEON: about 10 KB, half of it (js/shapes.js) fetched only inside 1NEON
 # 16 KB more for the Matrix fields' drawn caret (js/caret.js)
 # Dev and the release check the same limit
-BUDGET_KB    ?= 12896
+# 448 KB more since the guides' blanks: pdf-lib (js/vendor, about 176 sent), fetched only once someone types in one
+BUDGET_KB    ?= 13344
 # The key value store whose "release" key names the live release folder (neon1-aws-core site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes
@@ -305,7 +306,7 @@ icons: ## Redraw the brand icons and logos from brand/brand.json and the bar, th
 # Each release goes up whole under releases/<id>/, then one write to the release store switches every
 # visitor to it (scripts/deploy.py). Fonts and media are shared and never deleted, so a page left
 # open from an older release can still load them. New folders mean new cache keys: no invalidation
-deploy: ## Upload the site as one release, switch to it, and keep the last 5
+deploy: ## Upload the site as one release, switch to it, and keep the last 5 releases and 5 site versions
 	@test -n "$(BUCKET)" || { echo "deploy: BUCKET is empty"; exit 1; }
 	@test -f "$(SITE_DIR)/index.html" || { echo "deploy: no $(SITE_DIR)/index.html, refusing to sync"; exit 1; }
 	python3 scripts/deploy.py deploy $(SITE_DIR) $(BUCKET) $(RELEASE_STORE)

@@ -115,6 +115,8 @@ const read = async ({ png, letters, things, clip, scale }) => {
     await p.goto(base, { waitUntil: "load" }); await p.waitForTimeout(1500);
     // The notice would cover the panel, an underline or a lock would join the ink, and nothing may move while it is read
     await p.addStyleTag({ content: ".amplify-banner, .n1-tr g { display: none !important; } footer *, .menu *, dialog * { text-decoration: none !important; } dialog * { transition: none !important; }" });
+    // Room under the footer: Safari's engine makes the window taller while it takes a picture, and a page scrolled to its very end is then pushed back up under it
+    await p.addStyleTag({ content: "body { padding-bottom: 900px !important; }" });
     const measure = async (part, scope, wants) => {
       const found = new Set(), out = [];
       for (let i = 0, n = await p.evaluate(collect, [DRAWN, ROW, scope]); i < n; i++) {

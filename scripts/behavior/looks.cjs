@@ -117,6 +117,8 @@ check("browser", "home: the Matrix landing is dark in light mode too, and the li
       try {
         await page.waitForSelector(".rainctl.on", { state: "attached" });
         await page.locator(".n1chat-launch").waitFor();
+        // The pill arrives after the first paint (js/page.js), so both modes are read with it there
+        await page.locator(".pill-slot").waitFor({ state: "attached" });
         // The visit-counting card only comes with a collector (none here): a stand-in with its classes takes the same colors
         await page.evaluate(() => { const card = document.createElement("div"); card.className = "amplify-banner"; card.innerHTML = '<p>card</p><div class="amplify-buttons"><button class="btn">OK</button></div>'; card.style.position = "static"; document.body.append(card); });
         const knob = await page.locator(".theme-sw").evaluate((el) => [el.getAttribute("aria-checked"), new DOMMatrix(getComputedStyle(el.querySelector(".theme-knob")).transform).m41 > 0]);
@@ -360,4 +362,36 @@ check("browser", "look: switching Matrix to Sentinel from Settings does not move
     expect(Math.abs(after - before) <= 40, "the footer's theme choice moved when the look changed", { before, after });
     expect(!errors.length, "page errors", errors);
   } finally { await context.close(); }
+});
+
+// A bigger size partway through a page: the reader's place stays, with the panel open and after it closes (the home page
+// once went back to the old pixel, thousands of pixels from what was on screen)
+check("browser", "settings: a new text size keeps the reader's place, on a guide and on the home page", async () => {
+  for (const url of ["/knowledge/guides/first-hour/", "/#contact"]) {
+    const { page, context, errors } = await open({ viewport: { width: 390, height: 780 } }, url);
+    try {
+      await page.waitForLoadState("load");
+      await page.waitForTimeout(1200);
+      if (!url.includes("#")) await page.evaluate(() => scrollTo({ top: document.body.scrollHeight * 0.45, behavior: "instant" }));
+      await page.waitForTimeout(900);
+      await page.evaluate(() => {
+        let e = document.elementFromPoint(innerWidth / 2, innerHeight / 4);
+        while (e.children.length === 1) e = e.firstElementChild;
+        window.__at = e;
+      });
+      // Where the line a quarter down falls within that element, or how far the element is from it
+      const where = () => page.evaluate(() => { const r = window.__at.getBoundingClientRect(), line = innerHeight / 4; return { top: r.top - line, bottom: r.bottom - line }; });
+      const on = (r) => r.top <= 60 && r.bottom >= -60;
+      expect(on(await where()), `${url}: nothing to hold at the start`, await where());
+      await page.evaluate(() => document.querySelector("[data-n1-settings-open]").click());
+      await page.waitForTimeout(700);
+      await page.locator("n1-settings dialog[open] input[name$='-content']").fill("150");
+      await page.waitForTimeout(500);
+      expect(on(await where()), `${url}: the place moved with the panel open`, await where());
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(1200);
+      expect(on(await where()), `${url}: the place moved as the panel closed`, await where());
+      expect(!errors.length, "page errors", errors);
+    } finally { await context.close(); }
+  }
 });

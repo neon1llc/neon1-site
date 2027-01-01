@@ -42,7 +42,7 @@ export const QUESTIONS = [
   // Short words
   { where: "kc", kind: "short word", q: "AI", first: ["guides/ai-at-work", "policies/ai-use", "guides/use-case-cloud"] },
   { where: "kc", kind: "short word", q: "PO number", first: ["faq/1neon-help#can-invoices-go-to-our-accounts-payable-team-with-a-po-number"] },
-  { where: "blog", kind: "short word", q: "AI", first: ["ai-will-change-how-we-live", "autonomous-engineering-for-the-people", "before-you-automate-a-task"] },
+  { where: "blog", kind: "short word", q: "AI", first: ["from-the-first-coconut-to-ai", "ai-will-change-how-we-live", "autonomous-engineering-for-the-people", "before-you-automate-a-task"] },
   // A phrase in quotes
   { where: "kc", kind: "quotes", q: "\"sync isn't backup\"", first: ["guides/backups-you-can-trust#sync-isn-t-backup"] },
   { where: "kc", kind: "quotes", q: "\"the first hour\"", first: ["guides/first-hour"] },

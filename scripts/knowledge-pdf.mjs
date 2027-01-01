@@ -17,6 +17,7 @@ import { createRequire } from "node:module"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { tmpdir } from "node:os"
 import { load, esc, pdfSections } from "./knowledge-lib.mjs"
+import { mark, addFields, PLACE } from "./pdf-fields.mjs"
 import { sheetBody, footerHtml, paginate, letterLogo, kindOf, PAGE_W, PAGE_H, FILLABLE } from "./doc-page.mjs"
 
 
@@ -79,6 +80,14 @@ const asOnSite = () => {
   for (const el of at) Object.assign(el.style, { breakBefore: "page", marginTop: "0" })
 }
 
+// What a screen reader needs from a PDF: marked as tagged, with a structure tree, a language, and a title. Chromium writes
+// the document's own dictionaries uncompressed, so they can be read as they are
+const untagged = (buf) => {
+  const text = buf.toString("latin1")
+  return [["tagged", /\/Marked\s+true/], ["structure tree", /\/StructTreeRoot\b/], ["language", /\/Lang\s*\(/], ["title", /\/Title\s*[(<]/]]
+    .filter(([, mark]) => !mark.test(text)).map(([name]) => name)
+}
+
 const browser = await chromium.launch()
 // The footer's fonts travel as data under their own names: Chromium's footer template loads nothing by URL, and
 // uses a data font only once the page itself has loaded the same face (document.fonts.load below)
@@ -92,14 +101,17 @@ await page.emulateMedia({ media: "print" })
 const scratch = join(tmpdir(), "neon1-knowledge-pdf")
 mkdirSync(scratch, { recursive: true })
 
+const faults = []
 for (const d of docs) {
   const html = join(scratch, `${d.id}.html`)
   writeFileSync(html, pageHtml(d))
   await page.goto(pathToFileURL(html).href, { waitUntil: "load" })
   await page.evaluate(() => document.fonts.ready)
+  const fillable = FILLABLE.includes(d.type)
+  // A guide's or policy's blanks become form fields; a form or template is written on its own page (js/fill.js)
+  const places = fillable ? 0 : await page.evaluate(mark, PLACE)
   await page.addStyleTag({ content: FOOT_FONTS })
   await page.evaluate(() => Promise.all(["7pt 'Foot Mono'", "7pt 'Foot Sans'", "bold 7pt 'Foot Sans'", "italic 600 8.5pt 'Foot Sans'"].map((f) => document.fonts.load(f))))
-  const fillable = FILLABLE.includes(d.type)
   if (fillable) await page.addScriptTag({ content: SHEET })
   const plan = fillable ? await page.evaluate(asOnSite) : await page.evaluate(paginate, { H: PAGE_H })
   const out = join(resolve(siteDir), d.pdf.slice(1))
@@ -127,6 +139,7 @@ for (const d of docs) {
   // A read still a little over one page closes its lists up too. Forms keep their spacing, so the page matches its PDF
   if (pageCount(pdf) === 2 && !fillable) {
     await page.reload({ waitUntil: "load" })
+    await page.evaluate(mark, PLACE)
     await page.addStyleTag({ content: FOOT_FONTS })
     await page.evaluate(() => Promise.all(["7pt 'Foot Mono'", "7pt 'Foot Sans'", "bold 7pt 'Foot Sans'", "italic 600 8.5pt 'Foot Sans'"].map((f) => document.fonts.load(f))))
     await page.evaluate(() => document.fonts.ready)
@@ -135,9 +148,17 @@ for (const d of docs) {
     const closed = await print()
     if (pageCount(closed) === 1) pdf = closed
   }
-  writeFileSync(out, pdf)
+  writeFileSync(out, fillable ? pdf : await addFields(pdf, places))
+  // Read before the fields go on: pdf-lib keeps the catalog but packs it into compressed streams
+  const missing = untagged(pdf)
+  if (missing.length) faults.push(`${d.id}: no ${missing.join(", no ")}`)
 }
 
 await browser.close()
 rmSync(scratch, { recursive: true, force: true })
 console.log(`knowledge-pdf: printed ${docs.length} PDF(s)`)
+// A PDF a screen reader can't read stops the deploy, which runs this before anything is synced
+if (faults.length) {
+  console.error(`knowledge-pdf: ${faults.length} PDF(s) aren't fully tagged:\n  ${faults.join("\n  ")}`)
+  process.exit(1)
+}

@@ -1,0 +1,25 @@
+/* css/blanks.css - A guide's places to write (js/blanks.js): a line to type on, and the row under them */
+/* A blank is a control on the page: its words follow the text beside them, as the Controls setting allows (--ctl-in). A touch screen takes the site's field size (frame.css) */
+.kc-text input.kc-blank { box-sizing: border-box; width: 12em; max-width: 100%; min-height: 2.2em; padding: 0 .3em; border: 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .45); border-radius: 0; background: rgb(var(--brand-rgb) / .07); color: inherit; font: inherit; font-size: calc(1em * var(--ctl-in, 1) / var(--content-user, 1)); }
+.kc-text textarea.kc-blank { display: block; box-sizing: border-box; width: 100%; padding: .3em; border: 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .45); background: rgb(var(--brand-rgb) / .07); color: inherit; font: inherit; font-size: calc(1em * var(--ctl-in, 1) / var(--content-user, 1)); resize: vertical; }
+.kc-text input.kc-blank-cell { display: block; width: 100%; min-width: 6em; }
+.kc-text li.task input[type="checkbox"] { cursor: pointer; }
+.kc-blanks { margin: var(--sp-3) 0 var(--sp-2); }
+.kc-blanks .kc-actions { padding: 0; border: 0; }
+.kc-blanks [hidden] { display: none; }
+.kc-blanks-note { margin: var(--sp-2) 0 0; font-size: var(--t-note); }
+.kc-blanks-note:empty { display: none; }
+/* The note eases in when it first has something to say, and is simply there with less motion */
+@media (prefers-reduced-motion: no-preference) {
+  .kc-blanks-note { transition: opacity .25s ease; }
+  @starting-style { .kc-blanks-note { opacity: 0; } }
+}
+.kc-text .kc-printed { display: none; }
+@media print {
+  .kc-blanks { display: none; }
+  .kc-text input.kc-blank, .kc-text textarea.kc-blank { background: none; }
+  /* What was written prints in full, wrapped, in place of the field that would cut it */
+  .kc-text input.kc-blank.is-filled, .kc-text textarea.kc-blank.is-filled { display: none; }
+  .kc-text .is-filled + .kc-printed { display: inline; white-space: pre-wrap; overflow-wrap: anywhere; border-bottom: 1px solid rgb(var(--ink-rgb) / .45); }
+  .kc-text textarea.is-filled + .kc-printed, .kc-text input.kc-blank-cell.is-filled + .kc-printed { display: block; }
+}
