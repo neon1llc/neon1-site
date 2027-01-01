@@ -5,6 +5,7 @@
   "license": "SEE LICENSE IN ../LICENSE-CODE",
   "dependencies": {
     "axe-core": "4.14.1",
+    "pdf-lib": "1.17.1",
     "playwright": "1.65.0"
   }
 }

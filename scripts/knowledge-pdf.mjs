@@ -17,6 +17,7 @@ import { createRequire } from "node:module"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { tmpdir } from "node:os"
 import { load, esc, pdfSections } from "./knowledge-lib.mjs"
+import { mark, addFields, PLACE } from "./pdf-fields.mjs"
 import { sheetBody, footerHtml, paginate, letterLogo, kindOf, PAGE_W, PAGE_H, FILLABLE } from "./doc-page.mjs"
 
 
@@ -97,9 +98,11 @@ for (const d of docs) {
   writeFileSync(html, pageHtml(d))
   await page.goto(pathToFileURL(html).href, { waitUntil: "load" })
   await page.evaluate(() => document.fonts.ready)
+  const fillable = FILLABLE.includes(d.type)
+  // A guide's or policy's blanks become form fields; a form or template is written on its own page (js/fill.js)
+  const places = fillable ? 0 : await page.evaluate(mark, PLACE)
   await page.addStyleTag({ content: FOOT_FONTS })
   await page.evaluate(() => Promise.all(["7pt 'Foot Mono'", "7pt 'Foot Sans'", "bold 7pt 'Foot Sans'", "italic 600 8.5pt 'Foot Sans'"].map((f) => document.fonts.load(f))))
-  const fillable = FILLABLE.includes(d.type)
   if (fillable) await page.addScriptTag({ content: SHEET })
   const plan = fillable ? await page.evaluate(asOnSite) : await page.evaluate(paginate, { H: PAGE_H })
   const out = join(resolve(siteDir), d.pdf.slice(1))
@@ -127,6 +130,7 @@ for (const d of docs) {
   // A read still a little over one page closes its lists up too. Forms keep their spacing, so the page matches its PDF
   if (pageCount(pdf) === 2 && !fillable) {
     await page.reload({ waitUntil: "load" })
+    await page.evaluate(mark, PLACE)
     await page.addStyleTag({ content: FOOT_FONTS })
     await page.evaluate(() => Promise.all(["7pt 'Foot Mono'", "7pt 'Foot Sans'", "bold 7pt 'Foot Sans'", "italic 600 8.5pt 'Foot Sans'"].map((f) => document.fonts.load(f))))
     await page.evaluate(() => document.fonts.ready)
@@ -135,7 +139,7 @@ for (const d of docs) {
     const closed = await print()
     if (pageCount(closed) === 1) pdf = closed
   }
-  writeFileSync(out, pdf)
+  writeFileSync(out, fillable ? pdf : await addFields(pdf, places))
 }
 
 await browser.close()
