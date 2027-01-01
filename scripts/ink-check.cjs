@@ -115,6 +115,8 @@ const read = async ({ png, letters, things, clip, scale }) => {
     await p.goto(base, { waitUntil: "load" }); await p.waitForTimeout(1500);
     // The notice would cover the panel, an underline or a lock would join the ink, and nothing may move while it is read
     await p.addStyleTag({ content: ".amplify-banner, .n1-tr g { display: none !important; } footer *, .menu *, dialog * { text-decoration: none !important; } dialog * { transition: none !important; }" });
+    // Room under the footer: Safari's engine makes the window taller while it takes a picture, and a page scrolled to its very end is then pushed back up under it
+    await p.addStyleTag({ content: "body { padding-bottom: 900px !important; }" });
     const measure = async (part, scope, wants) => {
       const found = new Set(), out = [];
       for (let i = 0, n = await p.evaluate(collect, [DRAWN, ROW, scope]); i < n; i++) {
@@ -124,19 +126,7 @@ const read = async ({ png, letters, things, clip, scale }) => {
         let clip, png;
         for (let tries = 0; tries < 20; tries++) {
           clip = { x: at.clip.x, y: at.clip.y, width: Math.min(at.clip.right, dev.viewport.width) - at.clip.x, height: at.clip.height };
-          const dbg = scope === "footer" && engine === webkit && !tries && !i;
-          if (dbg) await p.evaluate(() => {
-            const L = window.__dbg = [], at = (what) => L.push([what, Math.round(performance.now()), innerWidth, innerHeight, Math.round(visualViewport.height), Math.round(scrollY), document.documentElement.scrollHeight]);
-            at("start");
-            for (const ev of ["scroll", "resize"]) addEventListener(ev, () => at(ev));
-            visualViewport.addEventListener("resize", () => at("vv-resize"));
-            for (const [o, n] of [[window, "scrollTo"], [window, "scrollBy"], [window, "scroll"], [Element.prototype, "scrollIntoView"]]) { const was = o[n]; o[n] = function (...a) { at(n + " " + String(new Error().stack).split("\n").slice(0, 4).join(" < ")); return was.apply(this, a); }; }
-            let n = 0; (function frame() { at("frame"); if (++n < 400) requestAnimationFrame(frame); })();
-          });
           png = (await p.screenshot({ clip })).toString("base64");
-          const now = () => p.evaluate(() => [Math.round(scrollY), innerHeight, document.documentElement.scrollHeight, window.__dbg.filter((r) => r[0] === "frame").length]);
-          if (dbg) console.log("DEBUG-STATE", name, JSON.stringify(await now()), JSON.stringify(await p.waitForTimeout(700).then(now)));
-          if (dbg) console.log("DEBUG", name, JSON.stringify(clip), JSON.stringify(await p.evaluate(() => window.__dbg.filter((r, k, a) => r[0] !== "frame" || !k || a[k - 1].slice(2).join() !== r.slice(2).join()))));
           const after = await p.evaluate(locate, i), held = Math.abs(after.clip.y - at.clip.y) < .05 && Math.abs(after.clip.x - at.clip.x) < .05;
           if (held && tries) break;
           at = after; await p.waitForTimeout(100);
