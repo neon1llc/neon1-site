@@ -131,9 +131,11 @@ const read = async ({ png, letters, things, clip, scale }) => {
             for (const ev of ["scroll", "resize"]) addEventListener(ev, () => at(ev));
             visualViewport.addEventListener("resize", () => at("vv-resize"));
             for (const [o, n] of [[window, "scrollTo"], [window, "scrollBy"], [window, "scroll"], [Element.prototype, "scrollIntoView"]]) { const was = o[n]; o[n] = function (...a) { at(n + " " + String(new Error().stack).split("\n").slice(0, 4).join(" < ")); return was.apply(this, a); }; }
-            let n = 0; (function frame() { at("frame"); if (++n < 40) requestAnimationFrame(frame); })();
+            let n = 0; (function frame() { at("frame"); if (++n < 400) requestAnimationFrame(frame); })();
           });
           png = (await p.screenshot({ clip })).toString("base64");
+          const now = () => p.evaluate(() => [Math.round(scrollY), innerHeight, document.documentElement.scrollHeight, window.__dbg.filter((r) => r[0] === "frame").length]);
+          if (dbg) console.log("DEBUG-STATE", name, JSON.stringify(await now()), JSON.stringify(await p.waitForTimeout(700).then(now)));
           if (dbg) console.log("DEBUG", name, JSON.stringify(clip), JSON.stringify(await p.evaluate(() => window.__dbg.filter((r, k, a) => r[0] !== "frame" || !k || a[k - 1].slice(2).join() !== r.slice(2).join()))));
           const after = await p.evaluate(locate, i), held = Math.abs(after.clip.y - at.clip.y) < .05 && Math.abs(after.clip.x - at.clip.x) < .05;
           if (held && tries) break;
