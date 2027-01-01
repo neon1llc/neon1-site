@@ -180,7 +180,7 @@ function start() {
     });
   };
   const load = () => (parts ??= Promise.all([
-    import("./vendor/pdf-lib-1.17.1.min.js"),
+    import("/js/vendor/pdf-lib-1.17.1.min.js"),
     fetch(original[0]).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }),
   ]).catch((e) => { parts = null; throw e; }));
 
