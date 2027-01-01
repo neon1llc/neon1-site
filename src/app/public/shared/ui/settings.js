@@ -357,8 +357,9 @@ const holdPlace = (change) => {
   const line = innerHeight / 4, middle = innerWidth / 2;
   // The child across the line, the one under the middle first. Between two, the next one down
   const pick = (el) => {
+    // A wrapper one screen tall lets its content hang out below it, so what spills counts as part of its box
     const kids = [...el.children].map((kid) => [kid, kid.getBoundingClientRect()])
-      .filter(([kid, r]) => r.height && r.bottom > line && kid.localName !== "dialog" && !["fixed", "sticky", "absolute"].includes(getComputedStyle(kid).position));
+      .filter(([kid, r]) => r.height && (r.bottom > line || (r.top + kid.scrollHeight > line && getComputedStyle(kid).overflowY === "visible")) && kid.localName !== "dialog" && !["fixed", "sticky", "absolute"].includes(getComputedStyle(kid).position));
     const across = kids.filter(([, r]) => r.top <= line);
     return (across.find(([, r]) => r.left <= middle && r.right >= middle) ?? across[0] ?? kids.sort(([, a], [, b]) => a.top - b.top)[0])?.[0];
   };

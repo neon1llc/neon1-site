@@ -76,13 +76,19 @@ const pictured = () => { try { return root().matches(":active-view-transition");
 let whole = "";
 const parts = (el) => (whole && (el.matches(whole) || el.querySelector(whole)) ? [...el.children].flatMap(parts) : [el]);
 
+// A part of a grid with nothing beside it has its line to itself, whichever columns it takes
+const alone = (el, box) => box.height > 0 && ![...el.parentElement.children].some((o) => {
+  if (o === el) return false;
+  const b = o.getBoundingClientRect(); return b.height > 0 && b.bottom > box.top + 1 && b.top < box.bottom - 1 && !/^(absolute|fixed)$/.test(getComputedStyle(o).position);
+});
+
 // How a box in a column looks with its room taken away, or null where taking it away would show nothing: a box beside others, over the page, or taller
 // than the window. The gap that came with it goes too, so what follows never jumps
 function closed(el, box) {
   if (el.ownerSVGElement || !el.parentElement || box.height >= innerHeight) return null;
   const css = getComputedStyle(el), up = getComputedStyle(el.parentElement), grid = /grid/.test(up.display), flex = /flex/.test(up.display);
   if (/^(absolute|fixed)$/.test(css.position) || css.float !== "none" || /^(inline|table|contents|none|ruby)/.test(css.display)) return null;
-  const across = css.gridColumnStart === "1" && css.gridColumnEnd === "-1"; // a row that spans every column has its line to itself
+  const across = (css.gridColumnStart === "1" && css.gridColumnEnd === "-1") || alone(el, box);
   if (flex ? !up.flexDirection.startsWith("column") : grid && !across && up.gridTemplateColumns.trim().includes(" ")) return null;
   const gap = grid || flex ? parseFloat(up.rowGap) || 0 : 0;
   return { height: "0px", minHeight: "0px", paddingBlock: "0px", marginBlockStart: "0px", marginBlockEnd: `${-gap}px`, borderBlockWidth: "0px", overflow: "clip", boxSizing: "border-box" };
@@ -220,7 +226,7 @@ function watch() {
         continue;
       }
       for (const n of r.addedNodes) if (n.nodeType === 1) { if (!NOT.has(n.nodeName) && !n.hasAttribute("data-leaving") && !n.matches(SKIP)) added.add(n); } else if (n.nodeType === 3 && n.data.trim() && since < WORDS && !live) words.add(at);
-      if (!live && since < WORDS && !at.textContent.trim()) { const lost = [...r.removedNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(""); if (lost.trim()) hushed.set(at, lost); }
+      if (!live && since < WORDS) { const lost = [...r.removedNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(""); if (lost.trim()) { if (at.textContent.trim()) words.add(at); else hushed.set(at, lost); } } // the rest of a sentence that lost some words fades in as its new self
       for (const n of r.removedNodes) if (n.nodeType === 1 && !NOT.has(n.nodeName) && !n.hasAttribute("data-leaving") && !n.matches(SKIP) && !gone.has(n)) gone.set(n, r);
     }
     // Moved, not come or gone: a sorted row, a card carried to another column. Nor is what was hidden, or in and out before anyone saw it, such as a script's probe
