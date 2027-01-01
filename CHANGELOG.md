@@ -2,8 +2,13 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.89.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## Unreleased
+## v0.96.0 - 2027-01-01
 
+- The home page says in its first line that neon1 is an independent engineering practice. The craft line no longer names the four phases, and the list of neon1's own repositories is gone from products; the line above still links GitHub.
+- The home page and the footer no longer show release numbers or a "what's new" link. The footer links the Saga. A release number stays in the page's source.
+- What's new and Releases are one short page of changes a client or visitor would notice. It is out of search engines; both old addresses forward to it.
+- Policies and the service agreement show the date they took effect and offer earlier versions by email. Only the service agreement shows an edition number, because signatures record it. Other documents show no edition or dates.
+- Documents the corpus marks as unlisted keep their addresses and leave the shelves, Start here, read next, the sitemap, and search engines. The site's own search still finds them.
 - Monitoring notes that Neo was opened, asked, and answered, never what was said. Inside 1NEON it keeps screens, presses, and a recording with every word, name, image, and record ID left out.
 - Monitoring counts searches of the Knowledge Center and blog, and how many pages matched. The words are not sent.
 - A session recording goes on after someone types: pointer and scrolling on that page, and later pages with every word hidden. What is typed is still never recorded.
@@ -23,7 +28,6 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - The portal pictures in "neon1 runs itself" show two across at reading size, and architecture drawings grow with the text.
 - "Knowledge Center" is written with both capitals in titles, trails, and search.
 - Contact: on a computer the three steps, the ways to reach neon1, and the availability facts are three equal columns that start on one line. The outbound rows' arrows share the middle of the "send a message" arrow and sit halfway down their row; those rows no longer change color under the pointer, and the form's topic choices take a light wash under the pointer and a stronger one when picked.
-- The cycles figure in the post on autonomous engineering shows a person's part in every cycle: a line under each word for who does it and a line between words for who moves the work on (solid for AI, dots for a person, dashes for both), a person's dotted line beside each of AI's arrows, and AI's own way back round the outside. The rings are larger. Choosing something no longer scrolls the page away from the figure: its details stay along the bottom of the screen, clear of the ring it belongs to and of the monitoring notice, with a close button. "The whole map in words" is centered and grouped.
 - The Knowledge Center's first-hour guide has a drill: pick one of four mornings and make the calls by the clock. A tempting move costs twenty minutes, and the end shows where the time went. The answers stay in the tab.
 - The site can be put back to its previous release from GitHub in seconds: a `rollback` workflow started by hand moves the pointer and holds it, with no build, check, or download in front of it. Before, that took the Mac, or a rebuild of an older tag.
 - A rollback can reach the last five site versions, however many times the words have been published since.

@@ -36,7 +36,7 @@ const first = (dir) => {
   return name ? `/${dir}/${name}/` : null
 }
 // A long document, whose "On this page" list has sections under sections
-const PAGES = ["/knowledge/forms/intake/", "/knowledge/templates/proposal/", "/nothing-here", "/", "/knowledge/", "/knowledge/releases/", "/knowledge/company/architecture/", first("knowledge"), "/blog/", first("blog")]
+const PAGES = ["/knowledge/forms/intake/", "/knowledge/templates/proposal/", "/nothing-here", "/", "/knowledge/", "/knowledge/company/whats-new/", "/knowledge/company/about/", first("knowledge"), "/blog/", first("blog")]
   .filter((u) => u && (u === "/nothing-here" || fs.existsSync(path.join(root, u.endsWith("/") ? u + "index.html" : u))))
 const STATES = [{ id: "first-visit" }, { id: "saved-dark", look: ["sentinel", "dark"] }, { id: "saved-matrix", look: ["matrix", "dark"] }]
 

@@ -8,7 +8,7 @@ const { check, expect, open, polled, seen } = require("./harness.cjs");
 check("browser", "services: the 1NEON account invitation is in the page from the start, and leaves only when sign-up is closed", async () => {
   const { page, context } = await open({ javaScriptEnabled: false });
   try {
-    expect((await page.locator("#services .lead.intro").textContent()).replace(/\s+/g, " ").trim() === "Software, cloud, and security engineering, with a written scope and price before work starts. The first step is a first call or a 1NEON account.", "the services line is not whole without scripts", await page.locator("#services .lead.intro").textContent());
+    expect((await page.locator("#services .lead.intro").textContent()).replace(/\s+/g, " ").trim() === "neon1 is an independent engineering practice: software, cloud, and security work, with a written scope and price before work starts. The first step is a first call or a 1NEON account.", "the services line is not whole without scripts", await page.locator("#services .lead.intro").textContent());
   } finally { await context.close(); }
   for (const [answer, shown] of [['{"open":false}', false], ['{"open":true}', true], [null, true]]) {
     const { page: p, context: c } = await open();
@@ -209,14 +209,14 @@ check("browser", "services: on a phone the cards are a wheel with the first serv
 
 // The code section lists neon1's repositories and the tools in folds; every row says whether it is
 // public or private and names its license, public rows open GitHub in a new tab, and a private product opens on this site ----
-check("browser", "products: 1NEON starts open, bright and the three groups start closed, all open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, a private product opens on this site, any other row opens the Knowledge Center", async () => {
+check("browser", "products: 1NEON starts open, bright and the two groups start closed, all open with their arrows turned, every row names a license, public rows (education ones included) open GitHub in a new tab, a private product opens on this site, any other row opens the Knowledge Center", async () => {
   const { page, context, errors } = await open();
   try {
     await page.locator("#products").scrollIntoViewIfNeeded();
     const folds = page.locator("#products details.fold");
-    expect((await folds.count()) === 5, "there aren't five folds");
-    expect((await folds.evaluateAll((all) => all.map((d) => +d.open).join(""))) === "10000", "1NEON alone should start open");
-    for (let i = 0; i < 5; i++) {
+    expect((await folds.count()) === 4, "there aren't four folds");
+    expect((await folds.evaluateAll((all) => all.map((d) => +d.open).join(""))) === "1000", "1NEON alone should start open");
+    for (let i = 0; i < 4; i++) {
       if (!(await folds.nth(i).evaluate((d) => d.open))) await folds.nth(i).locator(":scope > summary").click();
       await page.waitForTimeout(400);
       expect(await folds.nth(i).evaluate((d) => d.open && getComputedStyle(d.querySelector(":scope > summary"), "::after").transform !== "none"), "a group did not open with its arrow turned");

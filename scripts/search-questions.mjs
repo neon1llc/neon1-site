@@ -40,7 +40,7 @@ export const QUESTIONS = [
   { where: "blog", kind: "typo", q: "consultent questions", first: ["questions-before-you-hire-a-technology-consultant"] },
   { where: "blog", kind: "typo", q: "windos server", first: ["your-office-server-runs-windows-server-2016"] },
   // Short words
-  { where: "kc", kind: "short word", q: "AI", first: ["guides/ai-at-work", "policies/ai-use", "standards/ai-quality", "guides/use-case-cloud"] },
+  { where: "kc", kind: "short word", q: "AI", first: ["guides/ai-at-work", "policies/ai-use", "guides/use-case-cloud"] },
   { where: "kc", kind: "short word", q: "PO number", first: ["faq/1neon-help#can-invoices-go-to-our-accounts-payable-team-with-a-po-number"] },
   { where: "blog", kind: "short word", q: "AI", first: ["ai-will-change-how-we-live", "autonomous-engineering-for-the-people", "before-you-automate-a-task"] },
   // A phrase in quotes
