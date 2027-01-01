@@ -10,6 +10,13 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## v0.96.0 - 2027-01-01
 
+- An opinion post on the blog shows its author's name and links to About.
+- The first screen's "engineering for" strip has three stops: small businesses, families, and you.
+- The seven service cards say less: a shorter line and three situations each.
+- The home page names neon1 once, in the services line, and speaks to the reader elsewhere.
+- The Knowledge Center lists fewer pages, for what a visitor needs. The rest keep their addresses.
+- Release numbers are out of view, and What's new and Releases are one short page. Policies show an effective date in place of an edition number.
+- The home page says neon1 is an independent engineering practice and drops the repository list.
 - The home page says in its first line that neon1 is an independent engineering practice. The craft line no longer names the four phases, and the list of neon1's own repositories is gone from products; the line above still links GitHub.
 - The home page and the footer no longer show release numbers or a "what's new" link. The footer links the Saga. A release number stays in the page's source.
 - What's new and Releases are one short page of changes a client or visitor would notice. It is out of search engines; both old addresses forward to it.
