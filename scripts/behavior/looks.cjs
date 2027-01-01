@@ -117,6 +117,8 @@ check("browser", "home: the Matrix landing is dark in light mode too, and the li
       try {
         await page.waitForSelector(".rainctl.on", { state: "attached" });
         await page.locator(".n1chat-launch").waitFor();
+        // The pill arrives after the first paint (js/page.js), so both modes are read with it there
+        await page.locator(".pill-slot").waitFor({ state: "attached" });
         // The visit-counting card only comes with a collector (none here): a stand-in with its classes takes the same colors
         await page.evaluate(() => { const card = document.createElement("div"); card.className = "amplify-banner"; card.innerHTML = '<p>card</p><div class="amplify-buttons"><button class="btn">OK</button></div>'; card.style.position = "static"; document.body.append(card); });
         const knob = await page.locator(".theme-sw").evaluate((el) => [el.getAttribute("aria-checked"), new DOMMatrix(getComputedStyle(el.querySelector(".theme-knob")).transform).m41 > 0]);
