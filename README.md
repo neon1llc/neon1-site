@@ -1,6 +1,6 @@
 # neon1-site
 
-The neon1.tech website: a static page in `src/app/public/`, served from a private S3 bucket through CloudFront. The hosting lives in [neon1-aws-core](https://github.com/neon1llc/neon1-aws-core) under `site/`.
+The neon1.tech website, its Knowledge Center, and its blog: static pages in `src/app/public/`, served from a private S3 bucket through CloudFront. The hosting lives in [neon1-aws-core](https://github.com/neon1llc/neon1-aws-core) under `site/`.
 
 `src/app/public/shared/` holds the design that [1NEON](https://github.com/neon1llc/neon1-1NEON) loads from this site: fonts, brand colors, the rain and its controls, and the chat window (`chat.js` and `chat.css`). Changes show up in both, so check the 1NEON sign-in screen too.
 
@@ -72,7 +72,7 @@ The test flags only add rabbits in production:
 
 `make three` rebuilds the bundle from `scripts/three/entry.js` with `npm ci` from `scripts/three/package-lock.json`, and says whether the result matches the hash in the asset manifest.
 
-The scene's models and images are in `media/white-rabbit/`, with credits in `media/white-rabbit/CREDITS-3.txt`. `src/app/asset-manifest.json` records every shipped third-party or baked asset, fonts and vendored bundles included: its sha256, source and license, how it was made, and which files load it. Where only a creator's profile or a library's home page is known, it says so, and its `unresolved` list tracks provenance still owed (the far trees' origin, the font releases). `make manifest` keeps that list tracked. The Blender files, recipes, and photos behind the scene stay in the owner's private planning folder. `make models` builds the room in Node and fails if `room.glb`, its baked maps in `lm/`, or the car's material names no longer match the code. The car model is based on "2019 Chevrolet Camaro" by IsaacOldton (CC BY 4.0), modified: unbranded, recolored, and optimized. The trees and photographed textures come from Poly Haven (CC0).
+The scene's models and images are in `media/white-rabbit/`, with credits in `media/white-rabbit/CREDITS-3.txt`. `src/app/asset-manifest.json` records every shipped third-party or baked asset, fonts and vendored bundles included: its sha256, source and license, how it was made, and which files load it. `make models` builds the room in Node and fails if `room.glb`, its baked maps in `lm/`, or the car's material names no longer match the code. The car model is based on "2019 Chevrolet Camaro" by IsaacOldton (CC BY 4.0), modified: unbranded, recolored, and optimized. The trees and photographed textures come from Poly Haven (CC0).
 
 ## Dev: dev.neon1.tech
 
