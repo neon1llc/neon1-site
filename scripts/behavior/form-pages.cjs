@@ -223,7 +223,12 @@ if (hasPage("knowledge/forms/intake/")) {
       await page.locator('.kc-tool[title="Undo"]').tap();
       await page.waitForTimeout(300);
       expect(!(await first(page).innerText()).trim() && !(await page.evaluate(() => !!document.activeElement.closest(".kc-editing"))), "Undo on the whole page did not undo, or opened the keyboard");
-      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      // Room after the page, so the document can leave the screen however little follows it (an unlisted form has no read next)
+      await page.evaluate(() => {
+        const room = document.body.appendChild(document.createElement("div"));
+        room.style.height = "100vh";
+        scrollTo(0, document.documentElement.scrollHeight);
+      });
       await page.waitForTimeout(400);
       expect(await bar() === "", "the toolbar stayed past the document", await bar());
     } finally { await context.close(); }
