@@ -356,6 +356,8 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .fit div { display: grid; grid-template-columns: calc(96px * var(--k, 1)) minmax(0, 1fr); column-gap: var(--sp-3); align-items: baseline; padding: var(--sp-3) 0; border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
 .fit dt { font: 500 var(--t-label)/1.6 var(--mono); color: var(--glow); }
 .fit dd { margin: 0; color: var(--ink); font-size: var(--t-body); line-height: 1.6; }
+/* A phone at large sizes: the words go under their label once they would have less than ten letters' room beside it */
+@media (width <= 640px) { .fit div { display: flex; flex-wrap: wrap; } .fit dt { flex: 0 0 calc(96px * var(--k, 1)); } .fit dd { flex: 1 1 10em; min-width: 0; overflow-wrap: anywhere; } }
 .fit .fact { display: block; }
 /* The three links after the proposal sit on one line where they fit */
 .fit .fact-links { display: flex; flex-wrap: wrap; column-gap: var(--sp-4); }
