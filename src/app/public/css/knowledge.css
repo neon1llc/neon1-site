@@ -341,6 +341,10 @@ body.kc { background: var(--page); }
   .kc-text td[data-label]::before { content: attr(data-label); margin-right: var(--sp-2); font-weight: 600; color: var(--muted); }
 }
 .lc { text-transform: none; } /* neon1 keeps its lowercase inside labels set in capitals (scripts/page-shell.mjs) */
+/* and waits for the font with the wordmark: its Arial Bold stand-in showed heavy, then turned light (the face is in shared/neon1.css) */
+:root:not([data-effects="matrix"]) .kc-eyebrow .lc { font-family: "Figtree Mark", var(--sans); }
+/* Page titles too, so a title never changes face in front of the reader */
+:root:not([data-effects="matrix"]) :is(.kc-band, .kc-doc-head) h1 { font-family: "Figtree Mark", var(--sans); }
 .kc-text th { padding: var(--sp-2) var(--sp-2); border-bottom: 1.5px solid var(--brand); text-align: left; font: 600 var(--t-label) var(--mono); letter-spacing: .04em;
   text-transform: uppercase; color: var(--brand); vertical-align: bottom; }
 .kc-text td { padding: var(--sp-2) var(--sp-2); border-bottom: 1px solid rgb(var(--brand-rgb) / .18); vertical-align: top; }

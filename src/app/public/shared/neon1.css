@@ -269,6 +269,10 @@
 .wm-mono { --wm-ne: 1.3em; --wm-ne-w: 450; --wm-one: 1em; --wm-one-w: 700; }
 .ne { font-size: var(--wm-ne, 1.3em); font-weight: var(--wm-ne-w, 450); }
 .one { font-size: var(--wm-one, 1em); font-weight: var(--wm-one-w, 700); }
+/* The wordmark in Figtree waits for the font instead of borrowing a stand-in: "neon" is weight 530, which an iPhone drew in Arial Bold, so it showed heavy and then turned light. The same file as "Figtree", so nothing more is fetched. The mark beside it shows meanwhile, and after
+   3 seconds without the font the stand-in is drawn after all */
+@font-face { font-family: "Figtree Mark"; src: url(/fonts/figtree-latin-wght-normal.woff2) format("woff2"); font-weight: 300 900; font-style: normal; font-display: block; }
+:root:not([data-effects="matrix"]) :is(.ne, .one):not(.wm-mono *), .wm-sans :is(.ne, .one) { font-family: "Figtree Mark", var(--sans); }
 
 /* The top bar and the neon1 logo in it, placed the same on every neon1 page */
 .n1-bar { position: fixed; left: 0; right: 0; top: 0; height: var(--chrome-h, 64px); z-index: 8; }

@@ -2,6 +2,10 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.89.0 (2026-11-29); earlier minor numbers stay as tagged.
 
+## v0.97.1 - 2027-01-01
+
+- On a slow load, the wordmark, the "neon1" label, and Knowledge Center and blog titles no longer show in a stand-in face and then change. They appear once the font has arrived.
+
 ## v0.97.0 - 2027-01-01
 
 - The client quote is credited to an accounting firm owner.
