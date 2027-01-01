@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## v0.97.0 - 2027-01-02
 
+- The home page no longer quotes a client. The words stay on their case study.
 - Filled documents print and download whole: long answers wrap or continue on a last page, Download waits for what was just typed, and Clear blanks can be undone.
 - An opinion post on the blog shows its author's name and links to About.
 - The first screen's "engineering for" strip has three stops: small businesses, families, and you.

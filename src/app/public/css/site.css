@@ -739,10 +739,6 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 @media (width >= 720px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--sp-5); } }
 
 /* A client's words under the cases: a rule at the left in the accent, the words a size above reading text, the source in the mono labels' style */
-.client-quote { margin: var(--sp-6) 0 0; padding-left: var(--sp-5); border-left: 2px solid var(--glow); max-width: 53.75rem; }
-.client-quote blockquote { margin: 0; }
-.client-quote p { margin: 0; font-size: var(--t-group); line-height: 1.5; color: var(--ink); }
-.client-quote figcaption { margin-top: var(--sp-3); font: 500 var(--t-note)/1.5 var(--mono); color: var(--muted); }
 
 /* The Matrix landing is dark in either mode (docs/DESIGN.md, "The Matrix landing"): everything on the rain screen takes Matrix's
    dark side, the same values as shared/pairs.css "matrix.dark" (make behavior compares the two modes). The switch still shows and
