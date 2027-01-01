@@ -1,8 +1,8 @@
 // js/caret.js - Draws the Matrix look's green caret in text fields that do not have focus.
 //
 // A focused field uses the browser's own caret, colored by css/frame.css (caret-color). An unfocused one gets a drawn caret
-// after its text (or at its start when empty), on one layer of the page (it scrolls with the document, so scrolling never lags) so a framework's markup is never touched. Only one blinks:
-// the focused field's real caret, or else the first empty required field in view; the rest hold steady and dim. Sentinel draws nothing.
+// after its text (or at its start when empty), on one layer of the page (it scrolls with the document, so scrolling never lags) so a framework's markup is never touched. Only one caret shows:
+// the focused field's real one, or else a drawn one in the first empty required field in view. Other fields show none. Sentinel draws nothing.
 
 (() => {
   const root = document.documentElement;
