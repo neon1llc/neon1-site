@@ -22,6 +22,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - What's new and Releases are one short page of changes a client or visitor would notice. It is out of search engines; both old addresses forward to it.
 - Policies and the service agreement show the date they took effect and offer earlier versions by email. Only the service agreement shows an edition number, because signatures record it. Other documents show no edition or dates.
 - Documents the corpus marks as unlisted keep their addresses and leave the shelves, Start here, read next, the sitemap, and search engines. The site's own search still finds them.
+
+## v0.96.0 - 2027-01-01
+
 - Monitoring notes that Neo was opened, asked, and answered, never what was said. Inside 1NEON it keeps screens, presses, and a recording with every word, name, image, and record ID left out.
 - Monitoring counts searches of the Knowledge Center and blog, and how many pages matched. The words are not sent.
 - A session recording goes on after someone types: pointer and scrolling on that page, and later pages with every word hidden. What is typed is still never recorded.
