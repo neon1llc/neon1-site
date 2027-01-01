@@ -80,6 +80,14 @@ const asOnSite = () => {
   for (const el of at) Object.assign(el.style, { breakBefore: "page", marginTop: "0" })
 }
 
+// What a screen reader needs from a PDF: marked as tagged, with a structure tree, a language, and a title. Chromium writes
+// the document's own dictionaries uncompressed, so they can be read as they are
+const untagged = (buf) => {
+  const text = buf.toString("latin1")
+  return [["tagged", /\/Marked\s+true/], ["structure tree", /\/StructTreeRoot\b/], ["language", /\/Lang\s*\(/], ["title", /\/Title\s*[(<]/]]
+    .filter(([, mark]) => !mark.test(text)).map(([name]) => name)
+}
+
 const browser = await chromium.launch()
 // The footer's fonts travel as data under their own names: Chromium's footer template loads nothing by URL, and
 // uses a data font only once the page itself has loaded the same face (document.fonts.load below)
@@ -93,6 +101,7 @@ await page.emulateMedia({ media: "print" })
 const scratch = join(tmpdir(), "neon1-knowledge-pdf")
 mkdirSync(scratch, { recursive: true })
 
+const faults = []
 for (const d of docs) {
   const html = join(scratch, `${d.id}.html`)
   writeFileSync(html, pageHtml(d))
@@ -140,8 +149,16 @@ for (const d of docs) {
     if (pageCount(closed) === 1) pdf = closed
   }
   writeFileSync(out, fillable ? pdf : await addFields(pdf, places))
+  // Read before the fields go on: pdf-lib keeps the catalog but packs it into compressed streams
+  const missing = untagged(pdf)
+  if (missing.length) faults.push(`${d.id}: no ${missing.join(", no ")}`)
 }
 
 await browser.close()
 rmSync(scratch, { recursive: true, force: true })
 console.log(`knowledge-pdf: printed ${docs.length} PDF(s)`)
+// A PDF a screen reader can't read stops the deploy, which runs this before anything is synced
+if (faults.length) {
+  console.error(`knowledge-pdf: ${faults.length} PDF(s) aren't fully tagged:\n  ${faults.join("\n  ")}`)
+  process.exit(1)
+}
