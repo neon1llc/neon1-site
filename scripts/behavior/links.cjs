@@ -39,7 +39,7 @@ for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matr
 // drops the space between them ("Secure,Go"), so no such box may hold words on both sides of a space. A phone gets its own rules (pointer: coarse), so it
 // is checked as a touch device as well as at desktop width
 check("browser", "links: no flex or grid box swallows the space between a link's words and its arrow word, on a phone or a desktop", async () => {
-  const PAGES = ["/", "/knowledge/", "/knowledge/company/releases/", "/blog/"].filter((p) => fs.existsSync(path.join(SITE, p, "index.html")));
+  const PAGES = ["/", "/knowledge/", "/knowledge/company/whats-new/", "/blog/"].filter((p) => fs.existsSync(path.join(SITE, p, "index.html")));
   for (const phone of [true, false]) {
     for (const url of PAGES) {
       const { page, context } = await open(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : {}, url);

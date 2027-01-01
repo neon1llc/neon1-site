@@ -272,7 +272,7 @@ check("browser", "cycles: no line in the box starts with punctuation at phone wi
 });
 
 // The arrow after an outbound link is drawn, so Safari can break after it where it can't break after a word
-const LISTS = ["/knowledge/company/whats-new/", "/knowledge/company/releases/", "/knowledge/engagement/capabilities/", "/knowledge/engagement/service-agreement/", "/blog/tax-preparers-are-financial-institutions/"];
+const LISTS = ["/knowledge/company/whats-new/", "/knowledge/engagement/capabilities/", "/knowledge/engagement/service-agreement/", "/blog/tax-preparers-are-financial-institutions/"];
 check("browser", "wrap: no line starts with the mark that follows an outbound link at phone widths", async () => {
   const bad = [];
   for (const url of LISTS.filter(hasPage)) {

@@ -37,7 +37,7 @@ const ALIASES = {
   "writing standard": "corpus/standards/writing.md",
   "1NEON overview": "corpus/1neon/overview.md",
   "What's new": "/knowledge/company/whats-new/",
-  "releases page": "/knowledge/company/releases/",
+  "releases page": "/knowledge/company/whats-new/",
   "Report a bug page": "/report-bug/",
 }
 // One-word titles ("Contact", "Writing") are ordinary words, so they link only when an edition number follows
