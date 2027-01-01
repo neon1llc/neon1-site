@@ -2,8 +2,13 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.89.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## Unreleased
+## v0.97.0 - 2027-01-02
 
+- An opinion post on the blog shows its author's name and links to About.
+- The first screen's "engineering for" strip has three stops: small businesses, families, and you.
+- The seven service cards say less: a shorter line and three situations each.
+- The home page names neon1 once, in the services line, and speaks to the reader elsewhere.
+- In the Matrix look, only the field in use shows the green caret, or else the first empty required field. The other fields show none.
 - A guide that says to fill something in can be: its blanks and checklists take writing on the page, and Download PDF and Preview carry it. The PDFs of guides and the service agreement have form fields, so they can be typed into in any PDF reader.
 - A rollback can reach the last five site versions, however many times the words have been published since.
 - A page left open while the site is updated still finds its scripts.
@@ -11,10 +16,6 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## v0.96.0 - 2027-01-01
 
-- An opinion post on the blog shows its author's name and links to About.
-- The first screen's "engineering for" strip has three stops: small businesses, families, and you.
-- The seven service cards say less: a shorter line and three situations each.
-- The home page names neon1 once, in the services line, and speaks to the reader elsewhere.
 - The Knowledge Center lists fewer pages, for what a visitor needs. The rest keep their addresses.
 - Release numbers are out of view, and What's new and Releases are one short page. Policies show an effective date in place of an edition number.
 - The home page says neon1 is an independent engineering practice and drops the repository list.
@@ -23,15 +24,12 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - What's new and Releases are one short page of changes a client or visitor would notice. It is out of search engines; both old addresses forward to it.
 - Policies and the service agreement show the date they took effect and offer earlier versions by email. Only the service agreement shows an edition number, because signatures record it. Other documents show no edition or dates.
 - Documents the corpus marks as unlisted keep their addresses and leave the shelves, Start here, read next, the sitemap, and search engines. The site's own search still finds them.
-
-## v0.96.0 - 2027-01-01
-
 - Monitoring notes that Neo was opened, asked, and answered, never what was said. Inside 1NEON it keeps screens, presses, and a recording with every word, name, image, and record ID left out.
 - Monitoring counts searches of the Knowledge Center and blog, and how many pages matched. The words are not sent.
 - A session recording goes on after someone types: pointer and scrolling on that page, and later pages with every word hidden. What is typed is still never recorded.
 - When a browser can't be connected to your email, the message says when to try again and where to write.
 - The home page's bright pictures show bright as it is now, with the longer courses. They go live with the bright release that has those courses.
-- In the Matrix look, text fields show the blinking green caret again. Only the one in use shows it, or else the first empty required field; the other fields show none. With less motion it holds still.
+- In the Matrix look, text fields show the blinking green caret again. With less motion it holds still.
 - On a phone, the home page's menu button over the rain is edged in the same green as the switch beside it.
 - The bar's bottom edge shows a loading line on every page, the landing and the sign-ins included, while something you asked for is on its way: the next page, a form being sent, a search's first results. It takes each theme's color in light and dark, and holds still with reduced motion.
 - The White Rabbit's closing window links to the credits for its 3D models, and the credits name each model's page.
