@@ -389,10 +389,7 @@ function docPage(d) {
   // The first hour's four mornings become a drill by the clock (js/drill.js), in the doors' box
   const drill = body.includes('id="try-the-first-hour"')
   const tryIt = doors ? { extraScripts: ["/js/doors.js"], extraStyles: ["/css/doors.css"] } : drill ? { extraScripts: ["/js/drill.js"], extraStyles: ["/css/doors.css", "/css/drill.css"] } : {}
-  // A guide or policy that has places to write takes them on the page (js/blanks.js)
-  const blanks = !fillable && d.pdf && (d.type === "guide" || d.id === "policy-service-agreement") && /class="blank|type="checkbox"/.test(body)
-  if (blanks) { (tryIt.extraScripts ??= []).push("/js/blanks.js"); (tryIt.extraStyles ??= []).push("/css/blanks.css") }
-  return page({ title: `${d.title} · neon1 Knowledge Center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...tryIt, ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"], head: `${NOINDEX(d)}\n  <script src="/js/sheet-wait.js" data-fill="${esc(d.id)}"></script>${PRELOADS}` } : isListed(d) && !blanks ? {} : { head: [NOINDEX(d), blanks ? `<script type="application/json" data-blanks="${esc(d.id)}"${d.data.form_section ? ` data-skip="${esc(d.data.form_section)}"` : ""}></script>` : ""].filter(Boolean).join("\n  ") }) })
+  return page({ title: `${d.title} · neon1 Knowledge Center`, description: d.summary, path: d.url, main, kind: "doc", ld, ...tryIt, ...(fillable ? { extraScripts: ["/js/fill.js"], extraStyles: ["/knowledge/sheet.css", "/css/fill.css"], head: `${NOINDEX(d)}\n  <script src="/js/sheet-wait.js" data-fill="${esc(d.id)}"></script>${PRELOADS}` } : isListed(d) ? {} : { head: NOINDEX(d) }) })
 }
 // What js/fill.js imports, and what those import, asked for with the page instead of one after another
 const importsOf = (file) => [...readFileSync(new URL(`../src/app/public${file}`, import.meta.url), "utf8").matchAll(/^import .* from "\.\/([^"]+)"/gm)].map((m) => `/js/${m[1]}`)

@@ -243,6 +243,7 @@ function drawPages(sheet, count, gap) {
     const [what, doc] = edge.querySelectorAll(".sheet-foot-doc > span");
     if (footKind) what.textContent = footKind; else what.remove();
     doc.textContent = footDoc ?? "";
+    edge.querySelector(".sheet-foot-n > span").textContent = footEdition ?? "";
     if (initials) {
       edge.querySelector(".sheet-foot-doc").insertAdjacentHTML("beforeend", `<span class="sheet-foot-initials"><b>Initials</b> <span></span> <em></em> neon1 <em></em></span>`);
       edge.querySelector(".sheet-foot-initials span").textContent = initials;
@@ -254,7 +255,6 @@ function drawPages(sheet, count, gap) {
   const set = (el, prop, value) => { if (el[prop] !== value) el[prop] = value; };
   [...pages.children].forEach((p, k) => {
     const y = k * (PAGE.h + gap), edge = margins.children[k], [head, foot, between] = edge.children;
-    set(edge.querySelector(".sheet-foot-n > span:first-child"), "textContent", footEdition ?? "");
     set(edge.querySelector(".sheet-foot-n > span:last-child"), "textContent", `${k + 1} / ${count}`);
     set(p.style, "top", `${y}px`);
     set(head.style, "top", `${y}px`);

@@ -627,14 +627,6 @@ td .blank {
   min-width: 0.9in;
 }
 
-/* A guide's or policy's table is typed into (scripts/pdf-fields.mjs): room for two lines, and columns that hold them */
-body:not(.fillable) td .blank {
-  display: block;
-  min-width: 1.15in;
-  height: 2.5em;
-  border-bottom: 0;
-}
-
 /* A label and its blank never split across lines; several in one paragraph get shorter blanks */
 .field {
   white-space: nowrap;

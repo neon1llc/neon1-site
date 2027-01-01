@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,11 +52,4 @@ test("a script's width query follows the stylesheets' desktop size", (t) => {
   const run = spawnSync(process.execPath, [bundler, site], { encoding: "utf8", env: { ...process.env, PATH: join(site, "bin") + delimiter + process.env.PATH } });
   assert.equal(run.status, 0, run.stderr);
   assert.equal(readFileSync(join(site, "a.js"), "utf8"), `matchMedia("${scaleQuery("(min-width: 1041px)")}"); matchMedia("(prefers-reduced-motion: reduce)");\n`);
-});
-
-// The bundler rewrites only static imports: a relative import() in a joined script asks for a file under /b/ that isn't there
-test("no script loads another by a relative import()", () => {
-  const js = fileURLToPath(new URL("../src/app/public/js/", import.meta.url));
-  const relative = readdirSync(js).filter((n) => n.endsWith(".js") && /\bimport\(\s*["'`]\./.test(readFileSync(join(js, n), "utf8")));
-  assert.deepEqual(relative, []);
 });

@@ -132,14 +132,6 @@
       "exactness": "dist/record.js of @rrweb/record 2.4.2 from npm, minified",
       "license": "MIT",
       "license_file": "js/vendor/rrweb-LICENSE.md"
-    },
-    "pdf-lib": {
-      "title": "pdf-lib 1.17.1",
-      "author": "Andrew Dillon and the pdf-lib contributors",
-      "source_url": "https://www.npmjs.com/package/pdf-lib/v/1.17.1",
-      "exactness": "exact package versions, each listed in the license file",
-      "license": "MIT",
-      "license_file": "js/vendor/pdf-lib-LICENSE.md"
     }
   },
   "assets": {
@@ -404,17 +396,6 @@
       "made": "Screens of the bright release with nine full courses, its pages that open without signing in (home, courses, a course, a lesson simulation), no learner data, 1300x780 in headless Chromium, resized to 1040x624, light and dark.",
       "consumers": [
         "index.html"
-      ]
-    },
-    "pdf-lib-bundle": {
-      "title": "pdf-lib bundle for guides' blanks",
-      "origin": "third-party",
-      "sources": [
-        "pdf-lib"
-      ],
-      "made": "One minified ES module of pdf-lib and what it depends on, built by scripts/vendor-pdf.sh with esbuild, unchanged otherwise; the license file lists every package bundled.",
-      "consumers": [
-        "js/blanks.js"
       ]
     }
   },
@@ -866,14 +847,6 @@
     "media/white-rabbit/trees-far.webp": {
       "sha256": "c98be14f628c3770046ef4f117f8bf346ad57c3909f026ddd60f45fd227ac990",
       "asset": "far-trees"
-    },
-    "js/vendor/pdf-lib-1.17.1.min.js": {
-      "sha256": "267c059644f795990ec9d731989a184ffe3bb8e86a0eb681598e7a3130690f4b",
-      "asset": "pdf-lib-bundle"
-    },
-    "js/vendor/pdf-lib-LICENSE.md": {
-      "sha256": "b9d4e943e1cff7ee3e8d9da12864286d85d865999a56dff81eed111d2defc5ea",
-      "asset": "pdf-lib-bundle"
     }
   },
   "unresolved": [

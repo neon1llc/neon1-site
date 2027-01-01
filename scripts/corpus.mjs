@@ -227,6 +227,16 @@ const BLOCKS = {
       return `          <li class="o-row"><a href="${blog ? "/" : "/knowledge/"}${to}/">${esc(f.title)}</a><span class="o-meta"><span class="lic">${blog ? "Blog" : "Guide"}</span> • <time datetime="${day}">${longDate(day)}</time></span></li>`
     }).join("\n") || null
   },
+  // A client's words, beside the cases: the first client case study carrying a quote approved in writing, linked to its page
+  quote: () => {
+    const c = ofType("case-study").filter((x) => x.data.quote && x.data.quote_by && CLIENT_KINDS.has(x.data.kind)).sort((a, b) => a.data.order - b.data.order)[0]
+    if (!c) return null
+    const slug = c.source.replace(/^corpus\//, "").replace(/\.md$/, "")
+    return [
+      `        <blockquote><p>\u201c${esc(c.data.quote)}\u201d</p></blockquote>`,
+      `        <figcaption>${esc(c.data.quote_by)}, on the <a href="/knowledge/${slug}/">${esc(c.title.toLowerCase())}</a></figcaption>`,
+    ].join("\n")
+  },
   // The three steps from the first call to the work, from the Contact page: a title, then its line with any links
   steps: () => {
     const d = docs.find((x) => x.data.landing_steps)

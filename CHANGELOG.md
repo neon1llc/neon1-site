@@ -2,20 +2,6 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.89.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## v0.97.0 - 2027-01-01
-
-- The home page no longer quotes a client. The words stay on their case study.
-- Filled documents print and download whole: long answers wrap or continue on a last page, Download waits for what was just typed, and Clear blanks can be undone.
-- An opinion post on the blog shows its author's name and links to About.
-- The first screen's "engineering for" strip has three stops: small businesses, families, and you.
-- The seven service cards say less: a shorter line and three situations each.
-- The home page names neon1 once, in the services line, and speaks to the reader elsewhere.
-- In the Matrix look, only the field in use shows the green caret, or else the first empty required field. The other fields show none.
-- A guide that says to fill something in can be: its blanks and checklists take writing on the page, and Download PDF and Preview carry it. The PDFs of guides and the service agreement have form fields, so they can be typed into in any PDF reader.
-- A rollback can reach the last five site versions, however many times the words have been published since.
-- A page left open while the site is updated still finds its scripts.
-- A form or template whose wording you changed on an earlier edition prints that edition at its foot, and offers to move your answers to the new one.
-
 ## v0.96.0 - 2027-01-01
 
 - The Knowledge Center lists fewer pages, for what a visitor needs. The rest keep their addresses.

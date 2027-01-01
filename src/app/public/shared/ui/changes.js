@@ -76,19 +76,13 @@ const pictured = () => { try { return root().matches(":active-view-transition");
 let whole = "";
 const parts = (el) => (whole && (el.matches(whole) || el.querySelector(whole)) ? [...el.children].flatMap(parts) : [el]);
 
-// A part of a grid with nothing beside it has its line to itself, whichever columns it takes
-const alone = (el, box) => box.height > 0 && ![...el.parentElement.children].some((o) => {
-  if (o === el) return false;
-  const b = o.getBoundingClientRect(); return b.height > 0 && b.bottom > box.top + 1 && b.top < box.bottom - 1 && !/^(absolute|fixed)$/.test(getComputedStyle(o).position);
-});
-
 // How a box in a column looks with its room taken away, or null where taking it away would show nothing: a box beside others, over the page, or taller
 // than the window. The gap that came with it goes too, so what follows never jumps
 function closed(el, box) {
   if (el.ownerSVGElement || !el.parentElement || box.height >= innerHeight) return null;
   const css = getComputedStyle(el), up = getComputedStyle(el.parentElement), grid = /grid/.test(up.display), flex = /flex/.test(up.display);
   if (/^(absolute|fixed)$/.test(css.position) || css.float !== "none" || /^(inline|table|contents|none|ruby)/.test(css.display)) return null;
-  const across = (css.gridColumnStart === "1" && css.gridColumnEnd === "-1") || alone(el, box);
+  const across = css.gridColumnStart === "1" && css.gridColumnEnd === "-1"; // a row that spans every column has its line to itself
   if (flex ? !up.flexDirection.startsWith("column") : grid && !across && up.gridTemplateColumns.trim().includes(" ")) return null;
   const gap = grid || flex ? parseFloat(up.rowGap) || 0 : 0;
   return { height: "0px", minHeight: "0px", paddingBlock: "0px", marginBlockStart: "0px", marginBlockEnd: `${-gap}px`, borderBlockWidth: "0px", overflow: "clip", boxSizing: "border-box" };
@@ -132,24 +126,6 @@ function unsay(el, was) {
   twin.animate({ opacity: 0 }, { duration: length(el, "--t-base", 300) * SHUT, easing: curve("--ease", "ease"), fill: "forwards" }).finished.then(away, away);
 }
 
-// Takes a picture out of the page's flow and keeps it where it stood. A fixed box can still start from an ancestor's corner instead of the window's
-const float = (k, b) => Object.assign(k.style, { position: "fixed", left: "0", top: "0", margin: "0", boxSizing: "border-box", width: `${b.width}px`, height: `${b.height}px`, maxWidth: "none", maxHeight: "none" });
-const settle = (lifted) => { for (const [k, b, at] of lifted.map(([k, b]) => [k, b, k.getBoundingClientRect()])) Object.assign(k.style, { left: `${b.left - at.left}px`, top: `${b.top - at.top}px` }); };
-
-// A page that left a moment before the next one came still has its picture in the flow, and would push the new one below it. Where nothing else
-// stands under that parent, the picture lies over the new page instead. Returns the height it held, if there was such a picture
-function yieldRoom(up, news) {
-  const kids = [...(up?.children ?? [])].filter((k) => !NOT.has(k.nodeName)), late = kids.filter((k) => k.hasAttribute("data-leaving") && !/^(fixed|absolute)$/.test(getComputedStyle(k).position));
-  if (!late.length || !kids.every((k) => news.includes(k) || k.hasAttribute("data-leaving"))) return null;
-  const held = news.map((n) => [n, n.style.getPropertyValue("display"), n.style.getPropertyPriority("display")]);
-  for (const [n] of held) n.style.setProperty("display", "none", "important");
-  const lifted = late.map((k) => [k, k.getBoundingClientRect()]);
-  for (const [n, was, rank] of held) if (was) n.style.setProperty("display", was, rank); else n.style.removeProperty("display");
-  for (const [k, b] of lifted) float(k, b);
-  settle(lifted);
-  return lifted.reduce((sum, [, b]) => sum + b.height, 0);
-}
-
 // Pictures of what went from under one parent, each fading where it stood. What lay over the page fades in place. What stood in it also gives its room
 // back, unless something new has that room (`news`): then the picture lies over it, and the two cross. `list` is [what went, what came after it].
 // All of them are put back and measured together, so a whole month of days costs one layout. Returns the height of the one thing that went, if it had a row of its own
@@ -184,9 +160,10 @@ function go(list, parent, news) {
     for (const a of s.twin.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
     if (s.over || !news.length || s.el.ownerSVGElement) continue; // a part of a drawing takes no room
     if (s.cols) Object.assign(s.twin.style, { gridTemplateColumns: s.cols, display: "grid" }); // a row out of its table keeps its columns
-    for (const [k, b] of s.kids) { float(k, b); lifted.push([k, b]); }
+    for (const [k, b] of s.kids) { Object.assign(k.style, { position: "fixed", left: "0", top: "0", margin: "0", boxSizing: "border-box", width: `${b.width}px`, height: `${b.height}px`, maxWidth: "none", maxHeight: "none" }); lifted.push([k, b]); }
   }
-  settle(lifted);
+  // A fixed box can still start from an ancestor's corner instead of the window's
+  for (const [k, b, at] of lifted.map(([k, b]) => [k, b, k.getBoundingClientRect()])) Object.assign(k.style, { left: `${b.left - at.left}px`, top: `${b.top - at.top}px` });
   const time = { duration: length(root(), "--t-base", 300) * SHUT, easing: curve("--ease", "ease"), fill: "forwards" };
   let tall = null;
   for (const { el, twin, box, kids, room, unseen } of seen) {
@@ -220,13 +197,12 @@ function watch() {
       if (r.type === "characterData") { if (since < WORDS && !live) words.add(at); continue; }
       if (r.type === "attributes") {
         // A dialog's mark is `open`, everything else's is `hidden`
-        // Shut and opened again in the same moment is no change, so what counts is how it stood first
-        const shut = r.attributeName === "open", is = at.hasAttribute(r.attributeName), was = list.find((o) => o.target === at && o.attributeName === r.attributeName).oldValue !== null; if (is === was || (shut && at.localName !== "dialog")) continue;
+        const shut = r.attributeName === "open", is = at.hasAttribute(r.attributeName), was = r.oldValue !== null; if (is === was || (shut && at.localName !== "dialog")) continue;
         if (is === shut) added.add(at); else { gone.set(at, r); if (shut) shutting.add(at); }
         continue;
       }
       for (const n of r.addedNodes) if (n.nodeType === 1) { if (!NOT.has(n.nodeName) && !n.hasAttribute("data-leaving") && !n.matches(SKIP)) added.add(n); } else if (n.nodeType === 3 && n.data.trim() && since < WORDS && !live) words.add(at);
-      if (!live && since < WORDS) { const lost = [...r.removedNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(""); if (lost.trim()) { if (at.textContent.trim()) words.add(at); else hushed.set(at, lost); } } // the rest of a sentence that lost some words fades in as its new self
+      if (!live && since < WORDS && !at.textContent.trim()) { const lost = [...r.removedNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(""); if (lost.trim()) hushed.set(at, lost); }
       for (const n of r.removedNodes) if (n.nodeType === 1 && !NOT.has(n.nodeName) && !n.hasAttribute("data-leaving") && !n.matches(SKIP) && !gone.has(n)) gone.set(n, r);
     }
     // Moved, not come or gone: a sorted row, a card carried to another column. Nor is what was hidden, or in and out before anyone saw it, such as a script's probe
@@ -248,7 +224,6 @@ function watch() {
       }
       for (const [parent, some] of went) left.set(parent, go(some, parent, by.get(parent) ?? []));
     }
-    for (const [up, kids] of by) if (!live && !left.has(up)) { const room = yieldRoom(up, kids); if (room !== null) left.set(up, room); }
     for (const d of shuts) fold(d, false);
     // Many at once under one roof come as one
     let n = 0;

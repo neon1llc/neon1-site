@@ -53,12 +53,6 @@ if (sheet && body && actions) {
   // Which edition of the document a draft was written on, so one from an earlier edition is moved, not shown as it was
   let rev = 0;
   for (let i = 0; i < original.length; i++) rev = (rev * 31 + original.charCodeAt(i)) | 0;
-  // The edition each page's foot names (data-foot-edition, scripts/doc-page.mjs), and what the writing shown was made
-  // from: wording kept from an earlier edition prints under that edition, or under none when its draft never said
-  const current = { rev, edition: sheet.dataset.footEdition ?? "" };
-  let made = current;
-  const from = (origin) => { made = origin; sheet.dataset.footEdition = origin.edition ?? ""; };
-  const numbered = (line) => line?.match(/Edition (\S+)/)?.[1];
   const read = () => { try { const draft = JSON.parse(localStorage.getItem(KEY) ?? "null"); upgrade(draft?.doc); return draft; } catch { return null; } };
 
   // ---- The title block: the title and the day it was filled in are written in place ----
@@ -169,7 +163,6 @@ if (sheet && body && actions) {
   const headNow = () => Object.fromEntries(Object.entries(head).filter(([k, el]) => el && el.textContent !== headOriginal[k]).map(([k, el]) => [k, el.textContent]));
   // Puts a saved draft on the page and says whether anything in it was written
   const restore = (draft) => {
-    from(current);
     if (!draft?.doc?.content?.length) return false;
     const readable = reads(draft.doc);
     const asLeft = readable && (draft.rev === rev || draft.own);
@@ -177,9 +170,6 @@ if (sheet && body && actions) {
     const doc = moved ? moved.doc ?? draft.doc : draft.doc;
     // (the title and date are the writer's own whatever the edition, even with nothing else written)
     if (moved?.doc && !moved.count && !Object.keys(draft.head ?? {}).length) return false;
-    // (the draft's own text, from an edition other than this one)
-    const named = (line) => numbered(line) ?? line;
-    if (doc === draft.doc && draft.rev !== rev && (draft.edition === undefined || named(draft.edition) !== named(current.edition))) from({ rev: draft.rev, edition: draft.edition });
     setDoc(doc);
     setHead(draft.head);
     return true;
@@ -333,10 +323,7 @@ if (sheet && body && actions) {
     try {
       const doc = editor.getJSON();
       if (!dirty) localStorage.removeItem(KEY);
-      else {
-        const own = bones(doc) !== blankBones;
-        localStorage.setItem(KEY, JSON.stringify({ v: 5, ...(own ? made : current), own, doc, head: headNow() }));
-      }
+      else localStorage.setItem(KEY, JSON.stringify({ v: 5, rev, own: bones(doc) !== blankBones, doc, head: headNow() }));
       known = stored();
       unsaved.remove();
     } catch {
@@ -530,22 +517,7 @@ if (sheet && body && actions) {
   // Starting over puts the printed document back and offers the draft again for a few seconds, instead of asking first
   let undo = null;
   let undoTimer = 0;
-  // Wording kept from an earlier edition says so, and offers this one
-  const older = make("p", { className: "kc-viewing" });
-  older.setAttribute("role", "status");
-  const olderLine = make("span");
-  const edition = numbered(current.edition);
-  const newer = edition ? `edition ${edition}` : "the newer edition";
-  const use = make("button", { type: "button", className: "btn btn-ghost", textContent: `Use ${newer}` });
-  older.append(olderLine, use);
-  const syncOlder = () => {
-    if (made === current || shown !== sheet) return older.remove();
-    const was = numbered(made.edition);
-    const line = `You started this on ${was ? `edition ${was}` : "an earlier edition"}. This page is now ${edition ? `edition ${edition}` : "a newer edition"}.`;
-    if (olderLine.textContent !== line) olderLine.textContent = line;
-    if (!older.isConnected) wrap.before(older);
-  };
-  const refresh = () => { clear.hidden = shown !== sheet || (!dirty && !undo); syncOlder(); };
+  const refresh = () => { clear.hidden = shown !== sheet || (!dirty && !undo); };
   const reset = () => { undo = null; clear.textContent = "Start over"; status.textContent = ""; refresh(); };
   // A filled-in document carries the day it was filled in, until someone writes another: on its Filled in line, or in
   // its own Date field when it asks for one
@@ -577,41 +549,27 @@ if (sheet && body && actions) {
   };
   editor.on("update", changed);
   refresh();
-  // Puts other writing in place of what's shown. Between editions it is no step for the toolbar's Undo, which would
-  // bring one edition's wording back under the other's number
-  const swap = (doc, values, origin) => {
-    if (origin === made) editor.commands.setContent(doc, { emitUpdate: false });
-    else setDoc(doc);
-    from(origin);
-    setHead(values);
-  };
-  // Replaces the writing and offers it back for a few seconds, instead of asking first
-  const replace = (doc, values, origin, said, kept) => {
+  clear.addEventListener("click", () => {
     clearTimeout(undoTimer);
-    undo = { doc: editor.getJSON(), head: headNow(), made };
-    swap(doc, values, origin);
-    dirty = kept;
+    if (undo) {
+      editor.commands.setContent(undo.doc, { emitUpdate: false });
+      setHead(undo.head);
+      dirty = true;
+      write();
+      reset();
+      layout();
+      return;
+    }
+    undo = { doc: editor.getJSON(), head: headNow() };
+    editor.commands.setContent(blank, { emitUpdate: false });
+    setHead();
+    dirty = false;
     write();
     clear.textContent = "Undo";
-    status.textContent = `${said} Undo brings your writing back.`;
+    status.textContent = "Started over. Undo brings your writing back.";
     refresh();
     layout();
     undoTimer = setTimeout(reset, 8000);
-  };
-  // Answers move to their places in this edition; one whose place is gone goes to the end, under its old label.
-  // The button goes with its line, so focus moves to Undo
-  use.addEventListener("click", () => {
-    replace(carry(editor.getJSON(), blank, false).doc, headNow(), current, `Now on ${newer}.`, true);
-    clear.focus();
-  });
-  clear.addEventListener("click", () => {
-    if (!undo) return replace(blank, undefined, current, "Started over.", false);
-    clearTimeout(undoTimer);
-    swap(undo.doc, undo.head, undo.made);
-    dirty = true;
-    write();
-    reset();
-    layout();
   });
 
   // ---- Examples: a filled-in example's pages, shown in place of these ----

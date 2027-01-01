@@ -156,7 +156,6 @@ body.kc { background: var(--page); }
 .kc-group-desc p { margin: 0; color: var(--muted-ink); font-size: var(--t-body); }
 .kc-n, .sec-bar a .kc-n { display: inline; padding: 0; font: 400 .85em var(--mono); letter-spacing: 0; opacity: 1; font-variant-numeric: tabular-nums;
   color: var(--muted-ink); } /* an article count, quieter than its title and still readable (4.5:1 in every look) */
-.sec-bar a .kc-n { font-weight: 500; } /* at this size a regular digit is too thin to reach its own color on screen */
 :is(h2, h3) .kc-n { font-size: var(--t-item); }
 .kc-shelf-head :is(h2, h3) .kc-n { margin-left: .35em; font-weight: 500; }
 
@@ -609,10 +608,6 @@ body.kc { background: var(--page); }
 .kc-portrait { margin: var(--sp-5) 0; }
 .kc-portrait img { display: block; width: 154px; height: 154px; object-fit: cover; border-radius: var(--r-lg); border: 1px solid var(--line); }
 /* At 400% zoom or with wider text spacing, long words and file names wrap instead of pushing the page sideways */
-@media (width <= 640px) {
-  .kc-doc-head h1, .kc-band h1 { overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
-  .kc-doc-head h1 { font-size: min(var(--title, calc(clamp(28px, 4vw, 40px) * var(--k, 1))), 11vw); }
-}
 @media (width <= 400px) {
   .kc-text :is(td, th, code) { overflow-wrap: anywhere; }
   .kc-text tbody > tr > :first-child { min-width: min-content; overflow-wrap: break-word; }

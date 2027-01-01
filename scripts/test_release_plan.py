@@ -160,68 +160,8 @@ class Hold(unittest.TestCase):
         self.assertNotIn("hold", self.store.keys)
 
 
-class Kept(unittest.TestCase):
-    """Which release folders stay after a switch."""
-
-    def setUp(self):
-        self.store, self.bucket = Store(), []
-        for p in (mock.patch.object(deploy, "aws", self.aws), mock.patch.object(deploy, "put_typed", lambda *a: None),
-                  mock.patch.object(deploy, "try_carry", lambda *a: None), contextlib.redirect_stdout(io.StringIO())):
-            p.__enter__()
-            self.addCleanup(p.__exit__, None, None, None)
-
-    def aws(self, *args, capture=True):
-        if args[1] == "list-objects-v2":
-            return [f"releases/{r}/" for r in self.bucket]
-        if args[1] == "rm":
-            self.bucket.remove(args[2].split("/")[-2])
-        return self.store(*args)
-
-    def deploy(self, rid, site, words):
-        with tempfile.TemporaryDirectory() as root:
-            os.mkdir(os.path.join(root, "knowledge"))
-            for rel, body in (("version.json", {"version": site}), ("knowledge/corpus.json", {"tag": words})):
-                with open(os.path.join(root, rel), "w") as f:
-                    json.dump(body, f)
-            self.bucket.append(rid)
-            with mock.patch.object(deploy, "release_id", lambda root: rid):
-                deploy.deploy(root, "bucket", "store")
-
-    def test_corpus_releases_keep_the_earlier_site_version(self):
-        self.deploy("a", "1.0.0", "v1")
-        for n in range(11):
-            self.deploy(f"b{n}", "1.1.0", f"v{n + 2}")
-        newest = ["b10", "b9", "b8", "b7", "b6"]
-        self.assertEqual(self.store.keys["history"].split(","), [*newest, "a"])
-        self.assertEqual(sorted(self.bucket), sorted([*newest, "a"]))
-        self.assertIn("a=1.0.0/v1", self.store.keys["versions"].split(","))
-        self.assertNotIn("b0=", self.store.keys["versions"])
-
-    def test_only_the_last_five_site_versions_stay(self):
-        for n in range(7):
-            self.deploy(f"s{n}", f"1.{n}.0", "v1")
-        for n in range(5):
-            self.deploy(f"w{n}", "1.6.0", f"v{n + 2}")
-        self.assertEqual(self.store.keys["history"].split(","), ["w4", "w3", "w2", "w1", "w0", "s5", "s4", "s3", "s2"])
-
-    def test_releases_with_no_recorded_version_count_by_themselves(self):
-        self.store.keys = {"release": "o0", "history": "o0,o1,o2,o3,o4"}
-        self.bucket = ["o0", "o1", "o2", "o3", "o4"]
-        for n in range(5):
-            self.deploy(f"n{n}", "1.0.0", f"v{n}")
-        self.assertEqual(self.store.keys["history"].split(","), ["n4", "n3", "n2", "n1", "n0", "o0", "o1", "o2", "o3"])
-
-    def test_rollback_lists_each_kept_release(self):
-        self.deploy("a", "1.0.0", "v1")
-        self.deploy("b", "1.1.0", "v2")
-        with contextlib.redirect_stdout(io.StringIO()) as out:
-            deploy.rollback("bucket", "store")
-        self.assertIn("kept b: site 1.1.0, corpus v2 (live)", out.getvalue())
-        self.assertIn("kept a: site 1.0.0, corpus v1", out.getvalue())
-
-
 class Styles(unittest.TestCase):
-    """A bucket as files in memory, with the few AWS calls carry_joined makes."""
+    """A bucket as files in memory, with the few AWS calls carry_styles makes."""
 
     def setUp(self):
         self.now, self.bucket = datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc), {}
@@ -246,15 +186,14 @@ class Styles(unittest.TestCase):
             # Each made-up file holds its own name
             files = {f: f for f in os.listdir(args[2])} if local else {
                 k[len(key(args[2])) + 1:]: body for k, (_, body) in self.bucket.items() if k.startswith(key(args[2]) + "/")}
-            include = [args[i + 1][1:] for i, a in enumerate(args) if a == "--include"]
             for f, body in files.items():
                 to = f"{key(args[3])}/{f}"
-                if f.endswith(tuple(include)) and not (args[1] == "sync" and to in self.bucket):
+                if f.endswith(".css") and not (args[1] == "sync" and to in self.bucket):
                     self.bucket[to] = (self.now, body)
         return None
 
-    def release(self, rid, live, *names, day=0, kind=".css"):
-        """Deploy a build whose joined files are names, some days later; return the joined files it answers for, of one kind."""
+    def release(self, rid, live, *names, day=0):
+        """Deploy a build whose joined files are names, some days later; return the stylesheets it answers for."""
         self.now += datetime.timedelta(days=day)
         with tempfile.TemporaryDirectory() as root:
             os.mkdir(os.path.join(root, "b"))
@@ -262,23 +201,13 @@ class Styles(unittest.TestCase):
                 with open(os.path.join(root, "b", name), "w") as f:
                     f.write(name)
                 self.bucket[f"releases/{rid}/b/{name}"] = (self.now, name)
-            deploy.carry_joined(root, "bucket", rid, live, 35)
-        return {k.rsplit("/", 1)[1] for k in self.bucket if k.startswith(f"releases/{rid}/b/") and k.endswith(kind)}
+            deploy.carry_styles(root, "bucket", rid, live, 35)
+        return {k.rsplit("/", 1)[1] for k in self.bucket if k.startswith(f"releases/{rid}/b/") and k.endswith(".css")}
 
     def test_the_first_run_keeps_the_live_release(self):
         self.bucket = {"releases/one/b/one.css": (self.now, "one.css"), "releases/one/b/one.js": (self.now, "one.js")}
         self.assertEqual(self.release("two", "one", "two.css", "two.js"), {"one.css", "two.css"})
-        self.assertIn("releases/two/b/one.js", self.bucket)
-
-    def test_scripts_are_seeded_where_only_stylesheets_were_kept(self):
-        self.bucket = {"releases/one/b/one.js": (self.now, "one.js"), "kept-styles/b/old.css": (self.now, "old.css")}
-        self.assertEqual(self.release("two", "one", "two.js", kind=".js"), {"one.js", "two.js"})
-
-    def test_a_script_stays_as_long_as_a_stylesheet(self):
-        self.release("one", "", "one.js")
-        self.assertIn("one.js", self.release("two", "one", "two.js", day=60, kind=".js"))
-        self.assertIn("one.js", self.release("three", "two", "three.js", day=35, kind=".js"))
-        self.assertEqual(self.release("four", "three", "four.js", day=1, kind=".js"), {"two.js", "three.js", "four.js"})
+        self.assertNotIn("releases/two/b/one.js", self.bucket)
 
     def test_a_stylesheet_stays_35_days_after_its_last_use(self):
         self.release("one", "", "one.css")

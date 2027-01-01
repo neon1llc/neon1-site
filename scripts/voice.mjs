@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-// scripts/voice.mjs - Fails when a page outside About names neon1's owner or speaks as "I", apart from an opinion post under a byline.
+// scripts/voice.mjs - Fails when a page outside About names neon1's owner or speaks as "I".
 // Usage: node scripts/voice.mjs [site folder]
 //
 // Reads the built HTML the way a visitor, a search engine, or a link preview does: the text, titles, meta tags,
@@ -34,14 +34,8 @@ const visible = (html) => {
   return { text: `${text}\n${attrs.join("\n")}`.replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"').split("\n"), data }
 }
 
-// An opinion post says "I" under its author's byline (neon1-corpus, a post's byline). Its item in the feed names the author too
-const BYLINED = /<a href="\/knowledge\/company\/about\/" rel="author">/
-const BYLINED_ITEM = /<item>(?:(?!<\/item>)[\s\S])*?<dc:creator>[\s\S]*?<\/item>/g
-
-export const findings = (page, path = "") => {
-  if (SKIP.has(path) || (path.startsWith("blog/") && BYLINED.test(page))) return []
-  // A feed item's text sits in CDATA, whose mark would hide its first paragraph
-  const html = path === "blog/feed.xml" ? page.replace(BYLINED_ITEM, "").replace(/<!\[CDATA\[|\]\]>/g, "") : page
+export const findings = (html, path = "") => {
+  if (SKIP.has(path)) return []
   // A blog post's quote block is a message for the reader to copy and send
   const { text, data } = visible(path.startsWith("blog/") ? html.replace(/<blockquote>[\s\S]*?<\/blockquote>/g, "") : html)
   // An FAQ's headings are the reader speaking

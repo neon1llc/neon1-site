@@ -81,7 +81,7 @@ check("browser", "home: Sentinel's first screen states the offer and the next st
     expect((await p.evaluate(() => document.documentElement.dataset.effects)) !== "matrix", "a fresh visitor does not get Sentinel");
     const text = await p.locator(".pitch").innerText();
     // The line turns through who the work is for and ends on "you"; a screen reader gets the whole sentence once, and the visual line is hidden from it
-    expect(/engineering for small businesses, families, and you/.test(text), "the first screen doesn't carry the whole 'engineering for' sentence for a screen reader", text);
+    expect(/engineering for small businesses, teams, offices, teachers, students, parents, families, and you/.test(text), "the first screen doesn't carry the whole 'engineering for' sentence for a screen reader", text);
     expect((await p.locator(".pitch-for .pf-lead").getAttribute("aria-hidden")) === "true" && (await p.locator(".pitch-for .pf-w:not([aria-hidden=true])").count()) === 0 && !(await p.locator(".pitch [aria-live]").count()), "the words are read twice, or announce themselves");
     expect((await p.locator(".pf-strip").getAttribute("role")) === "group" && (await p.locator(".pf-strip").getAttribute("tabindex")) === "0" && /arrow keys/.test(await p.locator(".pf-strip").getAttribute("aria-label")), "the word strip is not a named, focusable group that says how to move it");
     expect((await p.locator(".pitch-proof").count()) === 0 && !/→|\d+ (min|hours|days)/.test(text), "the first screen shows figures; it carries none", text);
@@ -161,10 +161,10 @@ check("browser", "home: Sentinel's first screen is centered by ink between the b
   }
 });
 
-// The first screen's word strip: a focusable group that the arrow keys move a word at a time, each word centered (1px) with words on both sides, round through "you" to "small businesses" and on;
+// The first screen's word strip: a focusable group that the arrow keys move a word at a time, each word centered (1px) with words on both sides, round through "you" to "students" and on;
 // the whole sentence is for a screen reader and the words in the strip are hidden from it
-check("browser", "home: the word strip moves a word with each arrow key, centered, with words on both sides, round through you to small businesses and on (phone and wide)", async () => {
-  const WORDS = ["small businesses", "families", "you"];
+check("browser", "home: the word strip moves a word with each arrow key, centered, with words on both sides, round through you to students and on (phone and wide)", async () => {
+  const WORDS = ["small businesses", "teams", "offices", "teachers", "students", "parents", "families", "you"];
   for (const [width, height, touch] of [[390, 844, true], [1440, 900, false]]) {
     const { page, context, errors } = await open({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: touch });
     try {
@@ -189,7 +189,7 @@ check("browser", "home: the word strip moves a word with each arrow key, centere
         seq.push(g.text);
       }
       const idx = seq.map((t) => WORDS.indexOf(t));
-      expect(idx.every((v, i) => v >= 0 && (i === 0 || v === (idx[i - 1] + 1) % WORDS.length)), `${width}: the keys do not go round the words in order`, seq);
+      expect(idx.every((v, i) => v >= 0 && (i === 0 || v === (idx[i - 1] + 1) % 8)), `${width}: the keys do not go round the words in order`, seq);
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
   }
@@ -292,7 +292,7 @@ check("browser", "home: the strip's gaps either side of the middle word are the 
         await page.keyboard.press("ArrowRight");
         await page.waitForTimeout(250);
       }
-      expect(seen.size === 3, `${width}: every word was the middle word`, [...seen]);
+      expect(seen.size === 8, `${width}: every word was the middle word`, [...seen]);
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
     // with motion on, a press of a key (and a swipe's end) settles the next word centered, as it does without
@@ -319,8 +319,7 @@ check("browser", "home: Sentinel's pitch has one room between its parts by ink: 
       try {
         await page.waitForLoadState("load");
         await page.waitForTimeout(600);
-        // "you" both ways: the room is measured by ink, and it is the one word of the three with a descender
-        const word = "you";
+        const word = isOpen ? "you" : "parents";
         if (!isOpen) {
           await page.focus("#pfStrip");
           for (let i = 0; i < 14 && (await page.evaluate(() => { const s = document.getElementById("pfStrip"), r = s.getBoundingClientRect(), c = r.left + r.width / 2; let b = null; for (const el of s.querySelector(".pf-track").children) { const q = el.getBoundingClientRect(), m = q.left + q.width / 2; if (!b || Math.abs(m - c) < Math.abs(b.m - c)) b = { m, t: el.textContent.trim() }; } return b.t; })) !== word; i++) { await page.keyboard.press("ArrowRight"); await page.waitForTimeout(550); }
@@ -363,7 +362,7 @@ check("browser", "home: no letter of the strip touches its top or bottom edge, f
         await page.focus("#pfStrip"); await page.keyboard.press("ArrowRight");
         await page.evaluate(() => document.activeElement && document.activeElement.blur());
       }
-      expect(new Set(seen).size === 3, `${width}: every word took its turn in the middle`, seen);
+      expect(new Set(seen).size === 8, `${width}: every word took its turn in the middle`, seen);
     } finally { await context.close(); }
   }
 });
