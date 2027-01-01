@@ -4,10 +4,10 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## v0.97.0 - 2027-01-01
 
-- The home page no longer quotes a client. The words stay on their case study.
+- The client quote is credited to an accounting firm owner.
 - Filled documents print and download whole: long answers wrap or continue on a last page, Download waits for what was just typed, and Clear blanks can be undone.
-- An opinion post on the blog shows its author's name and links to About.
-- The first screen's "engineering for" strip has three stops: small businesses, families, and you.
+- An opinion post on the blog shows its author's name and links to About. It is in the home page's highlights.
+- The first screen's "engineering for" strip has five stops: small businesses, teams, schools, families, and you.
 - The seven service cards say less: a shorter line and three situations each.
 - The home page names neon1 once, in the services line, and speaks to the reader elsewhere.
 - In the Matrix look, only the field in use shows the green caret, or else the first empty required field. The other fields show none.
@@ -805,7 +805,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ### Added
 - The first screen says what neon1 does in one plain line under the slogan, "Cloud, AI, and IT help for small businesses, offices, and homes," with a button to book the free 15-minute call (now 30 minutes).
-- About shows the owner's photo beside the story, and closes with a client's words: Boris M. of Boris M Tax on the knowledge base project, linked to its case study.
+- About shows the owner's photo beside the story, and closes with a client's words: an accounting firm owner on the knowledge base project, linked to its case study.
 
 ### Changed
 - The page description, link preview, and structured data call neon1 a technology practice, without "one-person".

@@ -59,7 +59,7 @@ const capital = (word) => word[0].toUpperCase() + word.slice(1)
 
 
 
-// Client quotes stay in the Knowledge Center case study; the home page panel leaves them out (Pradeep, 2026-11-13)
+// The case panel leaves client quotes out; the home page shows one under the cases, and the case study keeps it
 const withoutQuotes = (html) => html.replace(/(<p>[^<]*client's words:<\/p>)?<blockquote>[\s\S]*?<\/blockquote>/g, "")
 
 // The kind of work, then in what capacity and when, such as "Partner engagement: As neon1, 2026". The corpus
@@ -226,6 +226,16 @@ const BLOCKS = {
       const day = blog ? postDay(f.doc.data) : f.doc.data.created
       return `          <li class="o-row"><a href="${blog ? "/" : "/knowledge/"}${to}/">${esc(f.title)}</a><span class="o-meta"><span class="lic">${blog ? "Blog" : "Guide"}</span> • <time datetime="${day}">${longDate(day)}</time></span></li>`
     }).join("\n") || null
+  },
+  // A client's words, beside the cases: the first client case study carrying a quote approved in writing, linked to its page
+  quote: () => {
+    const c = ofType("case-study").filter((x) => x.data.quote && x.data.quote_by && CLIENT_KINDS.has(x.data.kind)).sort((a, b) => a.data.order - b.data.order)[0]
+    if (!c) return null
+    const slug = c.source.replace(/^corpus\//, "").replace(/\.md$/, "")
+    return [
+      `        <blockquote><p>\u201c${esc(c.data.quote)}\u201d</p></blockquote>`,
+      `        <figcaption>${esc(c.data.quote_by)}, on the <a href="/knowledge/${slug}/">${esc(c.title.toLowerCase())}</a></figcaption>`,
+    ].join("\n")
   },
   // The three steps from the first call to the work, from the Contact page: a title, then its line with any links
   steps: () => {
