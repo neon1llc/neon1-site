@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- An opinion post on the blog shows its author's name and links to About.
 - The first screen's "engineering for" strip has three stops: small businesses, families, and you.
 - The seven service cards say less: a shorter line and three situations each.
 - The home page names neon1 once, in the services line, and speaks to the reader elsewhere.

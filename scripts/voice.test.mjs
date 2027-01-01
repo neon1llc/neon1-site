@@ -18,3 +18,13 @@ test("the reader's own words and About pass", () => {
   assert.equal(findings("<blockquote><p>Please help me book.</p></blockquote>", "index.html").length, 1)
   assert.deepEqual(findings("<h3>I lost my phone.</h3>", "knowledge/faq/1neon-help/index.html"), [])
 })
+
+test("an opinion post says I only under its author's byline", () => {
+  const by = '<dd><a href="/knowledge/company/about/" rel="author">Pradeep Tathineni</a></dd><p>I think so.</p>'
+  assert.deepEqual(findings(by, "blog/an-opinion/index.html"), [])
+  assert.equal(findings("<p>I think so.</p>", "blog/a-post/index.html").length, 1)
+  assert.ok(findings(by, "index.html").length)
+  const item = (creator) => `<item>${creator}<content:encoded><![CDATA[<p>I think so.</p>]]></content:encoded></item>`
+  assert.deepEqual(findings(item("<dc:creator>Pradeep Tathineni</dc:creator>"), "blog/feed.xml"), [])
+  assert.equal(findings(item("") + item("<dc:creator>Pradeep Tathineni</dc:creator>"), "blog/feed.xml").length, 1)
+})
