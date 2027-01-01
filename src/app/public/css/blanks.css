@@ -7,4 +7,9 @@
 .kc-blanks .kc-actions { padding: 0; border: 0; }
 .kc-blanks-note { margin: var(--sp-2) 0 0; font-size: var(--t-note); }
 .kc-blanks-note:empty { display: none; }
+/* The note eases in when it first has something to say, and is simply there with less motion */
+@media (prefers-reduced-motion: no-preference) {
+  .kc-blanks-note { transition: opacity .25s ease; }
+  @starting-style { .kc-blanks-note { opacity: 0; } }
+}
 @media print { .kc-blanks { display: none; } .kc-text input.kc-blank { background: none; } }

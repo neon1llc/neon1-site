@@ -31,7 +31,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - A session recording goes on after someone types: pointer and scrolling on that page, and later pages with every word hidden. What is typed is still never recorded.
 - When a browser can't be connected to your email, the message says when to try again and where to write.
 - The home page's bright pictures show bright as it is now, with the longer courses. They go live with the bright release that has those courses.
-- In the Matrix look, text fields show the blinking green caret again. With less motion it holds still.
+- In the Matrix look, text fields show the blinking green caret again. Only the one in use shows it, or else the first empty required field; the other fields show none. With less motion it holds still.
 - On a phone, the home page's menu button over the rain is edged in the same green as the switch beside it.
 - The bar's bottom edge shows a loading line on every page, the landing and the sign-ins included, while something you asked for is on its way: the next page, a form being sent, a search's first results. It takes each theme's color in light and dark, and holds still with reduced motion.
 - The White Rabbit's closing window links to the credits for its 3D models, and the credits name each model's page.

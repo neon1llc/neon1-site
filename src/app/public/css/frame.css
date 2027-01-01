@@ -46,8 +46,9 @@
 :root[data-effects="matrix"] :is(textarea, input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="submit"], [type="button"], [type="reset"], [type="image"], [type="hidden"])) { caret-color: var(--n1-caret); }
 :root[data-effects="matrix"] :is(textarea, input)[data-n1-soft] { caret-color: transparent; }
 .n1-carets { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 5; pointer-events: none; } /* below the fixed bar, so a field scrolled under it hides its caret too */
-.n1-caret { position: absolute; left: 0; top: 0; width: var(--sp-0); height: var(--h, 1em); background: var(--n1-caret, var(--brand)); opacity: .45; transform: translate(var(--x, 0), var(--y, 0)); }
-.n1-caret.live { opacity: 1; animation: n1-blink 1s linear infinite; }
+.n1-caret { position: absolute; left: 0; top: 0; width: var(--sp-0); height: var(--h, 1em); background: var(--n1-caret, var(--brand)); transform: translate(var(--x, 0), var(--y, 0)); }
+.n1-caret:not(.live) { display: none; } /* no still cursor waits in the other fields */
+.n1-caret.live { animation: n1-blink 1s linear infinite; }
 @keyframes n1-blink { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .n1-caret.live { animation: none; } }
 :root[data-motion="off"] .n1-caret.live { animation: none; }

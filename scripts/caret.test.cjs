@@ -13,6 +13,11 @@ test('the caret is colored and drawn for the Matrix look alone', () => {
   assert.match(js, /root\.dataset\.effects === "matrix"/);
 });
 
+test('only the blinking caret shows, never a still one in the other fields', () => {
+  assert.match(css, /\.n1-caret:not\(\.live\) \{ display: none; \}/);
+  assert.doesNotMatch(css, /\.n1-caret \{[^}]*opacity/);
+});
+
 test('with less motion the caret holds still', () => {
   assert.match(css, /prefers-reduced-motion: reduce\) \{ \.n1-caret\.live \{ animation: none; \}/);
   assert.match(css, /data-motion="off"\] \.n1-caret\.live \{ animation: none; \}/);
