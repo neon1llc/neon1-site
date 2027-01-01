@@ -792,7 +792,8 @@ function initialize() {
       forwarded = box && box !== event.target ? box : null;
       const target = event.target.closest?.(controls) || event.target;
       if (unwatched(target)) return;
-      let href = target.getAttribute?.("href") || undefined;
+      // A link inside writing belongs to the writer, so only the press is counted, not where it leads
+      let href = target.closest?.("[contenteditable]") ? undefined : target.getAttribute?.("href") || undefined;
       if (href) href = PORTAL ? undefined : inside(href) ? /\/(1NEON(\/(demo|live|example)(?=\/|$|[?#]))?|bright\/)/i.exec(whole(href))[0] : short(href.split(hasTyped() ? /[?#]/ : "?")[0], 300);
       // A keyboard press has no position, so it lands in the middle of what was pressed
       const keyed = event.detail === 0;

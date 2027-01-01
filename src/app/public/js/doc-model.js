@@ -340,6 +340,8 @@ const Check = Node.create({
         const here = $pos.start() + at;
         if (n.type.name === "check" && n.attrs.on !== (here === pos && input.checked)) tr.setNodeMarkup(here, undefined, { on: here === pos && input.checked });
       });
+      // The editor may hand this pressed box to an equal neighbour and never tell it, so its tick is set to what it shows
+      input.checked = input.classList.contains("on");
       editor.view.dispatch(tr);
     });
     input.addEventListener("keydown", (e) => {

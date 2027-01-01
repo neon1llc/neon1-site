@@ -383,7 +383,7 @@ check("browser", "settings: a new text size keeps the reader's place, on a guide
       expect(on(await where()), `${url}: nothing to hold at the start`, await where());
       await page.evaluate(() => document.querySelector("[data-n1-settings-open]").click());
       await page.waitForTimeout(700);
-      await page.locator("n1-settings dialog[open] input[name$='-content']").fill("200");
+      await page.locator("n1-settings dialog[open] input[name$='-content']").fill("150");
       await page.waitForTimeout(500);
       expect(on(await where()), `${url}: the place moved with the panel open`, await where());
       await page.keyboard.press("Escape");
