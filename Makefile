@@ -22,7 +22,8 @@ PORT         ?= 8000
 # 16 KB more since monitoring past typing and in 1NEON: about 10 KB, half of it (js/shapes.js) fetched only inside 1NEON
 # 16 KB more for the Matrix fields' drawn caret (js/caret.js)
 # Dev and the release check the same limit
-BUDGET_KB    ?= 12896
+# 448 KB more since the guides' blanks: pdf-lib (js/vendor, about 176 sent), fetched only once someone types in one
+BUDGET_KB    ?= 13344
 # The key value store whose "release" key names the live release folder (neon1-aws-core site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes

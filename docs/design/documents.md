@@ -124,6 +124,10 @@ The words sit where the PDF prints them, too: `scripts/forms-match.cjs` prints e
 
 Before either paginator changes, print a document both ways and compare page counts, heads and footers per page, and contact sheets.
 
+## A guide's blanks
+
+Forms and templates are written in the editor above. A guide, or the service agreement page, that has a blank, a table to fill, or a checklist keeps its ordinary page and takes the words there (`js/blanks.js`). They stay in the browser (`localStorage neon1.fill.<id>`). Its PDF has real form fields: `scripts/pdf-fields.mjs` marks each place with a link before Chromium prints and turns the link into a field after, numbered in document order, and the page fills the same fields with pdf-lib (`js/vendor`, `scripts/vendor-pdf.sh`). The build stops if a place got no field, and the page leaves the PDF blank if the counts differ.
+
 ## 1NEON
 
 The proposal, quote, invoice, status report, and closeout record are drawn on one sheet in neon1-1NEON: `components/Sheet.tsx` and `styles/sheet.css`, which redraw this page's rules for the screen and for paper (points in print, the same names). The sheet is white paper with dark ink in all four looks. `lib/pagerule.ts` is the only place a print page rule is written, and `npm run layout:print` prints one of each kind and fails on a blank page. The Word files (`lib/docx.ts`) use the same order, green, and open tables.

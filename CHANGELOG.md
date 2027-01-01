@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- A guide that says to fill something in can be: its blanks and checklists take writing on the page, and Download PDF and Preview carry it. The PDFs of guides and the service agreement have form fields, so they can be typed into in any PDF reader.
 - A rollback can reach the last five site versions, however many times the words have been published since.
 - A page left open while the site is updated still finds its scripts.
 - A form or template whose wording you changed on an earlier edition prints that edition at its foot, and offers to move your answers to the new one.
