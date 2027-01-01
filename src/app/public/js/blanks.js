@@ -21,11 +21,33 @@ const make = (tag, props = {}, ...kids) => {
 };
 const words = (el) => el?.textContent.trim().replace(/\s+/g, " ") ?? "";
 
-// The PDF's Helvetica draws Western European letters. Others lose their accent, or show as a question mark, and the row says so
-const drawable = (text, font) => {
-  const has = new Set(font.getCharacterSet()), fits = (c) => has.has(c.codePointAt(0));
-  return [...text].map((c) => (fits(c) ? c : [{ "Ł": "L", "ł": "l", "Đ": "D", "đ": "d" }[c] ?? c.normalize("NFD")[0]].find(fits) ?? "?")).join("");
-};
+// A picture of words the PDF's Helvetica has no letters for (Łukasz, Ελένη, 王), drawn by the browser, which has them.
+// The size of its box, in the PDF's points; lines wrap at spaces, and the type shrinks until they all fit
+async function picture(words, width, height, many) {
+  const canvas = document.createElement("canvas"), pen = canvas.getContext("2d"), scale = 4;
+  canvas.width = Math.ceil(width * scale);
+  canvas.height = Math.ceil(height * scale);
+  pen.scale(scale, scale);
+  let size = 9, lines = [];
+  for (; ; size -= 0.5) {
+    pen.font = `${size}px Helvetica, Arial, sans-serif`;
+    lines = [];
+    for (const part of words.split("\n")) {
+      let line = "";
+      for (const word of part.split(" ")) {
+        const next = line ? `${line} ${word}` : word;
+        if (many && line && pen.measureText(next).width > width - 4) { lines.push(line); line = word; } else line = next;
+      }
+      lines.push(line);
+    }
+    if (size <= 4 || (lines.length * size * 1.15 <= height && lines.every((l) => pen.measureText(l).width <= width - 4))) break;
+  }
+  pen.textBaseline = "middle";
+  const tall = lines.length * size * 1.15;
+  lines.forEach((line, i) => pen.fillText(line, 2, (height - tall) / 2 + size * 1.15 * (i + 0.5)));
+  const png = await new Promise((done) => canvas.toBlob(done, "image/png"));
+  return png.arrayBuffer();
+}
 
 // What a screen reader calls a blank: its row and column in a table, or the sentence around it
 function nameOf(el) {
@@ -118,24 +140,35 @@ function start() {
       const form = pdf.getForm();
       // A PDF from another edition than this page has other places, so it stays blank rather than take words in the wrong ones
       if (form.getFields().length !== places.length) throw new Error("places differ");
-      let changedLetters = false;
+      // Whether Helvetica has every letter of a text
+      const has = new Set(font.getCharacterSet());
+      const plain = (text) => [...text].every((c) => c === "\n" || has.has(c.codePointAt(0)));
       for (const [n, el] of filled) {
         if (el.type === "checkbox") { form.getCheckBox(`c${n}`).check(); continue; }
         const cell = !!el.closest("td"), many = cell || el.matches("textarea"), field = form.getTextField(`${many ? "m" : "f"}${n}`);
-        const typed = el.value.trim(), drawn = typed.split("\n").map((line) => drawable(line, font)).join("\n");
-        field.setText(drawn);
-        // Words too long for their place are set smaller, down to 6pt, rather than cut off: a cell holds two lines
-        const { width } = field.acroField.getWidgets()[0].getRectangle();
-        if (cell || !many) field.setFontSize(Math.max(6, Math.min(9, (9 * (width - 4) * (cell ? 1.7 : 1)) / font.widthOfTextAtSize(drawn, 9))));
-        changedLetters ||= drawn !== typed;
+        const typed = el.value.trim(), widget = field.acroField.getWidgets()[0], box = widget.getRectangle();
+        if (plain(typed)) {
+          field.setText(typed);
+          // Words too long for their place are set smaller, down to 6pt, rather than cut off: a cell holds two lines
+          if (cell || !many) field.setFontSize(Math.max(6, Math.min(9, (9 * (box.width - 4) * (cell ? 1.7 : 1)) / font.widthOfTextAtSize(typed.replaceAll("\n", " "), 9))));
+          field.updateAppearances(font);
+          continue;
+        }
+        // Other letters go on the page as a picture, exactly as typed, and their field is hidden (2, PDF 32000's flag).
+        // (removing the field instead leaves the file pointing at what is gone)
+        const page = pdf.getPages().find((p) => p.node.Annots()?.asArray().some((ref) => pdf.context.lookup(ref) === widget.dict));
+        const image = await pdf.embedPng(await picture(typed, box.width, box.height, many));
+        widget.setFlagTo(2, true);
+        page.drawImage(image, box);
       }
+      // (the ticked boxes; the text fields are drawn above)
       form.updateFieldAppearances(font);
       const bytes = await pdf.save({ updateFieldAppearances: false });
       if (mine !== turn) return;
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
       point(url);
-      note.textContent = changedLetters ? "The PDF can\u2019t draw some letters, so check it in Preview. It stays in this browser." : "Your PDF has what you typed. It stays in this browser.";
+      note.textContent = "Your PDF has what you typed. It stays in this browser.";
     } catch {
       if (mine !== turn) return;
       point(null);
