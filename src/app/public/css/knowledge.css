@@ -608,6 +608,10 @@ body.kc { background: var(--page); }
 .kc-portrait { margin: var(--sp-5) 0; }
 .kc-portrait img { display: block; width: 154px; height: 154px; object-fit: cover; border-radius: var(--r-lg); border: 1px solid var(--line); }
 /* At 400% zoom or with wider text spacing, long words and file names wrap instead of pushing the page sideways */
+@media (width <= 639px) {
+  .kc-doc-head h1, .kc-band h1 { overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+  .kc-doc-head h1 { font-size: min(var(--title, calc(28px * var(--k, 1))), 11vw); }
+}
 @media (width <= 400px) {
   .kc-text :is(td, th, code) { overflow-wrap: anywhere; }
   .kc-text tbody > tr > :first-child { min-width: min-content; overflow-wrap: break-word; }
