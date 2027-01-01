@@ -50,6 +50,7 @@ async function visit(browser, policy, stored = {}, at = "/", options = {}) {
   if (options.privacyCookie) cookies.push({ name: "neon1_privacy", value: options.privacyCookie, domain: "127.0.0.1", path: "/", sameSite: "Lax" });
   if (cookies.length) await context.addCookies(cookies);
   await context.addInitScript((items) => { for (const [key, value] of Object.entries(items)) if (!sessionStorage.getItem("set")) localStorage.setItem(key, value); sessionStorage.setItem("set", "1"); }, stored);
+  if (options.init) await context.addInitScript(options.init);
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -601,6 +602,24 @@ const checks = {
       await made.page.waitForTimeout(600);
       expect(made.sent.length === before, "the sample project was watched");
     }
+  },
+  // Without the Navigation API the sample project is noticed up to half a second late; nothing of it may leave meanwhile
+  "1neon-sample-project-sends-nothing-before-it-is-noticed": async (browser) => {
+    const init = () => Object.defineProperty(window, "navigation", { value: undefined, configurable: true });
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, "/1NEON/o/a/people", { init });
+    await page.evaluate(async () => {
+      history.pushState({}, "", "/1NEON/example");
+      const made = document.createElement("div");
+      made.innerHTML = '<p class="sample-mark">x</p>'.repeat(800);
+      document.body.append(made);
+      made.firstChild.click();
+      await new Promise((done) => setTimeout(done, 20));
+      dispatchEvent(new Event("pagehide"));
+    });
+    await page.waitForTimeout(1200);
+    const all = words(sent);
+    expect(sent.some((s) => s.path === "replay"), "nothing was recorded to check");
+    expect(!all.includes("sample-mark") && !all.includes("/1NEON/example"), "the sample project left the page before it was noticed");
   },
   // A page someone typed on is never drawn again, whatever starts its recording anew; another screen of 1NEON is, without a word
   "a-page-typed-on-is-not-drawn-again": async (browser) => {

@@ -380,8 +380,6 @@ addEventListener("load", () => {
 }
 }
 
-import { armDropdowns } from "/shared/ui/drop-arm.js";
-import { hoverMenu } from "/shared/ui/drop-hover.js";
 import("/shared/pause-banner.mjs").then((m) => m.showPauseBanner()).catch(() => {});
 import("/shared/ui/changes.js").then((m) => m.easeChanges()).catch(() => {});
 const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
@@ -449,8 +447,8 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
   }
   wireMenu(document, () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat"));
   wireLoad(document.querySelector(".n1-bar"), import("/shared/ui/load-line.js"));
-  wireDrops(document, hoverMenu);
-  armDropdowns(document, { top: barH });
+  import("/shared/ui/drop-hover.js").then((m) => wireDrops(document, m.hoverMenu)).catch(() => {});
+  import("/shared/ui/drop-arm.js").then((m) => m.armDropdowns(document, { top: barH })).catch(() => {});
 }
 function wireDrops(scope, hover) {
   const links = scope.querySelector(".n1-bar .links");
