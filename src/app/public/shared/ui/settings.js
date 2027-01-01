@@ -349,6 +349,28 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const sentence = (s) => `${cap(s)}.`;
 let uid = 0;
 
+// A new text or control size reflows everything above the reader, and scroll anchoring doesn't hold through it. What was
+// at the top of the screen is put back where it was: the deepest element crossing a line a quarter down, and the same share
+// of the way through it
+const holdPlace = (change) => {
+  if (!(globalThis.scrollY > 0)) return change();
+  const line = innerHeight / 4, middle = innerWidth / 2;
+  // The child across the line, the one under the middle first. Between two, the next one down
+  const pick = (el) => {
+    const kids = [...el.children].map((kid) => [kid, kid.getBoundingClientRect()])
+      .filter(([kid, r]) => r.height && r.bottom > line && kid.localName !== "dialog" && !["fixed", "sticky", "absolute"].includes(getComputedStyle(kid).position));
+    const across = kids.filter(([, r]) => r.top <= line);
+    return (across.find(([, r]) => r.left <= middle && r.right >= middle) ?? across[0] ?? kids.sort(([, a], [, b]) => a.top - b.top)[0])?.[0];
+  };
+  let at = document.body;
+  for (let next = pick(at); next; next = pick(at)) at = next;
+  const was = at.getBoundingClientRect(), share = (line - was.top) / was.height;
+  change();
+  const now = at.getBoundingClientRect();
+  // Above the element (a gap or a margin), its top keeps its distance from the line
+  scrollBy({ top: share > 0 ? now.top + share * now.height - line : now.top - was.top, behavior: "instant" });
+};
+
 // The step a panel takes back is its own, not a move between pages: the page under it must not hear it, or its Back and
 // Forward scroll memory "restores" an older spot and the visitor is thrown up the page (to the very top, where a product
 // keeps the spot only when a page is left). A capture listener on window runs before the page's own popstate listeners.
@@ -399,6 +421,9 @@ export class N1Settings extends HTMLElement {
       const open = this.dialog.open && this.#pushed && !history.state?.n1s, own = this.#back;
       if ((!open && !own) || location.href !== this.#at) return false;
       this.#back = false;
+      // The browser restores the pixel the page stood at when the panel opened, which is another place after a new size
+      const y = this.#y, put = () => { if (Math.abs(scrollY - y) > 2) scrollTo({ top: y, behavior: "instant" }); };
+      requestAnimationFrame(() => { put(); requestAnimationFrame(put); });
       if (open) { this.#viaBack = true; this.dialog.classList.remove("n1-shown"); this.dialog.close(); }
       return true;
     });
@@ -414,7 +439,7 @@ export class N1Settings extends HTMLElement {
 
   disconnectedCallback() { document.removeEventListener("click", this.#opener); this.unsub?.(); this.unsub = null; }
 
-  #opener; #at = ""; #back = false; #closing = false; #from = null; #viaBack = false; #pushed = false;
+  #opener; #at = ""; #back = false; #closing = false; #from = null; #viaBack = false; #pushed = false; #y = 0;
   t(k) { return this.lc ? T[k] : cap(T[k]); }
   // A product that calls these something else says so with `noun` ("preferences"), which is then the whole title
   title() { const t = this.getAttribute("noun") || `${this.label} ${T.settings}`; return this.lc ? t : cap(t); }
@@ -507,7 +532,8 @@ export class N1Settings extends HTMLElement {
     const v = Number(el.value);
     el.setAttribute("aria-valuetext", `${v} percent`);
     const val = this.dialog.querySelector(`[data-n1-val="${key}"]`); if (val) val.textContent = `${v}%`;
-    this.prefs.set({ [key]: v });
+    holdPlace(() => this.prefs.set({ [key]: v }));
+    this.#y = scrollY;
   }
   #changed(e) {
     const el = e.target, id = this.id0;
@@ -539,6 +565,7 @@ export class N1Settings extends HTMLElement {
     if (freed > 0) root.style.paddingRight = `${freed}px`;
     // Back closes it on a phone: the dialog takes one history entry while it is open
     this.#at = location.href;
+    this.#y = scrollY;
     // A reload while open leaves this entry behind: it is used again, so one Back still closes the panel
     try { if (!history.state?.n1s) history.pushState({ ...(history.state || {}), n1s: 1 }, ""); this.#pushed = true; } catch { this.#pushed = false; }
     // The dialog itself takes focus, so a screen reader reads its title and no control shows a ring before a key is pressed
