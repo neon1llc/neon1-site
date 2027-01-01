@@ -113,6 +113,8 @@ const read = async ({ png, letters, things, clip, scale }) => {
     const c = await b.newContext(real ? { viewport: null } : dev), p = await c.newPage();
     if (real) await (await c.newCDPSession(p)).send("Emulation.setDeviceMetricsOverride", { ...dev.viewport, deviceScaleFactor: 0, mobile: !!dev.isMobile });
     await p.goto(base, { waitUntil: "load" }); await p.waitForTimeout(1500);
+    // The visitor has taken over: for a few seconds after a load the page puts itself back where it stood (js/views.js), which would move it under the picture
+    await p.evaluate(() => dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" })));
     // The notice would cover the panel, an underline or a lock would join the ink, and nothing may move while it is read
     await p.addStyleTag({ content: ".amplify-banner, .n1-tr g { display: none !important; } footer *, .menu *, dialog * { text-decoration: none !important; } dialog * { transition: none !important; }" });
     const measure = async (part, scope, wants) => {
@@ -124,10 +126,7 @@ const read = async ({ png, letters, things, clip, scale }) => {
         let clip, png;
         for (let tries = 0; tries < 20; tries++) {
           clip = { x: at.clip.x, y: at.clip.y, width: Math.min(at.clip.right, dev.viewport.width) - at.clip.x, height: at.clip.height };
-          const state = () => p.evaluate((i) => ({ y: Math.round(scrollY), tall: document.documentElement.scrollHeight, view: innerHeight, row: Math.round(inkRows[i].row.getBoundingClientRect().top), pad: getComputedStyle(document.body).paddingBottom, moving: document.getAnimations().filter((a) => a.playState === "running").map((a) => (a.effect?.target?.className || a.effect?.target?.nodeName) + ":" + (a.animationName || a.transitionProperty || "script")).slice(0, 6) }), i);
-          const was = scope === "footer" && engine === webkit && !tries ? await state() : null;
           png = (await p.screenshot({ clip })).toString("base64");
-          if (was) console.log("DEBUG", name, i, JSON.stringify(was), JSON.stringify(await state()), JSON.stringify(clip));
           const after = await p.evaluate(locate, i), held = Math.abs(after.clip.y - at.clip.y) < .05 && Math.abs(after.clip.x - at.clip.x) < .05;
           if (held && tries) break;
           at = after; await p.waitForTimeout(100);
