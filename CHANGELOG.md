@@ -2,13 +2,19 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.89.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## v0.96.0 - 2027-01-01
+## Unreleased
 
+- The first screen's "engineering for" strip has three stops: small businesses, families, and you.
+- The seven service cards say less: a shorter line and three situations each.
+- The home page names neon1 once, in the services line, and speaks to the reader elsewhere.
 - The home page says in its first line that neon1 is an independent engineering practice. The craft line no longer names the four phases, and the list of neon1's own repositories is gone from products; the line above still links GitHub.
 - The home page and the footer no longer show release numbers or a "what's new" link. The footer links the Saga. A release number stays in the page's source.
 - What's new and Releases are one short page of changes a client or visitor would notice. It is out of search engines; both old addresses forward to it.
 - Policies and the service agreement show the date they took effect and offer earlier versions by email. Only the service agreement shows an edition number, because signatures record it. Other documents show no edition or dates.
 - Documents the corpus marks as unlisted keep their addresses and leave the shelves, Start here, read next, the sitemap, and search engines. The site's own search still finds them.
+
+## v0.96.0 - 2027-01-01
+
 - Monitoring notes that Neo was opened, asked, and answered, never what was said. Inside 1NEON it keeps screens, presses, and a recording with every word, name, image, and record ID left out.
 - Monitoring counts searches of the Knowledge Center and blog, and how many pages matched. The words are not sent.
 - A session recording goes on after someone types: pointer and scrolling on that page, and later pages with every word hidden. What is typed is still never recorded.
