@@ -104,11 +104,11 @@ function start() {
   const show = () => { for (const [n, el] of fields) { if (el.type === "checkbox") el.checked = !!saved[n]; else el.value = saved[n] ?? ""; } };
   show();
 
-  // The row under the last place: the same download and preview as the top, and Start over
+  // The row under the last place: the same download and preview as the top, and Clear blanks
   const original = links.map((a) => a.getAttribute("href"));
   const last = [...fields.values()].at(-1).closest("table, ul, aside, blockquote, .fields, .sign-blocks, p, .table-wrap") ?? [...fields.values()].at(-1);
   const again = links.map((a) => a.cloneNode(true));
-  const clear = make("button", { type: "button", className: "btn btn-ghost", textContent: "Start over" });
+  const clear = make("button", { type: "button", className: "btn btn-ghost", textContent: "Clear blanks" });
   const note = make("p", { className: "kc-blanks-note" });
   note.setAttribute("role", "status");
   const holder = last.closest(".kc-table, .table-wrap, aside") ?? last;
