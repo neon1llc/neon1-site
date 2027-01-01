@@ -2,6 +2,12 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.89.0 (2026-11-29); earlier minor numbers stay as tagged.
 
+## Unreleased
+
+- A rollback can reach the last five site versions, however many times the words have been published since.
+- A page left open while the site is updated still finds its scripts.
+- A form or template whose wording you changed on an earlier edition prints that edition at its foot, and offers to move your answers to the new one.
+
 ## v0.96.0 - 2027-01-01
 
 - The home page says in its first line that neon1 is an independent engineering practice. The craft line no longer names the four phases, and the list of neon1's own repositories is gone from products; the line above still links GitHub.
@@ -30,9 +36,6 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Contact: on a computer the three steps, the ways to reach neon1, and the availability facts are three equal columns that start on one line. The outbound rows' arrows share the middle of the "send a message" arrow and sit halfway down their row; those rows no longer change color under the pointer, and the form's topic choices take a light wash under the pointer and a stronger one when picked.
 - The Knowledge Center's first-hour guide has a drill: pick one of four mornings and make the calls by the clock. A tempting move costs twenty minutes, and the end shows where the time went. The answers stay in the tab.
 - The site can be put back to its previous release from GitHub in seconds: a `rollback` workflow started by hand moves the pointer and holds it, with no build, check, or download in front of it. Before, that took the Mac, or a rebuild of an older tag.
-- A rollback can reach the last five site versions, however many times the words have been published since.
-- A page left open while the site is updated still finds its scripts.
-- A form or template whose wording you changed on an earlier edition prints that edition at its foot, and offers to move your answers to the new one.
 
 ## v0.95.0 - 2026-12-31
 
