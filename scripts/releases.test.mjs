@@ -5,7 +5,7 @@ import assert from "node:assert/strict"
 import { mkdtempSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
-import { parseChangelog, compareVersions, entryHtml, gather, releasesBody, olderBody, NOTES_BYTES } from "./releases-lib.mjs"
+import { parseChangelog, parseTags, compareVersions, entryHtml, gather, releasesBody, olderBody, NOTES_BYTES } from "./releases-lib.mjs"
 
 // Unreleased work and the intro never show; pre-releases under "Before v0.1.0" do, without their commit notes
 test("only released entries are read", () => {
@@ -17,6 +17,14 @@ test("only released entries are read", () => {
 
 test("versions sort newest first, a pre-release below its release", () => {
   assert.deepEqual(["v0.1.0-alpha.2", "v0.10.0", "v0.1.0", "v0.9.1"].sort(compareVersions), ["v0.10.0", "v0.9.1", "v0.1.0", "v0.1.0-alpha.2"])
+})
+
+test("malformed tag file rows do not mark releases as tagged", () => {
+  const dir = mkdtempSync(join(tmpdir(), "rel-test-"))
+  writeFileSync(join(dir, "neon1-site.md"), "## v0.2.0\n\n- Site release.\n")
+  writeFileSync(join(dir, "neon1-site.tags"), "v0.2.0\nnot-a-version 2026-11-14\nv0.1.0 2026-11-14\n")
+  assert.deepEqual([...parseTags("v0.2.0\nnot-a-version 2026-11-14\nv0.1.0 2026-11-14\n")], [["v0.1.0", "2026-11-14"]])
+  assert.equal(gather(dir).all[0].tagged, false)
 })
 
 test("entries render escaped, with labels, nested bullets, and repository links at the tag", () => {

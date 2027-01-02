@@ -55,7 +55,10 @@ export function parseChangelog(text) {
 
 // "v0.13.0 2026-11-15" per line, from git for-each-ref on the repository's tags
 export function parseTags(text) {
-  return new Map(text.split("\n").filter(Boolean).map((l) => l.trim().split(/\s+/)).map(([t, d]) => [t, d]))
+  const rows = text.split("\n").map((line) => line.trim().split(/\s+/))
+  const valid = rows.filter(([tag, date]) =>
+    /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/.test(tag) && /^\d{4}-\d{2}-\d{2}$/.test(date))
+  return new Map(valid)
 }
 
 // Newest first by number; a pre-release sorts below its release
