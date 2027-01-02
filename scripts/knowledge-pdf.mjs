@@ -18,6 +18,8 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { tmpdir } from "node:os"
 import { load, esc, pdfSections } from "./knowledge-lib.mjs"
 import { mark, addFields, PLACE } from "./pdf-fields.mjs"
+import { stampInk } from "./ink-stamp.mjs"
+import { lineCheck, misses } from "./line-check.mjs"
 import { sheetBody, footerHtml, paginate, letterLogo, kindOf, PAGE_W, PAGE_H, FILLABLE } from "./doc-page.mjs"
 
 
@@ -48,7 +50,7 @@ const docs = [...corpus.docs, ...pdfSections(corpus)].filter((d) => d.pdf && (!o
 
 // The full page Chromium prints. Fonts and styles resolve from knowledge/
 function pageHtml(d) {
-  return `<!doctype html>
+  return stampInk(`<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -59,7 +61,7 @@ function pageHtml(d) {
 <body class="${FILLABLE.includes(d.type) ? "fillable" : ""}">
   ${sheetBody(d, corpus, logo).replaceAll('src="/knowledge/images/', `src="${pathToFileURL(resolve(exportDir, "images")).href}/`)}
 </body>
-</html>`
+</html>`)
 }
 
 
@@ -114,6 +116,8 @@ for (const d of docs) {
   await page.evaluate(() => Promise.all(["7pt 'Foot Mono'", "7pt 'Foot Sans'", "bold 7pt 'Foot Sans'", "italic 600 8.5pt 'Foot Sans'"].map((f) => document.fonts.load(f))))
   if (fillable) await page.addScriptTag({ content: SHEET })
   const plan = fillable ? await page.evaluate(asOnSite) : await page.evaluate(paginate, { H: PAGE_H })
+  // Everything drawn beside words stands on their middle on paper too (docs/DESIGN.md, "The middle line")
+  for (const m of misses(await lineCheck(page))) faults.push(`${d.id}: ${m.what} beside "${m.words}" is ${m.off}px off its words' middle (${m.path})`)
   const out = join(resolve(siteDir), d.pdf.slice(1))
   mkdirSync(dirname(out), { recursive: true })
   // Prints the page to Letter at the stylesheet's page size
@@ -157,8 +161,8 @@ for (const d of docs) {
 await browser.close()
 rmSync(scratch, { recursive: true, force: true })
 console.log(`knowledge-pdf: printed ${docs.length} PDF(s)`)
-// A PDF a screen reader can't read stops the deploy, which runs this before anything is synced
+// A PDF a screen reader can't read, or one with a mark off its words' middle, stops the deploy, which runs this before anything is synced
 if (faults.length) {
-  console.error(`knowledge-pdf: ${faults.length} PDF(s) aren't fully tagged:\n  ${faults.join("\n  ")}`)
+  console.error(`knowledge-pdf: ${faults.length} fault(s) in the PDFs:\n  ${faults.join("\n  ")}`)
   process.exit(1)
 }

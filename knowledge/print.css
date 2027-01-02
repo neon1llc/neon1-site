@@ -258,7 +258,7 @@ h1 {
   font: 500 var(--fs-xs) var(--mono);
   color: var(--brand);
 }
-.short ul { margin: 0; font-size: var(--fs-base); line-height: 1.45; }
+.short ul { margin: 0; font-size: var(--fs-base); line-height: 1.5; } /* 1.45 left part of a pixel over, and the printed words then stood up to a pixel above their marks */
 .short li + li { margin-top: 3pt; }
 
 
@@ -361,6 +361,9 @@ a.ext:not(:has(.ext-end))::after {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
+/* A link in lowercase words: its arrow stands on their middle (scripts/ink.js writes the mark) */
+a.ext:is([data-ink="m"], :has([data-ink="m"])) .ext-end::after, a.ext[data-ink="m"]:not(:has(.ext-end))::after { vertical-align: calc(.5ex - .5cap); }
+
 strong {
   color: var(--ink);
   font-weight: 700;
@@ -387,12 +390,13 @@ li {
   padding-left: 17pt;
 }
 
-/* A point is marked by one stroke of the mark: a quarter circle that turns down into a line */
+/* A point is marked by one stroke of the mark: a quarter circle that turns down into a line. Every marker's middle stands on the middle of its first
+   line, which is a capital's middle: these fonts' boxes are centered on their capitals. A marker's border is outside its height */
 ul > li::before {
   content: "";
   position: absolute;
   left: 2pt;
-  top: 0.42em;
+  top: calc(.5lh - 4.25pt);
   width: 5.5pt;
   height: 7pt;
   border: solid var(--brand);
@@ -403,7 +407,7 @@ ul > li::before {
 /* Plain dots, for a list its writer wants quiet (js/doc-model.js LISTS) */
 ul.dots > li::before {
   left: 3pt;
-  top: 0.55em;
+  top: calc(.5lh - 2pt);
   width: 4pt;
   height: 4pt;
   border: 0;
@@ -420,6 +424,7 @@ li > ul > li {
 }
 
 li > ul > li::before {
+  top: calc(.5lh - 3pt);
   width: 4pt;
   height: 5pt;
   border-width: 1pt 1pt 0 0;
@@ -463,7 +468,7 @@ li.task input[type="checkbox"], li.task-list-item input[type="checkbox"] {
 li.task::before, li.task-list-item::before {
   content: "";
   left: 0;
-  top: 2.5pt;
+  top: calc(.5lh - 5.5pt);
   width: 9pt;
   height: 9pt;
   border: 1pt solid var(--brand);
@@ -476,7 +481,7 @@ li.task:has(input[checked])::after, li.task[data-checked="true"]::after {
   content: "";
   position: absolute;
   left: 3pt;
-  top: 3.5pt;
+  top: calc(.5lh - 4.5pt);
   width: 3pt;
   height: 6pt;
   border: solid var(--brand);

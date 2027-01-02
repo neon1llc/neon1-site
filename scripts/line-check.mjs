@@ -28,6 +28,13 @@ const ARROW = ".ext, .ext-end, .n1chat-ext, .n1chat-end";
 
 // Runs in the page: every small painted thing with words beside it, as { words, off, what, path, why }. `boxes` holds the pseudo-elements' boxes
 function collect([boxes, ignore, ARROW], inkOf, inkWords) {
+  // A shadow root is a page within the page: its drawings and words are measured with each other
+  const roots = [document], out = [];
+  for (const root of roots) for (const el of root.querySelectorAll("*")) if (el.shadowRoot) roots.push(el.shadowRoot);
+  for (const root of roots) out.push(...within(root));
+  return out;
+
+  function within(page) {
   const SMALLEST = 4, TALLEST = 48, NEAR = 28;
   const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: false }) && !el.closest("[inert], .sr, .sr-only, .visually-hidden") && !(el.offsetWidth <= 1 && getComputedStyle(el).overflow === "hidden");
   // An id made from a heading or a record says which one it is, not what kind
@@ -52,10 +59,10 @@ function collect([boxes, ignore, ARROW], inkOf, inkWords) {
     return (height - m.ascent - m.descent) / 2 + m.ascent;
   };
   const lines = [];
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const walk = document.createTreeWalker(page.body ?? page, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const text = walk.currentNode, el = text.parentElement;
-    if (!/[a-z0-9]/i.test(text.data) || el.closest("svg, script, style, noscript, template, select, textarea") || !shown(el)) continue;
+    if (!el || !/[a-z0-9]/i.test(text.data) || el.closest("svg, script, style, noscript, template, select, textarea") || !shown(el)) continue;
     const s = getComputedStyle(el), m = metrics(s), range = document.createRange();
     range.selectNodeContents(text);
     for (const r of range.getClientRects()) {
@@ -71,8 +78,8 @@ function collect([boxes, ignore, ARROW], inkOf, inkWords) {
   // Each drawing, by the ink it paints
   const things = [];
   const add = (el, what, box, own = el) => { if ((!ignore || !el.closest(ignore)) && box.b - box.t >= SMALLEST && box.b - box.t <= TALLEST && box.r - box.l >= SMALLEST && box.r - box.l <= TALLEST * 2) things.push({ el, own, what, ...box }); };
-  for (const svg of document.querySelectorAll("svg")) {
-    if (svg.parentElement.closest("svg") || !shown(svg)) continue;
+  for (const svg of page.querySelectorAll("svg")) {
+    if (svg.parentElement?.closest("svg") || !shown(svg)) continue;
     const at = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
     for (const shape of svg.querySelectorAll("path, circle, rect, line, polyline, polygon, ellipse, text, use")) {
       if (shape.closest("defs, clipPath, mask, symbol, pattern")) continue;
@@ -88,13 +95,13 @@ function collect([boxes, ignore, ARROW], inkOf, inkWords) {
     if (at.r > at.l) add(svg, "svg", at);
   }
   const paints = (s) => (s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.backgroundColor !== "transparent") || s.backgroundImage !== "none" || (parseFloat(s.borderTopWidth) && s.borderTopStyle !== "none" && s.borderTopColor !== "rgba(0, 0, 0, 0)") || (s.maskImage && s.maskImage !== "none");
-  for (const el of document.querySelectorAll("img, i, b, span, em, input[type=checkbox], input[type=radio]")) {
+  for (const el of page.querySelectorAll("img, i, b, span, em, input[type=checkbox], input[type=radio]")) {
     if (el.closest("svg") || el.textContent.trim() || el.querySelector("svg, img") || !shown(el)) continue;
     const s = getComputedStyle(el), r = el.getBoundingClientRect();
     if (el.matches("img, input") || (paints(s) && r.width < r.height * 3)) add(el, el.matches("img, input") ? el.tagName.toLowerCase() : "dot", { l: r.left, r: r.right, t: r.top, b: r.bottom });
   }
   for (const [id, side, l, t, r, b] of boxes) {
-    const el = document.querySelector(`[data-lc="${id}"]`);
+    const el = page.querySelector(`[data-lc="${id}"]`);
     // Longer than it's tall three times over is an underline or a rule, not a mark
     // One centered past its own box's edge joins that box to the next (a path's chevron)
     if (!el || !shown(el) || r - l >= (b - t) * 3) continue;
@@ -113,7 +120,7 @@ function collect([boxes, ignore, ARROW], inkOf, inkWords) {
     }
     const near = lines.filter((w) => mid > w.t - 2 && mid < w.b + 2 && high < w.size * 2.1).map((w) => ({ ...w, gap: w.l >= d.r - 1 ? w.l - d.r : w.r <= d.l + 1 ? d.l - w.r : Infinity })).filter((w) => w.gap <= Math.max(NEAR, w.size * 1.6)).sort((a, b) => a.gap - b.gap);
     // As near on both sides, it belongs to the words in its own piece
-    near.sort((a, b) => (Math.abs(a.gap - b.gap) > 1 ? 0 : d.own.parentElement.contains(b.el) - d.own.parentElement.contains(a.el)));
+    near.sort((a, b) => (Math.abs(a.gap - b.gap) > 1 ? 0 : (d.own.parentElement?.contains(b.el) ?? 0) - (d.own.parentElement?.contains(a.el) ?? 0)));
     // An outbound arrow belongs to the link's words, never to those after it, which may stand closer
     const ends = d.what === "::after" && d.own.matches(ARROW) && !d.own.closest(".btn") && near.find((w) => d.own.contains(w.el) && w.r <= d.l + 1);
     if (ends) ends.row = d.own;
@@ -139,18 +146,21 @@ function collect([boxes, ignore, ARROW], inkOf, inkWords) {
     out.push({ words: w.text.slice(0, 32), mark, off: +off.toFixed(2), what: arrow ? "the outbound arrow" : d.what, arrow: arrow || undefined, size: arrow ? w.size : undefined, path: path(d.el), why: d.el.closest("[data-off-line]")?.dataset.offLine });
   }
   // A fold that shows the browser's own triangle: every fold ends in the shared arrow (.n1-fold)
-  for (const el of document.querySelectorAll("summary")) {
+  for (const el of page.querySelectorAll("summary")) {
     const s = getComputedStyle(el);
     if (shown(el) && s.display.includes("list-item") && s.listStyleType.startsWith("disclosure") && getComputedStyle(el, "::marker").content === "normal") out.push({ words: el.textContent.trim().replace(/\s+/g, " ").slice(0, 32), off: Infinity, what: "the browser's own triangle, not the shared arrow,", path: path(el), why: el.closest("[data-off-line]")?.dataset.offLine });
   }
   return out;
+  }
 }
 
 
 // Runs in the page: marks every element whose ::before or ::after is painted and has no words of its own, and the outbound arrows
 function mark() {
   let n = 0;
-  for (const el of document.querySelectorAll("body *")) {
+  const roots = [document];
+  for (const root of roots) for (const el of (root.body ?? root).querySelectorAll("*")) {
+    if (el.shadowRoot) roots.push(el.shadowRoot);
     if (el.closest("svg")) continue;
     for (const side of ["::before", "::after"]) {
       const s = getComputedStyle(el, side);
@@ -167,23 +177,23 @@ function mark() {
 // Runs in the page: where each marked pseudo-element is, for an engine that can't be asked. An element with the same styles takes the place of each, all
 // at once so the page is laid out once, and is measured there
 function twins() {
-  const pairs = [];
-  for (const el of document.querySelectorAll("[data-lc]")) for (const side of ["::before", "::after"]) {
+  const pairs = [], roots = [document];
+  for (const root of roots) for (const el of root.querySelectorAll("*")) if (el.shadowRoot) roots.push(el.shadowRoot);
+  for (const el of roots.flatMap((root) => [...root.querySelectorAll("[data-lc]")])) for (const side of ["::before", "::after"]) {
     if (!el.dataset.lcSides.includes(side)) continue;
     const s = getComputedStyle(el, side), twin = document.createElement("span");
     twin.style.cssText = [...s].filter((name) => !/^(-webkit-)?(content|transition|animation|counter)/.test(name)).map((name) => `${name}: ${s.getPropertyValue(name)} !important`).join(";");
     if (s.content.includes("\u2197")) twin.textContent = "\u2197";
     pairs.push([el, side, twin]);
   }
-  const hide = new CSSStyleSheet(), sheets = document.adoptedStyleSheets; hide.replaceSync(':root[data-lc-off] [data-lc-sides*="before"]::before, :root[data-lc-off] [data-lc-sides*="after"]::after { content: none !important; display: none !important; }');
-  document.adoptedStyleSheets = [...sheets, hide];
-  document.documentElement.dataset.lcOff = "";
+  const hide = new CSSStyleSheet(), sheets = roots.map((root) => root.adoptedStyleSheets), tops = roots.map((root) => root.host ?? root.documentElement);
+  hide.replaceSync(':root[data-lc-off] [data-lc-sides*="before"]::before, :root[data-lc-off] [data-lc-sides*="after"]::after, :host([data-lc-off]) [data-lc-sides*="before"]::before, :host([data-lc-off]) [data-lc-sides*="after"]::after { content: none !important; display: none !important; }');
+  roots.forEach((root, i) => { root.adoptedStyleSheets = [...sheets[i], hide]; tops[i].dataset.lcOff = ""; });
   for (const [el, side, twin] of pairs) if (side === "::before") el.prepend(twin); else el.append(twin);
   const out = pairs.map(([el, side, twin]) => { const r = twin.getBoundingClientRect(); return [el.dataset.lc, side, r.left, r.top, r.right, r.bottom]; });
   for (const [, , twin] of pairs) twin.remove();
   // Taking the sheet away alone leaves the real ones unpainted in WebKit, and their words then move
-  delete document.documentElement.dataset.lcOff;
-  document.adoptedStyleSheets = sheets;
+  roots.forEach((root, i) => { delete tops[i].dataset.lcOff; root.adoptedStyleSheets = sheets[i]; });
   return out;
 }
 
@@ -208,7 +218,7 @@ export async function lineCheck(page, { ignore = "" } = {}) {
   const boxes = marked && !chromium ? await page.evaluate(twins) : [];
   if (marked && chromium) {
     const cdp = await page.context().newCDPSession(page);
-    const { root } = await cdp.send("DOM.getDocument", { depth: -1 });
+    const { root } = await cdp.send("DOM.getDocument", { depth: -1, pierce: true });
     const asked = [];
     const visit = (node) => {
       const at = node.attributes?.indexOf("data-lc") ?? -1;
@@ -216,14 +226,14 @@ export async function lineCheck(page, { ignore = "" } = {}) {
         const sides = node.attributes[node.attributes.indexOf("data-lc-sides") + 1];
         for (const p of node.pseudoElements ?? []) if (sides.includes(`::${p.pseudoType}`)) asked.push(cdp.send("DOM.getBoxModel", { backendNodeId: p.backendNodeId }).then(({ model: { border: q } }) => boxes.push([node.attributes[at + 1], `::${p.pseudoType}`, Math.min(q[0], q[2], q[4], q[6]), Math.min(q[1], q[3], q[5], q[7]), Math.max(q[0], q[2], q[4], q[6]), Math.max(q[1], q[3], q[5], q[7])]), () => {}));
       }
-      for (const child of node.children ?? []) visit(child);
+      for (const child of [...(node.children ?? []), ...(node.shadowRoots ?? [])]) visit(child);
     };
     visit(root);
     await Promise.all(asked);
     await cdp.detach();
   }
   const rows = await page.evaluate(`(${collect})(${JSON.stringify([boxes, ignore, ARROW])}, ${inkOf}, ${inkWords})`);
-  await page.evaluate(() => { for (const el of document.querySelectorAll("[data-lc]")) { delete el.dataset.lc; delete el.dataset.lcSides; } });
+  await page.evaluate(() => { const roots = [document]; for (const root of roots) for (const el of root.querySelectorAll("*")) { if (el.shadowRoot) roots.push(el.shadowRoot); if (el.dataset?.lc) { delete el.dataset.lc; delete el.dataset.lcSides; } } });
   // Safari's engine rounds the words' box and the arrow's letter apart, which the boxes show and the picture doesn't, so there the arrow gets the ordinary limit
   if (!chromium) for (const row of rows) delete row.arrow;
   return rows;
@@ -259,13 +269,13 @@ export function misses(rows, limit = LIMIT) {
 
 
 /** Measures many screens and prints what misses, each kind once with where it was seen; the number of misses is the answer.
- * `lanes` are lists of [where, async () => page] that run side by side, each list in turn. A run that measures fewer than `least` pairs fails too:
+ * `lanes` are lists of [where, async () => page] that run side by side, each list in turn, or line-press.mjs's, which opens what a page keeps closed. A run that measures fewer than `least` pairs fails too:
  * a screen that didn't open has nothing off the line */
 export async function lineRun(lanes, { least = 1, limit = LIMIT, ignore = "" } = {}) {
   const found = new Map(), broken = [];
   let pairs = 0, screens = 0;
   await Promise.all(lanes.map(async (lane) => {
-    for (const [where, show] of lane) {
+    for await (const [where, show] of lane) {
       try {
         const rows = await lineCheck(await show(), { ignore });
         pairs += rows.length; screens++;

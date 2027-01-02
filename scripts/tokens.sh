@@ -16,6 +16,7 @@ MAP=(
   "tokens:src/tools/scale-audit.mjs:scripts/scale-audit.mjs"
   "tokens:src/tools/size-check.mjs:scripts/size-check.mjs"
   "tokens:src/tools/line-check.mjs:scripts/line-check.mjs"
+  "tokens:src/tools/line-press.mjs:scripts/line-press.mjs"
   "tokens:src/tools/ink.js:scripts/ink.js"
   "tokens:src/tools/ink.js:src/app/public/shared/ink.js"
   "tokens:src/tools/ink-stamp.mjs:scripts/ink-stamp.mjs"

@@ -140,11 +140,6 @@ img.ProseMirror-separator { display: inline !important; width: 0 !important; hei
 /* Written words sit just over their line, where the PDF prints an answer it already has (print.css .f-filled) */
 .kc-sheet .kc-editing .f-answer > * { position: relative; top: calc(3.75pt + var(--hair)); }
 .kc-sheet .kc-editing .f-answer ul:has(> li.task) { padding: 0; background: none; }
-.kc-sheet .kc-editing .f-answer ul > li:not(.task)::before { top: calc(var(--up) + .42em); }
-.kc-sheet .kc-editing .f-answer ul.dots > li:not(.task)::before { top: calc(var(--up) + .55em); }
-.kc-sheet .kc-editing .f-answer li.task::before { top: calc(var(--up) + 2.5pt); }
-.kc-sheet .kc-editing .f-answer li.task[data-checked="true"]::after { top: calc(var(--up) + 3.5pt); }
-.kc-sheet .kc-editing .f-answer li.task > label { margin-top: var(--up); }
 .kc-sheet .kc-editing .f-answer ol.steps > li { padding-bottom: 0; }
 .kc-sheet .kc-editing .f-answer ol.steps > li::before { top: calc((var(--step) - 1.28em) / 2 - 1.5pt); }
 .kc-sheet .kc-editing .f-answer ol.steps > li:not(:last-child)::after { top: calc(var(--up) + 1.4em); bottom: calc(-1 * var(--up)); }
@@ -208,7 +203,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 
 /* Checklists: the printed box is the checkbox */
 .kc-sheet .kc-editing li.task { padding-left: 18pt; }
-.kc-sheet .kc-editing li.task > label { --tap: max(15pt, calc(24px / var(--fit))); position: absolute; left: calc(4.5pt - var(--tap) / 2); top: calc(7pt - var(--tap) / 2); width: var(--tap); height: var(--tap); margin: 0; }
+.kc-sheet .kc-editing li.task > label { --tap: max(15pt, calc(24px / var(--fit))); position: absolute; left: calc(4.5pt - var(--tap) / 2); top: calc(.5lh - var(--tap) / 2); width: var(--tap); height: var(--tap); margin: 0; }
 .kc-sheet .kc-editing li.task > label input { display: block; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .kc-sheet .kc-editing li.task > label span { display: none; }
 @media screen { .kc-sheet .kc-editing li.task:has(> label > input:focus)::before { outline: 2px solid var(--brand); outline-offset: 2px; } }
@@ -451,9 +446,10 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 .kc-flow .kc-sheet textarea.blank { --reach: 8px; min-width: 6em; max-width: 100%; }
 /* Checklists: the box and its row a fingertip tall */
 .kc-flow .kc-sheet li.task { margin: 0; padding: var(--sp-2) 0 var(--sp-2) var(--sp-6); }
-.kc-flow .kc-sheet li.task::before { top: 11px; width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); }
-.kc-flow .kc-sheet li.task:has(input[checked])::after, .kc-flow .kc-sheet li.task[data-checked="true"]::after { left: 6px; top: 13px; width: 6px; height: 11px; }
-.kc-flow .kc-sheet .kc-editing li.task > label { left: -11px; top: 0; width: 40px; height: 40px; }
+.kc-flow .kc-sheet li.task { --mid: calc(var(--sp-2) + .5lh); }
+.kc-flow .kc-sheet li.task::before { top: calc(var(--mid) - 9px * var(--k, 1) - 1pt); width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); }
+.kc-flow .kc-sheet li.task:has(input[checked])::after, .kc-flow .kc-sheet li.task[data-checked="true"]::after { left: 6px; top: calc(var(--mid) - 7px - 1pt); width: 6px; height: 11px; }
+.kc-flow .kc-sheet .kc-editing li.task > label { left: -11px; top: calc(var(--mid) - 20px); width: 40px; height: 40px; }
 .kc-flow .kc-sheet p.line, .kc-flow .kc-sheet li.task p.line { min-height: 28px; font-size: 16px; }
 .kc-flow .kc-sheet .check { vertical-align: -4px; }
 .kc-flow .kc-sheet span.check { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); margin-right: var(--sp-2); }
