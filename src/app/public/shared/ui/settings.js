@@ -187,7 +187,7 @@ const CSS = `
    under a title line that stays, so closing is always in reach */
 @media (max-height: 420px) {
   .n1-settings[data-sections] { --n1-bar: 48px; height: fit-content; max-height: 100dvh; overflow-y: auto; scroll-padding-block: calc(var(--n1-bar) + 1rem) 1rem; }
-  .n1-settings[data-sections] > .n1-settings-head { flex: none; position: sticky; top: 0; z-index: 3; height: var(--n1-bar); padding-block: 0; align-items: center; background: var(--panel, #fff); }
+  .n1-settings[data-sections] > .n1-settings-head { flex: none; position: sticky; top: 0; z-index: 3; height: var(--n1-bar); padding-block: 0; padding-inline-end: calc((var(--n1-bar) - 44px) / 2); align-items: center; background: var(--panel, #fff); }
   .n1-secs { flex: none; grid-template-rows: none !important; }
   .n1-sec:not(.n1-open) { display: none; }
   /* The part has nothing of its own to scroll, so a drag on it is the panel's */

@@ -185,15 +185,17 @@ html.case-lock { overflow: hidden; }
 .case-scrim { position: absolute; inset: 0; background: rgb(var(--page-rgb) / .9); }
 .case-panel { will-change: transform; position: absolute; inset: 16px max(16px, calc(50vw - 440px)); background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .12);
   border-radius: var(--r-md); box-shadow: var(--lift-float); overflow: auto; overscroll-behavior: contain; transform-origin: 0 0; outline: none; }
-/* Close has a strip of its own that stays at the top while the words scroll beneath it, so it never covers them. It ends
-   where the words end, and focus scrolled into view stops below it */
-.case-top { position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; padding: var(--sp-2) var(--sp-6); background: var(--surface); border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
-.case-panel { scroll-padding-top: calc(var(--ctl-h) + 2 * var(--sp-2)); }
+/* Close sits in the panel's top corner, as far from the top and the side as the words are from theirs. It floats, so the first lines
+   wrap beside it, and it stays there while the words scroll beneath */
+.case-panel { --case-pad: var(--sp-6); scroll-padding-top: calc(var(--ctl-h) + var(--case-pad)); }
+.case-top { float: right; position: sticky; top: var(--case-pad); z-index: 1; margin: var(--case-pad) var(--case-pad) 0 var(--sp-3); }
 .case-close { position: relative; }
-/* The close button says what it does: the word, then the arrow turning in toward the panel */
+/* The close button says what it does: the word, then the arrow turning in toward the panel. A phone has the arrow alone, mirroring a card's */
 .case-close { display: inline-flex; gap: var(--sp-2); width: auto; padding: 0 var(--sp-2) 0 var(--sp-3); font: 600 var(--t-label) var(--mono); letter-spacing: .02em; border: 1px solid var(--ctl-line); border-radius: var(--r-md); background: var(--surface); }
 .case-close svg { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); margin-right: -1px; } /* the cross's side bearing */
 .case-close:hover { border-color: var(--brand); }
+/* The first words' capitals and the drawing's ink start at the same distance from the top as from the side */
+.case-body > .idx:first-child { text-box: trim-start cap alphabetic; }
 
 /* Full case study text, tables, and stat */
 .case-body { padding: var(--sp-6); max-width: 760px; color: var(--ink); }
@@ -211,7 +213,15 @@ html.case-lock { overflow: hidden; }
 
 /* Phones: the panel fills the screen below the header */
 @media (width <= 640px) { .case-panel { inset: 0; border-radius: 0; border: 0; } }
-@media (width <= 640px) { .case-top { padding-inline: var(--sp-5); } .case-body { padding: var(--sp-5); } .case-body h3 { font-size: var(--t-h2); } }
+@media (width <= 640px) {
+  .case-body { padding: var(--sp-5); } .case-body h3 { font-size: var(--t-h2); }
+  .case-panel { --case-pad: var(--sp-5); }
+  /* The arrow's own ink, not its 44px box, takes the words' distance from the corner */
+  .case-top { --inset: calc((var(--ctl-h) - 11.2px * var(--k, 1)) / 2); top: calc(var(--case-pad) - var(--inset)); margin: calc(var(--case-pad) - var(--inset)) calc(var(--case-pad) - var(--inset)) 0 0; }
+  .case-close { justify-content: center; width: var(--ctl-h); padding: 0; border: 0; box-shadow: 0 0 var(--sp-3) var(--sp-1) var(--surface); } /* words scrolling under it fade out around the arrow */
+  .case-close > span { display: none; }
+  .case-close svg { width: calc(22px * var(--k, 1)); height: calc(22px * var(--k, 1)); margin: 0; }
+}
 
 /* Room around the wordmark and slogan comes from the shared .glass-pane. The boxes end at the letters, so that room is equal above and below by ink: JetBrains Mono's
  * ink starts .13em inside the wordmark's line (cap 0.730, descender 0.010, ascent 1.020, descent 0.300, line-height 1) and ends .26em before the slogan's line
@@ -337,7 +347,7 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
    The row itself doesn't change color under the pointer: the arrow's move is the hover.
    The box is whole pixels wide, so the arrow draws the same size in every row. The margin is that middle less half the box, less the
    drawing's own lean to the left (its ink's middle is a 160th of the box left of the box's) */
-a.way.ext::after { --w: round(calc(var(--arr-fs) * 1.15), 1px); grid-column: 2; grid-row: 1 / span 2; align-self: center; width: var(--w); height: var(--w); margin: 0 calc(var(--arr-fs) * .475 - var(--w) * .50625) 0 0; vertical-align: baseline; translate: none; }
+a.way.ext::after { --w: round(calc(var(--arr-fs) * 1.1), 1px); grid-column: 2; grid-row: 1 / span 2; align-self: center; width: var(--w); height: var(--w); margin: 0 calc(var(--arr-fs) * .475 - var(--w) * .50625) 0 0; vertical-align: baseline; translate: none; }
 a.way.ext:is(:hover, :focus-visible) .way-t { color: var(--brand); }
 /* With reduced motion the arrow's move is a switch, not a slide. /shared/neon1.css means this for every outbound arrow, but its own rule is the weaker one */
 a.way:focus-visible, .way-t:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-xs); }
@@ -370,7 +380,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* The contact form's fold: the first row of the ways, its form opening under it at the column's width */
 .cfold { border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
 .cfold[hidden] { display: none; }
-.cfold > summary { align-items: center; min-height: 56px; box-sizing: border-box; padding: var(--sp-3) 0; --turn-shift: .105em; }
+.cfold > summary { align-items: center; min-height: 56px; box-sizing: border-box; padding: var(--sp-3) 0; --turn-shift: .07em; }
 /* The form is tall, so its fold opens and closes at half the usual speed, and the arrow turns on the same time (js/views.js reads it) */
 @media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .cfold { --t-open: 1.2s; } }
 /* The prose groups: one line above and below each label, like the fit list's rows */
@@ -484,12 +494,16 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .row-ic .l1 { stroke: var(--l1); } .row-ic .l2 { stroke: var(--l2); } .row-ic .l3 { stroke: var(--l3); } .row-ic .l4 { stroke: var(--l4); }
 .row-b { --ink-h: calc(var(--col) * 40.4 / 30.4); }
 .row-b .b0 { stroke: var(--accent); } .row-b .b1 { stroke: color-mix(in srgb, var(--accent) 72%, var(--bg)); } .row-b .b2 { stroke: color-mix(in srgb, var(--accent) 48%, var(--bg)); }
-.row-bullet { --ink-w: calc(9px * var(--k, 1)); --ink-h: calc(11px * var(--k, 1)); }
+/* As tall as a lowercase letter, so its top and foot are the words' own: taller than them, it looked high however well its middle lined up */
+.row-bullet { font: var(--t-item) var(--sans); --ink-w: calc(1ex * 9 / 11); --ink-h: 1ex; } /* the words' own size, so 1ex is theirs */
 .prod-row, .name-row { position: relative; }
 .prod-row > .fold.group:last-of-type, .fold.group:has(~ .name-row) { border-bottom: 0; }
 .prod-ghost { visibility: hidden; padding-right: var(--sp-3); }
 /* What a product is, in two or three words beside its name, open or closed */
 .prod-tag { font: 400 var(--t-note)/1.4 var(--sans); color: var(--muted-ink); }
+.prod-tag .sep { margin-right: var(--sp-1); }
+#product-bright summary { flex-wrap: wrap; }
+.prod-say { order: 1; flex-basis: 100%; font: 400 var(--t-note)/1.4 var(--sans); color: var(--muted-ink); }
 .prod-name { position: absolute; z-index: 2; top: 1px; left: calc(2.25rem * var(--k, 1)); padding: var(--sp-4) var(--sp-3) var(--sp-4) 0; font: 600 var(--t-item)/1.4 var(--sans); color: var(--brand); }
 .prod-name:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-xs); }
 .prod-body { padding-bottom: var(--sp-5); }
@@ -665,12 +679,12 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .start-list { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-5); margin: 0; padding: 0; list-style: none; }
 .stop { position: relative; min-width: 0; }
 /* The rail: one thin line through the middle of the drawings, joined across the gap to the next stop and ending at the row's last */
-.stop::before { content: ""; position: absolute; top: calc(var(--art-h) / 2 - .5px); left: 0; right: calc(-1 * var(--sp-5)); height: 1px; background: rgb(var(--ink-rgb) / .2); }
-/* The last stop of a row ends its rail at its own drawing, which covers the rest */
-.stop:last-child::before { right: auto; width: calc(var(--art-w) / 2); }
-/* The drawing sits on a page-colored patch (a shadow, so it adds no layout) so the rail never crosses a stroke */
+.stop::before { content: ""; position: absolute; top: calc(var(--art-h) / 2 - .5px); left: calc(var(--art-w) + var(--sp-2)); right: calc(var(--sp-2) - var(--sp-5)); height: 1px; background: rgb(var(--ink-rgb) / .2); }
+/* The last stop of a row has no rail of its own: the one before it ends short of its drawing */
+.stop:last-child::before { display: none; }
+/* The rail starts and ends short of the drawings, so nothing is painted behind them: a page-colored patch showed as a box while the theme changed */
 .stop-art { position: relative; z-index: 1; display: block; width: var(--art-w); height: var(--art-h); margin: 0 0 var(--sp-3); overflow: visible;
-  background: var(--start-bg); box-shadow: 0 0 0 var(--sp-2) var(--start-bg); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .stop-art :is(rect, path) { vector-effect: non-scaling-stroke; }
 .stop-art .have { stroke: var(--start-have); transition: var(--state), stroke var(--t-base) var(--ease); }
 .stop-art rect.have { fill: rgb(var(--ink-rgb) / .07); }
@@ -704,7 +718,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .stop.draw .add.mid, .svc.draw .svc-art .add.mid, .svc-art.draw .add.mid { animation-duration: calc(var(--start-t) * .8); animation-delay: calc(var(--start-t) * .2); }
 .stop.draw .add.late, .svc.draw .svc-art .add.late, .svc-art.draw .add.late { animation-duration: calc(var(--start-t) * .6); animation-delay: calc(var(--start-t) * .4); }
 @keyframes start-draw { from { stroke-dashoffset: 1; opacity: 0; fill-opacity: 0; } 4% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; fill-opacity: 1; } }
-@media (width <= 1100px) { .start-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--sp-6); } .stop:nth-child(2n)::before, .stop:last-child::before { right: auto; width: calc(var(--art-w) / 2); } }
+@media (width <= 1100px) { .start-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--sp-6); } .stop:nth-child(2n)::before { display: none; } }
 @media (width >= 1001px) { .start { --art-w: calc(112px * var(--k, 1)); } }
 /* A phone: the drawing at the left, the words to its right, and the rail runs down through the drawings' centers from the first to the last */
 @media (width <= 640px) {
@@ -713,7 +727,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
   .stop { display: grid; grid-template-columns: var(--art-w) minmax(0, 1fr); column-gap: var(--sp-4); align-items: start; min-height: 44px; }
   .stop-art { margin: 0; }
   /* Each rail piece starts 8px under its own drawing and ends 8px above the next one's, the same at both ends */
-  .stop::before, .stop:nth-child(2n)::before { top: calc(var(--art-h) + var(--sp-2)); bottom: calc(var(--sp-2) - var(--sp-5)); left: calc(var(--art-w) / 2 - .5px); right: auto; width: 1px; height: auto; }
+  .stop::before, .stop:nth-child(2n)::before { display: block; top: calc(var(--art-h) + var(--sp-2)); bottom: calc(var(--sp-2) - var(--sp-5)); left: calc(var(--art-w) / 2 - .5px); right: auto; width: 1px; height: auto; }
   .stop:last-child::before { display: none; }
 }
 .sub-h { margin: 0 0 var(--sp-3); font-size: var(--t-group); }
@@ -762,9 +776,10 @@ html:root[data-effects="matrix"][data-rain-screen] :is(.n1-bar, .top, .rainctl, 
   --line: rgb(237 241 237 / .14); --line-strong: rgb(237 241 237 / .6); --field-line: rgb(237 241 237 / .6); --ctl-line: rgb(237 241 237 / .6);
   --err: #FF8A80; --red: #FF8A80; --warn: #FFB547; --amber: #FFB547; --ok: #7CC59A; --band-bg: #17110F;
   --l1: #50B67A; --l2: #63E799; --l3: #89FFB9; --l4: #A7FFCB; --badge-ink: #0F0A0D;
-  --sel-arr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 95 80'%3E%3Cpolygon points='0,40 37,3 48.03,14.03 29.86,32.2 95,32.2 95,47.8 29.86,47.8 48.03,65.97 37,77' fill='%236CFFA8'/%3E%3C/svg%3E");
+  --sel-arr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -5.807 13.796 11.614'%3E%3Cpath d='M12.696 0H1.1M5.908-4.808 1.1 0l4.808 4.808' fill='none' stroke='%236CFFA8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --dark: 1;
-  --lift-1: inset 0 1px 0 rgb(108 255 168 / .1), 0 0 0 1px rgb(108 255 168 / .05), 0 12px 28px -14px rgb(108 255 168 / .22); --lift-2: inset 0 1px 0 rgb(108 255 168 / .16), 0 0 0 1px rgb(108 255 168 / .1), 0 16px 34px -14px rgb(108 255 168 / .32);
+  --lift-1: inset 0 1px 0 rgb(242 244 242 / .06), 0 8px 18px -8px rgb(0 0 0 / .8), 0 22px 40px -20px rgb(0 0 0 / .9), 0 0 0 1px rgb(108 255 168 / .12), 0 0 18px -2px rgb(108 255 168 / .16); --lift-2: inset 0 1px 0 rgb(242 244 242 / .09), 0 12px 24px -8px rgb(0 0 0 / .85), 0 32px 56px -22px rgb(0 0 0 / .95), 0 0 0 1px rgb(108 255 168 / .24), 0 0 18px -2px rgb(108 255 168 / .26);
+  --lift-minor: 0 1px 2px rgb(0 0 0 / .3), 0 3px 7px -3px rgb(0 0 0 / .35), 0 0 0 1px rgb(108 255 168 / .05); --lift-float: 0 14px 28px -10px rgb(0 0 0 / .85), 0 30px 60px -24px rgb(0 0 0 / .95), 0 0 0 1px rgb(108 255 168 / .18), 0 0 18px -2px rgb(108 255 168 / .22);
   --deep-shadow-rgb: 0 0 0; --lift-deep: 0 3px 5px rgb(0 0 0 / .82), 0 12px 20px -7px rgb(0 0 0 / .98);
   --accent-blend: linear-gradient(90deg, #6CFFA8, #6CFFA8); --accent-blend-a: #6CFFA8; --accent-blend-b: #6CFFA8;
 }

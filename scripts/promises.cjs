@@ -732,7 +732,7 @@ const checks = {
       await portal.page.mouse.click(20, 20);
       await flush(portal.page);
       expect(!portal.sent.some((s) => s.path === "visit" || s.path === "replay"), "1NEON was monitored with its part off");
-      expect(!(await portal.page.locator(".amplify-banner").isVisible()), "1NEON showed a notice with its part off");
+      expect(await portal.page.locator(".amplify-banner").isVisible(), "1NEON hid an unanswered notice with its part off");
       await portal.context.close();
     }
   },
@@ -742,6 +742,11 @@ const checks = {
       await page.mouse.click(20, 20);
       await flush(page);
       expect(!sent.some((s) => s.path === "visit" || s.path === "replay"), "1NEON was monitored where a yes is asked for");
+      expect(await page.locator(".amplify-banner").isVisible(), "1NEON hid an unanswered notice where a yes is asked for");
+      await page.click(".amplify-banner [data-x]");
+      await page.reload();
+      await page.waitForTimeout(1500);
+      expect(!(await page.locator(".amplify-banner").isVisible()), "1NEON showed a closed notice again");
       await context.close();
     }
   },

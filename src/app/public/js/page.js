@@ -38,7 +38,7 @@ showStyle();
 // The assistant remains available in both families and follows the current mode
 const lightPage = () => header?.classList.contains("light") && getComputedStyle(document.documentElement).getPropertyValue("--dark").trim() !== "1";
 import("/shared/chat.js").then(({ chat }) => {
-  chat({ light: lightPage, watch: [header] });
+  chat({ save: true, light: lightPage, watch: [header] });
   document.addEventListener("n1:theme", () => dispatchEvent(new Event("scroll")));
 }).catch(() => { /* chat unavailable; contact links remain */ });
 
