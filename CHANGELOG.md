@@ -969,7 +969,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Fixed
 - Every outbound link's arrow is the same drawn arrow, sized to its text, in the site, the Knowledge Center, and Neo's window. It was a font character, so the footer's monospace links showed a smaller, different arrow.
 
-## v0.55.0 - 2026-12-28
+## v0.55.0 - 2026-11-11
 
 ### Added
 - Knowledge Center: Preview PDF opens a document's PDF in a new tab, in the browser's own viewer, where it can be read, printed, or saved.
@@ -978,12 +978,12 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Figtree is the reading and interface typeface in place of Inter, on the site, the Knowledge Center, 1NEON, and the PDFs. JetBrains Mono stays for the wordmark, navigation, labels, and code.
 - PDFs are set entirely in bundled Figtree and JetBrains Mono, including the running footer, so every printed copy looks the same.
 
-## v0.54.1 - 2026-12-28
+## v0.54.1 - 2026-11-11
 
 ### Changed
 - The tab icon is the neon1 mark on a transparent background, in brand green when the browser is light and matrix green when it's dark (`favicon.svg`). `favicon-awake.svg` and `favicon-matrix.svg` are fixed versions for 1NEON, which follows its own theme. Browsers without SVG icons keep the dark square.
 
-## v0.54.0 - 2026-12-28
+## v0.54.0 - 2026-11-11
 
 ### Changed
 - Opening a fold on the home page (p.r.o.s.e, services, and the rest) eases it open, and the section glides up until its heading sits at the top of the screen, so a long fold reads straight down. Scrolling inside an open fold reads it; the next section waits until the fold is closed or read to its end.
@@ -998,7 +998,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 ### Changed
 - Knowledge Center documents describe neon1's practice and scope plainly, without underselling it (neon1-corpus v0.27.1).
 
-## v0.52.0 - 2026-12-28
+## v0.52.0 - 2026-11-11
 
 ### Added
 - Knowledge Center: Where neon1 learns from, the standards bodies and guides behind neon1's practice, and Sources on every standard (neon1-corpus v0.27.0).
