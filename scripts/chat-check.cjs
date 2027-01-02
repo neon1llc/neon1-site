@@ -712,6 +712,18 @@ let base;
     await ctx.close();
   });
 
+  await check("the bar's light or dark switch leaves the window open", async () => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.route("**/chat/api/**", (r) => r.fulfill({ json: {} }));
+    await page.goto(`${base}/`);
+    await page.click(sel.launch);
+    await page.click("header .theme-sw");
+    await page.waitForTimeout(700);
+    assert.ok(await page.isVisible(sel.panel));
+    await ctx.close();
+  });
+
   await check("the box carries a privacy reminder with a link to the policy", async () => {
     const { ctx, page } = await portal(browser);
     await open(page);
