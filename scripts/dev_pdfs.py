@@ -54,8 +54,12 @@ def fetch(root, path) -> str | None:
             with urllib.request.urlopen(LIVE + url, timeout=20) as r:
                 body = r.read()
             break
-        except urllib.error.URLError:
-            continue
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                continue
+            raise RuntimeError(f"dev-pdfs: failed to fetch {LIVE + url}: {error}") from error
+        except urllib.error.URLError as error:
+            raise RuntimeError(f"dev-pdfs: failed to fetch {LIVE + url}: {error}") from error
     if body is None:
         return path
     os.makedirs(os.path.dirname(out), exist_ok=True)
