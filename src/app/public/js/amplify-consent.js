@@ -93,7 +93,7 @@ function initialize() {
 
   let askFirst = true;
   let policyReady = false;
-  // The newer parts the collector takes now: "typing", "search", "neo", "portal". neon1 switches them with no deploy
+  // The newer parts the collector takes now: "typing", "search", "neo", "portal", "rhythm". neon1 switches them with no deploy
   let taken = [];
   // In California, or where the region can't be told, recordings and the finer detail wait for a yes, as they do where
   // monitoring is asked first: a saved "on" from the earlier notice never covered them
@@ -721,6 +721,59 @@ function initialize() {
     start();
   }
 
+  // ---- Typing rhythm ----
+  const PAUSE = 2000, ENOUGH = 20;
+  const below = (value, limits) => limits.filter((limit) => value >= limit).length;
+  const typedBox = (field) => (field.tagName === "TEXTAREA" || (field.tagName === "INPUT" && /^(text|email|tel|url)$/.test(field.type)))
+    && !field.closest('[role="search"], [role="searchbox"], [role="combobox"]') && !field.matches('[role="searchbox"], [role="combobox"]');
+  const named = (name) => (/^[\w.:-]{1,80}$/.test(name || "") ? name : "");
+  // 0 under a second, 1 to 5 s, 2 to 15 s, 3 over, 4 never typed. Speed: 0 too little to say, then edits a minute under
+  // 100, to 300, over. Fixes (backspaces and undos, a held one once): none, under a tenth, a tenth or more
+  function answers({ wait, pauses, edits, active: busy, fixes, helped }) {
+    if (wait === null) return { wait: 4 };
+    const out = { wait: below(wait, [1000, 5000, 15000]), pauses: below(pauses, [1, 3]), helped };
+    if (edits < ENOUGH || !busy) return { ...out, speed: 0 };
+    return { ...out, speed: 1 + below(edits / (busy / 60000), [100, 300]), fixes: fixes ? 1 + below(fixes / edits, [0.1]) : 0 };
+  }
+  function countRhythm(listen, fieldOf) {
+    const fields = new Map();
+    const boxOf = (event) => { const field = fieldOf(event.composedPath()[0]); return field && typedBox(field) ? field : null; };
+    const counted = () => has("pages") && mayRecord();
+    listen(document, "focusin", (event) => {
+      const field = boxOf(event);
+      if (!field || !counted()) return;
+      if (!fields.has(field)) fields.set(field, { path: location.pathname.slice(0, 120), wait: null, pauses: 0, active: 0, edits: 0, fixes: 0, helped: 0 });
+      Object.assign(fields.get(field), { came: performance.now(), last: 0, fixing: false });
+    }, true);
+    listen(document, "input", (event) => {
+      const counts = event.isTrusted && fields.get(event.composedPath()[0]);
+      if (!counts) return;
+      const at = performance.now(), kind = event.inputType ?? "";
+      counts.wait ??= at - counts.came;
+      if (counts.last) { if (at - counts.last >= PAUSE) counts.pauses++; else counts.active += at - counts.last; }
+      counts.last = at;
+      // Paste, drop, autofill, and autocorrect put words in without typing them
+      if (!kind || /^insert(From|Replacement)/.test(kind)) return void (counts.helped = 1);
+      const fixing = /^(delete(?!Composition)|historyUndo)/.test(kind);
+      counts.edits++;
+      if (fixing && !counts.fixing) counts.fixes++;
+      counts.fixing = fixing;
+    }, true);
+    // Time away isn't a pause
+    listen(document, "visibilitychange", () => { for (const counts of fields.values()) counts.last = 0; });
+    const finish = (form) => {
+      const done = [...fields].filter(([field]) => !form || field.form === form);
+      done.forEach(([field]) => fields.delete(field));
+      if (!done.length || !counted()) return;
+      const phone = matchMedia("(pointer: coarse)").matches;
+      const rhythm = done.map(([field, counts]) => ({ path: counts.path, form: named(field.form?.getAttribute("name") || field.form?.id), field: named(field.name || field.id) || field.type, phone, ...answers(counts) }));
+      const { consent, recording } = base();
+      for (let from = 0; from < rhythm.length; from += 10) void send("visit", { rhythm: rhythm.slice(from, from + 10), consent, recording }, true);
+    };
+    listen(document, "submit", (event) => finish(event.target), true);
+    listen(window, "pagehide", () => finish());
+  }
+
   // ---- What's watched ----
   let timed = false;   // this page's largest paint is sent once
   let viewed = null;   // the visit whose page view has gone: watching restarts often, a visit is counted once
@@ -849,6 +902,10 @@ function initialize() {
     const secret = (field) => field.type === "password" || /cc-|one-time-code|password/.test(field.autocomplete || "")
       || /pass|code|otp|card|cvc|cvv|iban|routing|account/i.test((field.name || "") + " " + (field.id || ""));
     const fieldOf = (target) => target.matches?.("input:not([type=button]):not([type=submit]):not([type=hidden]), textarea, select") && !unwatched(target) && !secret(target) && target;
+    // How typing went in a field: five answers, each one of a few steps, counted here and sent with no visit attached,
+    // to be added to a month's totals. No key, character, length, or time of a key is read into it or leaves the page
+    if (taken.includes("rhythm") && !PORTAL && !writable() && !navigator.globalPrivacyControl) countRhythm(listen, fieldOf);
+
     let since = 0;
     listen(document, "focusin", () => { since = Date.now(); });
     listen(document, "focusout", (event) => {
