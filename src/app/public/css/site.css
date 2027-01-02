@@ -483,9 +483,8 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .prod-row, .name-row { position: relative; }
 .prod-row > .fold.group:last-of-type, .fold.group:has(~ .name-row) { border-bottom: 0; }
 .prod-ghost { visibility: hidden; padding-right: var(--sp-3); }
-/* What a product is, in two or three words beside its name while its row is closed; the open row says it in full */
-.prod-tag { font: 400 var(--t-note)/1.4 var(--sans); color: var(--muted-ink); transition: opacity var(--t-open) var(--ease); }
-.fold[open] > summary .prod-tag { opacity: 0; }
+/* What a product is, in two or three words beside its name, open or closed */
+.prod-tag { font: 400 var(--t-note)/1.4 var(--sans); color: var(--muted-ink); }
 .prod-name { position: absolute; z-index: 2; top: 1px; left: calc(2.25rem * var(--k, 1)); padding: var(--sp-4) var(--sp-3) var(--sp-4) 0; font: 600 var(--t-item)/1.4 var(--sans); color: var(--brand); }
 .prod-name:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-xs); }
 .prod-body { padding-bottom: var(--sp-5); }
