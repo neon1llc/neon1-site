@@ -53,8 +53,12 @@ export function stampInk(html, { capitals = [] } = {}) {
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const check = process.argv.includes("--check"), stale = [];
-  for (const file of process.argv.slice(2).filter((a) => !a.startsWith("--"))) { const was = readFileSync(file, "utf8"), now = stampInk(was); if (now !== was) { stale.push(file); if (!check) writeFileSync(file, now); } }
+  const args = process.argv.slice(2), check = args.includes("--check"), files = args.filter((a) => !a.startsWith("--")), stale = [];
+  if (!files.length || args.some((a) => a.startsWith("--") && a !== "--check")) {
+    console.error("Usage: node ink-stamp.mjs [--check] page.html ...");
+    process.exit(2);
+  }
+  for (const file of files) { const was = readFileSync(file, "utf8"), now = stampInk(was); if (now !== was) { stale.push(file); if (!check) writeFileSync(file, now); } }
   if (check && stale.length) { console.error(`icon heights no longer match the words in ${stale.join(", ")}; run ink-stamp.mjs on them`); process.exit(1); }
   console.log(`ink: ${stale.length ? `${stale.length} marked again` : "ok"}`);
 }

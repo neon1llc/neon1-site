@@ -367,25 +367,17 @@
 }
 @media (prefers-reduced-motion: reduce) { .glitch::before, .glitch::after { animation: none; opacity: 0; } }
 
-/* The left arrow that sits beside words (.arr; the dropdown's picker icon uses the same shape). It is drawn, not typed, so its box is its own,
-   .95em by .8em with the arrow centered in it, which makes the center of the turn the center of the arrow. Where it turns, it turns in place.
-   It stands on the words' baseline and moves so its center lands on their middle line. --ink-from is how high that center is before it moves:
-   half its own height over the baseline, or, in a row that centers its boxes, the middle of a capital */
-.arr { width: .95em; height: .8em; background: currentColor; flex: none; clip-path: var(--arr-shape); }
-/* The arrow's stroke, --arr-t, in em, is
-   the bold stem (.156em) everywhere, whatever the weight of the text beside it, so every arrow on every surface matches. The
-   head's arms are 45 degrees, and each is the same thickness as the shaft. A disclosure arrow (anything that opens or
-   closes) also has one of two sizes: --arr-fs on rows of reading text and larger, --arr-fs-sm in controls and small text.
-   Both are set with the text sizes in each scope above, so an arrow grows with the words beside it. */
-:root { --arr-t: .156em; --arr-shape: polygon(0 50%, .37em calc(50% - .37em), calc(.37em + .7071 * var(--arr-t)) calc(50% - .37em + .7071 * var(--arr-t)),
-  calc(1.914 * var(--arr-t)) calc(50% - .5 * var(--arr-t)), 100% calc(50% - .5 * var(--arr-t)), 100% calc(50% + .5 * var(--arr-t)),
-  calc(1.914 * var(--arr-t)) calc(50% + .5 * var(--arr-t)), calc(.37em + .7071 * var(--arr-t)) calc(50% + .37em - .7071 * var(--arr-t)), .37em calc(50% + .37em)); } /* kept for places that read it unchanged (1NEON); the rule below is the one that follows a place's own --arr-t */
-/* The shape is declared on each element that draws it, not once on :root: a var() inside a custom property is filled in where
-   the property is declared, so a :root copy would keep :root's --arr-t and ignore the one a place sets for its own text weight */
-.arr, .n1-fold > summary::after, .cform select::picker-icon { --arr-shape: polygon(0 50%, .37em calc(50% - .37em), calc(.37em + .7071 * var(--arr-t)) calc(50% - .37em + .7071 * var(--arr-t)),
-  calc(1.914 * var(--arr-t)) calc(50% - .5 * var(--arr-t)), 100% calc(50% - .5 * var(--arr-t)), 100% calc(50% + .5 * var(--arr-t)),
-  calc(1.914 * var(--arr-t)) calc(50% + .5 * var(--arr-t)), calc(.37em + .7071 * var(--arr-t)) calc(50% + .37em - .7071 * var(--arr-t)), .37em calc(50% + .37em)); }
-.arr { display: inline-block; position: relative; top: calc(var(--ink-from, .4em) - var(--word-mid)); }
+/* neon1 has one arrow, the outbound ↗ drawing below, turned to the way it points (January 2, 2027). This is it pointing left, beside words (.arr; the folds
+   and the selects draw the same shape). It is drawn, not typed, so its box is its own, .95em by .82em with the arrow centered in it, which makes the center
+   of the turn the center of the arrow. Where it turns, it turns in place. It stands on the words' baseline and moves so its center lands on their middle
+   line. --ink-from is how high that center is before it moves: half its own height over the baseline, or, in a row that centers its boxes, the middle of a capital.
+   An outbound link's arrow is small for its words, wherever it stands beside them; only a row that is one whole link (the contact page's ways) draws it large */
+.arr { width: .95em; height: .82em; background: currentColor; flex: none; clip-path: var(--arr-shape); }
+/* Printed by tools/arrow_font.py --shape from the letter's own strokes: 45 degree head, round ends, a stroke of .151em whatever the weight of the text
+   beside it. A disclosure arrow (anything that opens or closes) has one of two sizes: --arr-fs on rows of reading text and larger, --arr-fs-sm in controls
+   and small text. Both are set with the text sizes in each scope above, so an arrow grows with the words beside it. */
+:root { --arr-shape: polygon(.0222em calc(50% + .0536em), .0026em calc(50% + .0196em), .0026em calc(50% - .0196em), .0222em calc(50% - .0536em), .3533em calc(50% - .3846em), .3872em calc(50% - .4043em), .4264em calc(50% - .4043em), .4604em calc(50% - .3846em), .4800em calc(50% - .3507em), .4800em calc(50% - .3115em), .4604em calc(50% - .2775em), .2586em calc(50% - .0757em), .8743em calc(50% - .0757em), .9121em calc(50% - .0656em), .9399em calc(50% - .0379em), .9500em 50%, .9399em calc(50% + .0379em), .9121em calc(50% + .0656em), .8743em calc(50% + .0757em), .2586em calc(50% + .0757em), .4604em calc(50% + .2775em), .4800em calc(50% + .3115em), .4800em calc(50% + .3507em), .4604em calc(50% + .3846em), .4264em calc(50% + .4043em), .3872em calc(50% + .4043em), .3533em calc(50% + .3846em)); }
+.arr { display: inline-block; position: relative; top: calc(var(--ink-from, .41em) - var(--word-mid)); }
 .arr[data-ink-mid] { --ink-from: var(--word-cap); }
 :where(input[data-ink-mid]) { font: inherit; }
 :where(:is(svg, input, .ink-box)[data-ink-mid]) { translate: 0 calc(.5cap - var(--cut)); }
@@ -429,28 +421,29 @@ a.ext:is(:hover, :focus-visible)::after, a.n1chat-ext:is(:hover, :focus-visible)
    the arrow turns back at once. The defaults suit both themes (the arrow takes --fold-arrow, which is the summary's own text
    color unless a place sets it); a place restyles it by setting that, or the summary around it. Add .n1-more where the
    summary is a small label ("History", "More about it"): the small size, right after the words. */
-.n1-fold > summary::after { content: ""; display: block; flex: none; font-size: var(--arr-fs); width: .95em; height: .8em; background: var(--fold-arrow, currentColor);
+.n1-fold > summary::after { content: ""; display: block; flex: none; font-size: var(--arr-fs); width: .95em; height: .82em; background: var(--fold-arrow, currentColor);
   clip-path: var(--arr-shape); translate: 0 calc(var(--ink-from) - var(--word-mid)); transition: transform var(--t-open) var(--ease-open); }
-/* The arrow is .95em wide and .74em tall, so turned a quarter it is .105em narrower about its middle. A summary that ends on the arrow
-   sets --turn-shift: .105em, which keeps the arrow's end edge on the same inset open and shut */
+/* The arrow is .95em wide and .81em tall, so turned a quarter it is .07em narrower about its middle. A summary that ends on the arrow
+   sets --turn-shift: .07em, which keeps the arrow's end edge on the same inset open and shut */
 .n1-fold[open]:not(.closing) > summary::after { transform: translateX(var(--turn-shift, 0)) rotate(-90deg); }
 .n1-fold.closing > summary::after { transition-duration: calc(var(--t-open) * .85); }
 /* A summary centers its boxes; a baseline-aligned one (the home page's labels) has .fold */
 .n1-fold > summary { --ink-from: var(--word-cap); }
-.n1-fold.fold > summary { --ink-from: .4em; }
+.n1-fold.fold > summary { --ink-from: .41em; }
 .n1-fold.n1-more > summary { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-2); width: fit-content; list-style: none; cursor: pointer; }
 .n1-fold.n1-more > summary::-webkit-details-marker { display: none; }
 .n1-fold.n1-more > summary::after { font-size: var(--arr-fs-sm); }
 /* Where the browser can't draw into its select (Safari, Firefox, every iPhone browser), the closed box shows the same
-   arrow, painted as three strokes so it takes the theme's color. The browser's own list opens, so it doesn't turn */
+   arrow, painted as three strokes and four round ends so it takes the theme's color. The browser's own list opens, so it doesn't turn */
 @supports not (appearance: base-select) {
-  select:not([multiple]):not([size]) { --a: var(--arr-fs-sm); --c: var(--arr-color, var(--accent, var(--brand))); --s: calc(var(--a) * .156); --h: calc(var(--a) * .43); --in: var(--sp-3);
+  select:not([multiple]):not([size]) { --a: var(--arr-fs-sm); --c: var(--arr-color, var(--accent, var(--brand))); --s: calc(var(--a) * .1515); --h: calc(var(--a) * .3311); --in: var(--sp-3);
     appearance: none; -webkit-appearance: none; padding-right: var(--sp-7); background-repeat: no-repeat;
     background-image: linear-gradient(var(--c), var(--c)),
       linear-gradient(to bottom right, transparent calc(50% - var(--s) / 2), var(--c) calc(50% - var(--s) / 2) calc(50% + var(--s) / 2), transparent calc(50% + var(--s) / 2)),
-      linear-gradient(to top right, transparent calc(50% - var(--s) / 2), var(--c) calc(50% - var(--s) / 2) calc(50% + var(--s) / 2), transparent calc(50% + var(--s) / 2));
-    background-size: calc(var(--a) * .95 - var(--s)) var(--s), var(--h) var(--h), var(--h) var(--h);
-    background-position: right var(--in) top 50%, right calc(var(--in) + var(--a) * .95 - var(--h)) top calc(50% - var(--h) / 2 + var(--s) / 4), right calc(var(--in) + var(--a) * .95 - var(--h)) top calc(50% + var(--h) / 2 - var(--s) / 4); }
+      linear-gradient(to top right, transparent calc(50% - var(--s) / 2), var(--c) calc(50% - var(--s) / 2) calc(50% + var(--s) / 2), transparent calc(50% + var(--s) / 2)),
+      radial-gradient(closest-side, var(--c) 85%, transparent), radial-gradient(closest-side, var(--c) 85%, transparent), radial-gradient(closest-side, var(--c) 85%, transparent), radial-gradient(closest-side, var(--c) 85%, transparent);
+    background-size: calc(var(--a) * .7985) var(--s), var(--h) var(--h), var(--h) var(--h), var(--s) var(--s), var(--s) var(--s), var(--s) var(--s), var(--s) var(--s);
+    background-position: right calc(var(--in) + var(--a) * .0757) top 50%, right calc(var(--in) + var(--a) * .5432) top calc(50% - var(--a) * .1655), right calc(var(--in) + var(--a) * .5432) top calc(50% + var(--a) * .1655), right calc(var(--in) + var(--a) * .7985) top 50%, right var(--in) top 50%, right calc(var(--in) + var(--a) * .4674) top calc(50% - var(--a) * .3311), right calc(var(--in) + var(--a) * .4674) top calc(50% + var(--a) * .3311); }
 }
 
 /* A mouse resting on a dropdown (@neon1llc/ui drop-arm.js sets data-arm on the trigger): the arrow turns toward the side the
