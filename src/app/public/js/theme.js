@@ -356,7 +356,7 @@
     style.setProperty("--load-from", String(value));
     style.setProperty("--load-seen", "1");
     setTimeout(() => { style.removeProperty("--load-from"); style.removeProperty("--load-seen"); }, 10000);
-  } catch { /* storage off: the line starts with the script */ }
+  } catch { return; } // storage is blocked
 })();
 
 // ---- The cross-fade between pages: only for a move from one neon1 page to the next ----

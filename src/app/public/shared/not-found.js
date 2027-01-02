@@ -338,7 +338,7 @@ Promise.race([settled.then(() => document.fonts.ready), new Promise((r) => setTi
     style.setProperty("--load-from", String(value));
     style.setProperty("--load-seen", "1");
     setTimeout(() => { style.removeProperty("--load-from"); style.removeProperty("--load-seen"); }, 10000);
-  } catch {  }
+  } catch { return; } // storage is blocked
 })();
 (() => {
   if (!("adoptedStyleSheets" in document) || typeof CSSStyleSheet !== "function") return;
