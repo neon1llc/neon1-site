@@ -694,17 +694,22 @@ export function createWorld({ scene, touch }) {
   {
     const paint = solid("#3A2422", 1), worn = new T.Color(), H = DECK.y, OC = 0.16, PS = 0.12, CAP = 0.92;
     const D = DECK.x1 - DECK.x0, L = DECK.z1 - DECK.z0, BW = 0.14, rows = Math.floor(D / (BW + 0.01));
-    const planks = keep(new T.InstancedMesh(new T.BoxGeometry(BW, 0.025, 1), paint, rows * 6));
+    // The boards and side rims run on past the house wall's line, in under the window, so the deck meets the house
+    // from every look down; the railings still stop at the wall. Their own seed keeps the rest of the yard as it was
+    const UNDER = 1.2, more = Math.ceil(UNDER / (BW + 0.01));
+    const under = (() => { let n = 11; return () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646; })();
+    const planks = keep(new T.InstancedMesh(new T.BoxGeometry(BW, 0.025, 1), paint, (rows + more) * 6));
     let k = 0;
-    for (let i = 0; i < rows; i++) {
+    for (let i = 0; i < rows + more; i++) {
+      const rand = i < rows ? rnd : under;
       const x = DECK.x0 + BW / 2 + 0.01 + i * (BW + 0.01);   // a 1 cm gap between boards, dark below
-      let u = -rnd() * 2.4;                                               // butt joints staggered row to row
+      let u = -rand() * 2.4;                                              // butt joints staggered row to row
       while (u < L) {
-        const len = 2.4 + Math.floor(rnd() * 3) * 0.6, a = Math.max(0, u), b = Math.min(L, u + len);
+        const len = 2.4 + Math.floor(rand() * 3) * 0.6, a = Math.max(0, u), b = Math.min(L, u + len);
         if (b - a > 0.05) {
-          planks.setMatrixAt(k, m.compose(at0.set(x, H + (rnd() - 0.5) * 0.003, DECK.z0 + (a + b) / 2), qq.identity(), sc0.set(1, 1, b - a - 0.004)));
-          const w = 0.88 + rnd() * 0.18, scuff = rnd() < 0.1 ? 1.18 : 1;
-          planks.setColorAt(k++, worn.setRGB(w * scuff, w * (0.95 + rnd() * 0.06) * scuff, w * scuff));
+          planks.setMatrixAt(k, m.compose(at0.set(x, H + (rand() - 0.5) * 0.003, DECK.z0 + (a + b) / 2), qq.identity(), sc0.set(1, 1, b - a - 0.004)));
+          const w = 0.88 + rand() * 0.18, scuff = rand() < 0.1 ? 1.18 : 1;
+          planks.setColorAt(k++, worn.setRGB(w * scuff, w * (0.95 + rand() * 0.06) * scuff, w * scuff));
         }
         u += len;
       }
@@ -713,7 +718,7 @@ export function createWorld({ scene, touch }) {
     const piece = (w, h, d, x, y, z, ry = 0) => { const o = keep(new T.Mesh(new T.BoxGeometry(w, h, d), paint)); o.position.set(x, y, z); o.rotation.y = ry; return o; };
     // Rim joists (2x10) round the open sides, 6x6 posts under them to the ground
     piece(0.05, 0.24, L, DECK.x0, H - 0.13, (DECK.z0 + DECK.z1) / 2);
-    for (const z of [DECK.z0, DECK.z1]) piece(D, 0.24, 0.05, (DECK.x0 + DECK.x1) / 2, H - 0.13, z);
+    for (const z of [DECK.z0, DECK.z1]) piece(D + UNDER, 0.24, 0.05, (DECK.x0 + DECK.x1 + UNDER) / 2, H - 0.13, z);
     for (let z = DECK.z0 + 0.08; z < DECK.z1; z += 2.4) piece(0.14, H - GROUND, 0.14, DECK.x0 + 0.1, (H + GROUND) / 2, z);
     for (const z of [DECK.z0 + 0.08, DECK.z1 - 0.08]) for (let x = DECK.x0 + 0.1; x < DECK.x1 - 0.5; x += 2.4) piece(0.14, H - GROUND, 0.14, x, (H + GROUND) / 2, z);
     // Turned spindles: a lathe profile with beads and a slim waist, instanced along every railing
