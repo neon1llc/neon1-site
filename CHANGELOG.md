@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- On a phone, going to the top of the home page closes the keyboard and stays there, and the top bar is back. The bar steps aside only while the keyboard is up.
 - Guides, the founder's own projects, and the blog posts carry their author's name and speak in the first person.
 - The blog's list and timeline say their dates are the day each post is about.
 - A blog post's page gives the day it was published and the day it was written as they were. The day it's about is listed apart, with what happened then.

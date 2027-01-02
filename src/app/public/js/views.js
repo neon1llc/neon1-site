@@ -255,10 +255,12 @@
     if (!free && fromView !== toView && fromView !== hero && visited.has(fromView)) animate(fromView, { opacity: 0 }, { duration: duration * 0.6 });
     let entered = false;
     detenting = !!opts.detent;
+    let put = scrollY; // where this glide left the page: found at the very top instead, the visitor sent it there (a tap on the top bar), and that wins
     settling = animate(y, dest, {
       duration, ease: settleEase,
       onUpdate: (v) => {
-        y = target = v; scrollTo(0, v);
+        if (put > 2 && scrollY <= 0) { settling?.stop(); settling = null; detenting = false; y = target = 0; return; }
+        y = target = v; scrollTo(0, v); put = scrollY;
         if (!entered && Math.abs(v - dest) < distance * 0.4) { entered = true; enter(toView); }
       },
       onComplete: () => {
