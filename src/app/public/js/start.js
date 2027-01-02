@@ -1,7 +1,7 @@
 // src/app/public/js/start.js - Draws the green part of each "Start wherever you are" picture, and of each service card's
 // drawing, each time it comes into view (js/replay.js), then again on hover or focus. The pictures are complete without this; it only hides the green before the first draw when it can play it
 // (motion allowed, picture below the fold). They draw one at a time, in page order; a hovered one draws at once.
-import { onReturn, inTurn, leaveTurn, playing } from "/js/replay.js";
+import { onReturn, onHover, inTurn, leaveTurn, playing } from "/js/replay.js";
 
 const root = document.documentElement;
 // Restarts a drawing from the start (a stop, a service card, or a drawing alone in an opened card); the forced layout lets the animation run again
@@ -22,8 +22,9 @@ const drawIn = (stops) => {
     play(s);
   };
   stops.forEach((s) => {
-    s.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") ask(s); });
-    s.addEventListener("focusin", () => { if (s.matches(":has(:focus-visible)")) ask(s); });
+    onHover(s, () => ask(s));
+    // Focus handed back by a closing card (js/cases.js) is no new visit
+    s.addEventListener("focusin", () => { if (!("returned" in s.dataset) && s.matches(":has(:focus-visible)")) ask(s); });
   });
   // A service card on the phone wheel or list is played by js/svc-motion.js, which sends these: play, reset (hidden until played), show (plain)
   stops.forEach((s) => {

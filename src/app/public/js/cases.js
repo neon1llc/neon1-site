@@ -115,7 +115,11 @@
     document.documentElement.classList.remove("case-lock");
     isolate(false);
     panel.style.transform = ""; body.style.opacity = "";
-    if (refocus && opener && opener.isConnected) opener.focus({ preventScroll: true });
+    if (refocus && opener && opener.isConnected) {
+      card.dataset.returned = ""; // the drawings read this: focus coming back doesn't play them again (js/start.js)
+      opener.focus({ preventScroll: true });
+      delete card.dataset.returned;
+    }
   }
 
   // Shrinks the panel back into its card, then settles. Only an open panel closes, so repeated
