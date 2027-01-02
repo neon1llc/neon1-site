@@ -10,7 +10,7 @@
 .n1chat-launch { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: var(--n1chat-bottom, max(16px, env(safe-area-inset-bottom))); z-index: 10; display: inline-flex; align-items: center; justify-content: center;
   height: round(calc(48px * var(--ctl-k, 1)), 2px); min-width: round(calc(48px * var(--ctl-k, 1)), 2px); padding: 0 round(calc(12px * var(--ctl-k, 1) - 1px), 1px); border-radius: var(--r-pill); cursor: pointer;
   font: 500 var(--t-label) var(--mono); letter-spacing: .02em; color: var(--neon); background: transparent;
-  border: 1px solid var(--neon); transition: var(--state), translate var(--t-base) var(--ease), opacity var(--t-slow) var(--ease), display var(--t-slow) allow-discrete; }
+  border: 1px solid var(--neon); transition: var(--state), translate var(--t-base) var(--ease), opacity var(--t-slow) var(--ease); }
 .n1chat-launch::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; } /* 44px to hit at every Controls size */
 .n1chat-launch:hover { background: rgb(var(--neon-rgb) / .08); }
 .n1chat-launch .n1chat-mark { width: round(calc(22px * var(--ctl-k, 1)), 1px); height: round(calc(22px * var(--ctl-k, 1)), 1px); flex: none; }
@@ -25,7 +25,8 @@
 @media (width <= 700px), (hover: none) {
   .n1chat-launch:hover .n1chat-label, .n1chat-launch:focus-visible .n1chat-label, .n1chat-launch.n1chat-peek .n1chat-label { max-width: 0; opacity: 0; margin-left: 0; }
 }
-.n1chat-hidden { display: none; opacity: 0; pointer-events: none; }
+/* Hidden while the window is up: it keeps its box, so the window can be measured back onto it, and returns with no fade */
+.n1chat-hidden { visibility: hidden; pointer-events: none; }
 @starting-style { .n1chat-launch { opacity: 0; } }
 
 /* Tucked: the button slides below the screen edge, clear and inert, so it never sits on a field (any width; shared/chat.js). Scrolling never tucks it. It stays in the tab order: keyboard focus untucks it. Reduced motion and data-motion="off" end the slide at once (--t-base is 0s) */
@@ -121,32 +122,43 @@
 
 .n1chat-launch:focus-visible, .n1chat button:focus-visible, .n1chat a:focus-visible, .n1chat-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .n1chat-launch.n1chat-light:focus-visible { outline-color: var(--brand); }
-/* The window takes focus when it opens (not the box, so phones keep the keyboard down); no ring for that */
-.n1chat:focus { outline: none; }
+/* The window takes focus when it opens (not the box, so phones keep the keyboard down); no ring for that. None at rest either: a ring
+ * that is only see-through there eases from the text color as focus leaves, which showed as a dark blink round the window */
+.n1chat, .n1chat:focus { outline: none; }
 
-/* ---- Motion: the window grows up out of the launcher's circle and folds back into it;
- * messages slide up into place ---- */
-.n1chat-grow { animation: n1chat-grow .38s cubic-bezier(.2, .8, .2, 1) both; }
-.n1chat-fold { animation: n1chat-grow .26s cubic-bezier(.4, 0, .8, .4) reverse both; }
-.n1chat-in { animation: n1chat-rise .24s ease-out both; }
+/* ---- Motion: the button itself becomes the window (place, size, corners, ground, edge, and shadow, from the two ends
+ * shared/chat.js measures) while its face fades into the contents; messages slide up into place ---- */
+.n1chat-grow { animation: n1chat-grow .38s cubic-bezier(.3, .7, .15, 1) both; overflow: hidden; box-sizing: border-box; }
+.n1chat-fold { animation: n1chat-grow .3s cubic-bezier(.85, 0, .7, .3) reverse both; overflow: hidden; box-sizing: border-box; }
+.n1chat.n1chat-grow.n1chat-hold, .n1chat.n1chat-grow.n1chat-hold > * { animation-play-state: paused; }
 @keyframes n1chat-grow {
-  from { clip-path: inset(calc(100% - 48px) calc(100% - 48px) 0 0 round 24px); }
-  to { clip-path: inset(0 0 0 0 round var(--glass-r)); }
+  from { left: var(--m-x0); top: var(--m-y0); right: auto; bottom: auto; width: var(--m-w0); height: var(--m-h0); min-width: 0; min-height: 0;
+    border-radius: var(--m-corner-from); background-color: var(--m-bg0); border-color: var(--m-line0); box-shadow: var(--m-shadow0); }
+  to { left: var(--m-x1); top: var(--m-y1); right: auto; bottom: auto; width: var(--m-w1); height: var(--m-h1); min-width: 0; min-height: 0;
+    border-radius: var(--m-corner-to); background-color: var(--m-bg1); border-color: var(--m-line1); box-shadow: var(--m-shadow1); }
 }
-/* Anchored bottom-right (1NEON, clear of its side rail): the same motion from the other corner */
+.n1chat-grow > :not(.n1chat-ghost) { animation: n1chat-fill .38s ease both; }
+/* Closing, the contents are gone by half way, so the button's face has the shrinking box to itself */
+.n1chat-fold > :not(.n1chat-ghost) { animation: n1chat-empty .3s ease-out both; }
+@keyframes n1chat-empty { 55%, 100% { opacity: 0; } }
+@keyframes n1chat-fill { 0%, 25% { opacity: 0; } 100% { opacity: 1; } }
+.n1chat-ghost { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; pointer-events: none; }
+.n1chat-ghost-right { left: auto; right: 0; }
+.n1chat-ghost .n1chat-mark { width: round(calc(22px * var(--ctl-k, 1)), 1px); height: round(calc(22px * var(--ctl-k, 1)), 1px); flex: none; }
+.n1chat-ghost .n1chat-label { transition: none; }
+.n1chat-grow > .n1chat-ghost { animation: n1chat-face .38s ease both; }
+.n1chat-fold > .n1chat-ghost { animation: n1chat-return .3s ease-out both; }
+@keyframes n1chat-return { 0%, 25% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes n1chat-face { 0% { opacity: 1; } 45%, 100% { opacity: 0; } }
+.n1chat-in { animation: n1chat-rise .24s ease-out both; }
+/* Anchored bottom-right (1NEON, clear of its side rail) */
 .n1chat-launch.n1chat-right, .n1chat.n1chat-right { left: auto; right: max(16px, env(safe-area-inset-right)); }
-.n1chat-right.n1chat-grow { animation-name: n1chat-grow-right; }
-.n1chat-right.n1chat-fold { animation-name: n1chat-grow-right; }
-@keyframes n1chat-grow-right {
-  from { clip-path: inset(calc(100% - 48px) 0 0 calc(100% - 48px) round 24px); }
-  to { clip-path: inset(0 0 0 0 round var(--glass-r)); }
-}
 /* The launcher has no entrance: it is part of the page's frame, like the bar, so loading, moving between pages, and closing the window leave it
    standing. Its one fade is the Matrix glow on going dark, which the host page draws */
 @keyframes n1chat-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes n1chat-dot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
-  .n1chat-grow, .n1chat-fold, .n1chat-in, .n1chat-typing span { animation: none; }
+  .n1chat-grow, .n1chat-fold, .n1chat-grow > *, .n1chat-fold > *, .n1chat-in, .n1chat-typing span { animation: none; }
   .n1chat-label, .n1chat-launch, .n1chat { transition: none; }
 }
 
@@ -180,7 +192,6 @@ body.case-open .n1chat, body.case-open .n1chat-launch, body.white-rabbit-on .n1c
 .n1chat-tab-name { padding-bottom: 2px; border-bottom: 2px solid transparent; transition: var(--state); }
 .n1chat-tab:hover .n1chat-tab-name { border-bottom-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .n1chat-tab[aria-selected="true"] .n1chat-tab-name { border-bottom-color: var(--accent); }
-.n1chat-launch.n1chat-only-mark .n1chat-label { display: none; }
 .n1chat-badge { flex: none; min-width: max(18px, 1.5em); height: max(18px, 1.5em); padding: 0 var(--sp-1); margin-left: var(--sp-1); border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 700 var(--t-label) var(--mono); display: inline-grid; place-items: center; }
 .n1chat-launch .n1chat-badge-launch { position: absolute; top: -6px; right: -6px; min-width: calc(18px * var(--ctl-k, 1)); height: calc(18px * var(--ctl-k, 1)); margin: 0; font-size: calc(var(--t-label) * var(--ctl-k, 1)); }
 .n1chat-extra { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
