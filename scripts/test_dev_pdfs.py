@@ -7,8 +7,8 @@ import os
 import sys
 import tempfile
 import unittest
-import urllib.error
 from unittest.mock import patch
+import urllib.error
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dev_pdfs
