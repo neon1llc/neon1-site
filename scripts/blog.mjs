@@ -115,7 +115,7 @@ const page = (opts) => page_(frame, {
   generator: "scripts/blog.mjs from neon1-corpus. Edit the corpus, then run make blog",
   styles: ["/css/knowledge.css", "/shared/doc.css", ...(index(opts) ? ["/css/blog.css"] : []), ...(cycles(opts) ? ["/css/cycles.css"] : [])],
   scripts: ["/js/fold.js", "/js/section-bar.js", "/js/blog-share.js", ...([BLOG, TIMELINE].includes(opts.path) ? ["/js/search.js"] : []), ...(cycles(opts) ? ["/js/cycles.js"] : [])],
-  head: feedLink,
+  head: feedLink + (opts.head ?? ""),
 })
 
 // A post stands on the day it's about, which may be long before or after it was written. The page says which is which: the day it went public
@@ -274,7 +274,7 @@ function postPage(p) {
     },
     crumbs([["Blog", `${SITE}${BLOG}`], [p.title]]),
   ]
-  return page({ title: `${p.title} · neon1 blog`, description: p.summary, path: p.url, main, kind: "doc", ld })
+  return page({ title: `${p.title} · neon1 blog`, description: p.summary, path: p.url, main, kind: "doc", ld, head: p.data.byline ? `\n  <meta name="author" content="${esc(p.data.byline)}" />\n  <meta property="article:author" content="${SITE}${AUTHOR}" />` : "" })
 }
 
 
