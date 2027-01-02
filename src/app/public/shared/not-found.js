@@ -478,23 +478,11 @@ function watchCover() {
 }
 const menuCover = watchCover();
 async function wireLoad(bar, module) {
-  const { createLoadLine, drawLoadLine } = await module.catch(() => ({}));
+  const { createLoadLine, drawLoadLine, wirePageChanges } = await module.catch(() => ({}));
   if (!bar || !createLoadLine) return;
   const line = window.n1Load ??= createLoadLine();
   drawLoadLine(bar, line);
-  const GIVE_UP_MS = 10_000;
-  let leaving;
-  addEventListener("click", (e) => {
-    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const link = e.composedPath().find((n) => n instanceof HTMLAnchorElement && n.href);
-    if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
-    const to = new URL(link.href);
-    if (!/^https?:$/.test(to.protocol) || (to.origin === location.origin && to.pathname === location.pathname && to.search === location.search)) return;
-    line.begin();
-    clearTimeout(leaving);
-    leaving = setTimeout(() => line.drop(), GIVE_UP_MS);
-  });
-  addEventListener("pageshow", (e) => { if (e.persisted) { clearTimeout(leaving); line.drop(); } });
+  wirePageChanges(line);
 }
 function wireMenu(scope, behind) {
   const menu = scope.getElementById("menu"), menuBtn = scope.getElementById("menuBtn"), header = scope.querySelector(".n1-bar");
