@@ -130,7 +130,13 @@ function bundleJs(html) {
     let body;
     if (run[0].module) {
       const seen = new Map();
-      for (const t of run) for (const i of t.parts.imports) seen.set(`${i.what}|${i.spec}`, i);
+      // Named imports from one file become one statement: two files taking different names from it would otherwise declare a shared name twice
+      for (const t of run) for (const i of t.parts.imports) {
+        const names = /^\{(.*)\}$/.exec(i.what)?.[1].split(",").map((n) => n.trim()).filter(Boolean);
+        const key = names ? `{}|${i.spec}` : `${i.what}|${i.spec}`;
+        if (names) for (const n of seen.get(key)?.names ?? []) if (!names.includes(n)) names.push(n);
+        seen.set(key, names ? { what: `{ ${names.join(", ")} }`, spec: i.spec, names } : i);
+      }
       const head = [...seen.values()].map((i) => (i.what ? `import ${i.what} from "${i.spec}";` : `import "${i.spec}";`)).join("\n");
       for (const i of seen.values()) preload.add(i.spec);
       body = (head ? head + "\n" : "") + run.map((t) => guard(t.url, t.parts.body)).join("");
