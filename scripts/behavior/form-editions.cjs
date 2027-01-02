@@ -1,7 +1,7 @@
 // scripts/behavior/form-editions.cjs - A draft and the edition of the form it was written on.
 
 "use strict";
-const { check, expect, hasPage, open } = require("./harness.cjs");
+const { check, expect, hasPage, open, polled } = require("./harness.cjs");
 const { FORM, KEY, first, ready } = require("./form-sheet.cjs");
 
 if (hasPage("knowledge/forms/intake/")) {
@@ -26,7 +26,7 @@ if (hasPage("knowledge/forms/intake/")) {
       await page.locator(".kc-editing h2").first().click();
       await page.keyboard.press("End");
       await page.keyboard.type(" (ours)");
-      await page.waitForTimeout(500);
+      await polled(page, (k) => { const d = JSON.parse(localStorage.getItem(k)); return d?.edition && d?.own; }, KEY);
       expect((await draft()).edition === now && (await draft()).own, "the draft does not keep the edition it was made from", [(await draft()).edition, (await draft()).own]);
       // A draft saved before editions were kept: no edition at the foot, rather than this one's
       await earlier({ edition: null });
@@ -41,17 +41,17 @@ if (hasPage("knowledge/forms/intake/")) {
       // Writing on keeps it the earlier edition's
       await first(page).click();
       await page.keyboard.type(" Jr");
-      await page.waitForTimeout(500);
+      await polled(page, (k) => JSON.parse(localStorage.getItem(k))?.rev === 1, KEY);
       expect((await draft()).edition === OLD && (await draft()).rev === 1, "writing on it renamed its edition", [(await draft()).edition, (await draft()).rev]);
       const before = JSON.stringify(await draft());
       await page.getByRole("button", { name: `Use edition ${newer}` }).press("Enter");
-      await page.waitForTimeout(300);
+      await polled(page, ([now, was]) => document.querySelector(".sheet-foot-n > span:first-child")?.textContent === now && document.querySelector(".kc-editing h2")?.textContent === was && !document.querySelector(".kc-viewing")?.textContent, [now, was]);
       expect(await foot() === now && await heading() === was && !(await line()).length, "the page did not move to this edition", [await foot(), await heading(), await line()]);
       expect((await first(page).innerText()).includes("Dana Kim"), "the answer was not kept");
       expect((await draft()).edition === now && !(await draft()).own, "the moved draft is not this edition's", [(await draft()).edition, (await draft()).own]);
       // Focus is on Undo, which brings back the draft as it was
       await page.keyboard.press("Enter");
-      await page.waitForTimeout(300);
+      await polled(page, ([k, before, old]) => JSON.stringify(JSON.parse(localStorage.getItem(k))) === before && document.querySelector(".sheet-foot-n > span:first-child")?.textContent === old, [KEY, before, OLD]);
       expect(JSON.stringify(await draft()) === before && await foot() === OLD && (await heading()).includes("(ours)"), "Undo did not bring the draft back", [await foot(), await heading()]);
       // Wording left alone: this edition's text with the answers, as before
       await earlier({ edition: OLD, own: false });
