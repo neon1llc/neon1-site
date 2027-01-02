@@ -479,7 +479,52 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     setTimeout(() => launcher.classList.remove("n1chat-peek"), 5000);
   }
 
-  // ---- Open and close: the window grows up out of the launcher, and folds back into it ----
+  // ---- Open and close: the round button itself becomes the window, and the window becomes the button again ----
+
+  // Where the button rests right now: a page may have moved it (above a bar, say), and a move still under way is skipped to its end
+  function atRest(change) {
+    const was = launcher.style.transition;
+    launcher.style.transition = "none";
+    change?.();
+    const box = launcher.getBoundingClientRect(), css = getComputedStyle(launcher);
+    const look = { x: box.left, y: box.top, w: box.width, h: box.height, r: `${Math.min(parseFloat(css.borderTopLeftRadius) || 0, box.height / 2)}px`,
+      bg: css.backgroundColor, line: css.borderTopColor, shadow: css.boxShadow };
+    // The button's face, as it looks at this moment, to fade into the window's contents and back
+    const face = el("span", "n1chat-ghost", null, { "aria-hidden": "true", "data-motion-ok": "morph" });
+    for (const k of ["color", "font", "letterSpacing"]) face.style[k] = css[k];
+    face.style.width = `${box.width - 2}px`;
+    face.style.height = `${box.height - 2}px`;
+    for (const part of launcher.children) {
+      if (part.classList.contains("n1chat-badge")) continue;
+      const copy = part.cloneNode(true), from = getComputedStyle(part);
+      for (const k of ["width", "height", "maxWidth", "opacity", "marginLeft"]) copy.style[k] = from[k];
+      face.append(copy);
+    }
+    face[OWN_EXIT] = true;
+    launcher.offsetWidth; // the styles are read with no transition before it comes back
+    launcher.style.transition = was;
+    return { look, face };
+  }
+
+  // Gives the window the two ends of its change, and holds its contents at their full size so nothing re-wraps on the way.
+  // Returns the way to undo it
+  function morph({ look, face }) {
+    const box = panel.getBoundingClientRect(), css = getComputedStyle(panel);
+    if (!look.w || !box.width) return null;
+    const parts = [...panel.children].map((part) => [part, part.getBoundingClientRect()]).filter(([, b]) => b.height);
+    for (const [part, b] of parts) Object.assign(part.style, { flex: "none", width: `${b.width}px`, height: `${b.height}px` });
+    const ends = { "x0": `${look.x}px`, "y0": `${look.y}px`, "w0": `${look.w}px`, "h0": `${look.h}px`, "r0": look.r, "bg0": look.bg, "line0": look.line, "shadow0": look.shadow,
+      "x1": `${box.left}px`, "y1": `${box.top}px`, "w1": `${box.width}px`, "h1": `${box.height}px`, "r1": css.borderTopLeftRadius, "bg1": css.backgroundColor, "line1": css.borderTopColor, "shadow1": css.boxShadow };
+    for (const [k, v] of Object.entries(ends)) panel.style.setProperty(`--m-${k}`, v);
+    // The face sits in the window's corner nearest the button, so it stays where the button is
+    face.classList.toggle("n1chat-ghost-right", look.x + look.w / 2 > box.left + box.width / 2);
+    panel.append(face);
+    return () => {
+      face.remove();
+      for (const [part] of parts) for (const k of ["flex", "width", "height"]) part.style.removeProperty(k);
+      for (const k of Object.keys(ends)) panel.style.removeProperty(`--m-${k}`);
+    };
+  }
 
   // The running grow or fold, as a function that completes it now. It runs once, whichever comes
   // first: the panel's own animation ending or being cancelled, the time limit, or a new open/close
@@ -524,7 +569,9 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (folding ? !show : show === !panel.hidden) return;
     if (show) noted("opened");
     finish?.();
-    launcher.setAttribute("aria-expanded", String(show));
+    // Measured before the page hears the window is open, since that can move the button
+    const from = show && !reduce() ? atRest() : null;
+    if (show) launcher.setAttribute("aria-expanded", "true");
 
     // On a narrow screen the open window covers the page, so the page stays exactly where it was: iOS
     // scrolls the page when the box takes focus and the keyboard rises, and the page's own scroll steering
@@ -534,9 +581,10 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (show) {
       launcher.classList.add("n1chat-hidden");
       panel.hidden = false;
-      requestAnimationFrame(fitInput);
       check.prepare();
-      if (!reduce()) animate("n1chat-grow", GROW_MS, () => {});
+      const undo = from && morph(from);
+      if (undo) animate("n1chat-grow", GROW_MS, () => { undo(); fitInput(); });
+      else requestAnimationFrame(fitInput);
       // Focus lands on the window, not the box, so phones don't raise the keyboard until someone taps in
       if (!panel.hasAttribute("tabindex")) panel.tabIndex = -1;
       panel.focus({ preventScroll: true });
@@ -545,15 +593,26 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
 
     // Runs once per close (animate sees to that). Focus returns to the launcher only if it was in
     // the window (or nowhere), so a menu or case study that opened meanwhile keeps its focus
+    let undo = null;
     const done = () => {
       folding = false;
       const focused = document.activeElement;
       const ours = !focused || focused === document.body || panel.contains(focused);
+      // The button is back in its place at once, where the window ended, with nothing to fade or slide
+      atRest(() => {
+        launcher.setAttribute("aria-expanded", "false");
+        launcher.classList.remove("n1chat-hidden");
+      });
       panel.hidden = true;
-      launcher.classList.remove("n1chat-hidden");
+      undo?.();
       if (ours) launcher.focus({ preventScroll: true });
     };
     if (reduce()) return done();
+    // Where the button will be once the window is closed: asked for and taken back before anything is drawn
+    const to = atRest(() => launcher.setAttribute("aria-expanded", "false"));
+    atRest(() => launcher.setAttribute("aria-expanded", "true"));
+    undo = morph(to);
+    if (!undo) return done();
     folding = true;
     animate("n1chat-fold", FOLD_MS, done);
   }

@@ -25,7 +25,7 @@
 @media (width <= 700px), (hover: none) {
   .n1chat-launch:hover .n1chat-label, .n1chat-launch:focus-visible .n1chat-label, .n1chat-launch.n1chat-peek .n1chat-label { max-width: 0; opacity: 0; margin-left: 0; }
 }
-/* Hidden while the window is up: it keeps its box and returns the moment the window has folded, with no fade */
+/* Hidden while the window is up: it keeps its box, so the window can be measured back onto it, and returns with no fade */
 .n1chat-hidden { visibility: hidden; pointer-events: none; }
 @starting-style { .n1chat-launch { opacity: 0; } }
 
@@ -126,29 +126,38 @@
  * that is only see-through there eases from the text color as focus leaves, which showed as a dark blink round the window */
 .n1chat, .n1chat:focus { outline: none; }
 
-/* ---- Motion: the window grows up out of the launcher's circle and folds back into it;
- * messages slide up into place ---- */
-.n1chat-grow { animation: n1chat-grow .38s cubic-bezier(.2, .8, .2, 1) both; }
-.n1chat-fold { animation: n1chat-grow .26s cubic-bezier(.4, 0, .8, .4) reverse both; }
-.n1chat-in { animation: n1chat-rise .24s ease-out both; }
+/* ---- Motion: the button itself becomes the window (place, size, corners, ground, edge, and shadow, from the two ends
+ * shared/chat.js measures) while its face fades into the contents; messages slide up into place ---- */
+.n1chat-grow { animation: n1chat-grow .38s cubic-bezier(.3, .7, .15, 1) both; overflow: hidden; box-sizing: border-box; }
+.n1chat-fold { animation: n1chat-grow .3s cubic-bezier(.85, 0, .7, .3) reverse both; overflow: hidden; box-sizing: border-box; }
 @keyframes n1chat-grow {
-  from { clip-path: inset(calc(100% - 48px) calc(100% - 48px) 0 0 round 24px); }
-  to { clip-path: inset(0 0 0 0 round var(--glass-r)); }
+  from { left: var(--m-x0); top: var(--m-y0); right: auto; bottom: auto; width: var(--m-w0); height: var(--m-h0); min-width: 0; min-height: 0;
+    border-radius: var(--m-r0); background-color: var(--m-bg0); border-color: var(--m-line0); box-shadow: var(--m-shadow0); }
+  to { left: var(--m-x1); top: var(--m-y1); right: auto; bottom: auto; width: var(--m-w1); height: var(--m-h1); min-width: 0; min-height: 0;
+    border-radius: var(--m-r1); background-color: var(--m-bg1); border-color: var(--m-line1); box-shadow: var(--m-shadow1); }
 }
-/* Anchored bottom-right (1NEON, clear of its side rail): the same motion from the other corner */
+.n1chat-grow > :not(.n1chat-ghost) { animation: n1chat-fill .38s ease both; }
+/* Closing, the contents are gone by half way, so the button's face has the shrinking box to itself */
+.n1chat-fold > :not(.n1chat-ghost) { animation: n1chat-empty .3s ease-out both; }
+@keyframes n1chat-empty { 55%, 100% { opacity: 0; } }
+@keyframes n1chat-fill { 0%, 25% { opacity: 0; } 100% { opacity: 1; } }
+.n1chat-ghost { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; pointer-events: none; }
+.n1chat-ghost-right { left: auto; right: 0; }
+.n1chat-ghost .n1chat-mark { width: round(calc(22px * var(--ctl-k, 1)), 1px); height: round(calc(22px * var(--ctl-k, 1)), 1px); flex: none; }
+.n1chat-ghost .n1chat-label { transition: none; }
+.n1chat-grow > .n1chat-ghost { animation: n1chat-face .38s ease both; }
+.n1chat-fold > .n1chat-ghost { animation: n1chat-return .3s ease-out both; }
+@keyframes n1chat-return { 0%, 25% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes n1chat-face { 0% { opacity: 1; } 45%, 100% { opacity: 0; } }
+.n1chat-in { animation: n1chat-rise .24s ease-out both; }
+/* Anchored bottom-right (1NEON, clear of its side rail) */
 .n1chat-launch.n1chat-right, .n1chat.n1chat-right { left: auto; right: max(16px, env(safe-area-inset-right)); }
-.n1chat-right.n1chat-grow { animation-name: n1chat-grow-right; }
-.n1chat-right.n1chat-fold { animation-name: n1chat-grow-right; }
-@keyframes n1chat-grow-right {
-  from { clip-path: inset(calc(100% - 48px) 0 0 calc(100% - 48px) round 24px); }
-  to { clip-path: inset(0 0 0 0 round var(--glass-r)); }
-}
 /* The launcher has no entrance: it is part of the page's frame, like the bar, so loading, moving between pages, and closing the window leave it
    standing. Its one fade is the Matrix glow on going dark, which the host page draws */
 @keyframes n1chat-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes n1chat-dot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
-  .n1chat-grow, .n1chat-fold, .n1chat-in, .n1chat-typing span { animation: none; }
+  .n1chat-grow, .n1chat-fold, .n1chat-grow > *, .n1chat-fold > *, .n1chat-in, .n1chat-typing span { animation: none; }
   .n1chat-label, .n1chat-launch, .n1chat { transition: none; }
 }
 
