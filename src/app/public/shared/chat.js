@@ -513,8 +513,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (!look.w || !box.width) return null;
     const parts = [...panel.children].map((part) => [part, part.getBoundingClientRect()]).filter(([, b]) => b.height);
     for (const [part, b] of parts) Object.assign(part.style, { flex: "none", width: `${b.width}px`, height: `${b.height}px` });
-    const ends = { "x0": `${look.x}px`, "y0": `${look.y}px`, "w0": `${look.w}px`, "h0": `${look.h}px`, "r0": look.r, "bg0": look.bg, "line0": look.line, "shadow0": look.shadow,
-      "x1": `${box.left}px`, "y1": `${box.top}px`, "w1": `${box.width}px`, "h1": `${box.height}px`, "r1": css.borderTopLeftRadius, "bg1": css.backgroundColor, "line1": css.borderTopColor, "shadow1": css.boxShadow };
+    const ends = { "x0": `${look.x}px`, "y0": `${look.y}px`, "w0": `${look.w}px`, "h0": `${look.h}px`, "corner-from": look.r, "bg0": look.bg, "line0": look.line, "shadow0": look.shadow,
+      "x1": `${box.left}px`, "y1": `${box.top}px`, "w1": `${box.width}px`, "h1": `${box.height}px`, "corner-to": css.borderTopLeftRadius, "bg1": css.backgroundColor, "line1": css.borderTopColor, "shadow1": css.boxShadow };
     for (const [k, v] of Object.entries(ends)) panel.style.setProperty(`--m-${k}`, v);
     // The face sits in the window's corner nearest the button, so it stays where the button is
     face.classList.toggle("n1chat-ghost-right", look.x + look.w / 2 > box.left + box.width / 2);

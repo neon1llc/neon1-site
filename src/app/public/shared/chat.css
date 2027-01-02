@@ -132,9 +132,9 @@
 .n1chat-fold { animation: n1chat-grow .3s cubic-bezier(.85, 0, .7, .3) reverse both; overflow: hidden; box-sizing: border-box; }
 @keyframes n1chat-grow {
   from { left: var(--m-x0); top: var(--m-y0); right: auto; bottom: auto; width: var(--m-w0); height: var(--m-h0); min-width: 0; min-height: 0;
-    border-radius: var(--m-r0); background-color: var(--m-bg0); border-color: var(--m-line0); box-shadow: var(--m-shadow0); }
+    border-radius: var(--m-corner-from); background-color: var(--m-bg0); border-color: var(--m-line0); box-shadow: var(--m-shadow0); }
   to { left: var(--m-x1); top: var(--m-y1); right: auto; bottom: auto; width: var(--m-w1); height: var(--m-h1); min-width: 0; min-height: 0;
-    border-radius: var(--m-r1); background-color: var(--m-bg1); border-color: var(--m-line1); box-shadow: var(--m-shadow1); }
+    border-radius: var(--m-corner-to); background-color: var(--m-bg1); border-color: var(--m-line1); box-shadow: var(--m-shadow1); }
 }
 .n1chat-grow > :not(.n1chat-ghost) { animation: n1chat-fill .38s ease both; }
 /* Closing, the contents are gone by half way, so the button's face has the shrinking box to itself */
