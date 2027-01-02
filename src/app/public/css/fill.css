@@ -445,8 +445,7 @@ html.kc-printing .kc-sheet textarea.blank { --reach: 0px; }
 .kc-flow .kc-sheet li.task p { line-height: 1.5; }
 .kc-flow .kc-sheet textarea.blank { --reach: 8px; min-width: 6em; max-width: 100%; }
 /* Checklists: the box and its row a fingertip tall */
-.kc-flow .kc-sheet li.task { margin: 0; padding: var(--sp-2) 0 var(--sp-2) var(--sp-6); }
-.kc-flow .kc-sheet li.task { --mid: calc(var(--sp-2) + .5lh); }
+.kc-flow .kc-sheet li.task { --mid: calc(var(--sp-2) + .5lh); margin: 0; padding: var(--sp-2) 0 var(--sp-2) var(--sp-6); }
 .kc-flow .kc-sheet li.task::before { top: calc(var(--mid) - 9px * var(--k, 1) - 1pt); width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); }
 .kc-flow .kc-sheet li.task:has(input[checked])::after, .kc-flow .kc-sheet li.task[data-checked="true"]::after { left: 6px; top: calc(var(--mid) - 7px - 1pt); width: 6px; height: 11px; }
 .kc-flow .kc-sheet .kc-editing li.task > label { left: -11px; top: calc(var(--mid) - 20px); width: 40px; height: 40px; }

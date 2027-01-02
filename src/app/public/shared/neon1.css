@@ -430,7 +430,7 @@ a.ext:is(:hover, :focus-visible)::after, a.n1chat-ext:is(:hover, :focus-visible)
    color unless a place sets it); a place restyles it by setting that, or the summary around it. Add .n1-more where the
    summary is a small label ("History", "More about it"): the small size, right after the words. */
 .n1-fold > summary::after { content: ""; display: block; flex: none; font-size: var(--arr-fs); width: .95em; height: .8em; background: var(--fold-arrow, currentColor);
-  clip-path: var(--arr-shape); transition: transform var(--t-open) var(--ease-open); }
+  clip-path: var(--arr-shape); translate: 0 calc(var(--ink-from) - var(--word-mid)); transition: transform var(--t-open) var(--ease-open); }
 /* The arrow is .95em wide and .74em tall, so turned a quarter it is .105em narrower about its middle. A summary that ends on the arrow
    sets --turn-shift: .105em, which keeps the arrow's end edge on the same inset open and shut */
 .n1-fold[open]:not(.closing) > summary::after { transform: translateX(var(--turn-shift, 0)) rotate(-90deg); }
@@ -438,7 +438,6 @@ a.ext:is(:hover, :focus-visible)::after, a.n1chat-ext:is(:hover, :focus-visible)
 /* A summary centers its boxes; a baseline-aligned one (the home page's labels) has .fold */
 .n1-fold > summary { --ink-from: var(--word-cap); }
 .n1-fold.fold > summary { --ink-from: .4em; }
-.n1-fold > summary::after { translate: 0 calc(var(--ink-from) - var(--word-mid)); }
 .n1-fold.n1-more > summary { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-2); width: fit-content; list-style: none; cursor: pointer; }
 .n1-fold.n1-more > summary::-webkit-details-marker { display: none; }
 .n1-fold.n1-more > summary::after { font-size: var(--arr-fs-sm); }
