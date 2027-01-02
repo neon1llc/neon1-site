@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Going from one part of the site to another downloads only what is new there: 27 KB for the blog after a policy, down from 64, and 67 KB for a policy after the landing, down from 104. The landing is 10 KB more, and its longest stall on load is less than half as long.
 - The bar's line no longer thins, drops out, or starts over between pages. It goes on from where the last page left it, to a sign-in too, and a sign-in has its bar and background from the first moment.
 - The pill's switch starts fading sooner after the click on a browser or computer that doesn't draw the ripples.
 - The message form's topics are one dropdown that shows what's picked, so the form is much shorter. "Something else" opens a box for your own words.

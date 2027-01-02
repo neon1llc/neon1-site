@@ -54,6 +54,24 @@ test("a script's width query follows the stylesheets' desktop size", (t) => {
   assert.equal(readFileSync(join(site, "a.js"), "utf8"), `matchMedia("${scaleQuery("(min-width: 1041px)")}"); matchMedia("(prefers-reduced-motion: reduce)");\n`);
 });
 
+test("what every page has is joined apart, so the next page downloads only what it adds", (t) => {
+  const site = mkdtempSync(join(tmpdir(), "bundle-test-"));
+  t.after(() => rmSync(site, { recursive: true, force: true }));
+  for (const d of ["bin", "css"]) mkdirSync(join(site, d));
+  writeFileSync(join(site, "bin/npx"), "#!/bin/sh\nexit 0\n");
+  chmodSync(join(site, "bin/npx"), 0o755);
+  const sheets = { "a.html": ["base", "bar", "home", "look"], "b.html": ["base", "bar", "post", "look"] };
+  for (const name of ["base", "bar", "home", "post", "look"]) writeFileSync(join(site, `css/${name}.css`), `.${name} { color: red; }\n`);
+  for (const [page, names] of Object.entries(sheets)) writeFileSync(join(site, page), `<html>\n<head>\n${names.map((n) => `  <link rel="stylesheet" href="/css/${n}.css" />\n`).join("")}</head>\n</html>\n`);
+  const run = spawnSync(process.execPath, [bundler, site], { encoding: "utf8", env: { ...process.env, PATH: join(site, "bin") + delimiter + process.env.PATH } });
+  assert.equal(run.status, 0, run.stderr);
+  const [a, b] = Object.keys(sheets).map((page) => [...readFileSync(join(site, page), "utf8").matchAll(/href="\/(b\/\w+\.css)"/g)].map((m) => m[1]));
+  const rules = (files) => files.map((f) => [...readFileSync(join(site, f), "utf8").matchAll(/^\.(\w+)/gm)].map((m) => m[1]));
+  assert.deepEqual(rules(a), [["base", "bar"], ["home"], ["look"]]);
+  assert.deepEqual(rules(b), [["base", "bar"], ["post"], ["look"]]);
+  assert.deepEqual([a[0], a[2]], [b[0], b[2]]);
+});
+
 // The bundler rewrites only static imports: a relative import() in a joined script asks for a file under /b/ that isn't there
 test("no script loads another by a relative import()", () => {
   const js = fileURLToPath(new URL("../src/app/public/js/", import.meta.url));
