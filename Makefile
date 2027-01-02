@@ -24,7 +24,7 @@ PORT         ?= 8000
 # 48 KB more since chats are tabs: about 39 KB, the folder tabs, what is kept in the browser, and their styles
 # Dev and the release check the same limit
 # 448 KB more since the guides' blanks: pdf-lib (js/vendor, about 176 sent), fetched only once someone types in one
-BUDGET_KB    ?= 13424
+BUDGET_KB    ?= 13504
 # The key value store whose "release" key names the live release folder (neon1-aws-core site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes

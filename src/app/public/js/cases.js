@@ -80,6 +80,8 @@
     const art = card.querySelector(":scope > .svc-art")?.cloneNode(true); // a service's drawing, above its title
     body.append(...(art ? [art] : []), h, ...[...card.querySelectorAll(":scope > :is(.stat, .svc-line, .svc-when)")].map((el) => el.cloneNode(true)), tpl.content.cloneNode(true));
     layer.hidden = false;
+    // The drawing's strokes start inside its box: take up the difference, so they sit as far from the top as from the side
+    if (art && art === body.firstElementChild) { const b = art.getBBox(); art.style.marginTop = `${(b.x - b.y) * art.getBoundingClientRect().width / art.viewBox.baseVal.width}px`; }
     if (art) document.dispatchEvent(new CustomEvent("art:open", { detail: art }));
     document.body.classList.add("case-open");
     document.documentElement.classList.add("case-lock");
@@ -97,12 +99,15 @@
 
   // Hides the panel, unlocks the page, and gives focus back to the card's button. Safe to call
   // again: a second call, or a late animation callback, finds it closed and does nothing
-  function settle(refocus = true) {
+  function settle(refocus = true, shrunk = false) {
     clearTimeout(backstop);
     if (state === "closed") return;
     state = "closed";
     pushed = false;
     halt();
+    // After its own shrink the panel is gone from sight. Without this mark, the motion rule's watcher (shared/ui/changes.js) took the hide for a
+    // thing that had just left, and faded a full-size picture of it out again
+    if (shrunk) { layer[Symbol.for("n1.leaving")] = true; setTimeout(() => delete layer[Symbol.for("n1.leaving")]); }
     layer.hidden = true;
     document.body.classList.remove("case-open");
     // The card was marked while its panel was open; once closed it goes back to looking like the others
@@ -121,7 +126,7 @@
     if (still()) { settle(); return; }
     state = "closing";
     const id = ++closeId;
-    const finish = () => { if (state === "closing" && id === closeId) settle(); };
+    const finish = () => { if (state === "closing" && id === closeId) settle(true, true); };
     halt(); // an opening still in flight
     const f = fromCard();
     body.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" });
@@ -144,11 +149,11 @@
     if (history.state && history.state.card) history.replaceState({ ...history.state, card: undefined }, "", location.pathname + location.search);
   }, true);
 
-  // The top bar stays in use while a panel is open. Pressing anything in it (a link, the menu button, a switch, the logo) closes the
-  // panel first, at once and without refocusing the card, then does what it does; the bar's own click handling runs after this one.
+  // The top bar stays in use while a panel is open. Light or dark changes the look of the open panel and leaves it open. Anything else in
+  // the bar (a link, the menu button, the logo) closes the panel first, at once and without refocusing the card, then does what it does; the bar's own click handling runs after this one.
   // The entry the panel added now stands for the page without it, as for a link inside the panel
   document.addEventListener("click", (e) => {
-    if (state === "closed" || e.defaultPrevented || !e.target.closest(".n1-bar, .top")) return;
+    if (state === "closed" || e.defaultPrevented || !e.target.closest(".n1-bar, .top") || e.target.closest(".theme-sw")) return;
     settle(false);
     if (history.state && history.state.card) history.replaceState({ ...history.state, card: undefined }, "", location.pathname + location.search);
   }, true);

@@ -186,6 +186,7 @@
   });
   strip.addEventListener("pointermove", (e) => {
     if (!drag) return;
+    if (!(e.buttons & 1)) { drop(e); return; } // the button came up where no event reached the strip: the drag is over
     const now = performance.now(), dt = Math.max(1, now - drag.t);
     drag.v = 0.8 * drag.v + 0.2 * ((drag.lx - e.clientX) / dt);
     drag.lx = e.clientX; drag.t = now;
@@ -204,6 +205,10 @@
   };
   strip.addEventListener("pointerup", drop);
   strip.addEventListener("pointercancel", drop);
+  // A release the strip never hears (outside the window, over a menu the system opened) still ends the drag
+  strip.addEventListener("lostpointercapture", drop);
+  addEventListener("pointerup", drop);
+  addEventListener("blur", () => drop({}));
 
   // The arrow keys move it a word, and a key press stops it going on by itself
   strip.addEventListener("keydown", (e) => {

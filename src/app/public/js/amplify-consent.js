@@ -1172,7 +1172,7 @@ function initialize() {
     keep();   // each visit puts the cookie's end date off again
     if (dialog.open) show();   // opened from a link before the answer came
     if (wanted()) start();
-    if (!PORTAL || (!(askFirst || askRecord) && taken.includes("portal"))) showNotice();
+    showNotice();   // in 1NEON too, until it is answered, whether or not anything is recorded there
   }
   void boot();
 }
