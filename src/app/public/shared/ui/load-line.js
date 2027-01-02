@@ -1,5 +1,5 @@
 // packages/ui/src/load-line.js - The loading line, for every neon1 bar (the site's, a sign-in's, and a portal's top bar).
-// The bar's bottom edge empties and grows from left to right while something asked for arrives. It follows what has
+// The bar keeps its thin line at all times. Over it a thicker one grows from left to right while something asked for arrives. It follows what has
 // arrived, creeps a little between pieces, fills once all of it is there, and never makes anything wait for it. A page change
 // always shows it; any other wait under 150 ms leaves it alone, and it rests once it has crept as far as it can. No framework: a portal draws it with
 // React (@neon1llc/portal/load-line), any other page with drawLoadLine(). The look is in @neon1llc/tokens (neon1.css).
@@ -14,11 +14,10 @@ const FULL_FOR_MS = 250;
 const LEAVE_MS = 300;
 // A page change is shown at least this long, however soon the page was there. The page itself never waits for it
 const SEEN_MS = 200;
-// Where the line starts on a page that has just arrived, having left the last one part way
-const ARRIVED = 0.6;
 // How long a pressed link may go unanswered before the line gives up: a download, or a move the browser called off, never arrives
 const GIVE_UP_MS = 10_000;
-// Left for the next page to find: this one was left by a pressed link
+// Left for the next page to find: when a pressed link left this one, and how far the line had come ("time value"). The site's
+// js/theme.js reads it too, before the first paint, so the line is never off the screen between two pages
 const MOVING = "n1-moving";
 // What pieces and creeping can reach; only `done` fills the rest
 const CEILING = 0.9;
@@ -37,6 +36,8 @@ export function createLoadLine(reduced = still) {
   let show, creep, rest;
   // While a page change is being shown: its timer, and whether the page was ready before the time was up
   let seen, ready = false;
+  // A page that has just loaded and says itself when it is whole: what it asks for first is part of that same wait
+  let arriving = false;
   const heard = new Set();
   const set = (next) => { state = next; heard.forEach((f) => f()); };
   const stop = () => { clearTimeout(show); clearInterval(creep); clearTimeout(rest); clearTimeout(seen); show = creep = rest = seen = undefined; ready = false; };
@@ -47,11 +48,13 @@ export function createLoadLine(reduced = still) {
     set({ phase: "leaving", value: state.value });
     rest = setTimeout(() => set(REST), LEAVE_MS);
   };
-  const grow = (from = real()) => {
+  // `carried`: it was on the screen already, on the page before, so it doesn't fade in
+  const grow = (from = real(), carried = false) => {
     clearTimeout(rest);
     clearInterval(creep);
-    drawn++;
-    set({ phase: "loading", value: from });
+    // Carried on the page it was left on (kept in memory for Back), it is the same line still
+    if (!carried || state.phase !== "loading") drawn++;
+    set({ phase: "loading", value: from, ...(carried ? { carried } : {}) });
     if (reduced()) return;
     creep = setInterval(() => {
       if (CEILING - state.value < NEAR) { clearInterval(creep); creep = undefined; return; }
@@ -63,7 +66,7 @@ export function createLoadLine(reduced = still) {
      *  a page change, which it carries on. With `now` it shows without the 150 ms wait */
     begin({ now = false } = {}) {
       const showing = state.phase === "loading";
-      const carried = seen !== undefined;
+      const carried = showing && (arriving || seen !== undefined);
       if (carried) { clearTimeout(show); ready = false; }
       else stop();
       turn++;
@@ -81,19 +84,30 @@ export function createLoadLine(reduced = still) {
     },
     /** Keeps the line up for a moment though the page may be ready at once */
     linger() {
-      clearTimeout(seen);
-      seen = setTimeout(() => { seen = undefined; if (ready) line.done(); }, SEEN_MS);
+      const count = (ms) => { clearTimeout(seen); seen = setTimeout(() => { seen = undefined; if (ready) line.done(); }, ms); };
+      if (typeof requestAnimationFrame !== "function") return count(SEEN_MS);
+      // Counted from the first frame that shows it, which a heavy page can take its time over. A page in the background draws none
+      count(SEEN_MS + 1_000);
+      const mine = seen;
+      requestAnimationFrame(() => { if (seen === mine) count(SEEN_MS); });
     },
-    /** A page changed: on a page that has just loaded, or in an app that drew the next one itself. The line always shows.
-     *  Where the page's own reads are counted, they carry it from here */
-    arrive(from) {
-      if (busy) {
-        if (state.phase !== "loading") { clearTimeout(show); grow(from ?? real()); line.linger(); }
+    /** A page changed: on a page that has just loaded, or in an app that drew the next one itself. The line always shows,
+     *  from where the last page left it (`from`) or from the start. Where the page's own reads are counted, they carry it from here;
+     *  with `wait` nothing ends it before the page says `done` */
+    arrive(from, { wait = false } = {}) {
+      if (busy && from === undefined) {
+        if (state.phase !== "loading") { clearTimeout(show); grow(); line.linger(); }
         return;
       }
-      line.begin({ now: true });
-      if (from !== undefined) set({ phase: "loading", value: from });
-      line.done();
+      stop();
+      turn++;
+      total = arrived = held = 0;
+      failed = loose = false;
+      busy = true;
+      grow(from, from !== undefined);
+      line.linger();
+      arriving = wait;
+      if (!wait) line.done();
     },
     /** One piece of the section: a read, or its code. Pieces of a section already left don't count */
     track(piece) {
@@ -114,7 +128,7 @@ export function createLoadLine(reduced = still) {
     done() {
       if (!busy) return;
       if (seen !== undefined) { ready = true; return; }
-      busy = false;
+      busy = arriving = false;
       stop();
       if (state.phase === "rest") return;
       if (state.phase !== "loading" || failed) return leave();
@@ -134,7 +148,7 @@ export function createLoadLine(reduced = still) {
     },
     /** Back to rest without filling: what was waited for is no longer coming (a page change called off) */
     drop() {
-      busy = false;
+      busy = arriving = false;
       stop();
       turn++;
       if (state.phase !== "rest") leave();
@@ -147,13 +161,21 @@ export function createLoadLine(reduced = still) {
   return line;
 }
 
+const wired = new WeakSet();
+
 /** Runs the line through every change of page: at once on a pressed link, and again as the next page arrives, by a link,
- *  Back, or Forward. For a site's bar; an app that draws its own pages calls `line.arrive()` on each. Returns what undoes it */
-export function wirePageChanges(line, win = window) {
-  let giveUp;
-  // Storage can be switched off; the next page then arrives without the line
-  const mark = (on) => { try { if (on) win.sessionStorage.setItem(MOVING, String(Date.now())); else win.sessionStorage.removeItem(MOVING); } catch { /* off */ } };
-  const marked = () => { try { return Date.now() - Number(win.sessionStorage.getItem(MOVING)) < GIVE_UP_MS; } catch { return false; } };
+ *  Back, or Forward. For a site's bar; an app that draws its own pages calls `line.arrive()` on each, and one still on its way when
+ *  this runs says so with `wait` and ends the line itself. Two bars of one page share a line, wired once. Returns what undoes it */
+export function wirePageChanges(line, win = window, { wait = false } = {}) {
+  if (wired.has(line)) return () => {};
+  wired.add(line);
+  let giveUp, moving = false;
+  // Storage can be switched off; the next page then arrives with the line at its start
+  const mark = (on) => { moving = on; try { if (on) win.sessionStorage.setItem(MOVING, `${Date.now()} ${line.state().value.toFixed(3)}`); else win.sessionStorage.removeItem(MOVING); } catch { /* off */ } };
+  const left = () => {
+    try { const [at, value] = (win.sessionStorage.getItem(MOVING) ?? "").split(" ").map(Number); return Date.now() - at < GIVE_UP_MS && value > 0 && value < 1 ? value : undefined; }
+    catch { return undefined; }
+  };
   const click = (e) => {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const link = e.composedPath().find((n) => n?.tagName === "A" && n.href);
@@ -166,40 +188,54 @@ export function wirePageChanges(line, win = window) {
     clearTimeout(giveUp);
     giveUp = setTimeout(() => { mark(false); line.drop(); }, GIVE_UP_MS);
   };
-  const arrive = () => { clearTimeout(giveUp); mark(false); line.drop(); line.arrive(ARRIVED); };
-  // A page kept in memory comes back as it was left
-  const show = (e) => { if (e.persisted) arrive(); };
+  const arrive = (from, options) => { clearTimeout(giveUp); mark(false); line.arrive(from, options); };
+  // A page kept in memory comes back as it was left, its line part way
+  const show = (e) => { if (e.persisted) { const { phase, value } = line.state(); line.drop(); arrive(phase === "loading" ? value : undefined); } };
+  // As far as it has come by the time the next page is there
+  const hide = () => { if (moving) mark(true); };
   win.addEventListener("click", click);
   win.addEventListener("pageshow", show);
-  if (marked() || win.performance?.getEntriesByType("navigation")[0]?.type === "back_forward") arrive();
-  return () => { clearTimeout(giveUp); win.removeEventListener("click", click); win.removeEventListener("pageshow", show); };
+  win.addEventListener("pagehide", hide);
+  const from = left();
+  if (from !== undefined || win.performance?.getEntriesByType("navigation")[0]?.type === "back_forward") arrive(from, { wait });
+  return () => { wired.delete(line); clearTimeout(giveUp); win.removeEventListener("click", click); win.removeEventListener("pageshow", show); win.removeEventListener("pagehide", hide); };
 }
 
 // How long a wait lasts before it is said aloud: long enough to wonder about
 const SAY_AFTER_MS = 1_000;
 
-/** Draws the line as the last thing inside `bar`, which must be positioned (fixed and sticky are). Returns what takes it away */
+/** Draws the line as the last thing inside `bar`, which must be positioned (fixed and sticky are). A line the page's HTML already
+ *  has there (`<span class="load-line" aria-hidden="true"><i></i></span>`) is taken over as it stands. Returns what takes it away */
 export function drawLoadLine(bar, line, { label = "Loading" } = {}) {
   const doc = bar.ownerDocument;
   const say = doc.createElement("span");
   say.className = "load-line-say";
   say.setAttribute("role", "status");
-  let el = null, key = null, saying;
+  let el = bar.querySelector?.(":scope > .load-line"), fill = el?.firstElementChild, key = line.turn(), saying;
+  if (!fill) {
+    el?.remove();
+    el = doc.createElement("span");
+    el.className = "load-line";
+    fill = doc.createElement("i");
+    el.append(fill);
+    bar.append(el);
+  }
+  // Nothing else eases it (./changes.js)
+  el.dataset.motionOk = "";
   const draw = () => {
-    const { phase, value } = line.state();
+    const { phase, value, carried } = line.state();
     const loading = phase === "loading";
-    // A new element for each load, and for rest: a line that starts over is empty at once, never seen shrinking back
-    const now = phase === "rest" ? "rest" : line.turn();
-    if (now !== key) {
-      const next = doc.createElement("span");
-      next.className = "load-line";
-      if (el) el.replaceWith(next); else bar.insertBefore(next, say);
-      el = next;
-      key = now;
+    // The bar's own line stays. What grows over it is a new element for each load, so one that starts over is empty at once,
+    // never seen shrinking back
+    if (line.turn() !== key) {
+      const next = doc.createElement("i");
+      fill.replaceWith(next);
+      fill = next;
+      key = line.turn();
     }
+    // Nor does a bar drawn while the line is already on its way fade it in
+    if (carried || (loading && !el.dataset.phase)) fill.dataset.carried = "";
     el.dataset.phase = phase;
-    // The bar's own line coming back after a load, not there from the start
-    if (now === "rest" && line.turn()) el.dataset.back = "";
     el.style.setProperty("--load", String(value));
     if (loading) {
       el.removeAttribute("aria-hidden");
@@ -220,5 +256,5 @@ export function drawLoadLine(bar, line, { label = "Loading" } = {}) {
   bar.append(say);
   draw();
   const unsubscribe = line.subscribe(draw);
-  return () => { unsubscribe(); clearTimeout(saying); el?.remove(); say.remove(); };
+  return () => { unsubscribe(); clearTimeout(saying); el.remove(); say.remove(); };
 }

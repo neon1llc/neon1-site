@@ -2,6 +2,8 @@
 //   <n1-frame product="bright" landing> …the page… </n1-frame>
 // product   names the product: its own look record, and where its bug reports say they came from
 // landing   draws what is behind the landing's first screen in the look in use: the dot water, or Matrix's rain without the rabbit
+// bar-only  is a stand-in for a page whose app is still on its way: the bar, its loading line running, and the background, from the page's own
+//           HTML. The app's own frame takes the background over as it is drawn, moving as it was, and the app then takes the stand-in away
 // base      goes before every link of the site, for a product on another host ("https://neon1.tech")
 // The bar is ::part(bar), for a page that brings its own. Inside the page, [data-landing-center] is what the dots turn greener toward, and [data-landing-quiet] is what they and the rain keep clear of, by the shape of its words, logos, and icons.
 // Prior art: GOV.UK Frontend and GitHub's Primer ship one header and footer to every service; the shadow root keeps the site's rules
@@ -18,12 +20,18 @@ const STYLES = sheet(SHEET);
 // Matrix's landing is dark in either mode, so the page behind the frame is too. LOGIN is the login box (login.css)
 const PAGE = sheet("html[data-rain-screen], html[data-rain-screen] body { background: #0D0208; }" + LOGIN);
 
+// The frame on the page now
+let shown = null;
+
 class N1Frame extends HTMLElement {
   connectedCallback() {
     if (!this.shadowRoot) this.#build();
+    // From where the last page left it, which the page's own first script noted (the app's line may have read that note already)
+    if (this.#alone) { const { phase, value } = window.n1Load.state(); window.n1Load.arrive(phase === "loading" ? value : parseFloat(root.style.getPropertyValue("--load-from")) || .08, { wait: true }); }
     if (!document.adoptedStyleSheets.includes(PAGE)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, PAGE];
     // A page that sets no look of its own takes the saved one, or Sentinel light
     if (!root.dataset.pair) { this.prefs.apply(); watch(this.prefs); }
+    this.#takeOver();
     this.#watch = new MutationObserver(() => this.#mirror());
     this.#watch.observe(root, { attributes: true, attributeFilter: [...MARKS, "style"] });
     this.#mirror();
@@ -36,9 +44,13 @@ class N1Frame extends HTMLElement {
     removeEventListener("scroll", this.#rest);
     for (const event of ["scroll", "resize"]) removeEventListener(event, this.#giveWay);
     this.#watch?.disconnect(); this.#steps?.disconnect(); this.#size?.disconnect();
+    if (this.#alone) window.n1Load.done();
+    // The frame that took this one's place has set the page's marks already
+    if (document.querySelector("n1-frame")) return;
     document.querySelector(".n1chat-launch")?.removeAttribute("data-covers");
     if (root.hasAttribute("data-rain-screen")) this.#mode(this.#picked());
     root.removeAttribute("data-rain-screen");
+    shown = null;
     for (const ground of [this.#rain, this.#sea, this.#clear]) ground?.then((g) => g && g.stop());
     this.#rain = this.#sea = this.#clear = null;
   }
@@ -84,6 +96,7 @@ class N1Frame extends HTMLElement {
     });
     chat.toggleAttribute("data-covers", Boolean(covers));
   };
+  get #alone() { return this.hasAttribute("bar-only"); }
   #steps = null;
   #size = null;
   #watch = null;
@@ -103,7 +116,7 @@ class N1Frame extends HTMLElement {
     s.querySelectorAll('a[href^="/"]').forEach((a) => a.setAttribute("href", base + a.getAttribute("href").replace("?from=site", `?from=${product}`)));
     s.getElementById("yr").textContent = new Date().getFullYear();
     wireMenu(s, () => [s.querySelector(".page")]);
-    wireLoad(s.querySelector(".n1-bar"), import("./ui/load-line.js"));
+    wireLoad(s.querySelector(".n1-bar"), loadLine);
     wireDrops(s, hoverMenu);
     s.querySelector(".theme-sw").addEventListener("click", () => this.prefs.set({ mode: this.prefs.resolved().dark ? "light" : "dark" }));
     s.querySelector(".skip").addEventListener("click", (e) => {
@@ -155,22 +168,32 @@ class N1Frame extends HTMLElement {
     if (landing) this.#ground(matrix);
   }
 
+  // A stand-in's background goes on in the frame that takes its place
+  #takeOver() {
+    const before = shown;
+    shown = this;
+    if (!before || before === this || !before.#alone || !this.hasAttribute("landing")) return;
+    this.#rain = before.#rain; this.#sea = before.#sea;
+    before.#rain = before.#sea = null;
+    this.shadowRoot.querySelector(".ground").replaceWith(before.shadowRoot.querySelector(".ground"));
+  }
+
   // Each background loads the first time its look shows, and rests while the other one is up
   #ground(matrix) {
-    const s = this.shadowRoot, bar = s.querySelector(".n1-bar");
+    const s = this.shadowRoot;
     if (matrix) {
-      this.#rain ||= import("./rain.js").then(({ rain }) => this.isConnected && rain({
-        canvas: s.getElementById("rain"), lens: s.getElementById("lens"), panes: () => [bar],
+      this.#rain ||= import("./rain.js").then(({ rain }) => shown && rain({
+        canvas: s.getElementById("rain"), lens: s.getElementById("lens"), panes: () => [shown?.shadowRoot.querySelector(".n1-bar")].filter(Boolean),
         idle: () => root.dataset.effects !== "matrix",
       })).catch(() => null);
       this.#rain.then((r) => r && r.wake());
       // The rain keeps clear of the page's words by their shape, as the dots do
-      this.#clear ||= import("./sea.js").then(({ clearing }) => this.isConnected && clearing({
+      if (!this.#alone) this.#clear ||= import("./sea.js").then(({ clearing }) => this.isConnected && clearing({
         hero: s.querySelector(".page"), quiet: () => this.querySelectorAll("[data-landing-quiet]"), color: "#0D0208", shown: () => root.dataset.effects === "matrix",
       })).catch(() => null);
     } else {
       this.#sea ||= import("./sea.js").then(({ sea }) => sea({
-        hero: s.querySelector(".water"), center: () => this.querySelector("[data-landing-center]"), quiet: () => this.querySelectorAll("[data-landing-quiet]"),
+        hero: s.querySelector(".water"), center: () => shown?.querySelector("[data-landing-center]"), quiet: () => shown?.querySelectorAll("[data-landing-quiet]") ?? [],
       })).catch(() => null);
     }
   }

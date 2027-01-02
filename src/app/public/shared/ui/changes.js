@@ -2,6 +2,7 @@
 // press adds, takes away, or rewords comes and goes with an ease. With motion reduced (the device's setting, or html[data-motion="off"]) every one of
 // them happens at once. Plain DOM, so the site, 1NEON, bright, and admin share it: call easeChanges() once at startup.
 //   data-fold="own"      on a <details> its page moves by itself
+//   data-held            on a new page that stays unseen until all of it is in: the page before it stays in view until this is taken off
 //   data-motion-ok       on what must not be eased: a clock, streamed or typed words, anything that turns by itself
 
 
@@ -150,13 +151,28 @@ function yieldRoom(up, news) {
   return lifted.reduce((sum, [, b]) => sum + b.height, 0);
 }
 
+// What waits for a held page to be whole. Each new page that takes a held one's place takes what waited for it too
+const waiting = new Map();
+function whenSeen(news, was, leave) {
+  const next = news.find((n) => n.hasAttribute("data-held")), late = was.flatMap((el) => { const all = waiting.get(el) ?? []; waiting.delete(el); return all; });
+  const all = [...late, ...(leave ? [leave] : [])];
+  if (!next) { all.forEach((f) => f()); return; }
+  if (waiting.has(next)) { waiting.get(next).push(...all); return; }
+  waiting.set(next, all);
+  const seen = new MutationObserver(() => { if (next.isConnected && next.hasAttribute("data-held")) return; seen.disconnect(); const now = waiting.get(next) ?? []; waiting.delete(next); now.forEach((f) => f()); });
+  seen.observe(next, { attributes: true, attributeFilter: ["data-held"] });
+  // Or it is taken away: a shape that stood in for the page
+  if (next.parentNode) seen.observe(next.parentNode, { childList: true });
+}
+
 // Pictures of what went from under one parent, each fading where it stood. What lay over the page fades in place. What stood in it also gives its room
 // back, unless something new has that room (`news`): then the picture lies over it, and the two cross. `list` is [what went, what came after it].
 // All of them are put back and measured together, so a whole month of days costs one layout. Returns the height of the one thing that went, if it had a row of its own
 function go(list, parent, news) {
   if (!parent.isConnected) return null;
   const twins = new Map();
-  for (const [el] of list) if (!el[LEAVING] && !el.matches("iframe, video, canvas") && !el.querySelector("iframe, video, canvas")) {
+  // A page nobody had seen yet leaves no picture
+  for (const [el] of list) if (!el[LEAVING] && !el.hasAttribute("data-held") && !el.matches("iframe, video, canvas") && !el.querySelector("iframe, video, canvas")) {
     const twin = el.cloneNode(true), top = el.localName === "dialog"; twins.set(el, twin);
     twin.hidden = false; twin.inert = true; twin.setAttribute("aria-hidden", "true"); twin.setAttribute("data-leaving", "");
     for (const x of twin.querySelectorAll("[data-leaving]")) x.remove(); // a picture in the picture would play twice
@@ -170,6 +186,8 @@ function go(list, parent, news) {
   for (const [el, next] of [...list].reverse()) { const twin = twins.get(el), at = twins.get(next) ?? next; if (twin) { parent.insertBefore(twin, at && at.parentNode === parent ? at : null); if (twin.popover) twin.showPopover(); } }
   for (const [el, twin] of twins) if (el.localName === "dialog" && getComputedStyle(twin).top === "auto") twin.style.insetBlock = "0";
   const seen = [...twins].map(([el, twin]) => {
+    // Put back, its own way in would play again: it stands where that ended
+    for (const a of twin.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
     const css = getComputedStyle(twin), over = css.position === "fixed" || css.position === "absolute", box = twin.getBoundingClientRect(), contents = css.display === "contents";
     const flat = (e) => [...e.children].flatMap((k) => (getComputedStyle(k).display === "contents" ? flat(k) : [k]));
     // What gave its box up to the row around it has only its parts to fade
@@ -181,7 +199,6 @@ function go(list, parent, news) {
   const lifted = [];
   for (const s of seen) {
     if (s.unseen) { s.twin.remove(); continue; }
-    for (const a of s.twin.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
     if (s.over || !news.length || s.el.ownerSVGElement) continue; // a part of a drawing takes no room
     if (s.cols) Object.assign(s.twin.style, { gridTemplateColumns: s.cols, display: "grid" }); // a row out of its table keeps its columns
     for (const [k, b] of s.kids) { float(k, b); lifted.push([k, b]); }
@@ -194,8 +211,9 @@ function go(list, parent, news) {
     const shut = news.length ? null : room;
     twin.style.pointerEvents = "none"; el[LEAVING] = twin; if (list.length === 1 && room) tall = box.height;
     const away = () => { twin.remove(); delete el[LEAVING]; };
-    kids.map(([k]) => k.animate(shut ? [full(box), { opacity: 0, ...shut }] : [{}, { opacity: 0 }], time)).at(-1).finished.then(away, away);
+    whenSeen(news, [], () => { kids.map(([k]) => k.animate(shut ? [full(box), { opacity: 0, ...shut }] : [{}, { opacity: 0 }], time)).at(-1).finished.then(away, away); });
   }
+  whenSeen(news, list.map(([el]) => el));
   return tall;
 }
 

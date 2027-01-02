@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Going from one part of the site to another downloads only what is new there: 27 KB for the blog after a policy, down from 64, and 67 KB for a policy after the landing, down from 104. The landing is 10 KB more, and its longest stall on load is less than half as long.
+- The bar's line no longer thins, drops out, or starts over between pages. It goes on from where the last page left it, to a sign-in too, and a sign-in has its bar and background from the first moment.
 - Dark mode has depth and glow together: cards and floating pieces cast a shadow with a thin glowing edge, and the close-all bar sits lower. Light mode is unchanged.
 - The monitoring notice shows inside 1NEON until it is answered, including where nothing is recorded there.
 - Chats with Neo are tabs. Each new one gets its own, shaped like a folder's tab and named for what it's about, and + starts another. They stay in your browser for 30 days after you last use them, or only until you leave, as you choose in the chat's settings or your privacy choices.
