@@ -46,11 +46,14 @@
   --field: #fff; --link: var(--brand); box-shadow: 0 12px 40px rgb(var(--ink-shadow-rgb) / .18); }
 .n1chat[hidden] { display: none; }
 
-.n1chat-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--sp-1); padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3); background: var(--strip); border-radius: var(--glass-r) var(--glass-r) 0 0; transition: var(--state); }
+/* The close x is as far from the window's side as from its top: the last part of the side padding makes up for a tool taller than it is wide */
+.n1chat-head { --tool-w: calc(32px * var(--ctl-k, 1)); --tool-h: calc(36px * var(--ctl-k, 1)); display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--sp-1); padding: var(--sp-1) calc(var(--sp-1) + (var(--tool-h) - var(--tool-w)) / 2) var(--sp-1) var(--sp-3); background: var(--strip); border-radius: var(--glass-r) var(--glass-r) 0 0; transition: var(--state); }
 .n1chat-title { display: inline-flex; align-items: center; gap: var(--sp-2); font: 600 var(--t-ctl) var(--mono); color: var(--accent); }
 .n1chat-tools { display: flex; flex: none; }
 /* The window's icon buttons: info, settings, close, "...", and + */
-.n1chat-tool { display: inline-grid; place-items: center; flex: none; width: calc(32px * var(--ctl-k, 1)); height: calc(36px * var(--ctl-k, 1)); padding: 0; color: var(--muted); background: none; border: 0; border-radius: var(--r-md); cursor: pointer; }
+/* A small word button, which a host's own part uses too; in the head and beside the tabs it is a plain icon */
+.n1chat-tool { font: var(--t-label) var(--mono); color: var(--muted); background: transparent; border: 1px solid var(--soft); border-radius: var(--r-md); padding: var(--sp-1) var(--sp-2); cursor: pointer; transition: var(--state); }
+:is(.n1chat-head, .n1chat-bar-end) .n1chat-tool { display: inline-grid; place-items: center; flex: none; width: calc(32px * var(--ctl-k, 1)); height: calc(36px * var(--ctl-k, 1)); padding: 0; border: 0; }
 .n1chat-tool:is(:hover, [aria-expanded="true"]) { color: var(--accent); }
 .n1chat-icon { display: block; width: calc(18px * var(--ctl-k, 1)); height: calc(18px * var(--ctl-k, 1)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .n1chat-icon-more path, .n1chat-icon-info path + path { stroke-width: 2.7; }
@@ -71,7 +74,7 @@
 .n1chat-tab-on { z-index: 2; --tab-fill: var(--bg); --tab-line: var(--line); }
 .n1chat-kinds .n1chat-tab { --tab-fill: color-mix(in srgb, var(--tone) var(--tone-part), var(--bg)); }
 .n1chat-kinds .n1chat-tab-on { --tab-fill: color-mix(in srgb, var(--tone) calc(var(--tone-part) * 1.5), var(--bg)); }
-.n1chat-away { opacity: 0; visibility: hidden; transition: var(--state), width var(--t-base) var(--ease), margin var(--t-base) var(--ease), opacity var(--t-base) var(--ease), visibility 0s linear var(--t-base); }
+.n1chat .n1chat-away { min-width: 0; opacity: 0; visibility: hidden; transition: var(--state), width var(--t-base) var(--ease), margin var(--t-base) var(--ease), opacity var(--t-base) var(--ease), visibility 0s linear var(--t-base); }
 .n1chat-folder { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .n1chat-folder path { fill: none; stroke: none; transition: var(--state); }
 .n1chat-folder path:first-child { fill: var(--tab-fill); }
@@ -285,7 +288,7 @@ body.case-open .n1chat, body.case-open .n1chat-launch, body.white-rabbit-on .n1c
   .n1chat-tab-x { right: calc(4px * var(--ctl-k, 1)); width: 44px; }
   .n1chat-tab-on .n1chat-tab-hit { right: calc(4px * var(--ctl-k, 1) + 44px); }
   :is(.n1chat-head, .n1chat-bar-end) .n1chat-tool { width: max(44px, 32px * var(--ctl-k, 1)); }
-  .n1chat-head { padding-inline: var(--sp-2) 0; }
+  .n1chat-head { --tool-w: max(44px, 32px * var(--ctl-k, 1)); --tool-h: max(44px, 36px * var(--ctl-k, 1)); padding-inline-start: var(--sp-2); }
   .n1chat-heads { gap: 0; }
   .n1chat-kind { min-inline-size: 44px; padding: 0 var(--sp-2); justify-content: center; }
   .n1chat-pop { top: max(52px, 36px * var(--ctl-k, 1) + 2 * var(--sp-1)); }
