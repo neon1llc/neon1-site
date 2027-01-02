@@ -184,7 +184,7 @@ ${months.filter((m) => yearOf(m) === y).map(month).join("\n\n")}
   const main = `${band({ id: "blog-title", eyebrow: "neon1 · blog", title: "Blog", lead: "Answers for local businesses in plain words, how neon1 works, and lessons from its public repositories.", after: search.box })}${search.results}
 
     <div id="bl-browse">
-      <p class="bl-ways">Newest first. <a href="${TIMELINE}">See them on a timeline</a>, or <a href="${FEED}">follow with RSS</a>.</p>
+      <p class="bl-ways">Newest first, by the day each post is about. <a href="${TIMELINE}">See them on a timeline</a>, or <a href="${FEED}">follow with RSS</a>.</p>
 ${timeBar(months, (m) => of(m).length, (k) => (k.length === 4 ? `y${k}` : `m${k}`))}
 
     <div class="kc-body bl-body">
@@ -214,7 +214,7 @@ function timelinePage() {
   const months = [...new Set(line.map((p) => monthOf(dayOf(p))))]
   const years = [...new Set(months.map((m) => m.slice(0, 4)))]
   const item = (p) => `            <li class="is-post"><p class="kc-tl-when"><time datetime="${dayOf(p)}">${longDate(dayOf(p))}</time>${p.data.public_on ? "" : ` · ${DRAFT}`}</p><p class="kc-tl-what"><a href="${p.url}">${esc(p.title)}</a></p></li>`
-  const main = `${band({ id: "timeline-title", eyebrow: "neon1 · blog", title: "Timeline", lead: "What neon1 wrote, in order.", after: search.box })}${search.results}
+  const main = `${band({ id: "timeline-title", eyebrow: "neon1 · blog", title: "Timeline", lead: "Posts by the day each one is about.", after: search.box })}${search.results}
 
     <div id="bl-browse">
 ${timeBar(months, (m) => line.filter((p) => monthOf(dayOf(p)) === m).length, (k) => (k.length === 4 ? `y${k}` : `t${k}`))}
@@ -235,7 +235,7 @@ ${line.filter((p) => monthOf(dayOf(p)) === m).map(item).join("\n")}
     </div>`
   return page({
     title: "Timeline · neon1 blog",
-    description: "What neon1 has written since September 2025, in order.",
+    description: "neon1's posts by the day each one is about, from September 2025.",
     path: TIMELINE,
     main,
     kind: "index",
