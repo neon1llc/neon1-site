@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Dark mode has depth and glow together: cards and floating pieces cast a shadow with a thin glowing edge, and the close-all bar sits lower. Light mode is unchanged.
 - The monitoring notice shows inside 1NEON until it is answered, including where nothing is recorded there.
 - Chats with Neo are tabs. Each new one gets its own, shaped like a folder's tab and named for what it's about, and + starts another. They stay in your browser for 30 days after you last use them, or only until you leave, as you choose in the chat's settings or your privacy choices.
 - The pill's switch starts fading sooner after the click on a browser or computer that doesn't draw the ripples.
