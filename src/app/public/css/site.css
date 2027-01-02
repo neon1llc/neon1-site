@@ -650,17 +650,17 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .svc-next { margin: var(--sp-2) 0 var(--sp-1); font-size: var(--t-note); }
 .case-body .svc-next { margin-top: var(--sp-5); font-size: var(--t-body); }
 @media (hover: none) { .case-body .svc-next a { position: relative; } .case-body .svc-next a::after { content: ""; position: absolute; inset: calc((1lh - 44px) / 2) -4px; } }
-/* Start wherever you are: four situations, each a small drawing of the same three parts and the usual first engagement from it.
+/* Start wherever you are: five situations, each a small drawing of the same three parts and the usual first engagement from it.
    Gray is what the visitor has, green is what the work adds; both are drawn at rest, so nothing waits on a script. The idea is Softeq's
    "we take over at any development phase"; the content is neon1's own ways to engage; the joined stops are GOV.UK's step by step navigation. */
 .start { --start-bg: var(--paper); --start-have: color-mix(in srgb, var(--ink) 55%, var(--start-bg)); /* opaque, so a line meeting a block does not double up */ --art-w: calc(96px * var(--k, 1)); --art-h: calc(var(--art-w) * 56 / 96); margin-bottom: var(--sp-6); }
 .start h3 { margin: 0 0 var(--sp-4); font-size: var(--t-group); }
-.start-list { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-5); margin: 0; padding: 0; list-style: none; }
+.start-list { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-5); margin: 0; padding: 0; list-style: none; }
 .stop { position: relative; min-width: 0; }
 /* The rail: one thin line through the middle of the drawings, joined across the gap to the next stop and ending at the row's last */
 .stop::before { content: ""; position: absolute; top: calc(var(--art-h) / 2 - .5px); left: 0; right: calc(-1 * var(--sp-5)); height: 1px; background: rgb(var(--ink-rgb) / .2); }
 /* The last stop of a row ends its rail at its own drawing, which covers the rest */
-.stop:nth-child(4n)::before { right: auto; width: calc(var(--art-w) / 2); }
+.stop:last-child::before { right: auto; width: calc(var(--art-w) / 2); }
 /* The drawing sits on a page-colored patch (a shadow, so it adds no layout) so the rail never crosses a stroke */
 .stop-art { position: relative; z-index: 1; display: block; width: var(--art-w); height: var(--art-h); margin: 0 0 var(--sp-3); overflow: visible;
   background: var(--start-bg); box-shadow: 0 0 0 var(--sp-2) var(--start-bg); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -697,7 +697,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .stop.draw .add.mid, .svc.draw .svc-art .add.mid, .svc-art.draw .add.mid { animation-duration: calc(var(--start-t) * .8); animation-delay: calc(var(--start-t) * .2); }
 .stop.draw .add.late, .svc.draw .svc-art .add.late, .svc-art.draw .add.late { animation-duration: calc(var(--start-t) * .6); animation-delay: calc(var(--start-t) * .4); }
 @keyframes start-draw { from { stroke-dashoffset: 1; opacity: 0; fill-opacity: 0; } 4% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; fill-opacity: 1; } }
-@media (width <= 1100px) { .start-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--sp-6); } .stop:nth-child(4n)::before { right: calc(-1 * var(--sp-5)); width: auto; } .stop:nth-child(2n)::before { right: auto; width: calc(var(--art-w) / 2); } }
+@media (width <= 1100px) { .start-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--sp-6); } .stop:nth-child(2n)::before, .stop:last-child::before { right: auto; width: calc(var(--art-w) / 2); } }
 @media (width >= 1001px) { .start { --art-w: calc(112px * var(--k, 1)); } }
 /* A phone: the drawing at the left, the words to its right, and the rail runs down through the drawings' centers from the first to the last */
 @media (width <= 640px) {
@@ -706,7 +706,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
   .stop { display: grid; grid-template-columns: var(--art-w) minmax(0, 1fr); column-gap: var(--sp-4); align-items: start; min-height: 44px; }
   .stop-art { margin: 0; }
   /* Each rail piece starts 8px under its own drawing and ends 8px above the next one's, the same at both ends */
-  .stop::before, .stop:nth-child(2n)::before, .stop:nth-child(4n)::before { top: calc(var(--art-h) + var(--sp-2)); bottom: calc(var(--sp-2) - var(--sp-5)); left: calc(var(--art-w) / 2 - .5px); right: auto; width: 1px; height: auto; }
+  .stop::before, .stop:nth-child(2n)::before { top: calc(var(--art-h) + var(--sp-2)); bottom: calc(var(--sp-2) - var(--sp-5)); left: calc(var(--art-w) / 2 - .5px); right: auto; width: 1px; height: auto; }
   .stop:last-child::before { display: none; }
 }
 .sub-h { margin: 0 0 var(--sp-3); font-size: var(--t-group); }

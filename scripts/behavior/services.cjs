@@ -49,8 +49,8 @@ check("browser", "services: one column on a phone, two mid, three wide; a link t
 });
 
 // Start wherever you are: four situations above the services, and client cases that say how they ran
-check("browser", "start: four drawn situations in one column on a phone, two mid, four wide, each one link to Ways to engage covering the whole stop, the rail through the drawings' centers, about, capabilities, and pricing under the services; each client case names its engagement and opens with its facts", async () => {
-  for (const [w, cols] of [[390, 1], [900, 2], [1366, 4]]) {
+check("browser", "start: five drawn situations in one column on a phone, two mid, five wide, each one link to Ways to engage covering the whole stop, the rail through the drawings' centers, about, capabilities, and pricing under the services; each client case names its engagement and opens with its facts", async () => {
+  for (const [w, cols] of [[390, 1], [900, 2], [1366, 5]]) {
     const { page, context, errors } = await open({ viewport: { width: w, height: 900 } });
     try {
       await page.locator(".start").scrollIntoViewIfNeeded();
@@ -62,7 +62,7 @@ check("browser", "start: four drawn situations in one column on a phone, two mid
           hrefs: rows.map((r) => [...r.querySelectorAll("a")].map((a) => a.getAttribute("href"))), cover: rows.map((r) => { const b = r.getBoundingClientRect(), c = getComputedStyle(r.querySelector("a"), "::after"); return c.position === "absolute" && b.height >= 44; }),
           shown: rows.every((r) => !r.classList.contains("wait")), rail: Math.max(...rail),
           links: [...document.querySelectorAll(".svc-foot a")].map((a) => a.getAttribute("href")), wide: document.documentElement.scrollWidth > innerWidth }; });
-      expect(s.n === 4 && s.cols === cols && s.art && !s.wide, `at ${w}px the four drawn situations are not in ${cols} column(s)`, s);
+      expect(s.n === 5 && s.cols === cols && s.art && !s.wide, `at ${w}px the five drawn situations are not in ${cols} column(s)`, s);
       expect(s.hrefs.every((h) => h.length === 1 && h[0].startsWith("/knowledge/engagement/ways-to-engage/#")) && s.cover.every(Boolean), "a stop does not have one link covering all of it", s);
       expect(s.shown && s.rail < .6, "a drawing is still hidden after it played, or the rail is off the drawings' centers", s);
       expect(s.links.join() === "/knowledge/company/about/,/knowledge/engagement/capabilities/,/knowledge/engagement/pricing/", "the line under the services is not about, capabilities, and pricing", s);

@@ -1,6 +1,6 @@
 // src/app/public/js/start.js - Draws the green part of each "Start wherever you are" picture, and of each service card's
 // drawing, each time it comes into view (js/replay.js), then again on hover or focus. The pictures are complete without this; it only hides the green before the first draw when it can play it
-// (motion allowed, picture below the fold). The four stops draw one at a time, in order; service cards draw as each shows.
+// (motion allowed, picture below the fold). The five stops draw one at a time, in order; service cards draw as each shows.
 import { onReturn } from "/js/replay.js";
 
 const root = document.documentElement;
