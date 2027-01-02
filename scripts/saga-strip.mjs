@@ -20,11 +20,18 @@ export function parseWhen(when) {
   let m
   if ((m = new RegExp(`^${MON} (\\d{1,2}), (\\d{4})$`).exec(t))) {
     const days = new Date(Date.UTC(+m[3], at(m[1]) + 1, 0)).getUTCDate()
+    if (+m[2] < 1 || +m[2] > days) throw new Error(`saga: invalid day in "${t}"`)
     return { from: +m[3] * 12 + at(m[1]) + (+m[2] - 0.5) / days, to: null, half: +m[3] * 12 + at(m[1]) + (+m[2] <= 15 ? 0.25 : 0.75), id: `${m[3]}-${String(at(m[1]) + 1).padStart(2, "0")}-${String(m[2]).padStart(2, "0")}` }
   }
   if ((m = new RegExp(`^${MON} (\\d{4})$`).exec(t))) return { from: +m[2] * 12 + at(m[1]) + 0.5, to: null, id: `${m[2]}-${String(at(m[1]) + 1).padStart(2, "0")}` }
-  if ((m = new RegExp(`^${MON} to ${MON} (\\d{4})$`).exec(t))) return { from: +m[3] * 12 + at(m[1]), to: +m[3] * 12 + at(m[2]) + 1, id: `${m[3]}-${String(at(m[1]) + 1).padStart(2, "0")}` }
-  if ((m = new RegExp(`^${MON} (\\d{4}) to ${MON} (\\d{4})$`).exec(t))) return { from: +m[2] * 12 + at(m[1]), to: +m[4] * 12 + at(m[3]) + 1, id: `${m[2]}-${String(at(m[1]) + 1).padStart(2, "0")}` }
+  if ((m = new RegExp(`^${MON} to ${MON} (\\d{4})$`).exec(t))) {
+    if (at(m[2]) < at(m[1])) throw new Error(`saga: reversed range in "${t}"`)
+    return { from: +m[3] * 12 + at(m[1]), to: +m[3] * 12 + at(m[2]) + 1, id: `${m[3]}-${String(at(m[1]) + 1).padStart(2, "0")}` }
+  }
+  if ((m = new RegExp(`^${MON} (\\d{4}) to ${MON} (\\d{4})$`).exec(t))) {
+    if (+m[4] * 12 + at(m[3]) < +m[2] * 12 + at(m[1])) throw new Error(`saga: reversed range in "${t}"`)
+    return { from: +m[2] * 12 + at(m[1]), to: +m[4] * 12 + at(m[3]) + 1, id: `${m[2]}-${String(at(m[1]) + 1).padStart(2, "0")}` }
+  }
   throw new Error(`saga: cannot place "${t}" on the strip; the When column takes "Month D, YYYY", "Month YYYY", "Month to Month YYYY" or "Month YYYY to Month YYYY"`)
 }
 
