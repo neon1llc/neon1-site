@@ -658,6 +658,28 @@ let base;
     await other.ctx.close();
   });
 
+  await check("the privacy panel's chats switch and the chat's own setting are one choice", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 }, reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    stub(page);
+    // The page as it is built, naming the visit collector, which never answers here
+    await page.route(`${base}/`, async (r) => { const res = await r.fetch(), html = await res.text(); await r.fulfill({ response: res, body: html.includes("neon1-amplify") ? html : html.replace("</head>", '<meta name="neon1-amplify" content="/amplify/v1"></head>') }); });
+    await page.goto(`${base}/#privacy-settings`);
+    const box = page.locator("#ap-chats");
+    await page.locator(".amplify-settings[open]").waitFor();
+    await page.waitForFunction(() => document.querySelector("#ap-chats").checked);
+    if (process.env.SHOW) await page.screenshot({ path: process.env.SHOW });
+    await box.evaluate((b) => b.click());
+    await page.waitForFunction(() => localStorage.getItem("neon1.chats.keep") === "visit");
+    await page.keyboard.press("Escape");
+    await open(page);
+    await page.click('[aria-label="Chat settings"]');
+    assert.ok(await page.isChecked('[name=n1chat-keep][value=visit]'));
+    await page.click(".n1chat-pop >> text=30 days after");
+    await page.waitForFunction(() => document.querySelector("#ap-chats").checked);
+    await ctx.close();
+  });
+
   await check("initials sit in the middle of their icon by their painted letters", async () => {
     const ctx = await browser.newContext({ deviceScaleFactor: 4 });
     const page = await ctx.newPage();
