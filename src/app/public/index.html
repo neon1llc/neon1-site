@@ -639,17 +639,24 @@
         <summary data-ink="m">send a message</summary>
         <form class="cform" id="cform" method="post" novalidate>
           <fieldset class="ctopic">
-            <legend>Topics <span class="opt">pick any</span></legend>
+            <legend id="tdd-legend">Topics <span class="opt">pick any</span></legend>
             <!-- The seven services, named and ordered as the corpus Services page lists them, then tutoring; the values are the ones 1NEON's contact route accepts -->
-            <label class="pick"><input type="checkbox" name="topics" value="software" /> Custom software</label>
-            <label class="pick"><input type="checkbox" name="topics" value="workflows" /> Workflow automation</label>
-            <label class="pick"><input type="checkbox" name="topics" value="cloud" /> Cloud, DevOps, and AI</label>
-            <label class="pick"><input type="checkbox" name="topics" value="modernization" /> Modernization</label>
-            <label class="pick"><input type="checkbox" name="topics" value="networks" /> Networks, connected devices, and IoT</label>
-            <label class="pick"><input type="checkbox" name="topics" value="security" /> Security readiness and awareness</label>
-            <label class="pick"><input type="checkbox" name="topics" value="support" /> General tech support</label>
-            <label class="pick"><input type="checkbox" name="topics" value="tutoring" /> Tutoring</label>
-            <label class="pick pick-other"><span class="sr">Something else</span><input name="other" maxlength="120" placeholder="something else" aria-label="Something else, in your words" /></label>
+            <!-- One box that says what's picked and opens a list of checkboxes (js/contact.js). "Something else" opens a text box under it -->
+            <div class="tdd">
+              <button class="tdd-btn" type="button" aria-expanded="false" aria-controls="tdd-panel" aria-labelledby="tdd-legend tdd-value"><span class="tdd-value" id="tdd-value">Choose topics</span><span class="tdd-arrow" aria-hidden="true"></span></button>
+              <div class="tdd-panel" id="tdd-panel" role="group" aria-labelledby="tdd-legend" tabindex="-1" hidden>
+                <label class="pick"><input type="checkbox" name="topics" value="software" /> Custom software</label>
+                <label class="pick"><input type="checkbox" name="topics" value="workflows" /> Workflow automation</label>
+                <label class="pick"><input type="checkbox" name="topics" value="cloud" /> Cloud, DevOps, and AI</label>
+                <label class="pick"><input type="checkbox" name="topics" value="modernization" /> Modernization</label>
+                <label class="pick"><input type="checkbox" name="topics" value="networks" /> Networks, connected devices, and IoT</label>
+                <label class="pick"><input type="checkbox" name="topics" value="security" /> Security readiness and awareness</label>
+                <label class="pick"><input type="checkbox" name="topics" value="support" /> General tech support</label>
+                <label class="pick"><input type="checkbox" name="topics" value="tutoring" /> Tutoring</label>
+                <label class="pick"><input type="checkbox" id="celse" aria-controls="celse-box" /> Something else</label>
+              </div>
+            </div>
+            <label class="celse" id="celse-box" hidden><input name="other" maxlength="120" placeholder="in your words" aria-label="Something else, in your words" /></label>
           </fieldset>
           <label><span>What do you need?<span class="req" aria-hidden="true">*</span></span><textarea name="today" rows="4" maxlength="3000" required placeholder="The systems, what's wrong or changing, and what a good result looks like."></textarea></label>
           <div class="crow">

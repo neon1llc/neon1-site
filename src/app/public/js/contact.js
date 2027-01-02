@@ -1,5 +1,5 @@
-// src/app/public/js/contact.js - The contact form, folded under "send a message": pick any of the
-// four services (or none), add your own words in "something else", say what's going on, and send.
+// src/app/public/js/contact.js - The contact form, folded under "send a message": pick any
+// topics (or none) from a dropdown, add your own words under "Something else", say what's going on, and send.
 // Messages go to 1NEON's contact route, which mails neon1's inbox and no one else. Nothing is stored in
 // the browser, and the draft never goes in the URL, only whether the form is open (/#contact?message=1). Where 1NEON has the
 // human check on (js/check/), a send carries its answer and the address is proved once per browser. Without this script the fold stays hidden and the email and phone links
@@ -30,20 +30,72 @@ if (fold && form) {
   // Opening the fold puts the cursor in the first field it asks for
   fold.addEventListener("toggle", () => { if (fold.open && !form.hidden) form.elements.today.focus({ preventScroll: true }); });
 
+  // ---- Topics: a button that says what's picked and opens a list of checkboxes ----
+  const tdd = form.querySelector(".tdd");
+  const toggle = tdd.querySelector(".tdd-btn");
+  const panel = tdd.querySelector(".tdd-panel");
+  const elseBox = form.querySelector("#celse");
+  const elseField = form.querySelector(".celse");
+  const openTopics = (open) => {
+    if (open) {
+      // Above the button when the list doesn't fit below it and there is more room above
+      const r = toggle.getBoundingClientRect(), below = innerHeight - r.bottom - 8, above = r.top - 8;
+      const up = below < 260 && above > below;
+      tdd.dataset.dir = up ? "up" : "down";
+      panel.style.setProperty("--tdd-max", `${Math.max(140, Math.min(248, up ? above : below))}px`);
+    }
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+  };
+  const showPicked = () => {
+    const names = [...panel.querySelectorAll("input:checked")].map((c) => c.parentElement.textContent.trim());
+    toggle.querySelector(".tdd-value").textContent = names.join(" · ") || "Choose topics";
+  };
+  // Safari does not focus a button when it is pressed, and Escape needs the focus in here
+  toggle.addEventListener("click", () => { toggle.focus({ preventScroll: true }); openTopics(panel.hidden); });
+  panel.addEventListener("change", () => {
+    showPicked();
+    if (elseField.hidden !== elseBox.checked) return;
+    reveal(elseField, elseBox.checked);
+    if (!elseBox.checked) fieldError(form.elements.other, "");
+  });
+  tdd.addEventListener("keydown", (e) => {
+    // Enter on a row closes the list instead of sending the form
+    const done = e.key === "Escape" || (e.key === "Enter" && e.target.type === "checkbox");
+    if (!done || panel.hidden) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openTopics(false);
+    toggle.focus();
+  });
+  tdd.addEventListener("focusout", (e) => { if (e.relatedTarget && !tdd.contains(e.relatedTarget)) openTopics(false); });
+  document.addEventListener("click", (e) => { if (!panel.hidden && !tdd.contains(e.target)) openTopics(false); });
+  fold.addEventListener("toggle", () => openTopics(false));
+  form.addEventListener("reset", () => {
+    openTopics(false);
+    elseField.hidden = true;
+    // The boxes clear after this event
+    queueMicrotask(showPicked);
+  });
+  // A browser may bring back ticked boxes on Back
+  showPicked();
+  elseField.hidden = !elseBox.checked;
+
   // Plain checks before sending, the same minimums the API holds (1NEON's forms.ts): a message of a
   // sentence or so, names of at least 2 characters, other answers of at least 3. The first field that needs attention gets
   // focus. What it's about is optional
   function problems() {
     const f = form.elements, out = [];
     const clean = (el) => el.value.trim().replace(/\s+/g, " ");
-    const today = clean(f.today), name = clean(f.name), org = clean(f.company), other = clean(f.other), where = clean(f.foundOther);
+    const today = clean(f.today), name = clean(f.name), org = clean(f.company), other = elseBox.checked ? clean(f.other) : "", where = clean(f.foundOther);
     if (!today) out.push(["today", "Say what's going on."]);
     else if (today.length < 10) out.push(["today", "Add a little more, at least 10 characters."]);
     if (!name) out.push(["name", "Add your name."]);
     else if ((name.match(/\p{L}/gu) || []).length < 2) out.push(["name", "Enter at least 2 letters of your name."]);
     if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(f.email.value.trim())) out.push(["email", "Enter a full email address, like you@company.com."]);
     if (org.length === 1) out.push(["company", "Enter at least 2 characters for the organization's name."]);
-    if (other && other.length < 3) out.push(["other", "Enter at least 3 characters for the topic."]);
+    if (elseBox.checked && !other) out.push(["other", "Say what else it's about."]);
+    else if (other && other.length < 3) out.push(["other", "Enter at least 3 characters for the topic."]);
     if (f.found.value === "other" && !where) out.push(["foundOther", "Say where you found neon1."]);
     else if (f.found.value === "other" && where.length < 3) out.push(["foundOther", "Enter at least 3 characters for where you found neon1."]);
     return out;
@@ -55,7 +107,7 @@ if (fold && form) {
     const picked = [...form.querySelectorAll('[name="topics"]:checked')].map((c) => c.value);
     return {
       topics: picked,
-      other: f.other.value.trim(),
+      other: elseBox.checked ? f.other.value.trim() : "",
       today: f.today.value,
       name: f.name.value,
       email: f.email.value,
