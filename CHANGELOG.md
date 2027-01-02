@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- The monitoring notice shows inside 1NEON until it is answered, including where nothing is recorded there.
 - The pill's switch starts fading sooner after the click on a browser or computer that doesn't draw the ripples.
 - The message form's topics are one dropdown that shows what's picked, so the form is much shorter. "Something else" opens a box for your own words.
 - A page that takes its frame away now gives back the graphics context its dot background used, so Safari no longer warns about too many after many visits.
