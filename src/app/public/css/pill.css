@@ -64,11 +64,18 @@
 :root.pill-moving .hero .brand { visibility: hidden; }
 .reveal.risen { animation: none; opacity: 1; }
 /* A trial (?ripple=rings): rings of light and shade over the cross-fade, moved by the compositor alone, so they hold their pace in Low Power Mode */
-.pill-rings { position: fixed; z-index: 2147483000; pointer-events: none; view-transition-name: pill-rings; }
+.pill-rings, .pill-lead { position: fixed; z-index: 2147483000; pointer-events: none; }
+.pill-rings { view-transition-name: pill-rings; }
 :root.pill-vt:root::view-transition-group(pill-rings) { animation: none; }
 :root.pill-vt:root::view-transition-old(pill-rings) { animation: none; opacity: 0; }
 :root.pill-vt:root::view-transition-new(pill-rings) { animation: none; opacity: 1; mix-blend-mode: normal; }
 :root.pill-vt:root::view-transition-image-pair(pill-rings) { animation: pill-spread var(--pill-d) cubic-bezier(.2, .6, .4, 1) both, pill-swell var(--pill-d) linear both; }
+.pill-lead { inset: 0; overflow: hidden; view-transition-name: pill-lead; }
+.pill-lead i { position: absolute; width: 36vmax; height: 36vmax; margin: -18vmax 0 0 -18vmax; border: 2px solid var(--accent); border-radius: 50%; animation: pill-first .9s cubic-bezier(.15, .6, .3, 1) both; }
+@keyframes pill-first { from { transform: scale(.08); opacity: .7; } to { transform: scale(1.6); opacity: 0; } }
+:root.pill-vt:root::view-transition-group(pill-lead) { animation: none; }
+:root.pill-vt:root::view-transition-old(pill-lead) { animation: none; opacity: 0; }
+:root.pill-vt:root::view-transition-new(pill-lead) { animation: none; opacity: 1; mix-blend-mode: normal; }
 @keyframes pill-spread { from { transform: scale(.08); } to { transform: scale(2.1); } }
 @keyframes pill-swell { 0% { opacity: 0; } 10%, 62% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes pill-out { from { opacity: 1; } to { opacity: 0; } }

@@ -99,7 +99,14 @@ if (top && API) {
   const BAR = ".n1-bar .n1-logo, .n1-bar .links a"; // what sits a little apart in the two looks' bars
   let loaded = null;
   const load = () => (loaded ||= Promise.all([import("/js/pill-mark.js"), WEBKIT || CHROMIUM ? import("/js/pill-waves.js") : null]).catch((e) => { loaded = null; throw e; }));
-  if (!still.matches) (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => load().then(([, w]) => w?.waveMap()).catch(() => {}));
+  if (!still.matches) (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => { if (RINGS) preload(); load().then(([, w]) => (RINGS ? w?.ringMap() : w?.waveMap())).catch(() => {}); });
+  // The trial answers the press itself: one light ring leaves the pill over the live page while the switch is still being got ready (css/pill.css)
+  const lead = (r) => {
+    const box = document.createElement("div"); box.className = "pill-lead"; box.setAttribute("aria-hidden", "true");
+    const ring = document.createElement("i"); ring.style.left = r.left + r.width / 2 + "px"; ring.style.top = r.top + r.height / 2 + "px";
+    box.append(ring); document.body.append(box);
+    return () => { box[Symbol.for("n1.leaving")] = true; box.remove(); };
+  };
   // The fade's curve, cubic-bezier(.45, 0, .55, 1): how far along it is at a share t of its time
   const eased = (t) => {
     if (t <= 0 || t >= 1) return t <= 0 ? 0 : 1;
@@ -111,13 +118,15 @@ if (top && API) {
     if (busy) return; busy = true; disarm();
     const toMatrix = kind === "red", r = btn.getBoundingClientRect(), brand = top.querySelector(".brand");
     if (!kb) { rest = [r.left + r.width / 2, r.top + r.height / 2]; btn.blur(); btn.classList.add("settle"); }
+    const moves = !still.matches && root.dataset.motion !== "off";
+    const unlead = RINGS && moves ? lead(r) : null;
     // The new pill shows at once (its fade would otherwise run unseen, under the transition, and pop in at the end)
     // Going to Matrix, the rain is built (its first 40 rows, about half a second) before the new page is captured, so that work happens under the still old page, not as the waves start
     // The files come first, with the page still live: a download inside the transition holds the page frozen until it lands (4 s on a slow line)
     const face = document.fonts?.load(toMatrix ? '700 40px "JetBrains Mono"' : '700 40px "Figtree"', "neon1").catch(() => {});
     const effects = toMatrix ? await import("/js/matrix-effects.js").then(async (m) => { await m.fetched(); return m; }).catch(() => null) : null;
     await face;
-    let field = null, mark = null, named = [];
+    let field = null, mark = null, waved = null, named = [];
     const swap = async () => {
       // The hero's lines are already on their way in with the page, so their own rise is over before it starts
       top.querySelectorAll(".reveal").forEach((e) => e.classList.add("risen"));
@@ -125,14 +134,17 @@ if (top && API) {
       await effects?.start().catch(() => {});
       btn.style.transition = "none"; btn.classList.add("ready"); void btn.offsetWidth; btn.style.transition = "";
       mark?.aim();
+      if (RINGS) field = waved?.rings() ?? null; // only in the new look's picture, so they never stand still on the live page
     };
-    if (still.matches || root.dataset.motion === "off" || typeof document.startViewTransition !== "function") { swap(); busy = false; return; }
+    if (!moves || typeof document.startViewTransition !== "function") { swap(); unlead?.(); busy = false; return; }
     const parts = await load().catch(() => null);
     root.style.setProperty("--pill-d", SWITCH_MS + "ms"); root.classList.add("pill-vt");
     let ticking = 0;
-    const finish = () => { cancelAnimationFrame(ticking); named.forEach((e) => { e.style.viewTransitionName = ""; }); mark?.end(); root.classList.remove("pill-vt"); root.style.removeProperty("--pill-d"); field?.end(); busy = false; };
+    const finish = () => { cancelAnimationFrame(ticking); named.forEach((e) => { e.style.viewTransitionName = ""; }); mark?.end(); root.classList.remove("pill-vt"); root.style.removeProperty("--pill-d"); field?.end(); unlead?.(); busy = false; };
+    // The ring is on screen and moving before the page is held for its pictures
+    if (unlead) await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     try {
-      if (parts) { mark = parts[0].mark(brand); field = (RINGS ? parts[1]?.rings() : parts[1]?.waves(root, CHROMIUM)) ?? null; }
+      if (parts) { waved = parts[1]; mark = parts[0].mark(brand); if (!RINGS) field = parts[1]?.waves(root, CHROMIUM) ?? null; }
       // The bar's words move the few pixels between their two places, so they don't show double in mid-fade. Under Chrome's pane they still ride the waves; Safari's filter would miss them, so there they fade with the page
       if (CHROMIUM) named = [...document.querySelectorAll(BAR)].filter((e) => e.getClientRects().length);
       named.forEach((e, i) => { e.style.viewTransitionName = "pill-bar-" + i; });
