@@ -15,6 +15,7 @@
 // edge moves here too.
 // What is off on purpose carries data-off-line="why", on the drawing or on anything around it.
 
+import { glowClips } from "./glow-check.mjs";
 import { inkOf, inkWords } from "./ink.js";
 
 /** Farthest a drawing's middle may stand from the words' line, in CSS px. Chromium lays text on whole pixels, which takes up to half of it */
@@ -152,16 +153,19 @@ function collect([boxes, ignore, ARROW], inkOf, inkWords) {
   // A drawing its words run into, in one link, button, or row: a longer name in a wider font fills the room its arrow stood in
   for (const d of things) {
     const row = d.own.closest("a, button, summary, label, [role=menuitem], [role=option]"); if (!row) continue;
-    const hit = lines.find((w) => row.contains(w.el) && Math.min(w.base, d.b) - Math.max(w.base - w.low, d.t) > 1 && Math.min(w.r, d.r) - Math.max(w.l, d.l) > -TOUCH);
+    // Words cut off with dots go only as far as the box that cuts them
+    const seen = (w) => { let { l, r } = w; for (let e = w.el; e && e !== row; e = e.parentElement) if (getComputedStyle(e).overflowX !== "visible") { const q = e.getBoundingClientRect(); l = Math.max(l, q.left); r = Math.min(r, q.right); } return [l, r]; };
+    const hit = lines.find((w) => { if (!row.contains(w.el) || Math.min(w.base, d.b) - Math.max(w.base - w.low, d.t) <= 1) return false; const [l, r] = seen(w); return r > l && Math.min(r, d.r) - Math.max(l, d.l) > -TOUCH; });
     if (hit) out.push({ words: hit.text.slice(0, 32), off: Infinity, what: `${d.what} touching the words`, path: path(d.el), why: d.el.closest("[data-off-line]")?.dataset.offLine });
   }
   // A button alone in a corner stands as far from the side as from the top, measured to what is seen of it
   for (const el of page.querySelectorAll("button, [role=button]")) {
     const said = el.getAttribute("aria-label") || el.title || el.textContent.trim(); if (!/^(close|dismiss|hide)\b/i.test(said) || said.length > 24 || !shown(el)) continue;
     let pane = el.closest("dialog, [role=dialog], [aria-modal], [popover]") ?? el.parentElement; while (pane && pane !== document.body && !edged(pane)) pane = pane.parentElement; if (!pane || pane === document.body) continue;
-    const mark = edged(el) ? null : things.find((d) => el.contains(d.own)), r = el.getBoundingClientRect(), at = mark ?? { l: r.left, r: r.right, t: r.top, b: r.bottom }, p = pane.getBoundingClientRect();
-    const top = at.t - p.top, side = Math.min(at.l - p.left, p.right - at.r);
-    if (p.height > 3 * r.height && top >= 0 && side >= 0 && top < 48 && side < 48 && Math.abs(top - side) > EVEN) out.push({ words: said, off: Infinity, what: `a corner button ${Math.round(top * 10) / 10}px from the top and ${Math.round(side * 10) / 10}px from the side`, path: path(el), why: el.closest("[data-off-line]")?.dataset.offLine });
+    const mark = edged(el) ? null : things.find((d) => el.contains(d.own)), r = el.getBoundingClientRect(), p = pane.getBoundingClientRect(), ways = [{ l: r.left, r: r.right, t: r.top }, ...(mark ? [mark] : [])].map((at) => [at.t - p.top, Math.min(at.l - p.left, p.right - at.r)]);
+    // By the target's own box, or by the drawing in it: one of the two is enough, since a drawing beside a title goes by the title's words
+    const [top, side] = ways.at(-1);
+    if (p.height > 3 * r.height && ways.every(([t, e]) => t >= 0 && e >= 0 && t < 48 && e < 48 && Math.abs(t - e) > EVEN)) out.push({ words: said, off: Infinity, what: `a corner button ${Math.round(top * 10) / 10}px from the top and ${Math.round(side * 10) / 10}px from the side`, path: path(el), why: el.closest("[data-off-line]")?.dataset.offLine });
   }
   // A fold that shows the browser's own triangle: every fold ends in the shared arrow (.n1-fold)
   for (const el of page.querySelectorAll("summary")) {
@@ -259,6 +263,7 @@ export async function lineCheck(page, { ignore = "" } = {}) {
   }
   const rows = await page.evaluate(`(${collect})(${JSON.stringify([boxes, ignore, ARROW])}, ${inkOf}, ${inkWords})`);
   await page.evaluate(unmark);
+  rows.push(...await page.evaluate(glowClips, ignore));
   // A page shown in a frame (a lesson's simulation, a preview) is measured as a page of its own, where its pseudo-elements can't be asked for
   for (const frame of page.frames().slice(1)) {
     const host = await frame.frameElement().catch(() => null);

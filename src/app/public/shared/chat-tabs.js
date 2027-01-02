@@ -7,8 +7,8 @@
 const SVG = "http://www.w3.org/2000/svg";
 const OWN_EXIT = Symbol.for("n1.leaving");
 
-// Widths in pixels at Controls 100: a small tab, how far each tab reaches over the one on its left, and the least the open one takes
-const SMALL = 48, TOUCH = 58, LAP = 14, OPEN = 150;
+// Widths in pixels at Controls 100: a small tab, how far each tab reaches over the one on its left, and the least and the most the open one takes
+const SMALL = 48, TOUCH = 58, LAP = 14, OPEN = 150, WIDE = 300;
 // How long a finger rests on a small tab before its full name shows, and how long the name stays
 const HOLD_MS = 400, STAY_MS = 1200;
 
@@ -83,7 +83,7 @@ function trace(node) {
  * { id, kind, title, name, face, count, arrived }: `name` is what a screen reader says, `arrived` is true once when a title was just written.
  */
 export function tabRow({ panel, pick, shut, add, more }) {
-  const el = make("div", "n1chat-bar");
+  const el = make("div", "n1chat-bar", null, { "data-content": "" });
   // A group of buttons, one marked current: a tab list may hold only tabs, and each of these has a close button that a screen reader on a phone must reach
   const list = make("div", "n1chat-tabs", null, { role: "group", "aria-label": "Open chats" });
   const end = make("div", "n1chat-bar-end");
@@ -120,7 +120,7 @@ export function tabRow({ panel, pick, shut, add, more }) {
       if (from > 0 && (at - from <= to - at || to === tabs.length - 1)) from--; else to++;
     }
     away = tabs.filter((_, i) => i < from || i > to);
-    const open = room - (away.length ? button : 0) - (to - from) * (small - lap);
+    const open = Math.min(room - (away.length ? button : 0) - (to - from) * (small - lap), WIDE * k);
     tabs.forEach((t, i) => {
       const node = nodes.get(t.id), off = i < from || i > to;
       node.style.width = `${off ? 0 : i === at ? open : small}px`;
@@ -234,5 +234,5 @@ export function tabRow({ panel, pick, shut, add, more }) {
     else if (e.key === "Delete") { e.preventDefault(); shut(current, true); }
   });
 
-  return { el, lip, draw, focus, away: () => away, hush: () => say(null) };
+  return { el, lip, draw, focus, fit: lay, away: () => away, hush: () => say(null) };
 }

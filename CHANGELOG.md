@@ -9,9 +9,12 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Read next on a Knowledge Center page can lead to a post, and a post's shows the newest posts only to fill three cards.
 - The home page's description for search engines names New York, and its structured data gives neon1's address and founding date.
 
+- Going from one part of the site to another downloads only what is new there: 27 KB for the blog after a policy, down from 64, and 67 KB for a policy after the landing, down from 104. The landing is 10 KB more, and its longest stall on load is less than half as long.
+- The bar's line no longer thins, drops out, or starts over between pages. It goes on from where the last page left it, to a sign-in too, and a sign-in has its bar and background from the first moment.
 - Dark mode has depth and glow together: cards and floating pieces cast a shadow with a thin glowing edge, and the close-all bar sits lower. Light mode is unchanged.
 - The monitoring notice shows inside 1NEON until it is answered, including where nothing is recorded there.
 - Chats with Neo are tabs. Each new one gets its own, shaped like a folder's tab and named for what it's about, and + starts another. They stay in your browser for 30 days after you last use them, or only until you leave, as you choose in the chat's settings or your privacy choices.
+- The chat window can be resized from its far corner on a computer or tablet, up to the edges of the page, and by arrow keys. Double-click the corner for the largest or smallest. The cog is one list: rename or save a copy of the chat, set the chat's text size, and choose whether Enter sends or starts a new line. 1NEON keeps its own size and settings.
 - The pill's switch starts fading sooner after the click on a browser or computer that doesn't draw the ripples.
 - The message form's topics are one dropdown that shows what's picked, so the form is much shorter. "Something else" opens a box for your own words.
 - A page that takes its frame away now gives back the graphics context its dot background used, so Safari no longer warns about too many after many visits.

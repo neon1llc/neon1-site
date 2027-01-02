@@ -30,8 +30,8 @@ const WINDOWS = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { 
 
 const { base, server } = await serve(root), browser = await chromium.launch();
 
-const show = async (window, path, look = LOOKS[0], cookie = `${look.pair}.${look.mode}.100.f`, paused = false, moving = false) => {
-  const context = await browser.newContext({ ...WINDOWS[window], reducedMotion: moving ? "no-preference" : "reduce", colorScheme: look.mode, locale: "en-US" });
+const show = async (window, path, look = LOOKS[0], cookie = `${look.pair}.${look.mode}.100.f`, paused = false, moving = false, from = browser) => {
+  const context = await from.newContext({ ...WINDOWS[window], reducedMotion: moving ? "no-preference" : "reduce", colorScheme: look.mode, locale: "en-US" });
   // Nothing leaves this machine
   await context.route((url) => url.hostname !== "127.0.0.1", (route) => route.abort());
   // 1NEON's pause, answered as the portal answers it, so the notice and the room it takes are drawn
@@ -108,8 +108,8 @@ if (part("states")) {
 
 // With motion on every change of state eases, and with it reduced every one happens at once (docs/DESIGN.md, "Motion")
 if (part("motion")) {
-  const screens = windows.flatMap((window) => PAGES.map((path) => ({ name: `${window} ${path}`, touch: window === "phone", open: (reduced) => show(window, path, undefined, undefined, false, !reduced) })));
-  bad += (await motionWalk(screens, { depth: +args.depth, hands: +args.lanes, skip: ".skip", whole: !args.only && windows.length > 1 })).bad;
+  const screens = windows.flatMap((window) => PAGES.map((path) => ({ name: `${window} ${path}`, touch: window === "phone", open: (reduced) => show(window, path, undefined, undefined, false, !reduced), film: (own, look, reduced) => show(window, path, look, undefined, false, !reduced, own) })));
+  bad += (await motionWalk(screens, { depth: +args.depth, hands: +args.lanes, skip: ".skip", whole: !args.only && windows.length > 1, chromium, film: { exceptions: [{ at: "i.n1-caret", why: "the caret stands where the keyboard is: it comes and goes with the field, as the browser's own does" }] } })).bad;
   bad += await themesFade(windows);
 }
 

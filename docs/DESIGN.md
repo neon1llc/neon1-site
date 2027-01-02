@@ -295,7 +295,8 @@ Mark what it should follow with `data-landing-quiet` on a framed page. It is wor
 
 The bar's bottom edge is the one place neon1 says "this is on its way". It is the same line on the site's bar (the landing included), the frame around a sign-in, and a portal's top bar: `@neon1llc/ui/load-line` holds what it shows and when, `@neon1llc/tokens` (`shared/neon1.css`) holds its look, and `wireLoad()` in `js/frame.js` puts it on this site's bar and in the frame. Nothing here or in a product draws a second one.
 
-- At rest it is a 1px line in the theme's color, and the bar draws no shadow beside it. It thickens to 3px from one end while loading.
+- At rest it is a thin line in the theme's color (1px, 2px where the theme blends several), and the bar draws no shadow beside it. That line never leaves and never changes. While something loads, a 3px one grows over it from one end.
+- It is carried from page to page. The page that is left notes how far the line had come, and `js/theme.js` puts the next page's line there before the first paint (`.load-line` is in every page's HTML, last in the bar), so it is never off the screen in between.
 - It runs on every change of page (a pressed link, Back, Forward), at once and for at least 200 ms, without holding the page. It also runs for whatever a page hands it with `window.n1Load?.hold(promise)` (the contact and report forms, a search's first read, an example opened in a form, the preferences panel's first opening). What a page fetches unasked never shows it.
 - A handed wait under 150 ms shows nothing. A longer one grows from the left, creeps a little, and fills when it arrives; a failed one goes back to rest without filling, since the page says what failed. It stops creeping once it has gone as far as it can, so nothing moves on a page left open, and a pressed link that never answers is given up after 10 seconds.
 - Color is the theme's accent (`--load-line-on` to change it), the blend in the themes that have one, and the neon on a bar that stands on the dark landing.
@@ -304,6 +305,8 @@ The bar's bottom edge is the one place neon1 says "this is on its way". It is th
 - `make load-line` checks all of it in a browser, in the twelve looks on a computer and a phone (`BROWSER=webkit` for Safari's engine).
 
 ### The frame around other products' public pages
+
+A product's app takes a moment to arrive, so its page's own HTML holds a stand-in: `<n1-frame product="…" landing bar-only>`, the bar with its line running and the background. The script is asked for with `blocking="render"`, so the last page stays on screen until the bar is there. The app's own frame takes the background over as it is drawn, still moving, and the app then removes the stand-in.
 
 A sign-in or public page of 1NEON, bright, admin, or the dev gate stands in `<n1-frame>` (`shared/site-frame.js`): this site's bar, menu, and footer, and with `landing` what is behind the landing's first screen in the look in use, the dot water or Matrix's rain without the rabbit. With no saved look it is Sentinel, light. `scripts/site-frame.mjs` builds the file from `index.html`, `css/`, and `js/frame.js`, so change those and run `make frame`; never copy a part of the bar or footer into a product. `make frame-check` fails when it is stale, and `scripts/site-frame.cjs` compares it with the home page in every theme.
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
-// scripts/bundle.mjs - Joins each built page's stylesheets into one file, and its deferred scripts into as few files as keep their order.
+// scripts/bundle.mjs - Joins each built page's stylesheets, and its deferred scripts, into as few files as keep their order. What every page has
+// is joined apart from what one kind of page adds, so going from one part of the site to another downloads only what is new.
 // Usage: node scripts/bundle.mjs [--in-place] SITE_DIR
 //
 // Runs on a built copy of the site (the dev build, or the release build in CI), not on a working src/app/public, whose pages keep naming
@@ -68,22 +69,37 @@ function stripCss(css) {
   return out.replace(/\n\s*\n+/g, "\n").trim() + "\n";
 }
 
+// The files on every page that has any of its kind. A joined file ends where a run of these starts or stops
+const everywhere = { css: new Set(), js: new Set() };
+function findEverywhere(all) {
+  const sheets = all.map((html) => sheetsOf(html).map((m) => m[1])).filter((l) => l.length > 1);
+  const scripts = all.map((html) => [...html.matchAll(SCRIPT)].map((m) => m[1] || m[2] || m[3])).filter((l) => l.length > 1);
+  for (const [kind, lists] of [["css", sheets], ["js", scripts]]) for (const url of lists[0] ?? []) if (lists.length > 1 && lists.every((l) => l.includes(url))) everywhere[kind].add(url);
+}
+
 // The stylesheets in <head> that are plain links to a site file (no media, no other attributes); those inside <noscript> stay
 const CSS_LINK = /<link rel="stylesheet" href="(\/[\w./-]+\.css)" ?\/?>\n?[ \t]*/g;
+function sheetsOf(html) {
+  const quiet = html.slice(0, Math.max(0, html.indexOf("</head>"))).replace(/<noscript>[\s\S]*?<\/noscript>/g, (m) => " ".repeat(m.length)); // same offsets, without noscript
+  return [...quiet.matchAll(CSS_LINK)].filter((m) => existsSync(join(site, m[1].slice(1))) && !ALONE.has(m[1]));
+}
 function bundleCss(html) {
-  const headEnd = html.indexOf("</head>");
-  if (headEnd < 0) return html;
-  let head = html.slice(0, headEnd);
-  const quiet = head.replace(/<noscript>[\s\S]*?<\/noscript>/g, (m) => " ".repeat(m.length)); // same offsets, without noscript
-  const hits = [...quiet.matchAll(CSS_LINK)].filter((m) => existsSync(join(site, m[1].slice(1))) && !ALONE.has(m[1]));
+  const hits = sheetsOf(html);
   if (hits.length < 2) return html;
-  const body = hits.map((m) => `/* ${m[1]} */\n` + stripCss(read(m[1]))).join("");
-  const name = emit("css", body);
-  // Cut from the last to the first, so earlier offsets hold; the joined link takes the first one's place
-  for (const m of hits.slice(1).reverse()) head = head.slice(0, m.index) + head.slice(m.index + m[0].length);
-  const first = hits[0];
-  head = head.slice(0, first.index) + `<link rel="stylesheet" href="${name}" />\n  ` + head.slice(first.index + first[0].length);
-  return head + html.slice(headEnd);
+  const runs = [];
+  for (const m of hits) {
+    const shared = everywhere.css.has(m[1]), prev = runs.at(-1);
+    if (prev?.shared === shared) prev.hits.push(m); else runs.push({ shared, hits: [m] });
+  }
+  // Cut from the last to the first, so earlier offsets hold; each joined link takes its first one's place
+  let out = html;
+  for (const { hits: run } of runs.reverse()) {
+    const name = emit("css", run.map((m) => `/* ${m[1]} */\n` + stripCss(read(m[1]))).join(""));
+    for (const m of run.slice(1).reverse()) out = out.slice(0, m.index) + out.slice(m.index + m[0].length);
+    const [first] = run;
+    out = out.slice(0, first.index) + `<link rel="stylesheet" href="${name}" />\n  ` + out.slice(first.index + first[0].length);
+  }
+  return out;
 }
 
 // A deferred script tag: a module, or a classic script with defer; its kind and source
@@ -120,7 +136,7 @@ function bundleJs(html) {
     const prev = runs.at(-1);
     // Only tags with nothing but whitespace and comments between them join a run
     const touching = prev && /^\s*$/.test(html.slice(prev.at(-1).m.index + prev.at(-1).m[0].length, t.m.index).replace(/<!--[\s\S]*?-->/g, ""));
-    if (parts && prev && touching && prev[0].module === t.module && prev[0].parts) prev.push({ ...t, parts });
+    if (parts && prev && touching && prev[0].module === t.module && prev[0].parts && everywhere.js.has(prev[0].url) === everywhere.js.has(t.url)) prev.push({ ...t, parts });
     else runs.push([{ ...t, parts }]);
   }
   const preload = new Set();
@@ -129,9 +145,15 @@ function bundleJs(html) {
     if (run.length < 2) continue;
     let body;
     if (run[0].module) {
-      const seen = new Map();
-      for (const t of run) for (const i of t.parts.imports) seen.set(`${i.what}|${i.spec}`, i);
-      const head = [...seen.values()].map((i) => (i.what ? `import ${i.what} from "${i.spec}";` : `import "${i.spec}";`)).join("\n");
+      const seen = new Map(), named = new Map();
+      // Two files may name the same thing from one module, each in a list of its own, so the lists of plain names are joined by module
+      for (const t of run) for (const i of t.parts.imports) {
+        const names = /^\{([^}]*)\}$/.exec(i.what)?.[1].split(",").map((n) => n.trim()).filter(Boolean);
+        if (!names) { seen.set(`${i.what}|${i.spec}`, i); continue; }
+        if (!named.has(i.spec)) { named.set(i.spec, new Set()); seen.set(`{}|${i.spec}`, i); }
+        for (const n of names) named.get(i.spec).add(n);
+      }
+      const head = [...seen].map(([key, i]) => (key.startsWith("{}|") ? `import { ${[...named.get(i.spec)].join(", ")} } from "${i.spec}";` : i.what ? `import ${i.what} from "${i.spec}";` : `import "${i.spec}";`)).join("\n");
       for (const i of seen.values()) preload.add(i.spec);
       body = (head ? head + "\n" : "") + run.map((t) => guard(t.url, t.parts.body)).join("");
     } else body = run.map((t) => guard(t.url, t.parts.body)).join("");
@@ -213,7 +235,9 @@ scaleSheets(site);
 let changed = 0, before = 0, after = 0;
 // Stylesheet and script tags on a page, for the before-and-after count
 const countTags = (h) => (h.match(/<link rel="stylesheet"|<script [^>]*src=/g) || []).length;
-for (const file of pages(site)) {
+const built = pages(site);
+findEverywhere(built.map((file) => readFileSync(file, "utf8")));
+for (const file of built) {
   const html = readFileSync(file, "utf8");
   const css = bundleCss(html);
   const { html: js, preload } = bundleJs(css);
