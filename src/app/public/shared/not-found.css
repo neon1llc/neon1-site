@@ -128,6 +128,7 @@ html { scroll-behavior: auto; }
 .n1-bar.light .links .n1-drop a:not(.btn) { color: var(--brand); }
 .n1-bar.light .links .n1-drop a:not(.btn):is(:hover, :focus-visible) { color: var(--ink); background: rgb(var(--brand-rgb) / .08); }
 .links .n1-drop .ink-row { gap: var(--sp-2); }
+.links .n1-drop { max-inline-size: 92vw; }
 .n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a { border-radius: var(--r-md); background: transparent; box-shadow: none; }
 .n1-bar:not(.light) { box-shadow: 0 1px 0 rgb(var(--neon-rgb) / .14); background: rgb(var(--void-rgb) / .4); --load-line-on: var(--neon); }
 .n1-bar.light .n1-logo { color: var(--brand); text-shadow: none; }

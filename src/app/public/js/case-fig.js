@@ -2,7 +2,7 @@
 // Bars fill, before then after. Several systems that became one merge into its name. Blocks that moved into one place drop into it and a
 // ring closes around them. The markup is always the finished figure, so without this script or with less motion it is simply complete.
 
-import { onReturn } from "/js/replay.js";
+import { onReturn, inTurn, leaveTurn, playing } from "/js/replay.js";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 // Figures jump to their end state under reduced motion or with the site's motion off
@@ -126,15 +126,23 @@ if ("IntersectionObserver" in window && !still()) {
   document.querySelectorAll(".case .case-fig").forEach((fig) => {
     const card = fig.closest(".case");
     let turn = 0; // a card that leaves while its figure is still waiting doesn't play it
+    let seen = false; // hovered since it came into view: its turn has been had
+    // Its run, through the last of its bars: a figure with only bars fills them from the stylesheet
+    const run = () => Promise.resolve(play(fig)).then(() => Promise.allSettled(fig.getAnimations({ subtree: true }).map((a) => a.finished)));
+    // Hovered while it waits its turn: it plays at once
+    card.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse" || still() || fig.dataset.fig !== "" || playing(fig)) return;
+      seen = true; leaveTurn(fig); run();
+    });
     fig.dataset.fig = "";
     onReturn(card, fig, {
       armed: true,
-      arm: () => { turn++; rest(fig); },
+      arm: () => { turn++; seen = false; leaveTurn(fig); rest(fig); },
       play: () => {
         const mine = ++turn, t0 = performance.now();
         (function look() {
           if (mine !== turn) return;
-          if (+getComputedStyle(card).opacity >= .95 || performance.now() - t0 > 3000) document.fonts.ready.then(() => mine === turn && play(fig));
+          if (+getComputedStyle(card).opacity >= .95 || performance.now() - t0 > 3000) document.fonts.ready.then(() => { if (mine === turn && !seen) inTurn(fig, run); });
           else requestAnimationFrame(look);
         })();
       },
