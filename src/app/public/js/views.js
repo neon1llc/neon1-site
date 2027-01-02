@@ -304,8 +304,12 @@
       moving.delete(d);
       folding = moving.size;
       y = target = scrollY;
+      // After the watcher has seen the change of `open` below
+      setTimeout(() => { if (!moving.has(d)) delete d.dataset.fold; });
     };
     d.style.overflow = "hidden";
+    // Moved here, so the shared watcher (shared/ui/changes.js) doesn't play the same change a second time
+    d.dataset.fold = "own";
     if (opening) {
       d.classList.remove("closing"); // a turn back from closing: the arrow heads for open again at once
       d.style.height = "";
