@@ -337,7 +337,7 @@ body.white-rabbit-on .white-rabbit-how { visibility: visible; }
    The row itself doesn't change color under the pointer: the arrow's move is the hover.
    The box is whole pixels wide, so the arrow draws the same size in every row. The margin is that middle less half the box, less the
    drawing's own lean to the left (its ink's middle is a 160th of the box left of the box's) */
-a.way.ext::after { --w: round(calc(var(--arr-fs) * 1.15), 1px); grid-column: 2; grid-row: 1 / span 2; align-self: center; width: var(--w); height: var(--w); margin: 0 calc(var(--arr-fs) * .475 - var(--w) * .50625) 0 0; vertical-align: baseline; translate: none; }
+a.way.ext::after { --w: round(calc(var(--arr-fs) * 1.1), 1px); grid-column: 2; grid-row: 1 / span 2; align-self: center; width: var(--w); height: var(--w); margin: 0 calc(var(--arr-fs) * .475 - var(--w) * .50625) 0 0; vertical-align: baseline; translate: none; }
 a.way.ext:is(:hover, :focus-visible) .way-t { color: var(--brand); }
 /* With reduced motion the arrow's move is a switch, not a slide. /shared/neon1.css means this for every outbound arrow, but its own rule is the weaker one */
 a.way:focus-visible, .way-t:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: var(--r-xs); }
@@ -370,7 +370,7 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* The contact form's fold: the first row of the ways, its form opening under it at the column's width */
 .cfold { border-bottom: 1px solid rgb(var(--ink-rgb) / .12); }
 .cfold[hidden] { display: none; }
-.cfold > summary { align-items: center; min-height: 56px; box-sizing: border-box; padding: var(--sp-3) 0; --turn-shift: .105em; }
+.cfold > summary { align-items: center; min-height: 56px; box-sizing: border-box; padding: var(--sp-3) 0; --turn-shift: .07em; }
 /* The form is tall, so its fold opens and closes at half the usual speed, and the arrow turns on the same time (js/views.js reads it) */
 @media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .cfold { --t-open: 1.2s; } }
 /* The prose groups: one line above and below each label, like the fit list's rows */
@@ -762,7 +762,7 @@ html:root[data-effects="matrix"][data-rain-screen] :is(.n1-bar, .top, .rainctl, 
   --line: rgb(237 241 237 / .14); --line-strong: rgb(237 241 237 / .6); --field-line: rgb(237 241 237 / .6); --ctl-line: rgb(237 241 237 / .6);
   --err: #FF8A80; --red: #FF8A80; --warn: #FFB547; --amber: #FFB547; --ok: #7CC59A; --band-bg: #17110F;
   --l1: #50B67A; --l2: #63E799; --l3: #89FFB9; --l4: #A7FFCB; --badge-ink: #0F0A0D;
-  --sel-arr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 95 80'%3E%3Cpolygon points='0,40 37,3 48.03,14.03 29.86,32.2 95,32.2 95,47.8 29.86,47.8 48.03,65.97 37,77' fill='%236CFFA8'/%3E%3C/svg%3E");
+  --sel-arr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -5.807 13.796 11.614'%3E%3Cpath d='M12.696 0H1.1M5.908-4.808 1.1 0l4.808 4.808' fill='none' stroke='%236CFFA8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --dark: 1;
   --lift-1: inset 0 1px 0 rgb(108 255 168 / .1), 0 0 0 1px rgb(108 255 168 / .05), 0 12px 28px -14px rgb(108 255 168 / .22); --lift-2: inset 0 1px 0 rgb(108 255 168 / .16), 0 0 0 1px rgb(108 255 168 / .1), 0 16px 34px -14px rgb(108 255 168 / .32);
   --deep-shadow-rgb: 0 0 0; --lift-deep: 0 3px 5px rgb(0 0 0 / .82), 0 12px 20px -7px rgb(0 0 0 / .98);
