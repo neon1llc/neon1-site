@@ -404,7 +404,7 @@ footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; col
    right, halves of the width until the phone number needs more. In three: contact is as wide as its longest line and ends where
    the footer does, and the two other columns are equal where the longest line allows, so products starts exactly halfway between discover and contact */
 .foot-nav { container-type: inline-size; }
-.foot-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr); grid-template-areas: "discover products" "discover contact"; grid-template-rows: auto 1fr; gap: var(--sp-5); align-items: start; }
+.foot-cols { --cut: .5ex; display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr); grid-template-areas: "discover products" "discover contact"; grid-template-rows: auto 1fr; gap: var(--sp-5); align-items: start; }
 .foot-discover { grid-area: discover; } .foot-products { grid-area: products; } .foot-contact { grid-area: contact; }
 .foot-cols > div { min-width: 0; }
 /* Too narrow even for two, as on the smallest phone at the largest controls: one list under the next, and no word breaks apart */
@@ -417,11 +417,8 @@ footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; col
 /* Running-text links (about, contact, case studies, the legal line), after the footer's plain links so they win: brand green, bold, and a small
    arrow instead of an underline; the arrow nudges out on hover and focus */
 a.ext { color: var(--brand); font-weight: 600; text-decoration: none; }
-/* The arrow itself, and .ext-end, which holds a link's last word with it (scripts/knowledge-lib.mjs bindExtArrows), are in /shared/neon1.css */
-/* Safari lets a line break after the arrow when it is a box in the line, even before the link's comma. So in running text the word
-   leaves room for it and the arrow is placed there, out of the line, its middle on the cut line. .25em is what the fonts hang below the baseline */
-a.ext:not(.btn) .ext-end { position: relative; padding-right: calc(round(.7em, 1px) + .18em); }
-a.ext:not(.btn) .ext-end::after { position: absolute; right: 0; bottom: calc(.25em + var(--cut, .5ex) - var(--ink-h) / 2); margin: 0; translate: none; }
+/* The arrow itself, its height, and .ext-end, which holds a link's last word with it (scripts/knowledge-lib.mjs bindExtArrows), are in /shared/neon1.css,
+   and nowhere else. A row that is lowercase throughout says so with --cut: .5ex, as the footer's columns do */
 a.ext:hover { color: var(--brand); }
 /* An in-site link that leads somewhere (a menu link to another page) ends in the in-site arrow (.arr-go in /shared/neon1.css:
    the outbound arrow turned to point right, which moves a little to the right on hover, press, and focus). The heavy arrow stays on what expands or moves: dropdowns and the case cards' previous and next */
@@ -535,7 +532,7 @@ footer { overflow-x: clip; }
 footer { --foot-neo: calc(48px * max(1, var(--ctl-user, 1))); }
 /* The preferences sliders, drawn as 1NEON's are: the same lines at the same share of a control's height, before that height's floor, so the icon shrinks with its word */
 footer .legal .n1-settings-btn svg { --ink-h: calc(var(--ctl-h-base) * var(--k) * 4 / 7); }
-/* The arrow takes the midline of the letter it follows: x-height after a lowercase letter (the default), cap height after a capital or a figure. A phone number ends on a figure, so its arrow takes the cap-height midline */
+/* The footer's links are lowercase, so their arrows stand on the lowercase letters' middle. The phone number is figures, so its arrow takes the capitals' */
 a.ext[href^="tel:"] { --cut: .5cap; }
 /* No page scrolls sideways at any text size: a component that is wider than a very large text size allows (the theme pill, the services wheel's fade edge, the contact topics) is cut at the screen edge, not dragged across it */
 html, body { overflow-x: clip; }

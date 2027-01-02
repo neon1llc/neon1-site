@@ -287,7 +287,7 @@ footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; col
 .foot { grid-template-columns: minmax(0, 1fr); }
 }
 .foot-nav { container-type: inline-size; }
-.foot-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr); grid-template-areas: "discover products" "discover contact"; grid-template-rows: auto 1fr; gap: var(--sp-5); align-items: start; }
+.foot-cols { --cut: .5ex; display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr); grid-template-areas: "discover products" "discover contact"; grid-template-rows: auto 1fr; gap: var(--sp-5); align-items: start; }
 .foot-discover { grid-area: discover; }
 .foot-products { grid-area: products; }
 .foot-contact { grid-area: contact; }
@@ -301,8 +301,6 @@ footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; col
 }
 }
 a.ext { color: var(--brand); font-weight: 600; text-decoration: none; }
-a.ext:not(.btn) .ext-end { position: relative; padding-right: calc(round(.7em, 1px) + .18em); }
-a.ext:not(.btn) .ext-end::after { position: absolute; right: 0; bottom: calc(.25em + var(--cut, .5ex) - var(--ink-h) / 2); margin: 0; translate: none; }
 a.ext:hover { color: var(--brand); }
 .menu .arr.arr-go { --ink-h: .7em; top: 0; }
 .foot a.ext { color: var(--muted); font-weight: inherit; }

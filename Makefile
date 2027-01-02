@@ -476,3 +476,4 @@ states: ## Check every control in every state and theme, then axe-core on each k
 ink: ## Check that everything drawn beside lowercase words sits on the cut line (docs/DESIGN.md), within 0.25px
 	node scripts/ink-check.cjs
 	node scripts/line.mjs
+	node scripts/arrow-ink.cjs

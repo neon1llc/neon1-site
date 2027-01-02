@@ -723,6 +723,8 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* The landing's links row weights are the same tokens in every look (Matrix does not show the row, so its weights only keep the two looks from drifting) */
 .pitch-links a { font-weight: var(--weight-link); }
 .pitch-links a.ext { font-weight: var(--weight-link-strong); }
+/* Lowercase throughout, so their arrows stand on the lowercase letters' middle */
+.pitch-links, #repo-refmark h3 { --cut: .5ex; }
 
 /* Writing: the blog's posts and featured guides, ruled rows like other work's */
 .o-list.articles { margin-top: var(--sp-2); }

@@ -6,15 +6,23 @@
 // Usage, from a product's own check: `const rows = await lineCheck(page)`, then `misses(rows)`. Chromium only: it reads pseudo-elements' boxes through DevTools.
 // A drawing that is a letter with a neck (bright's b) names its bowl's middle, in its own units, with data-cut="30".
 // A fold with the browser's own triangle in place of the shared arrow is reported too.
+// The outbound arrow is held to one line, not to whichever is nearer: the capitals' middle when the sentence or row it stands in has a capital or a figure,
+// else the lowercase letters'. Until January 2, 2027 either one passed, so an arrow sat low in every sentence and this said nothing.
+// Browsers round a font's height and depth to whole pixels in different ways, and one iPhone drew an arrow that was placed from its word's bottom edge
+// a pixel lower than every computer and simulator did. `otherRounding(page)` gives the page's fonts boxes rounded up instead, so a mark that depends on that
+// edge moves here too.
 // What is off on purpose carries data-off-line="why", on the drawing or on anything around it.
 
 
 /** Farthest a drawing's middle may stand from the words' line, in CSS px. Chromium lays text on whole pixels, which takes up to half of it */
 export const LIMIT = 0.75;
+/** The same for the outbound arrow, which is small and stands in a sentence, where half a pixel is seen */
+export const ARROW_LIMIT = 0.5;
+const ARROW = ".ext, .ext-end, .n1chat-ext, .n1chat-end";
 
 
 // Runs in the page: every small painted thing with words beside it, as { words, off, what, path, why }. `boxes` holds the pseudo-elements' boxes
-function collect([boxes, ignore]) {
+function collect([boxes, ignore, ARROW]) {
   const SMALLEST = 4, TALLEST = 48, NEAR = 28;
   const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: false }) && !el.closest("[inert], .sr, .sr-only, .visually-hidden") && !(el.offsetWidth <= 1 && getComputedStyle(el).overflow === "hidden");
   // An id made from a heading or a record says which one it is, not what kind
@@ -90,6 +98,9 @@ function collect([boxes, ignore]) {
     if (!((mid > own.right || mid < own.left) && edged(el))) add(el, side, { l, t, r, b });
   }
 
+  // The words an outbound arrow stands among: its sentence or row, which is the nearest box that isn't part of a line of text
+  const among = (el) => { let box = el; while (box.parentElement && /^(inline|contents)/.test(getComputedStyle(box).display)) box = box.parentElement; return box; };
+
   // A drawing belongs to the nearest words on its line, inside the smallest box that holds both
   const out = [];
   for (const d of things) {
@@ -100,7 +111,10 @@ function collect([boxes, ignore]) {
       if (said.length && mid > Math.max(...said.map((w) => w.b))) out.push({ words: said[0].text.slice(0, 32), off: Infinity, what: "the fold's arrow, on a row of its own,", path: path(d.el), why: d.el.closest("[data-off-line]")?.dataset.offLine });
     }
     const near = lines.filter((w) => mid > w.t - 2 && mid < w.b + 2 && tall < w.size * 2.1).map((w) => ({ ...w, gap: w.l >= d.r - 1 ? w.l - d.r : w.r <= d.l + 1 ? d.l - w.r : Infinity })).filter((w) => w.gap <= Math.max(NEAR, w.size * 1.6)).sort((a, b) => a.gap - b.gap);
-    const w = near.find((w) => {
+    // An outbound arrow belongs to the link's words, never to those after it, which may stand closer
+    const ends = d.what === "::after" && d.own.matches(ARROW) && !d.own.closest(".btn") && near.find((w) => d.own.contains(w.el) && w.r <= d.l + 1);
+    if (ends) ends.row = d.own;
+    const w = ends || near.find((w) => {
       // Inside a button with a visible edge, or a cell or card of its own, a drawing keeps to that box, not to the words outside it
       let box = d.own; while (box && !box.contains(w.el)) { if (box !== d.own && edged(box)) return false; box = box.parentElement; }
       if (!box || box === document.body) return false;
@@ -116,8 +130,10 @@ function collect([boxes, ignore]) {
     // One capital anywhere in the row's own words lets the drawing stand on the capitals
     const said = w.row.closest("a, button, label, summary, li, p, h1, h2, h3, h4, dt, dd, td, th") ?? w.row;
     const capitals = lines.filter((o) => o.mixed && said.contains(o.el) && Math.abs(o.base - w.base) < 2).map((o) => mid - o.high);
-    const off = [mid - w.low, ...capitals, ...several].sort((a, b) => Math.abs(a) - Math.abs(b))[0];
-    out.push({ words: w.text.slice(0, 32), off: +off.toFixed(2), what: d.what, path: path(d.el), why: d.el.closest("[data-off-line]")?.dataset.offLine });
+    const arrow = w === ends;
+    const row = arrow && among(d.own), capital = row && lines.some((o) => o.mixed && row.contains(o.el));
+    const off = arrow ? mid - (capital ? w.high : w.low) : [mid - w.low, ...capitals, ...several].sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+    out.push({ words: w.text.slice(0, 32), off: +off.toFixed(2), what: arrow ? "the outbound arrow" : d.what, arrow: arrow || undefined, path: path(d.el), why: d.el.closest("[data-off-line]")?.dataset.offLine });
   }
   // A fold that shows the browser's own triangle: every fold ends in the shared arrow (.n1-fold)
   for (const el of document.querySelectorAll("summary")) {
@@ -177,16 +193,36 @@ export async function lineCheck(page, { ignore = "" } = {}) {
     await Promise.all(asked);
     await cdp.detach();
   }
-  const rows = await page.evaluate(collect, [boxes, ignore]);
+  const rows = await page.evaluate(collect, [boxes, ignore, ARROW]);
   await page.evaluate(() => { for (const el of document.querySelectorAll("[data-lc]")) { delete el.dataset.lc; delete el.dataset.lcSides; } });
   return rows;
+}
+
+
+/** Gives every web font on the page a box with its height and depth rounded up to whole pixels, at the size most of the page's words have.
+ * Call it once the page is open and before lineCheck */
+export async function otherRounding(page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const size = parseFloat(getComputedStyle(document.querySelector("main p, p") ?? document.body).fontSize), pen = document.createElement("canvas").getContext("2d");
+    for (const sheet of document.styleSheets) {
+      let rules; try { rules = sheet.cssRules; } catch { continue; }
+      for (const rule of rules) {
+        if (!(rule instanceof CSSFontFaceRule) || !/url\(/.test(rule.style.src || rule.style.getPropertyValue("src"))) continue;
+        pen.font = `500px ${rule.style.getPropertyValue("font-family")}`;
+        const m = pen.measureText("x"), up = (part) => `${(100 * (Math.ceil((part * size) / 500 + 0.001))) / size}%`;
+        const face = new FontFace(rule.style.getPropertyValue("font-family").replace(/["']/g, ""), rule.style.getPropertyValue("src").replace(/url\("?([^")]+)"?\)/g, (_, at) => `url("${new URL(at, sheet.href ?? location.href)}")`), { weight: rule.style.getPropertyValue("font-weight") || "normal", style: rule.style.getPropertyValue("font-style") || "normal", ascentOverride: up(m.fontBoundingBoxAscent), descentOverride: up(m.fontBoundingBoxDescent), lineGapOverride: "0%" });
+        await face.load(); document.fonts.add(face);
+      }
+    }
+  });
 }
 
 
 /** The rows that miss the line and don't say why, one for each kind of drawing in each place */
 export function misses(rows, limit = LIMIT) {
   const seen = new Map();
-  for (const r of rows) if (!r.why && Math.abs(r.off) > limit) { const key = `${r.path} ${r.what}`, was = seen.get(key); if (!was || Math.abs(r.off) > Math.abs(was.off)) seen.set(key, r); }
+  for (const r of rows) if (!r.why && Math.abs(r.off) > (r.arrow ? Math.min(limit, ARROW_LIMIT) : limit)) { const key = `${r.path} ${r.what}`, was = seen.get(key); if (!was || Math.abs(r.off) > Math.abs(was.off)) seen.set(key, r); }
   return [...seen.values()];
 }
 

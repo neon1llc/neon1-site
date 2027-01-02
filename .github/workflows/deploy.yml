@@ -397,6 +397,11 @@ jobs:
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/line.mjs
+      - name: The outbound arrow is centered beside its words, in Chrome's and Safari's engines
+        if: ${{ !cancelled() && matrix.part == 'looks' && hashFiles('scripts/arrow-ink.cjs') != '' }}
+        env:
+          NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
+        run: node scripts/arrow-ink.cjs
       - name: Keep the ink check's pictures when it fails
         if: ${{ !cancelled() && steps.ink.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
