@@ -142,6 +142,8 @@ check("browser", "contact: the topic list opens from the keyboard, Escape and En
     await page.locator("#contact").scrollIntoViewIfNeeded();
     await page.locator("#cfold > summary").click();
     const button = page.locator(".tdd-btn"), list = page.locator(".tdd-panel"), value = page.locator(".tdd-value");
+    // Opening the fold moves the cursor to the message, a moment later: the keys wait for that
+    await polled(page, () => document.activeElement?.name === "today" && !document.getElementById("cfold").style.height);
     await button.focus();
     await page.keyboard.press("Enter");
     await list.waitFor();
