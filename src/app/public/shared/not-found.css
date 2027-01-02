@@ -121,14 +121,13 @@ html { scroll-behavior: auto; }
 .n1-bar.light .links .drop-btn .arr { color: var(--brand); }
 .links:has(.n1-drop) { align-self: stretch; }
 .links .n1-drop-on { align-self: stretch; --drop-gap: var(--sp-1); }
-.links .n1-drop { margin-inline-start: calc(-1 * var(--drop-pad) - var(--sp-1) + var(--sp-3)); --drop-row: calc(40px * var(--k, 1)); --drop-surface: rgb(var(--void-rgb) / .94); --drop-edge: rgb(var(--neon-rgb) / .4); --drop-line: rgb(var(--neon-rgb) / .14); --drop-lift: var(--lift-deep); }
+.links .n1-drop { margin-inline-start: calc(-1 * var(--drop-pad) - var(--sp-1) + var(--sp-3)); --drop-row: calc(40px * var(--k, 1)); --drop-surface: rgb(var(--void-rgb) / .94); --drop-edge: rgb(var(--neon-rgb) / .4); --drop-line: rgb(var(--neon-rgb) / .14); --drop-lift: var(--lift-deep); max-inline-size: 92vw; }
 .n1-bar.light .links .n1-drop { --drop-surface: var(--page); --drop-edge: rgb(var(--brand-rgb) / .28); --drop-line: rgb(var(--ink-rgb) / .12); }
 .n1-bar .links .n1-drop a { color: var(--neon); text-align: left; transition: var(--state), color var(--menu-t-row, .18s) var(--ease), background var(--menu-t-row, .18s) var(--ease); }
 .n1-bar .links .n1-drop a:is(:hover, :focus-visible) { background: rgb(var(--neon-rgb) / .12); }
 .n1-bar.light .links .n1-drop a:not(.btn) { color: var(--brand); }
 .n1-bar.light .links .n1-drop a:not(.btn):is(:hover, :focus-visible) { color: var(--ink); background: rgb(var(--brand-rgb) / .08); }
 .links .n1-drop .ink-row { gap: var(--sp-2); }
-.links .n1-drop { max-inline-size: 92vw; }
 .links .drop-portal .sep, .menu .m-to .sep { margin: 0; }
 @media (width <= 400px) {
 :root[data-effects="matrix"] .menu .m-to:has(.sep) a { --fit: calc((100vw - 130px) / 14.5); font-size: min(var(--t-item), var(--fit)); }
