@@ -774,7 +774,11 @@ function initialize() {
       while (depth >= mark + 25) { mark += 25; emit("scroll", { depth: mark }); }
     }, { passive: true });
     // A search of the Knowledge Center or blog (js/search.js): that there was one, and how many pages matched
-    if (taken.includes("search")) listen(document, "n1:searched", (event) => emit("search", { found: event.detail.found }));
+    if (taken.includes("search")) listen(document, "n1:searched", (event) => {
+      // None, a few (1), or many (6 and up): the index is public, so an exact count can narrow down the words
+      const { found } = event.detail;
+      emit("search", { found: found >= 6 ? 6 : found > 0 ? 1 : 0 });
+    });
     // What happens with Neo: that it was opened, a question sent, or an answer shown. Never what was said
     if (taken.includes("neo")) listen(document, "n1:neo", (event) => emit("neo", { label: event.detail.step }));
     // A control's own name, never what a field holds
@@ -837,6 +841,9 @@ function initialize() {
     });
     listen(document, "pointerout", () => clearTimeout(resting));
 
+    // Lengths of time, of copied text, and of a list of matches go as the step reached, never the exact number
+    const step = (value, steps) => steps.findLast((from) => value >= from) ?? 0;
+
     // Which fields were used and for how long, and whether something was left in them. Sign-in codes, passwords, and
     // payment fields are left alone
     const secret = (field) => field.type === "password" || /cc-|one-time-code|password/.test(field.autocomplete || "")
@@ -848,7 +855,7 @@ function initialize() {
       const field = fieldOf(event.target);
       if (!field || !since) return;
       const ticked = /^(checkbox|radio)$/.test(field.type) ? field.checked : field.value !== "";
-      emit("field", { form: PORTAL ? "" : short(field.form?.getAttribute("name") || field.form?.id, 80), field: PORTAL ? field.type : short(field.name || field.id || field.type, 80), seconds: Math.round((Date.now() - since) / 1000), filled: ticked ? 1 : 0 });
+      emit("field", { form: PORTAL ? "" : short(field.form?.getAttribute("name") || field.form?.id, 80), field: PORTAL ? field.type : short(field.name || field.id || field.type, 80), seconds: step(Math.round((Date.now() - since) / 1000), [0, 5, 15, 30, 60, 120, 300]), filled: ticked ? 1 : 0 });
     });
     listen(document, "paste", (event) => {
       const target = event.composedPath()[0];
@@ -865,7 +872,13 @@ function initialize() {
     };
     for (const name of ["pointermove", "pointerdown", "keydown", "scroll"]) listen(window, name, moved, { passive: true, capture: true });
     listen(document, "submit", (event) => !unwatched(event.target) && emit("submit", { form: PORTAL ? "" : short(event.target.getAttribute("name") || event.target.id || event.target.getAttribute("aria-label"), 80) }), true);
-    listen(document, "copy", (event) => !unwatched(event.target) && emit("copy", PORTAL ? {} : { length: String(getSelection() ?? "").length }));
+    // What is copied from a box someone writes in may be their own words, so not even its size is said
+    listen(document, "copy", (event) => {
+      if (unwatched(event.target)) return;
+      const from = event.composedPath()[0];
+      const own = (from.closest ? from : from.parentElement)?.closest('input, textarea, [contenteditable]:not([contenteditable="false"])');
+      emit("copy", PORTAL || own ? {} : { length: step(String(getSelection() ?? "").length, [0, 1, 50, 200, 1000]) });
+    });
     listen(window, "error", (event) => emit("error", { ...(!hasTyped() && { message: short(event.message, 200) }) }));
     listen(window, "load", performanceEvent, { once: true });
     if (document.readyState === "complete") performanceEvent();
@@ -987,6 +1000,8 @@ function initialize() {
         // The page's address goes without its query
         if (event.data?.href) event.data.href = event.data.href.split(wordless ? /[?#]/ : "?")[0];
         if (still && !(event.type === 3 && MOTION.has(event.data.source))) return;
+        // A text box scrolls as its lines are typed, so only the page's own scrolling is kept
+        if (event.type === 3 && event.data.source === 3 && rrweb.mirror?.getNode(event.data.id)?.matches?.("input, textarea")) return;
         if (PORTAL) { if (!shapes.shapeRecorded(event)) return; }
         else if (wordless) unsaid(event.data);
         events.push(event);

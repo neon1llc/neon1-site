@@ -526,6 +526,42 @@ const checks = {
     expect(Object.keys(searches[0]).sort().join() === "at,found,path,type", "a search carried more than its count");
     expect(!words(sent).includes("backup\""), "the searched word left the page");
   },
+  // Time in a field, copied text, and a text box's scrolling say less than their exact measure
+  "sizes-go-as-steps-and-text-boxes-scroll-unrecorded": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
+    const events = () => sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events);
+    await page.evaluate(() => {
+      const words = document.createElement("p");
+      words.id = "copy-probe";
+      words.textContent = "x".repeat(73);
+      const box = document.createElement("textarea");
+      box.id = "scroll-probe";
+      box.style.cssText = "display:block;height:40px";
+      document.body.prepend(box, words);
+    });
+    await page.waitForTimeout(500);
+    const copy = async (pick) => { await page.evaluate(pick); await page.keyboard.press("Control+c"); };
+    await copy(() => getSelection().selectAllChildren(document.querySelector("#copy-probe")));
+    await page.locator("#scroll-probe").pressSequentially("one\ntwo\nthree\nfour\nfive\nsix");
+    await copy(() => document.querySelector("#scroll-probe").select());
+    await page.waitForTimeout(7000);
+    await page.evaluate(() => { document.querySelector("#scroll-probe").scrollTop = 7; });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => document.activeElement.blur());
+    await flush(page);
+    const copied = events().filter((e) => e.type === "copy").map((e) => e.length);
+    expect(copied.length === 2 && copied[0] === 50 && copied[1] === undefined, `copies said ${JSON.stringify(copied)}`);
+    const field = events().find((e) => e.type === "field");
+    expect(field?.seconds === 5, `a field's time said ${field?.seconds} s`);
+    const recorded = sent.filter((s) => s.path === "replay").flatMap((s) => JSON.parse(zlib.gunzipSync(Buffer.from(s.body.data, "base64"))));
+    expect(recorded.length, "nothing was recorded");
+    expect(!recorded.some((e) => e.type === 3 && e.data.source === 3 && e.data.y === 7), "a text box's scrolling was recorded");
+    for (const [found, said] of [[0, 0], [4, 1], [37, 6]]) {
+      await page.evaluate((found) => document.dispatchEvent(new CustomEvent("n1:searched", { detail: { found } })), found);
+      await flush(page);
+      expect(events().filter((e) => e.type === "search").at(-1)?.found === said, `${found} matches were not said as ${said}`);
+    }
+  },
   // Neo: that it was used, never what was said
   "neo-is-counted-without-what-was-said": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
