@@ -91,7 +91,9 @@
     if (!still() && !quiet) {
       const f = fromCard();
       scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
-      panel.animate([{ transform: f }, { transform: "none" }], { duration: 460, easing: SPRING });
+      // On its way in the close button can pass under a pointer that hasn't moved, which is no hover
+      panel.classList.add("flying"); const land = () => panel.classList.remove("flying");
+      panel.animate([{ transform: f }, { transform: "none" }], { duration: 460, easing: SPRING }).finished.then(land, land);
       body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 120, easing: "ease-out", fill: "backwards" });
     }
     panel.focus({ preventScroll: true });

@@ -176,7 +176,7 @@ h2 .pr { display: inline-block; width: .7ex; height: 1ex; margin-right: .3em; ve
 .open svg, .case-close svg { width: calc(22px * var(--k, 1)); height: calc(22px * var(--k, 1)); fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--t-fast) var(--ease); }
 .open { position: absolute; top: 10px; right: 10px; } /* its arrow is marked [data-content]: it belongs to the card, so it is drawn at the card's size */
 /* The nudge is for a pointer. A touch leaves :hover on whatever was tapped last, which would hold the cross 2px off its middle */
-@media (hover: hover) { .case:hover .open svg { transform: translate(2px, -2px); } .case-close:hover svg { transform: translate(-2px, 2px); } }
+@media (hover: hover) { .case:hover .open svg { transform: translate(2px, -2px); } .case-panel:not(.flying) .case-close:hover svg { transform: translate(-2px, 2px); } }
 
 /* Case study layer below the header; the page behind it stops scrolling */
 .case-layer { position: fixed; inset: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)) 0 var(--amplify-bar, 0px); z-index: 9; }
@@ -193,7 +193,7 @@ html.case-lock { overflow: hidden; }
 /* The close button says what it does: the word, then the arrow turning in toward the panel. A phone has the arrow alone, mirroring a card's */
 .case-close { display: inline-flex; gap: var(--sp-2); width: auto; padding: 0 var(--sp-2) 0 var(--sp-3); font: 600 var(--t-label) var(--mono); letter-spacing: .02em; border: 1px solid var(--ctl-line); border-radius: var(--r-md); background: var(--surface); }
 .case-close svg { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); margin-right: -1px; } /* the cross's side bearing */
-.case-close:hover { border-color: var(--brand); }
+.case-panel:not(.flying) .case-close:hover { border-color: var(--brand); }
 /* The first words' capitals and the drawing's ink start at the same distance from the top as from the side */
 .case-body > .idx:first-child { text-box: trim-start cap alphabetic; }
 
