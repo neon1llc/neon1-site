@@ -199,7 +199,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* The portals' marks in the cultivate dropdown: 1NEON's rings */
 .links .drop-portal svg { --ink-h: calc(14px * var(--k, 1)); margin-left: -1px; } /* the rings' side bearing, so both insets match */
 /* bright's b stands as wide as the rings, a little taller for its neck */
-.links .drop-portal svg.bar-b { --ink-w: calc(14px * var(--k, 1)); --ink-h: calc(18px * var(--k, 1)); --ink-at: .624; overflow: visible; }
+.links .drop-portal svg.bar-b { --ink-w: calc(14px * var(--k, 1)); --ink-h: calc(18px * var(--k, 1)); }
 /* discover and cultivate: words like the section links, each with the shared dropdown arrow in the theme's green. The arrow turns down while the panel
    under it opens, both over --drop-t (shared/neon1.css, .arr-drop and .n1-drop); shared/ui/drop-hover.js opens it for a resting mouse, a press, or Enter.
    The panel hangs just below the bar's lower edge, its first words under the trigger's, and every row in it leaves this page, so each ends in the right arrow */
@@ -349,8 +349,8 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .menu a { font-size: round(var(--t-item), 1px); }
 .menu .arr { grid-column: 3; }
 .menu .mp { --ink-h: .9em; margin-right: .4em; }
-/* bright's b is centered by its bowl, as a letter is: its box is the bowl alone, as wide as the 1NEON mark, and the stem rises out of it */
-.menu .mp-b { overflow: visible; }
+/* bright's b is as wide as the 1NEON mark and taller for its neck, and stands on the line by its full height like any other mark */
+.menu .mp-b { --ink-w: .9em; --ink-h: 1.196em; }
 .menu a:hover, .menu a:focus-visible { color: #e9ffee; text-shadow: 0 0 14px rgb(var(--neon-rgb) / .75); }
 /* Over the light page (and on light pages such as the Knowledge Center) the menu takes the light theme:
    paper behind, dark green links, and the bar keeps its own light look with the menu under it */
@@ -404,7 +404,7 @@ footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; col
    right, halves of the width until the phone number needs more. In three: contact is as wide as its longest line and ends where
    the footer does, and the two other columns are equal where the longest line allows, so products starts exactly halfway between discover and contact */
 .foot-nav { container-type: inline-size; }
-.foot-cols { --cut: .5ex; display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr); grid-template-areas: "discover products" "discover contact"; grid-template-rows: auto 1fr; gap: var(--sp-5); align-items: start; }
+.foot-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr); grid-template-areas: "discover products" "discover contact"; grid-template-rows: auto 1fr; gap: var(--sp-5); align-items: start; }
 .foot-discover { grid-area: discover; } .foot-products { grid-area: products; } .foot-contact { grid-area: contact; }
 .foot-cols > div { min-width: 0; }
 /* Too narrow even for two, as on the smallest phone at the largest controls: one list under the next, and no word breaks apart */
@@ -418,11 +418,10 @@ footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; col
    arrow instead of an underline; the arrow nudges out on hover and focus */
 a.ext { color: var(--brand); font-weight: 600; text-decoration: none; }
 /* The arrow itself, its height, and .ext-end, which holds a link's last word with it (scripts/knowledge-lib.mjs bindExtArrows), are in /shared/neon1.css,
-   and nowhere else. A row that is lowercase throughout says so with --cut: .5ex, as the footer's columns do */
+   and nowhere else */
 a.ext:hover { color: var(--brand); }
 /* An in-site link that leads somewhere (a menu link to another page) ends in the in-site arrow (.arr-go in /shared/neon1.css:
    the outbound arrow turned to point right, which moves a little to the right on hover, press, and focus). The heavy arrow stays on what expands or moves: dropdowns and the case cards' previous and next */
-.menu .arr.arr-go { --ink-h: .7em; top: 0; }
 /* Outbound links in the footer and phone menu keep those places' own colours and weight; only the arrow is added */
 .foot a.ext { color: var(--muted); font-weight: inherit; } .foot a.ext:hover { color: var(--glow); }
 .menu a.ext { color: var(--neon); font-weight: 500; } .menu a.ext:hover, .menu a.ext:focus-visible { color: #e9ffee; }
@@ -532,8 +531,6 @@ footer { overflow-x: clip; }
 footer { --foot-neo: calc(48px * max(1, var(--ctl-user, 1))); }
 /* The preferences sliders, drawn as 1NEON's are: the same lines at the same share of a control's height, before that height's floor, so the icon shrinks with its word */
 footer .legal .n1-settings-btn svg { --ink-h: calc(var(--ctl-h-base) * var(--k) * 4 / 7); }
-/* The footer's links are lowercase, so their arrows stand on the lowercase letters' middle. The phone number is figures, so its arrow takes the capitals' */
-a.ext[href^="tel:"] { --cut: .5cap; }
 /* No page scrolls sideways at any text size: a component that is wider than a very large text size allows (the theme pill, the services wheel's fade edge, the contact topics) is cut at the screen edge, not dragged across it */
 html, body { overflow-x: clip; }
 .ctopic .pick { max-width: 100%; min-width: 0; }

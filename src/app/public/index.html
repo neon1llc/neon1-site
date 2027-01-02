@@ -115,8 +115,8 @@
       <!-- frame:logo -->
       <!-- A plain link to neon1.tech, so it can be dragged to the bookmarks bar; a click springs back to the top -->
       <a class="logo n1-logo" href="/" data-view="top" aria-label="neon1 home">
-        <!-- Brand mark: two arches of nested arcs falling into columns (from the neon1 logo). In the wordmark "neon" is as tall as the 1, so the mark takes the figure's middle -->
-        <span class="ink-row"><svg class="ink-cap ink-free" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" aria-hidden="true">
+        <!-- Brand mark: two arches of nested arcs falling into columns (from the neon1 logo). The name has a number, so the mark stands on a capital's middle, and "neon" is as tall as the 1 -->
+        <span class="ink-row"><svg data-ink="A" class="ink-x ink-free" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" aria-hidden="true">
           <path d="M6 6a24 24 0 0 1 24 24v30M6 12a18 18 0 0 1 18 18v30M6 18a12 12 0 0 1 12 12v30M6 24a6 6 0 0 1 6 6v30" />
           <path d="M34 6a24 24 0 0 1 24 24v30M34 12a18 18 0 0 1 18 18v30M34 18a12 12 0 0 1 12 12v30M34 24a6 6 0 0 1 6 6v30" />
         </svg>
@@ -131,17 +131,17 @@
         <!-- frame:actions -->
         <!-- The places elsewhere on neon1, in two dropdowns named as the footer names them. On a computer they open when the pointer rests on them
              (shared/ui/drop-hover.js, wired in js/frame.js); a press or Enter opens them too. Each row leaves this page, so each ends in the right arrow -->
-        <li class="n1-drop-on"><button class="drop-btn" type="button" aria-expanded="false" aria-controls="drop-discover">discover<span class="arr arr-drop" aria-hidden="true"></span></button>
+        <li class="n1-drop-on"><button class="drop-btn" type="button" aria-expanded="false" aria-controls="drop-discover">discover<span data-ink="m" class="arr arr-drop" aria-hidden="true"></span></button>
           <ul class="n1-drop" id="drop-discover">
-            <li><a href="/knowledge/company/about/">about<span class="arr arr-go" aria-hidden="true"></span></a></li>
-            <li><a href="/knowledge/">knowledge<span class="arr arr-go" aria-hidden="true"></span></a></li>
-            <li><a href="/blog/">blog<span class="arr arr-go" aria-hidden="true"></span></a></li>
+            <li><a href="/knowledge/company/about/">about<span data-ink="m" class="arr arr-go" aria-hidden="true"></span></a></li>
+            <li><a href="/knowledge/">knowledge<span data-ink="m" class="arr arr-go" aria-hidden="true"></span></a></li>
+            <li><a href="/blog/">blog<span data-ink="m" class="arr arr-go" aria-hidden="true"></span></a></li>
           </ul></li>
         <!-- The two portals, each a separate app on the same domain, with its mark -->
-        <li class="n1-drop-on"><button class="drop-btn" type="button" aria-expanded="false" aria-controls="drop-cultivate">cultivate<span class="arr arr-drop" aria-hidden="true"></span></button>
+        <li class="n1-drop-on"><button class="drop-btn" type="button" aria-expanded="false" aria-controls="drop-cultivate">cultivate<span data-ink="m" class="arr arr-drop" aria-hidden="true"></span></button>
           <ul class="n1-drop" id="drop-cultivate">
-            <li><a class="drop-portal cap" href="/1NEON/" data-handoff title="1NEON, the client portal"><span class="ink-row"><svg class="ink-cap ink-free" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><circle cx="32" cy="32" r="28" /><circle cx="32" cy="32" r="19" /><circle cx="32" cy="32" r="10" /><circle cx="32" cy="32" r="2" /></svg>1NEON</span><span class="arr arr-go" aria-hidden="true"></span></a></li>
-            <li><a class="drop-portal" href="/bright/" title="bright, the learning portal"><span class="ink-row"><svg class="bar-b ink-x ink-free" data-cut="30" viewBox="-1.2 4.8 30.4 40.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-opacity=".48" d="M0 6V30a14 14 0 1 0 28 0a14 14 0 1 0 -28 0" /><path stroke-opacity=".72" d="M4 6V30a10 10 0 1 0 20 0a10 10 0 1 0 -20 0" /><path d="M8 6V30a6 6 0 1 0 12 0a6 6 0 1 0 -12 0" /></svg>bright</span><span class="arr arr-go" aria-hidden="true"></span></a></li>
+            <li><a class="drop-portal" href="/1NEON/" data-handoff title="1NEON, the client portal"><span class="ink-row"><svg data-ink="A" class="ink-x ink-free" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><circle cx="32" cy="32" r="28" /><circle cx="32" cy="32" r="19" /><circle cx="32" cy="32" r="10" /><circle cx="32" cy="32" r="2" /></svg>1NEON</span><span data-ink="A" class="arr arr-go" aria-hidden="true"></span></a></li>
+            <li><a class="drop-portal" href="/bright/" title="bright, the learning portal"><span class="ink-row"><svg data-ink="m" class="bar-b ink-x ink-free" viewBox="-1.2 4.8 30.4 40.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-opacity=".48" d="M0 6V30a14 14 0 1 0 28 0a14 14 0 1 0 -28 0" /><path stroke-opacity=".72" d="M4 6V30a10 10 0 1 0 20 0a10 10 0 1 0 -20 0" /><path d="M8 6V30a6 6 0 1 0 12 0a6 6 0 1 0 -12 0" /></svg>bright</span><span data-ink="m" class="arr arr-go" aria-hidden="true"></span></a></li>
           </ul></li>
         <!-- Contact: the view with the call booking, email, phone, and form. On the home page it springs there
              (js/views.js, data-view); on other pages it opens the home page at that view -->
@@ -172,11 +172,11 @@
       <li class="m-sec"><a href="#craft">craft</a></li>
       <li class="m-sec"><a href="#products">products</a></li>
       <li class="m-sec"><a href="#highlights">highlights</a></li>
-      <li class="m-to m-first"><a href="/knowledge/company/about/">about<span class="arr arr-go ink-x" aria-hidden="true"></span></a></li>
-      <li class="m-to"><a href="/knowledge/">knowledge<span class="arr arr-go ink-x" aria-hidden="true"></span></a></li>
-      <li class="m-to"><a href="/blog/">blog<span class="arr arr-go ink-x" aria-hidden="true"></span></a></li>
-      <li class="m-to m-split"><a href="/1NEON/" data-handoff title="1NEON, the client portal"><svg class="mp ink-x" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><circle cx="32" cy="32" r="28" /><circle cx="32" cy="32" r="19" /><circle cx="32" cy="32" r="10" /><circle cx="32" cy="32" r="2" /></svg>1NEON<span class="arr arr-go ink-x" aria-hidden="true"></span></a></li>
-      <li class="m-to"><a href="/bright/" title="bright, the learning portal"><svg class="mp mp-b ink-x" data-cut="30" viewBox="-1.2 14.8 30.4 30.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-opacity=".48" d="M0 6V30a14 14 0 1 0 28 0a14 14 0 1 0 -28 0" /><path stroke-opacity=".72" d="M4 6V30a10 10 0 1 0 20 0a10 10 0 1 0 -20 0" /><path d="M8 6V30a6 6 0 1 0 12 0a6 6 0 1 0 -12 0" /></svg>bright<span class="arr arr-go ink-x" aria-hidden="true"></span></a></li>
+      <li class="m-to m-first"><a href="/knowledge/company/about/">about<span data-ink="m" class="arr arr-go" aria-hidden="true"></span></a></li>
+      <li class="m-to"><a href="/knowledge/">knowledge<span data-ink="m" class="arr arr-go" aria-hidden="true"></span></a></li>
+      <li class="m-to"><a href="/blog/">blog<span data-ink="m" class="arr arr-go" aria-hidden="true"></span></a></li>
+      <li class="m-to m-split"><a href="/1NEON/" data-handoff title="1NEON, the client portal"><svg data-ink="A" class="mp ink-x ink-free" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><circle cx="32" cy="32" r="28" /><circle cx="32" cy="32" r="19" /><circle cx="32" cy="32" r="10" /><circle cx="32" cy="32" r="2" /></svg>1NEON<span data-ink="A" class="arr arr-go" aria-hidden="true"></span></a></li>
+      <li class="m-to"><a href="/bright/" title="bright, the learning portal"><svg data-ink="m" class="mp mp-b ink-x ink-free" viewBox="-1.2 4.8 30.4 40.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-opacity=".48" d="M0 6V30a14 14 0 1 0 28 0a14 14 0 1 0 -28 0" /><path stroke-opacity=".72" d="M4 6V30a10 10 0 1 0 20 0a10 10 0 1 0 -20 0" /><path d="M8 6V30a6 6 0 1 0 12 0a6 6 0 1 0 -12 0" /></svg>bright<span data-ink="m" class="arr arr-go" aria-hidden="true"></span></a></li>
       <li class="m-sec m-split"><a href="#contact">contact</a></li>
     </ul>
   </div>
@@ -198,7 +198,7 @@
               <input id="pitchAskIn" name="ask" type="text" maxlength="300" autocomplete="off" enterkeyhint="go" placeholder="Describe what you need" />
             </form>
           </div></div>
-          <p class="pitch-links"><a class="ext" href="mailto:hello@neon1.tech"><span class="ext-end">email</span></a><span class="sep" aria-hidden="true">\</span><a class="ext" href="https://calendly.com/book-neon1/initial" target="_blank" rel="noopener"><span class="ext-end">schedule</span></a><span class="sep" aria-hidden="true">\</span><a href="/1NEON/" data-handoff>portal</a></p>
+          <p class="pitch-links"><a data-ink="m" class="ext" href="mailto:hello@neon1.tech"><span data-ink="m" class="ext-end">email</span></a><span class="sep" aria-hidden="true">\</span><a data-ink="m" class="ext" href="https://calendly.com/book-neon1/initial" target="_blank" rel="noopener"><span data-ink="m" class="ext-end">schedule</span></a><span class="sep" aria-hidden="true">\</span><a href="/1NEON/" data-handoff>portal</a></p>
         </div>
         <p class="tagline reveal d1">1 is glad to be of service.</p>
         <!-- Matrix keeps the wordmark and the slogan only; the offer and the ways in are the Sentinel pitch (css/sentinel.css) -->
@@ -481,13 +481,13 @@
       <!-- What neon1 publishes on GitHub: tools for others, a security guide with its companions from home to a SOC 2
            audit, then the code neon1 is built from, each row after the ones it uses (scripts/corpus.mjs checks that). Each row is a short description with its visibility, release, and license (from the repository's
            LICENSE files); each opens on GitHub in a new tab -->
-      <p class="lead intro reveal-on">The tools, the guides, and most of the code behind this site are public on <a class="ext" href="https://github.com/neon1llc" target="_blank" rel="noopener"><span class="ext-end">GitHub</span></a>.</p>
+      <p class="lead intro reveal-on">The tools, the guides, and most of the code behind this site are public on <a data-ink="A" class="ext" href="https://github.com/neon1llc" target="_blank" rel="noopener"><span data-ink="A" class="ext-end">GitHub</span></a>.</p>
       <!-- 1NEON, the portal clients use, and bright, each shown as something built: five real screens in a row that snaps to one and
            loops (js/shots.js). 1NEON's are of MATRIS, the made-up client on dev; bright's are of its pages open without signing in -->
       <div class="built-feature prod-row reveal-on" id="product-1neon">
         <a class="prod-name" href="/1NEON/" data-handoff>1NEON</a>
         <details class="n1-fold fold group iconed" open>
-          <summary><span class="ink-row"><svg class="row-ic ink-cap ink-free" viewBox="2 2 60 60" fill="none" stroke-width="4" aria-hidden="true"><circle class="l1" cx="32" cy="32" r="4" /><circle class="l2" cx="32" cy="32" r="12" /><circle class="l3" cx="32" cy="32" r="20" /><circle class="l4" cx="32" cy="32" r="28" /></svg><span class="prod-ghost" aria-hidden="true">1NEON</span><span class="prod-tag" aria-hidden="true">client portal</span></span><span class="sr">1NEON, client portal, details</span></summary>
+          <summary data-ink="A"><span class="ink-row"><svg data-ink="A" class="row-ic ink-x ink-free" viewBox="2 2 60 60" fill="none" stroke-width="4" aria-hidden="true"><circle class="l1" cx="32" cy="32" r="4" /><circle class="l2" cx="32" cy="32" r="12" /><circle class="l3" cx="32" cy="32" r="20" /><circle class="l4" cx="32" cy="32" r="28" /></svg><span class="prod-ghost" aria-hidden="true">1NEON</span><span class="prod-tag" aria-hidden="true">client portal</span></span><span class="sr">1NEON, client portal, details</span></summary>
           <div class="prod-body">
         <div class="built-text">
           <p>The client portal every project runs in: proposals, signed decisions, files, and invoices in one place. <a href="/1NEON/live">See a walkthrough</a> with made-up data.</p>
@@ -530,7 +530,7 @@
       <div class="built-feature prod-row reveal-on" id="product-bright">
         <a class="prod-name" href="/bright/">bright</a>
         <details class="n1-fold fold group iconed">
-          <summary><span class="ink-row"><svg class="row-ic row-b ink-x ink-free" data-cut="30" viewBox="-1.2 4.8 30.4 40.4" fill="none" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path class="b2" d="M0 6V30a14 14 0 1 0 28 0a14 14 0 1 0 -28 0" /><path class="b1" d="M4 6V30a10 10 0 1 0 20 0a10 10 0 1 0 -20 0" /><path class="b0" d="M8 6V30a6 6 0 1 0 12 0a6 6 0 1 0 -12 0" /></svg><span class="prod-ghost" aria-hidden="true">bright</span><span class="prod-tag" aria-hidden="true">courses and tutoring</span></span><span class="sr">bright, courses and tutoring, details</span></summary>
+          <summary data-ink="m"><span class="ink-row"><svg data-ink="m" class="row-ic row-b ink-x ink-free" viewBox="-1.2 4.8 30.4 40.4" fill="none" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path class="b2" d="M0 6V30a14 14 0 1 0 28 0a14 14 0 1 0 -28 0" /><path class="b1" d="M4 6V30a10 10 0 1 0 20 0a10 10 0 1 0 -20 0" /><path class="b0" d="M8 6V30a6 6 0 1 0 12 0a6 6 0 1 0 -12 0" /></svg><span class="prod-ghost" aria-hidden="true">bright</span><span class="prod-tag" aria-hidden="true">courses and tutoring</span></span><span class="sr">bright, courses and tutoring, details</span></summary>
           <div class="prod-body">
         <div class="built-text">
           <p>Free courses in math, science, coding, and security, with simulations in the lessons. <a href="/bright/courses/">Browse courses</a>, or <a href="/bright/live">see a walkthrough</a> with a made-up family.</p>
@@ -567,26 +567,26 @@
         </details>
       </div>
       <details class="n1-fold fold group iconed reveal-on" id="products-tools">
-        <summary><span class="ink-row"><svg class="row-ic row-bullet ink-x ink-free" viewBox="0 0 9 11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 1h2a6 6 0 0 1 6 6v4" /></svg>tools</span></summary>
+        <summary data-ink="m"><span class="ink-row"><svg data-ink="m" class="row-ic row-bullet ink-x ink-free" viewBox="0 0 9 11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 1h2a6 6 0 0 1 6 6v4" /></svg>tools</span></summary>
         <div class="rows repos">
           <!-- corpus:repos-tools generated by scripts/corpus.mjs from neon1-corpus. Edit there, then run make corpus -->
-          <div class="row repo" id="repo-aws-clip"><h3><a class="ext" href="https://github.com/neon1llc/aws-clip" target="_blank" rel="noopener">AWS <span class="ext-end">CLIP</span></a></h3><p class="state" data-v="v0.2.1"><span class="lic">MIT</span></p><p>AWS CLI Plus: account checks and approval prompts around the AWS CLI.</p></div>
-          <div class="row repo" id="repo-refmark"><h3><a class="ext" href="https://github.com/neon1llc/refmark" target="_blank" rel="noopener"><span class="ext-end">refmark</span></a></h3><p class="state" data-v="v0.1.8"><span class="lic">MIT</span></p><p>Flags changed sources your documents cite, for review.</p></div>
-          <div class="row repo" id="repo-tally"><h3><a class="ext" href="https://github.com/neon1llc/tally" target="_blank" rel="noopener"><span class="ext-end">Tally</span></a></h3><p class="state"><span class="lic">MIT</span></p><p>Records how long coding sessions, commands, and deploys took.</p></div>
+          <div class="row repo" id="repo-aws-clip"><h3><a data-ink="A" class="ext" href="https://github.com/neon1llc/aws-clip" target="_blank" rel="noopener">AWS <span data-ink="A" class="ext-end">CLIP</span></a></h3><p class="state" data-v="v0.2.1"><span class="lic">MIT</span></p><p>AWS CLI Plus: account checks and approval prompts around the AWS CLI.</p></div>
+          <div class="row repo" id="repo-refmark"><h3><a data-ink="m" class="ext" href="https://github.com/neon1llc/refmark" target="_blank" rel="noopener"><span data-ink="m" class="ext-end">refmark</span></a></h3><p class="state" data-v="v0.1.8"><span class="lic">MIT</span></p><p>Flags changed sources your documents cite, for review.</p></div>
+          <div class="row repo" id="repo-tally"><h3><a data-ink="A" class="ext" href="https://github.com/neon1llc/tally" target="_blank" rel="noopener"><span data-ink="A" class="ext-end">Tally</span></a></h3><p class="state"><span class="lic">MIT</span></p><p>Records how long coding sessions, commands, and deploys took.</p></div>
           <!-- /corpus:repos-tools -->
         </div>
       </details>
       <details class="n1-fold fold group iconed reveal-on" id="products-guides">
-        <summary><span class="ink-row"><svg class="row-ic row-bullet ink-x ink-free" viewBox="0 0 9 11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 1h2a6 6 0 0 1 6 6v4" /></svg>security guides</span></summary>
+        <summary data-ink="m"><span class="ink-row"><svg data-ink="m" class="row-ic row-bullet ink-x ink-free" viewBox="0 0 9 11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 1h2a6 6 0 0 1 6 6v4" /></svg>security guides</span></summary>
         <p class="group-line">Start with Ready, Secure, Go. Each one after it takes a part further, from home to a SOC 2 audit.</p>
         <div class="rows repos">
           <!-- corpus:repos-guides generated by scripts/corpus.mjs from neon1-corpus. Edit there, then run make corpus -->
-          <div class="row repo" id="repo-ready-secure-go"><h3><a class="ext" href="https://github.com/neon1llc/ready-secure-go" target="_blank" rel="noopener">Ready, Secure, <span class="ext-end">Go</span></a></h3><p class="state" data-v="v0.1.8"><span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>Security steps for each kind of space, from a home network to an office preparing for SOC 2.</p></div>
-          <div class="row repo" id="repo-household-tech-handbook"><h3><a class="ext" href="https://github.com/neon1llc/household-tech-handbook" target="_blank" rel="noopener">Household tech <span class="ext-end">handbook</span></a></h3><p class="state" data-v="v0.1.7"><span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>Passwords, backups, the router, kids&#x27; devices, and helping aging parents.</p></div>
-          <div class="row repo" id="repo-phishing-awareness-kit"><h3><a class="ext" href="https://github.com/neon1llc/phishing-awareness-kit" target="_blank" rel="noopener">Phishing awareness session <span class="ext-end">kit</span></a></h3><p class="state" data-v="v0.1.8"><span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>Slides, exercises, and a one-page takeaway for an hour on scams and safer accounts.</p></div>
-          <div class="row repo" id="repo-incident-response-for-small-teams"><h3><a class="ext" href="https://github.com/neon1llc/incident-response-for-small-teams" target="_blank" rel="noopener">Incident response for small <span class="ext-end">teams</span></a></h3><p class="state" data-v="v0.1.5"><span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>A runbook, playbooks, tabletop exercises, and templates.</p></div>
-          <div class="row repo" id="repo-compliance-basics"><h3><a class="ext" href="https://github.com/neon1llc/compliance-basics" target="_blank" rel="noopener">Compliance <span class="ext-end">basics</span></a></h3><p class="state" data-v="v0.1.6"><span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>Short explanations of HIPAA, PCI DSS, privacy, accessibility, and more.</p></div>
-          <div class="row repo" id="repo-soc-2-readiness"><h3><a class="ext" href="https://github.com/neon1llc/soc-2-readiness" target="_blank" rel="noopener">SOC 2 readiness, step by <span class="ext-end">step</span></a></h3><p class="state" data-v="v0.1.7"><span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>A control map, evidence checklists, and what to fix before an audit.</p></div>
+          <div class="row repo" id="repo-ready-secure-go"><h3><a data-ink="A" class="ext" href="https://github.com/neon1llc/ready-secure-go" target="_blank" rel="noopener">Ready, Secure, <span data-ink="A" class="ext-end">Go</span></a></h3><p class="state" data-v="v0.1.8"><span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>Security steps for each kind of space, from a home network to an office preparing for SOC 2.</p></div>
+          <div class="row repo" id="repo-household-tech-handbook"><h3><a data-ink="A" class="ext" href="https://github.com/neon1llc/household-tech-handbook" target="_blank" rel="noopener">Household tech <span data-ink="A" class="ext-end">handbook</span></a></h3><p class="state" data-v="v0.1.7"><span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>Passwords, backups, the router, kids&#x27; devices, and helping aging parents.</p></div>
+          <div class="row repo" id="repo-phishing-awareness-kit"><h3><a data-ink="A" class="ext" href="https://github.com/neon1llc/phishing-awareness-kit" target="_blank" rel="noopener">Phishing awareness session <span data-ink="A" class="ext-end">kit</span></a></h3><p class="state" data-v="v0.1.8"><span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>Slides, exercises, and a one-page takeaway for an hour on scams and safer accounts.</p></div>
+          <div class="row repo" id="repo-incident-response-for-small-teams"><h3><a data-ink="A" class="ext" href="https://github.com/neon1llc/incident-response-for-small-teams" target="_blank" rel="noopener">Incident response for small <span data-ink="A" class="ext-end">teams</span></a></h3><p class="state" data-v="v0.1.5"><span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>A runbook, playbooks, tabletop exercises, and templates.</p></div>
+          <div class="row repo" id="repo-compliance-basics"><h3><a data-ink="A" class="ext" href="https://github.com/neon1llc/compliance-basics" target="_blank" rel="noopener">Compliance <span data-ink="A" class="ext-end">basics</span></a></h3><p class="state" data-v="v0.1.6"><span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>Short explanations of HIPAA, PCI DSS, privacy, accessibility, and more.</p></div>
+          <div class="row repo" id="repo-soc-2-readiness"><h3><a data-ink="A" class="ext" href="https://github.com/neon1llc/soc-2-readiness" target="_blank" rel="noopener">SOC 2 readiness, step by <span data-ink="A" class="ext-end">step</span></a></h3><p class="state" data-v="v0.1.7"><span class="lic">MIT code, CC BY-SA 4.0 text</span></p><p>A control map, evidence checklists, and what to fix before an audit.</p></div>
           <!-- /corpus:repos-guides -->
         </div>
       </details>
@@ -627,7 +627,7 @@
           <!-- The form, folded until asked for. It appears once js/contact.js runs; without it, the other rows do the job.
                It posts to 1NEON's contact route, which mails neon1's inbox only -->
           <details class="n1-fold fold cfold" id="cfold" data-focus-label hidden>
-        <summary>send a message</summary>
+        <summary data-ink="m">send a message</summary>
         <form class="cform" id="cform" method="post" novalidate>
           <fieldset class="ctopic">
             <legend>Topics <span class="opt">pick any</span></legend>
@@ -675,9 +675,9 @@
           <button class="btn btn-ghost" type="button" id="cagain">write another</button>
         </div>
       </details>
-          <a class="way ext" href="https://calendly.com/book-neon1/initial" target="_blank" rel="noopener"><span class="way-t">book a call</span><span class="way-h">30 minutes, free</span></a>
-          <a class="way ext" href="mailto:hello@neon1.tech"><span class="way-t">email</span><span class="way-h">hello@neon1.tech</span></a>
-          <a class="way ext" href="tel:+14243263661" title="(424) 326-3661"><span class="way-t">call or text</span><span class="way-h">(424) 32-neon1</span></a>
+          <a data-ink="m" class="way ext" href="https://calendly.com/book-neon1/initial" target="_blank" rel="noopener"><span class="way-t">book a call</span><span class="way-h">30 minutes, free</span></a>
+          <a data-ink="m" class="way ext" href="mailto:hello@neon1.tech"><span class="way-t">email</span><span class="way-h">hello@neon1.tech</span></a>
+          <a data-ink="m" class="way ext" href="tel:+14243263661" title="(424) 326-3661"><span class="way-t">call or text</span><span class="way-h">(424) 32-neon1</span></a>
           <!-- Self sign-up: a free, limited 1NEON account where a visitor can write down their needs first.
                Hidden until js/signup.js hears that 1NEON's sign-up is open. Two links, so the row is not one target -->
           <div class="way" data-signup><a class="way-t" href="/1NEON/?signup=1">outline a project</a><span class="way-h">Up to three, in a free 1NEON account. <a href="/knowledge/guides/free-accounts/">How accounts work</a></span></div>
@@ -711,7 +711,7 @@
               <li><a href="/knowledge/company/about/">about</a></li>
               <li><a href="/knowledge/">knowledge center</a></li>
               <li><a href="/blog/">blog</a></li>
-              <li><a class="ext" href="https://github.com/neon1llc" target="_blank" rel="noopener"><span class="ext-end">github</span></a></li>
+              <li><a data-ink="m" class="ext" href="https://github.com/neon1llc" target="_blank" rel="noopener"><span data-ink="m" class="ext-end">github</span></a></li>
             </ul>
           </div>
           <div class="foot-products">
@@ -724,9 +724,9 @@
           <div class="foot-contact">
             <h2>contact</h2>
             <ul>
-              <li><a class="ext" href="https://calendly.com/book-neon1/initial" target="_blank" rel="noopener"><span class="ext-end">book a call</span></a></li>
-              <li><a class="ext" href="mailto:hello@neon1.tech"><span class="ext-end">email</span></a></li>
-              <li><a class="ext" href="tel:+14243263661" title="(424) 326-3661"><span class="ext-end">(424) 32-neon1</span></a></li>
+              <li><a data-ink="m" class="ext" href="https://calendly.com/book-neon1/initial" target="_blank" rel="noopener"><span data-ink="m" class="ext-end">book a call</span></a></li>
+              <li><a data-ink="m" class="ext" href="mailto:hello@neon1.tech"><span data-ink="m" class="ext-end">email</span></a></li>
+              <li><a data-ink="A" class="ext" href="tel:+14243263661" title="(424) 326-3661"><span data-ink="A" class="ext-end">(424) 32-neon1</span></a></li>
             </ul>
           </div>
         </div>
@@ -734,7 +734,7 @@
     </div>
     <div class="legal">
       <div class="foot-meta"><span class="whats-new"><a href="/knowledge/company/history/">saga</a></span>
-      <button id="privacy-settings" class="n1-settings-btn" type="button" data-n1-settings-open aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg>preferences</button></div>
+      <button id="privacy-settings" class="n1-settings-btn" type="button" data-n1-settings-open aria-haspopup="dialog"><svg data-ink="m" class="ink-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg>preferences</button></div>
       <span class="owner">© <span id="yr"></span> neon1 LLC, New York</span>
       <span class="policies">
         <a href="/knowledge/policies/privacy/">privacy</a><span class="sep" aria-hidden="true">\</span>
@@ -742,7 +742,7 @@
         <a href="/knowledge/policies/terms/">terms</a>
       </span>
       <span class="report-links">
-        <span class="report-lead">report</span><a class="report-bug ext" href="/report-bug/?from=site" target="_blank" rel="noopener" aria-label="report a bug"><svg viewBox="0 -.55 16 16" aria-hidden="true"><path d="M5.5 5.2V4a2.5 2.5 0 0 1 5 0v1.2M4.4 6.2h7.2v3.6a3.6 3.6 0 0 1-7.2 0zM8 6.4v7M1.8 7.6l2.6.9M14.2 7.6l-2.6.9M2.2 12.2l2.5-1.2M13.8 12.2 11.3 11"/></svg><span class="ext-end">bug</span></a><span class="sep" aria-hidden="true">\</span><a class="report-feedback ext" href="/feedback/?from=site" target="_blank" rel="noopener" aria-label="report feedback"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h11v7.2H8.4L5.2 13v-2.8H2.5zM5.4 5.8h5.2M5.4 7.6h3.2"/></svg><span class="ext-end">feedback</span></a>
+        <span class="report-lead">report</span><a data-ink="m" class="report-bug ext" href="/report-bug/?from=site" target="_blank" rel="noopener" aria-label="report a bug"><svg data-ink="m" class="ink-x" viewBox="0 -.55 16 16" aria-hidden="true"><path d="M5.5 5.2V4a2.5 2.5 0 0 1 5 0v1.2M4.4 6.2h7.2v3.6a3.6 3.6 0 0 1-7.2 0zM8 6.4v7M1.8 7.6l2.6.9M14.2 7.6l-2.6.9M2.2 12.2l2.5-1.2M13.8 12.2 11.3 11"/></svg><span data-ink="m" class="ext-end">bug</span></a><span class="sep" aria-hidden="true">\</span><a data-ink="m" class="report-feedback ext" href="/feedback/?from=site" target="_blank" rel="noopener" aria-label="report feedback"><svg data-ink="m" class="ink-x" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h11v7.2H8.4L5.2 13v-2.8H2.5zM5.4 5.8h5.2M5.4 7.6h3.2"/></svg><span data-ink="m" class="ext-end">feedback</span></a>
       </span>
     </div>
   </footer>

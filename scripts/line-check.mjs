@@ -1,18 +1,21 @@
 // tools/line-check.mjs - Finds everything drawn beside words on a rendered page and says how far it stands from the words' middle.
-// The rule is neon1.css, "The cut line": lowercase words are centered on half their x-height, and words with a capital may take the capitals' middle.
+// The rule is neon1.css, "The middle line": a drawing's own middle stands on a capital's middle when its words have a capital or a number, and on a
+// lowercase letter's middle when they have neither. ink.js reads the words, for the page and for this check alike, and only that one height passes.
+// Until January 2, 2027 whichever of the two was nearer passed, so a drawing beside "1NEON" hung low and this said nothing.
 // Nothing is listed by name. A check that measures only the classes it knows passes a new row in silence, which is how the menu's portal marks
 // (December 29, 2026) and the (i) before them came back. Here a drawing is anything small and painted (an svg, an image, a dot, a switch, a
 // ::before or ::after), and it's measured when words stand next to it on its line.
-// Usage, from a product's own check: `const rows = await lineCheck(page)`, then `misses(rows)`. Chromium only: it reads pseudo-elements' boxes through DevTools.
-// A drawing that is a letter with a neck (bright's b) names its bowl's middle, in its own units, with data-cut="30".
+// Usage, from a product's own check: `const rows = await lineCheck(page)`, then `misses(rows)`, in Chromium or WebKit.
+// Words that wrap, or a name with a line under it, may also have the drawing on the middle of all their lines, from the first one's top to the last one's foot.
 // A fold with the browser's own triangle in place of the shared arrow is reported too.
-// The outbound arrow is held to one line, not to whichever is nearer: the capitals' middle when the sentence or row it stands in has a capital or a figure,
-// else the lowercase letters'. Until January 2, 2027 either one passed, so an arrow sat low in every sentence and this said nothing.
+// Open Chromium at a real dense scale (--force-device-scale-factor=2), as phones and Macs have: Playwright's deviceScaleFactor still moves text to whole CSS
+// pixels, which alone is up to 0.8px, where a real dense screen stays within 0.4.
 // Browsers round a font's height and depth to whole pixels in different ways, and one iPhone drew an arrow that was placed from its word's bottom edge
 // a pixel lower than every computer and simulator did. `otherRounding(page)` gives the page's fonts boxes rounded up instead, so a mark that depends on that
 // edge moves here too.
 // What is off on purpose carries data-off-line="why", on the drawing or on anything around it.
 
+import { inkOf, inkWords } from "./ink.js";
 
 /** Farthest a drawing's middle may stand from the words' line, in CSS px. Chromium lays text on whole pixels, which takes up to half of it */
 export const LIMIT = 0.75;
@@ -24,7 +27,7 @@ const ARROW = ".ext, .ext-end, .n1chat-ext, .n1chat-end";
 
 
 // Runs in the page: every small painted thing with words beside it, as { words, off, what, path, why }. `boxes` holds the pseudo-elements' boxes
-function collect([boxes, ignore, ARROW]) {
+function collect([boxes, ignore, ARROW], inkOf, inkWords) {
   const SMALLEST = 4, TALLEST = 48, NEAR = 28;
   const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: false }) && !el.closest("[inert], .sr, .sr-only, .visually-hidden") && !(el.offsetWidth <= 1 && getComputedStyle(el).overflow === "hidden");
   // An id made from a heading or a record says which one it is, not what kind
@@ -57,8 +60,8 @@ function collect([boxes, ignore, ARROW]) {
     range.selectNodeContents(text);
     for (const r of range.getClientRects()) {
       if (r.width < 3 || r.height < 5) continue;
-      const base = r.top + drop(r.height, m), upper = s.textTransform === "uppercase", data = s.textTransform === "lowercase" ? text.data.toLowerCase() : text.data;
-      lines.push({ el, text: data.trim().replace(/\s+/g, " "), l: r.left, r: r.right, t: r.top, b: r.bottom, base, low: base - m.x / 2, high: base - m.cap / 2, mixed: upper || /[A-Z0-9]/.test(data) || (getComputedStyle(el, "::first-letter").textTransform === "uppercase" && s.display !== "inline"), size: parseFloat(s.fontSize) });
+      const base = r.top + drop(r.height, m), data = s.textTransform === "lowercase" ? text.data.toLowerCase() : text.data;
+      lines.push({ el, text: data.trim().replace(/\s+/g, " "), l: r.left, r: r.right, t: r.top, b: r.bottom, base, low: m.x, high: m.cap, turned: /uppercase|capitalize/.test(s.textTransform) || (getComputedStyle(el, "::first-letter").textTransform === "uppercase" && s.display !== "inline"), size: parseFloat(s.fontSize) });
     }
   }
 
@@ -82,8 +85,7 @@ function collect([boxes, ignore, ARROW]) {
         const w = pad * k * Math.hypot(m.a, m.b); at.l = Math.min(at.l, x - w); at.r = Math.max(at.r, x + w); at.t = Math.min(at.t, y - w); at.b = Math.max(at.b, y + w);
       }
     }
-    const cut = svg.dataset.cut, m = cut && svg.getScreenCTM();
-    if (at.r > at.l) add(svg, "svg", { ...at, mid: m ? m.d * cut + m.f : undefined });
+    if (at.r > at.l) add(svg, "svg", at);
   }
   const paints = (s) => (s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.backgroundColor !== "transparent") || s.backgroundImage !== "none" || (parseFloat(s.borderTopWidth) && s.borderTopStyle !== "none" && s.borderTopColor !== "rgba(0, 0, 0, 0)") || (s.maskImage && s.maskImage !== "none");
   for (const el of document.querySelectorAll("img, i, b, span, em, input[type=checkbox], input[type=radio]")) {
@@ -100,19 +102,16 @@ function collect([boxes, ignore, ARROW]) {
     if (!((mid > own.right || mid < own.left) && edged(el))) add(el, side, { l, t, r, b });
   }
 
-  // The words an outbound arrow stands among: its sentence or row, which is the nearest box that isn't part of a line of text
-  const among = (el) => { let box = el; while (box.parentElement && /^(inline|contents)/.test(getComputedStyle(box).display)) box = box.parentElement; return box; };
-
   // A drawing belongs to the nearest words on its line, inside the smallest box that holds both
   const out = [];
   for (const d of things) {
-    const mid = d.mid ?? (d.t + d.b) / 2, tall = d.b - d.t;
+    const mid = (d.t + d.b) / 2, high = d.b - d.t;
     // A fold's arrow stands on a line of its summary's words. On a row of its own it has no words beside it, so nothing below would report it
     if (d.what === "::after" && d.own.matches(".n1-fold > summary") && !lines.some((w) => d.own.contains(w.el) && mid > w.t && mid < w.b)) {
       const said = lines.filter((w) => d.own.contains(w.el));
       if (said.length && mid > Math.max(...said.map((w) => w.b))) out.push({ words: said[0].text.slice(0, 32), off: Infinity, what: "the fold's arrow, on a row of its own,", path: path(d.el), why: d.el.closest("[data-off-line]")?.dataset.offLine });
     }
-    const near = lines.filter((w) => mid > w.t - 2 && mid < w.b + 2 && tall < w.size * 2.1).map((w) => ({ ...w, gap: w.l >= d.r - 1 ? w.l - d.r : w.r <= d.l + 1 ? d.l - w.r : Infinity })).filter((w) => w.gap <= Math.max(NEAR, w.size * 1.6)).sort((a, b) => a.gap - b.gap);
+    const near = lines.filter((w) => mid > w.t - 2 && mid < w.b + 2 && high < w.size * 2.1).map((w) => ({ ...w, gap: w.l >= d.r - 1 ? w.l - d.r : w.r <= d.l + 1 ? d.l - w.r : Infinity })).filter((w) => w.gap <= Math.max(NEAR, w.size * 1.6)).sort((a, b) => a.gap - b.gap);
     // An outbound arrow belongs to the link's words, never to those after it, which may stand closer
     const ends = d.what === "::after" && d.own.matches(ARROW) && !d.own.closest(".btn") && near.find((w) => d.own.contains(w.el) && w.r <= d.l + 1);
     if (ends) ends.row = d.own;
@@ -126,16 +125,16 @@ function collect([boxes, ignore, ARROW]) {
       return !things.some((o) => o !== d && Math.abs((o.t + o.b) / 2 - mid) < 12 && (w.l > d.r ? o.l >= d.r && o.r <= w.l : o.l >= w.r && o.r <= d.l));
     });
     if (!w) continue;
-    // Words that wrap, or a title with a line under it: the drawing may stand on the middle of all of them, a looser line than a word's
+    // Which middle: asked of the words, as the page itself does. Words the styles turn into capitals are capitals
+    const words = inkWords(d.own, d.own === d.el && /^::/.test(d.what)) || w.text, mark = w.turned ? "A" : inkOf(words), tall = (line) => (mark === "A" ? line.high : line.low);
+    // The capital or number that decided may be drawn in another size than the words nearest the drawing (the 1 of neon1), and its height is the one that counts
+    const decides = mark === "A" && !w.turned && inkOf(w.text) !== "A" && lines.filter((o) => w.row.contains(o.el) && Math.abs(o.base - w.base) < 2 && inkOf(o.text) === "A").sort((a, b) => Math.abs(a.l - w.l) - Math.abs(b.l - w.l))[0];
+    const arrow = w === ends, offs = [mid - (w.base - tall(decides || w) / 2)];
+    // Words on more than one line: the middle of them all, from the first line's top to the last one's foot
     const column = lines.filter((o) => w.row.contains(o.el) && o.l < w.r && o.r > w.l);
-    const several = [column, column.filter((o) => o.el === w.el)].filter((block) => block.some((o) => Math.abs(o.base - w.base) > w.size * 0.8)).map((block) => [Math.min(...block.map((o) => o.t)), Math.max(...block.map((o) => o.b))]).map(([top, foot]) => (mid - (top + foot) / 2) / 3);
-    // One capital anywhere in the row's own words lets the drawing stand on the capitals
-    const said = w.row.closest("a, button, label, summary, li, p, h1, h2, h3, h4, dt, dd, td, th") ?? w.row;
-    const capitals = lines.filter((o) => o.mixed && said.contains(o.el) && Math.abs(o.base - w.base) < 2).map((o) => mid - o.high);
-    const arrow = w === ends;
-    const row = arrow && among(d.own), capital = row && lines.some((o) => o.mixed && row.contains(o.el));
-    const off = arrow ? mid - (capital ? w.high : w.low) : [mid - w.low, ...capitals, ...several].sort((a, b) => Math.abs(a) - Math.abs(b))[0];
-    out.push({ words: w.text.slice(0, 32), off: +off.toFixed(2), what: arrow ? "the outbound arrow" : d.what, arrow: arrow || undefined, size: arrow ? w.size : undefined, path: path(d.el), why: d.el.closest("[data-off-line]")?.dataset.offLine });
+    if (!arrow) for (const block of [column, column.filter((o) => o.el === w.el)]) if (block.some((o) => Math.abs(o.base - w.base) > w.size * 0.8)) { const all = block.toSorted((x, y) => x.base - y.base); offs.push(mid - (all[0].base - tall(all[0]) + all.at(-1).base) / 2); }
+    const off = offs.sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+    out.push({ words: w.text.slice(0, 32), mark, off: +off.toFixed(2), what: arrow ? "the outbound arrow" : d.what, arrow: arrow || undefined, size: arrow ? w.size : undefined, path: path(d.el), why: d.el.closest("[data-off-line]")?.dataset.offLine });
   }
   // A fold that shows the browser's own triangle: every fold ends in the shared arrow (.n1-fold)
   for (const el of document.querySelectorAll("summary")) {
@@ -163,10 +162,34 @@ function mark() {
 }
 
 
+// Runs in the page: where each marked pseudo-element is, for an engine that can't be asked. An element with the same styles takes the place of each, all
+// at once so the page is laid out once, and is measured there
+function twins() {
+  const pairs = [];
+  for (const el of document.querySelectorAll("[data-lc]")) for (const side of ["::before", "::after"]) {
+    if (!el.dataset.lcSides.includes(side)) continue;
+    const s = getComputedStyle(el, side), twin = document.createElement("span");
+    twin.style.cssText = [...s].filter((name) => !/^(-webkit-)?(content|transition|animation|counter)/.test(name)).map((name) => `${name}: ${s.getPropertyValue(name)} !important`).join(";");
+    if (s.content.includes("\u2197")) twin.textContent = "\u2197";
+    pairs.push([el, side, twin]);
+  }
+  const hide = new CSSStyleSheet(), sheets = document.adoptedStyleSheets; hide.replaceSync(':root[data-lc-off] [data-lc-sides*="before"]::before, :root[data-lc-off] [data-lc-sides*="after"]::after { content: none !important; display: none !important; }');
+  document.adoptedStyleSheets = [...sheets, hide];
+  document.documentElement.dataset.lcOff = "";
+  for (const [el, side, twin] of pairs) if (side === "::before") el.prepend(twin); else el.append(twin);
+  const out = pairs.map(([el, side, twin]) => { const r = twin.getBoundingClientRect(); return [el.dataset.lc, side, r.left, r.top, r.right, r.bottom]; });
+  for (const [, , twin] of pairs) twin.remove();
+  // Taking the sheet away alone leaves the real ones unpainted in WebKit, and their words then move
+  delete document.documentElement.dataset.lcOff;
+  document.adoptedStyleSheets = sheets;
+  return out;
+}
+
+
 // A page is measured once it is finished: its fonts are in, and nothing more is being added. A stand-in font has another middle, so a font that
-// failed is an error of its own and never a drawing off the line
+// failed is an error of its own and never a drawing off the line. A font named Fallback is the machine's own, which a test machine may not have
 async function settled(page) {
-  const lost = await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter((f) => f.status === "error").map((f) => f.family); });
+  const lost = await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter((f) => f.status === "error" && !/ Fallback"?$/.test(f.family)).map((f) => f.family); });
   if (lost.length) throw new Error(`the font ${[...new Set(lost)].join(", ")} did not load, so nothing here can be measured`);
   const size = () => page.evaluate(() => `${document.querySelectorAll("body *").length} ${document.body.scrollHeight}`);
   for (let was = await size(), tries = 0; tries < 20; tries++) { await page.waitForTimeout(150); const now = await size(); if (now === was) return; was = now; }
@@ -179,8 +202,9 @@ export async function lineCheck(page, { ignore = "" } = {}) {
   await settled(page);
   // A pointer left on a link nudges its arrow, so it is taken off the page first
   if (await page.evaluate(() => !!document.querySelector(":is(a, button, summary, label):hover"))) { await page.mouse.move(0, 0); await page.waitForTimeout(250); }
-  const boxes = [];
-  if (await page.evaluate(mark)) {
+  const marked = await page.evaluate(mark), chromium = page.context().browser()?.browserType().name() === "chromium";
+  const boxes = marked && !chromium ? await page.evaluate(twins) : [];
+  if (marked && chromium) {
     const cdp = await page.context().newCDPSession(page);
     const { root } = await cdp.send("DOM.getDocument", { depth: -1 });
     const asked = [];
@@ -196,8 +220,10 @@ export async function lineCheck(page, { ignore = "" } = {}) {
     await Promise.all(asked);
     await cdp.detach();
   }
-  const rows = await page.evaluate(collect, [boxes, ignore, ARROW]);
+  const rows = await page.evaluate(`(${collect})(${JSON.stringify([boxes, ignore, ARROW])}, ${inkOf}, ${inkWords})`);
   await page.evaluate(() => { for (const el of document.querySelectorAll("[data-lc]")) { delete el.dataset.lc; delete el.dataset.lcSides; } });
+  // Safari's engine rounds the words' box and the arrow's letter apart, which the boxes show and the picture doesn't, so there the arrow gets the ordinary limit
+  if (!chromium) for (const row of rows) delete row.arrow;
   return rows;
 }
 

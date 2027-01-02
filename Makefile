@@ -115,11 +115,14 @@ voice: ## Fail when a page outside About names the owner or speaks as "I"
 	@CORPUS_DIR="$(CORPUS_DIR)" node scripts/voice.mjs $(SITE_DIR)
 
 frame: ## Copy the shared bar and footer blocks from index.html into the other pages
+	@node scripts/ink-stamp.mjs $(SITE_DIR)/index.html
 	@python3 scripts/frame.py sync $(SITE_DIR)
+	@node scripts/ink-stamp.mjs $(SITE_DIR)/tour.html $(SITE_DIR)/standby/index.html
 	@node scripts/not-found.mjs sync $(SITE_DIR)
 	@node scripts/site-frame.mjs sync $(SITE_DIR)
 
 frame-check: ## Fail if any page's bar or footer differs from index.html
+	@node scripts/ink-stamp.mjs --check $(SITE_DIR)/index.html $(SITE_DIR)/tour.html $(SITE_DIR)/standby/index.html
 	@python3 scripts/frame.py check $(SITE_DIR)
 	@node scripts/not-found.mjs check $(SITE_DIR)
 	@node scripts/site-frame.mjs check $(SITE_DIR)

@@ -116,23 +116,35 @@ Bright's logo is Echo: "bright" drawn as three nested tracks per letter with a s
 
 The name is lowercase "bright" wherever it brands or labels: the logo, tab titles (`<title>bright</title>`, `Lesson · bright`), the app bar, menus, nav items, and short labels. It is "Bright" only in formal running text: sentences in legal terms, the Knowledge Center, emails, and help prose ("Bright keeps your work private."). Never "BRIGHT", and never "Bright Learning" as a name.
 
-## The cut line
+## The middle line
 
-Take the lowercase letters with no neck (b, d, f, h, i, k, l, and t have one) and no tail (g, j, p, q, and y have one). That leaves a, c, e, m, n, o, r, s, u, v, w, x, and z. Cut them directly in half. That horizontal cut is the line vertical centering happens on, for the text, its icons, and anything else beside it, for every fully lowercase word.
+Do the words have a capital or a number? Then the middle of whatever stands beside them (an icon, a logo, a bullet, a switch, an arrow) goes on the middle of a capital. If they have neither, it goes on the middle of a lowercase letter like m. Necks, tails, underlines, symbols, and punctuation never count, so "be$t" and "terms & privacy" are lowercase. A drawing always uses the middle of its own full painted height, bright's b with its stem included.
 
-It is written once, in `@neon1llc/tokens` (`neon1.css`, "The cut line"):
+- A link inside a sentence goes by the whole sentence, and its arrow stands on that middle in the line it is on.
+- In a list, each row goes by its own words. In a row of separate pieces (a name, a count, a date), the first piece decides for everything in the row.
+- Words the styles turn into capitals are capitals.
+- Words that wrap beside one drawing: it may stand on the middle of all their lines instead.
+
+Nobody picks. `ink.js` in `@neon1llc/tokens` reads the words and writes `data-ink="A"` or `"m"` on the drawing, and `neon1.css` ("The middle line") places it:
+
+- `watchInk()` does it in a page that runs, before the browser paints. `startInkCenter()` in `@neon1llc/portal` starts it too.
+- `ink-stamp.mjs` writes it into pages that are files, so they need no script and nothing moves as they load. `--check` fails on a page that no longer matches its words.
+
+What a row is made of:
 
 - `.ink-row` holds the words and what stands beside them, on one baseline.
-- `.ink-x` is the drawn thing (an icon, a switch, an X, an arrow), `--ink-h` tall. `.ink-before` draws it as the row's `::before`, as a bullet.
+- `.ink-x` is the drawn thing, `--ink-h` tall. `.ink-before` draws it as the row's `::before`, as a bullet.
 - `.ink-tap` is the 44px target around a drawn thing in that row.
-- `--ink-at` is where the line crosses a drawing that isn't cut in half by it, as a share of its height (bright's b, .624: its bowl stands on the line, not its stem).
 - `.ink-free` lets a drawing stand taller than its words without making the row taller.
+- A row that centers its boxes, as a button does, needs no class on its icons. They carry `data-ink-mid`, which a running page finds by itself and a fixed page takes from `.btn` or `.ink-mid` on the row.
 
-A drawing's ink sits in the middle of its own box; one that doesn't is fixed in the drawing. No page, panel, or product writes an offset of its own (`top`, `margin-top`, `vertical-align`, `translate`) to line something up with words. Words with a capital are centered on the capitals instead (`.ink-cap`).
+A drawing's ink sits in the middle of its own box; one that doesn't is fixed in the drawing. No page, panel, or product writes an offset of its own (`top`, `margin-top`, `vertical-align`, `translate`) to line something up with words.
 
-`make ink` runs before every deploy, in Chrome's and Safari's engines: it finds those letters in the real words, draws the line from their painted pixels, and fails when anything beside them is centered more than 0.25px off it, plus what the browser rounds when it moves a line of text to a whole screen pixel (up to 0.17px in Chrome and 0.33px in Safari, at the 3x the check uses).
+`make ink` runs before every deploy, in Chrome's and Safari's engines: it finds the capitals or the lowercase letters in the real words, draws the line from their painted pixels, and fails when anything beside them is centered more than 0.25px off it, plus what the browser rounds when it moves a line of text to a whole screen pixel (up to 0.17px in Chrome and 0.33px in Safari, at the 3x the check uses).
 
-`@neon1llc/tokens/tools/line-check.mjs` measures it in each product's own tests. It opens the product's screens and finds everything drawn beside words by itself (icons, dots, arrows, logos, switches, `::before` and `::after`), so a new one is covered the day it is added, and it fails when one stands more than 0.75px off. Two marks tell it what it can't see: `data-cut` on a drawing the line doesn't cut in half, and `data-off-line="why"` on one that isn't meant to stand on the line. A web font has its line measured too: `size-adjust`, `ascent-override`, or the file itself has to put the middle of its letters where the others have it.
+`make frame` marks the site's own pages (`scripts/ink-stamp.mjs`), and the generated ones are marked as they are written (`scripts/page-shell.mjs`).
+
+`@neon1llc/tokens/tools/line-check.mjs` measures it in each product's own tests. It opens the product's screens and finds everything drawn beside words by itself (icons, dots, arrows, logos, switches, `::before` and `::after`), so a new one is covered the day it is added, in Chrome's and Safari's engines, and it fails when one stands more than 0.75px off the one height its words ask for. `data-off-line="why"` marks one that isn't meant to stand on the line. A web font has its line measured too: `size-adjust`, `ascent-override`, or the file itself has to put the middle of its letters where the others have it.
 
 `pins-check.mjs` fails a product's tests when it holds one shared package in two versions, or has stayed on an old one for more than a week.
 
@@ -140,7 +152,7 @@ A drawing's ink sits in the middle of its own box; one that doesn't is fixed in 
 
 A link that stays in the product is underlined thinly at 55% of its color and takes the full color on hover and focus. A link that leaves (`a.ext`) is bold, never underlined, and ends in the northeast arrow. Same in every look and mode. The arrow is drawn in one place, `neon1.css`, for `.ext` and the chat's links. A product never draws or moves it: in React it writes `OutLink` (`@neon1llc/portal/out-link`), which also keeps the arrow with the last word.
 
-The outbound arrow's height follows the words it stands among, the whole sentence or row and not only the link. Where there is a capital or a figure it is centered on the capitals, the middle of the line. In a row that is lowercase throughout, such as the footer's links, it is centered on the lowercase letters, and the row says so with `--cut: .5ex`. It is a letter of its own small font, so it stands on the words' baseline in every browser: a box placed beside the words lands up to a pixel off in Safari. `scripts/arrow-ink.cjs` reads it from painted pixels in Chrome's and Safari's engines.
+The outbound arrow's height is the middle line's, for the words it stands among: the whole sentence or row, and not only the link. It is a letter of its own small font, so it stands on the words' baseline in every browser: a box placed beside the words lands up to a pixel off in Safari. `scripts/arrow-ink.cjs` reads it from painted pixels in Chrome's and Safari's engines.
 
 ## Link rows
 

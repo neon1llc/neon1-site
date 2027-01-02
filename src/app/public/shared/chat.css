@@ -104,7 +104,7 @@
 .n1chat-human { margin: 0; padding: var(--sp-0) var(--sp-3) var(--sp-2); font-size: var(--t-label); color: var(--muted); }
 /* "report bug \\ feedback", alone on the last row at the right, with the outbound arrow neon1's external links have */
 /* Lowercase throughout, so its arrows stand on the lowercase letters' middle */
-.n1chat-bug { --cut: .5ex; margin: 0; padding: 0 var(--sp-3) var(--sp-2); text-align: right; font-size: var(--t-label); }
+.n1chat-bug { margin: 0; padding: 0 var(--sp-3) var(--sp-2); text-align: right; font-size: var(--t-label); }
 /* The bug's drawing, 1.17em like the footer's and 1NEON's, with the same gap to the text as the text has to the arrow (.18em) */
 .n1chat-bugmark { --ink-h: 1.17em; margin-right: .18em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .n1chat-lead { color: var(--muted); margin-right: .7em; }

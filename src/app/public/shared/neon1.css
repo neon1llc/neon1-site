@@ -148,23 +148,31 @@
   --chrome-h: round(calc(var(--chrome-h-base) * var(--view-k) * var(--ctl-user)), 2px);
   --chrome-mark: round(calc(28px * var(--view-k) * var(--ctl-user)), 2px);
 }
-/* The cut line: the one rule for centering anything beside lowercase words, everywhere.
-   Take the lowercase letters with no neck (b d f h i k l t) and no tail (g j p q y), which are a c e m n o r s u v w x z, and cut them
-   in half. That line is the center for all lowercase text, and for every icon, bullet, switch, and arrow beside it. It is half an x-height (.5ex) over the baseline.
+/* The middle line: the one rule for how high an icon, logo, bullet, switch, or arrow stands beside words, everywhere (January 1, 2027).
+   Do the words have a capital or a number? Then its middle goes on the middle of a capital (.5cap over the baseline), and otherwise on the middle of
+   a lowercase letter like m (.5ex). Necks, tails, underlines, and symbols never count, and a drawing always uses the middle of its own full height.
+   Nobody picks: tools/ink.js reads the words and writes data-ink="A" or "m" on the drawing (watchInk in a running page, ink-stamp.mjs in a fixed one),
+   and tools/line-check.mjs measures every drawing beside words in every product and fails on a miss.
    - .ink-row holds the words and what stands beside them, on one baseline
    - .ink-tap is a 44px target in that row, one line tall in the words' own font, so it shares their baseline
    - .ink-x is the drawn thing itself, --ink-h tall (and --ink-w wide, if not square). .ink-before draws it as the row's ::before
    - .ink-free is a drawn thing taller than its words: it takes no height in the row, so the words stay where they were
-   A drawing's ink sits in the middle of its own box; one that doesn't is fixed in the drawing. bright's b is the exception, a letter with a neck:
-   --ink-at is how far down its box the line crosses, the middle of its bowl. No product writes an offset of its own.
-   Words with a capital or a figure among them take the capitals' middle instead: .ink-cap, or --cut: .5cap on a whole panel of them. tools/line-check.mjs measures every drawn thing beside words in every product and fails on a miss */
+   - a row that centers its boxes instead, as a button does, needs no class on its icons: a font's box is centered on its capitals, so only lowercase
+     words move them. They carry data-ink-mid, which a running page finds by itself and a fixed page takes from .btn or .ink-mid on the row
+   A drawing's ink sits in the middle of its own box; one that doesn't is fixed in the drawing. No product writes an offset of its own */
 :root { --ink-h: 1em; }
+[data-ink="A"] { --cut: .5cap; }
+[data-ink="m"] { --cut: .5ex; }
 .ink-row { display: inline-flex; align-items: baseline; }
 .ink-tap { display: block; flex: none; min-width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; font: inherit; line-height: 44px; text-align: center; white-space: nowrap; }
-.ink-x, .ink-cap, .ink-before::before, .legal .n1-settings-btn svg, .legal :is(a.report-bug, a.report-feedback) svg { display: inline-block; flex: none; box-sizing: border-box; align-self: baseline; vertical-align: baseline; width: var(--ink-w, var(--ink-h)); height: var(--ink-h); translate: 0 calc(var(--ink-h) * (1 - var(--ink-at, .5)) - var(--cut, .5ex)); }
+.ink-x, .ink-before::before { display: inline-block; flex: none; box-sizing: border-box; align-self: baseline; vertical-align: baseline; width: var(--ink-w, var(--ink-h)); height: var(--ink-h); translate: 0 calc(var(--ink-h) / 2 - var(--cut, .5cap)); }
 .ink-free { margin-top: calc(-1 * var(--ink-h)); }
 .ink-before::before { content: ""; }
-.ink-cap { --cut: .5cap; }
+/* An arrow has a size of its own, so the two middles are measured where its words are and handed to it in px */
+@property --word-cap { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --word-low { syntax: "<length>"; inherits: true; initial-value: 0px; }
+:has(> .arr), .n1-fold > summary, .ext-end, .n1chat-end { --word-cap: .5cap; --word-low: .5ex; --word-mid: var(--word-cap); }
+:is(.n1-fold > summary, .ext-end, .n1chat-end)[data-ink="m"], .arr[data-ink="m"] { --word-mid: var(--word-low); }
 .legal .n1-settings-btn svg { --ink-h: 1.2em; }
 .legal :is(a.report-bug, a.report-feedback) svg { --ink-h: calc(14px * var(--k, 1)); }
 /* Helper text: one style for every hint, caption, and status line under a control or inside a card. It is never larger than a
@@ -285,24 +293,33 @@
 .n1-inner { max-width: var(--wrap); height: var(--chrome-h, 64px); margin: 0 auto; display: flex; align-items: center; gap: var(--sp-4);
   padding: 0 max(var(--gut), env(safe-area-inset-right)) 0 max(var(--gut), env(safe-area-inset-left)); }
 
-/* The loading line on a bar's bottom edge, the same on every neon1 bar (@neon1llc/ui/load-line; a portal draws it with
-   @neon1llc/portal/load-line). It shows only while something asked for is arriving. Colors are the theme's: --load-line-rest
-   and --load-line-on to change. In a portal's top bar it is the bar's own line at rest, so the bar stops drawing one. The
-   site's bar draws its edge by what is behind it (glass, the rain, a blend), so there the line is unseen at rest */
-.top:has(> .load-line) { box-shadow: none; border-bottom: 0; }
-.load-line { position: absolute; inset: auto 0 0 0; height: 1px; background: var(--load-line-rest, var(--frame-line, var(--line, currentColor))); pointer-events: none; transform-origin: left; }
-.n1-bar > .load-line[data-phase="rest"] { display: none; }
-.load-line:not([data-phase="rest"]) { height: 3px; background: var(--load-line-on, var(--accent, var(--brand, currentColor))); transform: scaleX(var(--load, 0)); transition: transform var(--t-fast) var(--ease), opacity var(--t-base) var(--ease); }
-/* It fades in, fades out where it stands (load-line.js waits for it), and the bar's own line fades back in */
+/* What scrolls under a top bar shows through very faintly, as under the site's. A bar takes it with background: var(--bar-glass) and
+   backdrop-filter: var(--bar-blur). It is solid in high contrast, and when less transparency is asked for */
+.top { --bar-glass: color-mix(in srgb, var(--paper-bar, var(--bg)) 94%, transparent); --bar-blur: saturate(1.8) blur(20px); }
+.shell[data-contrast="high"] .top { --bar-glass: var(--paper-bar, var(--bg)); --bar-blur: none; }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) { .top.top { --bar-glass: var(--paper-bar, var(--bg)); --bar-blur: none; } }
+
+/* The line on a bar's bottom edge, the same on every neon1 bar (@neon1llc/ui/load-line; a portal draws it with
+   @neon1llc/portal/load-line). At rest it is a thin line in the theme's color, and it thickens from one end while a page is
+   on its way. --load-line-on changes the color, and --load-line-rest the line at rest. The bar draws no edge or shadow of
+   its own beside it */
+.top:has(> .load-line), .n1-bar:has(> .load-line) { box-shadow: none !important; border-bottom: 0 !important; }
+.load-line { --load-line-ink: var(--load-line-on, var(--accent, var(--brand, currentColor))); --load-line-paint: linear-gradient(var(--load-line-ink) 0 0); --load-line-track: color-mix(in srgb, var(--load-line-ink) 25%, transparent);
+  position: absolute; inset: auto 0 0 0; height: 1px; background: var(--load-line-rest, var(--load-line-paint)); pointer-events: none; }
+.load-line:not([data-phase="rest"]) { height: 3px; background: var(--load-line-paint) 0 0 / calc(var(--load, 0) * 100%) 100% no-repeat, linear-gradient(var(--load-line-track) 0 0) 0 100% / 100% 1px no-repeat;
+  transition: background-size var(--t-fast) var(--ease), opacity var(--t-base) var(--ease); }
+[dir="rtl"] .load-line:not([data-phase="rest"]) { background-position: 100% 0, 0 100%; }
+/* It fades out where it stands (load-line.js waits for it), and the bar's line at rest fades back in */
 .load-line[data-phase="leaving"] { opacity: 0; }
 @starting-style { .load-line:is([data-phase="loading"], [data-back]) { opacity: 0; } }
 /* A section starting over empties at once: shrinking back would read as going backwards */
 .load-line[data-phase="rest"] { transition: opacity var(--t-base) var(--ease); }
 .load-line-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-[dir="rtl"] .load-line { transform-origin: right; }
 .shell[data-motion="reduce"] .load-line { transition: none; }
-/* Named twice, so it outranks the moving line's color above */
-@media (forced-colors: active) { .load-line.load-line { background: CanvasText; } }
+/* High contrast: the page's ink, like every other edge there */
+.shell[data-contrast="high"] .load-line.load-line { --load-line-on: var(--fg, currentColor); --load-line-rest: initial; --load-line-track: var(--fg, currentColor); }
+/* Named twice, so it outranks the colors above */
+@media (forced-colors: active) { .load-line.load-line { --load-line-ink: CanvasText; --load-line-track: CanvasText; --load-line-rest: CanvasText; } }
 .n1-logo { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--glass-r); color: light-dark(var(--accent), var(--neon));
   text-decoration: none; font: 700 var(--t-ctl) var(--mono); letter-spacing: .06em; text-shadow: 0 0 8px rgb(var(--neon-rgb) / .45); }
 /* The logo's padding is its hover pill, so the pill hangs outside the page padding and the mark itself sits on the content's left line, as the menu button and 1NEON sit on the right one */
@@ -348,12 +365,11 @@
 }
 @media (prefers-reduced-motion: reduce) { .glitch::before, .glitch::after { animation: none; opacity: 0; } }
 
-/* The left arrow that sits beside lowercase text (.arr; the dropdown's picker icon uses the same shape). It is drawn,
-   not typed, so its box is its own: the box is 0.95em by 0.75em with the arrow centered in it, which makes the center
-   of the turn the center of the arrow. --arr-xc is half the text's x-height (Figtree: 0.515em / 2); the arrow sits on
-   the text's baseline and is moved down so its center lands on that line, where the middle of the lowercase letters is.
-   Where the arrow turns, it turns on that center line, in place. */
-.arr { --arr-xc: .2575em; width: .95em; height: .8em; background: currentColor; flex: none; clip-path: var(--arr-shape); }
+/* The left arrow that sits beside words (.arr; the dropdown's picker icon uses the same shape). It is drawn, not typed, so its box is its own,
+   .95em by .8em with the arrow centered in it, which makes the center of the turn the center of the arrow. Where it turns, it turns in place.
+   It stands on the words' baseline and moves so its center lands on their middle line. --ink-from is how high that center is before it moves:
+   half its own height over the baseline, or, in a row that centers its boxes, the middle of a capital */
+.arr { width: .95em; height: .8em; background: currentColor; flex: none; clip-path: var(--arr-shape); }
 /* The arrow's stroke, --arr-t, in em, is
    the bold stem (.156em) everywhere, whatever the weight of the text beside it, so every arrow on every surface matches. The
    head's arms are 45 degrees, and each is the same thickness as the shaft. A disclosure arrow (anything that opens or
@@ -367,10 +383,9 @@
 .arr, .n1-fold > summary::after, .cform select::picker-icon { --arr-shape: polygon(0 50%, .37em calc(50% - .37em), calc(.37em + .7071 * var(--arr-t)) calc(50% - .37em + .7071 * var(--arr-t)),
   calc(1.914 * var(--arr-t)) calc(50% - .5 * var(--arr-t)), 100% calc(50% - .5 * var(--arr-t)), 100% calc(50% + .5 * var(--arr-t)),
   calc(1.914 * var(--arr-t)) calc(50% + .5 * var(--arr-t)), calc(.37em + .7071 * var(--arr-t)) calc(50% + .37em - .7071 * var(--arr-t)), .37em calc(50% + .37em)); }
-.arr { display: inline-block; position: relative; top: calc(.375em - var(--arr-xc)); }
-/* Sentence case or mixed case (a capital to line up with, such as a dropdown's "Choose one"): add .arr-mixed and the arrow
-   centers on half the cap height (Figtree: 0.70em / 2) instead, which is the ordinary middle of the line */
-.arr-mixed { --arr-xc: .35em; }
+.arr { display: inline-block; position: relative; top: calc(var(--ink-from, .4em) - var(--word-mid)); }
+.arr[data-ink-mid] { --ink-from: var(--word-cap); }
+:where(svg[data-ink-mid]) { translate: 0 calc(.5cap - var(--cut)); }
 
 /* A required field's asterisk, after its label: one definition for the contact form and 1NEON's forms. It is set in the
    sans face at the label's size so its position is the same whatever the label's font (a mono asterisk sits mid-letter,
@@ -381,29 +396,27 @@
 
 /* The outbound arrow, one drawing for every product: a link to another site (a.ext) ends in it, and so does a link in Neo's replies.
    .ext-end holds the link's last word, so the word and the arrow never part at a line break.
-   Its height follows the words it stands among, the whole sentence or row and not only the link: among capitals or figures it is centered on the
-   capitals, the middle of the line, and in a row that is lowercase throughout (the footer's links) on the lowercase letters, by --cut: .5ex on that row.
+   Its height is the middle line's (above), for the words it stands among: the whole sentence or row, and not only the link.
    It is a letter (/fonts/neon1-arrow-1.woff2, drawn by tools/arrow_font.py), so it stands on the words' own baseline in every browser, and a line never
-   breaks between it and the comma after the link. --arrow-mid is how high its middle stands over that baseline. Never draw it as a box beside the words
+   breaks between it and the comma after the link. Never draw it as a box beside the words
    again: browsers round a font's height and depth in different ways, and Safari draws such a box up to a pixel away from where it puts it
    (January 1, 2027), while a box in the line lets Safari break the line before the comma.
    Every product serves the font from its own /fonts. --out-mask is the same drawing, for the menu's right arrow and for a link whose last word isn't marked */
 @font-face { font-family: "neon1 arrow"; src: url(/fonts/neon1-arrow-1.woff2) format("woff2"); font-display: block; }
-@property --arrow-mid { syntax: "<length>"; inherits: true; initial-value: 0px; }
 :root { --out-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; --nudge: translate(1px, -1px); --nudge-t: .15s ease; }
 /* A link's arrow moves a little the way it points, when a mouse rests on the link, a press lands, or the keyboard reaches it: --nudge is
    the outbound arrow's own move (the rule below: one pixel up and right, .15s), applied in the drawing's own frame, so the same drawing turned
    to point right goes right by the same length. With less motion it moves at once. Arrows on what opens (dropdowns, folds) turn instead, and never move */
 /* The in-site arrow: a link that leads to another of neon1's pages ends in the outbound drawing turned an eighth of a turn, pointing right */
-.arr.arr-go { clip-path: none; font-size: 1em; width: .7em; height: .7em; rotate: 45deg; background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); transition: var(--state), transform var(--nudge-t); }
+.arr.arr-go { --ink-from: .35em; clip-path: none; font-size: 1em; width: .7em; height: .7em; rotate: 45deg; background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); transition: var(--state), transform var(--nudge-t); }
 a:is(:hover, :focus-visible, :active) .arr-go { transform: var(--nudge); }
-.ext-end, .n1chat-end { --arrow-mid: var(--cut, .5cap); white-space: nowrap; }
-.ext-end::after, .n1chat-end::after { content: "\2197"; content: "\2197" / ""; position: relative; top: calc(.5em - var(--arrow-mid)); left: 0; margin-left: calc(.18em / .7); font: 400 .7em/0 "neon1 arrow", var(--sans);
+.ext-end, .n1chat-end { white-space: nowrap; }
+.ext-end::after, .n1chat-end::after { content: "\2197"; content: "\2197" / ""; position: relative; top: calc(.5em - var(--word-mid)); left: 0; margin-left: calc(.18em / .7); font: 400 .7em/0 "neon1 arrow", var(--sans);
   font-variant-emoji: text; letter-spacing: 0; text-shadow: none; transition: top .15s ease, left .15s ease; }
 a.ext:not(:has(.ext-end))::after, .n1chat-ext::after { --ink-h: round(.7em, 1px); content: ""; display: inline-block; flex: none; width: var(--ink-h); height: var(--ink-h);
   margin-left: .18em; vertical-align: baseline; translate: 0 calc(var(--ink-h) / 2 - var(--cut, .5cap)); background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); transition: transform .15s ease; }
-.btn.ext:not(:has(.ext-end))::after { align-self: center; translate: none; }
-a.ext:is(:hover, :focus-visible) .ext-end::after, a:is(:hover, :focus-visible) .n1chat-end::after { top: calc(.5em - var(--arrow-mid) - 1px); left: 1px; }
+.btn.ext:not(:has(.ext-end))::after { align-self: center; translate: 0 calc(.5cap - var(--cut, .5cap)); }
+a.ext:is(:hover, :focus-visible) .ext-end::after, a:is(:hover, :focus-visible) .n1chat-end::after { top: calc(.5em - var(--word-mid) - 1px); left: 1px; }
 a.ext:is(:hover, :focus-visible)::after, a.n1chat-ext:is(:hover, :focus-visible)::after { transform: translate(1px, -1px); }
 
 /* The expandable, one component for every site (neon1.tech's folds, questions, the Knowledge Center's index, 1NEON): put
@@ -419,8 +432,10 @@ a.ext:is(:hover, :focus-visible)::after, a.n1chat-ext:is(:hover, :focus-visible)
    sets --turn-shift: .105em, which keeps the arrow's end edge on the same inset open and shut */
 .n1-fold[open]:not(.closing) > summary::after { transform: translateX(var(--turn-shift, 0)) rotate(-90deg); }
 .n1-fold.closing > summary::after { transition-duration: calc(var(--t-open) * .85); }
-/* In a baseline-aligned summary (the home page's lowercase labels) the arrow sits on the middle of the lowercase letters like .arr */
-.n1-fold.fold > summary::after { position: relative; top: calc(.375em - var(--arr-xc)); --arr-xc: .2575em; }
+/* A summary centers its boxes; a baseline-aligned one (the home page's labels) has .fold */
+.n1-fold > summary { --ink-from: var(--word-cap); }
+.n1-fold.fold > summary { --ink-from: .4em; }
+.n1-fold > summary::after { translate: 0 calc(var(--ink-from) - var(--word-mid)); }
 .n1-fold.n1-more > summary { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-2); width: fit-content; list-style: none; cursor: pointer; }
 .n1-fold.n1-more > summary::-webkit-details-marker { display: none; }
 .n1-fold.n1-more > summary::after { font-size: var(--arr-fs-sm); }
@@ -463,7 +478,7 @@ a.ext:is(:hover, :focus-visible)::after, a.n1chat-ext:is(:hover, :focus-visible)
 .n1-drop::before { content: ""; position: absolute; inset: calc(-1 * var(--drop-gap, var(--sp-2)) - 1px) 0 100%; }
 .n1-drop[data-end] { inset-inline: auto 0; }
 /* The panel's rows, the same in every product: each is one link, --drop-row tall, its words set from --drop-pad. The middle of the
-   lowercase letters (the cut line) is the row's middle: the row's box is trimmed to those letters, with equal room above and below, so the first
+   words' middle line (above) is the row's middle: the row's box is trimmed to those letters, with equal room above and below, so the first
    word stands as far from the panel's top edge as the last from its bottom, and each word sits centered between its lines. Between rows runs a thin
    grey line, the one between a page's rows (the ink at .12; --drop-line where a place needs another), from where the words start to where the arrow ends, never edge to edge. A mark at the row's end
    (the right arrow of a link that leaves the page) is centered on the same middle. :not(.btn) only lifts these rules over a bar's own link rules */
@@ -472,8 +487,8 @@ a.ext:is(:hover, :focus-visible)::after, a.n1chat-ext:is(:hover, :focus-visible)
 .n1-drop > li > a:not(.btn) { display: block; position: relative; box-sizing: border-box; inline-size: 100%; margin: 0; padding: var(--drop-in) var(--drop-end) var(--drop-in) var(--drop-pad);
   border: 0; border-radius: var(--r-xs); background: none; line-height: 1; text-align: start; text-decoration: none; white-space: nowrap; cursor: pointer; }
 @supports (text-box: trim-both ex alphabetic) { .n1-drop > li > a:not(.btn) { --drop-in: calc((var(--drop-row) - 1ex) / 2); text-box: trim-both ex alphabetic; } }
-/* A row whose words start with a capital or are all capitals (1NEON) centers on the capitals' middle: add .cap to it */
-@supports (text-box: trim-both cap alphabetic) { .n1-drop > li > a.cap:not(.btn) { --drop-in: calc((var(--drop-row) - 1cap) / 2); text-box: trim-both cap alphabetic; } }
+/* A row whose words have a capital or a number (1NEON) is trimmed to the capitals, so its own middle is always its words' */
+@supports (text-box: trim-both cap alphabetic) { .n1-drop > li > a:has([data-ink="A"]):not(.btn) { --drop-in: calc((var(--drop-row) - 1cap) / 2); text-box: trim-both cap alphabetic; } }
 .n1-drop > li > a > .arr { position: absolute; inset: 50% var(--drop-pad) auto auto; translate: 0 -50%; }
 
 /* The wide arrow button: a box with a card's surface, border, corners and shadow. The phone's service wheel has one
@@ -527,6 +542,9 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
   .pi-rail .pi-link { width: 100%; height: 3px; min-width: 0; }
   .pi-rail .pi-stroke, .pi-rail .pi-link[aria-current] .pi-stroke { width: 100%; height: 3px; border-radius: 0; }
   .pi-name, .pi-rail .pi-rings { display: none; }
+  /* Docked under the bar, the section line is the bar's edge, so the bar draws no second one beside it. Loading still runs over it */
+  body:has(.pi-rail.on) .n1-bar > .load-line[data-phase="rest"] { opacity: 0; }
+  :root[data-rule] body:has(.pi-rail.on) .n1-bar::after { opacity: 0; }
 }
 @media print { .pi-rail, .pi-rings, .pi-line { display: none; } }
 
@@ -581,7 +599,7 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
    positioned box) so its right edge lines up with the bar's inner right edge at every width: 24px in from the screen's edge, or from the content column's edge (--wrap)
    on a wide desktop. Vertically it is centered on Neo's launcher (the bottom offset is the launcher's middle). A drawing's gap
    to the text is the outbound arrow's gap to the text, .18em */
-.legal .report-links { --cut: .5ex; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; justify-self: end; white-space: nowrap; }
+.legal .report-links { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; justify-self: end; white-space: nowrap; }
 .legal .report-links .sep { margin: 0 calc(var(--sep-gap) + .2em); }
 /* "report" leads both links, as a plain muted word, so the pair reads "report bug" or "report feedback", the drawings sitting alike before each name */
 .legal .report-links .report-lead { color: var(--muted); margin-right: .7em; }

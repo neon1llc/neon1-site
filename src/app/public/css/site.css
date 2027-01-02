@@ -475,9 +475,9 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 .row-ic { --col: calc(1.35rem * var(--k, 1)); --ink-w: var(--col); --ink-h: var(--col); margin-inline: calc(-2.25rem * var(--k, 1) + (var(--col) - var(--ink-w)) / 2) calc(2.25rem * var(--k, 1) - (var(--col) + var(--ink-w)) / 2); }
 /* The groups' mark is neon1's bullet at its usual size, centred under the two products' marks */
 /* Each mark in its own logo's shades, following the theme: 1NEON's rings in its four layers, and bright's b, its wordmark's
-   first letter, in the wordmark's three. Every mark sits on the row's cut line (shared/neon1.css), bright's b by its bowl */
+   first letter, in the wordmark's three. Every mark stands on its words' middle line (shared/neon1.css), by its own full height */
 .row-ic .l1 { stroke: var(--l1); } .row-ic .l2 { stroke: var(--l2); } .row-ic .l3 { stroke: var(--l3); } .row-ic .l4 { stroke: var(--l4); }
-.row-b { --ink-h: calc(var(--col) * 40.4 / 30.4); --ink-at: .624; overflow: visible; }
+.row-b { --ink-h: calc(var(--col) * 40.4 / 30.4); }
 .row-b .b0 { stroke: var(--accent); } .row-b .b1 { stroke: color-mix(in srgb, var(--accent) 72%, var(--bg)); } .row-b .b2 { stroke: color-mix(in srgb, var(--accent) 48%, var(--bg)); }
 .row-bullet { --ink-w: calc(9px * var(--k, 1)); --ink-h: calc(11px * var(--k, 1)); }
 .prod-row, .name-row { position: relative; }
@@ -722,8 +722,6 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* The landing's links row weights are the same tokens in every look (Matrix does not show the row, so its weights only keep the two looks from drifting) */
 .pitch-links a { font-weight: var(--weight-link); }
 .pitch-links a.ext { font-weight: var(--weight-link-strong); }
-/* Lowercase throughout, so their arrows stand on the lowercase letters' middle */
-.pitch-links, #repo-refmark h3 { --cut: .5ex; }
 
 /* Writing: the blog's posts and featured guides, ruled rows like other work's */
 .o-list.articles { margin-top: var(--sp-2); }

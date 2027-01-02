@@ -238,7 +238,7 @@ function initialize() {
 
   // Why a locked switch can't be changed: its own note, apart from what the (i) says the thing does
   const WHY = { logs: "Always on. The site isn't safe without it.", privacy: "Always on. Without it, your choices would be lost." };
-  // The (i) is the shared one, in an .ink-row with its name (the cut line, shared/neon1.css); shared.wireInfo() makes it work when the panel first opens
+  // The (i) is the shared one, in an .ink-row with its name (shared/neon1.css, "The middle line"); shared.wireInfo() makes it work when the panel first opens
   const info = (id, name) => '<button type="button" class="n1-i" aria-expanded="false" aria-controls="ap-about-' + id + '" aria-label="about ' + name + '"></button>';
   const note = (id) => '<p class="n1-about" id="ap-about-' + id + '" hidden>' + ABOUT[id][0] + '<span class="n1-life">' + ABOUT[id][1] + '</span></p>';
   // Looks like the other switches, on, with a lock in its knob. It never moves; hovering, focusing, or pressing it says why

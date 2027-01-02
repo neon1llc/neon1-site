@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, statSync, 
 import { join, dirname, relative } from "node:path"
 import { esc, keepCodes, longDate, SITE, CORPUS_BLOB } from "./knowledge-lib.mjs"
 import { beside } from "./beside.mjs"
+import { stampInk } from "./ink-stamp.mjs"
 
 
 // Everything a page needs from index.html: its release number, its frame blocks, and its bar and menu links.
@@ -342,6 +343,8 @@ const walk = (dir) => (existsSync(dir) ? readdirSync(dir).flatMap((f) => (statSy
 // difference. Files skip names left alone (PDFs, which the deploy job prints). Every page stays light: the
 // text of one document plus the shared frame; limit(path) can give a file its own cap
 export function syncFolder({ name, mode, siteDir, folder, want, extras = [], skip = () => false, limit = () => 120 * 1024, hint }) {
+  // Every icon and arrow beside words is marked with the height its words ask for (shared/neon1.css, "The middle line")
+  for (const [path, text] of want) if (path.endsWith(".html")) want.set(path, stampInk(text))
   for (const [path, text] of want) if (Buffer.byteLength(text) > limit(path)) {
     console.error(`${name}: ${path} is ${Math.round(Buffer.byteLength(text) / 1024)} KB, over its limit`)
     process.exit(1)

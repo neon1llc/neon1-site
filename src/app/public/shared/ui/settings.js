@@ -154,7 +154,7 @@ const CSS = `
 .n1-here > .n1-tap { margin-left: auto; cursor: pointer; }
 .n1-here > .ink-row > label { cursor: pointer; }
 .n1-use { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3, .75rem); min-height: 45px; padding-top: var(--sp-3, .75rem); border-top: 1px solid var(--line, rgb(0 0 0 / .14)); cursor: pointer; }
-/* A switch: the shared 44px target and drawn thing again, so it sits on the cut line with its words. .n1-on is one that is always on, with a lock in its knob */
+/* A switch: the shared 44px target and drawn thing again, so it sits on its words' middle line. .n1-on is one that is always on, with a lock in its knob */
 .n1-tr svg { --ink-h: 26px; --ink-w: 44px; }
 .n1-tr rect { fill: transparent; stroke: var(--line-strong, rgb(0 0 0 / .4)); }
 .n1-tr circle { fill: var(--muted, #666); transition: transform var(--t-base, .15s) var(--ease, ease); }
@@ -400,8 +400,6 @@ export class N1Settings extends HTMLElement {
     this.dialog.setAttribute("data-scale-exempt", "");
     this.dialog.className = "n1-settings";
     this.dialog.toggleAttribute("data-sections", this.sections.length > 0);
-    // Where its words start with a capital, what stands beside them is centered on the capitals (tokens: "The cut line")
-    if (!this.lc) this.dialog.style.setProperty("--cut", ".5cap");
     this.dialog.setAttribute("aria-labelledby", `${this.id0}-t`);
     this.dialog.tabIndex = -1;
     this.append(this.dialog);
@@ -453,7 +451,7 @@ export class N1Settings extends HTMLElement {
     // A label with its (i), and the note that opens. Every group has one
     const label = (name, key = name) => `${t(name)}${infoButton(`${id}-about-${key}`, `about ${t(name)}`)}`;
     const about = (name, key = name) => infoNote(`${id}-about-${key}`, sentence(T[`about${cap(name)}`]));
-    const slider = (key, name, steps, min, max, step) => `<fieldset data-n1-row="${name}"><legend>${label(name, key)}<span class="n1-scale-val" data-n1-val="${key}"></span></legend>${about(name, key)}<div class="n1-range"><input type="range" name="${id}-${key}" min="${min}" max="${max}" step="${step}" aria-label="${t(name)}"><div class="n1-ticks" aria-hidden="true">${steps.map((v, i) => `<i${v % 50 === 0 ? ' class="long"' : ""} data-pos="${(i / (steps.length - 1) * 100).toFixed(4)}"></i>`).join("")}</div></div></fieldset>`;
+    const slider = (key, name, steps, min, max, step) => `<fieldset data-n1-row="${name}"><legend><span class="ink-row">${label(name, key)}</span><span class="n1-scale-val" data-n1-val="${key}"></span></legend>${about(name, key)}<div class="n1-range"><input type="range" name="${id}-${key}" min="${min}" max="${max}" step="${step}" aria-label="${t(name)}"><div class="n1-ticks" aria-hidden="true">${steps.map((v, i) => `<i${v % 50 === 0 ? ' class="long"' : ""} data-pos="${(i / (steps.length - 1) * 100).toFixed(4)}"></i>`).join("")}</div></div></fieldset>`;
     const seg = (name, items) => `<div class="n1-seg">${items.map(([v, l]) => `<label><input type="radio" name="${id}-${name}" value="${v}"><span>${l}</span></label>`).join("")}</div>`;
     this.dialog.innerHTML = `
       ${panelHead(`${id}-t`, this.title(), t("close"))}

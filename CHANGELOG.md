@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Every icon, logo, and arrow beside words stands at one height: the middle of a capital when the words have a capital or a number, and the middle of a lowercase letter when they don't. In the phone menu, 1NEON's rings no longer hang low, and bright's b is centered by its full height.
 - Closing all open products shuts each row once, and the short words beside 1NEON and bright stay while a row is open.
 - The footer's rows are evenly spaced.
 

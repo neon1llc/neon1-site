@@ -115,7 +115,7 @@ html { scroll-behavior: auto; }
 .links a:not(.btn):hover, .links .drop-btn:is(:hover, [aria-expanded="true"]) { color: var(--neon); }
 .links .btn { min-height: var(--ctl-h); padding: var(--sp-2) var(--sp-4); margin-left: var(--sp-2); font-size: var(--t-ctl); border-radius: var(--r-md); }
 .links .drop-portal svg { --ink-h: calc(14px * var(--k, 1)); margin-left: -1px; }
-.links .drop-portal svg.bar-b { --ink-w: calc(14px * var(--k, 1)); --ink-h: calc(18px * var(--k, 1)); --ink-at: .624; overflow: visible; }
+.links .drop-portal svg.bar-b { --ink-w: calc(14px * var(--k, 1)); --ink-h: calc(18px * var(--k, 1)); }
 .links .drop-btn { display: inline-flex; align-items: baseline; gap: var(--sp-2); margin: 0; border: 0; border-radius: var(--r-md); background: none; cursor: pointer; white-space: nowrap; }
 .links .drop-btn .arr { font-size: var(--arr-fs-sm); color: var(--neon); }
 .n1-bar.light .links .drop-btn .arr { color: var(--brand); }
@@ -249,7 +249,7 @@ html { scroll-behavior: auto; }
 .menu a { font-size: round(var(--t-item), 1px); }
 .menu .arr { grid-column: 3; }
 .menu .mp { --ink-h: .9em; margin-right: .4em; }
-.menu .mp-b { overflow: visible; }
+.menu .mp-b { --ink-w: .9em; --ink-h: 1.196em; }
 .menu a:hover, .menu a:focus-visible { color: #e9ffee; text-shadow: 0 0 14px rgb(var(--neon-rgb) / .75); }
 .n1-bar.light ~ .menu a { color: var(--brand); text-shadow: none; }
 .n1-bar.light ~ .menu a:hover, .n1-bar.light ~ .menu a:focus-visible { color: var(--ink); text-shadow: none; text-decoration: underline; text-underline-offset: 6px; }
@@ -287,7 +287,7 @@ footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; col
 .foot { grid-template-columns: minmax(0, 1fr); }
 }
 .foot-nav { container-type: inline-size; }
-.foot-cols { --cut: .5ex; display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr); grid-template-areas: "discover products" "discover contact"; grid-template-rows: auto 1fr; gap: var(--sp-5); align-items: start; }
+.foot-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr); grid-template-areas: "discover products" "discover contact"; grid-template-rows: auto 1fr; gap: var(--sp-5); align-items: start; }
 .foot-discover { grid-area: discover; }
 .foot-products { grid-area: products; }
 .foot-contact { grid-area: contact; }
@@ -302,7 +302,6 @@ footer .foot h2 { font: 600 var(--t-ctl) var(--mono); letter-spacing: .01em; col
 }
 a.ext { color: var(--brand); font-weight: 600; text-decoration: none; }
 a.ext:hover { color: var(--brand); }
-.menu .arr.arr-go { --ink-h: .7em; top: 0; }
 .foot a.ext { color: var(--muted); font-weight: inherit; }
 .foot a.ext:hover { color: var(--glow); }
 .menu a.ext { color: var(--neon); font-weight: 500; }
@@ -325,7 +324,6 @@ button.open::after { content: ""; position: absolute; inset: -4px; }
 footer { overflow-x: clip; }
 footer { --foot-neo: calc(48px * max(1, var(--ctl-user, 1))); }
 footer .legal .n1-settings-btn svg { --ink-h: calc(var(--ctl-h-base) * var(--k) * 4 / 7); }
-a.ext[href^="tel:"] { --cut: .5cap; }
 html, body { overflow-x: clip; }
 @media print {
 html { color-scheme: only light !important; }
@@ -596,7 +594,8 @@ html, body, .awake, .awake > main { background: #fff !important; }
 :root[data-rule] :is(.n1-bar, .bar, header.top, .app-bar)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent-blend); pointer-events: none; transition: opacity var(--t-base) var(--ease); }
 :where(:root[data-rule]) :where(.n1-bar, .bar, header.top, .app-bar) { position: relative; }
 :root[data-rule] :has(> .load-line:is([data-phase="loading"], [data-phase="filling"]))::after { opacity: 0; }
-:root[data-rule] .load-line:not([data-phase="rest"]) { background: var(--accent-blend); }
+:root[data-rule] .load-line { --load-line-paint: var(--accent-blend); }
+:root[data-rule] :is(.n1-bar, header.top) > .load-line[data-phase="rest"] { display: none; }
 :root[data-rule] .n1-settings-btn:is(:hover, :focus-visible) { color: transparent; background-image: var(--accent-blend); -webkit-background-clip: text; background-clip: text; }
 :root[data-rule] .n1-settings-btn:is(:hover, :focus-visible) svg { color: var(--accent); }
 
