@@ -129,9 +129,15 @@ function bundleJs(html) {
     if (run.length < 2) continue;
     let body;
     if (run[0].module) {
-      const seen = new Map();
-      for (const t of run) for (const i of t.parts.imports) seen.set(`${i.what}|${i.spec}`, i);
-      const head = [...seen.values()].map((i) => (i.what ? `import ${i.what} from "${i.spec}";` : `import "${i.spec}";`)).join("\n");
+      const seen = new Map(), named = new Map();
+      // Two files may name the same thing from one module, each in a list of its own, so the lists of plain names are joined by module
+      for (const t of run) for (const i of t.parts.imports) {
+        const names = /^\{([^}]*)\}$/.exec(i.what)?.[1].split(",").map((n) => n.trim()).filter(Boolean);
+        if (!names) { seen.set(`${i.what}|${i.spec}`, i); continue; }
+        if (!named.has(i.spec)) { named.set(i.spec, new Set()); seen.set(`{}|${i.spec}`, i); }
+        for (const n of names) named.get(i.spec).add(n);
+      }
+      const head = [...seen].map(([key, i]) => (key.startsWith("{}|") ? `import { ${[...named.get(i.spec)].join(", ")} } from "${i.spec}";` : i.what ? `import ${i.what} from "${i.spec}";` : `import "${i.spec}";`)).join("\n");
       for (const i of seen.values()) preload.add(i.spec);
       body = (head ? head + "\n" : "") + run.map((t) => guard(t.url, t.parts.body)).join("");
     } else body = run.map((t) => guard(t.url, t.parts.body)).join("");
