@@ -173,12 +173,16 @@ def carry_joined(root, bucket, rid, live, days) -> None:
     quiet = ["--no-progress", "--only-show-errors", "--exclude", "*"]
     only = [*quiet, "--include", "*.css", "--include", "*.js"]
     names = kept(bucket, "kept-styles/b/")
-    # The first time for a kind of file, the live release's own are the ones about to go
-    first = [a for ext in (".css", ".js") if not any(n.endswith(ext) for n in names) for a in ("--include", f"*{ext}")]
-    if first and live:
-        aws("s3", "cp", f"s3://{bucket}/releases/{live}/b/", f"{store}/b/", "--recursive", "--copy-props", "metadata-directive",
-            *quiet, *first, capture=False)
-        names = kept(bucket, "kept-styles/b/")
+    # The first time for a kind of file, the live release's own are the ones about to go. Each kind is copied on its own: a deploy
+    # role that can't read releases' scripts back must still carry the stylesheets, and keep this release's scripts for the next one
+    for ext in (".css", ".js"):
+        if live and not any(n.endswith(ext) for n in names):
+            try:
+                aws("s3", "cp", f"s3://{bucket}/releases/{live}/b/", f"{store}/b/", "--recursive", "--copy-props", "metadata-directive",
+                    *quiet, "--include", f"*{ext}", capture=False)
+            except subprocess.CalledProcessError as error:
+                print(f"::warning::pages already open may lose the live release's {ext} files: {error}")
+    names = kept(bucket, "kept-styles/b/")
     aws("s3", "sync", os.path.join(root, "b"), f"{store}/b", *only, "--cache-control", SHORT_CACHE, capture=False)
     for name in sorted(set(names) | ours):
         mark = f"kept-styles/left/{name}"
