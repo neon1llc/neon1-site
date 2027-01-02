@@ -2,7 +2,7 @@
 // reaches "you" a line opens to say what you need, and stays open. You can swipe it, drag it with a mouse, or move it with the arrow keys, and it settles with a word in the middle. The middle word is
 // larger and black; the others are today's size and faded, and size and fade follow the distance from the middle. Native horizontal overflow with scroll snapping does the swipe and
 // its momentum and the settling (the CSS Scroll Snap carousel pattern); this only repeats the words, sets each word's look from where it is, and moves the strip on its own.
-// Enter on the line takes the words to the contact form's message, scrolled to and focused. Reduced motion shows "you", does not move by itself, and still swipes.
+// Enter on the line takes the words to the contact form's message, scrolled to; a mouse and keyboard also get it focused. Reduced motion shows "you", does not move by itself, and still swipes.
 (() => {
   const line = document.querySelector(".pitch-for"), strip = document.getElementById("pfStrip"), wrap = document.getElementById("pitchAskWrap"), ask = document.getElementById("pitchAsk"), input = document.getElementById("pitchAskIn");
   if (!line || !strip || !wrap || !ask || !input) return;
@@ -276,6 +276,10 @@
     const text = input.value.trim();
     const link = document.querySelector('a[data-view="contact"]');
     const msg = document.querySelector('#cform textarea[name="today"]');
+    // On a touch screen the keyboard closes with Return: left up, it covered the message the page had just brought into view. The words are
+    // there to be seen, and a tap writes on. A hardware keyboard goes on typing, so there the field takes the focus
+    const touch = matchMedia("(pointer: coarse)").matches;
+    if (touch) input.blur();
     if (text && msg) { const had = msg.value.trimEnd(); msg.value = !had ? text : had.includes(text) ? had : `${had}\n${text}`; msg.dispatchEvent(new Event("input", { bubbles: true })); }
     if (link) link.click(); else location.hash = "#contact";
     // The section link took one step in history. The form's own open adds another, so it opens without one: the address is replaced
@@ -299,7 +303,8 @@
       setTimeout(settle, 600);
     };
     // The label and the field both sit in the room the keyboard leaves, below the bar: centered there, and again each time the keyboard moves
-    const land = () => { if (left.aborted) return; msg.focus({ preventScroll: true }); place(); };
+    // (the form's own opening focuses the field, so a touch screen lets go of it)
+    const land = () => { if (left.aborted) return; if (!touch) msg.focus({ preventScroll: true }); else if (document.activeElement === msg) msg.blur(); place(); };
     const place = () => {
       const vv = window.visualViewport, top = (vv ? vv.offsetTop : 0) + 72;
       // The visit notice, while it shows, sits over the foot of the screen: the room ends where it begins
