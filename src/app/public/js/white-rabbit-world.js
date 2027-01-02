@@ -697,10 +697,10 @@ export function createWorld({ scene, touch }) {
     // The deck runs on past the house wall's line, in under the window, so it meets the house from every look down
     const UNDER = 1.2;
     // The top is one surface, its boards drawn by the shader so their thin joints stay steady as the view moves. Each
-    // board's face is as wide as a post's shaft (PS), as a 2x4 laid flat matches a 4x4 post; they are 3 m long and
+    // board's face is as wide as a post's shaft (PS), as a 2x4 laid flat matches a 4x4 post; they are 1.6 m long and
     // every other row starts half a board along; a few, replaced over the years, took paint a
     // shade off the rest
-    const JOINT = 0.007, PITCH = PS + JOINT, LONG = 3;
+    const JOINT = 0.007, PITCH = PS + JOINT, LONG = 1.6;
     const boards = shaderMat({
       uniforms: { ...common, uColor: { value: new T.Color("#3A2422") } }, vertexShader: SOLID_VERT,
       fragmentShader: `${COMMON}\n${hash}\nuniform vec3 uColor; varying vec3 vW, vN, vTint;
@@ -715,7 +715,7 @@ export function createWorld({ scene, touch }) {
           if (k > 0.91) c *= h > 0.5 ? vec3(1.27, 1.2, 1.17) : vec3(0.8, 0.82, 0.86);
           c *= 0.96 + 0.08 * noise(vec2(vW.z * 2.0 + h * 40.0, vW.x * 45.0));          // brush strokes along the board
           float du = min(fract(u), 1.0 - fract(u)) * ${PITCH.toFixed(3)}, dv = min(fract(v), 1.0 - fract(v)) * ${LONG.toFixed(1)};
-          c *= 1.0 - 0.62 * max(joint(du, fwidth(vW.x)), joint(dv, fwidth(vW.z)));
+          c *= 1.0 - 0.62 * max(joint(du, fwidth(vW.x)), joint(dv * 0.6, fwidth(vW.z) * 0.6));   // ends read a little wider
           gl_FragColor = vec4(outdoor(c, normalize(vN), vW), 1.0);
         }`,
     });
