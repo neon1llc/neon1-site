@@ -6,6 +6,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 - Every icon, logo, and arrow beside words stands at one height: the middle of a capital when the words have a capital or a number, and the middle of a lowercase letter when they don't. In the phone menu, 1NEON's rings no longer hang low, and bright's b is centered by its full height.
 - The top bar keeps a thin line in the theme's color and loads along it on every change of page. On a phone's landing, the section line is the one edge.
+- The message form asks "What do you need?", so it suits an employer or a parent as well as a business.
 
 - On a phone, Return on the home page's first screen closes the keyboard as the contact form arrives, so it no longer covers your words.
 - The top bar keeps a thin theme line, and the loading line runs on every change of page.
