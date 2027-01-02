@@ -133,7 +133,7 @@ Nobody picks. `ink.js` in `@neon1llc/tokens` reads the words and writes `data-in
 What a row is made of:
 
 - `.ink-row` holds the words and what stands beside them, on one baseline.
-- `.ink-x` is the drawn thing, `--ink-h` tall. `.ink-before` draws it as the row's `::before`, as a bullet.
+- `.ink-x` is the drawn thing, `--ink-h` tall. `.ink-before` draws it as the row's `::before`, as a bullet. `.ink-list` does it for each item of a list. Check boxes need no class.
 - `.ink-tap` is the 44px target around a drawn thing in that row.
 - `.ink-free` lets a drawing stand taller than its words without making the row taller.
 - A row that centers its boxes, as a button does, needs no class on its icons. They carry `data-ink-mid`, which a running page finds by itself and a fixed page takes from `.btn` or `.ink-mid` on the row.
