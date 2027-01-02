@@ -34,8 +34,8 @@ export function reportForm(form, { name, selects, empty, more = () => ({}), afte
   let pending = false;
 
   // ---- What the page captures ----
-  // The page they came from, as far as the browser says: the full address from a neon1 page, only the site from elsewhere
-  const referrer = document.referrer || "";
+  // The page they came from, as the line under the form says it: a neon1 page's address without what follows a ?, only the site from elsewhere
+  const referrer = (() => { try { const u = new URL(document.referrer); return u.origin === location.origin ? u.origin + u.pathname : `${u.origin}/`; } catch { return ""; } })();
   const currentTheme = () => (getComputedStyle(document.documentElement).getPropertyValue("--dark").trim() === "1" ? "matrix" : "awake");
   let theme = currentTheme();
   const browser = navigator.userAgent.slice(0, 300);

@@ -317,8 +317,8 @@ deploy: ## Upload the site as one release, switch to it, and keep the last 5 rel
 	python3 scripts/deploy.py deploy $(SITE_DIR) $(BUCKET) $(RELEASE_STORE)
 
 # After verify: pings IndexNow (Bing, and through it Copilot and ChatGPT search) with the pages that just changed
-indexnow: ## Tell IndexNow search engines which pages changed (DRY_RUN=1 to print only)
-	python3 scripts/indexnow.py $(SITE_DIR) $(if $(DRY_RUN),--dry-run)
+indexnow: ## Tell IndexNow search engines which pages changed (DRY_RUN=1 to print only, ALL=1 for every page)
+	python3 scripts/indexnow.py $(SITE_DIR) $(if $(ALL),--all) $(if $(DRY_RUN),--dry-run)
 
 rollback: ## Switch back to the release before the live one and hold it (RELEASE=<id> for a specific one)
 	python3 scripts/deploy.py rollback $(BUCKET) $(RELEASE_STORE) $(RELEASE) --hold
