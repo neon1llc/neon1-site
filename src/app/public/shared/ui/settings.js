@@ -172,7 +172,7 @@ const CSS = `
 .n1-sec-h { display: flex; align-items: center; gap: var(--sp-3, .75rem); width: 100%; min-height: 52px; margin: 0; padding: 0 var(--pad-card, 1rem); border: 0; border-radius: 0; background: none; color: var(--text, inherit); font: 650 var(--fs-md, .9375rem) / var(--lh-md) var(--sans, system-ui, sans-serif); text-align: left; cursor: pointer; }
 .n1-sec-h > .ink-row { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-4, 1rem); }
 .n1-sec-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-ui, .875rem); font-weight: 400; color: var(--muted, inherit); }
-.n1-sec-h > .arr { top: 0; font-size: var(--arr-fs-sm, .875rem); color: var(--accent, currentColor); transition: rotate var(--t-open, .3s) var(--ease-open, ease); }
+.n1-sec-h > .arr { font-size: var(--arr-fs-sm, .875rem); color: var(--accent, currentColor); transition: rotate var(--t-open, .3s) var(--ease-open, ease); }
 .n1-sec-h[aria-expanded="true"] > .arr { rotate: -90deg; }
 @media (hover: hover) { .n1-sec-h:hover { background: var(--accent-soft, rgb(0 0 0 / .06)); } }
 .n1-sec-h:focus-visible { outline: 2px solid var(--focus, var(--accent, currentColor)); outline-offset: -2px; }

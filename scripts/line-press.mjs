@@ -28,7 +28,9 @@ function controls(PRESS) {
 
 
 async function press(page, kind) {
-  const list = await page.evaluate(controls, PRESS), at = list.find((c) => c.kind === kind);
+  // A list can still be loading on a second visit
+  let at;
+  for (let tries = 0; !at && tries < 10; tries++) { if (tries) await page.waitForTimeout(200); at = (await page.evaluate(controls, PRESS)).find((c) => c.kind === kind); }
   if (!at) return false;
   const el = (await page.evaluateHandle((i) => window.__press[i], at.i)).asElement();
   await el.evaluate((n) => n.scrollIntoView({ block: "center", behavior: "instant" }));

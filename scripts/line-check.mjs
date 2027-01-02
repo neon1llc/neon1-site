@@ -58,6 +58,8 @@ function collect([boxes, ignore, ARROW], inkOf, inkWords) {
     for (const k of [devicePixelRatio, 1]) { const up = Math.round(m.ascent * k) / k; if (Math.abs(height - up - Math.round(m.descent * k) / k) < 0.1) return up; }
     return (height - m.ascent - m.descent) / 2 + m.ascent;
   };
+  // Scrolled out of sight inside a panel, words still have a place on the page, where something else is drawn
+  const cut = (el, t, b) => { const mid = (t + b) / 2; for (let e = el; e && e !== document.body; e = e.parentElement) { const s = getComputedStyle(e); if (s.overflowY !== "visible" && e !== el) { const r = e.getBoundingClientRect(); if (mid < r.top || mid > r.bottom) return true; } if (s.position === "fixed") break; } return false; };
   const lines = [];
   const walk = document.createTreeWalker(page.body ?? page, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
@@ -124,7 +126,9 @@ function collect([boxes, ignore, ARROW], inkOf, inkWords) {
     // An outbound arrow belongs to the link's words, never to those after it, which may stand closer
     const ends = d.what === "::after" && d.own.matches(ARROW) && !d.own.closest(".btn") && near.find((w) => d.own.contains(w.el) && w.r <= d.l + 1);
     if (ends) ends.row = d.own;
+    const gone = near.length > 0 && cut(d.own, d.t, d.b);
     const w = ends || near.find((w) => {
+      if (cut(w.el, w.t, w.b) !== gone) return false;
       // Inside a button with a visible edge, or a cell or card of its own, a drawing keeps to that box, not to the words outside it
       let box = d.own; while (box && !box.contains(w.el)) { if (box !== d.own && edged(box)) return false; box = box.parentElement; }
       if (!box || box === document.body) return false;
@@ -198,6 +202,13 @@ function twins() {
 }
 
 
+// Runs in the page: takes mark()'s names off again
+function unmark() {
+  const roots = [document];
+  for (const root of roots) for (const el of root.querySelectorAll("*")) { if (el.shadowRoot) roots.push(el.shadowRoot); if (el.dataset?.lc) { delete el.dataset.lc; delete el.dataset.lcSides; } }
+}
+
+
 // A page is measured once it is finished: its fonts are in, and nothing more is being added. A stand-in font has another middle, so a font that
 // failed is an error of its own and never a drawing off the line. A font named Fallback is the machine's own, which a test machine may not have
 async function settled(page) {
@@ -233,7 +244,18 @@ export async function lineCheck(page, { ignore = "" } = {}) {
     await cdp.detach();
   }
   const rows = await page.evaluate(`(${collect})(${JSON.stringify([boxes, ignore, ARROW])}, ${inkOf}, ${inkWords})`);
-  await page.evaluate(() => { const roots = [document]; for (const root of roots) for (const el of root.querySelectorAll("*")) { if (el.shadowRoot) roots.push(el.shadowRoot); if (el.dataset?.lc) { delete el.dataset.lc; delete el.dataset.lcSides; } } });
+  await page.evaluate(unmark);
+  // A page shown in a frame (a lesson's simulation, a preview) is measured as a page of its own, where its pseudo-elements can't be asked for
+  for (const frame of page.frames().slice(1)) {
+    const host = await frame.frameElement().catch(() => null);
+    if (!host || !(await host.isVisible().catch(() => false)) || (ignore && await host.evaluate((el, ignore) => !!el.closest(ignore), ignore))) continue;
+    try {
+      await frame.evaluate(() => document.fonts.ready.then(() => {}));
+      const own = (await frame.evaluate(mark)) ? await frame.evaluate(twins) : [];
+      for (const row of await frame.evaluate(`(${collect})(${JSON.stringify([own, ignore, ARROW])}, ${inkOf}, ${inkWords})`)) { delete row.arrow; rows.push({ ...row, path: `iframe > ${row.path}` }); }
+      await frame.evaluate(unmark);
+    } catch { /* it closed, or went to another page, while it was read */ }
+  }
   // Safari's engine rounds the words' box and the arrow's letter apart, which the boxes show and the picture doesn't, so there the arrow gets the ordinary limit
   if (!chromium) for (const row of rows) delete row.arrow;
   return rows;
@@ -277,7 +299,10 @@ export async function lineRun(lanes, { least = 1, limit = LIMIT, ignore = "" } =
   await Promise.all(lanes.map(async (lane) => {
     for await (const [where, show] of lane) {
       try {
-        const rows = await lineCheck(await show(), { ignore });
+        const page = await show();
+        let rows = await lineCheck(page, { ignore });
+        // A panel still sliding moves between the two looks a measurement takes, so a miss is measured again once it has settled
+        if (misses(rows, limit).length) { await page.waitForTimeout(900); rows = await lineCheck(page, { ignore }); }
         pairs += rows.length; screens++;
         for (const m of misses(rows, limit)) { const key = `${m.path} ${m.what}`, was = found.get(key); found.set(key, { ...(was && Math.abs(was.off) >= Math.abs(m.off) ? was : m), at: [...(was?.at ?? []), where] }); }
       } catch (e) { broken.push(`${where}: ${e.message.split("\n")[0]}`); }

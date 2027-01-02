@@ -9,7 +9,7 @@
 export const inkOf = (words) => (/[\p{Lu}\p{Lt}\p{N}]/u.test(words) ? "A" : "m");
 
 /** Everything that can stand beside words. The last ones draw in their own ::before or ::after, and carry the mark themselves */
-export const DRAWN = "svg, input[type=checkbox], input[type=radio], .ink-x, .arr, .ink-before, .ink-list > li, .ext, .ext-end, .n1chat-ext, .n1chat-end, .n1-fold > summary";
+export const DRAWN = "svg, input[type=checkbox], input[type=radio], .ink-x, .ink-box, .arr, .ink-before, .ink-list > li, .ext, .ext-end, .n1chat-ext, .n1chat-end, .n1-fold > summary";
 
 
 /** The words a drawing stands among, or "" when it has none. A drawing in a link goes by the link's own words, wherever the link stands.
@@ -42,7 +42,7 @@ export function markInk(root) {
     // Text being written in is the editor's own: a mark put there reads as typing, and the editor draws its line again, forever
     if (!row || row.closest("svg, .ink-x, [contenteditable]")) continue;
     // A row that centers its boxes holds a plain icon, box, or arrow on its middle already. A plain one anywhere else is placed by whoever drew it
-    const arrow = el.matches(".arr"), plain = (arrow || el.matches("svg, input")) && !el.matches(".ink-x"), s = plain && styled && getComputedStyle(row);
+    const arrow = el.matches(".arr"), plain = (arrow || el.matches("svg, input, .ink-box")) && !el.matches(".ink-x"), s = plain && styled && getComputedStyle(row);
     const mid = plain && (el.localName === "input" || row.matches(".btn, .ink-mid") || (!!s && /flex|grid/.test(s.display) && !(s.display.includes("flex") && s.flexDirection.startsWith("column")) && (/center/.test(s.alignItems) || getComputedStyle(el).alignSelf === "center")));
     if (plain && !mid && !arrow) { marks.push([el, null, false]); continue; }
     const words = inkWords(el), turned = words && styled ? getComputedStyle(el.localName === "svg" ? row : el).textTransform : "";

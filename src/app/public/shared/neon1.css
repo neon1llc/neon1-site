@@ -388,7 +388,7 @@
 .arr { display: inline-block; position: relative; top: calc(var(--ink-from, .4em) - var(--word-mid)); }
 .arr[data-ink-mid] { --ink-from: var(--word-cap); }
 :where(input[data-ink-mid]) { font: inherit; }
-:where(:is(svg, input)[data-ink-mid]) { translate: 0 calc(.5cap - var(--cut)); }
+:where(:is(svg, input, .ink-box)[data-ink-mid]) { translate: 0 calc(.5cap - var(--cut)); }
 
 /* A required field's asterisk, after its label: one definition for the contact form and 1NEON's forms. It is set in the
    sans face at the label's size so its position is the same whatever the label's font (a mono asterisk sits mid-letter,
@@ -502,7 +502,7 @@ a.ext:is(:hover, :focus-visible)::after, a.n1chat-ext:is(:hover, :focus-visible)
 /* Under a group: the arrow points up and never turns. With nothing open the box has no height, border or gap, and can't be reached */
 .n1-closeall { block-size: 0; min-block-size: 0; border-width: 0; overflow: hidden; opacity: 0; visibility: hidden; }
 .n1-closeall[data-on] { block-size: var(--sp-7); border-width: 1px; margin-block-start: var(--sp-4); opacity: 1; visibility: visible; }
-.n1-closeall > .arr { rotate: 90deg; top: 0; }
+.n1-closeall > .arr { rotate: 90deg; }
 @media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .n1-closeall { --d: var(--closeall-t, var(--t-open)); transition: var(--state), block-size var(--d) var(--ease-open), margin var(--d) var(--ease-open), border-width var(--d) var(--ease-open), opacity var(--d) var(--ease-open), visibility var(--d); } }
 
 /* Typing on a touch screen: the bar and Neo's button fade out and stay out (js/viewport.js sets the class; the button's own fade is in shared/chat.css) rather than blinking in and out as the phone pans between fields */
