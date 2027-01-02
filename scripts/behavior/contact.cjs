@@ -9,8 +9,11 @@ const MARK = "SYNTHETIC-CONTACT-7f3a";
 
 const fillForm = async (page, email = "dana@example.com") => {
   if (!(await page.locator("#cfold").evaluate((d) => d.open))) await page.locator("#cfold > summary").click();
+  await page.locator(".tdd-btn").click();
   await page.locator('label.pick:has(input[value="workflows"])').click();
   await page.locator('label.pick:has(input[value="security"])').click();
+  if (!(await page.locator("#celse").isChecked())) await page.locator("label.pick:has(#celse)").click();
+  await page.keyboard.press("Escape");
   await page.locator("[name=other]").fill("Printer setup");
   await page.locator("[name=today]").type(MARK);
   await page.locator("[name=name]").fill("Dana Kim");
@@ -127,6 +130,49 @@ check("browser", "contact: the form has its own address, /#contact?message=1: a 
     await settle(false);
     await page.goForward();
     await settle(true);
+    expect(!errors.length, "page errors", errors);
+  } finally { await context.close(); }
+});
+
+check("browser", "contact: the topic list opens from the keyboard, Escape and Enter close it without sending, and unticked words aren't sent", async () => {
+  const { page, context, errors } = await open();
+  try {
+    let sent = null, calls = 0;
+    await page.route("**/1NEON/api/contact", async (r) => { calls++; sent = r.request().postDataJSON(); await r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' }); });
+    await page.locator("#contact").scrollIntoViewIfNeeded();
+    await page.locator("#cfold > summary").click();
+    const button = page.locator(".tdd-btn"), list = page.locator(".tdd-panel"), value = page.locator(".tdd-value");
+    // Opening the fold moves the cursor to the message, a moment later: the keys wait for that
+    await polled(page, () => document.activeElement?.name === "today" && !document.getElementById("cfold").style.height);
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await list.waitFor();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Space");
+    expect((await value.textContent()) === "Custom software", "the button doesn't say what's picked", await value.textContent());
+    await page.keyboard.press("Enter");
+    await list.waitFor({ state: "hidden" });
+    expect(await button.evaluate((b) => b === document.activeElement && b.getAttribute("aria-expanded") === "false"), "Enter did not close the list back to the button");
+    await button.click();
+    await page.locator("label.pick:has(#celse)").click();
+    await page.keyboard.press("Escape");
+    await list.waitFor({ state: "hidden" });
+    expect(calls === 0 && !(await page.locator("#cstatus").textContent()), "closing the list sent or checked the form");
+    await page.locator("#cform [name=today]").fill("A synthetic message about printers.");
+    await page.locator("#cform [name=name]").fill("Dana Synthetic");
+    await page.locator("#cform [name=email]").fill("dana@example.com");
+    await page.locator('#cform [type="submit"]').click();
+    expect(calls === 0 && /Say what else/.test(await page.locator("#cstatus").textContent()), "an empty \"something else\" was sent");
+    await page.locator("[name=other]").fill("Printer setup");
+    await button.click();
+    await page.locator("label.pick:has(#celse)").click();
+    await page.locator("[name=other]").waitFor({ state: "hidden" });
+    await page.locator('#cform [type="submit"]').click();
+    await page.waitForSelector("#cdone:not([hidden])");
+    expect(sent.topics.join() === "software" && sent.other === "", "unexpected request", sent);
+    await page.locator("#cagain").click();
+    await page.waitForSelector("#cform:not([hidden])");
+    expect((await value.textContent()) === "Choose topics" && !(await page.locator("#celse").isChecked()), "a new message keeps the old picks");
     expect(!errors.length, "page errors", errors);
   } finally { await context.close(); }
 });

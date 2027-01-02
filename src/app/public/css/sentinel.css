@@ -53,9 +53,7 @@
 :root:not([data-effects="matrix"]) .links a:not(.btn)[aria-current] { color: var(--accent); }
 /* Form boundaries use the control token; invalid and selected fields retain their state colors */
 :root:not([data-effects="matrix"]) :is(.cform, .rb-form) :is(input, textarea, select):not([aria-invalid="true"]),
-:root:not([data-effects="matrix"]) .ctopic .pick { border-color: var(--ctl-line); }
-:root:not([data-effects="matrix"]) .ctopic .pick:has(input:checked),
-:root:not([data-effects="matrix"]) .ctopic .pick-other:has(input:not(:placeholder-shown)) { border-color: var(--accent); }
+:root:not([data-effects="matrix"]) .ctopic :is(.tdd-btn, .tdd-panel) { border-color: var(--ctl-line); }
 :root:not([data-effects="matrix"]) :is(.cform, .rb-form) select::picker(select) { border-color: var(--ctl-line); }
 /* The style switch over the landing's plain first screen is the quiet bar item it is everywhere else */
 :root:not([data-effects="matrix"]) .n1-bar .theme-sw { background: var(--surface); }
