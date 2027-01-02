@@ -125,7 +125,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   state = key();
   watching(new MutationObserver(changed), root, { attributes: true, attributeFilter: ["data-effects", "data-pair", "data-pair-mode", "data-motion", "class"] });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", changed, { signal });
-  return { stop() { stop(); clearTimeout(away); clearTimeout(later); gone.abort(); pool.stop(); eyes.forEach((o) => o.disconnect()); free(); cv.remove(); } };
+  return { stop() { stop(); clearTimeout(away); clearTimeout(later); gone.abort(); pool.stop(); eyes.forEach((o) => o.disconnect()); free(); field.release(); cv.remove(); } };
 }
 
 // The lattice of dots on water, for every surface that has one: sea() above, and bright's backdrop (neon1-bright apps/web/src/ui/backdrop.tsx). It alone says how far apart the dots
@@ -147,7 +147,7 @@ export function lattice(cv, pool) {
     return (parseFloat(getComputedStyle(cv).columnGap) || 24) * (width < 720 ? .75 : 1);
   };
   return {
-    spacing, mask: (canvas) => pen.mask(canvas), stamps: (list) => pen.stamps(list),
+    spacing, mask: (canvas) => pen.mask(canvas), stamps: (list) => pen.stamps(list), release: () => pen.release?.(),
     fit(w, h, d, row = 0) {
       W = w; H = h; dpr = d; gap = spacing(W);
       cols = Math.floor(W / gap) + 1; rows = Math.floor(H / gap) + 1; padX = (W - (cols - 1) * gap) / 2;
@@ -234,7 +234,9 @@ export function chip(cv, vert, frag, attributes = []) {
   // The browser takes the oldest drawings back when a person has many open; one that is seen again is made again
   cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
   cv.addEventListener("webglcontextrestored", () => { build(); if (last) draw(last); });
-  return { draw, mask(canvas) { words = canvas; fresh = true; } };
+  // For a canvas that is going away: a browser allows only so many contexts, and holds one until it is given back or collected
+  const release = () => gl.getExtension("WEBGL_lose_context")?.loseContext();
+  return { draw, release, mask(canvas) { words = canvas; fresh = true; } };
 }
 
 function onChip(page) {
@@ -252,6 +254,7 @@ function onChip(page) {
     start(...to) { let most; [w, h, d, most] = to; n = 0; if (at.length !== most * 4) { at = new Float32Array(most * 4); ink = new Uint32Array(at.buffer); } },
     dot(x, y, r, color) { const k = 4 * n++; at[k] = x; at[k + 1] = y; at[k + 2] = r; ink[k + 3] = palette[color]; },
     end() { page.draw(put); },
+    release: page.release,
   };
 }
 

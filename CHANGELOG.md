@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- A page that takes its frame away now gives back the graphics context its dot background used, so Safari no longer warns about too many after many visits.
 - The menu says what 1NEON and bright are, and a line under the services points to tutoring.
 - "Start wherever you are" has a fifth way in: one small thing broken or missing.
 - Every icon, logo, and arrow beside words stands at one height: the middle of a capital when the words have a capital or a number, and the middle of a lowercase letter when they don't. In the phone menu, 1NEON's rings no longer hang low, and bright's b is centered by its full height.
