@@ -165,14 +165,27 @@ function whenSeen(news, was, leave) {
   if (next.parentNode) seen.observe(next.parentNode, { childList: true });
 }
 
-// Pictures of what went from under one parent, each fading where it stood. What lay over the page fades in place. What stood in it also gives its room
-// back, unless something new has that room (`news`): then the picture lies over it, and the two cross. `list` is [what went, what came after it].
-// All of them are put back and measured together, so a whole month of days costs one layout. Returns the height of the one thing that went, if it had a row of its own
-function go(list, parent, news) {
-  if (!parent.isConnected) return null;
-  const twins = new Map();
+// The columns of a row that takes them from the table around it (subgrid), in px, so that the row keeps them once it is out of that table.
+// Empty for any other row, and for one that takes only some of the table's columns
+function columns(twin, css) {
+  if (twin.localName === "tr") return [...twin.cells].map((c) => `${c.getBoundingClientRect().width}px`).join(" ");
+  if (!css.gridTemplateColumns.startsWith("subgrid")) return "";
+  const up = getComputedStyle(twin.parentElement), n = (v) => parseFloat(v) || 0, all = up.gridTemplateColumns.split(" ").filter((v) => v.endsWith("px")).map(n), box = twin.getBoundingClientRect().width;
+  if (!all.length || Math.abs(all.reduce((a, b) => a + b, 0) + n(up.columnGap) * (all.length - 1) - box) > 1) return "";
+  // Its own gap can be another than the table's, and its edge and padding come out of the first and the last column
+  const gap = css.columnGap === "normal" ? n(up.columnGap) : n(css.columnGap), half = (n(up.columnGap) - gap) / 2;
+  return all.map((w, i) => `${w + (i ? half : -n(css.paddingLeft) - n(css.borderLeftWidth)) + (i < all.length - 1 ? half : -n(css.paddingRight) - n(css.borderRightWidth))}px`).join(" ");
+}
+
+// Pictures of what went, each fading where it stood. What lay over the page fades in place. What stood in it also gives its room
+// back, unless something new has that room (`by`, what came under each parent): then the picture lies over it, and the two cross. `went` is by parent a
+// list of [what went, what came after it]. Everything that went anywhere is put back and measured together: a list and the tools over it can change
+// in one press, and each alone would be measured where the other had already moved it. A whole month of days costs one layout.
+// Returns by parent the height of the one thing that went, if it had a row of its own
+function go(went, by) {
+  const twins = new Map(), all = [...went].filter(([parent]) => parent.isConnected), lifted = [], left = new Map([...went.keys()].map((up) => [up, null]));
   // A page nobody had seen yet leaves no picture
-  for (const [el] of list) if (!el[LEAVING] && !el.hasAttribute("data-held") && !el.matches("iframe, video, canvas") && !el.querySelector("iframe, video, canvas")) {
+  for (const [, list] of all) for (const [el] of list) if (!el[LEAVING] && !el.hasAttribute("data-held") && !el.matches("iframe, video, canvas") && !el.querySelector("iframe, video, canvas")) {
     const twin = el.cloneNode(true), top = el.localName === "dialog"; twins.set(el, twin);
     twin.hidden = false; twin.inert = true; twin.setAttribute("aria-hidden", "true"); twin.setAttribute("data-leaving", "");
     for (const x of twin.querySelectorAll("[data-leaving]")) x.remove(); // a picture in the picture would play twice
@@ -180,12 +193,12 @@ function go(list, parent, news) {
     if (el.popover) twin.popover = "manual"; // shown below, so it stays over everything, a dialog's edge too, and shuts nothing else
     if (top) { twin.setAttribute("open", ""); Object.assign(twin.style, { position: "fixed", zIndex: "2147483000", margin: "auto" }); }
   }
-  const held = news.map((n) => [n, n.style.getPropertyValue("display"), n.style.getPropertyPriority("display")]);
+  const held = [...by.values()].flat().map((n) => [n, n.style.getPropertyValue("display"), n.style.getPropertyPriority("display")]);
   // Measured as the page stood before: the new out of the way, the old back in its place, last first, since what came after one may have gone too
   for (const [n] of held) n.style.setProperty("display", "none", "important");
-  for (const [el, next] of [...list].reverse()) { const twin = twins.get(el), at = twins.get(next) ?? next; if (twin) { parent.insertBefore(twin, at && at.parentNode === parent ? at : null); if (twin.popover) twin.showPopover(); } }
+  for (const [parent, list] of all) for (const [el, next] of [...list].reverse()) { const twin = twins.get(el), at = twins.get(next) ?? next; if (twin) { parent.insertBefore(twin, at && at.parentNode === parent ? at : null); if (twin.popover) twin.showPopover(); } }
   for (const [el, twin] of twins) if (el.localName === "dialog" && getComputedStyle(twin).top === "auto") twin.style.insetBlock = "0";
-  const seen = [...twins].map(([el, twin]) => {
+  const look = ([el, twin]) => {
     // Put back, its own way in would play again: it stands where that ended
     for (const a of twin.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
     const css = getComputedStyle(twin), over = css.position === "fixed" || css.position === "absolute", box = twin.getBoundingClientRect(), contents = css.display === "contents";
@@ -193,11 +206,11 @@ function go(list, parent, news) {
     // What gave its box up to the row around it has only its parts to fade
     const kids = contents ? flat(twin).map((k) => [k, k.getBoundingClientRect()]).filter(([, b]) => b.width && b.height && b.bottom > 0 && b.top < innerHeight) : [[twin, box]];
     const unseen = contents ? !kids.length : css.display === "none" || (!box.width && !box.height) || box.bottom < 0 || box.top > 2 * innerHeight; // what came above it can have pushed it below the window for a moment
-    return { el, twin, over, box, contents, kids, unseen, room: over || contents || unseen ? null : closed(twin, box), cols: twin.localName === "tr" ? [...twin.cells].map((c) => `${c.getBoundingClientRect().width}px`).join(" ") : "" };
-  });
+    return { el, twin, over, box, contents, kids, unseen, room: over || contents || unseen ? null : closed(twin, box), cols: unseen ? "" : columns(twin, css) };
+  };
+  const seen = all.map(([parent, list]) => ({ parent, list, news: by.get(parent) ?? [], of: list.filter(([el]) => twins.has(el)).map(([el]) => look([el, twins.get(el)])) }));
   for (const [n, was, rank] of held) if (was) n.style.setProperty("display", was, rank); else n.style.removeProperty("display");
-  const lifted = [];
-  for (const s of seen) {
+  for (const { news, of } of seen) for (const s of of) {
     if (s.unseen) { s.twin.remove(); continue; }
     if (s.over || !news.length || s.el.ownerSVGElement) continue; // a part of a drawing takes no room
     if (s.cols) Object.assign(s.twin.style, { gridTemplateColumns: s.cols, display: "grid" }); // a row out of its table keeps its columns
@@ -205,16 +218,17 @@ function go(list, parent, news) {
   }
   settle(lifted);
   const time = { duration: length(root(), "--t-base", 300) * SHUT, easing: curve("--ease", "ease"), fill: "forwards" };
-  let tall = null;
-  for (const { el, twin, box, kids, room, unseen } of seen) {
-    if (unseen) continue;
-    const shut = news.length ? null : room;
-    twin.style.pointerEvents = "none"; el[LEAVING] = twin; if (list.length === 1 && room) tall = box.height;
-    const away = () => { twin.remove(); delete el[LEAVING]; };
-    whenSeen(news, [], () => { kids.map(([k]) => k.animate(shut ? [full(box), { opacity: 0, ...shut }] : [{}, { opacity: 0 }], time)).at(-1).finished.then(away, away); });
+  for (const { parent, list, news, of } of seen) {
+    for (const { el, twin, box, kids, room, unseen } of of) {
+      if (unseen) continue;
+      const shut = news.length ? null : room;
+      twin.style.pointerEvents = "none"; el[LEAVING] = twin; if (list.length === 1 && room) left.set(parent, box.height);
+      const away = () => { twin.remove(); delete el[LEAVING]; };
+      whenSeen(news, [], () => { kids.map(([k]) => k.animate(shut ? [full(box), { opacity: 0, ...shut }] : [{}, { opacity: 0 }], time)).at(-1).finished.then(away, away); });
+    }
+    whenSeen(news, list.map(([el]) => el));
   }
-  whenSeen(news, list.map(([el]) => el));
-  return tall;
+  return left;
 }
 
 function watch() {
@@ -264,7 +278,7 @@ function watch() {
         if (!parent || (flag ? getComputedStyle(el).display !== "none" : el.localName === "dialog" && !el.open && !shutting.has(el))) continue;
         went.set(parent, [...(went.get(parent) ?? []), [el, flag ? el.nextSibling : r.nextSibling]]);
       }
-      for (const [parent, some] of went) left.set(parent, go(some, parent, by.get(parent) ?? []));
+      for (const [parent, tall] of go(went, by)) left.set(parent, tall);
     }
     for (const [up, kids] of by) if (!live && !left.has(up)) { const room = yieldRoom(up, kids); if (room !== null) left.set(up, room); }
     for (const d of shuts) fold(d, false);

@@ -393,6 +393,7 @@ addEventListener("load", () => {
 import("/shared/pause-banner.mjs").then((m) => m.showPauseBanner()).catch(() => {});
 import("/shared/ink.js").then((m) => m.watchInk()).catch(() => {});
 import("/shared/ui/changes.js").then((m) => m.easeChanges()).catch(() => {});
+import("/shared/ui/exits.js").then((m) => m.watchExits()).catch(() => {});
 const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
 {
   const MOVED = { "#why": "/knowledge/company/about/", "#work": "#craft", "#writing": "#highlights", "#articles": "#highlights" };
