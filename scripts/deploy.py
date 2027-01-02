@@ -171,15 +171,12 @@ def carry_joined(root, bucket, rid, live, days) -> None:
     ours = {f[len("b/"):] for f in site_files(root) if re.fullmatch(r"b/[^/]+\.(css|js)", f)}
     store, left = f"s3://{bucket}/kept-styles", kept(bucket, "kept-styles/left/")
     quiet = ["--no-progress", "--only-show-errors", "--exclude", "*"]
-    only = [*quiet, "--include", "*.css", "--include", "*.js"]
-    names = kept(bucket, "kept-styles/b/")
-    # The first time for a kind of file, the live release's own are the ones about to go. Each kind is copied on its own: a deploy
-    # role that can't read releases' scripts back must still carry the stylesheets, and keep this release's scripts for the next one
+    only, names = [*quiet, "--include", "*.css", "--include", "*.js"], kept(bucket, "kept-styles/b/")
+    # The first time for a kind, the live release's own are about to go. One kind at a time: a role that can't read scripts back still carries styles
     for ext in (".css", ".js"):
         if live and not any(n.endswith(ext) for n in names):
             try:
-                aws("s3", "cp", f"s3://{bucket}/releases/{live}/b/", f"{store}/b/", "--recursive", "--copy-props", "metadata-directive",
-                    *quiet, "--include", f"*{ext}", capture=False)
+                aws("s3", "cp", f"s3://{bucket}/releases/{live}/b/", f"{store}/b/", "--recursive", "--copy-props", "metadata-directive", *quiet, "--include", f"*{ext}", capture=False)
             except subprocess.CalledProcessError as error:
                 print(f"::warning::pages already open may lose the live release's {ext} files: {error}")
     names = kept(bucket, "kept-styles/b/")
