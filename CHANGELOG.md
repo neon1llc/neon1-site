@@ -4,7 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
-- Monitoring keeps less: time in a field, copied text, and search matches go as rough steps, and a text box's scrolling isn't recorded.
+- Monitoring keeps less: a field's seconds, copied text, and search matches go as rough steps, and a text box's scrolling and text selections aren't recorded.
 - Monitoring can count how typing went in a field (wait, pauses, speed, corrections, and whether paste or autofill helped) into monthly totals with no visit attached. Off until switched on, and never with Global Privacy Control.
 - The menu says what 1NEON and bright are, and a line under the services points to tutoring.
 - "Start wherever you are" has a fifth way in: one small thing broken or missing.

@@ -555,6 +555,7 @@ const checks = {
     expect(field?.seconds === 5, `a field's time said ${field?.seconds} s`);
     const recorded = sent.filter((s) => s.path === "replay").flatMap((s) => JSON.parse(zlib.gunzipSync(Buffer.from(s.body.data, "base64"))));
     expect(recorded.length, "nothing was recorded");
+    expect(!recorded.some((e) => e.type === 3 && e.data.source === 14), "a selection's size was recorded");
     expect(!recorded.some((e) => e.type === 3 && e.data.source === 3 && e.data.y === 7), "a text box's scrolling was recorded");
     for (const [found, said] of [[0, 0], [4, 1], [37, 6]]) {
       await page.evaluate((found) => document.dispatchEvent(new CustomEvent("n1:searched", { detail: { found } })), found);

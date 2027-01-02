@@ -229,7 +229,7 @@ function initialize() {
     privacy: ["Remembers what you pick here, so anything you turn off stays off.", "Kept until you clear it"],
     signin: ["Keeps you signed in to 1NEON.", "Kept up to 30 days"],
     saved: ["Remembers your display preferences, like theme and size.", "Kept until you clear them"],
-    pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, how typing went in them in rough steps, and that you searched, used Neo, copied, or pasted (not the words), so we can see what's useful and what's gathering dust.", "Kept 90 days"],
+    pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, and that you searched, used Neo, copied, or pasted (not the words), so we can see what's useful and what's gathering dust. Rough totals of how typing went in forms, tied to no visit, stay 13 months.", "Kept 90 days"],
     recording: ["Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can see what's confusing, improve it, and spot abuse. What you type isn't recorded.", "Kept 30 days"],
     details: ["Where you're visiting from: the site that sent you, your device and browser, and your IP address, which gives a rough area.", "Kept 90 days"],
     return: ["A random ID in your browser, so we know a second visit isn't someone new.", "Kept 90 days after your last visit"],
@@ -729,11 +729,11 @@ function initialize() {
   const named = (name) => (/^[\w.:-]{1,80}$/.test(name || "") ? name : "");
   // 0 under a second, 1 to 5 s, 2 to 15 s, 3 over, 4 never typed. Speed: 0 too little to say, then edits a minute under
   // 100, to 300, over. Fixes (backspaces and undos, a held one once): none, under a tenth, a tenth or more
-  function answers({ wait, pauses, edits, active: busy, fixes, helped }) {
+  function answers({ wait, pauses, edits, paced, active: busy, fixes, helped }) {
     if (wait === null) return { wait: 4 };
     const out = { wait: below(wait, [1000, 5000, 15000]), pauses: below(pauses, [1, 3]), helped };
     if (edits < ENOUGH || !busy) return { ...out, speed: 0 };
-    return { ...out, speed: 1 + below(edits / (busy / 60000), [100, 300]), fixes: fixes ? 1 + below(fixes / edits, [0.1]) : 0 };
+    return { ...out, speed: 1 + below(paced / (busy / 60000), [100, 300]), fixes: fixes ? 1 + below(fixes / edits, [0.1]) : 0 };
   }
   function countRhythm(listen, fieldOf) {
     const fields = new Map();
@@ -742,7 +742,7 @@ function initialize() {
     listen(document, "focusin", (event) => {
       const field = boxOf(event);
       if (!field || !counted()) return;
-      if (!fields.has(field)) fields.set(field, { path: location.pathname.slice(0, 120), wait: null, pauses: 0, active: 0, edits: 0, fixes: 0, helped: 0 });
+      if (!fields.has(field)) fields.set(field, { path: location.pathname.slice(0, 120), wait: null, pauses: 0, active: 0, paced: 0, edits: 0, fixes: 0, helped: 0 });
       Object.assign(fields.get(field), { came: performance.now(), last: 0, fixing: false });
     }, true);
     listen(document, "input", (event) => {
@@ -750,12 +750,15 @@ function initialize() {
       if (!counts) return;
       const at = performance.now(), kind = event.inputType ?? "";
       counts.wait ??= at - counts.came;
-      if (counts.last) { if (at - counts.last >= PAUSE) counts.pauses++; else counts.active += at - counts.last; }
+      // Speed is measured between edits that follow closely, so a slow typist's pauses don't make the rest look quick
+      const gap = counts.last ? at - counts.last : null;
       counts.last = at;
+      if (gap >= PAUSE) counts.pauses++;
       // Paste, drop, autofill, and autocorrect put words in without typing them
       if (!kind || /^insert(From|Replacement)/.test(kind)) return void (counts.helped = 1);
       const fixing = /^(delete(?!Composition)|historyUndo)/.test(kind);
       counts.edits++;
+      if (gap !== null && gap < PAUSE) { counts.active += gap; counts.paced++; }
       if (fixing && !counts.fixing) counts.fixes++;
       counts.fixing = fixing;
     }, true);
@@ -1057,6 +1060,8 @@ function initialize() {
         // The page's address goes without its query
         if (event.data?.href) event.data.href = event.data.href.split(wordless ? /[?#]/ : "?")[0];
         if (still && !(event.type === 3 && MOTION.has(event.data.source))) return;
+        // A selection says where it starts and ends, which is the exact size of what was picked up to copy
+        if (event.type === 3 && event.data.source === 14) return;
         // A text box scrolls as its lines are typed, so only the page's own scrolling is kept
         if (event.type === 3 && event.data.source === 3 && rrweb.mirror?.getNode(event.data.id)?.matches?.("input, textarea")) return;
         if (PORTAL) { if (!shapes.shapeRecorded(event)) return; }
