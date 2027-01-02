@@ -16,8 +16,10 @@
 
 /** Farthest a drawing's middle may stand from the words' line, in CSS px. Chromium lays text on whole pixels, which takes up to half of it */
 export const LIMIT = 0.75;
-/** The same for the outbound arrow, which is small and stands in a sentence, where half a pixel is seen */
+/** The same for the outbound arrow, which is small and stands in a sentence, where half a pixel is seen. In words over 17px it is 3% of their size:
+ * the arrow grows with them, and Chromium still puts both on whole pixels, each on its own */
 export const ARROW_LIMIT = 0.5;
+const arrowLimit = (size = 0) => Math.max(ARROW_LIMIT, size * 0.03);
 const ARROW = ".ext, .ext-end, .n1chat-ext, .n1chat-end";
 
 
@@ -133,7 +135,7 @@ function collect([boxes, ignore, ARROW]) {
     const arrow = w === ends;
     const row = arrow && among(d.own), capital = row && lines.some((o) => o.mixed && row.contains(o.el));
     const off = arrow ? mid - (capital ? w.high : w.low) : [mid - w.low, ...capitals, ...several].sort((a, b) => Math.abs(a) - Math.abs(b))[0];
-    out.push({ words: w.text.slice(0, 32), off: +off.toFixed(2), what: arrow ? "the outbound arrow" : d.what, arrow: arrow || undefined, path: path(d.el), why: d.el.closest("[data-off-line]")?.dataset.offLine });
+    out.push({ words: w.text.slice(0, 32), off: +off.toFixed(2), what: arrow ? "the outbound arrow" : d.what, arrow: arrow || undefined, size: arrow ? w.size : undefined, path: path(d.el), why: d.el.closest("[data-off-line]")?.dataset.offLine });
   }
   // A fold that shows the browser's own triangle: every fold ends in the shared arrow (.n1-fold)
   for (const el of document.querySelectorAll("summary")) {
@@ -223,7 +225,7 @@ export async function otherRounding(page) {
 /** The rows that miss the line and don't say why, one for each kind of drawing in each place */
 export function misses(rows, limit = LIMIT) {
   const seen = new Map();
-  for (const r of rows) if (!r.why && Math.abs(r.off) > (r.arrow ? Math.min(limit, ARROW_LIMIT) : limit)) { const key = `${r.path} ${r.what}`, was = seen.get(key); if (!was || Math.abs(r.off) > Math.abs(was.off)) seen.set(key, r); }
+  for (const r of rows) if (!r.why && Math.abs(r.off) > (r.arrow ? Math.min(limit, arrowLimit(r.size)) : limit)) { const key = `${r.path} ${r.what}`, was = seen.get(key); if (!was || Math.abs(r.off) > Math.abs(was.off)) seen.set(key, r); }
   return [...seen.values()];
 }
 

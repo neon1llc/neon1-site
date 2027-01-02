@@ -2,6 +2,11 @@
 
 Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.89.0 (2026-11-29); earlier minor numbers stay as tagged.
 
+## Unreleased
+
+- Closing all open products shuts each row once, and the short words beside 1NEON and bright stay while a row is open.
+- The footer's rows are evenly spaced.
+
 ## v0.97.2 - 2027-01-01
 
 - The arrow after a link to another site is centered on the line of its sentence. It sat low, and on some phones under the words. In the footer's lowercase rows it is centered on the small letters.
