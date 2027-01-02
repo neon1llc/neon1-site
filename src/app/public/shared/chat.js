@@ -464,7 +464,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
       // A count shows on the tab; with no tab open for it, on the kind's own name
       const n = tabs.some((t) => t.kind === k) ? 0 : k.count;
       k.button.querySelector(".n1chat-badge").replaceWith(badge(n));
-      k.button.setAttribute("aria-label", n > 0 ? `${k.label}, ${n} new` : k.label);
+      k.button.setAttribute("aria-label", n > 0 ? `${k.label} ${n > 9 ? `9+ (${n})` : n} new` : k.label);
     }
   }
 
@@ -660,7 +660,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   let names = null;
   function nameKind(k) {
     k.button = el("button", "n1chat-kind", null, { type: "button", "aria-pressed": "false", "data-kind": k.tone ?? k.id });
-    k.button.append(el("span", "n1chat-kind-name", k.label), badge(0));
+    k.button.append(el("span", "n1chat-kind-name", k.label), " ", badge(0));
     k.button.addEventListener("click", () => choose(k));
     names.append(k.button);
   }

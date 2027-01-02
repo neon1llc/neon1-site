@@ -20,6 +20,16 @@ export function onReturn(card, drawing, { arm, play, ready = .6, armed = false }
   }, { threshold: [0, ready] }).observe(drawing);
 }
 
+// ---- Hover ----
+// A mouse that comes onto a drawing. When a panel closes over a resting pointer, or the page scrolls under it, the browser says the
+// pointer entered, though it never moved: that is no hover, and a drawing that has played stays drawn
+let at = null;
+const note = (e) => { at = [e.clientX, e.clientY]; };
+for (const type of ["pointermove", "pointerdown"]) addEventListener(type, note, { capture: true, passive: true });
+export function onHover(el, run) {
+  el.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !(at && at[0] === e.clientX && at[1] === e.clientY)) run(); });
+}
+
 // ---- One at a time ----
 // Drawings in view together play one after another, in page order, on every page that has them: a wide window shows many at once, and all
 // of them moving together pulls the eye apart. A drawing the visitor hovers plays at once, out of turn, and is taken off the line, so its
