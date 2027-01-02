@@ -685,36 +685,49 @@ export function createWorld({ scene, touch }) {
   spout.position.set(HOUSE.x1 + 0.05, GROUND + HOUSE.h / 2, HOUSE.z0 + 0.4);
 
   // The deck, as in the photo from the window: 3.56 m out from the house and 6.6 m across, centered on the window, painted a deep brownish
-  // burgundy, a little worn where feet go. 5/4 x 6 decking boards run left to right with thin gaps, in staggered
-  // lengths, over a rim joist on 6x6 posts. The railing has a wide, flat 2x6 cap over turned spindles 16 cm apart
+  // burgundy. 2x4 boards run left to right, in staggered
+  // rows, over a rim joist on 6x6 posts. The railing has a wide, flat 2x6 cap over turned spindles 16 cm apart
   // and a bottom rail; big square posts stand at every corner and stair, rising above the cap under their own
   // caps, and the same posts sit flush under the cap between them. Stairs go down off the front, left of
   // center, to the lawn, and off the right side, 7 spindles from the front corner, to the concrete; the left side
   // runs railed all the way back to the house
   {
-    const paint = solid("#3A2422", 1), worn = new T.Color(), H = DECK.y, OC = 0.16, PS = 0.12, CAP = 0.92;
-    const D = DECK.x1 - DECK.x0, L = DECK.z1 - DECK.z0, BW = 0.14, rows = Math.floor(D / (BW + 0.01));
-    // The boards and side rims run on past the house wall's line, in under the window, so the deck meets the house
-    // from every look down; the railings still stop at the wall. Their own seed keeps the rest of the yard as it was
-    const UNDER = 1.2, more = Math.ceil(UNDER / (BW + 0.01));
-    const under = (() => { let n = 11; return () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646; })();
-    const planks = keep(new T.InstancedMesh(new T.BoxGeometry(BW, 0.025, 1), paint, (rows + more) * 6));
-    let k = 0;
-    for (let i = 0; i < rows + more; i++) {
-      const rand = i < rows ? rnd : under;
-      const x = DECK.x0 + BW / 2 + 0.01 + i * (BW + 0.01);   // a 1 cm gap between boards, dark below
-      let u = -rand() * 2.4;                                              // butt joints staggered row to row
-      while (u < L) {
-        const len = 2.4 + Math.floor(rand() * 3) * 0.6, a = Math.max(0, u), b = Math.min(L, u + len);
-        if (b - a > 0.05) {
-          planks.setMatrixAt(k, m.compose(at0.set(x, H + (rand() - 0.5) * 0.003, DECK.z0 + (a + b) / 2), qq.identity(), sc0.set(1, 1, b - a - 0.004)));
-          const w = 0.88 + rand() * 0.18, scuff = rand() < 0.1 ? 1.18 : 1;
-          planks.setColorAt(k++, worn.setRGB(w * scuff, w * (0.95 + rand() * 0.06) * scuff, w * scuff));
-        }
+    const paint = solid("#3A2422", 1), H = DECK.y, OC = 0.16, PS = 0.12, CAP = 0.92;
+    const D = DECK.x1 - DECK.x0, L = DECK.z1 - DECK.z0;
+    // The deck runs on past the house wall's line, in under the window, so it meets the house from every look down
+    const UNDER = 1.2;
+    // The top is one surface, its 2x4s drawn by the shader so their thin joints stay steady as the view moves. Boards
+    // are 2.4 m long and every other row starts half a board along; a few, replaced over the years, took paint a
+    // shade off the rest
+    const boards = shaderMat({
+      uniforms: { ...common, uColor: { value: new T.Color("#3A2422") } }, vertexShader: SOLID_VERT,
+      fragmentShader: `${COMMON}\n${hash}\nuniform vec3 uColor; varying vec3 vW, vN, vTint;
+        // A joint 7 mm wide, d meters from its middle; px is a pixel's size there. Finer than a pixel, it fades
+        // rather than flickers
+        float joint(float d, float px) { return (1.0 - smoothstep(0.0035 - 0.5 * px, 0.0035 + max(px, 0.001), d)) * clamp(0.014 / max(px, 0.0001), 0.35, 1.0); }
+        void main() {
+          float u = (vW.x - (${DECK.x0.toFixed(3)})) / 0.095, row = floor(u);
+          float v = (vW.z - (${DECK.z0.toFixed(3)})) / 2.4 + 0.5 * mod(row, 2.0) + 0.17, n = floor(v);
+          float h = hash(vec2(row, n)), k = hash(vec2(n + 31.0, row));
+          vec3 c = uColor * (0.96 + 0.07 * h);
+          if (k > 0.91) c *= h > 0.5 ? vec3(1.27, 1.2, 1.17) : vec3(0.8, 0.82, 0.86);
+          c *= 0.96 + 0.08 * noise(vec2(vW.z * 2.0 + h * 40.0, vW.x * 45.0));          // brush strokes along the board
+          float du = min(fract(u), 1.0 - fract(u)) * 0.095, dv = min(fract(v), 1.0 - fract(v)) * 2.4;
+          c *= 1.0 - 0.62 * max(joint(du, fwidth(vW.x)), joint(dv, fwidth(vW.z)));
+          gl_FragColor = vec4(outdoor(c, normalize(vN), vW), 1.0);
+        }`,
+    });
+    const top = keep(new T.Mesh(new T.BoxGeometry(D + UNDER, 0.025, L), boards));
+    top.position.set(DECK.x0 + (D + UNDER) / 2, H, (DECK.z0 + DECK.z1) / 2);
+    // The boards were once laid one by one from this seed. The same numbers are still drawn, so everything planted
+    // after the deck stays where it was
+    for (let i = 0; i < Math.floor(D / 0.15); i++) {
+      for (let u = -rnd() * 2.4; u < L;) {
+        const len = 2.4 + Math.floor(rnd() * 3) * 0.6;
+        if (Math.min(L, u + len) - Math.max(0, u) > 0.05) { rnd(); rnd(); rnd(); rnd(); }
         u += len;
       }
     }
-    planks.count = k;
     const piece = (w, h, d, x, y, z, ry = 0) => { const o = keep(new T.Mesh(new T.BoxGeometry(w, h, d), paint)); o.position.set(x, y, z); o.rotation.y = ry; return o; };
     // Rim joists (2x10) round the open sides, 6x6 posts under them to the ground
     piece(0.05, 0.24, L, DECK.x0, H - 0.13, (DECK.z0 + DECK.z1) / 2);
@@ -750,8 +763,10 @@ export function createWorld({ scene, touch }) {
     // Openings: the front stairs (F0 to F1, centered on the lawn between the bed and the left border) and the right stairs (R0 to R1, 7 spindles in from the front corner)
     const F0 = 6.1, F1 = 7.3, R0 = DECK.x0 + 8 * OC, R1 = R0 + 1.0;   // R1 to the house is 7 spindles too
     railing(DECK.x0, H, DECK.z1, DECK.x0, H, F1); railing(DECK.x0, H, F0, DECK.x0, H, DECK.z0);
-    railing(DECK.x0, H, DECK.z0, R0, H, DECK.z0, [false, true]); railing(R1, H, DECK.z0, DECK.x1, H, DECK.z0);
-    railing(DECK.x0, H, DECK.z1, DECK.x1, H, DECK.z1, [false, true]);
+    railing(DECK.x0, H, DECK.z0, R0, H, DECK.z0, [false, true]); railing(R1, H, DECK.z0, DECK.x1, H, DECK.z0, [true, false]);
+    railing(DECK.x0, H, DECK.z1, DECK.x1, H, DECK.z1, [false, false]);
+    // Both side railings carry on to the house with the deck, past a post flush under the cap
+    for (const z of [DECK.z0, DECK.z1]) { post(DECK.x1, H, z, false); railing(DECK.x1, H, z, DECK.x1 + UNDER, H, z, [false, true]); }
     // Stairs: open risers of 2x12 treads on three stringers, five rises to the ground, a railing each side
     const stairs = (x, z, dx, dz, width) => {
       const rise = (H - GROUND) / 5, n = 5, tread = 0.28, along = dz !== 0, run = tread * (n - 0.3);
