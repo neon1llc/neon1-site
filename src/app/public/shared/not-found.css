@@ -128,6 +128,11 @@ html { scroll-behavior: auto; }
 .n1-bar.light .links .n1-drop a:not(.btn) { color: var(--brand); }
 .n1-bar.light .links .n1-drop a:not(.btn):is(:hover, :focus-visible) { color: var(--ink); background: rgb(var(--brand-rgb) / .08); }
 .links .n1-drop .ink-row { gap: var(--sp-2); }
+.links .n1-drop { max-inline-size: 92vw; }
+.links .drop-portal .sep, .menu .m-to .sep { margin: 0; }
+@media (width <= 400px) {
+:root[data-effects="matrix"] .menu .m-to:has(.sep) a { --fit: calc((100vw - 130px) / 14.5); font-size: min(var(--t-item), var(--fit)); }
+}
 .n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a { border-radius: var(--r-md); background: transparent; box-shadow: none; }
 .n1-bar:not(.light) { box-shadow: 0 1px 0 rgb(var(--neon-rgb) / .14); background: rgb(var(--void-rgb) / .4); --load-line-on: var(--neon); }
 .n1-bar.light .n1-logo { color: var(--brand); text-shadow: none; }

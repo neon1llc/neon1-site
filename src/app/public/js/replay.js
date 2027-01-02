@@ -19,3 +19,34 @@ export function onReturn(card, drawing, { arm, play, ready = .6, armed = false }
     if (waiting && h.isIntersecting && h.intersectionRatio >= ready - .01) { waiting = false; play(); }
   }, { threshold: [0, ready] }).observe(drawing);
 }
+
+// ---- One at a time ----
+// Drawings in view together play one after another, in page order, on every page that has them: a wide window shows many at once, and all
+// of them moving together pulls the eye apart. A drawing the visitor hovers plays at once, out of turn, and is taken off the line, so its
+// turn doesn't play it a second time. run plays the drawing and resolves when it has finished
+const waiting = [];
+let now = null, gather = 0;
+const AFTER = (a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+function advance() {
+  if (now || !waiting.length) return;
+  waiting.sort(AFTER);
+  const job = now = waiting.shift();
+  const done = () => { if (now !== job) return; clearTimeout(cap); now = null; advance(); };
+  const cap = setTimeout(done, 8000); // a drawing that never reports the end of its run doesn't hold the others
+  Promise.resolve(job.run()).then(done, done);
+}
+export function inTurn(el, run) {
+  if (now?.el === el || waiting.some((j) => j.el === el)) return;
+  waiting.push({ el, run });
+  // Drawings that come into view together report a few frames apart, so they are all on the line before the first is chosen
+  clearTimeout(gather);
+  gather = setTimeout(advance, 120);
+}
+/** Is this drawing the one playing now */
+export const playing = (el) => now?.el === el;
+/** Takes a drawing off the line, or, if it is the one playing, lets the next one start */
+export function leaveTurn(el) {
+  const i = waiting.findIndex((j) => j.el === el);
+  if (i >= 0) waiting.splice(i, 1);
+  if (now?.el === el) { now = null; advance(); }
+}
