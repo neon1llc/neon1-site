@@ -140,7 +140,7 @@ A drawing's ink sits in the middle of its own box; one that doesn't is fixed in 
 
 A link that stays in the product is underlined thinly at 55% of its color and takes the full color on hover and focus. A link that leaves (`a.ext`) is bold, never underlined, and ends in the northeast arrow. Same in every look and mode. The arrow is drawn in one place, `neon1.css`, for `.ext` and the chat's links. A product never draws or moves it: in React it writes `OutLink` (`@neon1llc/portal/out-link`), which also keeps the arrow with the last word.
 
-The outbound arrow's height follows the words it stands among, the whole sentence or row and not only the link. Where there is a capital or a figure it is centered on the capitals, the middle of the line. In a row that is lowercase throughout, such as the footer's links, it is centered on the lowercase letters, and the row says so with `--cut: .5ex`. It is placed from the middle of its word's box, never from the box's top or bottom, which browsers round differently. `scripts/arrow-ink.cjs` reads it from painted pixels in Chrome's and Safari's engines.
+The outbound arrow's height follows the words it stands among, the whole sentence or row and not only the link. Where there is a capital or a figure it is centered on the capitals, the middle of the line. In a row that is lowercase throughout, such as the footer's links, it is centered on the lowercase letters, and the row says so with `--cut: .5ex`. It is a letter of its own small font, so it stands on the words' baseline in every browser: a box placed beside the words lands up to a pixel off in Safari. `scripts/arrow-ink.cjs` reads it from painted pixels in Chrome's and Safari's engines.
 
 ## Link rows
 

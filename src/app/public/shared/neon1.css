@@ -383,11 +383,13 @@
    .ext-end holds the link's last word, so the word and the arrow never part at a line break.
    Its height follows the words it stands among, the whole sentence or row and not only the link: among capitals or figures it is centered on the
    capitals, the middle of the line, and in a row that is lowercase throughout (the footer's links) on the lowercase letters, by --cut: .5ex on that row.
-   The word leaves room for the arrow, and the arrow is placed there out of the line, because Safari may break a line after a box that is in it, even
-   before the link's comma. It is placed from the middle of the word's own box, which is the capitals' middle in our fonts. Never place it from the box's
-   top or bottom: browsers round a font's height and depth to whole pixels in different ways, and on an iPhone that edge stood a pixel lower (January 1, 2027).
-   It is whole pixels wide, or it draws a pixel smaller or larger depending on where it lands. --out-mask is the drawing, for the menu's right arrow,
-   which is the same one turned */
+   It is a letter (/fonts/neon1-arrow-1.woff2, drawn by tools/arrow_font.py), so it stands on the words' own baseline in every browser, and a line never
+   breaks between it and the comma after the link. --arrow-mid is how high its middle stands over that baseline. Never draw it as a box beside the words
+   again: browsers round a font's height and depth in different ways, and Safari draws such a box up to a pixel away from where it puts it
+   (January 1, 2027), while a box in the line lets Safari break the line before the comma.
+   Every product serves the font from its own /fonts. --out-mask is the same drawing, for the menu's right arrow and for a link whose last word isn't marked */
+@font-face { font-family: "neon1 arrow"; src: url(/fonts/neon1-arrow-1.woff2) format("woff2"); font-display: block; }
+@property --arrow-mid { syntax: "<length>"; inherits: true; initial-value: 0px; }
 :root { --out-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; --nudge: translate(1px, -1px); --nudge-t: .15s ease; }
 /* A link's arrow moves a little the way it points, when a mouse rests on the link, a press lands, or the keyboard reaches it: --nudge is
    the outbound arrow's own move (the rule below: one pixel up and right, .15s), applied in the drawing's own frame, so the same drawing turned
@@ -395,12 +397,14 @@
 /* The in-site arrow: a link that leads to another of neon1's pages ends in the outbound drawing turned an eighth of a turn, pointing right */
 .arr.arr-go { clip-path: none; font-size: 1em; width: .7em; height: .7em; rotate: 45deg; background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); transition: var(--state), transform var(--nudge-t); }
 a:is(:hover, :focus-visible, :active) .arr-go { transform: var(--nudge); }
-.ext-end, .n1chat-end { position: relative; padding-right: calc(round(.7em, 1px) + .18em); white-space: nowrap; }
-.ext-end::after, a.ext:not(:has(.ext-end))::after, .n1chat-ext::after, .n1chat-end::after { --ink-h: round(.7em, 1px); content: ""; display: inline-block; flex: none; width: var(--ink-h); height: var(--ink-h);
+.ext-end, .n1chat-end { --arrow-mid: var(--cut, .5cap); white-space: nowrap; }
+.ext-end::after, .n1chat-end::after { content: "\2197"; content: "\2197" / ""; position: relative; top: calc(.5em - var(--arrow-mid)); left: 0; margin-left: calc(.18em / .7); font: 400 .7em/0 "neon1 arrow", var(--sans);
+  font-variant-emoji: text; letter-spacing: 0; text-shadow: none; transition: top .15s ease, left .15s ease; }
+a.ext:not(:has(.ext-end))::after, .n1chat-ext::after { --ink-h: round(.7em, 1px); content: ""; display: inline-block; flex: none; width: var(--ink-h); height: var(--ink-h);
   margin-left: .18em; vertical-align: baseline; translate: 0 calc(var(--ink-h) / 2 - var(--cut, .5cap)); background: currentColor; -webkit-mask: var(--out-mask); mask: var(--out-mask); transition: transform .15s ease; }
-.ext-end::after, .n1chat-end::after { position: absolute; inset: 0 0 0 auto; margin: auto 0; translate: 0 calc(.5cap - var(--cut, .5cap)); }
 .btn.ext:not(:has(.ext-end))::after { align-self: center; translate: none; }
-a.ext:is(:hover, :focus-visible) .ext-end::after, a.ext:is(:hover, :focus-visible)::after, a.n1chat-ext:is(:hover, :focus-visible)::after, a:is(:hover, :focus-visible) .n1chat-end::after { transform: translate(1px, -1px); }
+a.ext:is(:hover, :focus-visible) .ext-end::after, a:is(:hover, :focus-visible) .n1chat-end::after { top: calc(.5em - var(--arrow-mid) - 1px); left: 1px; }
+a.ext:is(:hover, :focus-visible)::after, a.n1chat-ext:is(:hover, :focus-visible)::after { transform: translate(1px, -1px); }
 
 /* The expandable, one component for every site (neon1.tech's folds, questions, the Knowledge Center's index, 1NEON): put
    .n1-fold on a <details>. Its summary's ::after is the shared arrow, turning counterclockwise to point down as it opens and

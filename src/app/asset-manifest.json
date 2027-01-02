@@ -174,6 +174,14 @@
         "index.html"
       ]
     },
+    "font-neon1-arrow": {
+      "title": "The outbound arrow as a one-letter font",
+      "origin": "first-party",
+      "made": "Drawn by @neon1llc/tokens src/tools/arrow_font.py, from the arrow's own geometry, and copied by scripts/tokens.sh.",
+      "consumers": [
+        "shared/neon1.css"
+      ]
+    },
     "og-card": {
       "title": "Link-preview card",
       "origin": "first-party",
@@ -459,6 +467,10 @@
       "sha256": "d8188600846f4100acc72730c0576d8abca97ae837c2dbf188362df2fa785d82",
       "asset": "font-jetbrains-mono"
     },
+    "fonts/neon1-arrow-1.woff2": {
+      "sha256": "3fcb2b727b436700697e094b26abe3a849c6383d6b4130f6751d4428c7423b8b",
+      "asset": "font-neon1-arrow"
+    },
     "js/motion-11.18.2.min.js": {
       "asset": "motion",
       "sha256": "88f37284fd54d7162af1a7c02b1548430f0e4b8a4fe578f39b90220138d91e14"
@@ -466,6 +478,14 @@
     "js/motion-LICENSE.md": {
       "asset": "motion",
       "sha256": "1bf0dc3f7727723e5a032ed12164a47cf92c05204cb1a3485f123c24e2833ed1"
+    },
+    "js/vendor/pdf-lib-1.17.1.min.js": {
+      "sha256": "267c059644f795990ec9d731989a184ffe3bb8e86a0eb681598e7a3130690f4b",
+      "asset": "pdf-lib-bundle"
+    },
+    "js/vendor/pdf-lib-LICENSE.md": {
+      "sha256": "b9d4e943e1cff7ee3e8d9da12864286d85d865999a56dff81eed111d2defc5ea",
+      "asset": "pdf-lib-bundle"
     },
     "js/vendor/rrweb-LICENSE.md": {
       "asset": "rrweb-record",
@@ -866,14 +886,6 @@
     "media/white-rabbit/trees-far.webp": {
       "sha256": "c98be14f628c3770046ef4f117f8bf346ad57c3909f026ddd60f45fd227ac990",
       "asset": "far-trees"
-    },
-    "js/vendor/pdf-lib-1.17.1.min.js": {
-      "sha256": "267c059644f795990ec9d731989a184ffe3bb8e86a0eb681598e7a3130690f4b",
-      "asset": "pdf-lib-bundle"
-    },
-    "js/vendor/pdf-lib-LICENSE.md": {
-      "sha256": "b9d4e943e1cff7ee3e8d9da12864286d85d865999a56dff81eed111d2defc5ea",
-      "asset": "pdf-lib-bundle"
     }
   },
   "unresolved": [

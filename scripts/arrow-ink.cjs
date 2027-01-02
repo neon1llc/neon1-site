@@ -15,7 +15,7 @@ const root = path.resolve(process.argv[2] ?? path.join(__dirname, "../src/app/pu
 
 // Arrows red, their links' words blue, and nothing else painted, so each is read by its color
 const PAINT = `*, *::before, *::after { transition: none !important; animation: none !important; } body *:not(a.ext, a.ext *) { color: transparent !important; text-shadow: none !important; background-image: none !important; }
-  a.ext, a.ext * { color: #00f !important; } .ext-end::after { background: #f00 !important; } svg, img, canvas, video, .n1-bar, .sec-bar, .n1chat-launch, .amplify-banner { visibility: hidden !important; } body, body * { background-color: #fff !important; }`;
+  a.ext, a.ext * { color: #00f !important; } .ext-end::after { color: #f00 !important; } svg, img, canvas, video, .n1-bar, .sec-bar, .n1chat-launch, .amplify-banner { visibility: hidden !important; } body, body * { background-color: #fff !important; }`;
 
 // In the page: each link's last word in view, with its flat-footed letters, which stand on the baseline, and what it stands among
 const links = () => [...document.querySelectorAll("a.ext .ext-end")].flatMap((end) => {

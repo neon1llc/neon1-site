@@ -144,15 +144,16 @@ function collect([boxes, ignore, ARROW]) {
 }
 
 
-// Runs in the page: marks every element whose ::before or ::after is painted and has no words of its own
+// Runs in the page: marks every element whose ::before or ::after is painted and has no words of its own, and the outbound arrows
 function mark() {
   let n = 0;
   for (const el of document.querySelectorAll("body *")) {
     if (el.closest("svg")) continue;
     for (const side of ["::before", "::after"]) {
       const s = getComputedStyle(el, side);
-      if (s.content === "none" || s.content === "normal" || !/^(""|url|linear|'')/.test(s.content) || s.display === "none" || +s.opacity < 0.05 || s.visibility === "hidden") continue;
-      const painted = (s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.backgroundColor !== "transparent") || s.backgroundImage !== "none" || (parseFloat(s.borderTopWidth) && s.borderTopStyle !== "none" && s.borderTopColor !== "rgba(0, 0, 0, 0)");
+      if (s.content === "none" || s.content === "normal" || !/^(""|url|linear|''|"\u2197")/.test(s.content) || s.display === "none" || +s.opacity < 0.05 || s.visibility === "hidden") continue;
+      // The outbound arrow is a letter of a font of its own (neon1.css), so its ink is its words' color and its box is the letter's
+      const painted = s.content.startsWith('"\u2197"') || (s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.backgroundColor !== "transparent") || s.backgroundImage !== "none" || (parseFloat(s.borderTopWidth) && s.borderTopStyle !== "none" && s.borderTopColor !== "rgba(0, 0, 0, 0)");
       if (painted) { el.dataset.lc ??= String(++n); el.dataset.lcSides = (el.dataset.lcSides ?? "") + side; }
     }
   }
