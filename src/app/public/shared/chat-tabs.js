@@ -84,7 +84,8 @@ function trace(node) {
  */
 export function tabRow({ panel, pick, shut, add, more }) {
   const el = make("div", "n1chat-bar");
-  const list = make("div", "n1chat-tabs", null, { role: "tablist", "aria-label": "Open chats" });
+  // A group of buttons, one marked current: a tab list may hold only tabs, and each of these has a close button that a screen reader on a phone must reach
+  const list = make("div", "n1chat-tabs", null, { role: "group", "aria-label": "Open chats" });
   const end = make("div", "n1chat-bar-end");
   const rest = make("button", "n1chat-tool n1chat-more", null, { type: "button", "aria-label": "More open chats", hidden: "" });
   const plus = make("button", "n1chat-tool n1chat-plus", null, { type: "button", "aria-label": "New chat" });
@@ -150,12 +151,12 @@ export function tabRow({ panel, pick, shut, add, more }) {
     for (const t of tabs) {
       let node = nodes.get(t.id);
       if (!node) {
-        node = make("div", "n1chat-tab", null, { role: "presentation", "data-motion-ok": "width" });
+        node = make("div", "n1chat-tab", null, { "data-motion-ok": "width" });
         const svg = document.createElementNS(SVG, "svg");
         svg.setAttribute("class", "n1chat-folder");
         svg.setAttribute("aria-hidden", "true");
         svg.append(document.createElementNS(SVG, "path"), document.createElementNS(SVG, "path"));
-        const hit = make("button", "n1chat-tab-hit", null, { type: "button", role: "tab" });
+        const hit = make("button", "n1chat-tab-hit", null, { type: "button" });
         const x = make("button", "n1chat-tab-x", null, { type: "button", tabindex: "-1" });
         x.append(icon("x"));
         hit.addEventListener("click", () => { if (held) { held = false; return; } say(null); pick(t.id); });
@@ -171,15 +172,18 @@ export function tabRow({ panel, pick, shut, add, more }) {
       const on = t.id === open, [, hit, x] = node.children;
       node.dataset.kind = t.kind;
       node.classList.toggle("n1chat-tab-on", on);
-      hit.setAttribute("aria-selected", String(on));
+      on ? hit.setAttribute("aria-current", "true") : hit.removeAttribute("aria-current");
       hit.tabIndex = on ? 0 : -1;
-      hit.setAttribute("aria-label", t.name);
+      // The open tab is named by its own title; a small one, which shows a number or initials, by its full name
+      on ? hit.removeAttribute("aria-label") : hit.setAttribute("aria-label", t.name);
       x.setAttribute("aria-label", `Close ${t.title}`);
       const look = JSON.stringify([t.title, t.face, t.count]);
       if (node.dataset.look === look) continue;
       const was = hit.querySelector(".n1chat-tab-name")?.textContent;
       node.dataset.look = look;
-      const mark = face(t.face), title = make("span", "n1chat-tab-name", t.title);
+      const mark = face(t.face);
+      mark.setAttribute("aria-hidden", "true");
+      const title = make("span", "n1chat-tab-name", t.title);
       if (was !== undefined && was !== t.title) title.classList.add(t.arrived ? "n1chat-written" : "n1chat-renamed");
       hit.replaceChildren(mark, title);
       if (t.face.initials) centerLetters(mark.querySelector("text"));
