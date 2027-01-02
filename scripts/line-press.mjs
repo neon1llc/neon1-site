@@ -22,8 +22,8 @@ function controls(PRESS) {
   const list = all(document);
   window.__press = list;
   return list.map((el, i) => ({ el, i })).filter(({ el }) => !el.disabled && el.getAttribute("aria-disabled") !== "true" && !el.closest("[inert]") && el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && el.getBoundingClientRect().width > 1 && (!top || top.contains(el)))
-    // One of a list of like rows stands for them all: numbers and names are left out of its name
-    .map(({ el, i }) => { const label = words(el).slice(0, 60); return { i, label, kind: `${path(el)} ${el.closest("li, tr, article, [role=option], [role=row]") ? "" : label.replace(/\d+/g, "#")}` }; });
+    // One of a list of like rows stands for them all: numbers and names are left out of its name. A bar's menus stand in a list too, and each holds something else
+    .map(({ el, i }) => { const label = words(el).slice(0, 60); return { i, label, kind: `${path(el)} ${el.closest("li, tr, article, [role=option], [role=row]") && !el.closest("header, nav") ? "" : label.replace(/\d+/g, "#")}` }; });
 }
 
 

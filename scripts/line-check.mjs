@@ -35,7 +35,7 @@ function collect([boxes, ignore, ARROW], inkOf, inkWords) {
   return out;
 
   function within(page) {
-  const SMALLEST = 4, TALLEST = 48, NEAR = 28;
+  const SMALLEST = 4, TALLEST = 48, NEAR = 28, TOUCH = 1.5, EVEN = 1;
   const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: false }) && !el.closest("[inert], .sr, .sr-only, .visually-hidden") && !(el.offsetWidth <= 1 && getComputedStyle(el).overflow === "hidden");
   // An id made from a heading or a record says which one it is, not what kind
   const named = (e) => e.id && e.id.length < 16 && !/\d/.test(e.id);
@@ -149,6 +149,20 @@ function collect([boxes, ignore, ARROW], inkOf, inkWords) {
     const off = offs.sort((a, b) => Math.abs(a) - Math.abs(b))[0];
     out.push({ words: w.text.slice(0, 32), mark, off: +off.toFixed(2), what: arrow ? "the outbound arrow" : d.what, arrow: arrow || undefined, size: arrow ? w.size : undefined, path: path(d.el), why: d.el.closest("[data-off-line]")?.dataset.offLine });
   }
+  // A drawing its words run into, in one link, button, or row: a longer name in a wider font fills the room its arrow stood in
+  for (const d of things) {
+    const row = d.own.closest("a, button, summary, label, [role=menuitem], [role=option]"); if (!row) continue;
+    const hit = lines.find((w) => row.contains(w.el) && Math.min(w.base, d.b) - Math.max(w.base - w.low, d.t) > 1 && Math.min(w.r, d.r) - Math.max(w.l, d.l) > -TOUCH);
+    if (hit) out.push({ words: hit.text.slice(0, 32), off: Infinity, what: `${d.what} touching the words`, path: path(d.el), why: d.el.closest("[data-off-line]")?.dataset.offLine });
+  }
+  // A button alone in a corner stands as far from the side as from the top, measured to what is seen of it
+  for (const el of page.querySelectorAll("button, [role=button]")) {
+    const said = el.getAttribute("aria-label") || el.title || el.textContent.trim(); if (!/^(close|dismiss|hide)\b/i.test(said) || said.length > 24 || !shown(el)) continue;
+    let pane = el.closest("dialog, [role=dialog], [aria-modal], [popover]") ?? el.parentElement; while (pane && pane !== document.body && !edged(pane)) pane = pane.parentElement; if (!pane || pane === document.body) continue;
+    const mark = edged(el) ? null : things.find((d) => el.contains(d.own)), r = el.getBoundingClientRect(), at = mark ?? { l: r.left, r: r.right, t: r.top, b: r.bottom }, p = pane.getBoundingClientRect();
+    const top = at.t - p.top, side = Math.min(at.l - p.left, p.right - at.r);
+    if (p.height > 3 * r.height && top >= 0 && side >= 0 && top < 48 && side < 48 && Math.abs(top - side) > EVEN) out.push({ words: said, off: Infinity, what: `a corner button ${Math.round(top * 10) / 10}px from the top and ${Math.round(side * 10) / 10}px from the side`, path: path(el), why: el.closest("[data-off-line]")?.dataset.offLine });
+  }
   // A fold that shows the browser's own triangle: every fold ends in the shared arrow (.n1-fold)
   for (const el of page.querySelectorAll("summary")) {
     const s = getComputedStyle(el);
@@ -223,8 +237,8 @@ async function settled(page) {
  * only happen to stand near words */
 export async function lineCheck(page, { ignore = "" } = {}) {
   await settled(page);
-  // A pointer left on a link nudges its arrow, so it is taken off the page first
-  if (await page.evaluate(() => !!document.querySelector(":is(a, button, summary, label):hover"))) { await page.mouse.move(0, 0); await page.waitForTimeout(250); }
+  // A pointer left on a link nudges its arrow, so it is taken off the page first. A menu the pointer holds open would shut, and until January 2, 2027 was never measured
+  if (await page.evaluate(() => !!document.querySelector(":is(a, button, summary, label):hover") && !document.querySelector("[aria-expanded=true]:hover"))) { await page.mouse.move(0, 0); await page.waitForTimeout(250); }
   const marked = await page.evaluate(mark), chromium = page.context().browser()?.browserType().name() === "chromium";
   const boxes = marked && !chromium ? await page.evaluate(twins) : [];
   if (marked && chromium) {

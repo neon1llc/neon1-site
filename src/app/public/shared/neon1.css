@@ -184,17 +184,17 @@
 :where(h1, h2, h3, h4) { line-height: 1.25; }
 
 /* Depth, two steps, the same on every surface: --lift-1 under a card that rests on the page, --lift-2 under one that answers the pointer
-   or is the one thing to act on. Light casts a soft green-black shade; dark, where a shade can't be seen, lights the top edge over a deeper black. Three layers each (contact, near, far), after the
+   or is the one thing to act on. Light casts a soft green-black shade; dark casts a black shade under a lit top edge, with a thin edge and a tight glow in the accent. --lift-minor, about a third of it, is for a control that is not content (the close-all bar). Layers after (contact, near, far), after the
    layered shadows measured on stripe.com and oxide.computer.
    No one-off card shadows. 1NEON reads the same names */
 :root { --lift-1: 0 1px 2px rgb(18 36 26 / .06), 0 6px 14px -6px rgb(18 36 26 / .14), 0 18px 36px -20px rgb(18 36 26 / .24);
   --lift-2: 0 1px 2px rgb(18 36 26 / .07), 0 10px 20px -8px rgb(18 36 26 / .18), 0 28px 48px -22px rgb(18 36 26 / .3); }
-/* A dark side lights its top edge and Matrix's effects layer adds a neon glow: both live in the role tokens per side (shared/pairs.css) */
+/* The dark side's values are role tokens per side (shared/pairs.css) */
 /* A third step for a card that stands off a scrim or a busy ground, such as the menu's: a close contact shadow and a long deep one, in --deep-shadow-rgb
    (ink-green on the light looks, pure black on the dark ones and wherever a surface sets it). */
 :root { --deep-shadow-rgb: var(--ink-shadow-rgb); --lift-deep: 0 2px 4px rgb(var(--deep-shadow-rgb) / .15), 0 12px 20px -8px rgb(var(--deep-shadow-rgb) / .35); }
-/* What floats over the page: a product picture, a sign-in card, a dialog, a pop-up. Light is the cards' gray shade; a dark side glows in its
-   own accent, fading to nothing 120px out (shared/pairs.css). Not for a card or a button that rests on the page */
+/* What floats over the page: a product picture, a sign-in card, a dialog, a pop-up. Light is the cards' gray shade; a dark side casts black under
+   an edge and glow in its own accent (shared/pairs.css). Not for a card or a button that rests on the page */
 :root { --lift-float: var(--lift-1); }
 /* --deep-shadow-rgb and the dark and effects variants of --lift-deep come per side from shared/pairs.css (the base above is the light side's, until it loads) */
 
@@ -301,27 +301,28 @@
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) { .top.top { --bar-glass: var(--paper-bar, var(--bg)); --bar-blur: none; } }
 
 /* The line on a bar's bottom edge, the same on every neon1 bar (@neon1llc/ui/load-line; a portal draws it with
-   @neon1llc/portal/load-line). At rest it is a thin line in the theme's color, and it thickens from one end while a page is
-   on its way. --load-line-on changes the color, and --load-line-rest the line at rest. The bar draws no edge or shadow of
-   its own beside it */
+   @neon1llc/portal/load-line). The bar always has its thin line in the theme's color. What grows over it, thicker, while a page is on
+   its way is the element inside. --load-line-on changes the color, and --load-line-rest the thin line. The bar draws no edge or
+   shadow of its own beside it. In a page's own HTML the element has no data-phase until the script takes it over: till then it stands
+   where the last page left it (--load-from, set on the root before the first paint) */
 /* Named more than once, so it outranks a bar's own edge wherever a product sets it */
 :root .top.top:has(> .load-line), :root .n1-bar.n1-bar.n1-bar:has(> .load-line) { box-shadow: none; border-bottom: 0; }
-.load-line { --load-line-ink: var(--load-line-on, var(--accent, var(--brand, currentColor))); --load-line-paint: linear-gradient(var(--load-line-ink) 0 0); --load-line-track: color-mix(in srgb, var(--load-line-ink) 25%, transparent);
-  position: absolute; inset: auto 0 0 0; height: 1px; background: var(--load-line-rest, var(--load-line-paint)); pointer-events: none; }
-.load-line:not([data-phase="rest"]) { height: 3px; background: var(--load-line-paint) 0 0 / calc(var(--load, 0) * 100%) 100% no-repeat, linear-gradient(var(--load-line-track) 0 0) 0 100% / 100% 1px no-repeat;
-  transition: background-size var(--t-fast) var(--ease), opacity var(--t-base) var(--ease); }
-[dir="rtl"] .load-line:not([data-phase="rest"]) { background-position: 100% 0, 0 100%; }
-/* It fades out where it stands (load-line.js waits for it), and the bar's line at rest fades back in */
-.load-line[data-phase="leaving"] { opacity: 0; }
-@starting-style { .load-line:is([data-phase="loading"], [data-back]) { opacity: 0; } }
-/* A section starting over empties at once: shrinking back would read as going backwards */
-.load-line[data-phase="rest"] { transition: opacity var(--t-base) var(--ease); }
+.load-line { --load-line-ink: var(--load-line-on, var(--accent, var(--brand, currentColor))); --load-line-paint: linear-gradient(var(--load-line-ink) 0 0);
+  position: absolute; inset: auto 0 0 0; height: 1px; background: var(--load-line-rest, var(--load-line-paint)); pointer-events: none; transition: opacity var(--t-base) var(--ease); }
+.load-line > i { position: absolute; inset: auto 0 0 0; height: 3px; background: var(--load-line-paint); opacity: 0; clip-path: inset(0 calc(100% - var(--load, 0) * 100%) 0 0);
+  transition: clip-path var(--t-fast) var(--ease), opacity var(--t-base) var(--ease); }
+[dir="rtl"] .load-line > i { clip-path: inset(0 0 0 calc(100% - var(--load, 0) * 100%)); }
+/* It fades out where it stands (load-line.js waits for it) */
+.load-line:is([data-phase="loading"], [data-phase="filling"]) > i { opacity: 1; }
+@starting-style { .load-line[data-phase="loading"] > i:not([data-carried]) { opacity: 0; } }
+.load-line:not([data-phase]) { --load: var(--load-from, 0); }
+.load-line:not([data-phase]) > i { opacity: var(--load-seen, 0); transition: none; }
 .load-line-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.shell[data-motion="reduce"] .load-line { transition: none; }
+.shell[data-motion="reduce"] :is(.load-line, .load-line > i) { transition: none; }
 /* High contrast: the page's ink, like every other edge there */
-.shell[data-contrast="high"] .load-line.load-line { --load-line-on: var(--fg, currentColor); --load-line-rest: initial; --load-line-track: var(--fg, currentColor); }
+.shell[data-contrast="high"] .load-line.load-line { --load-line-on: var(--fg, currentColor); --load-line-rest: initial; }
 /* Named twice, so it outranks the colors above */
-@media (forced-colors: active) { .load-line.load-line { --load-line-ink: CanvasText; --load-line-track: CanvasText; --load-line-rest: CanvasText; } }
+@media (forced-colors: active) { .load-line.load-line { --load-line-ink: CanvasText; --load-line-rest: CanvasText; } }
 .n1-logo { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--glass-r); color: light-dark(var(--accent), var(--neon));
   text-decoration: none; font: 700 var(--t-ctl) var(--mono); letter-spacing: .06em; text-shadow: 0 0 8px rgb(var(--neon-rgb) / .45); }
 /* The logo's padding is its hover pill, so the pill hangs outside the page padding and the mark itself sits on the content's left line, as the menu button and 1NEON sit on the right one */
@@ -489,7 +490,7 @@ a.ext:is(:hover, :focus-visible)::after, a.n1chat-ext:is(:hover, :focus-visible)
 /* The wide arrow button: a box with a card's surface, border, corners and shadow. The phone's service wheel has one
    (css/svc-motion.css), and so does every group of dropdowns (js/close-all.js) */
 .n1-slab { display: grid; place-items: center; box-sizing: border-box; width: 100%; min-block-size: var(--sp-7); margin: 0; padding: 0; font-size: var(--t-body); color: var(--accent, var(--brand));
-  background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: var(--r-md); box-shadow: var(--lift-1); cursor: pointer; transition: var(--state); }
+  background: var(--surface); border: 1px solid rgb(var(--ink-rgb) / .1); border-radius: var(--r-md); box-shadow: var(--lift-minor, var(--lift-1)); cursor: pointer; transition: var(--state); }
 .n1-slab:hover { border-color: color-mix(in srgb, var(--accent, var(--brand)) 35%, transparent); }
 /* Under a group: the arrow points up and never turns. With nothing open the box has no height, border or gap, and can't be reached */
 .n1-closeall { block-size: 0; min-block-size: 0; border-width: 0; overflow: hidden; opacity: 0; visibility: hidden; }
