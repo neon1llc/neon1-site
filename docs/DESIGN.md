@@ -83,7 +83,7 @@ The rain screen is dark in either mode. Everything on it (bar, mode switch, menu
 
 Everything in the switch is one average of the two looks on one clock (2.8 seconds, `js/pill.js`). The page cross-fades, each pixel the weighted mix of old and new. Ripples bend it from the middle of the screen (`js/pill-waves.js`): Safari applies the filter to a view transition's snapshots, and Chrome and Edge, which ignore it there, apply it through a clear pane over them (`backdrop-filter`). Firefox gets the fade alone. The wordmark crosses above the ripples in a straight line (`js/pill-mark.js`), its outline drawn between Figtree's and JetBrains Mono's from paired points (`scripts/pill_glyphs.py`; rerun it when a font file or the wordmark's weights change). In Chrome and Edge the bar's logo and links also move the few pixels between their two places. No other block gets a move of its own.
 
-The clock starts on the transition's first frame, so a press is answered at once. Holding it until frames ran steady added up to 0.7 seconds in Safari, where frames with ripples never do. No page can require a graphics chip: where the first frames come late, the switch goes on without the ripples.
+The clock starts once the new look's first frames are drawn (0.7 seconds at most), so the heavy start is not seen. No page can require a graphics chip: where those frames come late, the switch goes on without the ripples.
 
 ## Settings and themes
 
