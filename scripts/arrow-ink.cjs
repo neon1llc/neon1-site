@@ -47,7 +47,7 @@ const read = async ({ png, items, scale }) => {
   return items.map((at) => {
     const arrow = span(at.r - (at.b - at.t), at.r + 2, at.t - 3, at.b + 3, 1), feet = at.feet.map(([l, r]) => span(l, r, at.t - 3, at.b + 3, -1)?.[1]).filter(Boolean).sort((a, b) => a - b);
     if (!arrow || !feet.length) return { id: at.id, off: NaN };
-    const base = feet[feet.length >> 1];
+    const base = feet[0]; // The highest foot: a neighbor's tail (the y in "company") can reach into a letter's columns and read lower
     return { id: at.id, off: ((arrow[0] + arrow[1]) / 2 - base) / scale + at.tall / 2, under: (arrow[1] - base) / scale };
   });
 };
