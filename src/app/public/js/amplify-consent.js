@@ -1171,5 +1171,6 @@ function initialize() {
     if (wanted()) start();
     showNotice();   // in 1NEON too, until it is answered, whether or not anything is recorded there
   }
-  void boot();
+  // 1NEON's chat button waits for this, so it arrives above the bar instead of under it
+  void boot().finally(() => dispatchEvent(new Event("n1:notice")));
 }
