@@ -502,6 +502,8 @@ a.way.ext:focus-visible { outline-offset: -2px; }
 /* What a product is, in two or three words beside its name, open or closed */
 .prod-tag { font: 400 var(--t-note)/1.4 var(--sans); color: var(--muted-ink); }
 .prod-tag .sep { margin-right: var(--sp-1); }
+/* The backslash inside a portal's name is part of the name, so it is as readable as the words */
+.prod-row summary .sep { opacity: 1; }
 #product-bright summary { flex-wrap: wrap; }
 .prod-say { order: 1; flex-basis: 100%; font: 400 var(--t-note)/1.4 var(--sans); color: var(--muted-ink); }
 .prod-name { position: absolute; z-index: 2; top: 1px; left: calc(2.25rem * var(--k, 1)); padding: var(--sp-4) var(--sp-3) var(--sp-4) 0; font: 600 var(--t-item)/1.4 var(--sans); color: var(--brand); }

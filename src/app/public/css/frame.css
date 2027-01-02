@@ -220,7 +220,7 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* The portals are named name \ kind. Inside a link the backslash takes only its spaces, so the link's underline runs unbroken. On the
    narrowest phones a portal's row takes smaller letters rather than a second line: bright's is 23 monospaced characters, and the row's marks
    and padding take the rest of the screen's width */
-.links .drop-portal .sep, .menu .m-to .sep { margin: 0; }
+.links .drop-portal .sep, .menu .m-to .sep { margin: 0; opacity: 1; }
 @media (width <= 400px) { :root[data-effects="matrix"] .menu .m-to:has(.sep) a { --fit: calc((100vw - 130px) / 14.5); font-size: min(var(--t-item), var(--fit)); } }
 /* Over the rain: clear glass, so the rain's lens shows through every item in the bar */
 .n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a { border-radius: var(--r-md); background: transparent; box-shadow: none; }

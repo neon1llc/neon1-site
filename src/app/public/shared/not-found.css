@@ -128,7 +128,7 @@ html { scroll-behavior: auto; }
 .n1-bar.light .links .n1-drop a:not(.btn) { color: var(--brand); }
 .n1-bar.light .links .n1-drop a:not(.btn):is(:hover, :focus-visible) { color: var(--ink); background: rgb(var(--brand-rgb) / .08); }
 .links .n1-drop .ink-row { gap: var(--sp-2); }
-.links .drop-portal .sep, .menu .m-to .sep { margin: 0; }
+.links .drop-portal .sep, .menu .m-to .sep { margin: 0; opacity: 1; }
 @media (width <= 400px) {
 :root[data-effects="matrix"] .menu .m-to:has(.sep) a { --fit: calc((100vw - 130px) / 14.5); font-size: min(var(--t-item), var(--fit)); }
 }
