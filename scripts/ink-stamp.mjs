@@ -20,7 +20,7 @@ class Piece {
 const centered = (el) => !el.names.includes("ink-x") && ["btn", "ink-mid"].some((name) => el.parentElement?.names.includes(name));
 const drawn = (el) => {
   for (let up = el.parentElement; up; up = up.parentElement) if (up.localName === "svg") return false;
-  return (el.localName === "svg" && centered(el)) || ["ink-x", "arr", "ink-before", "ext", "ext-end", "n1chat-ext", "n1chat-end"].some((name) => el.names.includes(name)) || (el.localName === "summary" && !!el.parentElement?.names.includes("n1-fold"));
+  return (el.localName === "svg" && centered(el)) || ["ink-x", "arr", "ink-before", "ext", "ext-end", "n1chat-ext", "n1chat-end"].some((name) => el.names.includes(name)) || (el.localName === "li" && !!el.parentElement?.names.includes("ink-list")) || (el.localName === "summary" && !!el.parentElement?.names.includes("n1-fold"));
 };
 
 /** The page with every drawing's mark set from its words. `capitals` names classes whose words the styles turn into capitals */

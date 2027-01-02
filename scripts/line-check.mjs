@@ -61,7 +61,7 @@ function collect([boxes, ignore, ARROW], inkOf, inkWords) {
     for (const r of range.getClientRects()) {
       if (r.width < 3 || r.height < 5) continue;
       const base = r.top + drop(r.height, m), data = s.textTransform === "lowercase" ? text.data.toLowerCase() : text.data;
-      lines.push({ el, text: data.trim().replace(/\s+/g, " "), l: r.left, r: r.right, t: r.top, b: r.bottom, base, low: m.x, high: m.cap, turned: /uppercase|capitalize/.test(s.textTransform) || (getComputedStyle(el, "::first-letter").textTransform === "uppercase" && s.display !== "inline"), size: parseFloat(s.fontSize) });
+      lines.push({ el, text: data.trim().replace(/\s+/g, " "), l: r.left, r: r.right, t: r.top, b: r.bottom, base, low: m.x, high: m.cap, lowered: s.textTransform === "lowercase", turned: /uppercase|capitalize/.test(s.textTransform) || (getComputedStyle(el, "::first-letter").textTransform === "uppercase" && s.display !== "inline"), size: parseFloat(s.fontSize) });
     }
   }
 
@@ -112,6 +112,8 @@ function collect([boxes, ignore, ARROW], inkOf, inkWords) {
       if (said.length && mid > Math.max(...said.map((w) => w.b))) out.push({ words: said[0].text.slice(0, 32), off: Infinity, what: "the fold's arrow, on a row of its own,", path: path(d.el), why: d.el.closest("[data-off-line]")?.dataset.offLine });
     }
     const near = lines.filter((w) => mid > w.t - 2 && mid < w.b + 2 && high < w.size * 2.1).map((w) => ({ ...w, gap: w.l >= d.r - 1 ? w.l - d.r : w.r <= d.l + 1 ? d.l - w.r : Infinity })).filter((w) => w.gap <= Math.max(NEAR, w.size * 1.6)).sort((a, b) => a.gap - b.gap);
+    // As near on both sides, it belongs to the words in its own piece
+    near.sort((a, b) => (Math.abs(a.gap - b.gap) > 1 ? 0 : d.own.parentElement.contains(b.el) - d.own.parentElement.contains(a.el)));
     // An outbound arrow belongs to the link's words, never to those after it, which may stand closer
     const ends = d.what === "::after" && d.own.matches(ARROW) && !d.own.closest(".btn") && near.find((w) => d.own.contains(w.el) && w.r <= d.l + 1);
     if (ends) ends.row = d.own;
@@ -126,7 +128,7 @@ function collect([boxes, ignore, ARROW], inkOf, inkWords) {
     });
     if (!w) continue;
     // Which middle: asked of the words, as the page itself does. Words the styles turn into capitals are capitals
-    const words = inkWords(d.own, d.own === d.el && /^::/.test(d.what)) || w.text, mark = w.turned ? "A" : inkOf(words), tall = (line) => (mark === "A" ? line.high : line.low);
+    const words = inkWords(d.own, d.own === d.el && /^::/.test(d.what)) || w.text, mark = w.turned ? "A" : inkOf(w.lowered ? words.toLowerCase() : words), tall = (line) => (mark === "A" ? line.high : line.low);
     // The capital or number that decided may be drawn in another size than the words nearest the drawing (the 1 of neon1), and its height is the one that counts
     const decides = mark === "A" && !w.turned && inkOf(w.text) !== "A" && lines.filter((o) => w.row.contains(o.el) && Math.abs(o.base - w.base) < 2 && inkOf(o.text) === "A").sort((a, b) => Math.abs(a.l - w.l) - Math.abs(b.l - w.l))[0];
     const arrow = w === ends, offs = [mid - (w.base - tall(decides || w) / 2)];

@@ -9,7 +9,7 @@
 export const inkOf = (words) => (/[\p{Lu}\p{Lt}\p{N}]/u.test(words) ? "A" : "m");
 
 /** Everything that can stand beside words. The last ones draw in their own ::before or ::after, and carry the mark themselves */
-export const DRAWN = "svg, .ink-x, .arr, .ink-before, .ext, .ext-end, .n1chat-ext, .n1chat-end, .n1-fold > summary";
+export const DRAWN = "svg, input[type=checkbox], input[type=radio], .ink-x, .arr, .ink-before, .ink-list > li, .ext, .ext-end, .n1chat-ext, .n1chat-end, .n1-fold > summary";
 
 
 /** The words a drawing stands among, or "" when it has none. A drawing inside a sentence takes the whole sentence. In a row of separate pieces
@@ -21,10 +21,10 @@ export function inkWords(drawing, itself = false) {
   const has = (words) => /[\p{L}\p{N}]/u.test(words), is = (el, name) => el.classList.contains(name);
   const said = (node) => node.nodeType === 3 ? node.data : node.nodeType !== 1 || SKIP.test(node.localName) || node.hasAttribute("hidden") || /(^|\s)(sr|sr-only|visually-hidden)(\s|$)/.test(node.getAttribute("class") ?? "") ? "" : [...node.childNodes].map(said).join("");
   const own = (el) => has([...el.childNodes].map((n) => (n.nodeType === 3 ? n.data : "")).join(""));
-  itself ||= ["ink-before", "ext", "ext-end", "n1chat-ext", "n1chat-end"].some((name) => is(drawing, name)) || drawing.localName === "summary";
-  // The nearest thing around it that says something. An .ink-x in a control with no words (an i, an X, a switch) belongs to the row it stands in
+  itself ||= ["ink-before", "ext", "ext-end", "n1chat-ext", "n1chat-end"].some((name) => is(drawing, name)) || /^(li|summary)$/.test(drawing.localName);
+  // The nearest thing around it that says something. An .ink-x in a control with no words (an i, an X, a switch), or a check box in its label, belongs to the row it stands in
   let row = itself ? drawing : drawing.parentElement;
-  while (row && !has(said(row))) { if (row.localName === "body" || (/^(a|button|label)$/.test(row.localName) && !is(drawing, "ink-x"))) return ""; row = row.parentElement; }
+  while (row && !has(said(row))) { if (row.localName === "body" || (/^(a|button|label)$/.test(row.localName) && !is(drawing, "ink-x") && drawing.localName !== "input")) return ""; row = row.parentElement; }
   if (!row || row.localName === "body") return "";
   // A piece of a sentence: up to whatever holds the rest of it. A button is never part of one
   for (let at = row; at.parentElement && LINE.test(at.localName) && !is(at, "btn"); at = at.parentElement) if (own(at.parentElement)) row = at.parentElement;
@@ -38,13 +38,14 @@ export function markInk(root) {
   const marks = [], styled = typeof getComputedStyle === "function";
   for (const el of [...(root.matches?.(DRAWN) ? [root] : []), ...root.querySelectorAll(DRAWN)]) {
     const row = el.parentElement;
-    if (!row || row.closest("svg")) continue;
-    // A row that centers its boxes holds a plain icon or arrow on its middle already. A plain svg anywhere else is placed by whoever drew it
-    const plain = el.matches("svg, .arr") && !el.matches(".ink-x"), s = plain && styled && getComputedStyle(row);
-    const mid = plain && (row.matches(".btn, .ink-mid") || (!!s && /flex|grid/.test(s.display) && !(s.display.includes("flex") && s.flexDirection.startsWith("column")) && (/center/.test(s.alignItems) || getComputedStyle(el).alignSelf === "center")));
-    if (plain && !mid && el.localName === "svg") { marks.push([el, null, false]); continue; }
+    // Text being written in is the editor's own: a mark put there reads as typing, and the editor draws its line again, forever
+    if (!row || row.closest("svg, .ink-x, [contenteditable]")) continue;
+    // A row that centers its boxes holds a plain icon, box, or arrow on its middle already. A plain one anywhere else is placed by whoever drew it
+    const arrow = el.matches(".arr"), plain = (arrow || el.matches("svg, input")) && !el.matches(".ink-x"), s = plain && styled && getComputedStyle(row);
+    const mid = plain && (el.localName === "input" || row.matches(".btn, .ink-mid") || (!!s && /flex|grid/.test(s.display) && !(s.display.includes("flex") && s.flexDirection.startsWith("column")) && (/center/.test(s.alignItems) || getComputedStyle(el).alignSelf === "center")));
+    if (plain && !mid && !arrow) { marks.push([el, null, false]); continue; }
     const words = inkWords(el), turned = words && styled ? getComputedStyle(el.localName === "svg" ? row : el).textTransform : "";
-    marks.push([el, !words ? null : turned === "uppercase" || turned === "capitalize" ? "A" : inkOf(turned === "lowercase" ? words.toLowerCase() : words), !!words && mid]);
+    marks.push([el, !words ? null : turned === "uppercase" || turned === "capitalize" ? "A" : inkOf(turned === "lowercase" ? words.toLowerCase() : words), mid && (arrow || !!words)]);
   }
   for (const [el, mark, mid] of marks) {
     if (el.getAttribute("data-ink") !== mark) { if (mark) el.setAttribute("data-ink", mark); else el.removeAttribute("data-ink"); }

@@ -167,10 +167,10 @@ body.case-open .n1chat, body.case-open .n1chat-launch, body.white-rabbit-on .n1c
 .n1chat [hidden] { display: none !important; }
 /* The head with more than one conversation: the neon1 mark, then each name as a tab. Only the selected name is underlined;
    the mark and the gaps never are */
-.n1chat-tabs { display: inline-flex; align-items: center; gap: var(--sp-2); }
-.n1chat-tabs > .n1chat-mark { width: 18px; height: 18px; flex: none; color: var(--accent); }
+.n1chat-tabs { display: inline-flex; align-items: baseline; gap: var(--sp-2); }
+.n1chat-tabs > .n1chat-mark { --ink-h: 18px; color: var(--accent); }
 /* At large Controls the tabs take a second row, so the buttons beside them stay in the panel */
-.n1chat-tablist { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); min-width: 0; }
+.n1chat-tablist { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-3); min-width: 0; }
 .n1chat-tablist ~ * { flex: none; }
 /* A tab's hit area reaches 24px and more (WCAG 2.2 target size) without moving anything: padding out, margin back */
 .n1chat-tab { background: none; border: 0; padding: 0; padding-block: var(--sp-1); margin-block: calc(-1 * var(--sp-1)); cursor: pointer; }

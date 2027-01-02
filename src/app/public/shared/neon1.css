@@ -155,7 +155,8 @@
    and tools/line-check.mjs measures every drawing beside words in every product and fails on a miss.
    - .ink-row holds the words and what stands beside them, on one baseline
    - .ink-tap is a 44px target in that row, one line tall in the words' own font, so it shares their baseline
-   - .ink-x is the drawn thing itself, --ink-h tall (and --ink-w wide, if not square). .ink-before draws it as the row's ::before
+   - .ink-x is the drawn thing itself, --ink-h tall (and --ink-w wide, if not square). .ink-before draws it as the row's ::before, and .ink-list as the bullet of
+     each of its items
    - .ink-free is a drawn thing taller than its words: it takes no height in the row, so the words stay where they were
    - a row that centers its boxes instead, as a button does, needs no class on its icons: a font's box is centered on its capitals, so only lowercase
      words move them. They carry data-ink-mid, which a running page finds by itself and a fixed page takes from .btn or .ink-mid on the row
@@ -165,9 +166,9 @@
 [data-ink="m"] { --cut: .5ex; }
 .ink-row { display: inline-flex; align-items: baseline; }
 .ink-tap { display: block; flex: none; min-width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; font: inherit; line-height: 44px; text-align: center; white-space: nowrap; }
-.ink-x, .ink-before::before { display: inline-block; flex: none; box-sizing: border-box; align-self: baseline; vertical-align: baseline; width: var(--ink-w, var(--ink-h)); height: var(--ink-h); translate: 0 calc(var(--ink-h) / 2 - var(--cut, .5cap)); }
+.ink-x, .ink-before::before, .ink-list > li::before { display: inline-block; flex: none; box-sizing: border-box; align-self: baseline; vertical-align: baseline; width: var(--ink-w, var(--ink-h)); height: var(--ink-h); translate: 0 calc(var(--ink-h) / 2 - var(--cut, .5cap)); }
 .ink-free { margin-top: calc(-1 * var(--ink-h)); }
-.ink-before::before { content: ""; }
+.ink-before::before, .ink-list > li::before { content: ""; }
 /* An arrow has a size of its own, so the two middles are measured where its words are and handed to it in px */
 @property --word-cap { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --word-low { syntax: "<length>"; inherits: true; initial-value: 0px; }
@@ -303,7 +304,8 @@
    @neon1llc/portal/load-line). At rest it is a thin line in the theme's color, and it thickens from one end while a page is
    on its way. --load-line-on changes the color, and --load-line-rest the line at rest. The bar draws no edge or shadow of
    its own beside it */
-.top:has(> .load-line), .n1-bar:has(> .load-line) { box-shadow: none !important; border-bottom: 0 !important; }
+/* Named more than once, so it outranks a bar's own edge wherever a product sets it */
+:root .top.top:has(> .load-line), :root .n1-bar.n1-bar.n1-bar:has(> .load-line) { box-shadow: none; border-bottom: 0; }
 .load-line { --load-line-ink: var(--load-line-on, var(--accent, var(--brand, currentColor))); --load-line-paint: linear-gradient(var(--load-line-ink) 0 0); --load-line-track: color-mix(in srgb, var(--load-line-ink) 25%, transparent);
   position: absolute; inset: auto 0 0 0; height: 1px; background: var(--load-line-rest, var(--load-line-paint)); pointer-events: none; }
 .load-line:not([data-phase="rest"]) { height: 3px; background: var(--load-line-paint) 0 0 / calc(var(--load, 0) * 100%) 100% no-repeat, linear-gradient(var(--load-line-track) 0 0) 0 100% / 100% 1px no-repeat;
@@ -385,7 +387,8 @@
   calc(1.914 * var(--arr-t)) calc(50% + .5 * var(--arr-t)), calc(.37em + .7071 * var(--arr-t)) calc(50% + .37em - .7071 * var(--arr-t)), .37em calc(50% + .37em)); }
 .arr { display: inline-block; position: relative; top: calc(var(--ink-from, .4em) - var(--word-mid)); }
 .arr[data-ink-mid] { --ink-from: var(--word-cap); }
-:where(svg[data-ink-mid]) { translate: 0 calc(.5cap - var(--cut)); }
+:where(input[data-ink-mid]) { font: inherit; }
+:where(:is(svg, input)[data-ink-mid]) { translate: 0 calc(.5cap - var(--cut)); }
 
 /* A required field's asterisk, after its label: one definition for the contact form and 1NEON's forms. It is set in the
    sans face at the label's size so its position is the same whatever the label's font (a mono asterisk sits mid-letter,

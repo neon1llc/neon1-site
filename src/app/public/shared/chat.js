@@ -417,7 +417,9 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
       const bar = el("span", "n1chat-tabs");
       const list = el("span", "n1chat-tablist", null, { role: "tablist" });
       list.append(neoTab);
-      bar.append(mark(), list);
+      const sign = mark();
+      sign.classList.add("ink-x");
+      bar.append(sign, list);
       title.replaceWith(bar);
       neoTab.bar = list;
       neoTab.head = bar;
