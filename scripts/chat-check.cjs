@@ -783,7 +783,9 @@ let base;
         // Only the letters keep their paint: red on white, with no edge
         Object.assign(box.style, { background: "#fff", boxShadow: "none", color: "#f00", transition: "none" });
       }, { initials, square });
+      // The window is still rising on a slow machine, so it is measured once it has landed
       await page.waitForTimeout(700);
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
       const clip = await page.locator(".n1chat-tab .n1chat-face").boundingBox();
       const shot = (await page.screenshot({ clip })).toString("base64");
       const off = await page.evaluate(async (data) => {
