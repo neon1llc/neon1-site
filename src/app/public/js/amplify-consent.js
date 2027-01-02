@@ -229,7 +229,7 @@ function initialize() {
     privacy: ["Remembers what you pick here, so anything you turn off stays off.", "Kept until you clear it"],
     signin: ["Keeps you signed in to 1NEON.", "Kept up to 30 days"],
     saved: ["Remembers your display preferences, like theme and size.", "Kept until you clear them"],
-    chats: ["Keeps your chats with Neo in this browser, so they're here when you come back. Off, they go when you close the tab.", "Kept 30 days after you last use one, or until you delete it"],
+    chats: ["Keeps your chats with Neo, and how you set the chat window, in this browser, so they're here when you come back. Off, they go when you close the tab.", "Kept 30 days after you last use one, or until you delete it"],
     pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, and that you searched, used Neo, copied, or pasted (not the words), so we can see what's useful and what's gathering dust. Rough totals of how typing went in forms, tied to no visit, stay 13 months.", "Kept 90 days"],
     recording: ["Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can see what's confusing, improve it, and spot abuse. What you type isn't recorded.", "Kept 30 days"],
     details: ["Where you're visiting from: the site that sent you, your device and browser, and your IP address, which gives a rough area.", "Kept 90 days"],

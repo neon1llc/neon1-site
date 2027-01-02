@@ -658,6 +658,93 @@ let base;
     await other.ctx.close();
   });
 
+  // A visitor's page with the window open, its API stubbed, at a given size
+  async function sized(ctx, width = 1280, height = 800) {
+    const page = await ctx.newPage(), api = stub(page);
+    await page.setViewportSize({ width, height });
+    await page.goto(`${base}/`);
+    await page.waitForSelector(sel.launch);
+    await open(page);
+    const box = () => page.$eval(sel.panel, (n) => { const b = n.getBoundingClientRect(); return [b.width, b.height, b.left, innerHeight - b.bottom].map(Math.round); });
+    const tip = async () => { const g = await page.locator(".n1chat-grip").boundingBox(); return [g.x + g.width - 9, g.y + 9]; };
+    return { page, api, box, tip };
+  }
+
+  await check("the window resizes from its far corner between today's size and the open space, and stays that way", async () => {
+    const ctx = await browser.newContext({ reducedMotion: "reduce" });
+    const { page, box, tip } = await sized(ctx);
+    assert.deepEqual(await box(), [380, 540, 16, 16]);
+    const [x, y] = await tip();
+    assert.equal(await page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [x, y]), "nesw-resize");
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 200, y - 60, { steps: 4 });
+    await page.mouse.up();
+    assert.deepEqual(await box(), [580, 600, 16, 16]);
+    // Never under today's size, and at most up to the bar and the far edge, 16px from each
+    await page.mouse.move(...await tip());
+    await page.mouse.down();
+    await page.mouse.move(40, 790, { steps: 4 });
+    await page.mouse.up();
+    assert.deepEqual(await box(), [380, 540, 16, 16]);
+    await page.mouse.dblclick(...await tip());
+    const [w, , left] = await box(), gap = await page.evaluate(() => document.querySelector(".n1chat").getBoundingClientRect().top - document.querySelector(".n1-bar").getBoundingClientRect().bottom);
+    assert.deepEqual([w, left, Math.round(gap)], [1280 - 32, 16, 16]);
+    // The largest stays the largest in a smaller browser window, and at the next page
+    await page.setViewportSize({ width: 1000, height: 700 });
+    assert.equal((await box())[0], 1000 - 32);
+    await page.reload();
+    await page.waitForSelector(sel.launch);
+    await open(page);
+    assert.equal((await box())[0], 1000 - 32);
+    await page.focus(".n1chat-grip");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowUp");
+    assert.deepEqual((await box()).slice(0, 2), [404, 564]);
+    // A phone's window has its one size, whatever was kept
+    await page.setViewportSize({ width: 390, height: 800 });
+    assert.deepEqual([(await box())[0], await page.isVisible(".n1chat-grip")], [358, false]);
+    await ctx.close();
+  });
+
+  await check("the cog's list renames and saves a chat, sizes its text, and sets what Enter does, each page for itself", async () => {
+    const ctx = await browser.newContext({ reducedMotion: "reduce", acceptDownloads: true });
+    const { page, api } = await sized(ctx);
+    const cog = () => page.click('[aria-label="Chat settings"]');
+    await cog();
+    assert.equal(await page.locator(".n1chat-pop >> text=Rename").count(), 0, "a blank chat has nothing to rename");
+    await cog();
+    await ask(page, "How do backups work?");
+    await api.reply(await api.next(1), { reply: "Three copies.", title: "How backups work" });
+    await page.waitForFunction(() => document.querySelector(".n1chat-tab-on .n1chat-tab-name").textContent === "How backups work");
+    await cog();
+    await page.click("text=Rename");
+    await page.fill('[aria-label="Chat name"]', "Our backups");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.textContent(".n1chat-tab-on .n1chat-tab-name"), "Our backups");
+    assert.ok((await page.evaluate(() => localStorage.getItem("neon1.chats"))).includes("Our backups"));
+    const [file] = await Promise.all([page.waitForEvent("download"), page.click("text=Save a copy")]);
+    assert.equal(file.suggestedFilename(), "our-backups.txt");
+    assert.match(require("node:fs").readFileSync(await file.path(), "utf8"), /^Our backups\nSaved .+\n\nYou:\nHow do backups work\?\n\nNeo:\nThree copies\.\n$/);
+    const px = () => page.$eval(".n1chat-you", (n) => parseFloat(getComputedStyle(n).fontSize));
+    const was = await px();
+    for (let i = 0; i < 3; i++) await page.click("[aria-label=\"Larger text\"]");
+    assert.ok(Math.abs(await px() / was - 1.5) < .01, `${await px()} from ${was}`);
+    await page.click("text=New line");
+    await page.keyboard.press("Escape");
+    await page.fill(sel.input, "One");
+    await page.press(sel.input, "Enter");
+    assert.equal(await page.inputValue(sel.input), "One\n");
+    await page.press(sel.input, "Control+Enter");
+    assert.equal((await api.next(2)).body.messages.at(-1).content, "One");
+    // "Until I leave" takes the settings with the chats
+    await cog();
+    await page.click("text=Until I leave");
+    assert.deepEqual(await page.evaluate(() => [localStorage.getItem("neon1.chat.site"), !!sessionStorage.getItem("neon1.chat.site")]), [null, true]);
+    await ctx.close();
+  });
+
   await check("the privacy panel's chats switch and the chat's own setting are one choice", async () => {
     const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 }, reducedMotion: "reduce" });
     const page = await ctx.newPage();

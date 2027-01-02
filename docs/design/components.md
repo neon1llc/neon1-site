@@ -18,6 +18,7 @@ What already exists. Extend one of these before building another. Class names ar
 | Appear | `.n1-appear` | Errors, results, and panels ease in from just above. |
 | Neo | `.n1chat`, `.n1chat-launch` in `shared/chat.css` | The assistant window and its launcher. The bar for in-context help (see patterns). |
 | Chat tabs | `tabRow()` in `shared/chat-tabs.js`, `.n1chat-tab`, `.n1chat-plus` in `shared/chat.css` | Folder tabs: each overlaps the one on its left, the open one in front and as wide as its title. `addKind()` in `shared/chat.js` adds a host's own kind (1NEON's Trin and Chat) with its tone; the site's own tabs have none. What is kept in the browser is `shared/chat-save.js`. |
+| Chat size and settings | `corner()` and `look()` in `shared/chat-size.js`, `.n1chat-grip`, `.n1chat-pop` in `shared/chat.css` | The corner opposite the button resizes the window, on anything but a phone. A page says only where its edges are (`--neo-room-top`, `--neo-room-side`); the smallest and largest sizes are one rule in `.n1chat`. The cog is one list: this chat, then every chat. The chat's text size multiplies what Preferences sets, so sizes inside the window come from the scope's tokens. |
 | Initials in an icon | `face({ initials, square })` in `shared/chat-tabs.js` | Drawn letters, centered by their paint (`centerLetters`). |
 | Rain, glass | `#rain`, `.glass`, `.rainctl` | Decoration. Pauses on request and stops when hidden. |
 

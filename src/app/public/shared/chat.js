@@ -7,6 +7,7 @@
 
 import { tabRow, icon, face, centerLetters } from "./chat-tabs.js";
 import * as saved from "./chat-save.js";
+import { corner, look, TEXT } from "./chat-size.js";
 
 const ENDPOINT = "/chat/api/chat";
 
@@ -291,8 +292,9 @@ function render(target, text) {
  * `suggest` is a list that replaces the first starting questions (a page's own, as js/neo.js asks); an empty
  * or too long one keeps the default at its place.
  * `save` keeps Neo's chats in this browser between pages (neon1.tech). Without it they last as long as the page.
+ * `place` names the page's own record of the window's size, text size, and Enter key; neon1.tech's is "site".
  */
-export function chat({ root = document.body, endpoint = ENDPOINT, className = "", light = () => false, watch = [], suggest = [], save = false } = {}) {
+export function chat({ root = document.body, endpoint = ENDPOINT, className = "", light = () => false, watch = [], suggest = [], save = false, place = save ? "site" : "" } = {}) {
 
   // ---- The launcher: a round mark that stretches to show "ask Neo" ----
   const launcher = el("button", "n1chat-launch", null, { type: "button", "aria-expanded": "false", "aria-controls": "n1chat", "aria-label": "Ask Neo, neon1's assistant" });
@@ -301,7 +303,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // ---- The window ----
   const panel = el("div", "n1chat", null, { id: "n1chat", role: "dialog", "aria-label": "Neo, neon1's assistant", hidden: "" });
 
-  const head = el("div", "n1chat-head");
+  // The head and the tabs take their own text size (data-content, shared/neon1.css), smaller than the chat's largest
+  const head = el("div", "n1chat-head", null, { "data-content": "" });
   const title = el("strong", "n1chat-title");
   title.append(mark(), "Neo");
   const tool = (name, label) => { const b = el("button", "n1chat-tool", null, { type: "button", "aria-label": label }); b.append(icon(name)); return b; };
@@ -348,14 +351,14 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   form.append(input, send);
 
   // A reminder by the box: Neo needs nothing private. The policy opens in a new tab, so the chat stays in view
-  const note = el("p", "n1chat-note", "Don't share passwords, health details, or anything private. ", { id: "n1chat-note" });
+  const note = el("p", "n1chat-note", "Don't share passwords, health details, or anything private. ", { id: "n1chat-note", "data-content": "" });
   note.append(el("a", "n1chat-plain", "Privacy", { href: "/knowledge/policies/privacy/", target: "_blank", rel: "noopener" }));
 
   // A person is always one click away, whatever Neo says
   // The last link keeps its full stop, so the stop never starts a line of its own
   const last = el("span", "n1chat-last");
   last.append(el("a", "n1chat-plain n1chat-ext", "call", { href: PHONE }), ".");
-  const human = el("p", "n1chat-human");
+  const human = el("p", "n1chat-human", null, { "data-content": "" });
   human.append(
     "Reach a person: ",
     // Chat is in 1NEON, with an account: this opens sign-up, where a free account is enough
@@ -370,7 +373,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
 
   // Bottom right: "report bug \\ feedback", each a form page in a new tab, so a bug seen or a thought had while talking to Neo is one
   // click away (?from=neo picks "Neo chat" on the page). Both always show, on the form pages too, so the pair never changes shape
-  const bug = el("p", "n1chat-bug");
+  const bug = el("p", "n1chat-bug", null, { "data-content": "" });
   const bugLink = el("a", "n1chat-plain n1chat-ext n1chat-buglink", "", { href: "/report-bug/?from=neo", target: "_blank", rel: "noopener", "aria-label": "report a bug" });
   bugLink.append(bugMark(), "bug");
   const feedbackLink = el("a", "n1chat-plain n1chat-ext n1chat-buglink", "", { href: "/feedback/?from=neo", target: "_blank", rel: "noopener", "aria-label": "report feedback" });
@@ -431,8 +434,19 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   let active = null;
   let { log } = (cur = neoTab());
   tabs.push(cur);
-  panel.append(head, row.el, row.lip, log, gate, form, note, human, bug);
+  // How the person has set the window; on neon1.tech it stays as long as the chats do
+  const set = look(place, save ? saved : undefined);
+  const size = corner({ panel, launcher, kept: set });
+  const textSize = () => panel.style.setProperty("--chat-text", String(set.get().text / 100));
+  textSize();
+  panel.append(head, row.el, row.lip, log, gate, form, note, human, bug, ...size.parts);
+  // A box written in wraps anew at each width
+  new ResizeObserver(() => { if (!panel.hidden) fitInput(); }).observe(panel);
   for (const cls of className.split(/\s+/).filter(Boolean)) for (const node of [launcher, panel]) node.classList.add(cls);
+  // It fades in once the page has a moment to draw the fade: a page still at work (1NEON adds its kinds now) would skip to the middle of it
+  launcher.style.opacity = "0";
+  const arrive = () => { launcher.style.opacity = ""; };
+  if (window.requestIdleCallback) requestIdleCallback(arrive, { timeout: 800 }); else setTimeout(arrive, 100);
   root.append(launcher, panel);
 
   const neoParts = [gate, form, note, human];
@@ -582,21 +596,91 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     const words = cur.kind.about ?? ["Neo answers questions about neon1 from its public pages: services, process, case studies, and 1NEON. It can also help with general technology questions.", "It's automated and can be wrong. It can't see your account or your work, and it changes nothing."];
     node.append(el("strong", "", cur.kind.label), ...words.map((w) => para(w)));
   }
+  // One choice among a few, as buttons side by side
+  function choices(name, now, options, pick) {
+    const group = el("div", "n1chat-seg", null, { role: "group", "aria-label": name });
+    for (const [value, label] of options) {
+      const b = el("button", "", label, { type: "button", "aria-pressed": String(value === now) });
+      b.addEventListener("click", () => { for (const o of group.children) o.setAttribute("aria-pressed", String(o === b)); pick(value); });
+      group.append(b);
+    }
+    return group;
+  }
+  // What a chat says, as plain text: each message under who wrote it. A host's messages are read as they show, without their buttons
+  function words(t) {
+    const from = { you: "You", bot: t.kind.label };
+    if (t.lines) return t.lines.map(([who, text]) => `${from[who]}:\n${text}`);
+    return [...t.el.querySelectorAll(".n1chat-log > .n1chat-msg, .n1chat-log .n1chat-msg")].filter((m) => !m.matches(".n1chat-typing")).map((m) => {
+      const copy = m.cloneNode(true);
+      for (const n of copy.querySelectorAll("button, details, [aria-hidden=true]")) n.remove();
+      for (const n of copy.querySelectorAll("p, li, div, small, br")) n.append("\n");
+      return `${m.classList.contains("n1chat-you") ? "You:\n" : t.kind.many ? `${t.kind.label}:\n` : ""}${copy.textContent.replace(/\n{2,}/g, "\n").trim()}`;
+    });
+  }
+  const nameOf = (t) => t.title ?? `${t.kind.label} chat`;
+  function saveCopy(t) {
+    const day = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+    const url = URL.createObjectURL(new Blob([`${nameOf(t)}\nSaved ${day}\n\n${words(t).join("\n\n")}\n`], { type: "text/plain" }));
+    const link = el("a", "", "", { href: url, download: `${nameOf(t).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").toLowerCase() || "chat"}.txt` });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+  function fillThis(node) {
+    const t = cur;
+    node.append(el("strong", "", "This chat"));
+    if (blank(t)) return node.append(para("Nothing in it yet.", "n1chat-quiet"));
+    if (t.kind.many) {
+      const rename = el("button", "n1chat-act", "Rename", { type: "button" });
+      rename.addEventListener("click", () => {
+        const line = el("form", "n1chat-rename"), field = el("input", "", null, { type: "text", maxlength: "60", "aria-label": "Chat name" }), done = el("button", "n1chat-choice", "Save", { type: "submit" });
+        field.value = nameOf(t);
+        line.append(field, done);
+        line.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const name = field.value.trim();
+          if (name) { t.title = name; t.arrived = false; if (t.kind === neoKind && t.used) store(t); paint(); }
+          line.replaceWith(rename);
+          rename.focus({ preventScroll: true });
+        });
+        rename.replaceWith(line);
+        field.select();
+      });
+      node.append(rename);
+    }
+    const copy = el("button", "n1chat-act", "Save a copy", { type: "button" });
+    copy.addEventListener("click", () => saveCopy(t));
+    node.append(copy);
+  }
   function fillCog(node) {
-    node.append(el("strong", "", "Chat settings"));
-    if (save) {
-      const set = el("fieldset"), visit = saved.keepsVisit();
-      set.append(el("legend", "", "Keep my Neo chats"));
-      for (const [value, label] of [[false, "30 days after I last use them"], [true, "Until I leave"]]) {
-        const line = el("label"), dot = el("input", null, null, { type: "radio", name: "n1chat-keep", value: value ? "visit" : "days" });
-        dot.checked = value === visit;
-        dot.addEventListener("change", () => saved.keepVisit(value));
-        line.append(dot, label);
-        set.append(line);
-      }
-      node.append(set, para("They're saved only in this browser. Some browsers clear them sooner.", "n1chat-quiet"));
-    } else node.append(para("Neo and Trin chats last until you close or reload this page.".replace(" and Trin", kinds.some((k) => k.id === "trin") ? " and Trin" : ""), "n1chat-quiet"));
-    const all = el("button", "n1chat-choice n1chat-danger", "Delete all chats", { type: "button" });
+    fillThis(node);
+    node.append(el("strong", "n1chat-part", "Every chat"));
+    // The chat's own text size, over the one in Preferences
+    const line = el("div", "n1chat-step"), less = el("button", "", "\u2212", { type: "button", "aria-label": "Smaller text" }), more = el("button", "", "+", { type: "button", "aria-label": "Larger text" }), at = el("output", "", "", { "aria-live": "polite" });
+    const show = () => { const i = TEXT.indexOf(set.get().text); at.textContent = `${TEXT[i]}%`; less.setAttribute("aria-disabled", String(i === 0)); more.setAttribute("aria-disabled", String(i === TEXT.length - 1)); };
+    for (const [b, by] of [[less, -1], [more, 1]]) b.addEventListener("click", () => {
+      const next = TEXT[TEXT.indexOf(set.get().text) + by];
+      if (!next) return;
+      set.set({ text: next });
+      textSize();
+      fitInput();
+      row.fit();
+      show();
+    });
+    show();
+    line.append(el("span", "", "Text size"), less, at, more);
+    node.append(line, para("Enter key", "n1chat-label-line"), choices("Enter key", set.get().enter, [["send", "Sends"], ["line", "New line"]], (enter) => set.set({ enter })));
+    const keep = el("fieldset"), visit = set.keepsVisit();
+    keep.append(el("legend", "", save ? "Keep my chats and settings" : "Keep my chat settings"));
+    for (const [value, label] of [[false, "30 days after I last use them"], [true, "Until I leave"]]) {
+      const line = el("label"), dot = el("input", null, null, { type: "radio", name: "n1chat-keep", value: value ? "visit" : "days" });
+      dot.checked = value === visit;
+      dot.addEventListener("change", () => set.keepVisit(value));
+      line.append(dot, label);
+      keep.append(line);
+    }
+    const several = kinds.some((k) => k.id === "trin");
+    node.append(keep, para(save ? "They're saved only in this browser. Some browsers clear them sooner." : `${several ? "Neo and Trin" : "Neo"} chats last until you close or reload this page.`, "n1chat-quiet"));
+    const all = el("button", "n1chat-act n1chat-danger", kinds.length > 1 ? `Delete all Neo${several ? " and Trin" : ""} chats` : "Delete all chats", { type: "button" });
     // Two presses, the second on other words, since every chat goes
     all.addEventListener("click", () => {
       if (!all.dataset.sure) { all.dataset.sure = "1"; all.textContent = "Delete them all now"; return; }
@@ -641,7 +725,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     const last = tabs.filter((t) => t.used).sort((a, b) => b.used - a.used)[0];
     if (last) { const spare = tabs.find(blank); select(last); if (spare) drop(spare); }
     saved.onChange(sync);
-    document.addEventListener("n1:chats", () => { for (const dot of opened?.node.querySelectorAll("[name=n1chat-keep]") ?? []) dot.checked = (dot.value === "visit") === saved.keepsVisit(); });
+    document.addEventListener("n1:chats", () => { set.move(); for (const dot of opened?.node.querySelectorAll("[name=n1chat-keep]") ?? []) dot.checked = (dot.value === "visit") === saved.keepsVisit(); });
   }
 
   const total = () => kinds.reduce((n, k) => n + k.count, 0);
@@ -722,9 +806,9 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   for (const node of watch) if (node) seen.observe(node, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
   theme();
 
-  // ---- The launcher peeks open once for each page opened, so the round mark reads as a way to talk ----
+  // ---- The launcher peeks open once for each page opened, so the round mark reads as a way to talk. Among a host's own kinds (1NEON) it holds still ----
   if (!reduce()) {
-    setTimeout(() => launcher.classList.add("n1chat-peek"), 1500);
+    setTimeout(() => { if (kinds.length === 1) launcher.classList.add("n1chat-peek"); }, 1500);
     setTimeout(() => launcher.classList.remove("n1chat-peek"), 5000);
   }
 
@@ -828,6 +912,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     pin(show && narrow.matches);
 
     if (show) {
+      size.side();
+      if (place) set.used();
       launcher.classList.add("n1chat-hidden");
       panel.hidden = false;
       check.prepare();
@@ -916,7 +1002,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // ---- Tuck: the button slides below the screen edge only to clear a visible field. It never leaves a phone's corner while the
   // page scrolls, so it stays where the toolbar hides and shows ----
 
-  const phone = matchMedia("(max-width: 700px), (hover: none)");
+  const phone = matchMedia("(max-width: 640px), (hover: none)");
   // Never tucked while the window is open or the button has keyboard focus. The button never covers a field (below), at any width
   let tuckField = false;
   const tuckApply = () => {
@@ -1052,6 +1138,13 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     release(req);
     req.controller.abort();
   }
+
+  // With Enter set to start a new line, it does so in every box of the window, a host's too, and Ctrl or Command with it sends
+  panel.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || set.get().enter !== "line" || e.isComposing || e.keyCode === 229 || !e.target.matches?.(".n1chat-input")) return;
+    e.stopPropagation();
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); e.target.form?.requestSubmit(); }
+  }, true);
 
   // Enter sends, Shift+Enter adds a line. The Enter that confirms an input method's candidate (Japanese,
   // Chinese, Korean, and others) belongs to the composition, not to Send
