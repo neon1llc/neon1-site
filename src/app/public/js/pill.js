@@ -76,7 +76,8 @@ if (top && API) {
 
   // Touch: the first tap is the hover state, the second switches; a tap elsewhere or a scroll puts it back
   let pointer = "mouse", timer = 0, warm = false, busy = false;
-  const preload = () => { if (warm) return; warm = true; import("/js/matrix-effects.js").catch(() => {}); };
+  // A finger or pointer on its way to the pill: everything the switch needs is fetched then, so the press itself waits on nothing
+  const preload = () => { if (warm) return; warm = true; import("/js/matrix-effects.js").then((m) => m.fetched()).catch(() => {}); document.fonts?.load('700 40px "JetBrains Mono"', "neon1").catch(() => {}); };
   for (const t of ["pointerover", "focus", "touchstart"]) btn.addEventListener(t, preload, { passive: true });
   btn.addEventListener("pointerdown", (e) => { pointer = e.pointerType || "mouse"; });
   const disarm = () => { btn.classList.remove("armed"); clearTimeout(timer); };
@@ -94,7 +95,7 @@ if (top && API) {
   // Three things run on one clock, the cross-fade's own: the page's fade (css/pill.css), the waves that bend it (js/pill-waves.js), and the wordmark, which
   // crosses above them in a straight line, untouched by the waves (js/pill-mark.js)
   const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent), CHROMIUM = /Chrome\//.test(navigator.userAgent), SWITCH_MS = 2800;
-  const HOLD = { steady: 45, most: 700, late: 60, lateWebkit: 250 }; // ms: a frame gap that counts as steady, the longest wait, and the usual gap past which the waves are left out (Safari's engine draws them slower, and still well enough to see)
+  const JUDGE = { frames: 6, most: 700, late: 60, lateWebkit: 250 }; // the first frames of a switch, by count or ms, and the usual gap past which the waves are left out (Safari's engine draws them slower, and still well enough to see)
   const BAR = ".n1-bar .n1-logo, .n1-bar .links a"; // what sits a little apart in the two looks' bars
   let loaded = null;
   const load = () => (loaded ||= Promise.all([import("/js/pill-mark.js"), WEBKIT || CHROMIUM ? import("/js/pill-waves.js") : null]).catch((e) => { loaded = null; throw e; }));
@@ -138,23 +139,19 @@ if (top && API) {
       const vt = document.startViewTransition(swap);
       vt.ready.then(() => {
         const parts = document.getAnimations().filter((a) => a.effect?.pseudoElement?.startsWith("::view-transition")), fade = parts.find((a) => a.effect.pseudoElement === "::view-transition-new(root)");
-        // The first frames of the new look are the heavy ones (its shaders, its rain), so the clock waits on the still old page until they are through. Their pace also tells
-        // whether this computer can draw the waves: a graphics chip does so easily, but no page can ask for one, so where the frames come late the switch goes on without the waves
-        const pace = [], t0 = performance.now(); let last = 0, from = 0, waving = true;
-        parts.forEach((a) => { a.pause(); a.currentTime = 0; });
-        const ready = (now) => {
+        // The run starts on the transition's first frame, so a press is answered at once. The frames' pace tells whether this computer can draw the waves:
+        // a graphics chip does so easily, but no page can ask for one, so where the first frames come late the switch goes on without them
+        const pace = [], from = performance.now(); let last = 0, waving = true, judged = false;
+        const judge = (now) => {
           if (last) pace.push(now - last);
           last = now;
-          const steady = pace.length > 5 && pace.slice(-2).every((g) => g < HOLD.steady);
-          if (!steady && now - t0 < HOLD.most) return false;
-          const late = [...pace].sort((a, b) => a - b)[pace.length >> 1] ?? HOLD.most;
-          if (late > (CHROMIUM ? HOLD.late : HOLD.lateWebkit)) { waving = false; field?.rest(); }
-          parts.forEach((a) => a.play()); from = now;
-          return true;
+          if (pace.length < JUDGE.frames && (!pace.length || now - from < JUDGE.most)) return;
+          judged = true;
+          if ([...pace].sort((a, b) => a - b)[pace.length >> 1] > (CHROMIUM ? JUDGE.late : JUDGE.lateWebkit)) { waving = false; field?.rest(); }
         };
         const tick = (now) => {
           ticking = requestAnimationFrame(tick);
-          if (!from && !ready(now)) { field?.draw(0); return; }
+          if (!judged) judge(now);
           const t = Math.max(0, Math.min(1, (fade?.currentTime ?? now - from) / SWITCH_MS));
           if (waving) field?.draw(t);
           mark?.draw(eased(t));
