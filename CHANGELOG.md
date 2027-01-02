@@ -4,6 +4,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- The pill's switch starts moving as soon as it is pressed.
 - Closing all open products shuts each row once, and the short words beside 1NEON and bright stay while a row is open.
 - The footer's rows are evenly spaced.
 
