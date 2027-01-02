@@ -13,6 +13,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { bindExtArrows, classifyLinks, caseFigure, longDate, postDay } from "./knowledge-lib.mjs"
+import { stampInk } from "./ink-stamp.mjs"
 
 
 const [mode, siteDir, exportDir, blogDir, knowledgeDir] = process.argv.slice(2)
@@ -267,6 +268,8 @@ const file = join(siteDir, "index.html")
 const page = readFileSync(file, "utf8")
 let next = page
 const stale = []
+// Blocks are built without the icon marks, so they're compared without them and stamped as they're written
+const unmarked = (html) => html.replace(/\s+data-ink(-mid)?="[^"]*"/g, "")
 for (const [name, build] of Object.entries(BLOCKS)) {
   const re = new RegExp(`(<!-- corpus:${name} [^>]*-->\\n)[\\s\\S]*?(\\n *<!-- /corpus:${name} -->)`)
   if (!re.test(next)) {
@@ -276,12 +279,13 @@ for (const [name, build] of Object.entries(BLOCKS)) {
   const built = build()
   if (built === null) continue
   const updated = next.replace(re, (_, open, close) => open + built + close)
-  if (updated !== next) stale.push(name)
+  if (unmarked(updated) !== unmarked(next)) stale.push(name)
   next = updated
 }
 
 if (mode === "sync") {
-  if (stale.length) writeFileSync(file, next)
+  const marked = stampInk(next)
+  if (marked !== page) writeFileSync(file, marked)
   console.log(stale.length ? `corpus: rewrote ${stale.join(", ")} from ${manifest.digest.slice(0, 19)}` : "corpus: already matches")
 } else if (stale.length) {
   console.error(`corpus: ${stale.join(", ")} in index.html differ from the corpus. Edit neon1-corpus, then run make corpus`)
