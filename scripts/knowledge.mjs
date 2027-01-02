@@ -301,6 +301,8 @@ function docPage(d) {
   const shelf = corpus.manifest.shelves[d.shelf]
   const facts = [
     ["Type", TYPE_LABELS[d.type] ?? d.type],
+    // A page that gives a person's views or experience names them, and About is that person's page
+    d.data.byline ? ["By", `<a href="${BASE}company/about/" rel="author">${esc(d.data.byline)}</a>`, true] : null,
     // A date and a way to earlier versions (by email, so a reader gets the ones that were in effect, not every edit) matter where the words bind someone: the policies and the agreement.
     // Elsewhere they stay in the corpus and the page's structured data
     ...(SIGNED(d) ? [d.data.edition ? ["Edition", d.data.edition] : null] : []),
@@ -373,7 +375,7 @@ function docPage(d) {
     ...(d.data.created ? { datePublished: d.data.created } : {}),
     dateModified: d.data.updated,
     ...(d.data.edition ? { version: d.data.edition } : {}),
-    author: ORG,
+    author: d.data.byline ? { "@type": "Person", name: d.data.byline, url: `${SITE}${BASE}company/about/` } : ORG,
     publisher: ORG,
     isPartOf: WEBSITE,
     license: LICENSE,

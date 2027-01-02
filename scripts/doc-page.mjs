@@ -94,6 +94,7 @@ export function sheetBody(d, corpus, logo, { absolute = true } = {}) {
       ${d.data.fictional ? '<p class="flag">Fictional example</p>' : ""}
       ${d.data.audience ? `<p class="for">For ${esc(d.data.audience.charAt(0).toLowerCase() + d.data.audience.slice(1))}</p>` : ""}
       <h1>${esc(d.title)}</h1>
+      ${d.data.byline ? `<p class="for">By ${esc(d.data.byline)}</p>` : ""}
       ${family === "case" ? summary : ""}
       ${fillable && !dated ? '<p class="filled">Filled in <span class="blank"></span></p>' : ""}
     </div>
