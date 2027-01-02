@@ -22,7 +22,7 @@ const OWN_EXIT = Symbol.for("n1.leaving");
 
 // Longest open and close animations, plus a margin: each completes on time even when the browser
 // never reports its end (cancelled, hidden by an overlay, motion turned off, or no stylesheet)
-const GROW_MS = 600;
+const GROW_MS = 1000;
 const FOLD_MS = 450;
 
 // Starting points for a first-time visitor, and the ways to reach a person
@@ -583,8 +583,12 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
       panel.hidden = false;
       check.prepare();
       const undo = from && morph(from);
-      if (undo) animate("n1chat-grow", GROW_MS, () => { undo(); fitInput(); });
-      else requestAnimationFrame(fitInput);
+      if (undo) {
+        // Held at the button's shape until that has been drawn: a slow first frame would otherwise open part way there
+        panel.classList.add("n1chat-hold");
+        animate("n1chat-grow", GROW_MS, () => { panel.classList.remove("n1chat-hold"); undo(); fitInput(); });
+        requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.remove("n1chat-hold")));
+      } else requestAnimationFrame(fitInput);
       // Focus lands on the window, not the box, so phones don't raise the keyboard until someone taps in
       if (!panel.hasAttribute("tabindex")) panel.tabIndex = -1;
       panel.focus({ preventScroll: true });
