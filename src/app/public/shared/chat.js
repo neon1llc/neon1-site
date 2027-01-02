@@ -409,7 +409,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (kind.many) form.before(t.el);
     t.handle = {
       id, el: t.el,
-      started() { t.asked = true; paint(); },
+      // With its first question, which names it until the host has a better name
+      started(question) { t.asked = true; if (question && t.title === null) { t.title = named(question); t.arrived = true; } paint(); },
       name(text, { face: icon } = {}) { t.arrived = t.title !== text; t.title = text; if (icon) t.face = icon; paint(); },
     };
     kind.onopen?.(t.handle);
@@ -665,7 +666,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   }
   /**
    * Another kind of chat beside Neo. { id, label, tone: "trin" or "chat" (its color), many, about: [lines], face, launcher: { label, aria },
-   * onopen(tab), onclose(tab), onselect(inView, tab) }. With `many`, each tab is its own chat and onopen gets { id, el, started(), name(text) }
+   * onopen(tab), onclose(tab), onselect(inView, tab) }. With `many`, each tab is its own chat and onopen gets { id, el, started(question), name(text) }
    * to fill; without it there is one place, `el` on what this returns, and its tab opens when someone goes there.
    */
   function addKind(spec) {

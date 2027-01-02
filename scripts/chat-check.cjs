@@ -548,7 +548,7 @@ let base;
     assert.deepEqual(await settled(), ["*New Neo"]);
     assert.equal(await page.evaluate(() => window.gone.length), 1, "the host hears its blank tab went");
     await kind("Trin");
-    await page.evaluate(() => { window.last.started(); window.last.name("What's late"); });
+    await page.evaluate(() => { window.last.started("What's late in the spring launch?"); if (window.last.el.closest(".n1chat").querySelector(".n1chat-tab-on .n1chat-tab-name").textContent !== "Late in the spring launch") throw new Error("not named by its question"); window.last.name("What's late"); });
     await kind("Neo");
     assert.deepEqual(await settled(), ["What's late", "*New Neo"], "a started chat keeps its kind");
     await kind("Trin");
