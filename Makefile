@@ -21,9 +21,10 @@ PORT         ?= 8000
 # 64 KB more since the bar's dropdowns: about 40 KB, the hover behavior and the panel's rules, in each page's joined stylesheet and the shared frame
 # 16 KB more since monitoring past typing and in 1NEON: about 10 KB, half of it (js/shapes.js) fetched only inside 1NEON
 # 16 KB more for the Matrix fields' drawn caret (js/caret.js)
+# 48 KB more since chats are tabs: about 39 KB, the folder tabs, what is kept in the browser, and their styles
 # Dev and the release check the same limit
 # 448 KB more since the guides' blanks: pdf-lib (js/vendor, about 176 sent), fetched only once someone types in one
-BUDGET_KB    ?= 13376
+BUDGET_KB    ?= 13504
 # The key value store whose "release" key names the live release folder (neon1-aws-core site/)
 RELEASE_STORE ?= neon1-site-release
 # neon1-corpus holds the words: case studies, questions, the Knowledge Center, and the blog. Every build takes

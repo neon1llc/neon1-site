@@ -18,7 +18,7 @@ function ownQuestion() {
 }
 
 import("/shared/chat.js").then(({ chat }) => {
-  chat({ light, watch: [document.querySelector("header")], suggest: ownQuestion() });
+  chat({ save: true, light, watch: [document.querySelector("header")], suggest: ownQuestion() });
   // The window re-checks its look on scroll; a theme switch (js/theme.js) asks for the same check
   document.addEventListener("n1:theme", () => dispatchEvent(new Event("scroll")));
 }).catch(() => { /* Neo unavailable: the contact links remain */ });

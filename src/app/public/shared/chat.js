@@ -2,8 +2,11 @@
 //
 // Answers come from neon1-chat at /chat/api/chat on this origin, so the strict CSP needs no
 // exceptions. Replies are built as DOM nodes, never HTML: paragraphs, "- " lists, and
-// Markdown links to http(s), mailto, and tel only. The conversation lives in memory and is
-// gone on reload.
+// Markdown links to http(s), mailto, and tel only. Chats sit in folder tabs (shared/chat-tabs.js).
+// They last as long as the page, or stay in this browser where the host asks for it (shared/chat-save.js).
+
+import { tabRow, icon, face, centerLetters } from "./chat-tabs.js";
+import * as saved from "./chat-save.js";
 
 const ENDPOINT = "/chat/api/chat";
 
@@ -28,7 +31,7 @@ const FOLD_MS = 450;
 // Starting points for a first-time visitor, and the ways to reach a person
 const SUGGESTIONS = ["What does neon1 do?", "How does a project work?", "What is 1NEON?", "When are you available?"];
 const BOOKING = "https://calendly.com/book-neon1/initial";
-const CHAT = "/1NEON/?signup=1";
+const SIGNUP = "/1NEON/?signup=1";
 const EMAIL = "mailto:hello@neon1.tech";
 const PHONE = "tel:+14243263661";
 
@@ -224,6 +227,14 @@ function fit(history, question) {
   return turns;
 }
 
+// A chat's name when the API sent none: the question's first words, without the ones every question starts with
+function named(question) {
+  const words = question.replace(/\s+/g, " ").trim().replace(/[?.!]+$/, "");
+  const core = words.replace(/^(?:(?:please|hi|hello|hey)[, ]+)?(?:(?:can|could|would) you (?:tell me |explain )?|tell me |what(?:'s| is| are) |how (?:do|does|can|would) (?:i|we|you) |do you |i (?:want|need) to )/i, "") || words;
+  const short = core.replace(/^(?:a|an|the|my|our) /i, "").split(" ").slice(0, 5).join(" ").slice(0, 40).trim();
+  return short ? short[0].toUpperCase() + short.slice(1) : "Chat";
+}
+
 // ---- Reply rendering: inline links, then paragraphs and lists ----
 
 const LINK = /\[([^\]]+)\]\(((?:https?:\/\/|mailto:|tel:)[^\s)]+)\)|(https?:\/\/[^\s<>"')]+[^\s<>"').,;:!?])/g;
@@ -279,10 +290,9 @@ function render(target, text) {
  * `className` lets a host page place the window; "n1chat-right" anchors it bottom-right.
  * `suggest` is a list that replaces the first starting questions (a page's own, as js/neo.js asks); an empty
  * or too long one keeps the default at its place.
+ * `save` keeps Neo's chats in this browser between pages (neon1.tech). Without it they last as long as the page.
  */
-export function chat({ root = document.body, endpoint = ENDPOINT, className = "", light = () => false, watch = [], suggest = [] } = {}) {
-  // Answered turns only, as whole question and answer pairs, each already within the contract
-  const history = [];
+export function chat({ root = document.body, endpoint = ENDPOINT, className = "", light = () => false, watch = [], suggest = [], save = false } = {}) {
 
   // ---- The launcher: a round mark that stretches to show "ask Neo" ----
   const launcher = el("button", "n1chat-launch", null, { type: "button", "aria-expanded": "false", "aria-controls": "n1chat", "aria-label": "Ask Neo, neon1's assistant" });
@@ -294,31 +304,33 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   const head = el("div", "n1chat-head");
   const title = el("strong", "n1chat-title");
   title.append(mark(), "Neo");
-  const fresh = el("button", "n1chat-tool", "new", { type: "button", "aria-label": "Start a new conversation" });
-  const close = el("button", "n1chat-tool", "close", { type: "button", "aria-label": "Close" });
+  const tool = (name, label) => { const b = el("button", "n1chat-tool", null, { type: "button", "aria-label": label }); b.append(icon(name)); return b; };
+  const about = tool("info", "About this chat");
+  const cog = tool("cog", "Chat settings");
+  const close = tool("x", "Close");
+  for (const b of [about, cog]) b.setAttribute("aria-expanded", "false");
   const tools = el("span", "n1chat-tools");
-  tools.append(fresh, close);
+  tools.append(about, cog, close);
   head.append(title, tools);
-  // One line under the tabs says what this conversation is: Neo is instant and automated, the other is a person who replies later
-  const sub = el("p", "n1chat-sub", "Instant answers, automated");
 
-  // The greeting says plainly that Neo is automated
-  const log = el("div", "n1chat-log", null, { role: "log", "aria-live": "polite" });
-  const hello = el("div", "n1chat-msg n1chat-bot");
-  // "automated assistant" links to how neon1 works with AI, in a new tab so the conversation stays open
-  const greeting = el("p");
-  greeting.append("I'm Neo, neon1's ", el("a", "n1chat-plain", "automated assistant", { href: "/knowledge/policies/ai-use/", target: "_blank", rel: "noopener" }), ". Ask about services, process, case studies, or 1NEON.");
-  hello.append(greeting);
-
-  // Suggested questions, shown until the first question is asked
-  const chips = el("div", "n1chat-chips");
   const starts = SUGGESTIONS.map((q, i) => (typeof suggest[i] === "string" && suggest[i].trim() && suggest[i].trim().length <= LIMITS.chars ? suggest[i].trim() : q));
-  for (const q of starts) {
-    const chip = el("button", "n1chat-chip", q, { type: "button" });
-    chip.addEventListener("click", () => ask(q));
-    chips.append(chip);
+  // A chat with Neo starts with a greeting that says plainly that Neo is automated, and the suggested questions, shown until the first is asked
+  function newLog() {
+    const log = el("div", "n1chat-log", null, { role: "log", "aria-live": "polite", "aria-label": "Chat with Neo" });
+    const hello = el("div", "n1chat-msg n1chat-bot");
+    // "automated assistant" links to how neon1 works with AI, in a new tab so the conversation stays open
+    const greeting = el("p");
+    greeting.append("I'm Neo, neon1's ", el("a", "n1chat-plain", "automated assistant", { href: "/knowledge/policies/ai-use/", target: "_blank", rel: "noopener" }), ". Ask about services, process, case studies, or 1NEON.");
+    hello.append(greeting);
+    const chips = el("div", "n1chat-chips");
+    for (const q of starts) {
+      const chip = el("button", "n1chat-chip", q, { type: "button" });
+      chip.addEventListener("click", () => ask(q));
+      chips.append(chip);
+    }
+    log.append(hello, chips);
+    return { log, chips };
   }
-  log.append(hello, chips);
 
   const form = el("form", "n1chat-form");
   const input = el("textarea", "n1chat-input", null, { rows: "1", maxlength: String(LIMITS.chars), "aria-label": "Your question", "aria-describedby": "n1chat-note", placeholder: "Ask Neo" });
@@ -335,8 +347,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   const send = el("button", "n1chat-send", "send", { type: "submit" });
   form.append(input, send);
 
-  // A reminder by the box: Neo needs nothing private. The policy opens in a new tab, since the
-  // conversation lives only in this page
+  // A reminder by the box: Neo needs nothing private. The policy opens in a new tab, so the chat stays in view
   const note = el("p", "n1chat-note", "Don't share passwords, health details, or anything private. ", { id: "n1chat-note" });
   note.append(el("a", "n1chat-plain", "Privacy", { href: "/knowledge/policies/privacy/", target: "_blank", rel: "noopener" }));
 
@@ -348,7 +359,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   human.append(
     "Reach a person: ",
     // Chat is in 1NEON, with an account: this opens sign-up, where a free account is enough
-    el("a", "n1chat-plain n1chat-ext", "chat", { href: CHAT, target: "_blank", rel: "noopener", title: "Chat with neon1 in 1NEON, with a free account" }),
+    el("a", "n1chat-plain n1chat-ext", "chat", { href: SIGNUP, target: "_blank", rel: "noopener", title: "Chat with neon1 in 1NEON, with a free account" }),
     ", ",
     el("a", "n1chat-plain n1chat-ext", "book", { href: BOOKING, target: "_blank", rel: "noopener" }),
     ", ",
@@ -372,91 +383,329 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
 
   // The window closes itself: without this the shared motion watcher fades a full-size copy of it out again after the fold
   panel[OWN_EXIT] = true;
-  sub.hidden = true;
-  panel.append(head, sub, log, gate, form, note, human, bug);
+
+  // ---- The chats: each is one tab. Neo's are this file's own; a host page adds other kinds (1NEON adds Trin and Chat) ----
+
+  // A kind is { id, label, many, badge }. `many` kinds open as many tabs as a person likes; the others have one place
+  const neoKind = { id: "neo", label: "Neo", many: true, count: 0 };
+  const kinds = [neoKind];
+  const tabs = [];
+  let cur = null;
+  let uses = 0;
+  const fromNow = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`);
+
+  // Neo's: `history` holds answered turns only, as whole question and answer pairs, each already within the contract;
+  // `lines` is what was said, as it is kept
+  function neoTab(was = {}) {
+    const t = { id: was.id ?? fromNow(), kind: neoKind, title: was.title ?? null, history: was.history ?? [], lines: was.lines ?? [], draft: "", used: was.used ?? 0, made: was.made ?? Date.now(), opened: ++uses, count: 0, asked: false, ...newLog() };
+    for (const [who, text] of t.lines) { const m = el("div", `n1chat-msg n1chat-${who}`); who === "you" ? (m.textContent = text) : render(m, text); t.log.append(m); }
+    if (t.lines.length) { t.asked = true; t.chips.hidden = true; }
+    return t;
+  }
+  // A host's: its content goes in `el`, and the handle it gets names the tab and says when it has started
+  function hostTab(kind, id = fromNow()) {
+    const t = { id, kind, title: kind.many ? null : kind.title ?? kind.label, asked: !kind.many, opened: ++uses, count: 0, face: null };
+    t.el = kind.many ? el("div", "n1chat-extra", null, { hidden: "" }) : kind.el;
+    if (kind.many) form.before(t.el);
+    t.handle = {
+      id, el: t.el,
+      // With its first question, which names it until the host has a better name
+      started(question) { t.asked = true; if (question && t.title === null) { t.title = named(question); t.arrived = true; } paint(); },
+      name(text, { face: icon } = {}) { t.arrived = t.title !== text; t.title = text; if (icon) t.face = icon; paint(); },
+    };
+    kind.onopen?.(t.handle);
+    return t;
+  }
+  const make = (kind, id) => (kind === neoKind ? neoTab({ id }) : hostTab(kind, id));
+  // Nothing was asked in it yet, so it can still become another kind
+  const blank = (t) => t.kind.many && !t.asked;
+
+  const row = tabRow({
+    panel,
+    pick: (id) => select(tabs.find((t) => t.id === id)),
+    shut: (id, byKey) => shut(tabs.find((t) => t.id === id), byKey),
+    add: () => add(cur.kind.many ? cur.kind : neoKind),
+    more: (button) => pop("more", button),
+  });
+
+  let active = null;
+  let { log } = (cur = neoTab());
+  tabs.push(cur);
+  panel.append(head, row.el, row.lip, log, gate, form, note, human, bug);
   for (const cls of className.split(/\s+/).filter(Boolean)) for (const node of [launcher, panel]) node.classList.add(cls);
   root.append(launcher, panel);
 
-  // ---- Other conversations beside Neo: a host page adds a tab (1NEON adds neon1), and Neo's own parts hide while it shows ----
-  const neoParts = [log, gate, form, note, human];
-  const tabs = [];
-  let neoTab = null;
-  let current = "neo";
+  const neoParts = [gate, form, note, human];
   const launchLabel = launcher.querySelector(".n1chat-label");
   const launchAria = launcher.getAttribute("aria-label");
   const launchText = launchLabel.textContent;
   const badge = (n) => { const b = el("b", "n1chat-badge", n > 0 ? String(n > 9 ? "9+" : n) : "", { "aria-hidden": "true" }); b.hidden = !(n > 0); return b; };
-  // Each tab hears whether it is the one in view (shown and the window open), so a conversation reads only while someone can see it
-  const tell = () => { for (const t of tabs) t.onselect?.(t.id === current && !panel.hidden); };
-  function select(id) {
-    current = id;
-    const neo = id === "neo";
+  // Each kind hears whether one of its tabs is the one in view (shown and the window open), so a conversation reads only while someone can see it
+  const tell = () => { for (const k of kinds) k.onselect?.(cur.kind === k && !panel.hidden, cur.handle); };
+
+  // Draws the row and the head from what there is
+  function paint() {
+    const several = kinds.length > 1, nth = new Map();
+    panel.classList.toggle("n1chat-kinds", several);
+    row.draw(tabs.map((t) => {
+      const n = (nth.get(t.kind) ?? 0) + 1;
+      nth.set(t.kind, n);
+      const title = t.title ?? (several ? `New ${t.kind.label}` : "New chat");
+      const count = t.kind.many ? t.count : t.kind.count;
+      const text = several ? `${t.kind.label[0].toUpperCase()}${t.kind.many ? n : ""}` : String(n);
+      const arrived = !!t.arrived;
+      t.arrived = false;
+      return { id: t.id, kind: several ? t.kind.tone ?? t.kind.id : "", title, arrived, count: t === cur ? 0 : count, face: t.face ?? t.kind.face ?? { text },
+        name: `${several && !title.includes(t.kind.label) ? `${t.kind.label}: ` : ""}${title}${count > 0 && t !== cur ? `, ${count} new` : ""}` };
+    }), cur.id);
+    for (const k of kinds) {
+      if (!k.button) continue;
+      k.button.setAttribute("aria-pressed", String(k === cur.kind));
+      // A count shows on the tab; with no tab open for it, on the kind's own name
+      const n = tabs.some((t) => t.kind === k) ? 0 : k.count;
+      k.button.querySelector(".n1chat-badge").replaceWith(badge(n));
+      k.button.setAttribute("aria-label", n > 0 ? `${k.label}, ${n} new` : k.label);
+    }
+  }
+
+  function select(t, { keep = false } = {}) {
+    if (!t) return;
+    unpop();
+    if (cur.kind === neoKind) { cur.draft = input.value; cur.scroll = log.scrollTop; }
+    const was = cur;
+    cur = t;
+    t.opened = ++uses;
+    t.count = 0;
+    const neo = t.kind === neoKind;
+    if (neo) {
+      if (log !== t.log) { log.replaceWith(t.log); log = t.log; }
+      if (was !== t && !keep) { input.value = t.draft; t.log.scrollTop = t.scroll ?? t.log.scrollHeight; }
+    }
+    log.hidden = !neo;
     for (const n of neoParts) n.hidden = !neo;
-    fresh.hidden = !neo;
-    neoTab?.setAttribute("aria-selected", String(neo));
-    sub.textContent = neo ? "Instant answers, automated" : tabs.find((t) => t.id === id)?.hint ?? "";
-    sub.hidden = !tabs.length;
-    panel.classList.toggle("n1chat-person", !neo);
-    for (const t of tabs) { t.el.hidden = t.id !== id; t.button.setAttribute("aria-selected", String(t.id === id)); }
+    for (const o of tabs) if (o.el) o.el.hidden = o !== t;
+    if (neo) fitInput();
+    paint();
     tell();
   }
-  const total = () => tabs.reduce((n, t) => n + t.count, 0);
+
+  // Puts a new tab of a kind at a place in the row, in place of `old` when given: the tab keeps its id, so it changes where it stands
+  function put(kind, old) {
+    const t = make(kind, old?.id);
+    if (old) { tabs.splice(tabs.indexOf(old), 1, t); if (old.el) leave(old); }
+    else tabs.push(t);
+    select(t);
+  }
+  function leave(t) { t.kind.onclose?.(t.handle); if (t.kind.many) t.el?.remove(); else t.el.hidden = true; }
+  const latest = (kind) => tabs.filter((t) => t.kind === kind).sort((a, b) => b.opened - a.opened)[0];
+
+  // "+": one blank tab at a time, so pressing it again goes to the one there is
+  function add(kind) {
+    const spare = tabs.find(blank);
+    if (spare) return spare.kind === kind ? select(spare) : put(kind, spare);
+    put(kind);
+  }
+  // A kind's name in the head: a blank tab becomes that kind; from a started one it goes to that kind's latest tab, or opens one
+  function choose(kind) {
+    if (kind === cur.kind) return unpop();
+    const there = latest(kind);
+    if (blank(cur)) {
+      if (kind.many || !there) return put(kind, cur);
+      const spare = cur;
+      select(there);
+      return drop(spare);
+    }
+    there ? select(there) : add(kind);
+  }
+
+  function drop(t) {
+    const i = tabs.indexOf(t);
+    if (i < 0) return;
+    if (active?.tab === t) cancel();
+    tabs.splice(i, 1);
+    if (t.el) leave(t);
+    if (save && t.kind === neoKind) saved.forget(t.id);
+    if (!tabs.length) tabs.push(make(t.kind.many ? t.kind : neoKind));
+    if (t === cur) { cur = t; select(tabs[Math.min(i, tabs.length - 1)]); } else paint();
+  }
+  // The x: a started chat with software asks first, since its words go with it. A conversation with people only leaves the row
+  function shut(t, byKey) {
+    if (!t) return;
+    if (t !== cur) select(t);
+    if (!t.kind.many || blank(t)) { drop(t); if (byKey) row.focus(); return; }
+    unpop();
+    const box = el("div", "n1chat-ask", null, { role: "alertdialog", "aria-label": "Delete this chat?" });
+    const words = el("span", "", "Delete this chat?");
+    words.append(el("small", "", save ? "It's erased from this browser." : "It can't be brought back."));
+    const keep = el("button", "n1chat-choice", "Keep", { type: "button" }), gone = el("button", "n1chat-choice n1chat-danger", "Delete", { type: "button" });
+    keep.addEventListener("click", () => { unpop(); row.focus(); });
+    gone.addEventListener("click", () => { drop(t); row.focus(); });
+    box.append(words, keep, gone);
+    (t.el ?? log).after(box);
+    opened = { node: box };
+    keep.focus({ preventScroll: true });
+  }
+
+  // ---- What opens over the chat: the tabs that don't fit, what this chat can do, and its settings. One at a time ----
+  let opened = null;
+  function unpop() {
+    if (!opened) return false;
+    opened.node.remove();
+    opened.button?.setAttribute("aria-expanded", "false");
+    opened = null;
+    return true;
+  }
+  const para = (text, cls) => el("p", cls, text);
+  function pop(what, button) {
+    const again = opened?.button === button;
+    unpop();
+    if (again) return;
+    row.hush();
+    const node = el("div", `n1chat-pop n1chat-pop-${what}`, null, { role: what === "about" ? "note" : "group", "aria-label": button.getAttribute("aria-label"), tabindex: "-1" });
+    ({ more: fillMore, about: fillAbout, cog: fillCog })[what](node);
+    (what === "more" ? row.el : head).after(node);
+    button.setAttribute("aria-expanded", "true");
+    opened = { node, button };
+    for (const text of node.querySelectorAll(".n1chat-face text")) centerLetters(text);
+    (node.querySelector("button, input:checked") ?? node).focus({ preventScroll: true });
+  }
+  function fillMore(node) {
+    for (const r of row.away()) {
+      const b = el("button", "n1chat-pick", null, { type: "button" });
+      b.append(face(r.face), el("span", "", r.title));
+      if (r.count > 0) b.append(el("small", "", `${r.count} new`));
+      b.addEventListener("click", () => { select(tabs.find((t) => t.id === r.id)); row.focus(); });
+      node.append(b);
+    }
+  }
+  function fillAbout(node) {
+    const words = cur.kind.about ?? ["Neo answers questions about neon1 from its public pages: services, process, case studies, and 1NEON. It can also help with general technology questions.", "It's automated and can be wrong. It can't see your account or your work, and it changes nothing."];
+    node.append(el("strong", "", cur.kind.label), ...words.map((w) => para(w)));
+  }
+  function fillCog(node) {
+    node.append(el("strong", "", "Chat settings"));
+    if (save) {
+      const set = el("fieldset"), visit = saved.keepsVisit();
+      set.append(el("legend", "", "Keep my Neo chats"));
+      for (const [value, label] of [[false, "30 days after I last use them"], [true, "Until I leave"]]) {
+        const line = el("label"), dot = el("input", null, null, { type: "radio", name: "n1chat-keep", value: value ? "visit" : "days" });
+        dot.checked = value === visit;
+        dot.addEventListener("change", () => saved.keepVisit(value));
+        line.append(dot, label);
+        set.append(line);
+      }
+      node.append(set, para("They're saved only in this browser. Some browsers clear them sooner.", "n1chat-quiet"));
+    } else node.append(para("Neo and Trin chats last until you close or reload this page.".replace(" and Trin", kinds.some((k) => k.id === "trin") ? " and Trin" : ""), "n1chat-quiet"));
+    const all = el("button", "n1chat-choice n1chat-danger", "Delete all chats", { type: "button" });
+    // Two presses, the second on other words, since every chat goes
+    all.addEventListener("click", () => {
+      if (!all.dataset.sure) { all.dataset.sure = "1"; all.textContent = "Delete them all now"; return; }
+      for (const t of tabs.filter((t) => t.kind.many)) { if (active?.tab === t) cancel(); if (t.el) leave(t); tabs.splice(tabs.indexOf(t), 1); }
+      if (save) saved.forgetAll();
+      put(cur.kind.many ? cur.kind : neoKind);
+      row.focus();
+    });
+    node.append(all);
+  }
+  about.addEventListener("click", () => pop("about", about));
+  cog.addEventListener("click", () => pop("cog", cog));
+  // A press elsewhere in the window closes it. The question about deleting stays until it is answered
+  panel.addEventListener("pointerdown", (e) => { if (opened?.button && !opened.node.contains(e.target) && !opened.button.contains(e.target)) unpop(); });
+
+  // ---- Chats kept in this browser ----
+  function store(t) { if (save) saved.keep({ id: t.id, title: t.title, lines: t.lines, history: t.history, used: (t.used = Date.now()), made: t.made }); }
+  // Matches the row to what is kept: at the start, and when another page of this browser adds, answers, or deletes a chat
+  function sync() {
+    const there = saved.kept(), had = new Set(there.map((c) => c.id));
+    for (const t of tabs.filter((t) => t.kind === neoKind && t.used && !had.has(t.id))) { if (active?.tab === t) continue; t.used = 0; drop(t); }
+    for (const c of there) {
+      const t = tabs.find((x) => x.id === c.id);
+      if (t && (t.used >= c.used || active?.tab === t)) continue;
+      const fresh = neoTab(c);
+      if (t) {
+        fresh.draft = t === cur ? input.value : t.draft;
+        fresh.opened = t.opened;
+        tabs.splice(tabs.indexOf(t), 1, fresh);
+        if (t === cur) { select(fresh, { keep: true }); fresh.log.scrollTop = fresh.log.scrollHeight; }
+      } else {
+        // Kept chats stand in the order they were made, before a blank one
+        const at = tabs.findIndex((x) => x.kind === neoKind && (blank(x) || x.made > c.made));
+        tabs.splice(at < 0 ? tabs.length : at, 0, fresh);
+      }
+    }
+    paint();
+  }
+  if (save) {
+    sync();
+    // The chat used last is the open one, and the blank one that stood in for it goes
+    const last = tabs.filter((t) => t.used).sort((a, b) => b.used - a.used)[0];
+    if (last) { const spare = tabs.find(blank); select(last); if (spare) drop(spare); }
+    saved.onChange(sync);
+    document.addEventListener("n1:chats", () => { for (const dot of opened?.node.querySelectorAll("[name=n1chat-keep]") ?? []) dot.checked = (dot.value === "visit") === saved.keepsVisit(); });
+  }
+
+  const total = () => kinds.reduce((n, k) => n + k.count, 0);
   function paintLauncher() {
     const n = total();
     launcher.querySelector(".n1chat-badge")?.remove();
     if (n > 0) launcher.append(Object.assign(badge(n), { className: "n1chat-badge n1chat-badge-launch" }));
-    // With tabs the launcher stands for everything to talk to here, so it says "chat"; Neo alone keeps "ask Neo"
-    const named = tabs[0];
-    launchLabel.textContent = named ? named.launcher?.label || "chat" : launchText;
-    launcher.setAttribute("aria-label", `${named ? named.launcher?.aria ?? launchAria : launchAria}${n > 0 ? `, ${n > 9 ? `9+ (${n})` : n} new` : ""}`);
+    // With other kinds the launcher stands for everything to talk to here, so it says "chat"; Neo alone keeps "ask Neo"
+    const other = kinds[1];
+    launchLabel.textContent = other ? other.launcher?.label || "chat" : launchText;
+    launcher.setAttribute("aria-label", `${other ? other.launcher?.aria ?? launchAria : launchAria}${n > 0 ? `, ${n > 9 ? `9+ (${n})` : n} new` : ""}`);
     settleTuck();
   }
-  function addTab({ id, label, tag, hint, launcher: spec, onselect }) {
-    // With more than one conversation the head is one neon1 mark, then the names as tabs; the selected
-    // name is underlined, the mark never is (it stands for the whole window: everything to talk to here)
-    if (!neoTab) {
-      neoTab = el("button", "n1chat-title n1chat-tab", null, { type: "button", role: "tab", "aria-selected": "true" });
-      neoTab.append(el("span", "n1chat-tab-name", "Neo"), el("span", "n1chat-tab-tag", "AI"));
-      neoTab.addEventListener("click", () => select("neo"));
-      const bar = el("span", "n1chat-tabs");
-      const list = el("span", "n1chat-tablist", null, { role: "tablist" });
-      list.append(neoTab);
-      const sign = mark();
-      sign.classList.add("ink-x");
-      bar.append(sign, list);
+
+  // The head with more than one kind: the neon1 mark, then each kind's name as a button
+  let names = null;
+  function nameKind(k) {
+    k.button = el("button", "n1chat-kind", null, { type: "button", "aria-pressed": "false", "data-kind": k.tone ?? k.id });
+    k.button.append(el("span", "n1chat-kind-name", k.label), badge(0));
+    k.button.addEventListener("click", () => choose(k));
+    names.append(k.button);
+  }
+  /**
+   * Another kind of chat beside Neo. { id, label, tone: "trin" or "chat" (its color), many, about: [lines], face, launcher: { label, aria },
+   * onopen(tab), onclose(tab), onselect(inView, tab) }. With `many`, each tab is its own chat and onopen gets { id, el, started(question), name(text) }
+   * to fill; without it there is one place, `el` on what this returns, and its tab opens when someone goes there.
+   */
+  function addKind(spec) {
+    const k = { ...spec, count: 0 };
+    if (!k.many) { k.el = el("div", "n1chat-extra", null, { hidden: "" }); form.before(k.el); }
+    if (!names) {
+      names = el("span", "n1chat-names", null, { role: "group", "aria-label": "Kind of chat" });
+      const bar = el("span", "n1chat-heads");
+      bar.append(mark(), names);
       title.replaceWith(bar);
-      neoTab.bar = list;
-      neoTab.head = bar;
+      names.bar = bar;
+      nameKind(neoKind);
     }
-    const button = el("button", "n1chat-title n1chat-tab", null, { type: "button", role: "tab", "aria-selected": "false" });
-    button.append(el("span", "n1chat-tab-name", label));
-    // Marks software tabs, so the one without it reads as a person
-    if (tag) button.append(el("span", "n1chat-tab-tag", tag));
-    const count = badge(0);
-    button.append(count);
-    button.addEventListener("click", () => select(id));
-    neoTab.bar.append(button);
-    const box = el("div", "n1chat-extra", null, { hidden: "" });
-    form.before(box);
-    const t = { id, button, el: box, count: 0, launcher: spec, onselect, hint };
-    tabs.push(t);
+    kinds.push(k);
+    nameKind(k);
+    paint();
     paintLauncher();
     tell();
     return {
-      el: box,
-      // How many are new in this conversation: on the tab and on the launcher
-      badge(n) { t.count = n; count.textContent = n > 9 ? "9+" : String(n); count.hidden = !(n > 0); paintLauncher(); },
-      show() { open(true); select(id); },
+      el: k.el,
+      // How many are new in this kind: on its tab, or its name while it has none, and on the launcher
+      badge(n) { k.count = n; paint(); paintLauncher(); },
+      show() { open(true); if (cur.kind !== k) choose(k); },
+      // What its one tab is called and shows
+      name(text, icon) { k.face = icon ?? k.face; k.title = text; for (const t of tabs) if (t.kind === k) { t.title = text; } paint(); },
       remove() {
-        tabs.splice(tabs.indexOf(t), 1);
-        box.remove();
-        button.remove();
-        if (!tabs.length && neoTab) { neoTab.head.replaceWith(title); neoTab = null; }
-        select("neo");
+        kinds.splice(kinds.indexOf(k), 1);
+        k.button.remove();
+        for (const t of tabs.filter((t) => t.kind === k)) { if (t === cur && tabs.length > 1) select(tabs.find((o) => o.kind !== k) ?? t); drop(t); }
+        k.el?.remove();
+        if (kinds.length === 1) { names.bar.replaceWith(title); names = null; neoKind.button = null; }
+        paint();
         paintLauncher();
       },
     };
   }
+  // The earlier way to add one (1NEON before its folder tabs): one place, with its label as the tab's name
+  const addTab = ({ id, label, launcher: spec, onselect }) => addKind({ id, label, tone: id === "trin" ? "trin" : "chat", launcher: spec, onselect: (on) => onselect?.(on) });
+  paint();
 
   // ---- Follow the page between its dark and light looks ----
   let frame = 0;
@@ -625,11 +874,16 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // Tabs hear when the window opens or closes (it is hidden at the start of each fold's end and shown at each open)
   new MutationObserver(() => { tell(); settleTuck(); }).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
   panel.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") return open(false);
+    // Escape closes what is open over the chat first, then the window
+    if (e.key === "Escape") {
+      const back = opened && (opened.button ?? null), was = opened;
+      if (unpop()) { e.stopPropagation(); return was.button ? back.focus({ preventScroll: true }) : row.focus(); }
+      return open(false);
+    }
     // On a narrow screen the window covers the page, so it behaves as a modal there: Tab and Shift+Tab
     // wrap inside it rather than moving focus to links hidden behind it. Wider screens stay nonmodal
     if (e.key !== "Tab" || !narrow.matches) return;
-    const stops = [...panel.querySelectorAll("button, a[href], textarea, input")].filter((n) => !n.disabled && n.offsetParent !== null);
+    const stops = [...panel.querySelectorAll("button, a[href], textarea, input")].filter((n) => !n.disabled && n.tabIndex >= 0 && n.offsetParent !== null && !n.closest("[inert]"));
     if (!stops.length) return;
     const first = stops[0], last = stops[stops.length - 1], at = document.activeElement;
     if (e.shiftKey && (at === first || at === panel)) { e.preventDefault(); last.focus(); }
@@ -756,11 +1010,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
 
   // ---- One request at a time, owned by one conversation ----
 
-  // "new" bumps the generation, so an answer or error for an earlier conversation is dropped
-  // instead of landing in this one. `active` is the request in flight, if any: its abort
-  // controller, its deadline timer, and its typing dots
-  let generation = 0;
-  let active = null;
+  // `active` is the request in flight, if any: the chat it belongs to, its abort controller, its deadline timer, and
+  // its typing dots. Its answer lands in its own chat, whichever is open by then, and nowhere if that chat was deleted
 
   // While Neo is cooling down for this visitor (the API said how long), the send button rests too,
   // so a question isn't sent just to be refused. The API enforces the wait either way
@@ -793,19 +1044,12 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     send.disabled = resting();
   }
 
-  // A new conversation: the request in flight is cancelled, and the history, replies, and
-  // controls reset together; the greeting and suggestions come back
-  fresh.addEventListener("click", () => {
-    generation++;
-    if (active) {
-      const req = active;
-      release(req);
-      req.controller.abort();
-    }
-    history.length = 0;
-    log.replaceChildren(hello, chips);
-    chips.hidden = false;
-  });
+  // The request in flight is called off with the chat it belongs to
+  function cancel() {
+    const req = active;
+    release(req);
+    req.controller.abort();
+  }
 
   // Enter sends, Shift+Enter adds a line. The Enter that confirms an input method's candidate (Japanese,
   // Chinese, Korean, and others) belongs to the composition, not to Send
@@ -824,7 +1068,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   function noted(step) { document.dispatchEvent(new CustomEvent("n1:neo", { detail: { step } })); }
 
   // Each message slides up into place; the log keeps the newest in view
-  function say(text, who) {
+  function say(text, who, { log } = cur) {
     const msg = el("div", `n1chat-msg n1chat-${who} n1chat-in`);
     if (who === "you") msg.textContent = text;
     else render(msg, text);
@@ -836,7 +1080,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   }
 
   // Three dots while Neo writes
-  function typing() {
+  function typing({ log }) {
     const dots = el("div", "n1chat-msg n1chat-bot n1chat-typing n1chat-in", null, { "aria-label": "Neo is typing" });
     dots.append(el("span"), el("span"), el("span"));
     log.append(dots);
@@ -871,13 +1115,15 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     // A suggestion leaves a draft in the box alone
     if (input.value.trim() === q) input.value = "";
     fitInput(); // an inline height from typing would otherwise stay on the empty box
-    chips.hidden = true;
-    say(q, "you");
+    const tab = cur;
+    tab.chips.hidden = true;
+    tab.asked = true;
+    say(q, "you", tab);
     noted("asked");
-    const messages = fit(history, q);
+    const messages = fit(tab.history, q);
 
-    // This request owns the controls until it settles, "new" cancels it, or its deadline passes
-    const req = { controller: new AbortController(), generation, dots: typing() };
+    // This request owns the controls until it settles, its chat is deleted, or its deadline passes
+    const req = { tab, controller: new AbortController(), dots: typing(tab) };
     req.timer = setTimeout(() => req.controller.abort(), DEADLINE_MS);
     active = req;
     send.disabled = true;
@@ -889,7 +1135,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
       try { return await work(); } finally { req.timer = setTimeout(() => req.controller.abort(), DEADLINE_MS); }
     };
     const post = async () => {
-      // "new" or the deadline may have come while the check ran
+      // The chat may have been deleted, or the deadline come, while the check ran
       req.controller.signal.throwIfAborted();
       // "busy" is load on the human check, so it is tried again quietly before the visitor hears of it
       for (const wait of [800, 2000, 0]) {
@@ -919,31 +1165,36 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     }
     check.answered(sent, data);
 
-    // A newer conversation owns the window now; this answer or error belongs to none
-    if (req.generation !== generation || active !== req) return;
+    // Its chat was deleted; this answer or error belongs to none
+    if (active !== req) return;
     const late = req.controller.signal.aborted;
     release(req);
 
     if (res?.ok && typeof data.reply === "string" && data.reply.trim()) {
-      say(data.reply, "bot");
+      say(data.reply, "bot", tab);
       noted("answered");
       // Only an answered question joins the history, with its answer kept within the contract
-      history.splice(0, history.length, ...messages, { role: "assistant", content: clip(data.reply.trim(), LIMITS.chars), ...(data.sig && { sig: data.sig }) });
+      tab.history.splice(0, tab.history.length, ...messages, { role: "assistant", content: clip(data.reply.trim(), LIMITS.chars), ...(data.sig && { sig: data.sig }) });
+      tab.lines.push(["you", q], ["bot", data.reply]);
+      if (tab.title === null) { tab.title = typeof data.title === "string" && data.title.trim() ? data.title.trim().slice(0, 60) : named(q); tab.arrived = true; }
+      if (tab !== cur) tab.count++;
+      store(tab);
+      paint();
     } else {
       // The history itself was refused, so it goes; the question waits in the box to send again,
       // unless the visitor has already started typing another
-      if (data.code === "conversation_too_long") history.length = 0;
+      if (data.code === "conversation_too_long") tab.history.length = 0;
       // A cooldown or the daily rest: hold the send button for as long as the API asked
       if (res?.status === 429) rest(Number(res.headers.get("retry-after")));
-      const back = !input.value;
-      if (back) { input.value = q; fitInput(); }
-      say(`${trouble(res, data, late)}${back ? " Your question is back in the box." : ""}`, "bot");
+      const back = tab === cur ? !input.value : !tab.draft;
+      if (back && tab === cur) { input.value = q; fitInput(); } else if (back) tab.draft = q;
+      say(`${trouble(res, data, late)}${back ? " Your question is back in the box." : ""}`, "bot", tab);
     }
     // Back to the box only if the visitor is still in the window (or nowhere): a reply that arrives
     // after they moved on to the page, a menu, or a case study leaves their focus where it is
     const now = document.activeElement;
-    if (!panel.hidden && (!now || now === document.body || panel.contains(now))) input.focus({ preventScroll: true });
+    if (!panel.hidden && tab === cur && !opened && (!now || now === document.body || panel.contains(now))) input.focus({ preventScroll: true });
   }
 
-  return { open: () => open(true), close: () => open(false), addTab, show: (id) => { open(true); select(id); } };
+  return { open: () => open(true), close: () => open(false), addTab, addKind, show: (id) => { open(true); const k = kinds.find((k) => k.id === id); if (k && k !== cur.kind) choose(k); } };
 }

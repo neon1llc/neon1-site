@@ -18,6 +18,7 @@ CASES = [
     ([P + "js/white-rabbit-scene.js"], False, True, False, False, "rabbit"),
     ([P + "js/contact.js", P + "js/cases.js"], False, True, False, False, "case|contact|AS-03|AS-09"),
     ([P + "shared/chat.js"], False, False, False, True, ""),
+    ([P + "shared/chat-tabs.js", P + "shared/chat-save.js"], False, False, False, True, ""),
     ([P + "css/site.css"], True, True, True, True, ""),
     ([P + "shared/neon1.css"], True, True, True, True, ""),
     ([P + "index.html"], True, True, True, True, ""),
