@@ -12,8 +12,9 @@ export const inkOf = (words) => (/[\p{Lu}\p{Lt}\p{N}]/u.test(words) ? "A" : "m")
 export const DRAWN = "svg, input[type=checkbox], input[type=radio], .ink-x, .arr, .ink-before, .ink-list > li, .ext, .ext-end, .n1chat-ext, .n1chat-end, .n1-fold > summary";
 
 
-/** The words a drawing stands among, or "" when it has none. A drawing inside a sentence takes the whole sentence. In a row of separate pieces
- * (a name, a count, a date) it takes the first piece, the row's name, so an icon and an arrow in one row always agree.
+/** The words a drawing stands among, or "" when it has none. A drawing in a link goes by the link's own words, wherever the link stands.
+ * One loose in a sentence goes by the whole sentence. In a row of separate pieces (a name, a count, a date) it takes the first piece, the row's
+ * name, so an icon and an arrow in one row always agree.
  * `itself` is a drawing in its own ::before or ::after.
  * Written whole, with nothing from outside it, because line-check.mjs sends it into the page */
 export function inkWords(drawing, itself = false) {
@@ -26,8 +27,8 @@ export function inkWords(drawing, itself = false) {
   let row = itself ? drawing : drawing.parentElement;
   while (row && !has(said(row))) { if (row.localName === "body" || (/^(a|button|label)$/.test(row.localName) && !is(drawing, "ink-x") && drawing.localName !== "input")) return ""; row = row.parentElement; }
   if (!row || row.localName === "body") return "";
-  // A piece of a sentence: up to whatever holds the rest of it. A button is never part of one
-  for (let at = row; at.parentElement && LINE.test(at.localName) && !is(at, "btn"); at = at.parentElement) if (own(at.parentElement)) row = at.parentElement;
+  // A piece of a sentence: up to whatever holds the rest of it. A link's words are its own, and a button is never part of one
+  for (let at = row; at.parentElement && LINE.test(at.localName) && at.localName !== "a" && !is(at, "btn"); at = at.parentElement) if (own(at.parentElement)) row = at.parentElement;
   if (own(row)) return said(row);
   return said([...row.childNodes].find((n) => has(said(n))));
 }

@@ -303,6 +303,8 @@ body.kc { background: var(--page); }
 /* Code blocks scroll inside themselves, so a long command never widens a phone's page */
 .kc-text pre { margin: var(--sp-3) 0 var(--sp-4); padding: var(--sp-3) var(--sp-3); overflow-x: auto; border-radius: var(--r-md); background: rgb(var(--brand-rgb) / .06); font: var(--t-label)/1.5 var(--mono); }
 .kc-text pre code { padding: 0; background: none; font: inherit; }
+/* A block of words to copy (a prompt, a form) wraps to the screen; code keeps its own lines and scrolls */
+.kc-text pre code.language-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .kc-text blockquote { margin: var(--sp-4) 0; padding: var(--sp-1) 0 var(--sp-1) var(--sp-4); border-left: 3px solid var(--glow); color: var(--muted); }
 .kc-text hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-5) 0; }
 /* Tables scroll sideways on phones; from tablet width up they span the column like any table */

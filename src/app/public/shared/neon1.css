@@ -399,7 +399,7 @@
 
 /* The outbound arrow, one drawing for every product: a link to another site (a.ext) ends in it, and so does a link in Neo's replies.
    .ext-end holds the link's last word, so the word and the arrow never part at a line break.
-   Its height is the middle line's (above), for the words it stands among: the whole sentence or row, and not only the link.
+   Its height is the middle line's (above), for the link's own words, in a sentence too.
    It is a letter (/fonts/neon1-arrow-1.woff2, drawn by tools/arrow_font.py), so it stands on the words' own baseline in every browser, and a line never
    breaks between it and the comma after the link. Never draw it as a box beside the words
    again: browsers round a font's height and depth in different ways, and Safari draws such a box up to a pixel away from where it puts it

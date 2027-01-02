@@ -23,6 +23,8 @@ test("an opinion post says I only under its author's byline", () => {
   const by = '<dd><a href="/knowledge/company/about/" rel="author">Pradeep Tathineni</a></dd><p>I think so.</p>'
   assert.deepEqual(findings(by, "blog/an-opinion/index.html"), [])
   assert.equal(findings("<p>I think so.</p>", "blog/a-post/index.html").length, 1)
+  assert.deepEqual(findings(by, "knowledge/guides/backups-you-can-trust/index.html"), [])
+  assert.equal(findings("<p>I think so.</p>", "knowledge/guides/backups-you-can-trust/index.html").length, 1)
   assert.ok(findings(by, "index.html").length)
   const item = (creator) => `<item>${creator}<content:encoded><![CDATA[<p>I think so.</p>]]></content:encoded></item>`
   assert.deepEqual(findings(item("<dc:creator>Pradeep Tathineni</dc:creator>"), "blog/feed.xml"), [])

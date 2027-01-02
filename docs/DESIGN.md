@@ -83,7 +83,7 @@ The rain screen is dark in either mode. Everything on it (bar, mode switch, menu
 
 Everything in the switch is one average of the two looks on one clock (2.8 seconds, `js/pill.js`). The page cross-fades, each pixel the weighted mix of old and new. Ripples bend it from the middle of the screen (`js/pill-waves.js`): Safari applies the filter to a view transition's snapshots, and Chrome and Edge, which ignore it there, apply it through a clear pane over them (`backdrop-filter`). Firefox gets the fade alone. The wordmark crosses above the ripples in a straight line (`js/pill-mark.js`), its outline drawn between Figtree's and JetBrains Mono's from paired points (`scripts/pill_glyphs.py`; rerun it when a font file or the wordmark's weights change). In Chrome and Edge the bar's logo and links also move the few pixels between their two places. No other block gets a move of its own.
 
-The clock starts once the new look's first frames are drawn (0.7 seconds at most), so the heavy start is not seen. No page can require a graphics chip: where those frames come late, the switch goes on without the ripples.
+The clock starts on the transition's first frame, so a press is answered at once. Holding it until frames ran steady added up to 0.7 seconds in Safari, where frames with ripples never do. No page can require a graphics chip: where the first frames come late, the switch goes on without the ripples.
 
 ## Settings and themes
 
@@ -120,7 +120,7 @@ The name is lowercase "bright" wherever it brands or labels: the logo, tab title
 
 Do the words have a capital or a number? Then the middle of whatever stands beside them (an icon, a logo, a bullet, a switch, an arrow) goes on the middle of a capital. If they have neither, it goes on the middle of a lowercase letter like m. Necks, tails, underlines, symbols, and punctuation never count, so "be$t" and "terms & privacy" are lowercase. A drawing always uses the middle of its own full painted height, bright's b with its stem included.
 
-- A link inside a sentence goes by the whole sentence, and its arrow stands on that middle in the line it is on.
+- A link goes by its own words, in a sentence too: "chat" is lowercase in "Reach a person: chat". Two links in one sentence can differ by about a pixel (Pradeep's pick, January 1, 2027, 11:55 PM ET). An icon loose in a sentence goes by the whole sentence.
 - In a list, each row goes by its own words. In a row of separate pieces (a name, a count, a date), the first piece decides for everything in the row.
 - Words the styles turn into capitals are capitals.
 - Words that wrap beside one drawing: it may stand on the middle of all their lines instead.
@@ -152,7 +152,7 @@ A drawing's ink sits in the middle of its own box; one that doesn't is fixed in 
 
 A link that stays in the product is underlined thinly at 55% of its color and takes the full color on hover and focus. A link that leaves (`a.ext`) is bold, never underlined, and ends in the northeast arrow. Same in every look and mode. The arrow is drawn in one place, `neon1.css`, for `.ext` and the chat's links. A product never draws or moves it: in React it writes `OutLink` (`@neon1llc/portal/out-link`), which also keeps the arrow with the last word.
 
-The outbound arrow's height is the middle line's, for the words it stands among: the whole sentence or row, and not only the link. It is a letter of its own small font, so it stands on the words' baseline in every browser: a box placed beside the words lands up to a pixel off in Safari. `scripts/arrow-ink.cjs` reads it from painted pixels in Chrome's and Safari's engines.
+The outbound arrow's height is the middle line's, for the link's own words, in a sentence too. It is a letter of its own small font, so it stands on the words' baseline in every browser: a box placed beside the words lands up to a pixel off in Safari. `scripts/arrow-ink.cjs` reads it from painted pixels in Chrome's and Safari's engines.
 
 ## Link rows
 
@@ -295,9 +295,10 @@ Mark what it should follow with `data-landing-quiet` on a framed page. It is wor
 
 The bar's bottom edge is the one place neon1 says "this is on its way". It is the same line on the site's bar (the landing included), the frame around a sign-in, and a portal's top bar: `@neon1llc/ui/load-line` holds what it shows and when, `@neon1llc/tokens` (`shared/neon1.css`) holds its look, and `wireLoad()` in `js/frame.js` puts it on this site's bar and in the frame. Nothing here or in a product draws a second one.
 
-- It shows only for a real wait a visitor asked for: the next page after a link is pressed, and whatever a page hands it with `window.n1Load?.hold(promise)` (the contact and report forms, a search's first read, an example opened in a form, the preferences panel's first opening). What a page fetches unasked never shows it.
-- A wait under 150 ms shows nothing. A longer one grows from the left, creeps a little, and fills when it arrives; a failed one goes back to rest without filling, since the page says what failed. It stops creeping once it has gone as far as it can, so nothing moves on a page left open, and a pressed link that never answers is given up after 10 seconds.
-- Color is the theme's accent (`--load-line-on` to change it), the blend in the themes that have one, and the neon on a bar that stands on the dark landing. The bar keeps its own edge at rest; in a portal the resting line is the bar's line.
+- At rest it is a 1px line in the theme's color, and the bar draws no shadow beside it. It thickens to 3px from one end while loading.
+- It runs on every change of page (a pressed link, Back, Forward), at once and for at least 200 ms, without holding the page. It also runs for whatever a page hands it with `window.n1Load?.hold(promise)` (the contact and report forms, a search's first read, an example opened in a form, the preferences panel's first opening). What a page fetches unasked never shows it.
+- A handed wait under 150 ms shows nothing. A longer one grows from the left, creeps a little, and fills when it arrives; a failed one goes back to rest without filling, since the page says what failed. It stops creeping once it has gone as far as it can, so nothing moves on a page left open, and a pressed link that never answers is given up after 10 seconds.
+- Color is the theme's accent (`--load-line-on` to change it), the blend in the themes that have one, and the neon on a bar that stands on the dark landing.
 - Reduced motion, by the device or by preferences, shows where things stand and holds still. A screen reader hears a progress bar, and "Loading" once a wait passes a second.
 - It is not reading progress. The Knowledge Center's "On this page" bar keeps that on its own segmented line (`js/section-bar.js`), and the two never share an element.
 - `make load-line` checks all of it in a browser, in the twelve looks on a computer and a phone (`BROWSER=webkit` for Safari's engine).

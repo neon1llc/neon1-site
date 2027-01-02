@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { load, relink as relinkIn, slugOf, singleH1, keepCodes, classifyLinks, bindExtArrows, staticChecks, labelCells, indexEntry, esc, htmlText, longDate, postDay, SITE } from "./knowledge-lib.mjs"
 import { shareOf } from "./blog-share.mjs"
-import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, sectionBar, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
+import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, docMain, sectionBar, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
 const [mode, siteDir, blogExport, knowledgeExport] = process.argv.slice(2)
@@ -92,6 +92,8 @@ const posting = (p) => ({
   url: `${SITE}${p.url}`,
   headline: p.title,
   description: p.summary,
+  ...(p.data.public_on ? { datePublished: p.data.public_on } : {}),
+  dateCreated: p.data.created,
   dateModified: p.data.updated,
   // The name stays on the post itself, so the index leaves the author out (scripts/voice.mjs)
   ...(p.data.byline ? {} : { author: ORG }),
@@ -113,13 +115,21 @@ const page = (opts) => page_(frame, {
   generator: "scripts/blog.mjs from neon1-corpus. Edit the corpus, then run make blog",
   styles: ["/css/knowledge.css", "/shared/doc.css", ...(index(opts) ? ["/css/blog.css"] : []), ...(cycles(opts) ? ["/css/cycles.css"] : [])],
   scripts: ["/js/fold.js", "/js/section-bar.js", "/js/blog-share.js", ...([BLOG, TIMELINE].includes(opts.path) ? ["/js/search.js"] : []), ...(cycles(opts) ? ["/js/cycles.js"] : [])],
-  head: feedLink,
+  head: feedLink + (opts.head ?? ""),
 })
 
+// A post stands on the day it's about, which may be long before or after it was written. The page says which is which: the day it went public
+// and the day it was written are never replaced by the day it stands on
+const datesOf = ({ about_on, about, public_on, created, updated }) => [
+  public_on ? ["Published", longDate(public_on)] : null,
+  created !== public_on ? ["Written", longDate(created)] : null,
+  updated > (public_on ?? created) ? ["Updated", longDate(updated)] : null,
+  about_on && about_on !== (public_on ?? created) ? ["About", `${longDate(about_on)}: ${esc(about)}`] : null,
+]
 // The facts under a post's title: who wrote it, when, how long it takes, what kind, and who it's for
 const factsOf = (p) => [
   ["By", p.data.byline ? `<a href="${AUTHOR}" rel="author">${esc(p.data.byline)}</a>` : `<a href="${AUTHOR}">neon1</a>`, true],
-  ...dateFacts(dayOf(p), p.data.updated > dayOf(p) ? p.data.updated : dayOf(p)),
+  ...datesOf(p.data),
   ["Read", `${minutesOf(p)} min`],
   topicOf(p) ? ["Topic", topicOf(p)] : null,
   p.data.audience ? ["For", p.data.audience] : null,
@@ -174,7 +184,7 @@ ${months.filter((m) => yearOf(m) === y).map(month).join("\n\n")}
   const main = `${band({ id: "blog-title", eyebrow: "neon1 · blog", title: "Blog", lead: "Answers for local businesses in plain words, how neon1 works, and lessons from its public repositories.", after: search.box })}${search.results}
 
     <div id="bl-browse">
-      <p class="bl-ways">Newest first. <a href="${TIMELINE}">See them on a timeline</a>, or <a href="${FEED}">follow with RSS</a>.</p>
+      <p class="bl-ways">Newest first, by the day each post is about. <a href="${TIMELINE}">See them on a timeline</a>, or <a href="${FEED}">follow with RSS</a>.</p>
 ${timeBar(months, (m) => of(m).length, (k) => (k.length === 4 ? `y${k}` : `m${k}`))}
 
     <div class="kc-body bl-body">
@@ -204,7 +214,7 @@ function timelinePage() {
   const months = [...new Set(line.map((p) => monthOf(dayOf(p))))]
   const years = [...new Set(months.map((m) => m.slice(0, 4)))]
   const item = (p) => `            <li class="is-post"><p class="kc-tl-when"><time datetime="${dayOf(p)}">${longDate(dayOf(p))}</time>${p.data.public_on ? "" : ` · ${DRAFT}`}</p><p class="kc-tl-what"><a href="${p.url}">${esc(p.title)}</a></p></li>`
-  const main = `${band({ id: "timeline-title", eyebrow: "neon1 · blog", title: "Timeline", lead: "What neon1 wrote, in order.", after: search.box })}${search.results}
+  const main = `${band({ id: "timeline-title", eyebrow: "neon1 · blog", title: "Timeline", lead: "Posts by the day each one is about.", after: search.box })}${search.results}
 
     <div id="bl-browse">
 ${timeBar(months, (m) => line.filter((p) => monthOf(dayOf(p)) === m).length, (k) => (k.length === 4 ? `y${k}` : `t${k}`))}
@@ -225,7 +235,7 @@ ${line.filter((p) => monthOf(dayOf(p)) === m).map(item).join("\n")}
     </div>`
   return page({
     title: "Timeline · neon1 blog",
-    description: "What neon1 has written since September 2025, in order.",
+    description: "neon1's posts by the day each one is about, from September 2025.",
     path: TIMELINE,
     main,
     kind: "index",
@@ -264,7 +274,7 @@ function postPage(p) {
     },
     crumbs([["Blog", `${SITE}${BLOG}`], [p.title]]),
   ]
-  return page({ title: `${p.title} · neon1 blog`, description: p.summary, path: p.url, main, kind: "doc", ld })
+  return page({ title: `${p.title} · neon1 blog`, description: p.summary, path: p.url, main, kind: "doc", ld, head: p.data.byline ? `\n  <meta name="author" content="${esc(p.data.byline)}" />\n  <meta property="article:author" content="${SITE}${AUTHOR}" />` : "" })
 }
 
 

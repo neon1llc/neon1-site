@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // scripts/arrow-ink.cjs - The outbound arrow's height beside its words, read from painted pixels in Chrome's and Safari's engines, on a phone and a computer.
-// The rule (shared/neon1.css, "The outbound arrow"): in a sentence or row with a capital or a figure the arrow is centered on the capitals, in one that is
-// lowercase throughout on the lowercase letters, and it never reaches under the words' baseline. scripts/line-check.mjs holds the same rule from the layout,
+// The rule (shared/neon1.css, "The outbound arrow"): an arrow goes by its link's own words, in a sentence too: centered on the capitals when they have a
+// capital or a figure, else on the lowercase letters, and it never reaches under the words' baseline. scripts/line-check.mjs holds the same rule from the layout,
 // in Chrome's engine alone; this one trusts nothing but the picture. Every link on each page is read, in running text, lists, and the footer.
 // Each page is read twice, the second time with the fonts' boxes rounded up, as some phones round them (otherRounding in scripts/line-check.mjs).
 // Usage: node scripts/arrow-ink.cjs [site folder, default src/app/public]. ARROW_BASE=<url> reads a live site, ARROW_ENGINE=chromium|webkit one engine.
@@ -17,12 +17,11 @@ const root = path.resolve(process.argv[2] ?? path.join(__dirname, "../src/app/pu
 const PAINT = `*, *::before, *::after { transition: none !important; animation: none !important; } body *:not(a.ext, a.ext *) { color: transparent !important; text-shadow: none !important; background-image: none !important; }
   a.ext, a.ext * { color: #00f !important; } .ext-end::after { color: #f00 !important; } svg, img, canvas, video, .n1-bar, .sec-bar, .n1chat-launch, .amplify-banner { visibility: hidden !important; } body, body * { background-color: #fff !important; }`;
 
-// In the page: each link's last word in view, with its flat-footed letters, which stand on the baseline, and what it stands among
+// In the page: each link's last word in view, with its flat-footed letters, which stand on the baseline, and what the link says
 const links = () => [...document.querySelectorAll("a.ext .ext-end")].flatMap((end) => {
   const r = [...end.getClientRects()].at(-1);
   if (!r || r.top < 6 || r.bottom > innerHeight - 6 || r.width < 5 || !end.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || end.closest(".btn")) return [];
-  let box = end; while (box.parentElement && /^(inline|contents)/.test(getComputedStyle(box).display)) box = box.parentElement;
-  const words = [...box.childNodes].map((n) => n.textContent).join(""), feet = [], walk = document.createTreeWalker(end, NodeFilter.SHOW_TEXT);
+  const words = end.closest("a.ext").textContent, feet = [], walk = document.createTreeWalker(end, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) [...walk.currentNode.data].forEach((ch, k) => {
     if (!/[fhiklmnrxzAEFHIKLMNRTXZ1247]/.test(ch)) return;
     const range = document.createRange(); range.setStart(walk.currentNode, k); range.setEnd(walk.currentNode, k + 1);
