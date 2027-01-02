@@ -74,8 +74,17 @@ const read = async ({ png, items, scale }) => {
         const seen = new Map(), tall = await page.evaluate(() => document.body.scrollHeight);
         for (let y = 0; y < tall; y += viewport.height - 60) {
           await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), y); await page.waitForTimeout(60);
-          const items = (await page.evaluate(links)).filter((one) => !seen.has(one.id)); if (!items.length) continue;
-          for (const row of await page.evaluate(read, { png: (await page.screenshot()).toString("base64"), items, scale })) seen.set(row.id, row);
+          // The picture and the places in it are of one moment: the home page still settles for a while after a scroll, so both are taken again until nothing moved between
+          let items = await page.evaluate(links), png;
+          for (let tries = 0; tries < 12; tries++) {
+            if (items.every((one) => seen.has(one.id))) break;
+            png = (await page.screenshot()).toString("base64");
+            const after = await page.evaluate(links), still = JSON.stringify(after) === JSON.stringify(items);
+            items = after; if (still) break;
+            await page.waitForTimeout(150);
+          }
+          items = items.filter((one) => !seen.has(one.id)); if (!items.length) continue;
+          for (const row of await page.evaluate(read, { png, items, scale })) seen.set(row.id, row);
         }
         const rows = [...seen.values()], off = rows.filter((row) => !(Math.abs(row.off) <= limit) || row.under > slack + .02);
         if (!rows.length || off.length) bad++;
