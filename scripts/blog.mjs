@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { load, relink as relinkIn, slugOf, singleH1, keepCodes, classifyLinks, bindExtArrows, staticChecks, labelCells, indexEntry, esc, htmlText, longDate, postDay, SITE } from "./knowledge-lib.mjs"
 import { shareOf } from "./blog-share.mjs"
+import { rfc822 } from "./blog-date.mjs"
 import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, docMain, sectionBar, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
@@ -282,12 +283,6 @@ function postPage(p) {
 
 // RSS 2.0, in the blog's order, each item with its summary and the whole post, and one date: when the blog last changed
 const xml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-const rfc822 = (iso) => {
-  const d = new Date(`${iso}T12:00:00Z`)
-  return `${DAYS[d.getUTCDay()]}, ${String(d.getUTCDate()).padStart(2, "0")} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()} 12:00:00 -0500`
-}
 // The whole post with absolute links, since a feed reader shows it away from neon1.tech, led by its short
 // version. A link to the post's own section points at the post on neon1.tech
 const feedShort = (p) => shortBox((p.shortHtml ?? []).map((h) => classifyLinks(relink(h, p, { absolute: true })).replace(/href="#/g, `href="${SITE}${p.url}#`)))
