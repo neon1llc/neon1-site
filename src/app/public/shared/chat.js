@@ -898,6 +898,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (panel.contains(event.target) || launcher.contains(event.target)) return;
     // Neo's own puzzle and email step open over the page; working them is not leaving the window
     if (event.target.closest?.("dialog.n1v, dialog.n1s")) return;
+    // Changing light or dark, or a preference, restyles the window rather than leaving it
+    if (event.target.closest?.(".theme-sw, .menu-theme-switch, .n1-settings")) return;
     if (!event.target.closest("button, a[href], input, select, textarea, [role=button]")) return;
     open(false);
   };
