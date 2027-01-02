@@ -101,7 +101,8 @@ const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar")
     addEventListener("pageshow", syncRainScreen);
   }
   wireMenu(document, () => document.querySelectorAll(".top, .awake, .rainctl, .n1chat-launch, .n1chat"));
-  wireLoad(document.querySelector(".n1-bar"), import("/shared/ui/load-line.js"));
+  // Without it the bar keeps its thin line, which is in the page already
+  import("/shared/ui/load-line.js").then((m) => wireLoad(document.querySelector(".n1-bar"), m)).catch(() => {});
   // Dropdowns arrive on their own, so the menu never waits on a slow connection for them
   import("/shared/ui/drop-hover.js").then((m) => wireDrops(document, m.hoverMenu)).catch(() => {});
   // Every other dropdown on the page (folds, the forms' selects): a resting mouse only turns its arrow toward the side it will open on
@@ -147,13 +148,11 @@ const menuCover = watchCover();
 // The loading line on the bar's bottom edge (@neon1llc/ui/load-line, copied to shared/ui; its look is shared/neon1.css). At rest it is the bar's line.
 // It runs on every change of page, and for any wait a page hands it with window.n1Load?.hold(promise) (a form sent, a search's first read, a sign-in)
 // that lasts over 150 ms. What a page fetches unasked never shows it. It is not reading progress: the Knowledge Center's "On this page" bar keeps that
-async function wireLoad(bar, module) {
-  // A missing or failed module leaves the bar as it was
-  const { createLoadLine, drawLoadLine, wirePageChanges } = await module.catch(() => ({}));
-  if (!bar || !createLoadLine) return;
+function wireLoad(bar, { createLoadLine, drawLoadLine, wirePageChanges }) {
+  if (!bar) return;
   const line = window.n1Load ??= createLoadLine();
-  drawLoadLine(bar, line);
   wirePageChanges(line);
+  drawLoadLine(bar, line);
 }
 // /shared:load
 // shared:menu

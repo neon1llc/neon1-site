@@ -345,6 +345,20 @@
   };
 })();
 
+// ---- The loading line, carried from the page before ----
+// A pressed link leaves how far its line had come (shared/ui/load-line.js). Set here, before the first paint, this page's own line
+// stands there at once, and js/frame.js moves it on from there. Without that script it goes after ten seconds
+(() => {
+  try {
+    const [at, value] = (sessionStorage.getItem("n1-moving") || "").split(" ").map(Number);
+    if (!(Date.now() - at < 10000 && value > 0 && value < 1)) return;
+    const { style } = document.documentElement;
+    style.setProperty("--load-from", String(value));
+    style.setProperty("--load-seen", "1");
+    setTimeout(() => { style.removeProperty("--load-from"); style.removeProperty("--load-seen"); }, 10000);
+  } catch { return; } // storage is blocked
+})();
+
 // ---- The cross-fade between pages: only for a move from one neon1 page to the next ----
 // The browser's own page transition (@view-transition) runs only when both pages opt in. Opting in from the stylesheet
 // left a page blank on first open in some iPhone browsers built on WebKit (DuckDuckGo: a link from Gmail, or a typed
