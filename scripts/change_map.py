@@ -31,7 +31,7 @@ SEARCH = re.compile(r"^(src/app/public/js/search(-core|-words)?\.js|scripts/sear
 # Case studies
 CASES = re.compile(r"^src/app/public/js/cases\.js$")
 # The chat window, which has its own checks
-CHAT = re.compile(r"^(src/app/public/shared/chat\.(js|css)|scripts/chat-check\.cjs)$")
+CHAT = re.compile(r"^(src/app/public/shared/chat(-tabs|-save)?\.(js|css)|scripts/chat-check\.cjs)$")
 
 # What each group runs: a regex over the check names in scripts/behavior/, or None for none
 ONLY = {

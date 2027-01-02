@@ -17,6 +17,8 @@ What already exists. Extend one of these before building another. Class names ar
 | Motion | `--t-fast`, `--t-base`, `--t-slow`, `--t-open`, `--ease` | Zero under reduced motion and `data-motion="off"`. Every change of state eases on these, and with motion reduced happens at once: the shared rule and which length goes with what are in `neon1-app-core-private` `docs/DESIGN.md`, "Motion". `node scripts/states.mjs --part motion` checks it. |
 | Appear | `.n1-appear` | Errors, results, and panels ease in from just above. |
 | Neo | `.n1chat`, `.n1chat-launch` in `shared/chat.css` | The assistant window and its launcher. The bar for in-context help (see patterns). |
+| Chat tabs | `tabRow()` in `shared/chat-tabs.js`, `.n1chat-tab`, `.n1chat-plus` in `shared/chat.css` | Folder tabs: each overlaps the one on its left, the open one in front and as wide as its title. `addKind()` in `shared/chat.js` adds a host's own kind (1NEON's Trin and Chat) with its tone; the site's own tabs have none. What is kept in the browser is `shared/chat-save.js`. |
+| Initials in an icon | `face({ initials, square })` in `shared/chat-tabs.js` | Drawn letters, centered by their paint (`centerLetters`). |
 | Rain, glass | `#rain`, `.glass`, `.rainctl` | Decoration. Pauses on request and stops when hidden. |
 
 ## Buttons and links
