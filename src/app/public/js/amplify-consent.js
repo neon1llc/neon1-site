@@ -229,6 +229,7 @@ function initialize() {
     privacy: ["Remembers what you pick here, so anything you turn off stays off.", "Kept until you clear it"],
     signin: ["Keeps you signed in to 1NEON.", "Kept up to 30 days"],
     saved: ["Remembers your display preferences, like theme and size.", "Kept until you clear them"],
+    chats: ["Keeps your chats with Neo in this browser, so they're here when you come back. Off, they go when you close the tab.", "Kept 30 days after you last use one, or until you delete it"],
     pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, and that you searched, used Neo, copied, or pasted (not the words), so we can see what's useful and what's gathering dust. Rough totals of how typing went in forms, tied to no visit, stay 13 months.", "Kept 90 days"],
     recording: ["Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can see what's confusing, improve it, and spot abuse. What you type isn't recorded.", "Kept 30 days"],
     details: ["Where you're visiting from: the site that sent you, your device and browser, and your IP address, which gives a rough area.", "Kept 90 days"],
@@ -245,13 +246,15 @@ function initialize() {
   const locked = (id, name) => '<li class="ap-item"><div class="ap-line"><span class="ink-row ink-before"><span class="ap-name">' + name + '</span>' + info(id, name) + '</span>' + note(id) + '<button type="button" class="ap-locked ink-tap" role="switch" aria-checked="true" aria-disabled="true" aria-label="' + name + '" aria-controls="ap-why-' + id + '" aria-describedby="ap-why-' + id + '" data-n1-note><span class="n1-tr n1-on" aria-hidden="true"></span></button><p class="n1-about" id="ap-why-' + id + '" hidden>' + WHY[id] + '</p></div></li>';
   const essential = ([code, part, id, name]) => '<li class="ap-item ap-choice"><div class="ap-line"><span class="ink-row ink-before"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(id, name) + '</span>' + note(id) +
     '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-keep="' + part + '" data-code="' + code + '"><span class="n1-tr" aria-hidden="true"></span></label></div></li>';
+  // Neo's chats (shared/chat-save.js): the same choice as in the chat's own settings. 1NEON's pages keep none
+  const chats = PORTAL ? "" : essential(["", "chats", "chats", "chats"]).replace('data-keep="chats" data-code=""', "data-chats");
   const choice = ([part, name]) => '<div class="ap-item ap-choice"><div class="ap-line"><span class="ink-row ink-before"><label class="ap-name" for="ap-' + part + '">' + name + '</label>' + info(part, name) + '</span>' + note(part) +
     '<label class="n1-use amplify-switch"><input type="checkbox" role="switch" id="ap-' + part + '" data-part="' + part + '"><span class="n1-tr" aria-hidden="true"></span></label></div></div>';
   // The title line comes from the shared module when the panel first opens
   dialog.innerHTML =
     '<div class="n1-settings-body">' +
     (blocked ? '<p class="n1-unsaved" role="note">This browser blocks storage, so these settings can\'t be saved. Everything optional stays off.</p>' : '') +
-    '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + [["s", "sessions", "signin", "sessions"], ["p", "preferences", "saved", "preferences"]].map(essential).join("") + '</ul></fieldset>' +
+    '<fieldset><legend>essential</legend><ul class="n1-rows ap-list">' + locked("logs", "security") + locked("privacy", "privacy") + [["s", "sessions", "signin", "sessions"], ["p", "preferences", "saved", "preferences"]].map(essential).join("") + chats + '</ul></fieldset>' +
     '<fieldset><legend>optional</legend><div class="ap-options">' + parts.map(choice).join("") + '</div></fieldset>' +
     '<div class="amplify-device" role="group" aria-labelledby="ap-device" hidden>' +
     '<div class="ap-line ap-head"><span class="ink-row"><span class="ap-title" id="ap-device">connect this browser</span>' + info("device", "connect this browser") + '</span>' + note("device") + '<span class="ap-step"></span></div>' +
@@ -263,6 +266,9 @@ function initialize() {
   document.body.append(dialog);
   const boxes = [...dialog.querySelectorAll("[data-part]")];
   const keepBoxes = [...dialog.querySelectorAll("[data-keep]")];
+  const chatBox = dialog.querySelector("[data-chats]");
+  const showChats = () => chatBox && void import("/shared/chat-save.js").then(({ keepsVisit }) => { chatBox.checked = !keepsVisit(); });
+  document.addEventListener("n1:chats", showChats);
   // ---- Verify device: marks this browser with a code sent to its owner's email ----
   const deviceBox = dialog.querySelector(".amplify-device");
   const panel = deviceBox.querySelector(".ap-steps");
@@ -449,7 +455,9 @@ function initialize() {
     const on = wanted();
     for (const box of boxes) box.checked = on && has(box.dataset.part) && (box.dataset.part !== "recording" || mayRecord()) && (box.dataset.part !== "details" || mayRecord());
     for (const box of keepBoxes) box.checked = keeping(box.dataset.code);
+    showChats();
     if (!blocked) return;
+    if (chatBox) chatBox.disabled = true;
     // The two essential ones are also a cookie, which may still work
     for (const box of navigator.cookieEnabled ? boxes : [...boxes, ...keepBoxes]) { box.disabled = true; box.checked = false; }
   }
@@ -479,6 +487,7 @@ function initialize() {
     show();
   }
   dialog.addEventListener("change", (event) => {
+    if (event.target === chatBox) return void import("/shared/chat-save.js").then(({ keepVisit }) => keepVisit(!chatBox.checked));
     if (event.target.dataset.keep) return void switchKept(event.target);
     const { part } = event.target.dataset;
     if (!part) return;

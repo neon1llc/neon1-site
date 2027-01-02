@@ -1,5 +1,5 @@
 // scripts/chat-check.cjs - Browser checks for the shared chat window (src/app/public/shared/chat.js).
-// Usage: node scripts/chat-check.cjs   (set CHAT_REPO=/path/to/neon1-chat to check every request
+// Usage: node scripts/chat-check.cjs [words or 2/4]   (only the checks whose names hold the words, or every check of that quarter; set CHAT_REPO=/path/to/neon1-chat to check every request
 //        against the API's own contract module instead of the copy below)
 //
 // Runs headless Chromium against a local static server. The chat API is a stub inside the test:
@@ -77,7 +77,10 @@ function stub(page) {
 
 const results = [];
 // Runs one check and records whether it passed
+let seen = 0;
 async function check(name, fn) {
+  const [, part, of] = process.argv[2]?.match(/^(\d+)\/(\d+)$/) ?? [];
+  if (part ? seen++ % of !== part % of : process.argv[2] && !name.includes(process.argv[2])) return;
   try {
     await fn();
     results.push({ name, ok: true });
@@ -90,7 +93,7 @@ async function check(name, fn) {
 
 // ---- Helpers that drive the window like a visitor ----
 
-const sel = { launch: ".n1chat-launch", panel: ".n1chat", input: ".n1chat-input", send: ".n1chat-send", log: ".n1chat-log", fresh: "button[aria-label='Start a new conversation']", close: ".n1chat button[aria-label='Close']" };
+const sel = { launch: ".n1chat-launch", panel: ".n1chat", input: ".n1chat-input", send: ".n1chat-send", log: ".n1chat-log", fresh: ".n1chat-plus", close: ".n1chat button[aria-label='Close']" };
 // Types a question and sends it
 async function ask(page, text) {
   await page.fill(sel.input, text);
@@ -173,16 +176,18 @@ let base;
     await ctx.close();
   });
 
-  // ---- SITE-02: one request owner; "new" cancels it, and nothing stale lands afterwards ----
+  // ---- SITE-02: one request at a time, and its answer lands in its own chat or nowhere ----
 
+  // The x on the open tab, then Delete in the question it asks
+  const remove = async (page) => { await page.click(".n1chat-tab-on .n1chat-tab-x"); await page.click(".n1chat-ask .n1chat-danger"); };
   for (const late of ["answer", "error", "network failure"]) {
-    await check(`a ${late} for a cancelled question never reaches the new conversation`, async () => {
+    await check(`a ${late} for a deleted chat's question never reaches another chat`, async () => {
       const { ctx, page, api } = await portal(browser);
       await open(page);
       await ask(page, "First synthetic question");
       const first = await api.next(1);
-      await page.click(sel.fresh);
-      assert.equal(await sendDisabled(page), false, "send is usable right after new");
+      await remove(page);
+      assert.equal(await sendDisabled(page), false, "send is usable right after the chat is gone");
       if (late === "answer") await api.reply(first, { reply: "Late synthetic answer" });
       if (late === "error") await api.reply(first, { error: "Late synthetic error", code: "unavailable" }, 502);
       if (late === "network failure") await first.route.abort().catch(() => {});
@@ -198,6 +203,27 @@ let base;
       await ctx.close();
     });
   }
+
+  await check("an answer that arrives while another tab is open lands in its own chat, and its tab says so", async () => {
+    const { ctx, page, api } = await portal(browser);
+    await open(page);
+    await ask(page, "First synthetic question");
+    const first = await api.next(1);
+    await page.click(sel.fresh);
+    await page.fill(sel.input, "a draft");
+    await api.reply(first, { reply: "First synthetic answer", title: "First things" });
+    await page.waitForSelector(".n1chat-tab:not(.n1chat-tab-on) .n1chat-tab-count");
+    assert.ok(!(await logText(page)).includes("synthetic"));
+    assert.equal(await page.inputValue(sel.input), "a draft");
+    await page.click(".n1chat-tab:not(.n1chat-tab-on) .n1chat-tab-hit");
+    assert.match(await logText(page), /First synthetic question.*First synthetic answer/s);
+    assert.equal(await page.inputValue(sel.input), "", "each chat has its own box");
+    assert.equal(await page.textContent(".n1chat-tab-on .n1chat-tab-name"), "First things");
+    assert.equal(await page.$(".n1chat-tab-count"), null);
+    await page.click(".n1chat-tab:not(.n1chat-tab-on) .n1chat-tab-hit");
+    assert.equal(await page.inputValue(sel.input), "a draft");
+    await ctx.close();
+  });
 
   await check("a question that never gets an answer times out with Send usable and the question back in the box", async () => {
     const { ctx, page, api } = await portal(browser, { clock: true });
@@ -216,13 +242,13 @@ let base;
     await ctx.close();
   });
 
-  await check("an old question's deadline can't cancel or drop a newer one after new", async () => {
+  await check("an old question's deadline can't cancel or drop a newer one once its chat is deleted", async () => {
     const { ctx, page, api } = await portal(browser, { clock: true });
     await open(page);
     await ask(page, "Old synthetic question");
     const old = await api.next(1);
     await page.clock.runFor(20000);
-    await page.click(sel.fresh);
+    await remove(page);
     await ask(page, "Newer synthetic question");
     const newer = await api.next(2);
     // Past the old question's 25 seconds, inside the newer one's
@@ -457,31 +483,42 @@ let base;
 
   // ---- CHAT-03 and rendering ----
 
-  await check("a host page can add a tab beside Neo: Neo's parts hide while it shows, it hears when it is in view, and its count shows on the tab and the launcher", async () => {
+  const shown = (page) => page.$$eval(".n1chat-tab:not(.n1chat-away)", (all) => all.map((t) => (t.classList.contains("n1chat-tab-on") ? "*" : "") + t.querySelector(".n1chat-tab-name").textContent));
+
+  await check("a host page can add one more place beside Neo: Neo's parts hide while it shows, it hears when it is in view, and its count shows on its name or tab and the launcher", async () => {
     const { ctx, page } = await portal(browser);
     await page.evaluate(() => {
       window.heard = [];
       window.tab = window.widget.addTab({ id: "pradeep", label: "neon1", hint: "Replies by email", launcher: { label: "", aria: "Ask Neo" }, onselect: (on) => window.heard.push(on) });
       window.tab.el.append(Object.assign(document.createElement("p"), { id: "mine", textContent: "the other conversation" }));
     });
-    assert.deepEqual(await page.$$eval(".n1chat-tab", (b) => b.map((x) => x.querySelector(".n1chat-tab-name").textContent)), ["Neo", "neon1"]);
+    assert.deepEqual(await page.$$eval(".n1chat-kind-name", (b) => b.map((x) => x.textContent)), ["Neo", "neon1"]);
     assert.equal(await page.$eval(".n1chat-launch .n1chat-label", (n) => n.textContent), "chat");
     assert.equal(await page.getAttribute(sel.launch, "aria-label"), "Ask Neo");
     await page.evaluate(() => window.tab.badge(3));
     assert.equal(await page.$eval(".n1chat-launch .n1chat-badge", (n) => n.textContent), "3");
     assert.match(await page.getAttribute(sel.launch, "aria-label"), /Ask Neo, 3 new/);
     await open(page);
-    // Neo shows first; then the neon1 tab hides Neo's log, box and notes and shows its own part
+    assert.equal(await page.textContent('.n1chat-kind:has-text("neon1") .n1chat-badge'), "3");
+    // Neo shows first; then neon1 hides Neo's log, box and notes and shows its own part
     assert.ok(await page.isVisible(sel.log));
-    await page.click('.n1chat-tab:has-text("neon1")');
+    await page.click('.n1chat-kind:has-text("neon1")');
     assert.ok(!(await page.isVisible(sel.log)) && !(await page.isVisible(sel.input)) && !(await page.isVisible(".n1chat-human")));
     assert.ok(await page.isVisible("#mine"));
-    assert.equal(await page.getAttribute('.n1chat-tab:has-text("neon1")', "aria-selected"), "true");
-    assert.ok(!(await page.isVisible(sel.fresh)));
-    await page.click('.n1chat-tab:has-text("Neo")');
-    assert.ok(await page.isVisible(sel.log) && !(await page.isVisible("#mine")) && await page.isVisible(sel.fresh));
-    // The tab hears true only while it is selected and the window is open, and false otherwise
+    assert.deepEqual(await shown(page), ["*neon1"], "the blank tab became neon1's");
+    await page.click('.n1chat-kind:has-text("Neo")');
+    await page.waitForTimeout(400);
+    assert.deepEqual(await shown(page), ["neon1", "*New Neo"]);
+    assert.ok(await page.isVisible(sel.log) && !(await page.isVisible("#mine")));
+    // A place with people only leaves the row, without a question, and its name brings it back
+    await page.click('.n1chat-kind:has-text("neon1")');
+    await page.click(".n1chat-tab-on .n1chat-tab-x");
+    await page.waitForTimeout(400);
+    assert.equal(await page.$(".n1chat-ask"), null);
+    assert.deepEqual(await shown(page), ["*New Neo"]);
+    // It hears true only while it is the one open and the window is open
     await page.evaluate(() => window.tab.show());
+    assert.ok(await page.isVisible("#mine"));
     await page.click(sel.close);
     await page.waitForTimeout(700);
     const heard = await page.evaluate(() => window.heard);
@@ -489,9 +526,167 @@ let base;
     assert.ok(heard.includes(true));
     // Removing it puts the plain Neo title and launcher back
     await page.evaluate(() => window.tab.remove());
-    assert.equal(await page.$$eval(".n1chat-tab", (b) => b.length), 0);
+    assert.equal(await page.$$eval(".n1chat-kind", (b) => b.length), 0);
     assert.equal(await page.$eval(".n1chat-launch .n1chat-label", (n) => n.textContent), "ask Neo");
     assert.equal(await page.$(".n1chat-launch .n1chat-badge"), null);
+    await ctx.close();
+  });
+
+  await check("a host's kind with many chats: a blank tab changes kind, a started one never does, and + opens one blank tab of the kind in view", async () => {
+    const { ctx, page } = await portal(browser);
+    await page.evaluate(() => {
+      window.trin = {}; window.gone = [];
+      window.widget.addKind({ id: "trin", label: "Trin", tone: "trin", many: true, onopen: (t) => { window.trin[t.id] = t; window.last = t; t.el.append("Trin's own words"); }, onclose: (t) => window.gone.push(t.id) });
+      window.widget.addKind({ id: "chat", label: "Chat", tone: "chat", face: { initials: "HO", square: true } }).name("Harborline");
+    });
+    await open(page);
+    const kind = (name) => page.click(`.n1chat-kind:has-text("${name}")`);
+    const settled = async () => { await page.waitForTimeout(400); return shown(page); };
+    await kind("Trin");
+    assert.deepEqual(await settled(), ["*New Trin"]);
+    await kind("Neo");
+    assert.deepEqual(await settled(), ["*New Neo"]);
+    assert.equal(await page.evaluate(() => window.gone.length), 1, "the host hears its blank tab went");
+    await kind("Trin");
+    await page.evaluate(() => { window.last.started(); window.last.name("What's late"); });
+    await kind("Neo");
+    assert.deepEqual(await settled(), ["What's late", "*New Neo"], "a started chat keeps its kind");
+    await kind("Trin");
+    assert.deepEqual(await settled(), ["What's late", "*New Trin"], "the blank tab changes kind");
+    await page.click(".n1chat-tab:first-child .n1chat-tab-hit");
+    await kind("Neo");
+    assert.deepEqual(await settled(), ["What's late", "*New Neo"], "from a started chat, there is one blank tab at most");
+    await page.click(".n1chat-tab:first-child .n1chat-tab-hit");
+    await page.click(sel.fresh);
+    assert.deepEqual(await settled(), ["What's late", "*New Trin"], "+ follows the kind in view");
+    await kind("Chat");
+    assert.deepEqual(await settled(), ["What's late", "*Harborline"]);
+    assert.equal(await page.textContent(".n1chat-tab:first-child .n1chat-face"), "T1");
+    // Deleting a started one asks first, then the host hears
+    await kind("Trin");
+    await page.click(".n1chat-tab-on .n1chat-tab-x");
+    assert.ok(await page.isVisible(".n1chat-ask"));
+    await page.keyboard.press("Escape");
+    assert.ok(await page.isVisible(sel.panel) && !(await page.$(".n1chat-ask")), "Escape keeps the chat and the window");
+    await page.click(".n1chat-tab-on .n1chat-tab-x");
+    await page.click(".n1chat-ask .n1chat-danger");
+    assert.deepEqual(await settled(), ["*Harborline"]);
+    await ctx.close();
+  });
+
+  await check("tabs: numbers close up, the ones that don't fit wait under more, and arrow keys and Delete work", async () => {
+    const { ctx, page, api } = await portal(browser);
+    await open(page);
+    for (let n = 1; n <= 7; n++) {
+      if (n > 1) await page.click(sel.fresh);
+      await ask(page, `Question ${n}`);
+      await api.reply(await api.next(n), { reply: "Answer.", title: `Title ${n}` });
+      await page.waitForFunction((t) => document.querySelector(".n1chat-tab-on .n1chat-tab-name").textContent === t, `Title ${n}`);
+    }
+    await page.waitForTimeout(400);
+    const fits = () => page.evaluate(() => { const w = document.querySelector(".n1chat").getBoundingClientRect(), e = document.querySelector(".n1chat-plus").getBoundingClientRect(), t = [...document.querySelectorAll(".n1chat-tab:not(.n1chat-away)")].at(-1).getBoundingClientRect(); return e.right <= w.right && t.right <= e.left + 4; });
+    assert.ok(await fits());
+    await page.click(".n1chat-more");
+    const waiting = await page.$$eval(".n1chat-pick > span:last-child", (all) => all.map((x) => x.textContent));
+    assert.equal(waiting.length + (await shown(page)).length, 7);
+    await page.click(`.n1chat-pick:has-text("${waiting[0]}")`);
+    await page.waitForTimeout(400);
+    assert.equal((await shown(page)).find((x) => x[0] === "*"), `*${waiting[0]}`);
+    assert.ok(await fits());
+    await page.keyboard.press("Home");
+    assert.equal(await page.textContent(".n1chat-tab-on .n1chat-tab-name"), "Title 1");
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await page.textContent(".n1chat-tab-on .n1chat-tab-name"), "Title 2");
+    await page.keyboard.press("Delete");
+    await page.click(".n1chat-ask .n1chat-danger");
+    await page.waitForTimeout(400);
+    assert.deepEqual(await page.$$eval(".n1chat-tab .n1chat-face", (all) => all.map((x) => x.textContent)), ["1", "2", "3", "4", "5", "6"]);
+    assert.equal(await page.evaluate(() => document.activeElement.matches(".n1chat-tab-on .n1chat-tab-hit")), true);
+    await ctx.close();
+  });
+
+  await check("kept chats: the site keeps answered ones between pages for 30 days or until the visitor leaves, 1NEON's page keeps none, and deleting erases", async () => {
+    const ctx = await browser.newContext({ reducedMotion: "reduce" });
+    const visit = async () => { const page = await ctx.newPage(), api = stub(page); await page.goto(`${base}/`); await page.waitForSelector(sel.launch); await open(page); return { page, api }; };
+    const stored = (page) => page.evaluate(() => [localStorage.getItem("neon1.chats"), sessionStorage.getItem("neon1.chats")]);
+    const { page, api } = await visit();
+    assert.deepEqual(await stored(page), [null, null], "nothing is kept before a question");
+    await ask(page, "How do backups work?");
+    await api.reply(await api.next(1), { reply: "Three copies. See [the guide](https://example.invalid/a).", title: "How backups work", sig: "s1" });
+    await page.waitForFunction(() => localStorage.getItem("neon1.chats"));
+    // The next page has it, open, with its link, and the next question carries the history
+    await page.goto(`${base}/`);
+    await page.waitForSelector(sel.launch);
+    await open(page);
+    assert.deepEqual(await shown(page), ["*How backups work"]);
+    assert.equal(await page.$$eval(".n1chat-log .n1chat-link", (a) => a.length), 1);
+    await ask(page, "And then?");
+    const next = await api.next(2);
+    assert.deepEqual(next.body.messages.map((m) => m.content), ["How do backups work?", "Three copies. See [the guide](https://example.invalid/a).", "And then?"]);
+    assert.equal(next.body.messages[1].sig, "s1");
+    await api.reply(next, { reply: "Then test one." });
+    await page.waitForFunction(() => localStorage.getItem("neon1.chats").includes("Then test one."));
+    // A second page sees it, and a chat deleted there goes here too
+    const two = await visit();
+    assert.deepEqual(await shown(two.page), ["*How backups work"]);
+    await two.page.click('[aria-label="Chat settings"]');
+    await two.page.click("text=Until I leave");
+    let [long, short] = await stored(two.page);
+    assert.ok(!long && short, "the choice moves what is there");
+    await two.page.click("text=30 days after");
+    [long, short] = await stored(two.page);
+    assert.ok(long && !short);
+    await two.page.keyboard.press("Escape");
+    await two.page.click(".n1chat-tab-on .n1chat-tab-x");
+    await two.page.click(".n1chat-ask .n1chat-danger");
+    assert.deepEqual(await stored(two.page), [null, null]);
+    await page.waitForFunction(() => document.querySelector(".n1chat-tab-on .n1chat-tab-name").textContent === "New chat");
+    // One past its time, and one that isn't a chat, are gone at the next page
+    await page.evaluate(() => localStorage.setItem("neon1.chats", JSON.stringify({ old: { title: "Old", made: 1, used: Date.now() - 31 * 86400000, lines: [["you", "a"], ["bot", "b"]], history: [] }, odd: { title: "Odd", used: Date.now() } })));
+    await page.goto(`${base}/`);
+    await page.waitForSelector(sel.launch);
+    await open(page);
+    assert.deepEqual(await shown(page), ["*New chat"]);
+    assert.deepEqual(await stored(page), [null, null]);
+    await ctx.close();
+    const other = await portal(browser);
+    await open(other.page);
+    await ask(other.page, "A question inside 1NEON");
+    await other.api.reply(await other.api.next(1), { reply: "An answer." });
+    await other.page.waitForFunction(() => document.querySelector(".n1chat-log").textContent.includes("An answer."));
+    assert.deepEqual(await stored(other.page), [null, null]);
+    await other.ctx.close();
+  });
+
+  await check("initials sit in the middle of their icon by their painted letters", async () => {
+    const ctx = await browser.newContext({ deviceScaleFactor: 4 });
+    const page = await ctx.newPage();
+    await page.route("**/portal.html", (r) => r.fulfill({ contentType: "text/html", body: PORTAL }));
+    await page.goto(`${base}/portal.html`);
+    await page.waitForFunction(() => window.ready);
+    for (const initials of ["HO", "TG", "LM", "DC", "JA", "WI"]) for (const square of [true, false]) {
+      await page.evaluate(async ({ initials, square }) => {
+        window.place?.remove();
+        window.place = window.widget.addKind({ id: "chat", label: "Chat", tone: "chat", face: { initials, square } });
+        window.place.show();
+        await document.fonts.ready;
+        const box = document.querySelector(".n1chat-tab .n1chat-face");
+        // Only the letters keep their paint: red on white, with no edge
+        Object.assign(box.style, { background: "#fff", boxShadow: "none", color: "#f00", transition: "none" });
+      }, { initials, square });
+      await page.waitForTimeout(700);
+      const clip = await page.locator(".n1chat-tab .n1chat-face").boundingBox();
+      const shot = (await page.screenshot({ clip })).toString("base64");
+      const off = await page.evaluate(async (data) => {
+        const img = new Image(); img.src = `data:image/png;base64,${data}`; await img.decode();
+        const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height }).getContext("2d"); c.drawImage(img, 0, 0);
+        const d = c.getImageData(0, 0, img.width, img.height).data; let l = 1e9, r = -1, t = 1e9, b = -1;
+        for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) if (d[4 * (y * img.width + x) + 1] < 128) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+        return [(l + r + 1 - img.width) / 8, (t + b + 1 - img.height) / 8];
+      }, shot);
+      if (process.env.SHOW) console.log(initials, square, off);
+      assert.ok(Math.abs(off[0]) <= .3 && Math.abs(off[1]) <= .3, `${initials} is ${off.map((n) => n.toFixed(2))}px off the middle`);
+    }
     await ctx.close();
   });
 
@@ -531,18 +726,20 @@ let base;
     await page.waitForSelector(sel.launch, { timeout: 15000 });
     await open(page);
     await ask(page, "What does neon1 do?");
-    const first = await api.next(1);
-    await page.click(sel.fresh);
-    await api.reply(first, { reply: "Late synthetic answer" });
+    await api.next(1);
+    await remove(page);
     await ask(page, "When are you available?");
     const second = await api.next(2);
     assert.deepEqual(second.body.messages, [{ role: "user", content: "When are you available?" }]);
     await api.reply(second, { reply: "Synthetic hours answer." });
     await page.waitForFunction(() => document.querySelector(".n1chat-log").textContent.includes("Synthetic hours answer."));
-    assert.ok(!(await logText(page)).includes("Late synthetic answer"));
+    // The deleted chat fades out as a copy, which goes by itself
+    await page.waitForFunction(() => !document.querySelector(".n1chat [data-leaving]"), null, { timeout: 1000 });
+    assert.deepEqual(await page.$$eval(".n1chat-log .n1chat-you", (all) => all.map((x) => x.textContent)), ["When are you available?"]);
     await page.click(sel.close);
     await page.waitForTimeout(600);
-    assert.ok(usableClosed(await state(page)));
+    const shut = await state(page);
+    assert.ok(usableClosed(shut), JSON.stringify(shut));
     assert.deepEqual(errors.filter((e) => /chat/i.test(e)), []);
     await ctx.close();
   });

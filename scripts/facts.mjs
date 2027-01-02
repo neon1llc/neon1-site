@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 // Each panel item and the policy table row that says how long it's kept
-const ROWS = { logs: "security", privacy: "privacy", signin: "sessions", saved: "preferences", pages: "visits", recording: "activity", details: "sources", return: "returns" };
+const ROWS = { logs: "security", privacy: "privacy", signin: "sessions", saved: "preferences", chats: "chats", pages: "visits", recording: "activity", details: "sources", return: "returns" };
 
 const panel = await readFile(new URL("../src/app/public/js/amplify-consent.js", import.meta.url), "utf8");
 assert.ok(process.env.CORPUS_DIR, "set CORPUS_DIR to a neon1-corpus checkout");
