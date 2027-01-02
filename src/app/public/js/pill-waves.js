@@ -56,3 +56,24 @@ export const waves = (root, pane) => {
   // The wave is spent when it ends, so nothing of it fades after (shared/ui/changes.js)
   return { draw, rest: () => root.style.removeProperty(name), end: () => { for (const part of [svg, glass]) if (part) { part[Symbol.for("n1.leaving")] = true; part.remove(); } root.style.removeProperty(name); } };
 };
+
+// A trial of the waves as light and shade (?ripple=rings): the same train of rings drawn once, then only scaled and faded by the browser's own
+// animation (css/pill.css), with no filter on the page. It bends nothing, and costs next to nothing per frame
+export const rings = () => {
+  const N = 1024, c = document.createElement("canvas"); c.width = c.height = N;
+  const g = c.getContext("2d"), img = g.createImageData(N, N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const r = Math.hypot((i + .5) / N * 2 - 1, (j + .5) / N * 2 - 1), o = (j * N + i) * 4;
+    if (r >= 1) continue;
+    const phase = MAP.rings * 2 * Math.PI * Math.log(1 + MAP.chirp * r) / Math.log(1 + MAP.chirp);
+    const k = Math.sin(phase) * smooth(0, .16, r) * (1 - smooth(.5, 1, r));
+    img.data[o] = img.data[o + 1] = img.data[o + 2] = k > 0 ? 255 : 0;
+    img.data[o + 3] = 255 * Math.abs(k) * (k > 0 ? .22 : .11);
+  }
+  g.putImageData(img, 0, 0);
+  const side = Math.hypot(innerWidth, innerHeight); // the ring image's half-width is half the screen's diagonal
+  c.className = "pill-rings"; c.setAttribute("aria-hidden", "true");
+  c.style.width = c.style.height = side + "px"; c.style.left = (innerWidth - side) / 2 + "px"; c.style.top = (innerHeight - side) / 2 + "px";
+  document.body.append(c);
+  return { draw: () => {}, rest: () => {}, end: () => { c[Symbol.for("n1.leaving")] = true; c.remove(); } };
+};
