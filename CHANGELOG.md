@@ -4,6 +4,9 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- The top bar keeps a thin theme line, and the loading line runs on every change of page.
+- In the rabbit scene the deck reaches the house and going back plays as one move. The model credits are a link in the footer.
+- The dots answer the turning words, a finger, and a tap a little more strongly.
 - The top bar keeps a thin line in the theme's color and loads along it on every change of page. On a phone's landing, the section line is the one edge.
 
 - Guides, the founder's own projects, and the blog posts carry their author's name and speak in the first person.
