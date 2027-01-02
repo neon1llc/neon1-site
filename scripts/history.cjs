@@ -10,6 +10,7 @@
 // Env: ENGINES="webkit,chromium" picks engines, LOOKS="sentinel,matrix" picks looks, ONLY="regex" picks cases.
 
 "use strict";
+const { waitForRenderedPage } = require("./wait-for-page.cjs");
 const fs = require("fs");
 const path = require("path");
 const { serve } = require("./static-server.cjs");
@@ -66,7 +67,7 @@ async function session(engine, look, start = "/") {
   // Anything that leaves the loopback origin is aborted, so a case never depends on the network
   await page.route((url) => !url.href.startsWith(base), (route) => route.abort());
   await page.goto(base + start, { waitUntil: "load" });
-  await page.waitForTimeout(1200);
+  await waitForRenderedPage(page);
   return { context, page, errors };
 }
 // Where the page stands, once it has stopped moving
@@ -78,7 +79,7 @@ async function read(page, fn, arg) {
     catch (e) {
       if (i >= 3 || !/context was destroyed|navigation/i.test(String(e.message))) throw e;
       await page.waitForLoadState("load").catch(() => {});
-      await page.waitForTimeout(300);
+      await waitForRenderedPage(page);
     }
   }
 }
@@ -93,7 +94,7 @@ async function at(page) {
     y = await read(page, () => Math.round(scrollY));
     held = y === last ? held + 1 : 0;
     last = y;
-    if (held < 3) await page.waitForTimeout(250);
+    if (held < 3) await waitForRenderedPage(page);
   }
   return {
     y, path: await read(page, () => location.pathname), hash: await read(page, () => location.hash),
@@ -105,7 +106,7 @@ const takeOver = (page) => read(page,() => dispatchEvent(new WheelEvent("wheel",
 async function scrollTo(page, y) {
   await takeOver(page);
   await read(page, (to) => scrollTo({ top: to, behavior: "instant" }), y);
-  await page.waitForTimeout(900);
+  await waitForRenderedPage(page);
 }
 const near = (a, b) => Math.abs(a - b) <= TOLERANCE;
 const label = (s) => `${s.path}${s.hash} y=${s.y}${s.panel ? " (panel)" : ""}`;
@@ -122,17 +123,17 @@ const go = async (page, href) => {
     a.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerType: "touch" }));
     a.click();
   }, href);
-  await page.waitForLoadState("load"); await page.waitForTimeout(1200);
+  await page.waitForLoadState("load"); await waitForRenderedPage(page);
 };
 // The phone menu's way to a link
 async function viaMenu(page, selector) {
   await click(page, "#menuBtn");
-  await page.waitForTimeout(700);
+  await waitForRenderedPage(page);
   await click(page, selector);
-  await page.waitForTimeout(700);
+  await waitForRenderedPage(page);
 }
-async function back(page) { await page.goBack({ waitUntil: "load" }).catch(() => {}); await page.waitForTimeout(700); }
-async function forward(page) { await page.goForward({ waitUntil: "load" }).catch(() => {}); await page.waitForTimeout(700); }
+async function back(page) { await page.goBack({ waitUntil: "load" }).catch(() => {}); await waitForRenderedPage(page); }
+async function forward(page) { await page.goForward({ waitUntil: "load" }).catch(() => {}); await waitForRenderedPage(page); }
 
 // Serves the site on loopback and runs every selected case in each engine and look
 async function main() {
@@ -165,7 +166,7 @@ async function main() {
           same(await at(page), target, "Forward");
           await back(page);
           same(await at(page), before, "Back again");
-          await page.reload({ waitUntil: "load" }); await page.waitForTimeout(1800);
+          await page.reload({ waitUntil: "load" }); await waitForRenderedPage(page);
           same(await at(page), before, "reload");
           expect(!errors.length, "page errors", errors);
         } finally { await context.close(); }
@@ -180,7 +181,7 @@ async function main() {
           await scrollTo(page, 2600);
           const before = await at(page);
           await click(page, selector);
-          await page.waitForTimeout(1500);
+          await waitForRenderedPage(page);
           const target = await at(page);
           await back(page);
           same(await at(page), before, "Back");
@@ -204,7 +205,7 @@ async function main() {
           same(await at(page), before, "Back");
           await forward(page);
           same(await at(page), target, "Forward");
-          await page.reload({ waitUntil: "load" }); await page.waitForTimeout(1800);
+          await page.reload({ waitUntil: "load" }); await waitForRenderedPage(page);
           same(await at(page), target, "reload");
         } finally { await context.close(); }
       });
@@ -217,9 +218,9 @@ async function main() {
         try {
           await scrollTo(page, 2600);
           const before = await at(page);
-          if (name.startsWith("menu")) { await click(page, "#menuBtn"); await page.waitForTimeout(700); }
+          if (name.startsWith("menu")) { await click(page, "#menuBtn"); await waitForRenderedPage(page); }
           await Promise.all([page.waitForNavigation({ waitUntil: "load" }), click(page, selector)]);
-          await page.waitForTimeout(1200);
+          await waitForRenderedPage(page);
           const target = await at(page);
           await back(page);
           same(await at(page), before, "Back");
@@ -237,7 +238,7 @@ async function main() {
           await scrollTo(page, 2600);
           const before = await at(page);
           await click(page, selector);
-          await page.waitForTimeout(1300);
+          await waitForRenderedPage(page);
           expect((await at(page)).panel, "the panel did not open");
           await back(page);
           const closed = await at(page);
@@ -267,7 +268,7 @@ async function main() {
         for (let i = stops.length - 2; i >= 0; i--) {
           await back(page);
           same(await at(page), stops[i], `Back to stop ${i}`);
-          if (i === 2) { await page.reload({ waitUntil: "load" }); await page.waitForTimeout(1800); same(await at(page), stops[2], "reload midway"); }
+          if (i === 2) { await page.reload({ waitUntil: "load" }); await waitForRenderedPage(page); same(await at(page), stops[2], "reload midway"); }
         }
         for (let i = 1; i < stops.length; i++) { await forward(page); same(await at(page), stops[i], `Forward to stop ${i}`); }
       } finally { await context.close(); }
@@ -292,7 +293,7 @@ async function main() {
         try {
           await scrollTo(page, y);
           const before = await at(page);
-          await page.reload({ waitUntil: "load" }); await page.waitForTimeout(1800);
+          await page.reload({ waitUntil: "load" }); await waitForRenderedPage(page);
           same(await at(page), before, "reload");
         } finally { await context.close(); }
       });

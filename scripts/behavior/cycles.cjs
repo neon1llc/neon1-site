@@ -1,6 +1,7 @@
 // scripts/behavior/cycles.cjs - A post's cycles figure: every arrow against the rules it is drawn by, in both views, the button, the box, and all four levels.
 
 "use strict";
+const { waitForRenderedPage } = require("../wait-for-page.cjs");
 const { PHONE, check, expect, hasPage, open, orphans, realErrors } = require("./harness.cjs");
 
 const POST = "/blog/autonomous-engineering-for-the-people/";
@@ -144,7 +145,7 @@ for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
       // A build from a corpus released before the figure has the post without it
       if (!(await page.locator(".cy").count())) return;
       await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(300);
+      await waitForRenderedPage(page);
       const turn = page.locator(".cy-turn"), one = page.locator(".cy.cy-one");
       // Every arrow of the four rings, measured before anything is pressed
       const drawn = await page.evaluate(rings);
@@ -157,7 +158,7 @@ for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
         if (joined) await turn.click();
         // Off the button, since pointing at it moves the arrows
         await page.mouse.move(1, 1);
-        await page.waitForTimeout(400);
+        await waitForRenderedPage(page);
         expect((await one.count()) === Number(joined), "the button did not change the view", joined);
         const [w, h] = await page.evaluate(square);
         expect(w > 10 && Math.abs(w - h) <= 0.5, "the button's arrows are not a square", [w, h]);
@@ -167,22 +168,22 @@ for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
       expect(round.seen >= round.steps && !round.bad.length, "an arrow round the loop breaks a rule", round);
       expect((await page.evaluate(() => document.querySelectorAll(".cy-lines g[data-space] .cy-chord, .cy-lines g[data-space] [data-two]").length)) === named, "a way back named in the list has no arrow round the loop", named);
       for (const view of ["loop", "rings"]) {
-        if (view === "rings") { await turn.click(); await page.mouse.move(1, 1); await page.waitForTimeout(400); }
+        if (view === "rings") { await turn.click(); await page.mouse.move(1, 1); await waitForRenderedPage(page); }
         await turn.hover();
-        await page.waitForTimeout(400);
+        await waitForRenderedPage(page);
         const cut = await page.evaluate(() => { const svg = document.querySelector(".cy-turn svg"), s = svg.getBoundingClientRect(), ink = [...svg.querySelectorAll("path")].filter((p) => p.getClientRects().length && getComputedStyle(p).opacity !== "0" && !p.matches(".cy-stem")).map((p) => p.getBoundingClientRect()); return getComputedStyle(svg).overflow !== "visible" && ink.some((r) => r.left < s.left - 0.5 || r.right > s.right + 0.5 || r.top < s.top - 0.5 || r.bottom > s.bottom + 0.5); });
         expect(!cut, "the button's arrows are cut off while it is pointed at", view);
         await page.mouse.move(1, 1);
-        await page.waitForTimeout(300);
+        await waitForRenderedPage(page);
       }
       await turn.click();
       await page.mouse.move(1, 1);
-      await page.waitForTimeout(400);
+      await waitForRenderedPage(page);
       // Joined, then apart again: everything that can be chosen lights its whole path
       const whole = [await page.evaluate(paths)];
       await turn.click();
       await page.mouse.move(1, 1);
-      await page.waitForTimeout(400);
+      await waitForRenderedPage(page);
       whole.push(await page.evaluate(paths));
       expect(whole.every((w) => w.tried > 30 && !w.bad.length), "something chosen did not light its whole path", whole);
       const open2 = await page.evaluate(gaps);
@@ -197,7 +198,7 @@ for (const [where, options] of [["computer", {}], ["phone", PHONE]]) {
         const before = await page.evaluate(() => scrollY);
         await target.click();
         // A phone lifts what was pressed clear of its box when it must, and eases there
-        await page.waitForTimeout(500);
+        await waitForRenderedPage(page);
         expect((await box.count()) === 1 && (await box.textContent()).includes(says), "the box does not explain what was pressed", says);
         const [a, b] = [await target.boundingBox(), await box.boundingBox()];
         // The page stays where it was: what was pressed is still on the screen, and nothing moved by more than a box's height
@@ -260,7 +261,7 @@ check("browser", "cycles: no line in the box starts with punctuation at phone wi
     expect(await rows.count() >= 8, "the figure has no parts to choose");
     for (const width of [320, 375, 393, 430]) {
       await page.setViewportSize({ width, height: 800 });
-      await page.waitForTimeout(300);
+      await waitForRenderedPage(page);
       for (let i = 0; i < await rows.count(); i++) {
         await rows.nth(i).dispatchEvent("click");
         bad.push(...(await page.evaluate(orphans, ".cy")).map((line) => `${width}: ${line}`));

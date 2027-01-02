@@ -1,6 +1,7 @@
 // scripts/behavior/section-bar.cjs - The section bar (js/section-bar.js): its reading line fills on a phone, a chosen year or
 // group is the one it names and lands with its band's top line under the bar, and the list shuts when focus leaves it
 const { check, expect, open } = require("./harness.cjs");
+const { waitForRenderedPage } = require("../wait-for-page.cjs");
 
 check("browser", "sections bar: on a phone the reading line fills as a post is read", async () => {
   const { page, context, errors } = await open({ viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true });
@@ -8,7 +9,7 @@ check("browser", "sections bar: on a phone the reading line fills as a post is r
     await page.goto(new URL("/blog/autonomous-engineering-for-the-people/", page.url()).href);
     await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight * 0.5, behavior: "instant" }));
     await page.locator(".sec-bar.is-stuck").waitFor();
-    await page.waitForTimeout(500);
+    await waitForRenderedPage(page);
     const line = await page.evaluate(() => [...document.querySelectorAll(".sec-line i")].map((i) => ({ wide: i.getBoundingClientRect().width, tall: i.getBoundingClientRect().height, p: Number(i.style.getPropertyValue("--p")) })));
     expect(line.length > 2 && line[0].p === 1 && line[0].wide > 4 && line[0].tall > 0, "the first part is drawn full", line);
     expect(line.at(-1).p === 0 && line.at(-1).wide === 0, "the last part is still empty", line);
@@ -26,7 +27,7 @@ for (const [label, options] of [["wide", { viewport: { width: 1440, height: 900 
       await page.locator(".sec-bar.is-stuck").waitFor();
       await page.locator(".sec-bar summary").click();
       const year = await page.evaluate(() => { const a = [...document.querySelectorAll(".sec-bar a[data-group]")].at(-1); a.click(); return a.firstChild.textContent.trim(); });
-      await page.waitForTimeout(900);
+      await waitForRenderedPage(page);
       const at = await page.evaluate((y) => {
         const bar = document.querySelector(".sec-bar summary").getBoundingClientRect(), head = document.querySelector(`#y${y} .kc-group-head`).getBoundingClientRect();
         const end = scrollY >= document.documentElement.scrollHeight - innerHeight - 1;
@@ -49,7 +50,7 @@ check("browser", "sections bar: Tab past the last row shuts the list", async () 
     await page.keyboard.press("Enter");
     await page.keyboard.press("End");
     await page.keyboard.press("Tab");
-    await page.waitForTimeout(300);
+    await waitForRenderedPage(page);
     expect(!(await page.evaluate(() => document.querySelector(".sec-bar-fold").open)), "the list is shut once focus is past it");
     expect(!errors.length, "page errors", errors);
   } finally { await context.close(); }
@@ -63,7 +64,7 @@ for (const path of ["/knowledge/", "/blog/", "/knowledge/guides/backups-you-can-
     const { page, context, errors } = await open({ viewport: { width: 390, height: 750 }, hasTouch: true, isMobile: true });
     try {
       await page.goto(new URL(path, page.url()).href);
-      await page.waitForTimeout(800);
+      await waitForRenderedPage(page);
       const cdp = await context.newCDPSession(page);
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
       const from = await page.evaluate(() => {
@@ -82,8 +83,8 @@ for (const path of ["/knowledge/", "/blog/", "/knowledge/guides/backups-you-can-
         return start;
       });
       await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), from + 50);
-      for (const dir of [1, -1]) for (let i = 0; i < 14; i += 1) { await page.mouse.wheel(0, dir * 180); await page.waitForTimeout(60); }
-      await page.waitForTimeout(400);
+      for (const dir of [1, -1]) for (let i = 0; i < 14; i += 1) { await page.mouse.wheel(0, dir * 180); await waitForRenderedPage(page); }
+      await waitForRenderedPage(page);
       const got = await page.evaluate(() => {
         const S = window.__bar, clipped = [];
         for (let e = document.querySelector(".sec-bar").parentElement; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); if (c.overflowX !== "visible" || c.overflowY !== "visible") clipped.push(e.id || e.className || e.tagName); }

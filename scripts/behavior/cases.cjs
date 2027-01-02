@@ -1,6 +1,7 @@
 // scripts/behavior/cases.cjs - A case study owns the screen while open, and a link lands on its exact card.
 
 "use strict";
+const { waitForRenderedPage } = require("../wait-for-page.cjs");
 const { check, expect, open, polled, realErrors, run, seen } = require("./harness.cjs");
 
 // A case study owns the screen while open
@@ -50,28 +51,28 @@ for (const [label, options] of [["wide", {}], ["phone", { viewport: { width: 390
   check("browser", `case: a link inside a service card closes the card on the way (${label})`, async () => {
     const { page, context, errors } = await open({ reducedMotion: "no-preference", ...options }, "/#services");
     try {
-      await page.waitForTimeout(1500);
+      await waitForRenderedPage(page);
       // "Start wherever you are" stands above the cards, so on a phone they start below the screen. A key press says someone is here:
       // until then js/land.js keeps the page on #services
       await page.keyboard.press("Shift");
       await page.locator("[data-case=service-workflow]").evaluate((b) => b.scrollIntoView({ block: "center", behavior: "instant" }));
-      await page.waitForTimeout(800);
+      await waitForRenderedPage(page);
       // On a phone's wheel a card off to the side comes to the front on the first tap and opens on the next
-      const tapOpen = async () => { if (label === "phone") { const spot = await page.evaluate(seen, "#service-workflow"); await page.mouse.click(spot.x, spot.y); } else await page.locator("[data-case=service-workflow]").click(); await page.waitForTimeout(700); if (!(await caseState(page)).open) { await page.locator("[data-case=service-workflow]").click(); await page.waitForTimeout(700); } };
+      const tapOpen = async () => { if (label === "phone") { const spot = await page.evaluate(seen, "#service-workflow"); await page.mouse.click(spot.x, spot.y); } else await page.locator("[data-case=service-workflow]").click(); await waitForRenderedPage(page); if (!(await caseState(page)).open) { await page.locator("[data-case=service-workflow]").click(); await waitForRenderedPage(page); } };
       await tapOpen();
       expect((await caseState(page)).open, "the service card did not open");
       await page.locator('.case-panel a[href="/#contact"]').click();
-      await page.waitForTimeout(2200);
+      await waitForRenderedPage(page);
       const s = await caseState(page), inContact = await page.evaluate(() => { const c = document.getElementById("contact").getBoundingClientRect(); return c.top < innerHeight && c.bottom > 0; });
       expect(!s.open && !s.locked && inContact, "the card stayed over the page, or the page didn't reach contact", { s, inContact });
       await page.locator("[data-case=service-workflow]").evaluate((b) => b.scrollIntoView({ block: "center", behavior: "instant" }));
-      await page.waitForTimeout(800);
+      await waitForRenderedPage(page);
       await tapOpen();
       await page.locator('.case-panel a[href^="/knowledge/"]').first().click();
       await page.waitForURL(/\/knowledge\//);
-      await page.waitForTimeout(800);
+      await waitForRenderedPage(page);
       await page.goBack();
-      await page.waitForTimeout(2000);
+      await waitForRenderedPage(page);
       const back = await caseState(page);
       expect(!back.open && !back.locked, "Back found the card still open", back);
       expect(!realErrors(errors).length, "page errors", errors);
@@ -85,12 +86,12 @@ check("browser", "case: on a phone, the menu button closes an open case study an
     await page.locator("[data-case=migration]").click();
     const box = await page.locator("#menuBtn").boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForTimeout(400);
+    await waitForRenderedPage(page);
     const menuHidden = await page.locator("#menu").evaluate((m) => m.hidden);
     const s = await caseState(page);
     expect(!menuHidden && !s.open && !s.locked, "the menu button did not close the case study and open the menu", { menuHidden, s });
     await page.locator("#menuBtn").click();
-    await page.waitForTimeout(400);
+    await waitForRenderedPage(page);
     await page.locator("[data-case=migration]").click();
     expect((await caseState(page)).open, "a case study no longer opens after the menu closed");
   } finally { await context.close(); }
@@ -99,7 +100,7 @@ check("browser", "case: on a phone, the menu button closes an open case study an
 // The browser answers a step back a moment later, so a second press before then once stepped back twice, off the site
 check("browser", "back: a second press before the browser answers never leaves the page (case panel, contact form)", async () => {
   const { page, context } = await open({ reducedMotion: "reduce" });
-  const stays = async (why) => { await page.waitForTimeout(700); expect(page.url().startsWith("http") && await page.locator("#caseLayer").count() === 1, `${why}: left the page for ${page.url()}`); };
+  const stays = async (why) => { await waitForRenderedPage(page); expect(page.url().startsWith("http") && await page.locator("#caseLayer").count() === 1, `${why}: left the page for ${page.url()}`); };
   try {
     await page.locator("[data-case=dermatology]").click();
     await page.evaluate(() => { for (let i = 0; i < 2; i++) document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
@@ -114,19 +115,19 @@ check("browser", "case: closing settles after repeated input, cancelled animatio
   const { page, context, errors } = await open({ reducedMotion: "no-preference" });
   try {
     const settled = async (why) => {
-      await page.waitForTimeout(900);
+      await waitForRenderedPage(page);
       const s = await caseState(page);
       expect(!s.open && !s.locked && s.focused === "dermatology" && !s.inert[1], `${why}: the panel did not settle closed`, s);
     };
     const btn = page.locator("[data-case=dermatology]");
-    await btn.click(); await page.waitForTimeout(120);
+    await btn.click(); await waitForRenderedPage(page);
     await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
     await settled("double Escape");
-    await btn.click(); await page.waitForTimeout(120);
+    await btn.click(); await waitForRenderedPage(page);
     await page.keyboard.press("Escape");
     await page.evaluate(() => document.getAnimations().forEach((a) => a.cancel()));
     await settled("cancelled close animation");
-    await btn.click(); await page.waitForTimeout(60);
+    await btn.click(); await waitForRenderedPage(page);
     await page.keyboard.press("Escape");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await settled("reduced motion turned on mid-close");
@@ -172,7 +173,7 @@ for (const [label, options] of [
     try {
       for (const id of CARDS) {
         await page.goto(run.origin + "/#contact", { waitUntil: "domcontentloaded" });
-        await page.waitForTimeout(400);
+        await waitForRenderedPage(page);
         await caseLink(page, id);
         await page.locator(`a.test-case-link[href="#case-${id}"]`).click();
         expect(await landed(page, id), `the link did not land on case-${id}`, await page.evaluate(() => [location.hash, document.activeElement.outerHTML.slice(0, 80)]));
@@ -188,11 +189,21 @@ for (const motion of ["reduce", "no-preference"]) {
     try {
       expect(await landed(page, "migration"), "opening /#case-migration did not land on the card");
       await page.goto(run.origin + "/#contact", { waitUntil: "domcontentloaded" });
-      await page.waitForTimeout(400);
+      await waitForRenderedPage(page);
       // The visitor goes to contact from the bar, so the page rests at the top of that view
       await page.locator('.links a[data-view="contact"]').click();
       // At rest means the same place twice, a moment apart, near the top of the screen
-      await page.waitForFunction(() => new Promise((ok) => { const a = document.getElementById("contact").getBoundingClientRect().top; setTimeout(() => { const b = document.getElementById("contact").getBoundingClientRect().top; ok(a === b && b >= -2 && b <= 160); }, 250); }), undefined, { timeout: 5000, polling: 300 });
+      await page.waitForFunction(() => new Promise((ok) => {
+        let previous, steady = 0;
+        const check = () => {
+          const top = document.getElementById("contact").getBoundingClientRect().top;
+          steady = top === previous && top >= -2 && top <= 160 ? steady + 1 : 0;
+          previous = top;
+          if (steady >= 2) ok(true);
+          else requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
+      }), undefined, { timeout: 5000 });
       await caseLink(page, "migration");
       const link = page.locator('a.test-case-link[href="#case-migration"]');
       const at = await link.evaluate((a) => a.getBoundingClientRect().top + scrollY);
@@ -220,7 +231,7 @@ check("browser", "RC-C1: a service panel's contact link closes the panel and lan
     expect(!(await page.locator('.case-panel a[href$=".md"]').count()), "the case still links a Markdown source");
     await link.first().focus();
     await page.keyboard.press("Enter");
-    await page.waitForTimeout(2000); // the panel closes, then the page springs to contact
+    await waitForRenderedPage(page); // the panel closes, then the page springs to contact
     const st = await page.evaluate(() => ({ hidden: document.getElementById("caseLayer").hidden, open: document.body.classList.contains("case-open"), inContact: !!document.activeElement.closest("#contact") }));
     expect(st.hidden && !st.open && st.inContact, "the case stayed open or focus missed contact", st);
   } finally { await context.close(); }
@@ -236,15 +247,15 @@ check("browser", "case: opening a panel adds a history entry, Back closes it and
       const before = await state();
       await page.locator('[data-case="dermatology"]').evaluate((b) => b.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }));
       await page.locator('[data-case="dermatology"]').click();
-      await page.waitForTimeout(700);
+      await waitForRenderedPage(page);
       let s = await state();
       expect(s.open && s.url === "/#case-dermatology" && s.length === before.length + 1, "opening did not add an entry for the case", [before, s]);
-      await page.goBack(); await page.waitForTimeout(700);
+      await page.goBack(); await waitForRenderedPage(page);
       s = await state();
       expect(!s.open && s.url === "/", "Back did not close the panel and stay on the page", s);
-      await page.goForward(); await page.waitForTimeout(700);
+      await page.goForward(); await waitForRenderedPage(page);
       expect((await state()).open, "Forward did not reopen the panel");
-      await page.locator(".case-close").click(); await page.waitForTimeout(900);
+      await page.locator(".case-close").click(); await waitForRenderedPage(page);
       s = await state();
       expect(!s.open && s.url === "/" && s.length === before.length + 1, "the close button did not step back out of the entry it added", s);
       expect(!errors.length, "page errors", errors);
@@ -256,20 +267,20 @@ check("browser", "case: an address or link naming #case-... opens that panel wit
   for (const reducedMotion of ["reduce", "no-preference"]) {
     const { page, context, errors } = await open({ reducedMotion }, "/#case-dermatology");
     try {
-      await page.waitForLoadState("load"); await page.waitForTimeout(500);
+      await page.waitForLoadState("load"); await waitForRenderedPage(page);
       let s = await caseState(page);
       expect(s.open && s.onPanel, "the address did not open the case with focus on the panel", s);
       expect(/patient intake portal/i.test(await page.locator("#casePanelTitle").innerText()), "the wrong case opened");
       const length = await page.evaluate(() => history.length);
-      await page.keyboard.press("Escape"); await page.waitForTimeout(900);
+      await page.keyboard.press("Escape"); await waitForRenderedPage(page);
       s = await caseState(page);
       expect(!s.open && (await page.evaluate(() => location.pathname + location.hash)) === "/" && (await page.evaluate(() => history.length)) === length, "Esc did not close in place", s);
       expect(s.focused === "dermatology", "focus did not return to the case open button", s);
       // A link in the page's own words opens the same way
-      await caseLink(page, "migration"); await page.evaluate(() => document.querySelector('a.test-case-link[href="#case-migration"]').click()); await page.waitForTimeout(3200); // the page reaches the client work first, then the card opens
+      await caseLink(page, "migration"); await page.evaluate(() => document.querySelector('a.test-case-link[href="#case-migration"]').click()); await waitForRenderedPage(page); // the page reaches the client work first, then the card opens
       s = await caseState(page);
       expect(s.open && (await page.evaluate(() => location.hash)) === "#case-migration", "a case link did not open its panel");
-      await page.goBack(); await page.waitForTimeout(700);
+      await page.goBack(); await waitForRenderedPage(page);
       expect(!(await caseState(page)).open, "Back from a case link left the panel open");
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }

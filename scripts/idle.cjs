@@ -12,6 +12,7 @@
 // process's accumulated GPU time from the system (ioreg), so other apps' work is not in it.
 
 "use strict";
+const { waitForRenderedPage } = require("./wait-for-page.cjs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { chromium } = require("playwright");
@@ -39,8 +40,8 @@ const probe = () => {
   }
 };
 
-const SETTINGS = async (p) => { await p.locator("[data-n1-settings-open]").first().click(); await p.waitForTimeout(900); };
-const MENU = async (p) => { await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(500); await p.locator("#menuBtn").click(); await p.waitForTimeout(900); }; // a phone's
+const SETTINGS = async (p) => { await p.locator("[data-n1-settings-open]").first().click(); await waitForRenderedPage(p); };
+const MENU = async (p) => { await p.setViewportSize({ width: 390, height: 844 }); await waitForRenderedPage(p); await p.locator("#menuBtn").click(); await waitForRenderedPage(p); }; // a phone's
 const HIDE = async (p) => { await p.evaluate(() => { for (const [k, v] of [["hidden", true], ["visibilityState", "hidden"]]) Object.defineProperty(document, k, { value: v, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); }); };
 // name, address, look, what to do first, and the most it may do a second: canvas frames drawn, frames asked for; and the MiB its canvases may hold
 const STATES = [
@@ -85,8 +86,8 @@ const cpuSec = (pids) => execFileSync("ps", ["-o", "time=", "-p", pids.join(",")
     if (!GPU) await page.addInitScript(probe);
     if (look) await page.addInitScript((v) => { try { localStorage.setItem("neon1.style", v); } catch { /* blank page */ } }, look);
     await page.goto(origin + url, { waitUntil: "load" });
-    await page.waitForTimeout(3000);
-    if (act) { await act(page); await page.waitForTimeout(1200); }
+    await waitForRenderedPage(page);
+    if (act) { await act(page); await waitForRenderedPage(page); }
     if (GPU) {
       const pids = kids(host.process().pid), g = gpuNs(pids), c = cpuSec(pids), t = Date.now();
       await page.waitForTimeout(SECONDS * 1000);

@@ -5,6 +5,7 @@
 // "Controls and content: one classification". Usage: node scripts/scale.cjs [site dir]   (default .dev-build/site; run make dev-build first)
 
 const fs = require("fs"), path = require("path");
+const { waitForRenderedPage } = require("./wait-for-page.cjs");
 const { serve } = require("./static-server.cjs");
 let pw;
 try { pw = require("playwright"); } catch { console.error("scale: Playwright is not installed"); process.exit(2); }
@@ -28,7 +29,7 @@ const WINDOWS = [["desktop", 1440, 900, false], ["phone", 375, 812, true]];
       await ctx.addCookies([{ name: "n1_look", value: `sentinel.light.${String(ctl).padStart(3, "0")}.f${con === 100 ? "" : ".c" + String(con).padStart(3, "0")}`, domain: "127.0.0.1", path: "/" }]);
       const page = await ctx.newPage();
       await page.route("**/*", (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort()));
-      try { await page.goto(base + url); await page.waitForLoadState("load"); await page.waitForTimeout(600); } catch (e) { fails.push(`${wname} ${url}: did not open`); await ctx.close(); continue; }
+      try { await page.goto(base + url); await page.waitForLoadState("load"); await waitForRenderedPage(page); } catch (e) { fails.push(`${wname} ${url}: did not open`); await ctx.close(); continue; }
       if (ctl === 100 && con === 100) picks = await page.evaluate(([controls, content]) => {
         const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 4 && b.height > 4 && e.checkVisibility(); };
         const out = {};

@@ -44,15 +44,15 @@ const lanes = (await Promise.all(browsers.flatMap((browser, i) => Object.entries
     return context.newPage();
   };
   const show = (page, path) => async () => {
-    await page.goto(base + path); await page.waitForTimeout(600);
+    await page.goto(base + path); await waitForRenderedPage(page);
     if (new URL(page.url()).pathname !== path || await page.locator("meta[http-equiv=refresh]").count()) throw new Error(`${path} sends its visitor elsewhere now; list another page of its kind in scripts/line.mjs`);
     return page;
   };
   const page = await visitor(), all = [...PAGES, ...Object.keys(MADE)];
   const plain = all.flatMap((path) => [
     [`${name} ${path}`, show(page, path)],
-    [`${name} ${path}, menu`, async () => { if (await page.locator("#menuBtn").isVisible()) { await page.locator("#menuBtn").click(); await page.waitForTimeout(700); } return page; }],
-    [`${name} ${path}, preferences`, async () => { await page.keyboard.press("Escape"); await page.waitForTimeout(300); await page.evaluate(() => document.querySelector("[data-n1-settings-open]")?.click()); await page.waitForTimeout(700); return page; }],
+    [`${name} ${path}, menu`, async () => { if (await page.locator("#menuBtn").isVisible()) { await page.locator("#menuBtn").click(); await waitForRenderedPage(page); } return page; }],
+    [`${name} ${path}, preferences`, async () => { await page.keyboard.press("Escape"); await waitForRenderedPage(page); await page.evaluate(() => document.querySelector("[data-n1-settings-open]")?.click()); await waitForRenderedPage(page); return page; }],
   ]);
   seen[name] = new Set();
   const closed = await Promise.all(Array.from({ length: LANES }, async (_, lane) => {

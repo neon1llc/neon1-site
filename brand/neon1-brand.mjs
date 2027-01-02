@@ -19,6 +19,9 @@ import { fileURLToPath } from "node:url";
 import * as fontkit from "fontkit";
 import wawoff2 from "wawoff2";
 import { chromium } from "playwright";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { waitForRenderedPage } = require("../scripts/wait-for-page.cjs");
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
@@ -73,7 +76,7 @@ async function openBar(page, url, look) {
     h.dataset.siteStyle = style; h.dataset.style = style; h.dataset.siteTheme = theme;
   }, { style, theme });
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(300);
+  await waitForRenderedPage(page);
 }
 
 // Where the bar puts the mark and each letter, relative to the mark's top-left, in CSS px
