@@ -61,14 +61,14 @@ window.ready = true;
 // Stands in for the chat API: records each request and lets a test answer it when it chooses
 function stub(page) {
   const requests = [];
-  page.route("**/chat/api/chat", (route) => {
+  page.route("**/chat/api/chat", async (route) => {
     const body = JSON.parse(route.request().postData() ?? "null");
-    requests.push({ body, route, valid: valid(body) });
+    requests.push({ body, route, valid: valid(body) }); await page.evaluate((n) => { window.__chatRequests = n; }, requests.length);
   });
   // Answers a held request, and waits until the nth request has arrived
   const reply = (r, data, status = 200, headers = {}) => r.route.fulfill({ status, headers, contentType: "application/json", body: JSON.stringify(data) }).catch(() => {});
   const next = async (n) => {
-    for (let i = 0; i < 400 && requests.length < n; i++) await page.waitForTimeout(10);
+    await page.waitForFunction((count) => window.__chatRequests >= count, n);
     assert.ok(requests.length >= n, `expected request ${n}`);
     return requests[n - 1];
   };
@@ -109,6 +109,7 @@ const state = (page) =>
     return { panelHidden: p.hidden, launcherHidden: l.classList.contains("n1chat-hidden"), expanded: l.getAttribute("aria-expanded"), fold: p.classList.contains("n1chat-fold"), focusLauncher: document.activeElement === l };
   });
 const usableClosed = (s) => s.panelHidden && !s.launcherHidden && s.expanded === "false" && !s.fold;
+const waitMotion = (page) => page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime)));
 
 // The 1NEON stand-in page with the chat mounted, the API stubbed, and page errors collected
 async function portal(browser, opts = {}) {
@@ -154,7 +155,7 @@ let base;
       const short = (await field.boundingBox()).height;
       assert.ok(short < wrapped, `${width}px field stayed ${wrapped}px high after its text was cleared`);
       await page.locator(sel.close).click();
-      await page.waitForTimeout(500);
+      await page.waitForFunction(() => document.querySelector(".n1chat")?.hidden);
     }
     await ctx.close();
   });
@@ -391,10 +392,10 @@ let base;
     await check(`closing with ${name} leaves a usable launcher`, async () => {
       const { ctx, page } = await portal(browser);
       await open(page);
-      await page.waitForTimeout(700);
+      await waitMotion(page);
       await setup(page);
       await page.click(sel.close);
-      await page.waitForTimeout(600);
+      await waitMotion(page);
       const s = await state(page);
       assert.ok(usableClosed(s), JSON.stringify(s));
       assert.ok(s.focusLauncher, "focus returns to the launcher");
@@ -414,14 +415,15 @@ let base;
     await check(`closing with ${name} midway settles closed and reopens`, async () => {
       const { ctx, page } = await portal(browser);
       await open(page);
-      await page.waitForTimeout(700);
+      await waitMotion(page);
       // Slow the fold, so the interruption surely lands midway
       await page.addStyleTag({ content: ".n1chat-fold { animation-duration: 2s !important; }" });
       await page.click(sel.close);
-      await page.waitForTimeout(60);
+      await page.waitForFunction(() => document.querySelector(".n1chat")?.classList.contains("n1chat-fold"));
       await interrupt(page);
       // The menu covers the chat without hiding it, so the fold finishes beneath it (the slowed 2s); a case study hides it, which ends the fold at once
-      await page.waitForTimeout(name === "the menu opening over it" ? 2200 : 150);
+      if (name === "the menu opening over it") await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime)), null, { timeout: 3000 });
+      else await waitMotion(page);
       const s = await state(page);
       assert.ok(usableClosed(s), JSON.stringify(s));
       await page.evaluate(() => document.body.classList.remove("menu-open", "case-open"));
@@ -441,7 +443,7 @@ let base;
     let s = await state(page);
     assert.ok(!s.panelHidden && s.launcherHidden && s.expanded === "true" && !s.fold, JSON.stringify(s));
     await page.evaluate(() => widget.close());
-    await page.waitForTimeout(3200);
+    await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime)), null, { timeout: 5000 });
     s = await state(page);
     assert.ok(usableClosed(s), JSON.stringify(s));
     await ctx.close();

@@ -28,7 +28,7 @@ const WINDOWS = [["desktop", 1440, 900, false], ["phone", 375, 812, true]];
       await ctx.addCookies([{ name: "n1_look", value: `sentinel.light.${String(ctl).padStart(3, "0")}.f${con === 100 ? "" : ".c" + String(con).padStart(3, "0")}`, domain: "127.0.0.1", path: "/" }]);
       const page = await ctx.newPage();
       await page.route("**/*", (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort()));
-      try { await page.goto(base + url); await page.waitForLoadState("load"); await page.waitForTimeout(600); } catch (e) { fails.push(`${wname} ${url}: did not open`); await ctx.close(); continue; }
+      try { await page.goto(base + url); await page.waitForLoadState("load"); await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime))); } catch (e) { fails.push(`${wname} ${url}: did not open`); await ctx.close(); continue; }
       if (ctl === 100 && con === 100) picks = await page.evaluate(([controls, content]) => {
         const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 4 && b.height > 4 && e.checkVisibility(); };
         const out = {};

@@ -1,7 +1,7 @@
 // scripts/behavior/bar.cjs - The bar, the menu, and the footer.
 
 "use strict";
-const { MATRIX_STYLE, PHONE, check, expect, open, polled } = require("./harness.cjs");
+const { MATRIX_STYLE, PHONE, check, expect, open, polled, settled } = require("./harness.cjs");
 
 // The footer never leaves the screen: not at rest, not after the consent card is answered, not after a sideways drag
 check("browser", "footer: every row starts on the gutter and ends inside the screen at 393, 360, and 320 wide and at 100 to 200 percent text size, before and after the consent card is answered and a sideways drag; no page scrolls sideways", async () => {
@@ -19,9 +19,9 @@ check("browser", "footer: every row starts on the gutter and ends inside the scr
       await page.locator("footer .legal").scrollIntoViewIfNeeded();
       ok(await probe(), "at rest");
       const accept = page.locator(".amplify-banner [data-x]");
-      if (await accept.isVisible().catch(() => false)) { await accept.click(); await page.waitForTimeout(300); }
+      if (await accept.isVisible().catch(() => false)) { await accept.click(); await settled(page); }
       ok(await probe(), "after the consent card");
-      await page.evaluate(() => window.scrollBy(300, 0)); await page.waitForTimeout(200);
+      await page.evaluate(() => window.scrollBy(300, 0)); await settled(page);
       ok(await probe(), "after a sideways drag");
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
@@ -71,26 +71,26 @@ check("browser", "still: on the landing, the Knowledge Center, a document, the b
     const { page, context } = await open({ viewport: { width, height: 844 }, hasTouch: width < 600, isMobile: width < 600 }, url);
     try {
       await page.waitForLoadState("load");
-      await page.waitForTimeout(800);
+      await settled(page);
       const press = await page.evaluate(() => [...document.querySelectorAll("header button[aria-expanded], main button[aria-expanded], summary")].filter((e) => e.getClientRects().length && !e.disabled).slice(0, 10).map((e, i) => { e.dataset.still = String(i); return { sel: `[data-still="${i}"]`, label: (e.getAttribute("aria-label") || e.textContent || "").trim().slice(0, 40) }; }));
       for (const t of press) {
         const first = await page.evaluate(boxes, t.sel);
         if (!first) continue;
-        await page.waitForTimeout(250);
+        await settled(page);
         const shut = await page.evaluate(boxes, t.sel);
         if (!shut) continue;
         for (const k of Object.keys(shut)) if (!first[k] || first[k].some((n, i) => n !== shut[k][i])) delete shut[k];
         const state = () => page.locator(t.sel).evaluate((e) => (e.tagName === "SUMMARY" ? String(e.parentElement.open) : e.getAttribute("aria-expanded"))).catch(() => null);
         const was = await state();
         await page.locator(t.sel).evaluate((e) => e.click()).catch(() => {});
-        await page.waitForTimeout(600);
+        await settled(page);
         const opened = await page.evaluate(boxes, t.sel);
         if (!opened) continue;
         // A "show all" button under its own list goes down with the list: what opened is above it, so nothing is compared
         if (opened["(self-top)"][0] !== shut["(self-top)"]?.[0]) { await page.locator(t.sel).evaluate((e) => e.click()).catch(() => {}); continue; }
         expect(!moved(shut, opened).length, `${url} ${width}: "${t.label}" moved its neighbors when pressed`, moved(shut, opened).slice(0, 4));
         if ((await state()) !== was) await page.locator(t.sel).evaluate((e) => e.click()).catch(() => {});
-        await page.waitForTimeout(600);
+        await settled(page);
         const again = await page.evaluate(boxes, t.sel);
         if (again) expect(!moved(shut, again).length, `${url} ${width}: "${t.label}" did not put its neighbors back`, moved(shut, again).slice(0, 4));
       }
@@ -105,17 +105,17 @@ for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matr
     const look = ([s, m]) => { try { localStorage.setItem("neon1.style", s); localStorage.setItem("neon1.mode", m); } catch {} };
     const { page, context, errors } = await open({ reducedMotion: "no-preference", ...PHONE });
     try {
-      await page.evaluate(look, [style, mode]); await page.reload({ waitUntil: "load" }); await page.waitForTimeout(1200);
+      await page.evaluate(look, [style, mode]); await page.reload({ waitUntil: "load" }); await settled(page);
       const state = () => page.evaluate(() => ({ shown: !document.getElementById("menu").hidden, inert: !!document.querySelector(".top")?.inert, blur: getComputedStyle(document.getElementById("menu")).backdropFilter }));
       const atOpen = await page.evaluate(() => { document.getElementById("menuBtn").click(); return { shown: !document.getElementById("menu").hidden, inert: !!document.querySelector(".top")?.inert }; });
       expect(atOpen.shown && !atOpen.inert, "the page behind turned inert in the frame the menu opened", atOpen);
-      await page.waitForTimeout(1000); // the panes' arrival takes up to .8s (--menu-open)
+      await settled(page); // the panes' arrival takes up to .8s (--menu-open)
       const opened = await state();
       expect(opened.shown && opened.inert, "the page behind is not inert once the menu is open", opened);
       expect(!opened.blur || opened.blur === "none", "the menu blurs the page behind it, which costs every frame it moves", opened);
       const atClose = await page.evaluate(() => { document.getElementById("menuBtn").click(); return { inert: !!document.querySelector(".top")?.inert }; });
       expect(atClose.inert, "the page behind left inert in the frame the menu started to close", atClose);
-      await page.waitForTimeout(800); // and their departure up to .45s (--menu-close)
+      await settled(page); // and their departure up to .45s (--menu-close)
       const closed = await state();
       expect(!closed.shown && !closed.inert, "the menu did not settle closed", closed);
       expect(!errors.length, "page errors", errors);
@@ -140,11 +140,11 @@ for (const motion of ["reduce", "no-preference"]) {
   check("browser", `AS-02: menu -> contact puts focus in the contact section (motion ${motion})`, async () => {
     const { page, context } = await open({ viewport: { width: 390, height: 844 }, reducedMotion: motion });
     try {
-      await page.waitForTimeout(400);
+      await settled(page);
       await page.locator("#menuBtn").click();
       await page.locator('#menu a[href="#contact"]').focus();
       await page.keyboard.press("Enter");
-      await page.waitForTimeout(1500);
+      await settled(page);
       expect(await page.evaluate(() => !!document.activeElement.closest("#contact")), "focus is not in the contact section");
     } finally { await context.close(); }
   });
@@ -155,7 +155,7 @@ check("browser", "AS-02: widening past the menu's breakpoint leaves focus on som
   try {
     await page.locator("#menuBtn").click();
     await page.setViewportSize({ width: 1336, height: 700 });
-    await page.waitForTimeout(200);
+    await settled(page);
     const at = await page.evaluate(() => { const a = document.activeElement; return a !== document.body && a.offsetParent !== null; });
     expect(at, "focus fell to the page body or a hidden element");
   } finally { await context.close(); }
@@ -206,7 +206,7 @@ for (const style of ["sentinel", "matrix"]) {
         const { page, context } = await open({ viewport: { width, height: 800 }, hasTouch: width < 500, init: style === "matrix" ? MATRIX_STYLE : undefined }, url);
         try {
           await page.waitForLoadState("load");
-          await page.waitForTimeout(500);
+          await settled(page);
           spots.push(await page.evaluate(() => [".n1-logo", ".theme-sw", ".menu-btn"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; })));
         } finally { await context.close(); }
       }
@@ -228,15 +228,15 @@ check("browser", "touch: the bar's switches and menu button, the case open and c
       return Math.round(hi - lo);
     }, sel);
     for (const sel of ["header .theme-sw", "#menuBtn"]) expect((await reach(sel)) >= 43, `${sel} is under 44px to hit`, await reach(sel));
-    await page.evaluate(() => window.scrollTo(0, innerHeight * 1.5)); await page.waitForTimeout(700);
+    await page.evaluate(() => window.scrollTo(0, innerHeight * 1.5)); await settled(page);
     expect((await reach("header .theme-sw")) >= 43, "the light/dark switch is under 44px to hit", await reach("header .theme-sw"));
-    await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(500);
+    await page.evaluate(() => window.scrollTo(0, 0)); await settled(page);
     await page.locator("#products").scrollIntoViewIfNeeded();
     await page.locator('[data-case="dermatology"]').evaluate((b) => b.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }));
     expect((await reach('[data-case="dermatology"]')) >= 43, "a case's open button is under 44px to hit");
-    await page.locator('[data-case="dermatology"]').click(); await page.waitForTimeout(700);
+    await page.locator('[data-case="dermatology"]').click(); await settled(page);
     expect((await reach(".case-close")) >= 43, "the case close button is under 44px to hit");
-    await page.keyboard.press("Escape"); await page.waitForTimeout(700);
+    await page.keyboard.press("Escape"); await settled(page);
     await page.locator(".n1chat-launch").click();
     await page.locator(".n1chat-tool").first().waitFor({ state: "visible" });
     expect((await reach(".n1chat-tool")) >= 43, "Neo's header buttons are under 44px to hit");
@@ -251,8 +251,8 @@ for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matr
     const { page, context, errors } = await open({ reducedMotion: "no-preference", ...PHONE });
     try {
       await page.evaluate(([s, m]) => { try { localStorage.setItem("neon1.style", s); localStorage.setItem("neon1.mode", m); } catch {} }, [style, mode]);
-      await page.reload({ waitUntil: "load" }); await page.waitForTimeout(1000);
-      await page.evaluate(() => document.getElementById("menuBtn").click()); await page.waitForTimeout(1300);
+      await page.reload({ waitUntil: "load" }); await settled(page);
+      await page.evaluate(() => document.getElementById("menuBtn").click()); await settled(page);
       const m = await page.evaluate(() => {
         const R = (e) => e.getBoundingClientRect(), lis = [...document.querySelectorAll("#menu li")];
         const rects = lis.map(R), gaps = rects.slice(1).map((r, i) => Math.round((r.top - rects[i].bottom) * 100) / 100);
@@ -285,9 +285,9 @@ for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matr
       if (style === "matrix") expect(m.ratioLight < 0.05, "a Matrix card over the rain is not off-black", { top: m.top, bottom: m.bottom });
       // Below the rain the menu follows the mode, as every theme's does
       if (style === "matrix") {
-        await page.keyboard.press("Escape"); await page.waitForTimeout(700);
-        await page.evaluate(() => document.getElementById("craft").scrollIntoView({ behavior: "instant" })); await page.waitForTimeout(300);
-        await page.evaluate(() => document.getElementById("menuBtn").click()); await page.waitForTimeout(1300);
+        await page.keyboard.press("Escape"); await settled(page);
+        await page.evaluate(() => document.getElementById("craft").scrollIntoView({ behavior: "instant" })); await settled(page);
+        await page.evaluate(() => document.getElementById("menuBtn").click()); await settled(page);
         const below = await page.evaluate(() => ({ rain: document.documentElement.hasAttribute("data-rain-screen"), surface: getComputedStyle(document.querySelector("#menu li")).getPropertyValue("--card-top").trim(), page: getComputedStyle(document.documentElement).getPropertyValue("--card-top").trim() }));
         expect(!below.rain && below.surface === below.page, "Matrix's menu away from the rain does not take the page's own side", below);
       }
@@ -300,7 +300,7 @@ for (const [style, mode] of [["sentinel", "light"], ["sentinel", "dark"], ["matr
       for (const how of ["hover", "focus"]) {
         const link = page.locator("#menu li a").nth(1);
         if (how === "hover") await link.hover(); else { await page.mouse.move(1, 1); await page.keyboard.press("Tab"); await link.focus(); }
-        await page.waitForTimeout(250);
+        await settled(page);
         const v = await page.evaluate(() => {
           const a = document.querySelectorAll("#menu li a")[1], li = a.parentElement, t = document.createElement("i"); const get = (c) => { t.style.color = c; document.body.append(t); const r = getComputedStyle(t).color.match(/[\d.]+/g).slice(0, 3).map(Number); t.remove(); return r; };
           const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }, L = (c) => 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]), ratio = (p, q) => { const x = L(p), y = L(q); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -322,7 +322,7 @@ check("browser", "home: the page rests wherever a scroll leaves it, nothing wait
     await page.mouse.move(640, 450);
     for (let i = 0; i < 18; i++) { await page.mouse.wheel(0, 60); await page.waitForTimeout(20); }
     await polled(page, () => scrollY === 1080);
-    await page.waitForTimeout(700);
+    await settled(page);
     expect((await page.evaluate(() => scrollY)) === 1080, "the page moved on its own after a scroll");
     const hidden = await page.evaluate(() => [...document.querySelectorAll(".view h2, .view .reveal-on")].filter((e) => getComputedStyle(e).opacity !== "1").length);
     expect(!hidden, "something waits hidden for an entrance", hidden);
@@ -344,7 +344,7 @@ check("browser", "sections bar: held on a phone it stays against the top bar as 
     await page.locator(".sec-bar.is-stuck").waitFor();
     for (const k of [1, 0.5, 1.5, 0.7]) {
       await page.evaluate((v) => document.documentElement.style.setProperty("--ctl-user", String(v)), k);
-      await page.waitForTimeout(400);
+      await settled(page);
       const at = await page.evaluate(() => {
         const bar = document.querySelector(".n1-bar").getBoundingClientRect(), fold = document.querySelector(".sec-bar").getBoundingClientRect();
         return { gap: fold.top - bar.bottom, height: fold.height };
@@ -352,7 +352,7 @@ check("browser", "sections bar: held on a phone it stays against the top bar as 
       expect(Math.abs(at.gap) < 0.5 && Math.abs(at.height - Math.max(28, 44 * k) - 2) <= 1.5, `the sections bar at Controls ${k * 100}`, at);
     }
     await page.evaluate(() => { const r = document.querySelector(".kc-share").getBoundingClientRect(); scrollBy({ top: r.top - innerHeight + 60, behavior: "instant" }); });
-    await page.waitForTimeout(700);
+    await settled(page);
     expect(await page.locator(".n1chat-launch.n1chat-tucked").count() === 1, "Neo stays over the share buttons");
     expect(!errors.length, "page errors", errors);
   } finally { await context.close(); }

@@ -57,7 +57,7 @@ const PROBE = () => {
       for (const s of COVER) {
         const c = await b.newContext(opts);
         await c.addInitScript((v) => { try { localStorage.setItem("neon1.prefs", JSON.stringify({ theme: v.theme, mode: v.mode, scale: v.scale, content: v.content, motion: "full" })); } catch {} }, s);
-        const p = await c.newPage(); await p.goto(base + url, { waitUntil: "load" }); await p.waitForTimeout(url === "/" ? 2600 : 1200);
+        const p = await c.newPage(); await p.goto(base + url, { waitUntil: "load" }); await p.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime)));
         await p.evaluate(() => document.querySelectorAll(".amplify-banner").forEach((e) => e.remove()));
         const applied = await p.evaluate(() => [document.documentElement.dataset.ctlScale, document.documentElement.dataset.contentScale, document.documentElement.getAttribute("data-pair")].join("/"));
         const r = await p.evaluate(PROBE); n++;

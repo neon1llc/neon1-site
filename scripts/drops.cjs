@@ -16,13 +16,14 @@ const ENGINES = (process.env.ENGINES || "chromium").split(",");
   const { base, server } = await serve(root);
   const bad = []; let n = 0;
   const expect = (ok, what, got) => { n++; if (!ok) bad.push(`${what}${got === undefined ? "" : `: ${JSON.stringify(got)}`}`); };
+  const settled = (p) => p.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime)));
   for (const name of ENGINES) {
     const b = await pw[name].launch();
     const open = (p) => p.evaluate(() => [...document.querySelectorAll(".links .n1-drop[data-open]")].map((e) => e.id));
     const fresh = async (o = {}) => {
       const c = await b.newContext({ viewport: { width: 1440, height: 800 }, ...o });
       const p = await c.newPage();
-      await p.goto(`${base}/#services`); await p.waitForTimeout(900);
+      await p.goto(`${base}/#services`); await settled(p);
       await p.evaluate(() => document.querySelectorAll(".amplify-banner").forEach((e) => e.remove()));
       const box = async (s) => { const r = await p.locator(s).boundingBox(); return { ...r, cx: r.x + r.width / 2, cy: r.y + r.height / 2 }; };
       return { c, p, box };
@@ -31,27 +32,27 @@ const ENGINES = (process.env.ENGINES || "chromium").split(",");
       const { c, p, box } = await fresh();
       const d = await box('[aria-controls="drop-discover"]'), cu = await box('[aria-controls="drop-cultivate"]');
       // 1. Passing over, then resting
-      await p.mouse.move(d.cx - 200, d.cy); await p.mouse.move(d.cx, d.cy); await p.waitForTimeout(40); await p.mouse.move(d.cx, d.cy + 300); await p.waitForTimeout(400);
+      await p.mouse.move(d.cx - 200, d.cy); await p.mouse.move(d.cx, d.cy); await p.waitForTimeout(40); await p.mouse.move(d.cx, d.cy + 300); await p.waitForFunction(() => !document.querySelector(".links .n1-drop[data-open]"));
       expect((await open(p)).length === 0, `${name}: a pointer passing over discover opened it`, await open(p));
-      await p.mouse.move(d.cx, d.cy); await p.waitForTimeout(250);
+      await p.mouse.move(d.cx, d.cy); await p.waitForFunction(() => document.querySelector('[aria-controls="drop-discover"]')?.getAttribute("aria-expanded") === "true");
       expect((await open(p)).join() === "drop-discover", `${name}: a resting pointer did not open discover`, await open(p));
       const times = await p.evaluate(() => { const t = (e) => getComputedStyle(e).transitionDuration.split(",")[0].trim(); return [t(document.querySelector('[aria-controls="drop-discover"] .arr')), t(document.getElementById("drop-discover"))]; });
       expect(times[0] === times[1] && parseFloat(times[0]) > 0, `${name}: the arrow and the panel take different times`, times);
-      await p.waitForTimeout(400);
+      await settled(p);
       const ended = await p.evaluate(() => [getComputedStyle(document.querySelector('[aria-controls="drop-discover"] .arr')).rotate, getComputedStyle(document.getElementById("drop-discover")).opacity, document.querySelector('[aria-controls="drop-discover"]').getAttribute("aria-expanded")]);
       expect(ended.join() === "-90deg,1,true", `${name}: discover's open state is wrong`, ended);
       // 2. To the panel's far corner, across the gap and past cultivate's column
       const panel = await box("#drop-discover");
-      await p.mouse.move(panel.x + panel.width - 6, panel.y + panel.height - 6, { steps: 12 }); await p.waitForTimeout(400);
+      await p.mouse.move(panel.x + panel.width - 6, panel.y + panel.height - 6, { steps: 12 }); await p.waitForFunction(() => document.querySelector('[aria-controls="drop-discover"]')?.getAttribute("aria-expanded") === "true");
       expect((await open(p)).join() === "drop-discover", `${name}: discover closed while the pointer went to its panel`, await open(p));
-      await p.mouse.move(cu.cx, cu.cy, { steps: 6 }); await p.waitForTimeout(60);
+      await p.mouse.move(cu.cx, cu.cy, { steps: 6 }); await p.waitForFunction(() => document.querySelector('[aria-controls="drop-cultivate"]')?.getAttribute("aria-expanded") === "true");
       expect((await open(p)).join() === "drop-cultivate", `${name}: moving to cultivate did not switch at once, one open`, await open(p));
-      await p.mouse.move(cu.cx, cu.cy + 420, { steps: 4 }); await p.waitForTimeout(450);
+      await p.mouse.move(cu.cx, cu.cy + 420, { steps: 4 }); await p.waitForFunction(() => !document.querySelector(".links .n1-drop[data-open]"));
       expect((await open(p)).length === 0, `${name}: cultivate stayed open after the pointer left`, await open(p));
       // A press on a menu hover just opened keeps it; a later press closes it
-      await p.waitForTimeout(400); await p.mouse.move(d.cx, d.cy); await p.waitForTimeout(160); await p.mouse.down(); await p.mouse.up();
+      await p.mouse.move(d.cx, d.cy); await p.waitForFunction(() => document.querySelector('[aria-controls="drop-discover"]')?.getAttribute("aria-expanded") === "true"); await p.mouse.down(); await p.mouse.up();
       expect((await open(p)).join() === "drop-discover", `${name}: a press right after hover opened discover closed it`, await open(p));
-      await p.waitForTimeout(500); await p.mouse.down(); await p.mouse.up();
+      await p.mouse.down(); await p.mouse.up();
       expect((await open(p)).length === 0, `${name}: a later press did not close discover`, await open(p));
       await p.mouse.move(d.cx, d.cy + 420);
       // 3. Keys
@@ -65,12 +66,12 @@ const ENGINES = (process.env.ENGINES || "chromium").split(",");
       expect((await open(p)).length === 0, `${name}: Tab past the last row left discover open`, await open(p));
       // 5. Other dropdowns: hover arms, a press opens
       const fold = await p.locator("#products details.n1-fold:not([open]) > summary").first().elementHandle();
-      await fold.scrollIntoViewIfNeeded(); await p.waitForTimeout(600); await fold.hover(); await p.waitForTimeout(100);
+      await fold.scrollIntoViewIfNeeded(); await settled(p); await fold.hover(); await p.waitForFunction(() => document.querySelector("#products details.n1-fold summary")?.dataset.arm === "down");
       const armed = await fold.evaluate((s) => [s.dataset.arm, s.parentElement.open, getComputedStyle(s, "::after").transform !== "none"]);
       expect(armed.join() === "down,false,true", `${name}: hover on a fold did not only turn its arrow`, armed);
-      await p.mouse.move(5, 400); await p.waitForTimeout(60);
+      await p.mouse.move(5, 400); await p.waitForFunction(() => document.querySelector("#products details.n1-fold summary")?.dataset.arm === undefined);
       expect(await fold.evaluate((s) => s.dataset.arm === undefined), `${name}: a fold stayed armed after the pointer left`);
-      await fold.click(); await p.waitForTimeout(900);
+      await fold.click(); await p.waitForFunction(() => document.querySelector("#products details.n1-fold")?.open);
       expect(await fold.evaluate((s) => s.parentElement.open && s.dataset.arm === undefined), `${name}: a press did not open the fold`);
       // 6. Old addresses
       for (const old of ["#articles", "#writing"]) {
@@ -94,11 +95,11 @@ const ENGINES = (process.env.ENGINES || "chromium").split(",");
       // Less motion: hover opens at once, and no other arrow turns on hover
       const { c, p, box } = await fresh({ reducedMotion: "reduce" });
       const d = await box('[aria-controls="drop-discover"]');
-      await p.mouse.move(d.cx, d.cy); await p.waitForTimeout(160);
+      await p.mouse.move(d.cx, d.cy); await p.waitForFunction(() => document.querySelector('[aria-controls="drop-discover"]')?.getAttribute("aria-expanded") === "true");
       const now = await p.evaluate(() => [getComputedStyle(document.getElementById("drop-discover")).opacity, getComputedStyle(document.querySelector('[aria-controls="drop-discover"] .arr')).rotate]);
       expect(now.join() === "1,-90deg", `${name}: with less motion hover did not open discover at once`, now);
       const fold = await p.locator("#products details.n1-fold:not([open]) > summary").first().elementHandle();
-      await fold.scrollIntoViewIfNeeded(); await fold.hover(); await p.waitForTimeout(100);
+      await fold.scrollIntoViewIfNeeded(); await fold.hover(); await p.waitForFunction(() => document.querySelector("#products details.n1-fold summary")?.dataset.arm === "down");
       expect(await fold.evaluate((s) => s.dataset.arm === undefined), `${name}: with less motion a fold's arrow turned on hover`);
       await c.close();
     }

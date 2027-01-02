@@ -215,7 +215,11 @@ async function settled(page) {
   const lost = await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter((f) => f.status === "error" && !/ Fallback"?$/.test(f.family)).map((f) => f.family); });
   if (lost.length) throw new Error(`the font ${[...new Set(lost)].join(", ")} did not load, so nothing here can be measured`);
   const size = () => page.evaluate(() => `${document.querySelectorAll("body *").length} ${document.body.scrollHeight}`);
-  for (let was = await size(), tries = 0; tries < 20; tries++) { await page.waitForTimeout(150); const now = await size(); if (now === was) return; was = now; }
+  await page.waitForFunction(async () => {
+    const size = () => `${document.querySelectorAll("body *").length} ${document.body.scrollHeight}`;
+    const was = size(); await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return size() === was;
+  }, null, { polling: "raf" });
 }
 
 
@@ -224,7 +228,7 @@ async function settled(page) {
 export async function lineCheck(page, { ignore = "" } = {}) {
   await settled(page);
   // A pointer left on a link nudges its arrow, so it is taken off the page first
-  if (await page.evaluate(() => !!document.querySelector(":is(a, button, summary, label):hover"))) { await page.mouse.move(0, 0); await page.waitForTimeout(250); }
+  if (await page.evaluate(() => !!document.querySelector(":is(a, button, summary, label):hover"))) { await page.mouse.move(0, 0); await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime))); }
   const marked = await page.evaluate(mark), chromium = page.context().browser()?.browserType().name() === "chromium";
   const boxes = marked && !chromium ? await page.evaluate(twins) : [];
   if (marked && chromium) {
@@ -302,7 +306,7 @@ export async function lineRun(lanes, { least = 1, limit = LIMIT, ignore = "" } =
         const page = await show();
         let rows = await lineCheck(page, { ignore });
         // A panel still sliding moves between the two looks a measurement takes, so a miss is measured again once it has settled
-        if (misses(rows, limit).length) { await page.waitForTimeout(900); rows = await lineCheck(page, { ignore }); }
+        if (misses(rows, limit).length) { await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime))); rows = await lineCheck(page, { ignore }); }
         pairs += rows.length; screens++;
         for (const m of misses(rows, limit)) { const key = `${m.path} ${m.what}`, was = found.get(key); found.set(key, { ...(was && Math.abs(was.off) >= Math.abs(m.off) ? was : m), at: [...(was?.at ?? []), where] }); }
       } catch (e) { broken.push(`${where}: ${e.message.split("\n")[0]}`); }

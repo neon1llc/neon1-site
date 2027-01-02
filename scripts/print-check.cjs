@@ -67,7 +67,7 @@ const look = () => { const r = document.documentElement, b = getComputedStyle(do
     for (const url of pages) {
       const page = await context.newPage(), found = [];
       await page.goto(base + url, { waitUntil: 'load' });
-      await page.waitForTimeout(700);
+      await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime)));
       // The visit-counting notice, as a first visit shows it
       await page.evaluate(() => { let n = document.querySelector('.amplify-banner'); if (!n) { n = document.createElement('section'); n.className = 'amplify-banner'; n.dataset.amplifyUi = ''; n.textContent = 'Visit counting'; document.body.append(n); } n.hidden = false; });
       const before = await page.evaluate(look);
@@ -76,8 +76,11 @@ const look = () => { const r = document.documentElement, b = getComputedStyle(do
       found.push(...await page.evaluate(wrong));
       if (out) await page.pdf({ path: path.join(out, `${url.replaceAll('/', '_')}.${chosen}.pdf`), format: 'Letter', printBackground: true, margin: { top: '0.4in', bottom: '0.4in', left: '0.4in', right: '0.4in' } });
       await page.emulateMedia({ media: 'screen' });
-      let after;
-      for (let i = 0; i < 30 && (after = await page.evaluate(look)) !== before; i++) await page.waitForTimeout(100);
+      await page.waitForFunction((was) => {
+        const r = document.documentElement, b = getComputedStyle(document.body), after = [r.dataset.pair, r.dataset.pairMode, r.dataset.effects, b.color, b.backgroundColor].join(" ");
+        return after === was;
+      }, before);
+      const after = await page.evaluate(look);
       if (after !== before) found.push(`the screen kept the paper's look: ${after}, not ${before}`);
       // A print dialog announces itself before the media changes
       const mode = await page.evaluate(() => { dispatchEvent(new Event('beforeprint')); const m = document.documentElement.dataset.pairMode; dispatchEvent(new Event('afterprint')); return m; });

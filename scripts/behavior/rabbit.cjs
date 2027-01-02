@@ -1,7 +1,7 @@
 // scripts/behavior/rabbit.cjs - The white rabbit can be entered, understood, and left from the keyboard.
 
 "use strict";
-const { MATRIX_STYLE, check, expect, open, overrides, polled, until } = require("./harness.cjs");
+const { MATRIX_STYLE, check, expect, open, overrides, polled, settled, until } = require("./harness.cjs");
 
 // Rabbit's animation-frame callbacks by name, so a check can see whether the scene loop still runs
 // Init scripts are serialized into the page, so this one repeats the style line instead of calling MATRIX_STYLE
@@ -46,7 +46,7 @@ async function tabToRabbit(page) {
       const vp = page.viewportSize();
       expect(box && box.y >= 0 && box.y + box.height <= vp.height, "the focused way in is not on screen", box);
       // It eases in, as every change of state does
-      await page.waitForTimeout(400);
+      await settled(page);
       const shown = await page.evaluate(() => getComputedStyle(document.getElementById("whiteRabbitIn")).opacity === "1");
       expect(shown, "the focused way in is not visible");
       return;
@@ -95,7 +95,7 @@ check("browser", "rabbit: the keyboard way in shows only with keyboard focus, ne
     await page.keyboard.press("Escape");
     expect(await isState(page, "idle"), "Esc did not leave", await rabbit(page));
     await page.evaluate(() => scrollTo(0, innerHeight * 2));
-    await page.waitForTimeout(300);
+    await settled(page);
     expect(!(await seen()), "the way in shows after leaving, or over the sections below");
   } finally { await context.close(); }
 });
@@ -214,7 +214,7 @@ check("gpu", "rabbit: \"go back\" shows only at the end and plays the walk back 
     for (r = await rabbit(page); r.state !== "idle" && Date.now() - moved < 60000; r = await rabbit(page)) {
       expect(+r.progress <= least + 0.001, "the walk turned around on its way back", { least, r });
       if (+r.progress < least) { least = +r.progress; moved = Date.now(); }
-      await page.waitForTimeout(500);
+      await settled(page);
     }
     expect(r.state === "idle", "\"go back\" never reached the landing", r);
     expect(!(await sceneFrames(page)), "the scene loop kept running after the landing returned");
@@ -233,7 +233,7 @@ for (const [when, p] of [["at the start", "0.02"], ["midway", "0.5"], ["at the e
       expect(r.canvases === 0 && !(await sceneFrames(page)), "the scene or its loop outlived the fallback", { r, frames: await sceneFrames(page) });
       await page.keyboard.press("Escape");
       expect(await isState(page, "idle"), "Esc did not leave the card", await rabbit(page));
-      await page.waitForTimeout(500);
+      await settled(page);
       expect(!(await sceneFrames(page)), "a scene frame was scheduled after leaving");
       expect(!errors.length, "page errors", errors);
     } finally { await context.close(); }
@@ -254,7 +254,7 @@ check("gpu", "rabbit: catch, leave, and catch again before the scene loads build
     expect((await rabbit(page)).state === "caught", "the second catch did not take");
     release();
     expect(await until(page, () => !!document.querySelector(".white-rabbit-gl"), null, 30000), "no scene was built");
-    await page.waitForTimeout(1000);
+    await settled(page);
     expect((await rabbit(page)).canvases === 1, "more than one scene was built", await rabbit(page));
     await page.keyboard.press("PageDown");
     expect(await until(page, () => !!document.getElementById("whiteRabbit").dataset.progress, null, 90000), "the scene never played", await rabbit(page));
@@ -289,10 +289,10 @@ check("gpu", "rabbit: a room model that lands after leaving is dropped, and repe
     for (let i = 0; i < 3; i++) {
       await page.locator("#whiteRabbitIn").focus();
       await page.keyboard.press("Enter");
-      await page.waitForTimeout(400);
+      await settled(page);
       most = Math.max(most, (await rabbit(page)).canvases);
       await page.keyboard.press("Escape");
-      await page.waitForTimeout(200);
+      await settled(page);
     }
     await page.waitForTimeout(1500);
     const r = await rabbit(page);

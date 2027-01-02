@@ -119,7 +119,29 @@ const MATRIX_STYLE = () => { try { localStorage.setItem("neon1.style", "matrix")
 // Polls a page predicate through evaluate: waitForFunction builds its predicate with eval, which the page's CSP refuses once the home page's motion is on
 const polled = async (page, fn, arg, timeout = 5000) => {
   const end = Date.now() + timeout;
-  while (!(await page.evaluate(fn, arg))) { if (Date.now() > end) throw new Error("timed out waiting for the page"); await page.waitForTimeout(50); }
+  await page.waitForFunction(fn, arg, { timeout: Math.max(1, end - Date.now()), polling: "raf" });
+};
+
+// Waits for finite browser animations to finish and the visible page geometry to stop changing
+const settled = async (page, timeout = 5000) => {
+  const end = Date.now() + timeout;
+  let previous = "", still = 0;
+  while (Date.now() < end) {
+    const state = await page.evaluate(() => ({
+      moving: document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime)),
+      boxes: [...document.querySelectorAll("body *")].filter((e) => e.getClientRects().length).map((e) => {
+        const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+        return [r.left, r.top, r.width, r.height, c.opacity, c.transform];
+      }),
+      scroll: [scrollX, scrollY, document.documentElement.scrollWidth, document.documentElement.scrollHeight],
+    }));
+    const now = JSON.stringify(state);
+    still = !state.moving && now === previous ? still + 1 : 0;
+    if (still >= 2) return;
+    previous = now;
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+  }
+  throw new Error("timed out waiting for the page to settle");
 };
 
 // Chromium reports a cross-document page transition that a quick Back cuts short as an uncaught error; it is the browser's, not the page's
@@ -131,4 +153,4 @@ const PHONE = { viewport: { width: 390, height: 780 }, isMobile: true, hasTouch:
 
 const until = (page, fn, arg, timeout = 15000) => page.waitForFunction(fn, arg, { timeout, polling: 100 }).then(() => true, () => false);
 
-module.exports = { MATRIX_STYLE, ONLY, PHONE, SHARD, SITE, check, checks, chromium, expect, hasPage, leaks, open, orphans, overrides, pickTool, polled, realErrors, run, seen, spot, start, until, violations };
+module.exports = { MATRIX_STYLE, ONLY, PHONE, SHARD, SITE, check, checks, chromium, expect, hasPage, leaks, open, orphans, overrides, pickTool, polled, realErrors, run, seen, settled, spot, start, until, violations };

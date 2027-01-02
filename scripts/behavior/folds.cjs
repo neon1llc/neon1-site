@@ -1,16 +1,16 @@
 // scripts/behavior/folds.cjs - The home page's dropdowns.
 
 "use strict";
-const { check, expect, open } = require("./harness.cjs");
+const { check, expect, open, settled } = require("./harness.cjs");
 
 check("browser", "home: close all shuts each products row once", async () => {
   const { page, context } = await open({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
   try {
     await page.goto(new URL("#products", page.url()).href);
-    await page.waitForTimeout(1500);
+    await settled(page);
     const rows = "#products details.n1-fold";
     if (!(await page.locator(rows).first().evaluate((d) => d.open))) await page.locator(`${rows} > summary`).first().click();
-    await page.waitForTimeout(1000);
+    await settled(page);
     await page.locator("#products .n1-closeall").click();
     // A height that rises while a row is shutting is the close played again
     const heights = await page.evaluate((q) => new Promise((done) => {
