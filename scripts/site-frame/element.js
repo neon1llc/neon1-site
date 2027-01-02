@@ -60,16 +60,19 @@ class N1Frame extends HTMLElement {
   // The login stands in the middle, so a step that is taller or shorter starts at another height: the group glides there instead of jumping.
   // Both observers report before the page is painted, so it is never seen at the new place first
   #hold() {
-    let box = null, at = null, wide = innerWidth, tall = innerHeight;
+    let box = null, at = null, runs = [], wide = innerWidth, tall = innerHeight;
     const seen = () => {
       this.#giveWay();
       if (!box?.isConnected) return;
-      const top = box.getBoundingClientRect().top + scrollY, by = at === null ? 0 : at - top;
+      // Where it stands with no glide of ours on it, and where it is seen: a height that eases reports on every frame, and a glide measured as a place would feed on itself
+      const seenAt = parseFloat(getComputedStyle(box).translate.split(" ")[1]) || 0; for (const run of runs) run.cancel(); runs = [];
+      const top = box.getBoundingClientRect().top + scrollY, by = at === null ? 0 : at + seenAt - top;
       const turned = wide !== innerWidth || tall !== innerHeight;
       at = top; wide = innerWidth; tall = innerHeight;
-      if (turned || Math.abs(by) < 1 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      for (const el of box.parentElement.children) el.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { duration: 260, easing: "cubic-bezier(.2, .7, .2, 1)" });
-    };
+      // What is in it is easing its height, so the login moves to its new place by itself
+      const easing = box.getAnimations({ subtree: true }).some((a) => a.playState === "running" && a.effect.getKeyframes().some((k) => "height" in k));
+      if (turned || easing || Math.abs(by) < 1 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      runs = [...box.parentElement.children].map((el) => el.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { duration: 260, easing: "cubic-bezier(.2, .7, .2, 1)" })); };
     this.#size = new ResizeObserver(seen);
     const find = () => {
       this.#giveWay();
