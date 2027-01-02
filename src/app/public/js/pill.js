@@ -95,7 +95,8 @@ if (top && API) {
   // Three things run on one clock, the cross-fade's own: the page's fade (css/pill.css), the waves that bend it (js/pill-waves.js), and the wordmark, which
   // crosses above them in a straight line, untouched by the waves (js/pill-mark.js)
   const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent), CHROMIUM = /Chrome\//.test(navigator.userAgent), SWITCH_MS = 2800;
-  const HOLD = { steady: 45, most: 700, late: 60, lateWebkit: 250 }; // ms: a frame gap that counts as steady, the longest wait, and the usual gap past which the waves are left out (Safari's engine draws them slower, and still well enough to see)
+  const HOLD = { steady: 45, most: 700, late: 60, lateWebkit: 250, crawl: 250 }; // ms: a frame gap that counts as steady, the longest wait, the usual gap past which the waves are left out (Safari's engine draws them slower, and still well enough to see), and how soon frames all twice that late settle it
+  let tooSlow = false; // set once this computer has drawn the waves too late: later switches on this page leave them out and start at once
   const BAR = ".n1-bar .n1-logo, .n1-bar .links a"; // what sits a little apart in the two looks' bars
   let loaded = null;
   const load = () => (loaded ||= Promise.all([import("/js/pill-mark.js"), WEBKIT || CHROMIUM ? import("/js/pill-waves.js") : null]).catch((e) => { loaded = null; throw e; }));
@@ -132,7 +133,7 @@ if (top && API) {
     let ticking = 0;
     const finish = () => { cancelAnimationFrame(ticking); named.forEach((e) => { e.style.viewTransitionName = ""; }); mark?.end(); root.classList.remove("pill-vt"); root.style.removeProperty("--pill-d"); field?.end(); busy = false; };
     try {
-      if (parts) { mark = parts[0].mark(brand); field = parts[1]?.waves(root, CHROMIUM) ?? null; }
+      if (parts) { mark = parts[0].mark(brand); field = tooSlow ? null : parts[1]?.waves(root, CHROMIUM) ?? null; }
       // The bar's words move the few pixels between their two places, so they don't show double in mid-fade. Under Chrome's pane they still ride the waves; Safari's filter would miss them, so there they fade with the page
       if (CHROMIUM) named = [...document.querySelectorAll(BAR)].filter((e) => e.getClientRects().length);
       named.forEach((e, i) => { e.style.viewTransitionName = "pill-bar-" + i; });
@@ -140,16 +141,22 @@ if (top && API) {
       vt.ready.then(() => {
         const parts = document.getAnimations().filter((a) => a.effect?.pseudoElement?.startsWith("::view-transition")), fade = parts.find((a) => a.effect.pseudoElement === "::view-transition-new(root)");
         // The first frames of the new look are the heavy ones (its shaders, its rain), so the clock waits on the still old page until they are through. Their pace also tells
-        // whether this computer can draw the waves: a graphics chip does so easily, but no page can ask for one, so where the frames come late the switch goes on without the waves
+        // whether this computer can draw the waves: a graphics chip does so easily, but no page can ask for one, so where the frames come late the switch goes on without the waves.
+        // Where there are no waves to judge (Firefox, or a computer already found too slow), the fade starts on the next frame
         const pace = [], t0 = performance.now(); let last = 0, from = 0, waving = true;
         parts.forEach((a) => { a.pause(); a.currentTime = 0; });
         const ready = (now) => {
           if (last) pace.push(now - last);
           last = now;
-          const steady = pace.length > 5 && pace.slice(-2).every((g) => g < HOLD.steady);
-          if (!steady && now - t0 < HOLD.most) return false;
-          const late = [...pace].sort((a, b) => a - b)[pace.length >> 1] ?? HOLD.most;
-          if (late > (CHROMIUM ? HOLD.late : HOLD.lateWebkit)) { waving = false; field?.rest(); }
+          if (!pace.length) return false;
+          if (field) {
+            const limit = CHROMIUM ? HOLD.late : HOLD.lateWebkit;
+            const steady = pace.length > 5 && pace.slice(-2).every((g) => g < HOLD.steady);
+            const crawling = pace.length > 1 && now - t0 >= HOLD.crawl && pace.every((g) => g > 2 * limit);
+            if (!steady && !crawling && now - t0 < HOLD.most) return false;
+            const late = [...pace].sort((a, b) => a - b)[pace.length >> 1];
+            if (late > limit) { tooSlow = true; waving = false; field.rest(); }
+          }
           parts.forEach((a) => a.play()); from = now;
           return true;
         };
