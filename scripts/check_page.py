@@ -19,7 +19,7 @@ import struct
 import subprocess
 import sys
 import tempfile
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 # Paths served by other apps on the same domain, so not files in this site
 OTHER_APPS = ("/1NEON/", "/bright/")
@@ -96,18 +96,18 @@ class Page(HTMLParser):
         if tag == "a" and attrs.get("name"):
             self.ids.add(attrs["name"])
 
-        # In-page anchors and root-relative paths are checked later
+        # In-page anchors and local paths are checked later
         for name in REF_ATTRS:
             value = attrs.get(name) or ""
             if value.startswith("#") and len(value) > 1:
                 self.anchors.append((line, unquote(value[1:])))
-            elif value.startswith("/") and not value.startswith("//"):
+            elif value and not value.startswith(("data:", "mailto:", "tel:", "javascript:")):
                 self.refs.append((line, value))
 
         # srcset holds comma-separated "url size" pairs
         for part in (attrs.get("srcset") or "").split(","):
             url = part.strip().split(" ")[0]
-            if url.startswith("/") and not url.startswith("//"):
+            if url and not url.startswith("data:"):
                 self.refs.append((line, url))
 
         # Inline scripts collect their text until the closing tag
@@ -134,6 +134,28 @@ def parse(path) -> Page:
         text = f.read()
     page = Page()
     page.feed(text)
+    root = site_root(path)
+    rel = os.path.relpath(path, root).replace(os.sep, "/")
+    page_url = "/" + (rel[:-10] if rel.endswith("index.html") else rel)
+    if not page_url.endswith("/") and not os.path.splitext(page_url)[1]:
+        page_url += "/"
+    refs = []
+    for line, ref in page.refs:
+        parts = urlsplit(ref)
+        if parts.scheme or parts.netloc:
+            if (parts.hostname or "").lower() not in ("neon1.tech", "www.neon1.tech"):
+                continue
+            ref = parts.path or "/"
+            if parts.query:
+                ref += "?" + parts.query
+            if parts.fragment:
+                ref += "#" + parts.fragment
+        elif not parts.path:
+            continue
+        else:
+            ref = urljoin(page_url, ref)
+        refs.append((line, ref))
+    page.refs = refs
     for match in CSS_URL.finditer(text):
         line = text.count("\n", 0, match.start()) + 1
         page.refs.append((line, match.group(1)))

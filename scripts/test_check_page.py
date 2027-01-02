@@ -33,6 +33,11 @@ REGISTRY = {"dynamic": [{"template": "/media/tex/${name}.webp", "from_calls": ["
 # ---- One break per case, and the text the check must print for it ----
 CASES = [
     ("good site passes", {}, None),
+    ("relative page and section pass", {"index.html": GOOD_PAGE.replace('<body>', '<body><a href="other/#here">x</a>'), "other/index.html": '<h2 id="here">Here</h2>'}, None),
+    ("same-site absolute page and section pass", {"index.html": GOOD_PAGE.replace('<body>', '<body><a href="https://neon1.tech/other/#here">x</a>'), "other/index.html": '<h2 id="here">Here</h2>'}, None),
+    ("same-site protocol-relative page and section pass", {"index.html": GOOD_PAGE.replace('<body>', '<body><a href="//www.neon1.tech/other/#here">x</a>'), "other/index.html": '<h2 id="here">Here</h2>'}, None),
+    ("relative page names a missing target", {"index.html": GOOD_PAGE.replace('<body>', '<body><a href="other/missing.html">x</a>')}, "missing file /other/missing.html"),
+    ("relative asset names a missing target", {"index.html": GOOD_PAGE.replace('href="/css/site.css"', 'href="css/missing.css"')}, "missing file /css/missing.css"),
     ("section missing on another page", {"index.html": GOOD_PAGE.replace('<body>', '<body><a href="/other/#gone">x</a>'), "other/index.html": '<h2 id="here">Here</h2>'}, "no element with id 'gone' in /other/"),
     ("section present on another page", {"index.html": GOOD_PAGE.replace('<body>', '<body><a href="/other/#here">x</a>'), "other/index.html": '<h2 id="here">Here</h2>'}, None),
     ("missing page names the corpus it was built from", {"index.html": GOOD_PAGE.replace('<body>', '<body><a href="/knowledge/new/">x</a>'), "shared/x.css": "", "knowledge/corpus.json": '{"tag": "v9.9.9"}'}, "built from corpus v9.9.9"),

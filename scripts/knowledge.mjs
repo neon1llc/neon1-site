@@ -468,13 +468,13 @@ const RETIRED = {
   "company/how-it-works": "company/how-it-works.md",
   "neo/motifs": null,
   // Merged into another page: a value that starts with "/" is an address on this site
-  "guides/outline-a-project": "/knowledge/guides/free-accounts/#what-to-write",
+  "guides/outline-a-project": "/knowledge/guides/free-accounts/#how-it-goes",
   // Merged into another page, 2026-12-15 (corpus redesign/kc): each old address opens the section the text moved to
-  "case-studies/where-neon1-started": "/knowledge/company/history/#where-neon1-started",
+  "case-studies/where-neon1-started": "/knowledge/case-studies/where-neon1-started/",
   // The question was renamed after neon1-corpus v0.60.0, and the site ships before the corpus: the first heading the page has
   "engagement/publishing-client-work": ["/knowledge/faq/working-with-neon1/#will-you-publish-our-project", "/knowledge/faq/working-with-neon1/#publishing-client-work"],
   "guides/first-call": "/knowledge/engagement/contact/#getting-ready-for-a-first-call",
-  "guides/use-case-security-awareness": "/knowledge/guides/use-case-security-readiness/#security-awareness",
+  "guides/use-case-security-awareness": "/knowledge/guides/use-case-security-awareness/",
   "forms/tool-decision": "/knowledge/templates/decision-review/#tool-and-architecture-decision",
   "templates/services-agreement": "/knowledge/engagement/service-agreement/#the-blank-agreement-template",
   "templates/partner-responsibilities": "/knowledge/engagement/service-agreement/#partner-responsibilities",
@@ -488,7 +488,7 @@ const RETIRED = {
     "versioning", "writing", "ai-quality"].map((n) => [`standards/${n}`, `standards/${n}.md`])),
   // Merged into How neon1 runs itself (corpus content/unassuming): four studies of neon1's own systems
   ...Object.fromEntries(["neon1-client-portal", "neon1-sign-in", "neon1-visit-monitoring", "neon1-recovery"]
-    .map((n) => [`case-studies/${n}`, "/knowledge/case-studies/neon1-runs-itself/"])),
+    .map((n) => [`case-studies/${n}`, "/knowledge/company/how-it-works/"])),
   ...Object.fromEntries(["soc-it-2-me", "there-are-no-incidents", "you-have-20-seconds-to-comply", "phish-out-of-water",
     "home-is-where-the-smart-is"].map((n) => [`products/${n}`, `products/${n}.md`])),
 }

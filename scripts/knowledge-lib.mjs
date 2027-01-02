@@ -70,7 +70,9 @@ export function load(exportDir) {
 // GitHub when the document isn't shown here. absolute: true writes full URLs, for PDFs that travel on their own
 export function relink(html, doc, { bySource }, { absolute = false } = {}) {
   const from = posix.dirname(doc.source)
+  const fixedPaths = { "/#projects": "/#cases", "https://neon1.tech/#projects": "/#cases", "https://www.neon1.tech/#projects": "/#cases", "/knowledge/company/history/": "/knowledge/case-studies/where-neon1-started/" }
   return html.replace(/href="([^"]+)"/g, (whole, href) => {
+    if (fixedPaths[href]) return `href="${fixedPaths[href]}"`
     if (/^[a-z]+:/i.test(href) || href.startsWith("#") || href.startsWith("/")) return whole
     const [path, hash] = href.split("#")
     const target = posix.normalize(posix.join(from, path))
@@ -289,11 +291,11 @@ export const TASK_PATHS = [
   { key: "considering", title: "Considering a project", blurb: "Before a first call or a purchase.",
     ids: ["company-contact", "guides-before-you-buy", "case-security-for-non-security-people"] },
   { key: "recurring", title: "Fixing a recurring problem", blurb: "The same thing keeps going wrong.",
-    ids: ["guides-backups-you-can-trust", "guides-security-baseline"] },
+    ids: ["guides-backups-you-can-trust", "guides-use-case-security-awareness"] },
   { key: "using", title: "Using 1NEON", blurb: "Portal answers, and what it is.",
     ids: ["faq-1neon-help", "product-1neon"] },
   { key: "diligence", title: "Technical due diligence", blurb: "How data is handled, what is recorded, and how security issues are reported.",
-    ids: ["policy-privacy", "company-monitoring", "policy-security"] },
+    ids: ["policy-privacy", "company-publishing-client-work", "policy-security"] },
 ]
 
 

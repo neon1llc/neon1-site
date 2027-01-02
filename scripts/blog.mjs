@@ -207,10 +207,10 @@ ${list}
   })
 }
 
-// The timeline: every post on its day, oldest first, by year and month. What neon1 built is Saga's (corpus company-history)
+// The timeline: every post on its day, oldest first, by year and month. What neon1 built is Saga's (corpus case-where-neon1-started)
 function timelinePage() {
-  const saga = byId.get("company-history")
-  if (!saga) throw new Error("blog: the timeline links company-history (Saga), and the knowledge export has none")
+  const saga = byId.get("case-where-neon1-started")
+  if (!saga) throw new Error("blog: the timeline links case-where-neon1-started (Saga), and the knowledge export has none")
   const line = [...posts].sort((a, b) => dayOf(a).localeCompare(dayOf(b)))
   const months = [...new Set(line.map((p) => monthOf(dayOf(p))))]
   const years = [...new Set(months.map((m) => m.slice(0, 4)))]

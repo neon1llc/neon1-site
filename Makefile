@@ -96,6 +96,7 @@ js: ## Syntax-check the JavaScript files, vendored modules, shared modules, and 
 
 links: ## Check in-page anchors and root-relative asset paths
 	@test -f $(SITE_DIR)/knowledge/index.html -a -f $(SITE_DIR)/blog/index.html || { echo "links: $(SITE_DIR) has no Knowledge Center or blog yet; run make $(if $(filter $(DEV_DIR),$(SITE_DIR)),dev-build,content) first"; exit 1; }
+	@python3 scripts/test_check_page.py
 	@for f in $(PAGES) $(KNOWLEDGE_PAGES) $(BLOG_PAGES) $(REPORT_PAGES); do python3 scripts/check_page.py links "$$f" || exit 1; done
 
 # No browser: replays the white rabbit's lifetime faults against the real controller, then breaks a fixture
