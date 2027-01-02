@@ -3,8 +3,9 @@
 // Usage: node scripts/widths-check.mjs [--update] <dir-or-file>...   (a repo keeps scripts/widths-baseline.json for what is still to move; the list only shrinks)
 // A width N on the list is written width <= Npx, and the other side of the same line is width >= N+1px, so no window gets both or neither (max-width and min-width count alike). Reads @media and
 // matchMedia; a container query answers to its own box and is left alone. A line may carry widths-ok: and why.
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { extname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** Small phone, phone, large phone, the phone layout's end, small tablet, tablet, the desktop's start (1024), laptop, wide */
 export const WIDTHS = [360, 400, 520, 640, 760, 900, 1023, 1200, 1440];
@@ -48,4 +49,4 @@ function main(args) {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop())) process.exit(main(process.argv.slice(2)));
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(main(process.argv.slice(2)));
