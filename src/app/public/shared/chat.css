@@ -56,18 +56,19 @@
 .n1chat-icon-more path, .n1chat-icon-info path + path { stroke-width: 2.7; }
 
 /* ---- Folder tabs (shared/chat-tabs.js). The open tab is in front; each of the others lies over the one on its left ----
-   One kind of chat (neon1.tech) has no color: the open tab is the window's own ground. With more (1NEON) each kind has a soft fill */
-.n1chat { --strip: color-mix(in srgb, var(--accent) 9%, var(--bg)); --tone-neo: #6bb681; --tone-trin: #7fb0d8; --tone-chat: #cb9abf; --tone-part: 22%; --danger: #ff9d94; }
-.n1chat-light { --tone-neo: #4f9a63; --tone-trin: #4f86b5; --tone-chat: #a5709a; --danger: #b3261e; }
+   One kind of chat (neon1.tech) has no color: the open tab is the window's own ground. With more (1NEON) each kind has a soft fill.
+   The tones are the theme's own accent, turned to green, blue, and plum at one strength */
+.n1chat { --strip: color-mix(in srgb, var(--accent) 9%, var(--bg)); --tone-neo: oklch(from var(--accent) .73 .11 152); --tone-trin: oklch(from var(--accent) .73 .085 245); --tone-chat: oklch(from var(--accent) .73 .085 335); --tone-part: 22%; --danger: oklch(from var(--accent) .79 .12 26); }
+.n1chat-light { --tone-neo: oklch(from var(--accent) .61 .11 152); --tone-trin: oklch(from var(--accent) .61 .085 245); --tone-chat: oklch(from var(--accent) .61 .085 335); --danger: oklch(from var(--accent) .5 .18 29); }
 .n1chat [data-kind="neo"] { --tone: var(--tone-neo); }
 .n1chat [data-kind="trin"] { --tone: var(--tone-trin); }
 .n1chat [data-kind="chat"] { --tone: var(--tone-chat); }
 .n1chat-bar { --tab-h: calc(36px * var(--ctl-k, 1)); scroll-margin-top: calc(100px * var(--ctl-k, 1)); position: relative; display: flex; flex: none; height: calc(var(--tab-h) + 1px); padding: 0 var(--sp-1); background: var(--strip); transition: var(--state); }
-.n1chat-bar::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--line); z-index: 90; pointer-events: none; }
+.n1chat-bar::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--line); z-index: 1; pointer-events: none; }
 .n1chat-tabs { display: flex; flex: none; }
 .n1chat-tab { position: relative; flex: none; height: calc(var(--tab-h) + 1px); --tab-fill: color-mix(in srgb, var(--strip) 55%, var(--bg)); --tab-line: color-mix(in srgb, var(--line) 60%, transparent);
   transition: var(--state), width var(--t-base) var(--ease), margin var(--t-base) var(--ease), opacity var(--t-base) var(--ease), visibility 0s; }
-.n1chat-tab-on { z-index: 91 !important; --tab-fill: var(--bg); --tab-line: var(--line); }
+.n1chat-tab-on { z-index: 2; --tab-fill: var(--bg); --tab-line: var(--line); }
 .n1chat-kinds .n1chat-tab { --tab-fill: color-mix(in srgb, var(--tone) var(--tone-part), var(--bg)); }
 .n1chat-kinds .n1chat-tab-on { --tab-fill: color-mix(in srgb, var(--tone) calc(var(--tone-part) * 1.5), var(--bg)); }
 .n1chat-away { opacity: 0; visibility: hidden; transition: var(--state), width var(--t-base) var(--ease), margin var(--t-base) var(--ease), opacity var(--t-base) var(--ease), visibility 0s linear var(--t-base); }
@@ -77,7 +78,7 @@
 .n1chat-folder path:last-child { stroke: var(--tab-line); stroke-width: 1.25; }
 .n1chat-tab-hit { position: absolute; inset: 0 calc(7px * var(--ctl-k, 1)) 1px; display: flex; align-items: center; justify-content: center; padding: 0; background: none; border: 0; border-radius: var(--r-md); color: var(--muted); font: 600 var(--t-note)/1.3 var(--sans); text-align: left; cursor: pointer; -webkit-touch-callout: none; user-select: none; }
 .n1chat-tab-hit:hover { color: var(--accent); }
-.n1chat-tab-on .n1chat-tab-hit { right: calc(40px * var(--ctl-k, 1)); justify-content: flex-start; gap: var(--sp-2); padding-left: calc(14px * var(--ctl-k, 1)); color: var(--fg); }
+.n1chat-tab-on .n1chat-tab-hit { right: calc(40px * var(--ctl-k, 1)); justify-content: flex-start; gap: var(--sp-2); padding-left: var(--sp-3); color: var(--fg); }
 .n1chat-tab-name { display: none; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .n1chat-tab-on .n1chat-tab-name { display: block; }
 .n1chat-tab-on .n1chat-face-text { display: none; }
@@ -105,10 +106,10 @@
 .n1chat-face text { font-family: var(--sans); font-weight: 700; fill: currentColor; }
 
 /* A small tab's full name */
-.n1chat-tip { position: absolute; z-index: 95; max-width: calc(100% - 16px); padding: var(--sp-1) var(--sp-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: var(--fg); color: var(--bg); border-radius: var(--r-xs); font: 600 var(--t-label)/1.4 var(--sans); pointer-events: none; }
+.n1chat-tip { position: absolute; z-index: 4; max-width: calc(100% - 16px); padding: var(--sp-1) var(--sp-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: var(--fg); color: var(--bg); border-radius: var(--r-xs); font: 600 var(--t-label)/1.4 var(--sans); pointer-events: none; }
 
 /* What the info, settings, and "..." buttons open, over the chat */
-.n1chat-pop { position: absolute; z-index: 94; top: calc(36px * var(--ctl-k, 1) + 2 * var(--sp-1)); right: var(--sp-2); box-sizing: border-box; width: min(300px, calc(100% - 2 * var(--sp-2))); max-height: calc(100% - 60px * var(--ctl-k, 1)); overflow-y: auto; padding: var(--sp-3) var(--sp-4); background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: 0 10px 30px rgb(0 0 0 / .25); }
+.n1chat-pop { position: absolute; z-index: 3; top: calc(36px * var(--ctl-k, 1) + 2 * var(--sp-1)); right: var(--sp-2); box-sizing: border-box; width: min(300px, calc(100% - 2 * var(--sp-2))); max-height: calc(100% - 60px * var(--ctl-k, 1)); overflow-y: auto; padding: var(--sp-3) var(--sp-4); background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: 0 10px 30px color-mix(in srgb, black 25%, transparent); }
 .n1chat-pop:focus { outline: none; }
 .n1chat-pop-more { top: calc(72px * var(--ctl-k, 1) + 2 * var(--sp-1)); padding: var(--sp-2); }
 .n1chat-pop p { margin: var(--sp-2) 0 0; }
@@ -286,7 +287,7 @@ body.case-open .n1chat, body.case-open .n1chat-launch, body.white-rabbit-on .n1c
   :is(.n1chat-head, .n1chat-bar-end) .n1chat-tool { width: max(44px, 32px * var(--ctl-k, 1)); }
   .n1chat-head { padding-inline: var(--sp-2) 0; }
   .n1chat-heads { gap: 0; }
-  .n1chat-kind { min-inline-size: 44px; padding: 0 calc(7px * var(--ctl-k, 1)); justify-content: center; }
+  .n1chat-kind { min-inline-size: 44px; padding: 0 var(--sp-2); justify-content: center; }
   .n1chat-pop { top: max(52px, 36px * var(--ctl-k, 1) + 2 * var(--sp-1)); }
   .n1chat-pop-more { top: max(96px, 72px * var(--ctl-k, 1) + 2 * var(--sp-1)); }
   .n1chat button:not(.n1chat-tab-hit, .n1chat-tab-x), .n1chat [role="button"], .n1chat-buglink { position: relative; }

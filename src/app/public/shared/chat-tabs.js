@@ -124,7 +124,6 @@ export function tabRow({ panel, pick, shut, add, more }) {
       const node = nodes.get(t.id), off = i < from || i > to;
       node.style.width = `${off ? 0 : i === at ? open : small}px`;
       node.style.marginRight = off ? "0px" : `${-lap}px`;
-      node.style.zIndex = i + 1;
       node.classList.toggle("n1chat-away", off);
       node.inert = off;
     });
