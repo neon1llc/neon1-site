@@ -480,6 +480,12 @@ test("a table of three or more columns names each cell's column for the phone's 
 // Saga's strip of months: the When column's wording places each entry, and marks that would touch stack upward
 test("saga strip places dates, ranges, and months, and stacks touching marks", () => {
   const o = 2024 * 12 + 7
+  assert.equal(parseWhen("February 29, 2024").id, "2024-02-29")
+  assert.equal(parseWhen("December 31, 2025").id, "2025-12-31")
+  assert.throws(() => parseWhen("February 29, 2025"), /invalid day/)
+  assert.throws(() => parseWhen("April 31, 2026"), /invalid day/)
+  assert.throws(() => parseWhen("October to September 2026"), /reversed range/)
+  assert.throws(() => parseWhen("January 2027 to December 2026"), /reversed range/)
   assert.equal(parseWhen("August 2024 to July 2025").from, o)
   assert.equal(parseWhen("<strong>August 2024 to July 2025</strong>").to, 2025 * 12 + 7)
   assert.equal(parseWhen("September to October 2026").to, 2026 * 12 + 10)
