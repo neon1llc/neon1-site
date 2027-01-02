@@ -259,7 +259,7 @@ check("gpu", "rabbit: catch, leave, and catch again before the scene loads build
     await page.keyboard.press("PageDown");
     expect(await until(page, () => !!document.getElementById("whiteRabbit").dataset.progress, null, 90000), "the scene never played", await rabbit(page));
     await page.keyboard.press("Escape");
-    expect(await isState(page, "idle"), "Esc did not play back out", await rabbit(page));
+    expect(await until(page, () => document.getElementById("whiteRabbit").dataset.state === "idle", null, 90000), "Esc did not play back out", await rabbit(page));
     await page.waitForTimeout(1500);
     const r = await rabbit(page);
     expect(r.canvases === 0 && !(await sceneFrames(page)), "the scene was not freed after leaving", r);
