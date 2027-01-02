@@ -10,7 +10,11 @@ const keyboard = async (page, up) => { await page.setViewportSize({ width: PHONE
 const toTop = async (page) => { await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(900); };
 // Enter on the landing's line, and the wait for the form to take the words
 const enter = async (page) => { await page.fill("#pitchAskIn", "synthetic words"); await page.press("#pitchAskIn", "Enter"); };
-const landed = (page) => page.waitForFunction((msg) => document.activeElement === document.querySelector(msg), MSG, { polling: 100, timeout: 10000 });
+// Landed: the words are in the message, it is on screen, and the page has stood still
+const landed = async (page) => {
+  await page.waitForFunction((msg) => { const r = document.querySelector(msg).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; }, MSG, { polling: 100, timeout: 10000 });
+  await page.waitForTimeout(2000);
+};
 
 async function phone(fn, options = {}) {
   const { page, context, errors } = await open({ ...PHONE, ...options });
@@ -18,12 +22,29 @@ async function phone(fn, options = {}) {
   finally { await context.close(); }
 }
 
-check("browser", "typing: a field the page focused, with no keyboard, keeps the bar, and the top lets it go", () => phone(async (page) => {
+check("browser", "typing: Return on a phone closes the keyboard and shows the words in the form", () => phone(async (page) => {
+  await page.focus("#pitchAskIn");
+  await keyboard(page, true);
+  await enter(page);
+  await keyboard(page, false);
+  await landed(page);
+  const s = await state(page);
+  expect(s.in !== "message" && s.in !== "pitchAskIn" && !s.away && s.words === "synthetic words", "a field kept the keyboard, or the bar stayed away", s);
+}));
+
+check("browser", "typing: Return with a mouse and keyboard puts the cursor in the message", async () => {
+  const { page, context } = await open();
+  try { await page.waitForLoadState("load"); await enter(page); await page.waitForFunction((msg) => document.activeElement === document.querySelector(msg), MSG, { polling: 100, timeout: 10000 }); }
+  finally { await context.close(); }
+});
+
+check("browser", "typing: a field focused with no keyboard keeps the bar, and the top lets it go", () => phone(async (page) => {
   await enter(page);
   await landed(page);
-  await page.waitForTimeout(1500);
+  await page.evaluate((msg) => document.querySelector(msg).focus({ preventScroll: true }), MSG);
+  await page.waitForTimeout(700);
   let s = await state(page);
-  expect(!s.away && s.y > 400, "the bar is away with no keyboard, or Enter did not reach the form", s);
+  expect(!s.away && s.in === "message" && s.y > 400, "the bar is away with no keyboard", s);
   await toTop(page);
   s = await state(page);
   expect(s.y === 0 && s.in !== "message" && !s.away && s.words === "synthetic words", "the top did not let the field go", s);
@@ -32,7 +53,7 @@ check("browser", "typing: a field the page focused, with no keyboard, keeps the 
 check("browser", "typing: going to the top with the keyboard up closes it, stays there, and brings the bar back", () => phone(async (page) => {
   await enter(page);
   await landed(page);
-  await page.waitForTimeout(1500);
+  await page.focus(MSG);
   await keyboard(page, true);
   let s = await state(page);
   expect(s.away && s.in === "message", "the bar did not make way for the keyboard", s);
