@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { load, relink as relinkIn, slugOf, singleH1, keepCodes, classifyLinks, bindExtArrows, staticChecks, labelCells, indexEntry, esc, htmlText, longDate, postDay, SITE } from "./knowledge-lib.mjs"
 import { shareOf } from "./blog-share.mjs"
-import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, dateFacts, docMain, sectionBar, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
+import { searchBox, homeFrame, page as page_, ORG, WEBSITE, LICENSE, OG_IMAGE, crumbs, band, card as cardOf, CORPUS_LINK, rights, docMain, sectionBar, shortBox, sitemapWith, syncFolder } from "./page-shell.mjs"
 
 
 const [mode, siteDir, blogExport, knowledgeExport] = process.argv.slice(2)
@@ -92,6 +92,8 @@ const posting = (p) => ({
   url: `${SITE}${p.url}`,
   headline: p.title,
   description: p.summary,
+  ...(p.data.public_on ? { datePublished: p.data.public_on } : {}),
+  dateCreated: p.data.created,
   dateModified: p.data.updated,
   // The name stays on the post itself, so the index leaves the author out (scripts/voice.mjs)
   ...(p.data.byline ? {} : { author: ORG }),
@@ -116,10 +118,18 @@ const page = (opts) => page_(frame, {
   head: feedLink,
 })
 
+// A post stands on the day it's about, which may be long before or after it was written. The page says which is which: the day it went public
+// and the day it was written are never replaced by the day it stands on
+const datesOf = ({ about_on, about, public_on, created, updated }) => [
+  public_on ? ["Published", longDate(public_on)] : null,
+  created !== public_on ? ["Written", longDate(created)] : null,
+  updated > (public_on ?? created) ? ["Updated", longDate(updated)] : null,
+  about_on && about_on !== (public_on ?? created) ? ["About", `${longDate(about_on)}: ${esc(about)}`] : null,
+]
 // The facts under a post's title: who wrote it, when, how long it takes, what kind, and who it's for
 const factsOf = (p) => [
   ["By", p.data.byline ? `<a href="${AUTHOR}" rel="author">${esc(p.data.byline)}</a>` : `<a href="${AUTHOR}">neon1</a>`, true],
-  ...dateFacts(dayOf(p), p.data.updated > dayOf(p) ? p.data.updated : dayOf(p)),
+  ...datesOf(p.data),
   ["Read", `${minutesOf(p)} min`],
   topicOf(p) ? ["Topic", topicOf(p)] : null,
   p.data.audience ? ["For", p.data.audience] : null,
