@@ -52,6 +52,9 @@ body:has(.amplify-banner:not([hidden])) { padding-bottom: var(--amplify-bar, 0px
   :root:not([data-effects="matrix"]) body:has(.hero):has(.amplify-banner) .n1chat-launch:not([aria-expanded="true"]) { left: auto; right: max(var(--sp-4), env(safe-area-inset-right)); }
 }
 body:has(.amplify-banner:not([hidden])) :is(.n1chat-launch:not([aria-expanded="true"]), .rainctl) { translate: 0 calc(-1 * var(--amplify-bar, 0px)); }
+/* 1NEON's phone tab bar rides on it too (the banner already clears the home indicator), and its menu ends above it */
+body:has(.amplify-banner:not([hidden])) .tabbar { translate: 0 calc(env(safe-area-inset-bottom) - var(--amplify-bar, 0px)); }
+body:has(.amplify-banner:not([hidden])) .shell > .side .menu-footer { margin-bottom: var(--amplify-bar, 0px); }
 .amplify-banner p { flex: 1 1 auto; margin: 0; }
 /* The link keeps a 44px target without making the lines taller */
 .amplify-banner p a { position: relative; }
