@@ -209,6 +209,7 @@
  * shared/chat.js measures) while its face fades into the contents; messages slide up into place ---- */
 .n1chat-grow { animation: n1chat-grow .38s cubic-bezier(.3, .7, .15, 1) both; overflow: hidden; box-sizing: border-box; }
 .n1chat-fold { animation: n1chat-grow .3s cubic-bezier(.85, 0, .7, .3) reverse both; overflow: hidden; box-sizing: border-box; }
+.n1chat.n1chat-grow.n1chat-hold, .n1chat.n1chat-grow.n1chat-hold > * { animation-play-state: paused; }
 @keyframes n1chat-grow {
   from { left: var(--m-x0); top: var(--m-y0); right: auto; bottom: auto; width: var(--m-w0); height: var(--m-h0); min-width: 0; min-height: 0;
     border-radius: var(--m-corner-from); background-color: var(--m-bg0); border-color: var(--m-line0); box-shadow: var(--m-shadow0); }
