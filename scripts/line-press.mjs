@@ -56,7 +56,8 @@ export async function* presses(page, screens, { seen = new Set(), missed = [], d
     await show();
     if (!stores) { cookies = await page.context().cookies(); stores = await page.evaluate(() => [{ ...localStorage }, { ...sessionStorage }]); }
   };
-  page.on("dialog", (d) => d.dismiss().catch(() => {}));
+  // "Leave without saving?" is answered yes: no would keep the page, and the next one would never open (Safari's engine then waits for good)
+  page.on("dialog", (d) => (d.type() === "beforeunload" ? d.accept() : d.dismiss()).catch(() => {}));
   page.on("popup", (p) => p.close().catch(() => {}));
   const fresh = async () => (await page.evaluate(controls, PRESS)).filter((c) => !seen.has(c.kind) && !LEAVES.test(c.label) && !skip?.test(c.kind) && seen.add(c.kind));
   for (const [name, show] of screens) {
