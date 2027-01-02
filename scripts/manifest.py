@@ -147,6 +147,10 @@ def main() -> None:
     if len(sys.argv) != 4 or sys.argv[1] not in ("check", "update"):
         sys.exit("usage: manifest.py check|update SITE_DIR MANIFEST")
     mode, root, mpath = sys.argv[1], pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
+    if not root.is_dir():
+        sys.exit(f"manifest: not a site directory: {root}")
+    if not mpath.is_file():
+        sys.exit(f"manifest: not a file: {mpath}")
     manifest = json.loads(mpath.read_text())
     files = manifest.setdefault("files", {})
 

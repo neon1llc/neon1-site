@@ -84,6 +84,8 @@ def main() -> None:
     if len(sys.argv) != 2:
         sys.exit("usage: static_check.py SITE_DIR")
     root = pathlib.Path(sys.argv[1])
+    if not root.is_dir():
+        sys.exit(f"static-check: not a site directory: {root}")
     problems = []
 
     # Page scripts: no reference to corpus sources (vendored libraries are third-party and left out)
