@@ -3,7 +3,7 @@
 
 /* ---- The launcher: a round mark, styled like "book a call", that stretches to "ask Neo" ---- */
 /* The dark launcher's ground wherever page text can pass behind it, here and in 1NEON */
-:root { --neo-fill: rgb(15 10 13 / .96); }
+:root { --neo-room-top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); --page-content: var(--content-user, 1); --page-ctl: var(--ctl-in, 1); --neo-fill: rgb(15 10 13 / .96); }
 /* --n1chat-bottom is the clearance above any fixed bottom bar; a host page with one (1NEON's phone tab
  * bar) raises it, and the launcher and the window both sit above it. Without one they keep 16px from the
  * edges and clear the home indicator and notch, on the same baseline as the rain controls */
@@ -40,14 +40,15 @@
   width: min(max(380px, var(--chat-w)), 100% - 32px - var(--room-side)); height: min(max(540px, var(--chat-h)), 100dvh - var(--room-top) - 16px - var(--n1chat-bottom, 16px)); display: flex; flex-direction: column;
   background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: var(--glass-r);
   box-shadow: 0 12px 40px rgba(0, 0, 0, .35); font: var(--t-note)/1.55 var(--sans);
-  transition: var(--state); }
-/* How large it may be: from today's size to the open space, with the same 16px around it. A page says only where its own edges are: the lower edge
-   of its bar (--neo-room-top) and a menu on the far side (--neo-room-side). --want-* is the size a person dragged it to (shared/chat-size.js) */
-.n1chat { --room-top: var(--neo-room-top, 64px); --room-side: var(--neo-room-side, 0px); --chat-w: var(--want-w, 0px); --chat-h: var(--want-h, 0px); }
-:root { --neo-room-top: calc(var(--chrome-h, 64px) + env(safe-area-inset-top)); --page-content: var(--content-user, 1); --page-ctl: var(--ctl-in, 1); }
-/* Its own text size, over the one in Preferences: the words, their controls, and the space around them. The head, the tabs, and the
-   notes under the box grow less, so they fit and leave the room to the conversation */
-.n1chat { --content-user: clamp(.5, var(--page-content) * var(--chat-text, 1), 2.25); --ctl-in: clamp(.5, var(--page-ctl) * var(--chat-text, 1), 2.25); }
+  transition: var(--state);
+  /* How large it may be: from today's size to the open space, with the same 16px around it. A page says only where its own edges are: the lower edge
+     of its bar (--neo-room-top) and a menu on the far side (--neo-room-side). --want-* is the size a person dragged it to (shared/chat-size.js) */
+  --room-top: var(--neo-room-top, 64px); --room-side: var(--neo-room-side, 0px); --chat-w: var(--want-w, 0px); --chat-h: var(--want-h, 0px);
+  /* Its own text size, over the one in Preferences: the words, their controls, and the space around them. The head, the tabs, and the
+     notes under the box grow less, so they fit and leave the room to the conversation */
+  --content-user: clamp(.5, var(--page-content) * var(--chat-text, 1), 2.25); --ctl-in: clamp(.5, var(--page-ctl) * var(--chat-text, 1), 2.25);
+  /* The tab bar's ground, the kinds' tones, and danger (folder tabs, below) */
+  --strip: color-mix(in srgb, var(--accent) 9%, var(--bg)); --tone-neo: oklch(from var(--accent) .73 .11 152); --tone-trin: oklch(from var(--accent) .73 .085 245); --tone-chat: oklch(from var(--accent) .73 .085 335); --tone-part: 22%; --danger: oklch(from var(--accent) .79 .12 26); }
 :is(.n1chat-head, .n1chat-bar, .n1chat-note, .n1chat-human, .n1chat-bug) { --content-user: calc(var(--page-content) * min(var(--chat-text, 1), 1.15)); --ctl-in: calc(var(--page-ctl) * min(var(--chat-text, 1), 1.15)); }
 .n1chat > :is(.n1chat-note, .n1chat-human, .n1chat-bug) { font-size: var(--t-label); }
 .n1chat-sizing { transition: var(--state), width var(--t-base) var(--ease), height var(--t-base) var(--ease); }
@@ -71,7 +72,6 @@
 /* ---- Folder tabs (shared/chat-tabs.js). The open tab is in front; each of the others lies over the one on its left ----
    One kind of chat (neon1.tech) has no color: the open tab is the window's own ground. With more (1NEON) each kind has a soft fill.
    The tones are the theme's own accent, turned to green, blue, and plum at one strength */
-.n1chat { --strip: color-mix(in srgb, var(--accent) 9%, var(--bg)); --tone-neo: oklch(from var(--accent) .73 .11 152); --tone-trin: oklch(from var(--accent) .73 .085 245); --tone-chat: oklch(from var(--accent) .73 .085 335); --tone-part: 22%; --danger: oklch(from var(--accent) .79 .12 26); }
 .n1chat-light { --tone-neo: oklch(from var(--accent) .61 .11 152); --tone-trin: oklch(from var(--accent) .61 .085 245); --tone-chat: oklch(from var(--accent) .61 .085 335); --danger: oklch(from var(--accent) .5 .18 29); }
 .n1chat [data-kind="neo"] { --tone: var(--tone-neo); }
 .n1chat [data-kind="trin"] { --tone: var(--tone-trin); }
