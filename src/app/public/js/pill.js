@@ -94,7 +94,7 @@ if (top && API) {
 
   // Three things run on one clock, the cross-fade's own: the page's fade (css/pill.css), the waves that bend it (js/pill-waves.js), and the wordmark, which
   // crosses above them in a straight line, untouched by the waves (js/pill-mark.js)
-  const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent), CHROMIUM = /Chrome\//.test(navigator.userAgent), SWITCH_MS = 2800;
+  const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent), CHROMIUM = /Chrome\//.test(navigator.userAgent), SWITCH_MS = 2800, RINGS = new URLSearchParams(location.search).get("ripple") === "rings";
   const JUDGE = { frames: 6, most: 700, late: 60, lateWebkit: 250 }; // the first frames of a switch, by count or ms, and the usual gap past which the waves are left out (Safari's engine draws them slower, and still well enough to see)
   const BAR = ".n1-bar .n1-logo, .n1-bar .links a"; // what sits a little apart in the two looks' bars
   let loaded = null;
@@ -132,7 +132,7 @@ if (top && API) {
     let ticking = 0;
     const finish = () => { cancelAnimationFrame(ticking); named.forEach((e) => { e.style.viewTransitionName = ""; }); mark?.end(); root.classList.remove("pill-vt"); root.style.removeProperty("--pill-d"); field?.end(); busy = false; };
     try {
-      if (parts) { mark = parts[0].mark(brand); field = parts[1]?.waves(root, CHROMIUM) ?? null; }
+      if (parts) { mark = parts[0].mark(brand); field = (RINGS ? parts[1]?.rings() : parts[1]?.waves(root, CHROMIUM)) ?? null; }
       // The bar's words move the few pixels between their two places, so they don't show double in mid-fade. Under Chrome's pane they still ride the waves; Safari's filter would miss them, so there they fade with the page
       if (CHROMIUM) named = [...document.querySelectorAll(BAR)].filter((e) => e.getClientRects().length);
       named.forEach((e, i) => { e.style.viewTransitionName = "pill-bar-" + i; });
