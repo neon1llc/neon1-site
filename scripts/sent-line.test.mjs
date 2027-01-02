@@ -20,7 +20,7 @@ const named = (userAgent) => {
     innerWidth: 1280,
     innerHeight: 800,
   });
-  return /mode, (.*), and a 1280 by 800 window\.$/.exec(line.textContent)?.[1];
+  return /mode, (.*) with its full version, and a 1280 by 800 window\.$/.exec(line.textContent)?.[1];
 };
 
 const desktop = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)";
@@ -28,6 +28,9 @@ const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_7 like Mac OS X) AppleWebK
 
 const agents = [
   ["Edge", `${desktop} Chrome/131.0.0.0 Safari/537.36 Edg/131.0.2903.86`, "Edge 131"],
+  ["the older Edge", `${desktop} Chrome/70.0.3538.102 Safari/537.36 Edge/18.19042`, "Edge 18"],
+  ["Edge on iPhone", `${iphone} Version/17.0 EdgiOS/124.0.2478.50 Mobile/15E148 Safari/604.1`, "Edge 124"],
+  ["DuckDuckGo on a Mac", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15 Ddg/17.5", "DuckDuckGo 17"],
   ["Opera", `${desktop} Chrome/130.0.0.0 Safari/537.36 OPR/115.0.0.0`, "Opera 115"],
   ["Chrome", `${desktop} Chrome/131.0.0.0 Safari/537.36`, "Chrome 131"],
   ["Firefox", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0", "Firefox 133"],

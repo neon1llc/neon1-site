@@ -250,9 +250,9 @@ ${line.filter((p) => monthOf(dayOf(p)) === m).map(item).join("\n")}
 // One post's page, with its share links and what to read next
 function postPage(p) {
   const body = bodyOf(p)
-  // Read next: the post's related documents, then the two newest other posts not already listed
+  // Read next: the post's related documents, then the newest other posts, only to make three cards
   const related = (p.data.related ?? []).map((id) => byId.get(id)).filter(Boolean)
-  const more = posts.filter((x) => x.id !== p.id && !related.some((r) => r.id === x.id)).slice(0, 2)
+  const more = posts.filter((x) => x.id !== p.id && !related.some((r) => r.id === x.id)).slice(0, Math.max(0, 3 - related.length))
   const kicker = (d) => (d.type === "post" ? "Blog" : knowledge.manifest.shelves[d.shelf]?.label ?? "Knowledge Center")
   const next = [...related, ...more].map((d) => ({ url: d.url, kicker: kicker(d), title: d.title }))
   const main = docMain({

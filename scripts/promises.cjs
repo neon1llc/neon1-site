@@ -279,7 +279,7 @@ const checks = {
     expect(!sent.some((item) => item.path === "recording") && sent.filter((item) => item.path === "visit").every((item) => item.body.recordings === false), "the session was recorded before a new Allow");
     expect(copies() === 0, "finer detail was sent before a new Allow");
     const visits = () => sent.filter((item) => item.path === "visit").map((item) => item.body);
-    expect(visits().every((body) => body.details === false && !body.device?.language && !body.device?.timeZone && !body.device?.referrer && !body.device?.screenWidth), "device details were sent before a new Allow");
+    expect(visits().every((body) => body.details === false && !body.device?.language && !body.device?.timeZone && !body.device?.referrer && !body.device?.platform && body.device?.width === undefined), "device details were sent before a new Allow");
     await page.locator(".amplify-banner [data-allow]").click();
     await page.waitForTimeout(500);
     await copy();

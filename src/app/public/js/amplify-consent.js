@@ -682,17 +682,14 @@ function initialize() {
 
   const short = (value, maximum = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, maximum);
   function device() {
-    const connection = navigator.connection?.effectiveType;
     const url = new URL(location.href);
     const campaign = [...url.searchParams].filter(([key]) => key.startsWith("utm_")).map(([key, value]) => key + "=" + value).join("&");
     return {
       language: navigator.language, languages: (navigator.languages || []).join(","),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, platform: navigator.userAgentData?.platform || navigator.platform,
-      connection, ...(!PORTAL && { referrer: inside(document.referrer) ? new URL(document.referrer).origin + "/" : short(document.referrer.split("?")[0], 300), campaign: short(campaign, 200) }),
-      scheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+      ...(!PORTAL && { referrer: inside(document.referrer) ? new URL(document.referrer).origin + "/" : short(document.referrer.split("?")[0], 300), campaign: short(campaign, 200) }),
       look: [document.documentElement.dataset.theme, document.documentElement.dataset.effects].filter(Boolean).join(" ").slice(0, 30),
-      width: innerWidth, height: innerHeight, screenWidth: screen.width, screenHeight: screen.height, ratio: devicePixelRatio,
-      cores: navigator.hardwareConcurrency, memory: navigator.deviceMemory, touch: navigator.maxTouchPoints,
+      width: innerWidth, height: innerHeight, touch: navigator.maxTouchPoints,
     };
   }
 
