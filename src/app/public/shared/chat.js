@@ -17,6 +17,9 @@ const LIMITS = { turns: 11, chars: 1200, total: 6000 };
 // only fires when that message can't arrive (a dropped connection, say)
 const DEADLINE_MS = 25000;
 
+// A script that puts away its own scenery says so, or shared/ui/changes.js plays a second, fading copy of it
+const OWN_EXIT = Symbol.for("n1.leaving");
+
 // Longest open and close animations, plus a margin: each completes on time even when the browser
 // never reports its end (cancelled, hidden by an overlay, motion turned off, or no stylesheet)
 const GROW_MS = 600;
@@ -367,6 +370,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   const gate = el("div", "n1chat-check");
   const check = botCheck(endpoint, gate);
 
+  // The window closes itself: without this the shared motion watcher fades a full-size copy of it out again after the fold
+  panel[OWN_EXIT] = true;
   sub.hidden = true;
   panel.append(head, sub, log, gate, form, note, human, bug);
   for (const cls of className.split(/\s+/).filter(Boolean)) for (const node of [launcher, panel]) node.classList.add(cls);
@@ -400,10 +405,9 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     const n = total();
     launcher.querySelector(".n1chat-badge")?.remove();
     if (n > 0) launcher.append(Object.assign(badge(n), { className: "n1chat-badge n1chat-badge-launch" }));
-    // With tabs the launcher is the neon1 mark alone, standing for everything to talk to here; Neo alone keeps "ask Neo"
+    // With tabs the launcher stands for everything to talk to here, so it says "chat"; Neo alone keeps "ask Neo"
     const named = tabs[0];
-    launchLabel.textContent = named ? "" : launchText;
-    launcher.classList.toggle("n1chat-only-mark", Boolean(named));
+    launchLabel.textContent = named ? named.launcher?.label || "chat" : launchText;
     launcher.setAttribute("aria-label", `${named ? named.launcher?.aria ?? launchAria : launchAria}${n > 0 ? `, ${n > 9 ? `9+ (${n})` : n} new` : ""}`);
     settleTuck();
   }
@@ -469,9 +473,9 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   for (const node of watch) if (node) seen.observe(node, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
   theme();
 
-  // ---- The launcher peeks open once, so the round mark reads as "ask Neo" ----
+  // ---- The launcher peeks open once for each page opened, so the round mark reads as a way to talk ----
   if (!reduce()) {
-    setTimeout(() => { if (!tabs.length) launcher.classList.add("n1chat-peek"); }, 1500);
+    setTimeout(() => launcher.classList.add("n1chat-peek"), 1500);
     setTimeout(() => launcher.classList.remove("n1chat-peek"), 5000);
   }
 
