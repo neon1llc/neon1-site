@@ -4,6 +4,8 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- The message form asks "What do you need?", so it suits an employer or a parent as well as a business.
+
 - On a phone, Return on the home page's first screen closes the keyboard as the contact form arrives, so it no longer covers your words.
 - The top bar keeps a thin theme line, and the loading line runs on every change of page.
 - In the rabbit scene the deck reaches the house and going back plays as one move. The model credits are a link in the footer.
