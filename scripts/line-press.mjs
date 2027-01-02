@@ -22,8 +22,8 @@ function controls(PRESS) {
   const list = all(document);
   window.__press = list;
   return list.map((el, i) => ({ el, i })).filter(({ el }) => !el.disabled && el.getAttribute("aria-disabled") !== "true" && !el.closest("[inert]") && el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && el.getBoundingClientRect().width > 1 && (!top || top.contains(el)))
-    // One of a list of like rows stands for them all: numbers and names are left out of its name
-    .map(({ el, i }) => { const label = words(el).slice(0, 60); return { i, label, kind: `${path(el)} ${el.closest("li, tr, article, [role=option], [role=row]") ? "" : label.replace(/\d+/g, "#")}` }; });
+    // One of a list of like rows stands for them all: numbers and names are left out of its name. A bar's menus stand in a list too, and each holds something else
+    .map(({ el, i }) => { const label = words(el).slice(0, 60); return { i, label, kind: `${path(el)} ${el.closest("li, tr, article, [role=option], [role=row]") && !el.closest("header, nav") ? "" : label.replace(/\d+/g, "#")}` }; });
 }
 
 
@@ -56,7 +56,8 @@ export async function* presses(page, screens, { seen = new Set(), missed = [], d
     await show();
     if (!stores) { cookies = await page.context().cookies(); stores = await page.evaluate(() => [{ ...localStorage }, { ...sessionStorage }]); }
   };
-  page.on("dialog", (d) => d.dismiss().catch(() => {}));
+  // "Leave without saving?" is answered yes: no would keep the page, and the next one would never open (Safari's engine then waits for good)
+  page.on("dialog", (d) => (d.type() === "beforeunload" ? d.accept() : d.dismiss()).catch(() => {}));
   page.on("popup", (p) => p.close().catch(() => {}));
   const fresh = async () => (await page.evaluate(controls, PRESS)).filter((c) => !seen.has(c.kind) && !LEAVES.test(c.label) && !skip?.test(c.kind) && seen.add(c.kind));
   for (const [name, show] of screens) {

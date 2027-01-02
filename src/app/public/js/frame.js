@@ -6,6 +6,7 @@ import("/shared/pause-banner.mjs").then((m) => m.showPauseBanner()).catch(() => 
 import("/shared/ink.js").then((m) => m.watchInk()).catch(() => {});
 // Folds, and what a press adds, takes away, or rewords, ease (docs/DESIGN.md, "Motion")
 import("/shared/ui/changes.js").then((m) => m.easeChanges()).catch(() => {});
+import("/shared/ui/exits.js").then((m) => m.watchExits()).catch(() => {});
 const barH = () => parseFloat(getComputedStyle(document.querySelector(".n1-bar") ?? document.body).height) || 64; // the top bar grows with the desktop scale
 // Old landing addresses: about became a page and work became craft (2026-12-18); writing, then articles, became highlights (2026-12-30)
 {

@@ -31,6 +31,7 @@ MAP=(
   "ui:src/motion.js:src/app/public/shared/ui/motion.js"
   "ui:src/load-line.js:src/app/public/shared/ui/load-line.js"
   "ui:src/changes.js:src/app/public/shared/ui/changes.js"
+  "ui:src/exits.js:src/app/public/shared/ui/exits.js"
   "ui:src/drop-hover.js:src/app/public/shared/ui/drop-hover.js"
   "ui:src/drop-arm.js:src/app/public/shared/ui/drop-arm.js"
   "ui:src/theme-lint.mjs:scripts/theme-lint.mjs"
