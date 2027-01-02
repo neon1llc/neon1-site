@@ -44,11 +44,33 @@
   addEventListener("focusout", () => { clearTimeout(timer); timer = setTimeout(set, 500); }, true);
 
   // While a person types on a touch screen, the bar and Neo's button fade out once and stay out, and return after the last field lets go.
-  // The phone pans the page to keep the field above the keyboard, which drags fixed things in and out of sight on every move between fields
+  // The phone pans the page to keep the field above the keyboard, which drags fixed things in and out of sight on every move between fields.
+  // Only while the keyboard is up: a field focused by the page (the landing's Enter, a section link that opens the form) can hold focus
+  // with no keyboard, and nothing pans then, so the bar stays. The keyboard is what takes far more of the screen than any toolbar does
   const touch = matchMedia("(pointer: coarse)");
+  const keyboard = () => !window.visualViewport || visualViewport.height * visualViewport.scale < (parseFloat(root.style.getPropertyValue("--vh")) || innerHeight) - 120;
   let typed = 0;
-  addEventListener("focusin", () => { if (touch.matches && typing()) { clearTimeout(typed); root.classList.add("n1-typing"); } }, true);
-  addEventListener("focusout", () => { clearTimeout(typed); typed = setTimeout(() => { if (!typing()) root.classList.remove("n1-typing"); }, 450); }, true);
+  const bar = () => {
+    clearTimeout(typed);
+    if (touch.matches && typing() && keyboard()) root.classList.add("n1-typing");
+    else typed = setTimeout(() => { if (!typing() || !keyboard()) root.classList.remove("n1-typing"); }, 450);
+  };
+  addEventListener("focusin", bar, true);
+  addEventListener("focusout", bar, true);
+  if (window.visualViewport) visualViewport.addEventListener("resize", bar);
+
+  // Going to the top wins. A tap on the phone's top bar, or any long jump, sends the page no press, only scrolling, and leaves the field
+  // focused far below: the keyboard stays up and pulls the page back down at its next move. So a page that scrolls up to its top with
+  // the focused field off the screen lets go of the field (its words stay). A field still on screen keeps the keyboard, and a scroll
+  // down from the top, such as the browser's own bringing a field into sight, never counts
+  let lastY = scrollY;
+  addEventListener("scroll", () => {
+    const up = scrollY < lastY;
+    lastY = scrollY;
+    if (!up || scrollY > 8 || !touch.matches || !typing()) return;
+    const v = window.visualViewport, box = document.activeElement.getBoundingClientRect();
+    if (box.top >= (v ? v.offsetTop + v.height : innerHeight) || box.bottom <= 0) document.activeElement.blur();
+  }, { passive: true });
   if (window.visualViewport) visualViewport.addEventListener("resize", set);
   // The scrollbar only appears once the body exists and overflows
   addEventListener("DOMContentLoaded", set);
