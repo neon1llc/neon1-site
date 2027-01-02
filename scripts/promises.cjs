@@ -29,7 +29,7 @@ const named = (body, { html, req }) => {
 };
 
 // Every part the collector can switch on
-const PARTS = ["typing", "search", "neo", "portal"];
+const PARTS = ["typing", "search", "neo", "portal", "rhythm"];
 
 // A page whose collector answers `policy`, with everything it sends kept
 async function visit(browser, policy, stored = {}, at = "/", options = {}) {
@@ -272,7 +272,7 @@ const checks = {
   "an-earlier-on-waits-for-allow-before-finer-detail": async (browser) => {
     const stored = { "neon1.privacy": "on", "neon1.privacy.seen": `3:${Date.now()}` };
     const { page, sent, context } = await visit(browser, { askFirst: true, askRecord: false }, stored, "/", { waitMs: 100 });
-    const copies = () => sent.filter((item) => item.path === "visit").flatMap((item) => item.body.events).filter((event) => event.type === "copy").length;
+    const copies = () => sent.filter((item) => item.path === "visit").flatMap((item) => item.body.events ?? []).filter((event) => event.type === "copy").length;
     const copy = async () => { await page.evaluate(() => document.dispatchEvent(new Event("copy"))); await flush(page); };
     await copy();
     expect(sent.some((item) => item.path === "visit"), "the earlier choice stopped visits");
@@ -384,7 +384,7 @@ const checks = {
     const { page, sent, requests, context } = await visit(browser, { askFirst: false, askRecord: false }, {}, "/", { waitMs: 800 });
     await page.locator(".n1chat-launch").click();
     await page.waitForTimeout(500);
-    const clicks = () => sent.filter((item) => item.path === "visit").flatMap((item) => item.body.events).filter((event) => event.type === "click").length;
+    const clicks = () => sent.filter((item) => item.path === "visit").flatMap((item) => item.body.events ?? []).filter((event) => event.type === "click").length;
     await flush(page);
     const before = clicks();
     await page.locator(".n1chat textarea").click();
@@ -395,7 +395,7 @@ const checks = {
   },
   "copying-or-sending-in-neo-is-left-out": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
-    const count = () => sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events).filter((e) => e.type === "copy" || e.type === "submit").length;
+    const count = () => sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events ?? []).filter((e) => e.type === "copy" || e.type === "submit").length;
     const act = (inside) => page.evaluate((inside) => {
       const box = document.createElement("div");
       if (inside) box.className = "n1chat";
@@ -521,17 +521,87 @@ const checks = {
     await page.locator('input[type="search"]').first().pressSequentially("backup");
     await page.waitForTimeout(2500);
     await flush(page);
-    const searches = sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events).filter((e) => e.type === "search");
+    const searches = sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events ?? []).filter((e) => e.type === "search");
     expect(searches.length === 1 && Number.isInteger(searches[0].found), `expected one counted search, saw ${JSON.stringify(searches)}`);
     expect(Object.keys(searches[0]).sort().join() === "at,found,path,type", "a search carried more than its count");
     expect(!words(sent).includes("backup\""), "the searched word left the page");
+  },
+  // Time in a field, copied text, and a text box's scrolling say less than their exact measure
+  "sizes-go-as-steps-and-text-boxes-scroll-unrecorded": async (browser) => {
+    const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
+    const events = () => sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events ?? []);
+    await page.evaluate(() => {
+      const words = document.createElement("p");
+      words.id = "copy-probe";
+      words.textContent = "x".repeat(73);
+      const box = document.createElement("textarea");
+      box.id = "scroll-probe";
+      box.style.cssText = "display:block;height:40px";
+      document.body.prepend(box, words);
+    });
+    await page.waitForTimeout(500);
+    const copy = async (pick) => { await page.evaluate(pick); await page.keyboard.press("Control+c"); };
+    await copy(() => getSelection().selectAllChildren(document.querySelector("#copy-probe")));
+    await page.locator("#scroll-probe").pressSequentially("one\ntwo\nthree\nfour\nfive\nsix");
+    await copy(() => document.querySelector("#scroll-probe").select());
+    await page.waitForTimeout(7000);
+    await page.evaluate(() => { document.querySelector("#scroll-probe").scrollTop = 7; });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => document.activeElement.blur());
+    await flush(page);
+    const copied = events().filter((e) => e.type === "copy").map((e) => e.length);
+    expect(copied.length === 2 && copied[0] === 50 && copied[1] === undefined, `copies said ${JSON.stringify(copied)}`);
+    const field = events().find((e) => e.type === "field");
+    expect(field?.seconds === 5, `a field's time said ${field?.seconds} s`);
+    const recorded = sent.filter((s) => s.path === "replay").flatMap((s) => JSON.parse(zlib.gunzipSync(Buffer.from(s.body.data, "base64"))));
+    expect(recorded.length, "nothing was recorded");
+    expect(!recorded.some((e) => e.type === 3 && e.data.source === 14), "a selection's size was recorded");
+    expect(!recorded.some((e) => e.type === 3 && e.data.source === 3 && e.data.y === 7), "a text box's scrolling was recorded");
+    for (const [found, said] of [[0, 0], [4, 1], [37, 6]]) {
+      await page.evaluate((found) => document.dispatchEvent(new CustomEvent("n1:searched", { detail: { found } })), found);
+      await flush(page);
+      expect(events().filter((e) => e.type === "search").at(-1)?.found === said, `${found} matches were not said as ${said}`);
+    }
+  },
+  // Typing rhythm: a few steps for each field, with no visit attached, no words, and nothing that grows with their length
+  "typing-rhythm-goes-as-steps-with-no-visit": async (browser) => {
+    const run = async (words, options = {}, stored = {}) => {
+      const { page, sent, context } = await visit(browser, { askFirst: false, askRecord: false }, stored, "/", options);
+      await page.evaluate(() => {
+        const form = document.createElement("form");
+        form.id = "probe";
+        form.onsubmit = (event) => event.preventDefault();
+        form.innerHTML = '<textarea name="note"></textarea><input name="password" type="password"><input name="code"><input name="q" type="search">';
+        document.body.prepend(form);
+      });
+      for (const name of ["password", "code", "q"]) await page.locator(`#probe [name="${name}"]`).pressSequentially("abc");
+      await page.locator('#probe [name="note"]').pressSequentially(words, { delay: 5 });
+      await page.waitForTimeout(300);
+      const during = sent.filter((s) => s.body.rhythm).length;
+      await flush(page);
+      const bodies = sent.filter((s) => s.body.rhythm).map((s) => s.body);
+      await context.close();
+      return { during, bodies };
+    };
+    const short = await run("SYNTHETIC rhythm words abc");
+    const long = await run("another and much longer SYNTHETIC line, twice the size of the first one");
+    expect(!short.during && short.bodies.length === 1, `rhythm was sent ${short.during} time(s) while typing and ${short.bodies.length} in all`);
+    const [body] = short.bodies;
+    expect(Object.keys(body).every((key) => ["rhythm", "consent", "recording"].includes(key)), `rhythm travelled with ${Object.keys(body)}`);
+    expect(body.rhythm.length === 1 && body.rhythm[0].field === "note" && body.rhythm[0].form === "probe", `counted ${JSON.stringify(body.rhythm)}`);
+    expect(Object.keys(body.rhythm[0]).sort().join() === "field,fixes,form,helped,path,pauses,phone,speed,wait", `a summary held ${Object.keys(body.rhythm[0])}`);
+    expect(JSON.stringify(long.bodies) === JSON.stringify(short.bodies), `different words sent different summaries: ${JSON.stringify([short.bodies, long.bodies])}`);
+    const signal = await run("SYNTHETIC rhythm words abc", { init: () => Object.defineProperty(navigator, "globalPrivacyControl", { get: () => true }) });
+    expect(!signal.bodies.length, "rhythm was counted with Global Privacy Control on");
+    const off = await run("SYNTHETIC rhythm words abc", {}, { "neon1.privacy": "off" });
+    expect(!off.bodies.length, "rhythm was counted with monitoring off");
   },
   // Neo: that it was used, never what was said
   "neo-is-counted-without-what-was-said": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: false });
     await page.evaluate(() => document.dispatchEvent(new CustomEvent("n1:neo", { detail: { step: "asked" } })));
     await flush(page);
-    const neo = sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events).filter((e) => e.type === "neo");
+    const neo = sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events ?? []).filter((e) => e.type === "neo");
     expect(neo.length === 1 && Object.keys(neo[0]).sort().join() === "at,label,path,type", `Neo's event carried ${JSON.stringify(neo)}`);
   },
   // Inside 1NEON only the shape of a screen leaves: no words, names, images, or record IDs
@@ -760,7 +830,7 @@ const checks = {
   },
   "visits-are-counted-right": async (browser) => {
     const { page, sent } = await visit(browser, { askFirst: false, askRecord: false }, {}, built("/knowledge/policies/privacy/") ? "/knowledge/policies/privacy/" : "/");
-    const events = () => sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events);
+    const events = () => sent.filter((s) => s.path === "visit").flatMap((s) => s.body.events ?? []);
     const banner = page.locator(".amplify-banner");
     await banner.locator("[data-x]").click();
     await banner.waitFor({ state: "hidden" });

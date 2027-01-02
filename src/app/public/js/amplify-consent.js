@@ -93,7 +93,7 @@ function initialize() {
 
   let askFirst = true;
   let policyReady = false;
-  // The newer parts the collector takes now: "typing", "search", "neo", "portal". neon1 switches them with no deploy
+  // The newer parts the collector takes now: "typing", "search", "neo", "portal", "rhythm". neon1 switches them with no deploy
   let taken = [];
   // In California, or where the region can't be told, recordings and the finer detail wait for a yes, as they do where
   // monitoring is asked first: a saved "on" from the earlier notice never covered them
@@ -229,7 +229,7 @@ function initialize() {
     privacy: ["Remembers what you pick here, so anything you turn off stays off.", "Kept until you clear it"],
     signin: ["Keeps you signed in to 1NEON.", "Kept up to 30 days"],
     saved: ["Remembers your display preferences, like theme and size.", "Kept until you clear them"],
-    pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, and that you searched, used Neo, copied, or pasted (not the words), so we can see what's useful and what's gathering dust.", "Kept 90 days"],
+    pages: ["Pages you visit, what you click and scroll, where your pointer rests, how long you stay, errors, which form boxes you use, and that you searched, used Neo, copied, or pasted (not the words), so we can see what's useful and what's gathering dust. Rough totals of how typing went in forms, tied to no visit, stay 13 months.", "Kept 90 days"],
     recording: ["Recorded activity from your visit, like pages, clicks, scrolling, and mouse movement, so we can see what's confusing, improve it, and spot abuse. What you type isn't recorded.", "Kept 30 days"],
     details: ["Where you're visiting from: the site that sent you, your device and browser, and your IP address, which gives a rough area.", "Kept 90 days"],
     return: ["A random ID in your browser, so we know a second visit isn't someone new.", "Kept 90 days after your last visit"],
@@ -721,6 +721,62 @@ function initialize() {
     start();
   }
 
+  // ---- Typing rhythm ----
+  const PAUSE = 2000, ENOUGH = 20;
+  const below = (value, limits) => limits.filter((limit) => value >= limit).length;
+  const typedBox = (field) => (field.tagName === "TEXTAREA" || (field.tagName === "INPUT" && /^(text|email|tel|url)$/.test(field.type)))
+    && !field.closest('[role="search"], [role="searchbox"], [role="combobox"]') && !field.matches('[role="searchbox"], [role="combobox"]');
+  const named = (name) => (/^[\w.:-]{1,80}$/.test(name || "") ? name : "");
+  // 0 under a second, 1 to 5 s, 2 to 15 s, 3 over, 4 never typed. Speed: 0 too little to say, then edits a minute under
+  // 100, to 300, over. Fixes (backspaces and undos, a held one once): none, under a tenth, a tenth or more
+  function answers({ wait, pauses, edits, paced, active: busy, fixes, helped }) {
+    if (wait === null) return { wait: 4 };
+    const out = { wait: below(wait, [1000, 5000, 15000]), pauses: below(pauses, [1, 3]), helped };
+    if (edits < ENOUGH || !busy) return { ...out, speed: 0 };
+    return { ...out, speed: 1 + below(paced / (busy / 60000), [100, 300]), fixes: fixes ? 1 + below(fixes / edits, [0.1]) : 0 };
+  }
+  function countRhythm(listen, fieldOf) {
+    const fields = new Map();
+    const boxOf = (event) => { const field = fieldOf(event.composedPath()[0]); return field && typedBox(field) ? field : null; };
+    const counted = () => has("pages") && mayRecord();
+    listen(document, "focusin", (event) => {
+      const field = boxOf(event);
+      if (!field || !counted()) return;
+      if (!fields.has(field)) fields.set(field, { path: location.pathname.slice(0, 120), wait: null, pauses: 0, active: 0, paced: 0, edits: 0, fixes: 0, helped: 0 });
+      Object.assign(fields.get(field), { came: performance.now(), last: 0, fixing: false });
+    }, true);
+    listen(document, "input", (event) => {
+      const counts = event.isTrusted && fields.get(event.composedPath()[0]);
+      if (!counts) return;
+      const at = performance.now(), kind = event.inputType ?? "";
+      counts.wait ??= at - counts.came;
+      // Speed is measured between edits that follow closely, so a slow typist's pauses don't make the rest look quick
+      const gap = counts.last ? at - counts.last : null;
+      counts.last = at;
+      if (gap >= PAUSE) counts.pauses++;
+      // Paste, drop, autofill, and autocorrect put words in without typing them
+      if (!kind || /^insert(From|Replacement)/.test(kind)) return void (counts.helped = 1);
+      const fixing = /^(delete(?!Composition)|historyUndo)/.test(kind);
+      counts.edits++;
+      if (gap !== null && gap < PAUSE) { counts.active += gap; counts.paced++; }
+      if (fixing && !counts.fixing) counts.fixes++;
+      counts.fixing = fixing;
+    }, true);
+    // Time away isn't a pause
+    listen(document, "visibilitychange", () => { for (const counts of fields.values()) counts.last = 0; });
+    const finish = (form) => {
+      const done = [...fields].filter(([field]) => !form || field.form === form);
+      done.forEach(([field]) => fields.delete(field));
+      if (!done.length || !counted()) return;
+      const phone = matchMedia("(pointer: coarse)").matches;
+      const rhythm = done.map(([field, counts]) => ({ path: counts.path, form: named(field.form?.getAttribute("name") || field.form?.id), field: named(field.name || field.id) || field.type, phone, ...answers(counts) }));
+      const { consent, recording } = base();
+      for (let from = 0; from < rhythm.length; from += 10) void send("visit", { rhythm: rhythm.slice(from, from + 10), consent, recording }, true);
+    };
+    listen(document, "submit", (event) => finish(event.target), true);
+    listen(window, "pagehide", () => finish());
+  }
+
   // ---- What's watched ----
   let timed = false;   // this page's largest paint is sent once
   let viewed = null;   // the visit whose page view has gone: watching restarts often, a visit is counted once
@@ -774,7 +830,11 @@ function initialize() {
       while (depth >= mark + 25) { mark += 25; emit("scroll", { depth: mark }); }
     }, { passive: true });
     // A search of the Knowledge Center or blog (js/search.js): that there was one, and how many pages matched
-    if (taken.includes("search")) listen(document, "n1:searched", (event) => emit("search", { found: event.detail.found }));
+    if (taken.includes("search")) listen(document, "n1:searched", (event) => {
+      // None, a few (1), or many (6 and up): the index is public, so an exact count can narrow down the words
+      const { found } = event.detail;
+      emit("search", { found: found >= 6 ? 6 : found > 0 ? 1 : 0 });
+    });
     // What happens with Neo: that it was opened, a question sent, or an answer shown. Never what was said
     if (taken.includes("neo")) listen(document, "n1:neo", (event) => emit("neo", { label: event.detail.step }));
     // A control's own name, never what a field holds
@@ -837,18 +897,25 @@ function initialize() {
     });
     listen(document, "pointerout", () => clearTimeout(resting));
 
+    // Lengths of time, of copied text, and of a list of matches go as the step reached, never the exact number
+    const step = (value, steps) => steps.findLast((from) => value >= from) ?? 0;
+
     // Which fields were used and for how long, and whether something was left in them. Sign-in codes, passwords, and
     // payment fields are left alone
     const secret = (field) => field.type === "password" || /cc-|one-time-code|password/.test(field.autocomplete || "")
       || /pass|code|otp|card|cvc|cvv|iban|routing|account/i.test((field.name || "") + " " + (field.id || ""));
     const fieldOf = (target) => target.matches?.("input:not([type=button]):not([type=submit]):not([type=hidden]), textarea, select") && !unwatched(target) && !secret(target) && target;
+    // How typing went in a field: five answers, each one of a few steps, counted here and sent with no visit attached,
+    // to be added to a month's totals. No key, character, length, or time of a key is read into it or leaves the page
+    if (taken.includes("rhythm") && !PORTAL && !writable() && !navigator.globalPrivacyControl) countRhythm(listen, fieldOf);
+
     let since = 0;
     listen(document, "focusin", () => { since = Date.now(); });
     listen(document, "focusout", (event) => {
       const field = fieldOf(event.target);
       if (!field || !since) return;
       const ticked = /^(checkbox|radio)$/.test(field.type) ? field.checked : field.value !== "";
-      emit("field", { form: PORTAL ? "" : short(field.form?.getAttribute("name") || field.form?.id, 80), field: PORTAL ? field.type : short(field.name || field.id || field.type, 80), seconds: Math.round((Date.now() - since) / 1000), filled: ticked ? 1 : 0 });
+      emit("field", { form: PORTAL ? "" : short(field.form?.getAttribute("name") || field.form?.id, 80), field: PORTAL ? field.type : short(field.name || field.id || field.type, 80), seconds: step(Math.round((Date.now() - since) / 1000), [0, 5, 15, 30, 60, 120, 300]), filled: ticked ? 1 : 0 });
     });
     listen(document, "paste", (event) => {
       const target = event.composedPath()[0];
@@ -865,7 +932,13 @@ function initialize() {
     };
     for (const name of ["pointermove", "pointerdown", "keydown", "scroll"]) listen(window, name, moved, { passive: true, capture: true });
     listen(document, "submit", (event) => !unwatched(event.target) && emit("submit", { form: PORTAL ? "" : short(event.target.getAttribute("name") || event.target.id || event.target.getAttribute("aria-label"), 80) }), true);
-    listen(document, "copy", (event) => !unwatched(event.target) && emit("copy", PORTAL ? {} : { length: String(getSelection() ?? "").length }));
+    // What is copied from a box someone writes in may be their own words, so not even its size is said
+    listen(document, "copy", (event) => {
+      if (unwatched(event.target)) return;
+      const from = event.composedPath()[0];
+      const own = (from.closest ? from : from.parentElement)?.closest('input, textarea, [contenteditable]:not([contenteditable="false"])');
+      emit("copy", PORTAL || own ? {} : { length: step(String(getSelection() ?? "").length, [0, 1, 50, 200, 1000]) });
+    });
     listen(window, "error", (event) => emit("error", { ...(!hasTyped() && { message: short(event.message, 200) }) }));
     listen(window, "load", performanceEvent, { once: true });
     if (document.readyState === "complete") performanceEvent();
@@ -987,6 +1060,10 @@ function initialize() {
         // The page's address goes without its query
         if (event.data?.href) event.data.href = event.data.href.split(wordless ? /[?#]/ : "?")[0];
         if (still && !(event.type === 3 && MOTION.has(event.data.source))) return;
+        // A selection says where it starts and ends, which is the exact size of what was picked up to copy
+        if (event.type === 3 && event.data.source === 14) return;
+        // A text box scrolls as its lines are typed, so only the page's own scrolling is kept
+        if (event.type === 3 && event.data.source === 3 && rrweb.mirror?.getNode(event.data.id)?.matches?.("input, textarea")) return;
         if (PORTAL) { if (!shapes.shapeRecorded(event)) return; }
         else if (wordless) unsaid(event.data);
         events.push(event);
