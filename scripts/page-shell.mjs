@@ -109,6 +109,7 @@ ${navLinks}
       ${frame.block("theme")}
       ${frame.block("menu-button")}
     </nav>
+    <span class="load-line" aria-hidden="true"><i></i></span>
   </header>
 
   <div class="menu" id="menu" hidden>
