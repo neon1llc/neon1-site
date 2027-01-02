@@ -685,7 +685,7 @@ export function createWorld({ scene, touch }) {
   spout.position.set(HOUSE.x1 + 0.05, GROUND + HOUSE.h / 2, HOUSE.z0 + 0.4);
 
   // The deck, as in the photo from the window: 3.56 m out from the house and 6.6 m across, centered on the window, painted a deep brownish
-  // burgundy. 2x4 boards run left to right, in staggered
+  // burgundy. Boards as wide as the posts run left to right, in staggered
   // rows, over a rim joist on 6x6 posts. The railing has a wide, flat 2x6 cap over turned spindles 16 cm apart
   // and a bottom rail; big square posts stand at every corner and stair, rising above the cap under their own
   // caps, and the same posts sit flush under the cap between them. Stairs go down off the front, left of
@@ -696,23 +696,25 @@ export function createWorld({ scene, touch }) {
     const D = DECK.x1 - DECK.x0, L = DECK.z1 - DECK.z0;
     // The deck runs on past the house wall's line, in under the window, so it meets the house from every look down
     const UNDER = 1.2;
-    // The top is one surface, its 2x4s drawn by the shader so their thin joints stay steady as the view moves. Boards
-    // are 2.4 m long and every other row starts half a board along; a few, replaced over the years, took paint a
+    // The top is one surface, its boards drawn by the shader so their thin joints stay steady as the view moves. Each
+    // board's face is as wide as a post's shaft (PS), as a 2x4 laid flat matches a 4x4 post; they are 3 m long and
+    // every other row starts half a board along; a few, replaced over the years, took paint a
     // shade off the rest
+    const JOINT = 0.007, PITCH = PS + JOINT, LONG = 3;
     const boards = shaderMat({
       uniforms: { ...common, uColor: { value: new T.Color("#3A2422") } }, vertexShader: SOLID_VERT,
       fragmentShader: `${COMMON}\n${hash}\nuniform vec3 uColor; varying vec3 vW, vN, vTint;
-        // A joint 7 mm wide, d meters from its middle; px is a pixel's size there. Finer than a pixel, it fades
+        // A joint ${(JOINT * 1000).toFixed(0)} mm wide, d meters from its middle; px is a pixel's size there. Finer than a pixel, it fades
         // rather than flickers
         float joint(float d, float px) { return (1.0 - smoothstep(0.0035 - 0.5 * px, 0.0035 + max(px, 0.001), d)) * clamp(0.014 / max(px, 0.0001), 0.35, 1.0); }
         void main() {
-          float u = (vW.x - (${DECK.x0.toFixed(3)})) / 0.095, row = floor(u);
-          float v = (vW.z - (${DECK.z0.toFixed(3)})) / 2.4 + 0.5 * mod(row, 2.0) + 0.17, n = floor(v);
+          float u = (vW.x - (${DECK.x0.toFixed(3)})) / ${PITCH.toFixed(3)}, row = floor(u);
+          float v = (vW.z - (${DECK.z0.toFixed(3)})) / ${LONG.toFixed(1)} + 0.5 * mod(row, 2.0) + 0.17, n = floor(v);
           float h = hash(vec2(row, n)), k = hash(vec2(n + 31.0, row));
           vec3 c = uColor * (0.96 + 0.07 * h);
           if (k > 0.91) c *= h > 0.5 ? vec3(1.27, 1.2, 1.17) : vec3(0.8, 0.82, 0.86);
           c *= 0.96 + 0.08 * noise(vec2(vW.z * 2.0 + h * 40.0, vW.x * 45.0));          // brush strokes along the board
-          float du = min(fract(u), 1.0 - fract(u)) * 0.095, dv = min(fract(v), 1.0 - fract(v)) * 2.4;
+          float du = min(fract(u), 1.0 - fract(u)) * ${PITCH.toFixed(3)}, dv = min(fract(v), 1.0 - fract(v)) * ${LONG.toFixed(1)};
           c *= 1.0 - 0.62 * max(joint(du, fwidth(vW.x)), joint(dv, fwidth(vW.z)));
           gl_FragColor = vec4(outdoor(c, normalize(vN), vW), 1.0);
         }`,
