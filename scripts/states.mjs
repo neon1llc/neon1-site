@@ -109,7 +109,7 @@ if (part("states")) {
 // With motion on every change of state eases, and with it reduced every one happens at once (docs/DESIGN.md, "Motion")
 if (part("motion")) {
   const screens = windows.flatMap((window) => PAGES.map((path) => ({ name: `${window} ${path}`, touch: window === "phone", open: (reduced) => show(window, path, undefined, undefined, false, !reduced), film: (own, look, reduced) => show(window, path, look, undefined, false, !reduced, own) })));
-  bad += (await motionWalk(screens, { depth: +args.depth, hands: +args.lanes, skip: ".skip", whole: !args.only && windows.length > 1, chromium })).bad;
+  bad += (await motionWalk(screens, { depth: +args.depth, hands: +args.lanes, skip: ".skip", whole: !args.only && windows.length > 1, chromium, film: { exceptions: [{ at: "i.n1-caret", why: "the caret stands where the keyboard is: it comes and goes with the field, as the browser's own does" }] } })).bad;
   bad += await themesFade(windows);
 }
 
