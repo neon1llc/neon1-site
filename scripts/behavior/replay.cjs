@@ -19,7 +19,8 @@ const count = () => {
 };
 const plays = (page, id) => page.evaluate((id) => window.plays[id] || 0, id);
 const show = (page, q, block = "center") => page.evaluate(([q, block]) => document.querySelector(q).scrollIntoView({ block, inline: "start", behavior: "instant" }), [q, block]);
-const reaches = (page, id, n) => polled(page, ([id, n]) => (window.plays[id] || 0) >= n, [id, n], 6000);
+// Drawings in view play one at a time (js/replay.js), so one may wait behind five stops, a little over a second each
+const reaches = (page, id, n) => polled(page, ([id, n]) => (window.plays[id] || 0) >= n, [id, n], 12000);
 
 for (const [label, options] of [["wide", { viewport: { width: 1280, height: 900 } }], ["phone", PHONE]]) {
   check("browser", `replay: craft figures and service drawings play again on return (${label})`, async () => {
