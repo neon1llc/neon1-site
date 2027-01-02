@@ -46,7 +46,8 @@
   --field: #fff; --link: var(--brand); box-shadow: 0 12px 40px rgb(var(--ink-shadow-rgb) / .18); }
 .n1chat[hidden] { display: none; }
 
-.n1chat-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--sp-1); padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3); background: var(--strip); border-radius: var(--glass-r) var(--glass-r) 0 0; transition: var(--state); }
+/* The close x is as far from the window's side as from its top: the last part of the side padding makes up for a tool taller than it is wide */
+.n1chat-head { --tool-w: calc(32px * var(--ctl-k, 1)); --tool-h: calc(36px * var(--ctl-k, 1)); display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--sp-1); padding: var(--sp-1) calc(var(--sp-1) + (var(--tool-h) - var(--tool-w)) / 2) var(--sp-1) var(--sp-3); background: var(--strip); border-radius: var(--glass-r) var(--glass-r) 0 0; transition: var(--state); }
 .n1chat-title { display: inline-flex; align-items: center; gap: var(--sp-2); font: 600 var(--t-ctl) var(--mono); color: var(--accent); }
 .n1chat-tools { display: flex; flex: none; }
 /* The window's icon buttons: info, settings, close, "...", and + */
@@ -287,7 +288,7 @@ body.case-open .n1chat, body.case-open .n1chat-launch, body.white-rabbit-on .n1c
   .n1chat-tab-x { right: calc(4px * var(--ctl-k, 1)); width: 44px; }
   .n1chat-tab-on .n1chat-tab-hit { right: calc(4px * var(--ctl-k, 1) + 44px); }
   :is(.n1chat-head, .n1chat-bar-end) .n1chat-tool { width: max(44px, 32px * var(--ctl-k, 1)); }
-  .n1chat-head { padding-inline: var(--sp-2) 0; }
+  .n1chat-head { --tool-w: max(44px, 32px * var(--ctl-k, 1)); --tool-h: max(44px, 36px * var(--ctl-k, 1)); padding-inline-start: var(--sp-2); }
   .n1chat-heads { gap: 0; }
   .n1chat-kind { min-inline-size: 44px; padding: 0 var(--sp-2); justify-content: center; }
   .n1chat-pop { top: max(52px, 36px * var(--ctl-k, 1) + 2 * var(--sp-1)); }
