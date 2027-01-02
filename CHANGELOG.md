@@ -14,7 +14,7 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 - Guides, the founder's own projects, and the blog posts carry their author's name and speak in the first person.
 - The blog's list and timeline say their dates are the day each post is about.
 - A blog post's page gives the day it was published and the day it was written as they were. The day it's about is listed apart, with what happened then.
-- The pill's switch starts moving as soon as it is pressed.
+- The pill's switch fetches its files as soon as a finger or pointer reaches it.
 - Closing all open products shuts each row once, and the short words beside 1NEON and bright stay while a row is open.
 - The footer's rows are evenly spaced.
 
