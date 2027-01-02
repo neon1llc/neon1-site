@@ -473,7 +473,8 @@ states: ## Check every control in every state and theme, then axe-core on each k
 	@[ -d tokens/node_modules/@neon1llc/tokens ] || NODE_AUTH_TOKEN="$${NODE_AUTH_TOKEN:-$$(gh auth token)}" npm install --prefix tokens --userconfig .npmrc --ignore-scripts --no-package-lock --no-audit --no-fund
 	node scripts/states.mjs $(SITE_DIR) $(if $(SINCE),--since $(SINCE))
 
-ink: ## Check that everything drawn beside lowercase words sits on the cut line (docs/DESIGN.md), within 0.25px
+ink: ## Check painted pixels: drawings beside words sit on the cut line (docs/DESIGN.md), and stacked rows are evenly apart
 	node scripts/ink-check.cjs
 	node scripts/line.mjs
 	node scripts/arrow-ink.cjs
+	node scripts/row-gaps.cjs

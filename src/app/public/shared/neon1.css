@@ -568,7 +568,7 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
 .legal a:not(.ext) { text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 /* A line under a row's words is part of what that row is seen to take up: the row keeps room for it (measured on screen), so the next row
    without one looks no closer to it than to the row below */
-.legal :is(.whats-new, .owner, .policies):has(a:not(.ext)) { padding-bottom: 3px; }
+.legal :is(.whats-new, .owner, .policies):has(a:not(.ext)) { padding-bottom: 4px; }
 /* The copyright line ends with the company's public state record: an internal link, so it carries no arrow */
 .legal .owner { display: inline-flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
 /* On touch, each legal link (what's new and saga too) is at least 24px tall to tap (WCAG 2.5.8); the matching negative margin leaves the layout as it was */
