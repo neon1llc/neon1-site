@@ -41,6 +41,7 @@ const BAND = 0.02;         // the most input can pull past the end
 const IDLE = 160;          // ms without input that ends a gesture
 const REWIND = 6900;       // ms for "go back" to play the whole walk back (15 s / 2.2): 25% quicker than the 8600 it had (Pradeep, 2026-11-15)
 const SETTLE = 400;        // ms after "go back" during which leftover scroll momentum can't take over
+const EASE = 0.15;         // the share of "go back" spent gathering speed, and again slowing down
 const FADE = 500;          // ms the card fades out for "go back" (reduced motion: a fade, no movement)
 const DOWN = ["ArrowDown", "PageDown", "End"], UP = ["ArrowUp", "PageUp", "Home"];
 const SCENE = "/js/white-rabbit-scene.js", SOUND = "/js/white-rabbit-sound.js";
@@ -56,6 +57,13 @@ try { localStorage.removeItem("neon1.rabbit.sound"); } catch { /* storage blocke
 // Clamp and smoothstep between edges a and b
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+// An even pace with soft ends, 0 to 1
+const cruise = (t) => {
+  const top = 1 / (1 - EASE);
+  if (t < EASE) return (top * t * t) / (2 * EASE);
+  if (t > 1 - EASE) return 1 - (top * (1 - t) * (1 - t)) / (2 * EASE);
+  return top * (t - EASE / 2);
+};
 
 
 /** Wires the egg to the rain; returns ready(), which the rain asks before dropping a rabbit */
@@ -73,8 +81,6 @@ export function whiteRabbit({ rain, root }) {
   if (inBtn) inBtn.hidden = false;
   // "go back", shown only at the end of the walk (CSS hides it in every other state)
   const backBtn = root.querySelector(".white-rabbit-back");
-  // The models' credits, shown with it
-  const credits = root.querySelector(".white-rabbit-credits");
 
   // Progress: wanted and rendered, with the spring's velocity
   let state = "idle", mode = "scene", target = 0, p = 0, v = 0;
@@ -97,7 +103,6 @@ export function whiteRabbit({ rain, root }) {
       if (!end && document.activeElement === backBtn && how) how.focus({ preventScroll: true });
       backBtn.disabled = !end;
     }
-    if (credits && s !== "done" && document.activeElement === credits && how) how.focus({ preventScroll: true });
   }
 
   // Locks the page while caught: views.js stands down and touch can't scroll or bounce
@@ -441,11 +446,10 @@ export function whiteRabbit({ rain, root }) {
     if (k === "Escape") { e.preventDefault(); e.stopPropagation(); bail(); return; }
     // Enter and Space on "go back" press it, like any button
     if (backBtn && e.target === backBtn && (space || k === "Enter")) return;
-    if (credits && e.target === credits && k === "Enter") return;
     if (k === "Tab" && state !== "caught") {
       e.preventDefault();
-      // At the end there are three stops, the line, "go back", and the credits; otherwise only the line
-      const stops = state === "done" ? [how, backBtn, credits].filter(Boolean) : [how];
+      // At the end there are two stops, the line and "go back"; otherwise only the line
+      const stops = state === "done" ? [how, backBtn].filter(Boolean) : [how];
       const next = stops[(stops.indexOf(document.activeElement) + (e.shiftKey ? stops.length - 1 : 1)) % stops.length] || how;
       if (next) next.focus();
       return;
@@ -484,7 +488,7 @@ export function whiteRabbit({ rain, root }) {
     const from = Math.min(Math.max(target, p), 1);
     target = from;
     set("reversing");
-    rewind = { from, t0: performance.now(), ms: REWIND * from };
+    rewind = { at: scene.glide(from), t0: performance.now(), spent: 0, ms: REWIND * from };
   }
 
   // The rain, and the rabbit in it, are behind the page: a press on something in front of them is that thing's own
@@ -496,7 +500,6 @@ export function whiteRabbit({ rain, root }) {
     if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); return; }   // the end of a look, not a click
     if (inBtn && inBtn.contains(e.target)) { e.preventDefault(); e.stopPropagation(); enter(); return; }
     if (backBtn && backBtn.contains(e.target)) { e.preventDefault(); e.stopPropagation(); goBack(); return; }
-    if (credits && credits.contains(e.target)) return;   // a plain link, even over the car
     if (state === "idle") {
       if (!ready() || inFront(e.target) || !rain.rabbitAt(e.clientX, e.clientY)) return;
       e.preventDefault(); e.stopPropagation();
@@ -564,15 +567,16 @@ export function whiteRabbit({ rain, root }) {
       const t = clamp((now - escape.t0) / 1200, 0, 1);
       target = escape.from * (1 - smooth(0, 1, t));
     } else if (rewind) {
-      // Progress already spends the walk evenly on how much the view changes, so an even pace here
-      // means an even pace on screen; smoothstep only eases the first and last moments
-      const t = clamp((now - rewind.t0) / Math.max(1, rewind.ms), 0, 1);
-      target = rewind.from * (1 - smooth(0, 1, t));
+      // The way home is already even on screen and has no pauses, so it is followed exactly, without the spring.
+      // Its clock counts a slow frame as a twentieth of a second at most, so a slow device plays longer, never in jumps
+      rewind.spent += dt * 1000;
+      target = rewind.at(cruise(clamp(rewind.spent / Math.max(1, rewind.ms), 0, 1)));
     }
     // Hold at the landing until the scene is ready; going back up before then just leaves
     if (!prepared || !scene) { if ((state === "reversing" || escape) && target <= 0) exit(); return; }
     if (!handed) { scene.render(0, { still: true }); cover(true, "scene"); handed = true; }
-    for (let t = dt; t > 0; t -= 1 / 120) {
+    if (rewind) { v = dt > 0 ? clamp((target - p) / dt, -TOP, TOP) : 0; p = target; }
+    else for (let t = dt; t > 0; t -= 1 / 120) {
       const h = Math.min(t, 1 / 120);
       v += (STIFF * (target - p) - DAMP * v) * h;
       if (!escape) v = clamp(v, -TOP, TOP);

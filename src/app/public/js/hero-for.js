@@ -2,7 +2,7 @@
 // reaches "you" a line opens to say what you need, and stays open. You can swipe it, drag it with a mouse, or move it with the arrow keys, and it settles with a word in the middle. The middle word is
 // larger and black; the others are today's size and faded, and size and fade follow the distance from the middle. Native horizontal overflow with scroll snapping does the swipe and
 // its momentum and the settling (the CSS Scroll Snap carousel pattern); this only repeats the words, sets each word's look from where it is, and moves the strip on its own.
-// Enter on the line takes the words to the contact form's message, scrolled to and focused. Reduced motion shows "you", does not move by itself, and still swipes.
+// Enter on the line takes the words to the contact form's message, scrolled to; a mouse and keyboard also get it focused. Reduced motion shows "you", does not move by itself, and still swipes.
 (() => {
   const line = document.querySelector(".pitch-for"), strip = document.getElementById("pfStrip"), wrap = document.getElementById("pitchAskWrap"), ask = document.getElementById("pitchAsk"), input = document.getElementById("pitchAskIn");
   if (!line || !strip || !wrap || !ask || !input) return;
@@ -246,35 +246,66 @@
   ask.addEventListener("focusin", () => { if (!landed) { landed = true; go(nearest() - (nearest() % N) + last, true); open(); } typed = performance.now(); });
 
   // Enter: the words go to the contact form's message, and the page scrolls there by its own way (a section link, with its history entry)
+  // The landing on the form is the page's move, not the person's: once they touch, scroll by wheel or key, or go back up to the top (a tap
+  // on the phone's top bar sends only scrolling), nothing of it runs any more, so it never pulls them back or takes the focus again
+  let landing = null, msgRoom = null;
+  const takeOver = () => {
+    landing?.abort();
+    const mine = (landing = new AbortController()), opts = { capture: true, passive: true, signal: mine.signal };
+    for (const type of ["pointerdown", "touchstart", "wheel", "keydown"]) addEventListener(type, () => mine.abort(), opts);
+    let last = scrollY;
+    addEventListener("scroll", () => { if (scrollY < last && scrollY <= 8) mine.abort(); last = scrollY; }, opts);
+    return mine.signal;
+  };
+  // The keyboard opening over the message centers it again, as long as it is still on screen. A toolbar sliding in or out changes the height
+  // too, by far less, and is left alone: following it pulled a person back who was on the way up
+  if (window.visualViewport) {
+    let t = 0, tall = visualViewport.height;
+    visualViewport.addEventListener("resize", () => {
+      const shrank = tall - visualViewport.height;
+      tall = visualViewport.height;
+      const msg = document.querySelector('#cform textarea[name="today"]');
+      if (!msgRoom || shrank < 120 || document.activeElement !== msg) return;
+      clearTimeout(t);
+      t = setTimeout(() => { const r = msg.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) msgRoom(); }, 120);
+    });
+  }
+
   ask.addEventListener("submit", (e) => {
     e.preventDefault();
     const text = input.value.trim();
     const link = document.querySelector('a[data-view="contact"]');
     const msg = document.querySelector('#cform textarea[name="today"]');
+    // On a touch screen the keyboard closes with Return: left up, it covered the message the page had just brought into view. The words are
+    // there to be seen, and a tap writes on. A hardware keyboard goes on typing, so there the field takes the focus
+    const touch = matchMedia("(pointer: coarse)").matches;
+    if (touch) input.blur();
     if (text && msg) { const had = msg.value.trimEnd(); msg.value = !had ? text : had.includes(text) ? had : `${had}\n${text}`; msg.dispatchEvent(new Event("input", { bubbles: true })); }
     if (link) link.click(); else location.hash = "#contact";
     // The section link took one step in history. The form's own open adds another, so it opens without one: the address is replaced
     // with the form's, the page is told, and the one Back that follows returns to the hero
-    const sec = document.getElementById("contact"), began = performance.now();
+    const sec = document.getElementById("contact"), began = performance.now(), left = takeOver();
     let rest = 0, prev = NaN;
     const focusMsg = () => {
-      if (!msg) return;
+      if (!msg || left.aborted) return;
       const fold = document.getElementById("cfold");
       if (fold && !fold.open) { history.replaceState(history.state, "", "#contact?message=1"); dispatchEvent(new Event("n1:entry")); }
-      setTimeout(place, 450);
+      setTimeout(land, 450);
       // The fold opens and the page glides under it for a while yet: the field is placed for good once both have come to rest
       const t0 = performance.now();
       let last = NaN, still = 0;
       const settle = () => {
         still = Math.abs(scrollY - last) < 0.5 && !(fold && fold.style.height) ? still + 1 : 0; last = scrollY;
-        if (still >= 8 || performance.now() - t0 > 4000) { place(); return; }
+        if (left.aborted) return;
+        if (still >= 8 || performance.now() - t0 > 4000) { land(); return; }
         requestAnimationFrame(settle);
       };
       setTimeout(settle, 600);
     };
     // The label and the field both sit in the room the keyboard leaves, below the bar: centered there, and again each time the keyboard moves
+    // (the form's own opening focuses the field, so a touch screen lets go of it)
+    const land = () => { if (left.aborted) return; if (!touch) msg.focus({ preventScroll: true }); else if (document.activeElement === msg) msg.blur(); place(); };
     const place = () => {
-      msg.focus({ preventScroll: true });
       const vv = window.visualViewport, top = (vv ? vv.offsetTop : 0) + 72;
       // The visit notice, while it shows, sits over the foot of the screen: the room ends where it begins
       const note = document.querySelector(".amplify-banner"), nr = note && !note.hidden ? note.getBoundingClientRect() : null;
@@ -286,11 +317,9 @@
       else if (from < top || to > bottom) by = (from + to) / 2 - (top + bottom) / 2;
       if (Math.abs(by) > 1) scrollBy({ top: by, behavior: reduce.matches ? "auto" : "smooth" });
     };
-    if (window.visualViewport) {
-      let t = 0;
-      visualViewport.addEventListener("resize", () => { if (document.activeElement === msg) { clearTimeout(t); t = setTimeout(place, 120); } });
-    }
+    msgRoom = msg ? place : null;
     const watch = () => {
+      if (left.aborted) return;
       const top = sec ? sec.getBoundingClientRect().top : 0;
       rest = Math.abs(top - prev) < 0.5 ? rest + 1 : 0; prev = top;
       if ((rest >= 6 && Math.abs(top) < 140) || performance.now() - began > 4000) { setTimeout(focusMsg, 350); return; }

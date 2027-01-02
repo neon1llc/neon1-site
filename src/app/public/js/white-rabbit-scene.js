@@ -100,14 +100,23 @@ const LEGACY = [[0, 0], [0.035, 0.28], [0.17, 0.4], [0.33, 0.6], [0.64, 0.82], [
 // pauses cost their DWELL on top, as they change nothing: [from, to, cost]. path() adds it up into PACE
 const BASE = 100, METER = 12;
 const DWELL = [[0, 0.035, 8], [0.457, 0.463, 14], [0.49, 0.51, 12], [0.85, 0.88, 24], [0.955, 0.985, 40], [0.985, 1, 14]];
+// "go back" has its own count, with no pauses: a stretch where nothing moves costs next to nothing, so the walk plays
+// back as one move. Only the end's white keeps a little (BACK_END), so it fades and doesn't snap off
+const BACK_BASE = 30, BACK_END = [0.985, 15];
 const PACE_STEPS = 1000;
 let PACE = null;  // PACE[i]: the share of the scroll spent by progress i / PACE_STEPS
-function progress(q) {
-  if (!PACE || q <= 0) return Math.max(0, q);
+let BACK = null;  // BACK[i]: the share of "go back" spent by progress i / PACE_STEPS
+// A share read off a table at a progress, and the progress at which the table reaches a share
+function share(table, pr) {
+  const x = Math.min(1, Math.max(0, pr)) * PACE_STEPS, i = Math.min(PACE_STEPS - 1, Math.floor(x));
+  return table[i] + (table[i + 1] - table[i]) * (x - i);
+}
+function progress(q, table = PACE) {
+  if (!table || q <= 0) return Math.max(0, q);
   if (q >= 1) return 1;
   let lo = 0, hi = PACE_STEPS;
-  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (PACE[mid] <= q) lo = mid; else hi = mid; }
-  return (lo + (q - PACE[lo]) / (PACE[hi] - PACE[lo] || 1)) / PACE_STEPS;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (table[mid] <= q) lo = mid; else hi = mid; }
+  return (lo + (q - table[lo]) / (table[hi] - table[lo] || 1)) / PACE_STEPS;
 }
 
 // Monotone cubic through [key, value] pairs (Fritsch and Carlson): it passes through every beat, never swings past
@@ -881,21 +890,32 @@ export function createScene({ onLost, onSound = () => {} }) {
     screenU.uScanCount.value = Math.round(fit.lines / 3);
   }
 
-  // Adds up how much the view changes along the walk into PACE (see BASE), once per fit
+  // Adds up how much the view changes along the walk into PACE and BACK (see BASE), once per fit
   function pace() {
-    const p0 = new T.Vector3(), p1 = new T.Vector3(), d0 = new T.Vector3(), d1 = new T.Vector3(), cost = [0];
+    const p0 = new T.Vector3(), p1 = new T.Vector3(), d0 = new T.Vector3(), d1 = new T.Vector3(), cost = [0], home = [0];
     posAt(0, p0); dirAt(0, d0);
-    let f0 = fovAt(0), r0 = 0, total = 0;
+    let f0 = fovAt(0), r0 = 0, total = 0, back = 0;
     for (let i = 1; i <= PACE_STEPS; i++) {
       const pr = i / PACE_STEPS, f1 = fovAt(pr), r1 = ramp(pr, ROLL);
       posAt(pr, p1); dirAt(pr, d1);
       const turn = T.MathUtils.radToDeg(d0.angleTo(d1) + Math.abs(r1 - r0)) + Math.abs(f1 - f0);
-      let step = BASE / PACE_STEPS + turn + METER * p0.distanceTo(p1);
+      const moved = turn + METER * p0.distanceTo(p1);
+      back += BACK_BASE / PACE_STEPS + moved + (pr > BACK_END[0] ? BACK_END[1] / ((1 - BACK_END[0]) * PACE_STEPS) : 0);
+      home.push(back);
+      let step = BASE / PACE_STEPS + moved;
       for (const [a, b, c] of DWELL) if (pr > a && pr <= b) step += (c * (1 / PACE_STEPS)) / (b - a);
       total += step; cost.push(total);
       p0.copy(p1); d0.copy(d1); f0 = f1; r0 = r1;
     }
     PACE = cost.map((c) => c / total);
+    BACK = home.map((c) => c / back);
+  }
+
+  // The way home for "go back", from scroll position q0: takes the share of the way covered (0 to 1) and gives the
+  // scroll position to show, moving the view evenly with none of the forward walk's pauses
+  function glide(q0) {
+    const from = BACK ? share(BACK, progress(q0)) : q0;
+    return (s) => (BACK && s < 1 ? share(PACE, progress(from * (1 - s), BACK)) : q0 * (1 - s));
   }
 
   // ---- Looking around ----
@@ -1093,5 +1113,5 @@ export function createScene({ onLost, onSound = () => {} }) {
     canvas.remove();
   }
 
-  return { compose, render, resize, dispose, pick, lookBy, over: (x, y) => pick(x, y, true), get facing() { return facing; }, get wind() { return sky.wind; }, get carRunning() { return car.running; }, get beat() { return beat; }, get open() { return open; } };
+  return { compose, render, resize, dispose, pick, lookBy, glide, over: (x, y) => pick(x, y, true), get facing() { return facing; }, get wind() { return sky.wind; }, get carRunning() { return car.running; }, get beat() { return beat; }, get open() { return open; } };
 }

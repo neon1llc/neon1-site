@@ -40,7 +40,7 @@ async function run(browser, origin) {
     return { page, sent, context };
   };
   const move = (page, words) => page.locator(".drill-panel:visible .drill-move", { hasText: words });
-  const time = (page) => page.locator(".drill-panel:visible .drill-time").textContent();
+  const time = (page) => page.locator(".drill-panel:visible .drill-time:not([data-leaving] *, [data-leaving])").textContent();
   const counts = (page) => page.locator(".drill .doors-count").allTextContents();
   // The card ignores a press for a moment after it changes, so a double tap can't answer the next question
   const next = async (page, how = () => page.locator(".drill-next").click()) => { await how(); await page.waitForTimeout(450); };
