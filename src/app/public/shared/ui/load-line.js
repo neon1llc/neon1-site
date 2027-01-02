@@ -1,7 +1,7 @@
 // packages/ui/src/load-line.js - The loading line, for every neon1 bar (the site's, a sign-in's, and a portal's top bar).
 // The bar's bottom edge empties and grows from left to right while something asked for arrives. It follows what has
-// arrived, creeps a little between pieces, fills once all of it is there, and never makes anything wait for it. A wait
-// under 150 ms leaves it alone, and it rests once it has crept as far as it can. No framework: a portal draws it with
+// arrived, creeps a little between pieces, fills once all of it is there, and never makes anything wait for it. A page change
+// always shows it; any other wait under 150 ms leaves it alone, and it rests once it has crept as far as it can. No framework: a portal draws it with
 // React (@neon1llc/portal/load-line), any other page with drawLoadLine(). The look is in @neon1llc/tokens (neon1.css).
 // Prior art: NProgress (trickle, one fill at the end) and Turbo's progress bar (shown only after a delay).
 
@@ -12,6 +12,14 @@ const CREEP_EVERY_MS = 200;
 const FULL_FOR_MS = 250;
 // As long as its fade out in the styles (--t-base)
 const LEAVE_MS = 300;
+// A page change is shown at least this long, however soon the page was there. The page itself never waits for it
+const SEEN_MS = 200;
+// Where the line starts on a page that has just arrived, having left the last one part way
+const ARRIVED = 0.6;
+// How long a pressed link may go unanswered before the line gives up: a download, or a move the browser called off, never arrives
+const GIVE_UP_MS = 10_000;
+// Left for the next page to find: this one was left by a pressed link
+const MOVING = "n1-moving";
 // What pieces and creeping can reach; only `done` fills the rest
 const CEILING = 0.9;
 const START = 0.08;
@@ -27,9 +35,11 @@ export function createLoadLine(reduced = still) {
   // Waits given one at a time (`hold`): how many are still out, and whether they opened this load themselves
   let held = 0, loose = false;
   let show, creep, rest;
+  // While a page change is being shown: its timer, and whether the page was ready before the time was up
+  let seen, ready = false;
   const heard = new Set();
   const set = (next) => { state = next; heard.forEach((f) => f()); };
-  const stop = () => { clearTimeout(show); clearInterval(creep); clearTimeout(rest); show = creep = rest = undefined; };
+  const stop = () => { clearTimeout(show); clearInterval(creep); clearTimeout(rest); clearTimeout(seen); show = creep = rest = seen = undefined; ready = false; };
   const real = () => (total ? START + (CEILING - START) * (arrived / total) : START);
   // It fades where it stands, however long the wait was
   const leave = () => {
@@ -37,10 +47,11 @@ export function createLoadLine(reduced = still) {
     set({ phase: "leaving", value: state.value });
     rest = setTimeout(() => set(REST), LEAVE_MS);
   };
-  const grow = () => {
+  const grow = (from = real()) => {
     clearTimeout(rest);
+    clearInterval(creep);
     drawn++;
-    set({ phase: "loading", value: real() });
+    set({ phase: "loading", value: from });
     if (reduced()) return;
     creep = setInterval(() => {
       if (CEILING - state.value < NEAR) { clearInterval(creep); creep = undefined; return; }
@@ -48,19 +59,41 @@ export function createLoadLine(reduced = still) {
     }, CREEP_EVERY_MS);
   };
   const line = {
-    /** A new section was asked for. Mid-load, the line starts over from the left at once */
-    begin() {
+    /** A new section was asked for. Mid-load, the line starts over from the left at once, unless it is only just showing
+     *  a page change, which it carries on. With `now` it shows without the 150 ms wait */
+    begin({ now = false } = {}) {
       const showing = state.phase === "loading";
-      stop();
+      const carried = seen !== undefined;
+      if (carried) { clearTimeout(show); ready = false; }
+      else stop();
       turn++;
       total = arrived = held = 0;
       failed = loose = false;
       busy = true;
+      if (carried) return;
       if (showing) grow();
+      else if (now) grow();
       else {
         if (state.phase !== "rest") leave();
-        show = setTimeout(grow, SHOW_AFTER_MS);
+        show = setTimeout(() => grow(), SHOW_AFTER_MS);
       }
+      if (now) this.linger();
+    },
+    /** Keeps the line up for a moment though the page may be ready at once */
+    linger() {
+      clearTimeout(seen);
+      seen = setTimeout(() => { seen = undefined; if (ready) line.done(); }, SEEN_MS);
+    },
+    /** A page changed: on a page that has just loaded, or in an app that drew the next one itself. The line always shows.
+     *  Where the page's own reads are counted, they carry it from here */
+    arrive(from) {
+      if (busy) {
+        if (state.phase !== "loading") { clearTimeout(show); grow(from ?? real()); line.linger(); }
+        return;
+      }
+      line.begin({ now: true });
+      if (from !== undefined) set({ phase: "loading", value: from });
+      line.done();
     },
     /** One piece of the section: a read, or its code. Pieces of a section already left don't count */
     track(piece) {
@@ -80,6 +113,7 @@ export function createLoadLine(reduced = still) {
     /** The section is on screen. After a failed piece the line goes back to rest without filling: the page says what failed */
     done() {
       if (!busy) return;
+      if (seen !== undefined) { ready = true; return; }
       busy = false;
       stop();
       if (state.phase === "rest") return;
@@ -111,6 +145,34 @@ export function createLoadLine(reduced = still) {
     turn: () => drawn,
   };
   return line;
+}
+
+/** Runs the line through every change of page: at once on a pressed link, and again as the next page arrives, by a link,
+ *  Back, or Forward. For a site's bar; an app that draws its own pages calls `line.arrive()` on each. Returns what undoes it */
+export function wirePageChanges(line, win = window) {
+  let giveUp;
+  // Storage can be switched off; the next page then arrives without the line
+  const mark = (on) => { try { if (on) win.sessionStorage.setItem(MOVING, String(Date.now())); else win.sessionStorage.removeItem(MOVING); } catch { /* off */ } };
+  const marked = () => { try { return Date.now() - Number(win.sessionStorage.getItem(MOVING)) < GIVE_UP_MS; } catch { return false; } };
+  const click = (e) => {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.composedPath().find((n) => n?.tagName === "A" && n.href);
+    if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+    const to = new URL(link.href), at = win.location;
+    // Only another page is a wait: a place on this one is there already, and mail or a phone number opens an app
+    if (!/^https?:$/.test(to.protocol) || (to.origin === at.origin && to.pathname === at.pathname && to.search === at.search)) return;
+    line.begin({ now: true });
+    mark(true);
+    clearTimeout(giveUp);
+    giveUp = setTimeout(() => { mark(false); line.drop(); }, GIVE_UP_MS);
+  };
+  const arrive = () => { clearTimeout(giveUp); mark(false); line.drop(); line.arrive(ARRIVED); };
+  // A page kept in memory comes back as it was left
+  const show = (e) => { if (e.persisted) arrive(); };
+  win.addEventListener("click", click);
+  win.addEventListener("pageshow", show);
+  if (marked() || win.performance?.getEntriesByType("navigation")[0]?.type === "back_forward") arrive();
+  return () => { clearTimeout(giveUp); win.removeEventListener("click", click); win.removeEventListener("pageshow", show); };
 }
 
 // How long a wait lasts before it is said aloud: long enough to wonder about

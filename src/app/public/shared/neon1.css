@@ -285,24 +285,34 @@
 .n1-inner { max-width: var(--wrap); height: var(--chrome-h, 64px); margin: 0 auto; display: flex; align-items: center; gap: var(--sp-4);
   padding: 0 max(var(--gut), env(safe-area-inset-right)) 0 max(var(--gut), env(safe-area-inset-left)); }
 
-/* The loading line on a bar's bottom edge, the same on every neon1 bar (@neon1llc/ui/load-line; a portal draws it with
-   @neon1llc/portal/load-line). It shows only while something asked for is arriving. Colors are the theme's: --load-line-rest
-   and --load-line-on to change. In a portal's top bar it is the bar's own line at rest, so the bar stops drawing one. The
-   site's bar draws its edge by what is behind it (glass, the rain, a blend), so there the line is unseen at rest */
-.top:has(> .load-line) { box-shadow: none; border-bottom: 0; }
-.load-line { position: absolute; inset: auto 0 0 0; height: 1px; background: var(--load-line-rest, var(--frame-line, var(--line, currentColor))); pointer-events: none; transform-origin: left; }
-.n1-bar > .load-line[data-phase="rest"] { display: none; }
-.load-line:not([data-phase="rest"]) { height: 3px; background: var(--load-line-on, var(--accent, var(--brand, currentColor))); transform: scaleX(var(--load, 0)); transition: transform var(--t-fast) var(--ease), opacity var(--t-base) var(--ease); }
-/* It fades in, fades out where it stands (load-line.js waits for it), and the bar's own line fades back in */
+/* What scrolls under a top bar shows through very faintly, as under the site's. A bar takes it with background: var(--bar-glass) and
+   backdrop-filter: var(--bar-blur). It is solid in high contrast, and when less transparency is asked for */
+.top { --bar-glass: color-mix(in srgb, var(--paper-bar, var(--bg)) 94%, transparent); --bar-blur: saturate(1.8) blur(20px); }
+.shell[data-contrast="high"] .top { --bar-glass: var(--paper-bar, var(--bg)); --bar-blur: none; }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) { .top.top { --bar-glass: var(--paper-bar, var(--bg)); --bar-blur: none; } }
+
+/* The line on a bar's bottom edge, the same on every neon1 bar (@neon1llc/ui/load-line; a portal draws it with
+   @neon1llc/portal/load-line). At rest it is a thin line in the theme's color, and it thickens from one end while a page is
+   on its way. --load-line-on changes the color, and --load-line-rest the line at rest. The bar draws no edge or shadow of
+   its own beside it */
+/* Named more than once, so it outranks a bar's own edge wherever a product sets it */
+:root .top.top:has(> .load-line), :root .n1-bar.n1-bar.n1-bar:has(> .load-line) { box-shadow: none; border-bottom: 0; }
+.load-line { --load-line-ink: var(--load-line-on, var(--accent, var(--brand, currentColor))); --load-line-paint: linear-gradient(var(--load-line-ink) 0 0); --load-line-track: color-mix(in srgb, var(--load-line-ink) 25%, transparent);
+  position: absolute; inset: auto 0 0 0; height: 1px; background: var(--load-line-rest, var(--load-line-paint)); pointer-events: none; }
+.load-line:not([data-phase="rest"]) { height: 3px; background: var(--load-line-paint) 0 0 / calc(var(--load, 0) * 100%) 100% no-repeat, linear-gradient(var(--load-line-track) 0 0) 0 100% / 100% 1px no-repeat;
+  transition: background-size var(--t-fast) var(--ease), opacity var(--t-base) var(--ease); }
+[dir="rtl"] .load-line:not([data-phase="rest"]) { background-position: 100% 0, 0 100%; }
+/* It fades out where it stands (load-line.js waits for it), and the bar's line at rest fades back in */
 .load-line[data-phase="leaving"] { opacity: 0; }
 @starting-style { .load-line:is([data-phase="loading"], [data-back]) { opacity: 0; } }
 /* A section starting over empties at once: shrinking back would read as going backwards */
 .load-line[data-phase="rest"] { transition: opacity var(--t-base) var(--ease); }
 .load-line-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-[dir="rtl"] .load-line { transform-origin: right; }
 .shell[data-motion="reduce"] .load-line { transition: none; }
-/* Named twice, so it outranks the moving line's color above */
-@media (forced-colors: active) { .load-line.load-line { background: CanvasText; } }
+/* High contrast: the page's ink, like every other edge there */
+.shell[data-contrast="high"] .load-line.load-line { --load-line-on: var(--fg, currentColor); --load-line-rest: initial; --load-line-track: var(--fg, currentColor); }
+/* Named twice, so it outranks the colors above */
+@media (forced-colors: active) { .load-line.load-line { --load-line-ink: CanvasText; --load-line-track: CanvasText; --load-line-rest: CanvasText; } }
 .n1-logo { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--glass-r); color: light-dark(var(--accent), var(--neon));
   text-decoration: none; font: 700 var(--t-ctl) var(--mono); letter-spacing: .06em; text-shadow: 0 0 8px rgb(var(--neon-rgb) / .45); }
 /* The logo's padding is its hover pill, so the pill hangs outside the page padding and the mark itself sits on the content's left line, as the menu button and 1NEON sit on the right one */
@@ -527,6 +537,9 @@ body:is(.case-open, .n1chat-open, .white-rabbit-on) .pi-rail, body:has(.menu:not
   .pi-rail .pi-link { width: 100%; height: 3px; min-width: 0; }
   .pi-rail .pi-stroke, .pi-rail .pi-link[aria-current] .pi-stroke { width: 100%; height: 3px; border-radius: 0; }
   .pi-name, .pi-rail .pi-rings { display: none; }
+  /* Docked under the bar, the section line is the bar's edge, so the bar draws no second one beside it. Loading still runs over it */
+  body:has(.pi-rail.on) .n1-bar > .load-line[data-phase="rest"] { opacity: 0; }
+  :root[data-rule] body:has(.pi-rail.on) .n1-bar::after { opacity: 0; }
 }
 @media print { .pi-rail, .pi-rings, .pi-line { display: none; } }
 
