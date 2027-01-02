@@ -209,13 +209,19 @@ a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* The list and the two dropdowns' items stand as tall as the bar, so a panel hangs from the bar's lower edge whatever the Controls size */
 .links:has(.n1-drop) { align-self: stretch; }
 .links .n1-drop-on { align-self: stretch; --drop-gap: var(--sp-1); }
-.links .n1-drop { margin-inline-start: calc(-1 * var(--drop-pad) - var(--sp-1) + var(--sp-3)); --drop-row: calc(40px * var(--k, 1)); --drop-surface: rgb(var(--void-rgb) / .94); --drop-edge: rgb(var(--neon-rgb) / .4); --drop-line: rgb(var(--neon-rgb) / .14); --drop-lift: var(--lift-deep); }
+.links .n1-drop { margin-inline-start: calc(-1 * var(--drop-pad) - var(--sp-1) + var(--sp-3)); --drop-row: calc(40px * var(--k, 1)); --drop-surface: rgb(var(--void-rgb) / .94); --drop-edge: rgb(var(--neon-rgb) / .4); --drop-line: rgb(var(--neon-rgb) / .14); --drop-lift: var(--lift-deep); max-inline-size: 92vw; }
 .n1-bar.light .links .n1-drop { --drop-surface: var(--page); --drop-edge: rgb(var(--brand-rgb) / .28); --drop-line: rgb(var(--ink-rgb) / .12); }
 .n1-bar .links .n1-drop a { color: var(--neon); text-align: left; transition: var(--state), color var(--menu-t-row, .18s) var(--ease), background var(--menu-t-row, .18s) var(--ease); }
 .n1-bar .links .n1-drop a:is(:hover, :focus-visible) { background: rgb(var(--neon-rgb) / .12); }
 .n1-bar.light .links .n1-drop a:not(.btn) { color: var(--brand); }
 .n1-bar.light .links .n1-drop a:not(.btn):is(:hover, :focus-visible) { color: var(--ink); background: rgb(var(--brand-rgb) / .08); }
 .links .n1-drop .ink-row { gap: var(--sp-2); }
+/* As wide as its longest row and the room before the arrow. The shared cap (22rem) was narrower than Matrix's monospaced rows, which ran under it */
+/* The portals are named name \ kind. Inside a link the backslash takes only its spaces, so the link's underline runs unbroken. On the
+   narrowest phones a portal's row takes smaller letters rather than a second line: bright's is 23 monospaced characters, and the row's marks
+   and padding take the rest of the screen's width */
+.links .drop-portal .sep, .menu .m-to .sep { margin: 0; }
+@media (width <= 400px) { :root[data-effects="matrix"] .menu .m-to:has(.sep) a { --fit: calc((100vw - 130px) / 14.5); font-size: min(var(--t-item), var(--fit)); } }
 /* Over the rain: clear glass, so the rain's lens shows through every item in the bar */
 .n1-bar:not(.light) .n1-logo, .n1-bar:not(.light) .links a { border-radius: var(--r-md); background: transparent; box-shadow: none; }
 /* The loading line (shared/neon1.css) takes the theme's accent. A bar that is not light stands on the dark landing in either mode, where the accent of a
