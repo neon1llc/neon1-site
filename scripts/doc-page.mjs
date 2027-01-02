@@ -45,11 +45,12 @@ export function sweep(n = 6, step = 9, h = 110) {
   return `<svg class="sweep" viewBox="0 0 ${R + 2} ${h}" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>`
 }
 
-// A form's parts as a map under its title, numbered as its heads are (GOV.UK's task list, on paper)
+// A form's parts as a map under its title, numbered as its heads are (GOV.UK's task list, on paper). The
+// heads come from the rendered page, so their text is already escaped
 export function parts(html) {
   const heads = [...String(html).matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => m[1].replace(/<[^>]+>/g, "").trim())
   if (heads.length < 2 || heads.length > 6) return ""
-  return `<ol class="parts" aria-label="Parts">${heads.map((h) => `<li>${esc(h)}</li>`).join("")}</ol>`
+  return `<ol class="parts" aria-label="Parts">${heads.map((h) => `<li>${h}</li>`).join("")}</ol>`
 }
 
 // What kind of document it is, as its letterhead and footer name it: a page takes its shelf's name
