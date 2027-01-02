@@ -120,7 +120,7 @@ class N1Frame extends HTMLElement {
       if (!dialog) {
         await import("./ui/settings.js");
         dialog = document.createElement("n1-settings");
-        dialog.setAttribute("product", product); dialog.setAttribute("noun", "preferences"); dialog.setAttribute("lowercase", "");
+        dialog.setAttribute("product", product); dialog.setAttribute("noun", "preferences"); dialog.setAttribute("lowercase", ""); dialog.setAttribute("sections", "look reading");
         document.body.append(dialog);
       }
       dialog.open(button);
