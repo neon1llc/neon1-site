@@ -16,7 +16,7 @@ import { serve } from "./static-server.cjs";
 const engines = createRequire(import.meta.url)("playwright");
 const root = resolve(process.argv[2] ?? new URL("../src/app/public", import.meta.url).pathname);
 // One page of every kind
-const PAGES = ["/", "/knowledge/", "/knowledge/guides/", "/knowledge/company/about/", "/knowledge/engagement/services/", "/knowledge/engagement/contact/", "/knowledge/case-studies/neon1-recovery/", "/knowledge/examples/proposal-options/", "/knowledge/forms/intake/", "/knowledge/policies/cookies/", "/knowledge/standards/development/", "/knowledge/landscape/open-source-shortlist/", "/knowledge/faq/working-with-neon1/", "/blog/", "/blog/from-the-first-coconut-to-ai/", "/knowledge/products/ready-secure-go/", "/report-bug/", "/feedback/"].filter((page) => existsSync(join(root, page, "index.html")));
+const PAGES = ["/", "/knowledge/", "/knowledge/guides/changing-it-providers/", "/knowledge/company/about/", "/knowledge/engagement/services/", "/knowledge/engagement/contact/", "/knowledge/case-studies/neon1-runs-itself/", "/knowledge/guides/password-manager-for-family/", "/knowledge/forms/intake/", "/knowledge/policies/cookies/", "/knowledge/landscape/where-else-to-get-help/", "/knowledge/guides/security-baseline/", "/knowledge/faq/working-with-neon1/", "/blog/", "/blog/from-the-first-coconut-to-ai/", "/knowledge/products/ready-secure-go/", "/report-bug/", "/feedback/"].filter((page) => existsSync(join(root, page, "index.html")));
 // Pages another product or the edge writes around the site's files: a sign-in in the site's frame, and the not-found page
 const HEAD = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>line</title><link rel="stylesheet" href="/shared/neon1.css">';
 const MADE = {
@@ -38,10 +38,16 @@ const lanes = (await Promise.all(browsers.flatMap((browser, i) => Object.entries
   const name = `${names[i]} ${size}`;
   const visitor = async () => {
     const context = await browser.newContext({ ...window, ...(names[i] === "chromium" ? {} : { deviceScaleFactor: 2 }), reducedMotion: "reduce" });
+    // A page that moved to GitHub sends its visitor there, and until this line the check measured GitHub's own icons
+    await context.route((url) => url.origin !== new URL(base).origin, (route) => route.abort());
     await context.route("**/chat/api/chat", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ reply: ANSWER }) }));
     return context.newPage();
   };
-  const show = (page, path) => async () => { await page.goto(base + path); await page.waitForTimeout(600); return page; };
+  const show = (page, path) => async () => {
+    await page.goto(base + path); await page.waitForTimeout(600);
+    if (new URL(page.url()).pathname !== path || await page.locator("meta[http-equiv=refresh]").count()) throw new Error(`${path} sends its visitor elsewhere now; list another page of its kind in scripts/line.mjs`);
+    return page;
+  };
   const page = await visitor(), all = [...PAGES, ...Object.keys(MADE)];
   const plain = all.flatMap((path) => [
     [`${name} ${path}`, show(page, path)],
