@@ -228,6 +228,15 @@ ${groups}
 }
 
 
+// The blog's posts, newest first, each at /blog/<slug>/ (scripts/blog.mjs writes the pages). A post is dated by the
+// day it went public, or the day it was written until then
+const postDay = (d) => d.data.public_on ?? d.data.created
+const blogPosts = blogDir
+  ? JSON.parse(readFileSync(join(blogDir, "manifest.json"), "utf8")).files
+    .map((f) => JSON.parse(readFileSync(join(blogDir, f.json), "utf8"))).filter((d) => d.type === "post")
+    .sort((a, b) => postDay(b).localeCompare(postDay(a)))
+  : []
+
 // The first sentence of a summary, for the line a Read next card carries under its title
 const firstSentence = (text) => /^.+?[.!?](?=\s|$)/.exec(text)?.[0] ?? text
 
@@ -320,11 +329,11 @@ function docPage(d) {
 
   const pairs = []
   if (d.data.example_of && corpus.byId.has(d.data.example_of)) pairs.push(["The blank version", corpus.byId.get(d.data.example_of)])
-  const related = (d.data.related ?? []).map((id) => corpus.byId.get(id)).filter((r) => r && !exampleIds.has(r.id) && !pairs.some(([, p]) => p.id === r.id))
+  const related = (d.data.related ?? []).map((id) => corpus.byId.get(id) ?? blogPosts.find((p) => p.id === id)).filter((r) => r && !exampleIds.has(r.id) && !pairs.some(([, p]) => p.id === r.id))
 
-  // A related document as a read-next card, kicked by its shelf
+  // A related document or post as a read-next card, kicked by its shelf or the blog
   const shelfOf = (r) => corpus.manifest.shelves[r.shelf].label
-  const asNext = (r) => ({ url: r.url, kicker: shelfOf(r), title: r.title, summary: firstSentence(r.summary) })
+  const asNext = (r) => ({ url: r.type === "post" ? `/blog/${slugOf(r.id, "blog")}/` : r.url, kicker: r.type === "post" ? "Blog" : shelfOf(r), title: r.title, summary: firstSentence(r.summary) })
   // A case leads to its service, then the next client case; a service to the case that shows it. What the page already related follows, three cards in all
   const lead = d.type === "case-study" ? [serviceOf(d), nextCase(d)] : d.data.card_key ? [casesOf(d)[0]] : []
   const next = [
@@ -552,14 +561,6 @@ const llmsShelves = corpus.shelves.map((s) => {
   if (!docs.length) return ""
   return `\n## ${s.label}\n\n${docs.map((d) => `- [${d.title}](${SITE}${d.url}): ${d.summary}${d.data.fictional ? " (fictional example)" : ""}`).join("\n")}\n`
 }).join("")
-// The blog's posts, newest first, each at /blog/<slug>/ (scripts/blog.mjs writes the pages). A post is dated by the
-// day it went public, or the day it was written until then
-const postDay = (d) => d.data.public_on ?? d.data.created
-const blogPosts = blogDir
-  ? JSON.parse(readFileSync(join(blogDir, "manifest.json"), "utf8")).files
-    .map((f) => JSON.parse(readFileSync(join(blogDir, f.json), "utf8"))).filter((d) => d.type === "post")
-    .sort((a, b) => postDay(b).localeCompare(postDay(a)))
-  : []
 const llmsBlog = blogPosts.length
   ? `\n## Blog\n\n${blogPosts.map((d) => `- [${d.title}](${SITE}/blog/${slugOf(d.id, "blog")}/): ${d.summary} (${postDay(d)})`).join("\n")}\n`
   : ""

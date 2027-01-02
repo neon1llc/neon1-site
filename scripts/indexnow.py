@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 
 # scripts/indexnow.py - Tells IndexNow search engines (Bing, Yandex, Seznam, Naver) which pages just changed.
-# Usage: python3 scripts/indexnow.py SITE_DIR [--dry-run]   (make indexnow, run by the deploy job after verify)
+# Usage: python3 scripts/indexnow.py SITE_DIR [--all] [--dry-run]   (make indexnow, run by the deploy job after verify)
 #
 # Bing's index also feeds Copilot and ChatGPT search, so a ping gets a changed page re-read within hours
 # instead of whenever the crawler next passes. The key file <key>.txt at the site root proves the site is
 # ours; it is public by design. Only the home page and pages whose sitemap lastmod is recent are sent, since
-# IndexNow asks for changed URLs, not the whole site on every deploy. A failed ping never fails a deploy.
+# IndexNow asks for changed URLs, not the whole site on every deploy. --all sends every address once, pages off the
+# sitemap included, for a change of titles or frame that moves no date (make indexnow ALL=1). A failed ping never fails a deploy.
 
 import datetime
 import glob
@@ -24,8 +25,8 @@ RECENT_DAYS = 2
 def main() -> None:
     """Send the home page and recently changed pages to IndexNow, or only list them with --dry-run."""
     if len(sys.argv) < 2:
-        sys.exit("usage: indexnow.py SITE_DIR [--dry-run]")
-    site, dry = sys.argv[1], "--dry-run" in sys.argv
+        sys.exit("usage: indexnow.py SITE_DIR [--all] [--dry-run]")
+    site, every, dry = sys.argv[1], "--all" in sys.argv, "--dry-run" in sys.argv
 
     # The key is the one 32-hex-digit .txt file at the root whose content is its own name
     keys = [os.path.basename(f)[:-4] for f in glob.glob(os.path.join(site, "*.txt"))
@@ -40,7 +41,12 @@ def main() -> None:
     since = (datetime.date.today() - datetime.timedelta(days=RECENT_DAYS)).isoformat()
     urls = [f"https://{HOST}/", f"https://{HOST}/llms.txt"]
     for loc, mod in re.findall(r"<loc>([^<]+)</loc>(?:<lastmod>([^<]+)</lastmod>)?", sitemap):
-        if mod and mod >= since and loc not in urls:
+        if (every or (mod and mod >= since)) and loc not in urls:
+            urls.append(loc)
+    # A page marked noindex has left the sitemap, and a search engine only learns that by reading it again
+    for page in sorted(glob.glob(os.path.join(site, "knowledge", "**", "index.html"), recursive=True)) if every else []:
+        loc = f"https://{HOST}/{os.path.relpath(os.path.dirname(page), site)}/"
+        if loc not in urls:
             urls.append(loc)
 
     body = {"host": HOST, "key": key, "keyLocation": f"https://{HOST}/{key}.txt", "urlList": urls}

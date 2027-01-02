@@ -161,7 +161,7 @@ jobs:
           CORPUS_REF: ${{ steps.corpus.outputs.ref }}
           PROD_TAG: ${{ inputs.corpus_tag }}
         run: |
-          npm ci --prefix knowledge
+          npm ci --ignore-scripts --prefix knowledge
           npx --prefix knowledge playwright install --with-deps chromium
           want="${CORPUS_REF:-$PROD_TAG}"
           if [ -n "$want" ]; then make dev-build PDF=1 CORPUS_TAG="$want"; else make dev-build PDF=1; fi
@@ -223,7 +223,7 @@ jobs:
       - run: mkdir -p .dev-build/site && tar xzf "$RUNNER_TEMP/dev-site/dev-site.tgz" -C .dev-build/site
 
       - name: Install the checks' packages
-        run: npm ci --prefix knowledge
+        run: npm ci --ignore-scripts --prefix knowledge
 
       - name: search, cycles, and line wrap checks in Safari's engine
         if: ${{ !cancelled() && matrix.shard == 2 }}
@@ -239,7 +239,9 @@ jobs:
           SHARD: ${{ matrix.shard }}/3
         run: node scripts/behavior.cjs .dev-build/site
 
+      # The same checks on every machine, so one of them runs them
       - name: Public promises
+        if: ${{ !cancelled() && matrix.shard == 1 }}
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
         run: node scripts/promises.cjs .dev-build/site
@@ -305,7 +307,7 @@ jobs:
           name: dev-site
           path: ${{ runner.temp }}/dev-site
       - run: mkdir -p .dev-build/site && tar xzf "$RUNNER_TEMP/dev-site/dev-site.tgz" -C .dev-build/site
-      - run: npm ci --prefix knowledge
+      - run: npm ci --ignore-scripts --prefix knowledge
       # The script is an ES module, which looks for packages beside itself rather than in NODE_PATH
       - run: ln -s knowledge/node_modules node_modules && node scripts/a11y-journeys.mjs .dev-build/site
 

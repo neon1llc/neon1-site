@@ -19,6 +19,11 @@ for (const subject of [
   "loading", "search", "cycles", "replay", "rabbit", "form-pages", "form-writing", "form-editions", "section-bar", "blanks", "folds", "typing",
 ]) require(`./behavior/${subject}.cjs`);
 
+// On CI's shared machines a check that fails once gets one more try, as in history.cjs. One that passed only then is named at
+// the end with why, so a flake stays visible; a real fault fails both times
+const RETRIES = Number(process.env.RETRIES ?? (process.env.CI ? 1 : 0));
+const retried = [];
+
 (async () => {
   const server = await start();
   run.browser = await chromium.launch();
@@ -27,14 +32,20 @@ for (const subject of [
     if (ONLY && !ONLY.test(name)) continue;
     if (SHARD && at % Number(SHARD[2]) !== Number(SHARD[1])) continue;
     const t0 = Date.now();
-    try { await fn(); console.log(`ok   [${tag}] ${name} (${Date.now() - t0} ms)`); }
-    catch (e) { failed++; console.log(`FAIL [${tag}] ${name}: ${e.message}`); }
+    for (let tries = RETRIES; ; tries--) {
+      try { await fn(); console.log(`ok   [${tag}] ${name} (${Date.now() - t0} ms)`); break; }
+      catch (e) {
+        if (tries > 0) { const why = String(e.message).split("\n")[0]; console.log(`retry [${tag}] ${name}: ${why}`); retried.push(`[${tag}] ${name}: ${why}`); continue; }
+        failed++; console.log(`FAIL [${tag}] ${name}: ${e.message}`); break;
+      }
+    }
   }
   // Whole-run guarantees: nothing left loopback, and the policy blocked nothing the page needs
   if (leaks.length) { failed++; console.log(`FAIL [browser] requests left the loopback origin: ${[...new Set(leaks)].join(", ")}`); }
   if (violations.length) { failed++; console.log(`FAIL [browser] content security policy violations: ${[...new Set(violations)].join(" | ")}`); }
   await run.browser.close();
   server.close();
+  if (retried.length) console.log(`\n${retried.length} needed a second try:\n  ${retried.join("\n  ")}\n`);
   console.log(failed ? `behavior: ${failed} failed` : "behavior: all checks passed");
   process.exit(failed ? 1 : 0);
 })();

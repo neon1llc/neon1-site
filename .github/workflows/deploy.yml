@@ -265,7 +265,7 @@ jobs:
       - name: make content and knowledge-pdf
         run: |
           make content
-          npm ci --prefix knowledge
+          npm ci --ignore-scripts --prefix knowledge
           npx --prefix knowledge playwright install --with-deps chromium
           make knowledge-pdf
       - run: (cd src/app/public && find knowledge -name '*.pdf' -print0 | tar czf "$RUNNER_TEMP/pdfs.tgz" --null -T -)
@@ -339,7 +339,7 @@ jobs:
           path: ${{ runner.temp }}/site
       - run: tar xzf "$RUNNER_TEMP/site/site.tgz" -C src/app/public
       - name: Install the checks' packages
-        run: npm ci --prefix knowledge
+        run: npm ci --ignore-scripts --prefix knowledge
       - name: make behavior (shard ${{ matrix.shard }} of ${{ strategy.job-total }})
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
@@ -377,7 +377,7 @@ jobs:
           path: ${{ runner.temp }}/site
       - run: tar xzf "$RUNNER_TEMP/site/site.tgz" -C src/app/public
       - name: Install the checks' packages
-        run: npm ci --prefix knowledge
+        run: npm ci --ignore-scripts --prefix knowledge
       - name: Public monitoring promise checks
         if: matrix.part == 'looks'
         env:
@@ -505,7 +505,7 @@ jobs:
           path: ${{ runner.temp }}/site
       - run: tar xzf "$RUNNER_TEMP/site/site.tgz" -C src/app/public
       - name: Install the checks' packages
-        run: npm ci --prefix knowledge
+        run: npm ci --ignore-scripts --prefix knowledge
       - name: history (${{ matrix.engine }}, ${{ matrix.look }}, shard ${{ matrix.shard }} of 3)
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules
@@ -540,7 +540,7 @@ jobs:
           path: ${{ runner.temp }}/site
       - run: tar xzf "$RUNNER_TEMP/site/site.tgz" -C src/app/public
       - name: Install the checks' packages
-        run: npm ci --prefix knowledge
+        run: npm ci --ignore-scripts --prefix knowledge
       - name: Chat window checks
         env:
           NODE_PATH: ${{ github.workspace }}/knowledge/node_modules

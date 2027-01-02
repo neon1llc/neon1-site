@@ -4,6 +4,11 @@ Site releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0. A p
 
 ## Unreleased
 
+- Monitoring keeps less about a browser: the screen's own size and sharpness, processor, memory, connection, and light or dark setting are no longer sent. Nothing used them.
+- A bug report or feedback sends the page you came from without anything after the ?, and the line under the form says the browser goes with its full version. Edge and DuckDuckGo are named right.
+- Read next on a Knowledge Center page can lead to a post, and a post's shows the newest posts only to fill three cards.
+- The home page's description for search engines names New York, and its structured data gives neon1's address and founding date.
+
 - Going from one part of the site to another downloads only what is new there: 27 KB for the blog after a policy, down from 64, and 67 KB for a policy after the landing, down from 104. The landing is 10 KB more, and its longest stall on load is less than half as long.
 - The bar's line no longer thins, drops out, or starts over between pages. It goes on from where the last page left it, to a sign-in too, and a sign-in has its bar and background from the first moment.
 - Dark mode has depth and glow together: cards and floating pieces cast a shadow with a thin glowing edge, and the close-all bar sits lower. Light mode is unchanged.
